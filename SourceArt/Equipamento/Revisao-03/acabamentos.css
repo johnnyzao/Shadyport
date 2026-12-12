@@ -1,0 +1,21 @@
+#compare{position:absolute;top:24px;right:26px;display:flex;z-index:3;gap:3px;padding:4px;background:#f7f8f2d9;border:1px solid #293c362d;box-shadow:0 2px 6px #1935350a;border-radius:10px}
+#compare button{font:600 15px Barlow;padding:9px 16px;border-radius:7px}
+#compare button.on{background:#203637;color:white}
+#trim{padding-bottom:17px;border-bottom:1px solid var(--line);margin-bottom:5px}
+#trim h2{color:#9e462b;margin-bottom:8px}
+#dossier #texture{font:600 clamp(17px,1.42vw,22px)/1.34 Bric}
+#dossier:has(#trim:not([hidden])) #description{font:600 16px/1.26 Barlow}
+#dossier:has(#trim:not([hidden])) #limit{font-size:14px}
+#dossier details summary{cursor:pointer;font-weight:600;color:#45524f;font-size:14px;padding-block:4px}
+.review-head{margin-top:13px}
+#dossier #verdict{margin-left:0}
+#move,#wearHint{font-size:14px;line-height:1.4;background:#e2ebe6;color:#184d43;padding:10px 12px;border-radius:7px}
+#wearHint{margin:0 0 12px}
+#dossier #move{font-weight:600}
+#dossier .pills{gap:5px}
+.pill.shelved{color:#864628;background:#f6e5d6}
+#dossier{gap:13px}
+@media(min-width:781px) and (max-width:980px){#compare button{font-size:13px;padding:7px 10px}#compare{top:12px;right:12px}#viewer h1{font-size:30px}}
+@media(max-width:780px){#compare{top:12px;right:13px;padding:2px}#compare button{padding:7px 10px;font-size:13px}#viewer .info{left:16px}#viewer .info h1{font-size:28px}#viewer .info small{font-size:10px}#dossier{padding-top:18px}}
+@media(max-width:380px){#compare button{padding:6px 8px}#viewer .info h1{font-size:24px;margin-top:12px}}
+

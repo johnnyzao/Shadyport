@@ -1,0 +1,473 @@
+#include "FugaGame.h"
+#include "FugaBlockShop.h"
+#include "FugaAccessories.h"
+#include "FugaCaldeira.h"
+#include "FugaCity.h"
+#include "FugaEstaleiro.h"
+#include "FugaCar.h"
+#include "FugaContact.h"
+#include "FugaConnection.h"
+#include "FugaSettings.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Net/UnrealNetwork.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerInput.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInterface.h"
+#include "Sound/SoundBase.h"
+#if !UE_BUILD_SHIPPING
+#include "FugaWalkthrough.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#endif
+
+AFugaCharacter::AFugaCharacter()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    GetCapsuleComponent()->InitCapsuleSize(40,92);
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);
+    bUseControllerRotationYaw = true;
+    BaseEyeHeight = 68;
+    GetCharacterMovement()->MaxWalkSpeed = 560;
+    GetCharacterMovement()->MaxWalkSpeedCrouched = 300;
+    GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
+    GetCharacterMovement()->JumpZVelocity = 455;
+
+    Eyes = CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));
+    Eyes->SetupAttachment(GetCapsuleComponent());
+    Eyes->bUsePawnControlRotation = true;
+    Eyes->SetRelativeLocation(FVector(0,0,68));
+    Eyes->SetFieldOfView(94);
+    // Flat painted surfaces on the bay do not need a full screen reflections pass.
+    Eyes->PostProcessSettings.bOverride_ScreenSpaceReflectionIntensity=true;
+    Eyes->PostProcessSettings.ScreenSpaceReflectionIntensity=0;
+    Eyes->PostProcessSettings.bOverride_AmbientOcclusionQuality=true;
+    Eyes->PostProcessSettings.AmbientOcclusionQuality=35;
+
+    GetMesh()->SetOwnerNoSee(true);
+    GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-92),FRotator(0,-90,0));
+    GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Arms = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Arms"));
+    Arms->SetupAttachment(Eyes);
+    Prop = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EstaleiroLocal"));
+    Prop->SetupAttachment(Arms);
+    OuterProp = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EstaleiroRemote"));
+    OuterProp->SetupAttachment(GetMesh());
+    OuterProp->SetOwnerNoSee(true);
+    OuterProp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    LocalTag = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LocalTag"));
+    LocalTag->SetupAttachment(Prop);
+    RemoteTag = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RemoteTag"));
+    RemoteTag->SetupAttachment(OuterProp);
+    RemoteTag->SetOwnerNoSee(true);
+    RemoteTag->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMeshComponent* LocalParts[]={Arms.Get(), Prop.Get(), LocalTag.Get()};
+    for (auto* Part : LocalParts)
+    {
+        Part->SetOnlyOwnerSee(true);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetCastShadow(false);
+        Part->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+    }
+    Eyes->bEnableFirstPersonScale = true;
+    Eyes->FirstPersonScale = .58f;
+    Flash = CreateDefaultSubobject<UPointLightComponent>(TEXT("PulseFlash"));
+    Flash->SetupAttachment(Eyes);
+    Flash->SetRelativeLocation(FVector(67,9,-7));
+    Flash->SetLightColor(FLinearColor(1,.52f,.14f));
+    Flash->SetCastShadows(false);
+    Flash->SetAttenuationRadius(210);
+    Flash->SetIntensity(0);
+}
+
+void AFugaCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+    LoadRig();
+}
+
+void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
+{
+    Super::SetupPlayerInputComponent(Input);
+    auto* PC = Cast<APlayerController>(GetController());
+    if (!PC || !PC->GetLocalPlayer()) return;
+    auto* Local = PC->GetLocalPlayer()->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
+    auto* Enhanced = CastChecked<UEnhancedInputComponent>(Input);
+    if (!Local) return;
+    LoadMatchSettings();
+#if !UE_BUILD_SHIPPING
+    // The development build binds our guide/trial keys to renderer debug modes.
+    if (PC->PlayerInput)
+        PC->PlayerInput->DebugExecBindings.RemoveAll([](const FKeyBind& B){
+            return B.Command.StartsWith(TEXT("viewmode ")) &&
+                (B.Key==EKeys::F1 || B.Key==EKeys::F2 || B.Key==EKeys::F3 || B.Key==EKeys::F4 || B.Key==EKeys::F5);
+        });
+#endif
+    if (OnFoot) Local->RemoveMappingContext(OnFoot);
+    OnFoot = NewObject<UInputMappingContext>(this);
+    using Fn = void (AFugaCharacter::*)();
+    auto Bind = [&](FKey Key, Fn Press, Fn Release=nullptr, bool bContinuous=false)
+    {
+        auto* Action = NewObject<UInputAction>(OnFoot);
+        Action->ValueType = EInputActionValueType::Boolean;
+        OnFoot->MapKey(Action, Key);
+        Enhanced->BindAction(Action,bContinuous ? ETriggerEvent::Triggered : ETriggerEvent::Started,this,Press);
+        if (Release)
+        {
+            Enhanced->BindAction(Action,ETriggerEvent::Completed,this,Release);
+            Enhanced->BindAction(Action,ETriggerEvent::Canceled,this,Release);
+        }
+    };
+    Bind(EKeys::W,&AFugaCharacter::Forward,nullptr,true);
+    Bind(EKeys::S,&AFugaCharacter::Backward,nullptr,true);
+    Bind(EKeys::A,&AFugaCharacter::Left,nullptr,true);
+    Bind(EKeys::D,&AFugaCharacter::Right,nullptr,true);
+    Bind(EKeys::SpaceBar,&AFugaCharacter::Jump,&AFugaCharacter::StopJumping);
+    Bind(EKeys::LeftShift,&AFugaCharacter::Run,&AFugaCharacter::Walk);
+    Bind(EKeys::LeftControl,&AFugaCharacter::Duck,&AFugaCharacter::Stand);
+    Bind(EKeys::LeftMouseButton,&AFugaCharacter::StartFire,&AFugaCharacter::StopFire);
+    Bind(EKeys::RightMouseButton,&AFugaCharacter::StartAim,&AFugaCharacter::EndAim);
+    Bind(EKeys::E,&AFugaCharacter::TryPickup,&AFugaCharacter::ReleaseUse);
+    Bind(EKeys::F,&AFugaCharacter::UseCar);
+    Bind(EKeys::X,&AFugaCharacter::Hatch);
+    Bind(EKeys::V,&AFugaCharacter::Pass);
+    Bind(EKeys::P,&AFugaCharacter::PracticeMode);
+    Bind(EKeys::G,&AFugaCharacter::LeaveCase);
+    Bind(EKeys::R,&AFugaCharacter::Reload);
+    Bind(EKeys::Q,&AFugaCharacter::Swap);
+    Bind(EKeys::T,&AFugaCharacter::ResetPractice);
+    Bind(EKeys::H,&AFugaCharacter::ToggleGuide);
+    Bind(EKeys::B,&AFugaCharacter::ToggleSound);
+    Local->AddMappingContext(OnFoot,0);
+}
+
+void AFugaCharacter::Forward(){ AddMovementInput(GetActorForwardVector()); }
+void AFugaCharacter::Backward(){ AddMovementInput(GetActorForwardVector(),-1); }
+void AFugaCharacter::Right(){ AddMovementInput(GetActorRightVector()); }
+void AFugaCharacter::Left(){ AddMovementInput(GetActorRightVector(),-1); }
+void AFugaCharacter::Duck()
+{
+    bDuckHeld=true;
+    if (GetVelocity().Size2D()>640 && GetCharacterMovement()->IsMovingOnGround() && Clock()>SlideEnd+.65)
+    {
+        BeginSlide();
+        if (!HasAuthority()) ServerSlide();
+    }
+    Crouch();
+}
+void AFugaCharacter::Stand(){ bDuckHeld=false; if (!Sliding()) UnCrouch(); }
+void AFugaCharacter::Run(){ bShiftHeld=true; UpdatePace(); }
+void AFugaCharacter::Walk(){ bShiftHeld=false; UpdatePace(); }
+float AFugaCharacter::SprintSpeed() const
+{
+    const auto* User=Cast<AFugaPlayerController>(Controller);
+    const auto* State=GetWorld()->GetGameState();
+    return FugaFps::Pace(1)*(User && State && User->CoffeeUntil>State->GetServerWorldTimeSeconds() ? 1.08f : 1.f);
+}
+void AFugaCharacter::UpdatePace()
+{
+    const uint8 Mode=bSlowHeld || (bShiftHeld && bAiming) ? 3 : bAiming ? 2 : bShiftHeld ? 1 : 0;
+    auto* Move=GetCharacterMovement();
+    const float TargetSpeed=Mode==1 ? SprintSpeed() : FugaFps::Pace(Mode);
+    if (Move->MaxWalkSpeed==TargetSpeed) return;
+    Move->MaxWalkSpeed=TargetSpeed;
+    if (!HasAuthority()) ServerPace(Mode);
+}
+void AFugaCharacter::ServerPace_Implementation(uint8 Mode)
+{
+    GetCharacterMovement()->MaxWalkSpeed=Mode==1 ? SprintSpeed() : FugaFps::Pace(Mode);
+}
+float AFugaCharacter::MovementSpread() const
+{
+    const auto* Move=GetCharacterMovement();
+    return FugaFps::Movement(GetVelocity().Size2D(),560.,bIsCrouched || Move->MaxWalkSpeed<=300.f,Sliding());
+}
+void AFugaCharacter::StartFire()
+{
+    if (FFugaBlockShop::EmptyHands(*this)) return;
+    if (Utility) { ServerCast(Utility); return; }
+    if (Facet) { FacetInput(Facetas::EClip::Left); return; }
+    if (bFiring || ReloadUntil || Clock()<EquipUntil || !OnFootNow() || HasCase()) return;
+    bFiring=true;
+    PressModel=DesignIndex();
+    bPressPending=Clock()>=NextAttempt && !BurstLeft;
+}
+void AFugaCharacter::StopFire(){ bFiring=false; }
+void AFugaCharacter::StartAim()
+{
+    if (FFugaBlockShop::EmptyHands(*this)) return;
+    if (Utility) { ServerUtility(0); return; }
+    if (Facet) { FacetInput(Facetas::EClip::Right); return; }
+    bAiming=OnFootNow() && !HasCase();
+    UpdatePace();
+}
+void AFugaCharacter::EndAim(){ if (bAiming) { bAiming=false; UpdatePace(); } }
+void AFugaCharacter::ToggleGuide(){ bShowGuide=!bShowGuide; }
+void AFugaCharacter::ToggleSound(){ AdjustMatchSetting(EFugaSetting::Confirmation,1); }
+void AFugaCharacter::SuspendMatchInput()
+{
+    StopFire();
+    bPressPending=false;
+    BurstLeft=0;
+    EndAim();
+    StopJumping();
+    Stand();
+    ConsumeMovementInputVector();
+    bSlowHeld=false;
+    Walk();
+    ReleaseUse();
+    if (Ride && Ride->Driver==this) ServerDrive(0,0,false);
+}
+void AFugaCharacter::TryPickup()
+{
+    if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>())
+        ServerInteract(GS->Revision,false);
+}
+void AFugaCharacter::LeaveCase()
+{
+    if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>())
+        ServerInteract(GS->Revision,true);
+}
+void AFugaCharacter::ResetPractice(){ ServerReset(); }
+void AFugaCharacter::ServerReset_Implementation()
+{
+    if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>(); GS && GS->bCity) return;
+    if (Out() || Clock()<NextManualReset || Ride || HasCase()) return;
+    NextManualReset=Clock()+4;
+    if (auto* GM=GetWorld()->GetAuthGameMode<AFugaGameMode>()) GM->ResetRunner(this);
+}
+void AFugaCharacter::ServerInteract_Implementation(int32 ExpectedRevision,bool bDrop)
+{
+    if (auto* GM=GetWorld()->GetAuthGameMode<AFugaGameMode>())
+        GM->Interact(this,ExpectedRevision,bDrop);
+}
+bool AFugaCharacter::HasCase() const
+{
+    const auto* GS=GetWorld()->GetGameState<AFugaGameState>();
+    return GS && GS->Courier==this;
+}
+
+void AFugaCharacter::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    if (HasAuthority() && GetActorLocation().Z < -180 && !Out())
+        if (auto* GM=GetWorld()->GetAuthGameMode<AFugaGameMode>()) GM->ResetRunner(this);
+    UpdateState(DeltaSeconds);
+    if (!bKitSent && IsLocallyControlled() && !IsBot() && GetController())
+    {
+        bKitSent=true;
+        ServerAccessorySet(FugaAccessories::Load());
+    }
+    UtilityTick();
+    if (!OnFootNow()) FacetView.Hide();
+    FacetTick();
+    auto* PC=Cast<AFugaPlayerController>(Controller);
+    if (PC && IsLocallyControlled() && PC->Trading() && (!OnFootNow() ||
+        (PC->bShop && !FugaCity::AtCounter(GetActorLocation(),FugaCity::Market))))
+        PC->TradeMenu(false,false);
+#if !UE_BUILD_SHIPPING
+    if (IsLocallyControlled() && HasAuthority() && PC && !PC->SettingsOpen())
+    {
+        auto* GM=GetWorld()->GetAuthGameMode<AFugaGameMode>();
+        if (GM && GM->bVaranda)
+        {
+            if (PC->WasInputKeyJustPressed(EKeys::F5)) GM->PrepareTrial(1);
+            if (PC->WasInputKeyJustPressed(EKeys::F6)) GM->PrepareTrial(2);
+            if (PC->WasInputKeyJustPressed(EKeys::F7)) GM->PrepareTrial(3);
+            if (PC->WasInputKeyJustPressed(EKeys::F8) && HasCase()) GM->StartTrial(true);
+        }
+    }
+    if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("FugaWalkthrough")))
+        FugaWalkthrough::Tick(*this);
+#endif
+    if (!OnFootNow())
+    {
+        bPressPending=false;
+        BurstLeft=ServerBurstLeft=0;
+        return;
+    }
+    const double Now=Clock();
+    if (HasAuthority() && ReloadUntil>0 && (HasCase() || Now>=ReloadUntil))
+    {
+        if (!HasCase())
+        {
+            int32& Loaded=bCompact ? SpareCharge : Charge;
+            Loaded+=FugaFps::ReloadAmount(Loaded,Capacity(),Capacity());
+        }
+        ReloadUntil=0;
+        ForceNetUpdate();
+    }
+    if (HasAuthority() || IsLocallyControlled())
+    {
+        if (Sliding())
+        {
+            GetCharacterMovement()->MaxWalkSpeedCrouched=450+float(SlideEnd-Now)*950;
+            AddMovementInput(SlideDirection,1);
+        }
+        else if (bWasSliding)
+        {
+            GetCharacterMovement()->MaxWalkSpeedCrouched=300;
+            if (IsLocallyControlled() && !bDuckHeld) UnCrouch();
+        }
+        bWasSliding=Sliding();
+    }
+    if (!IsLocallyControlled() || IsBot()) { UpdateRig(DeltaSeconds); return; }
+    const auto* Shop=FFugaBlockShop::For(*this);
+    // Restore the purchased selection after a utility or a respawn, including a knife bought first.
+    if (Shop && !Utility && !HasCase() && Shop->Selected!=INDEX_NONE &&
+        Shop->Selected!=(Facet ? Estaleiro::Count+Facet-1 : DesignIndex()))
+        ServerDesign(uint8(Shop->Selected));
+    if (PC && !PC->SettingsOpen() && !PC->Trading() && !PC->MapOpen() && !(Shop && Shop->Open()))
+    {
+        float X=0,Y=0;
+        if (PC->WasInputKeyJustPressed(EKeys::F1)) AdjustMatchSetting(EFugaSetting::Motion,1);
+        if (PC->WasInputKeyJustPressed(EKeys::F2)) AdjustMatchSetting(EFugaSetting::Sensitivity,-1);
+        if (PC->WasInputKeyJustPressed(EKeys::F3)) AdjustMatchSetting(EFugaSetting::Sensitivity,1);
+        if (PC->WasInputKeyJustPressed(EKeys::F4)) AdjustMatchSetting(EFugaSetting::Fov,BaseFov>=110 ? -7 : 1);
+        UtilityInput();
+        if (!Shop)
+        {
+            if (!Utility)
+                for(int32 I=0;I<Estaleiro::Count;++I)
+                    if (PC->WasInputKeyJustPressed(Estaleiro::Keys[I])) ServerDesign(uint8(I));
+            for(int32 I=0;I<Facetas::Count;++I)
+                if (PC->WasInputKeyJustPressed(Facetas::Keys[I])) ServerDesign(uint8(Estaleiro::Count+I));
+        }
+        if (PC->WasInputKeyJustPressed(EKeys::I) && Facet && !HasCase()) FacetInput(Facetas::EClip::Inspect);
+        if (PC->WasInputKeyJustPressed(EKeys::J) && !Facet) ServerPendant();
+        PC->GetInputMouseDelta(X,Y);
+        Sway=FMath::FInterpTo(Sway,FMath::Clamp(X*.14f,-2.f,2.f),DeltaSeconds,12);
+        PC->SetControlRotation(FRotator(
+            FMath::ClampAngle(PC->GetControlRotation().Pitch + Y*Sensitivity,-84.f,84.f),
+            PC->GetControlRotation().Yaw + X*Sensitivity,0));
+    }
+    else Sway=FMath::FInterpTo(Sway,0.f,DeltaSeconds,12);
+    const auto* Identity=GetPlayerState<AFugaPlayerState>();
+    if (Utility || Facet || HasCase() || (Identity && Identity->Profile==FugaCity::Civil)) { StopFire(); EndAim(); }
+    bSlowHeld=PC && !PC->SettingsOpen() && PC->IsInputKeyDown(EKeys::LeftAlt);
+    UpdatePace();
+    MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
+    Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);
+    const auto& Pattern=FugaFps::Patterns[DesignIndex()];
+    if (PressModel!=DesignIndex() || Utility || Facet || HasCase() || ReloadUntil || Now<EquipUntil ||
+        (Identity && Identity->Profile==FugaCity::Civil) || (PC && PC->SettingsOpen()))
+    {
+        StopFire();
+        bPressPending=false;
+        BurstLeft=0;
+    }
+    const bool Repeating=Pattern.Trigger==FugaFps::ETrigger::Repeat && bFiring;
+    if ((bPressPending || BurstLeft || Repeating) && Now>=NextAttempt)
+    {
+        if (bPressPending && Pattern.Trigger==FugaFps::ETrigger::Burst) BurstLeft=FMath::Min(3,Ammo());
+        bPressPending=false;
+        if (Ammo()>0)
+        {
+            if (BurstLeft) --BurstLeft;
+            EmitPulse();
+            ServerAttempt();
+        }
+        else { BurstLeft=0; Reload(); }
+        NextAttempt=Now+(BurstLeft ? FugaFps::BurstInterval : Pattern.Interval);
+    }
+    UpdateRig(DeltaSeconds);
+}
+
+void AFugaCharacter::ServerAttempt_Implementation()
+{
+    if (Utility || FFugaBlockShop::EmptyHands(*this)) return;
+    const double Now=GetWorld()->GetTimeSeconds();
+    const auto* GS=GetWorld()->GetGameState<AFugaGameState>();
+    if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
+        Facet || (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
+    ShieldUntil=0;
+    const auto& Pattern=FugaFps::Patterns[DesignIndex()];
+    if (Pattern.Trigger==FugaFps::ETrigger::Burst)
+    {
+        if (!ServerBurstLeft || Now>ServerBurstUntil)
+        {
+            ServerBurstLeft=FMath::Min(3,Ammo());
+            ServerBurstUntil=Now+.42;
+        }
+        --ServerBurstLeft;
+    }
+    else ServerBurstLeft=0;
+    // Leave room for packet jitter while keeping the server in charge of cadence.
+    ServerReady=Now+.81*(ServerBurstLeft ? FugaFps::BurstInterval : Pattern.Interval);
+    const int32 Sequence=Capacity()-Ammo();
+    --(bCompact ? SpareCharge : Charge);
+    const FVector Start=GetActorLocation()+FVector(0,0,bIsCrouched ? 29 : 68);
+    const FRotator View=IsBot() ? AimBot.Rotation() : GetBaseAimRotation();
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
+    TArray<AActor*,TInlineAllocator<7>> Counted;
+    TArray<FVector_NetQuantize> Ends;
+    Ends.Reserve(Pattern.Samples);
+    const float MoveSpread=IsBot() ? 0.f : MovementSpread();
+    for (int32 N=0;N<Pattern.Samples;++N)
+    {
+        const FVector End=Start+FugaFps::SampleDirection(View,DesignIndex(),N,Sequence,MoveSpread)*4500;
+#if !UE_BUILD_SHIPPING
+        if (!N && FParse::Param(FCommandLine::Get(),TEXT("FugaHandlingTest")))
+        {
+            const double Delta=((End-Start).GetSafeNormal()-View.Vector()).Size();
+            UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK centre=%d speed=%.1f delta=%.8f"),DesignIndex()+1,GetVelocity().Size2D(),Delta);
+            if (Delta>1.e-6) UE_LOG(LogTemp,Error,TEXT("FUGA_TEST FAIL centre drift"));
+        }
+#endif
+        FHitResult Hit;
+        uint8 Kind=FugaContact::Stone;
+        uint64 Address=0;
+        FugaContact::Resolve(GetWorld(),Start,End,Params,Hit,Kind,Address);
+        const FVector Contact=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
+        Ends.Emplace(Contact);
+        Caldeira::Cut(GetWorld(),Start,Contact);
+        if (!Hit.bBlockingHit) continue;
+        AActor* Surface=Hit.GetActor();
+        const bool Repeat=Surface && Counted.Contains(Surface);
+        if (auto* Vehicle=Cast<AFugaCar>(Surface))
+            Vehicle->RegisterPulse(Address,!Repeat);
+        if (Repeat) continue;
+        if (Surface) Counted.Add(Surface);
+        if (auto* Enemy=Cast<AFugaCharacter>(Surface))
+        {
+            HitRunner(Enemy);
+            continue;
+        }
+        Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("FugaGenerated") || Surface->ActorHasTag("FugaBlockScene")));
+        if (auto* Plate = Cast<AFugaPlate>(Surface))
+        {
+            bool bCleared=false;
+            if (!IsBot() && Plate->RegisterHit(bCleared)) ClientFeedback(bCleared);
+        }
+    }
+    RemotePulse(Ends);
+}
+
+void AFugaCharacter::ClientFeedback_Implementation(bool bCleared)
+{
+    bLastCleared=bCleared;
+    bLastOpponent=false;
+    if (bCleared)
+    {
+        ++Cleared;
+        Chain=Clock()-LastClear<3 ? Chain+1 : 1;
+        LastClear=Clock();
+    }
+    MarkerSeconds=bCleared ? .25f : .14f;
+    USoundBase* Cue=bCleared ? Chime.Get() : Ping.Get();
+    if (bConfirmSound && Cue) UGameplayStatics::PlaySound2D(this,Cue,.94f,
+        bCleared ? 1.f+.045f*FMath::Min(Chain-1,5) : 1.f);
+}

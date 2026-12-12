@@ -1,0 +1,25 @@
+FUGA · FACETAS 03
+Estudo de som para a galeria do FUGA. Efeitos em WAV PCM mono de 16 bits a 48 kHz.
+Usa um som de gesto de cada vez. Um contacto acrescenta uma das duas variantes do material. 
+L e R usam tempos de 0,164 s e 0,281 s entre o início do movimento e o contacto.
+
+Edição e mistura para FUGA
+Os excertos foram recortados, filtrados, transpostos e sobrepostos a outras gravações e a sons de vento criados por síntese. Há duas misturas, Direto e Cinema. O vídeo de referência de CS2 serviu apenas para análise de ritmo e contraste. Nenhum som da Valve ou do YouTube integra o banco.
+
+Créditos obrigatórios a conservar em qualquer distribuição que use estas misturas
+Super Foley Pack · dklon · Creative Commons Attribution 3.0
+https://opengameart.org/content/super-foley-pack
+https://creativecommons.org/licenses/by/3.0/
+Adaptação dos sons de tecido, couro, vidro, movimento e impactos com alteração de duração, timbre e dinâmica.
+
+Outras fontes · CC0 1.0
+Fantasy Weapons and Apparel SFX Library · Vehicle / Jan Schupke
+https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
+Mechanical Sounds e Metal Impact Sounds · BMacZero
+https://opengameart.org/content/mechanical-sounds
+https://opengameart.org/content/metal-impact-sounds
+Swishes Sound Pack · artisticdude
+https://opengameart.org/content/swishes-sound-pack
+https://creativecommons.org/publicdomain/zero/1.0/
+
+O ficheiro fontes.json identifica as tomadas recortadas dos bancos. A concessão de licença das fontes de som não abrange o nome, os modelos nem a identidade gráfica de FUGA.

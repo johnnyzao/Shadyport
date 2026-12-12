@@ -1,0 +1,366 @@
+#include "FugaConnection.h"
+
+#if !UE_BUILD_SHIPPING
+#include "FugaGame.h"
+#include "FugaCaldeira.h"
+#include "FugaCity.h"
+#include "FugaTrade.h"
+#include "Components/StaticMeshComponent.h"
+#include "FugaBlock.h"
+#include "FugaContact.h"
+#include "FugaCar.h"
+#include "FugaSettings.h"
+#include "FugaChart.h"
+#include "Slate/SceneViewport.h"
+#include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "InputKeyEventArgs.h"
+#include "Misc/FileHelper.h"
+#include "UnrealClient.h"
+
+// Local test process only. No RPC, URL option or replicated field enables fixtures.
+void AFugaPlayerController::Probe()
+{
+    auto* World=GetWorld();
+    auto* GS=World->GetGameState<AFugaGameState>();
+    auto* PS=GetPlayerState<AFugaPlayerState>();
+    if (!GS || !PS || !GetPawn() || !World->GetGameViewport()) return;
+    const auto Roster=GS->Roster();
+    FString& LastCommand=GetGameInstance()->GetSubsystem<UFugaConnection>()->LastProbeCommand;
+    FString Command;
+    if (FPaths::FileExists(ProbePath) && FFileHelper::LoadFileToString(Command,*ProbePath) &&
+        !Command.IsEmpty() && Command!=LastCommand)
+    {
+        LastCommand=Command;
+        FString Verb, Arg;
+        Command.Split(TEXT(" "),&Verb,&Arg);
+        auto Key=[&](FKey K,bool Down){
+            InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                FInputDeviceId::CreateFromInternalId(0),K,Down ? IE_Pressed : IE_Released,
+                Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+        };
+        if (GS->bCity)
+        {
+            if (Verb==TEXT("panels") && GS->Block && HasAuthority() && World->GetNetMode()==NM_Standalone)
+            {
+                auto* GT=GS->Block->Cars[2].Get();
+                const auto Origin=FFugaBlock::Origin;
+                const auto Trace=[&](const FVector& A,const FVector& B,uint8 Expected,AFugaCar* Target)
+                {
+                    uint8 Kind=0;
+                    uint64 Anchor=0;
+                    FHitResult Contact;
+                    FugaContact::Resolve(World,Origin+A,Origin+B,FCollisionQueryParams::DefaultQueryParam,Contact,Kind,Anchor);
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_PANELS expected=%d kind=%d hit=%s local=%s"),int(Expected),int(Kind),
+                        *GetNameSafe(Contact.GetActor()),*(Contact.ImpactPoint-Origin).ToString());
+                    if (!Contact.bBlockingHit || Kind!=Expected || Contact.GetActor()==nullptr) return false;
+                    if (!Target) return Contact.GetActor()->ActorHasTag("FugaBlockScene");
+                    if (Contact.GetActor()!=Target) return false;
+                    Target->RegisterPulse(Anchor);
+                    return true;
+                };
+                // The actual parked GT in Doca 09. The centre wall must occlude
+                // it, and a mullion must win over the shop window behind it.
+                const bool Pass=GT && GT->Pits.IsEmpty() &&
+                    Trace({-2420,1600,116},{-2420,2020,116},FugaContact::Glass,nullptr) &&
+                    Trace({-2500,1600,116},{-2500,2020,116},FugaContact::Stone,nullptr) &&
+                    Trace({500,303,63},{-2450,303,63},FugaContact::Stone,nullptr) &&
+                    Trace({-1960,303,63},{-2360,303,63},FugaContact::Metal,GT) &&
+                    Trace({-2360,620,65},{-2360,303,65},FugaContact::Metal,GT) &&
+                    Trace({-2382,620,110},{-2382,303,110},FugaContact::Glass,GT) &&
+                    GT->Pits.Num()==3 && GT->Integrity==98 && GT->CriticalCount()==1 && !GT->Crumple && !GT->SideFolds;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_PANELS %s marks=%d"),Pass ? TEXT("PASS") : TEXT("FAIL"),GT ? GT->Pits.Num() : -1);
+            }
+            if (Verb==TEXT("kit") && FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
+            {
+                if (Arg.StartsWith(TEXT("reset")) && HasAuthority())
+                {
+                    for(TActorIterator<AFugaCloud> It(World);It;++It) It->Destroy();
+                    for(TActorIterator<AFugaCharacter> It(World);It;++It)
+                    {
+                        const auto* User=It->GetPlayerState<AFugaPlayerState>();
+                        if (!User || It->IsBot())continue;
+                        const bool Host=User->Profile==FugaCity::Thief;
+                        const FVector Base=GS->Block ? FFugaBlock::Origin+FVector(-2180,0,100) : FVector(14800,0,100);
+                        It->StartLife(Base+FVector(Host ? 0 : 675,Host ? 0 : 75,0),FRotator::ZeroRotator);
+                        It->ShieldUntil=0;
+                        It->UtilityReady.Init(0.,Caldeira::Count);
+                        if (auto* C=It->GetController()) C->SetControlRotation(FRotator(Host?-9:0,Host?0:180,0));
+                    }
+                    if (auto* D=GS->Block.Get())
+                    {
+                        D->bPaused=true;
+                        const auto At=FFugaBlock::Origin+FVector(-1505,0,100);
+                        for (int32 I=1;I<=3;++I)
+                            if (auto* Bot=D->Agents[I].Pawn.Get())
+                            {
+                                Bot->StartLife(At+FVector(I==1 ? -90 : I==3 ? 90 : 0,I==2 ? 75 : -85,0),FRotator(0,180,0));
+                                Bot->ShieldUntil=0;
+                            }
+                    }
+                }
+                if (Arg.StartsWith(TEXT("look"))) SetControlRotation(FRotator(-9,0,0));
+                if (Arg.StartsWith(TEXT("back"))) SetControlRotation(FRotator(-10,180,0));
+                if (Arg.StartsWith(TEXT("low"))) SetControlRotation(FRotator(-82,0,0));
+                if (Arg.StartsWith(TEXT("flat"))) SetControlRotation(FRotator(0,0,0));
+                const FKey Buttons[]={EKeys::Z,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven};
+                if (Arg.IsNumeric() && FCString::Atoi(*Arg)>=0 && FCString::Atoi(*Arg)<8)
+                {
+                    const auto K=Buttons[FCString::Atoi(*Arg)];
+                    Key(K,true); Key(K,false);
+                }
+                if (Arg.StartsWith(TEXT("click"))) Key(EKeys::LeftMouseButton,Arg==TEXT("click on"));
+                if (Arg.StartsWith(TEXT("cancel"))){Key(EKeys::RightMouseButton,true);Key(EKeys::RightMouseButton,false);}
+            }
+            if (GS->Block && Verb==TEXT("block"))
+            {
+                const FKey K=Arg==TEXT("F5") ? EKeys::F5 : Arg==TEXT("F6") ? EKeys::F6 :
+                    Arg==TEXT("F7") ? EKeys::F7 : Arg==TEXT("F8") ? EKeys::F8 : EKeys::P;
+                Key(K,true);
+                Key(K,false);
+            }
+            if (GS->Block && Verb==TEXT("shop") && FParse::Param(FCommandLine::Get(),TEXT("DockShopTest")))
+            {
+                const auto Tap=[&](FKey K){Key(K,true); Key(K,false);};
+                if (Arg.StartsWith(TEXT("click ")))
+                {
+                    if (auto* View=World->GetGameViewport()->GetGameViewport())
+                    {
+                        const int32 Id=FCString::Atoi(*Arg.Mid(6));
+                        const FIntPoint Size=View->GetSizeXY();
+                        const FGeometry Geo=View->GetCachedGeometry();
+                        const FVector2D Offset(136+448*(Id/5)+356-576,146+57*(Id%5)+26-342);
+                        const FVector2D Pt=FVector2D(Size)*.5+Offset*FMath::Min(Size.X/1152.,Size.Y/684.);
+                        const auto Pos=Geo.LocalToAbsolute(Pt*Geo.GetLocalSize()/FVector2D(Size));
+                        const TSet<FKey> Buttons;
+                        View->OnMouseMove(Geo,FPointerEvent(0,Pos,Pos,Buttons,EKeys::Invalid,0,FModifierKeysState()));
+                        Tap(EKeys::LeftMouseButton);
+                    }
+                }
+                else if (Arg.StartsWith(TEXT("strafe"))) Key(EKeys::D,Arg==TEXT("strafe on"));
+                else if (Arg.StartsWith(TEXT("fire"))) Key(EKeys::LeftMouseButton,Arg==TEXT("fire on"));
+                else if (Arg.StartsWith(TEXT("key "))) Tap(FKey(FName(*Arg.Mid(4))));
+            }
+            if (Verb==TEXT("tap"))
+            {
+                const FKey K=Arg.StartsWith(TEXT("report")) ? EKeys::C :
+                    Arg.StartsWith(TEXT("enter")) ? EKeys::Enter : Arg.StartsWith(TEXT("down")) ? EKeys::Down :
+                    Arg.StartsWith(TEXT("bag")) ? EKeys::K : Arg.StartsWith(TEXT("store")) ? EKeys::BackSpace :
+                    Arg.StartsWith(TEXT("drop")) ? EKeys::G : Arg.StartsWith(TEXT("close")) ? EKeys::Escape :
+                    Arg.StartsWith(TEXT("left")) ? EKeys::Left : Arg.StartsWith(TEXT("right")) ? EKeys::Right :
+                    Arg.StartsWith(TEXT("up")) ? EKeys::Up : Arg.StartsWith(TEXT("home")) ? EKeys::Home : EKeys::E;
+                Key(K,true);
+                Key(K,false);
+            }
+            if (HasAuthority() && Verb==TEXT("place"))
+            {
+                for (TActorIterator<AFugaCharacter> It(World);It;++It)
+                {
+                    const auto* Member=It->GetPlayerState<AFugaPlayerState>();
+                    if (!Member || It->Out()) continue;
+                    if (Member->Profile==FugaCity::Thief)
+                    {
+                        if (Arg.StartsWith(TEXT("card"))) It->StartLife({-1300,410,300},FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("safe"))) It->StartLife({880,0,300},FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("quay"))) It->StartLife({15700,0,100},FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("deck"))) It->StartLife(GS->Pier,FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("market"))) It->StartLife(FugaCity::Market-FVector(145,0,-12),FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("silk"))) It->StartLife(FugaCity::Raids[0]-FVector(145,0,-12),FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("watch"))) It->StartLife(FugaCity::Raids[1]-FVector(145,0,-12),FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("exchange"))) It->StartLife(FugaCity::Exchange,FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("fall"))) World->GetAuthGameMode<AFugaGameMode>()->Eliminate(*It);
+                    }
+                    if (Member->Profile==FugaCity::Police && Arg.StartsWith(TEXT("arrest")))
+                        It->StartLife({-1300,255,300},FRotator(0,90,0));
+                    if (Member->Profile==FugaCity::Civil)
+                    {
+                        if (Arg.StartsWith(TEXT("observer")) && FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
+                        {
+                            It->StartLife(FugaCity::Market-FVector(340,45,-8),FRotator::ZeroRotator);
+                            if (auto* Observer=It->GetController()) Observer->SetControlRotation(FRotator(-10,12,0));
+                        }
+                        if (Arg.StartsWith(TEXT("job"))) It->StartLife({-1020,-430,300},FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("depot"))) It->StartLife({14980,-600,100},FRotator::ZeroRotator);
+                    }
+                }
+            }
+            if (Verb==TEXT("walk")) Key(EKeys::W,Arg==TEXT("on"));
+        }
+        if (Verb==TEXT("use")) Key(EKeys::E,Arg==TEXT("on"));
+        if (Verb==TEXT("car")) Key(EKeys::F,Arg==TEXT("on"));
+        if (Verb==TEXT("tab")) Key(EKeys::Tab,Arg==TEXT("on"));
+        if (Verb==TEXT("map") && MapOpen()!=(Arg==TEXT("on"))) { Key(EKeys::M,true); Key(EKeys::M,false); }
+        if (Verb==TEXT("bruma") && FParse::Param(FCommandLine::Get(),TEXT("FugaHUDProbe")))
+        {
+            const auto Tap=[&](FKey K){ Key(K,true); Key(K,false); };
+            if (Arg.StartsWith(TEXT("aim"))) Tap(EKeys::MiddleMouseButton);
+            if (Arg.StartsWith(TEXT("side"))) Tap(EKeys::ThumbMouseButton);
+            if (Arg.StartsWith(TEXT("key"))) Tap(EKeys::Y);
+            if (Arg.StartsWith(TEXT("swap"))) Tap(EKeys::Q);
+            if (Arg.StartsWith(TEXT("design"))) Tap(EKeys::Three);
+            if (Arg.StartsWith(TEXT("gear"))) Tap(EKeys::Z);
+            if (Arg.StartsWith(TEXT("clear"))) Tap(EKeys::Escape);
+            if (Arg.StartsWith(TEXT("point")) && MapOpen())
+            {
+                if (auto* View=World->GetGameViewport()->GetGameViewport())
+                {
+                    const FIntPoint Size=View->GetSizeXY();
+                    const FFugaChart Chart(Size.X,Size.Y,GS->Block.IsValid());
+                    const FGeometry Geo=View->GetCachedGeometry();
+                    const FVector2D Local=FVector2D(Chart.L+Chart.W*(Arg.Contains(TEXT("west"))?.3:.56),
+                        Chart.T+Chart.H*.40)*Chart.Scale;
+                    const FVector2D Pos=Geo.LocalToAbsolute(Local*Geo.GetLocalSize()/FVector2D(Size));
+                    const TSet<FKey> Buttons;
+                    View->OnMouseMove(Geo,FPointerEvent(0,Pos,Pos,Buttons,EKeys::Invalid,0,FModifierKeysState()));
+                    Tap(Arg.Contains(TEXT("mouse")) ? PingButton() : EKeys::LeftMouseButton);
+                }
+            }
+        }
+        if (Verb==TEXT("settings")) { Key(EKeys::Escape,true); Key(EKeys::Escape,false); }
+        if (Verb==TEXT("hudclick") && SettingsOpen() && FParse::Param(FCommandLine::Get(),TEXT("FugaHUDProbe")))
+        {
+            // Drive the real hit regions in the offscreen viewport without moving the system cursor.
+            if (auto* View=World->GetGameViewport()->GetGameViewport())
+            {
+                using namespace FugaSettings;
+                const FIntPoint Size=View->GetSizeXY();
+                const FLayout Layout(Size.X,Size.Y);
+                const bool Adjust=Arg==TEXT("volume");
+                const float X=Adjust ? FLayout::Minus+20 : FLayout::RowLeft+90;
+                const float Y=Adjust ? FLayout::RowTop(int32(EFugaSetting::Volume))+25 : FLayout::ActionsTop+25;
+                const FGeometry Geo=View->GetCachedGeometry();
+                const FVector2D Local=FVector2D(Layout.X+X,Layout.Y+Y)*Layout.Scale;
+                const FVector2D Pos=Geo.LocalToAbsolute(Local*Geo.GetLocalSize()/FVector2D(Size));
+                const TSet<FKey> Buttons;
+                View->OnMouseMove(Geo,FPointerEvent(0,Pos,Pos,Buttons,EKeys::Invalid,0,FModifierKeysState()));
+                Key(EKeys::LeftMouseButton,true);
+                Key(EKeys::LeftMouseButton,false);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CLICK action=%s controls=%d volume=%d"),*Arg,
+                    int32(ControlsOpen()),CastChecked<AFugaCharacter>(GetPawn())->MasterVolume);
+            }
+        }
+        if (Verb==TEXT("practice")) Key(EKeys::P,Arg==TEXT("on"));
+        if (Verb==TEXT("shot")) FScreenshotRequest::RequestScreenshot(ProbePath+TEXT(".png"),false,false);
+        if (Verb==TEXT("quit")) ConsoleCommand(TEXT("quit"));
+        if (Verb==TEXT("join") && Arg.IsNumeric())
+            ClientTravel(TEXT("127.0.0.1:")+Arg,TRAVEL_Absolute);
+        const int32 Slot=FCString::Atoi(*Arg);
+        if (auto* Mode=World->GetAuthGameMode<AFugaGameMode>(); Mode && Slot>=0 && Slot<6 && Roster.Players[Slot])
+        {
+            if (auto* Runner=Cast<AFugaCharacter>(Roster.Players[Slot]->GetPawn()))
+            {
+                if (Verb==TEXT("safe")) Runner->StartLife(FVector(910,0,300),FRotator::ZeroRotator);
+                if (Verb==TEXT("deck")) Runner->StartLife(GS->Pier,FRotator::ZeroRotator);
+                if (Verb==TEXT("out")) Mode->Eliminate(Runner);
+            }
+        }
+    }
+
+    if (FParse::Param(FCommandLine::Get(),TEXT("FugaHUDProbe")))
+    {
+        const auto* Runner=CastChecked<AFugaCharacter>(GetPawn());
+        const auto Marks=FugaPings::Active(*Runner);
+        const FVector At=Marks.Num() ? Marks[0].Point : FVector::ZeroVector;
+        UE_LOG(LogTemp,Display,TEXT("FUGA_HUD map=%d tab=%d settings=%d count=%d own=%d xy=%.0f,%.0f ammo=%d design=%d bind=%d city=%d"),
+            int32(MapOpen()),int32(IsInputKeyDown(EKeys::Tab)),int32(SettingsOpen()),Marks.Num(),
+            int32(Marks.Num() && Marks[0].bOwn),At.X,At.Y,Runner->Ammo(),Runner->DesignIndex(),PingChoice,int32(GS->bCity));
+    }
+    if (GS->bCity)
+    {
+        const auto* P=CastChecked<AFugaCharacter>(GetPawn());
+        if (FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
+        {
+            int32 Mask=0,InAir=0,Cut=0,Blast=0;
+            double MistAge=-1;
+            FVector Point=FVector::ZeroVector;
+            const double Now=P->Clock();
+            for(TActorIterator<AFugaCloud> It(World);It;++It)
+            {
+                if (It->ActiveAt<0) {++InAir;continue;}
+                Point=It->Origin;
+                Mask|=1<<It->Kind;
+                if (It->Kind==Caldeira::Mist) MistAge=It->Clock()-It->ActiveAt;
+                if (It->ShotAt>0)Cut++;
+                if (It->BlastAt>0)Blast++;
+            }
+            const FVector Eye=P->GetPawnViewLocation();
+            FString Detail=FString::Printf(TEXT(" mist=%.2f"),MistAge);
+            if (const auto* D=GS->Block.Get())
+                for (int32 I=1;I<=3;++I)
+                    if (const auto* Bot=D->Agents[I].Pawn.Get())
+                        Detail+=FString::Printf(TEXT(" n%d=%d/%d/%d/%d/%d"),I,Bot->HP,int(Bot->Out()),int(Bot->BlindUntil>Now),
+                            int(Bot->LuredUntil>Now),int(Caldeira::CanSee(*Bot,P->GetActorLocation())));
+            UE_LOG(LogTemp,Display,TEXT("KIT slot=%d hp=%d out=%d blind=%d gas=%d fire=%d cloud=%d air=%d cut=%d blast=%d fog=%d x=%.0f y=%.0f z=%.0f yaw=%.0f pitch=%.0f%s"),
+                int(P->Utility),P->HP,int(P->Out()),int(P->BlindUntil>Now),int(P->GasUntil>Now),int(P->BurnUntil>Now),Mask,InAir,Cut,Blast,
+                int(Caldeira::Obscured(World,Eye,Eye)),Point.X,Point.Y,Point.Z,GetControlRotation().Yaw,GetControlRotation().Pitch,*Detail);
+        }
+        if (const auto* D=GS->Block.Get())
+        {
+            if (FParse::Param(FCommandLine::Get(),TEXT("DockShopTest")))
+            {
+                const auto& S=D->Shop;
+                const FVector Local=P->GetActorLocation()-D->Origin;
+                FString Order;
+                for (int32 Id:S.Slots) Order+=FString::FromInt(Id);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_SHOP view=%d near=%d slots=%d order=[%s] selected=%d design=%d facet=%d empty=%d ammo=%d cursor=%d pos=%.0f,%.0f"),
+                    int32(S.View),int32(S.Near(*P)),S.Slots.Num(),*Order,S.Selected,P->DesignIndex(),int32(P->Facet),
+                    int32(S.EmptyHands(*P)),P->Ammo(),int32(bShowMouseCursor),Local.X,Local.Y);
+            }
+            FString Positions;
+            for (int32 I=1;I<=5;++I)
+                if (auto* Bot=D->Agents[I].Pawn.Get())
+                {
+                    const auto Delta=Bot->GetActorLocation()-D->Origin;
+                    Positions+=FString::Printf(TEXT(" [%.0f,%.0f,%.0f:%d]"),Delta.X,Delta.Y,Delta.Z,int32(Bot->Out()));
+                }
+            UE_LOG(LogTemp,Display,TEXT("FUGA_BLOCK_STATE job=%d ride=%d paused=%d crashes=%d falls=%d reports=%d arrests=%d deliveries=%d hauls=%d tab=%d bots=%s"),
+                int32(PS->Profile),int32(!!P->Ride),int32(D->bPaused),D->Crashes,D->Falls,D->Reports,
+                D->Arrests,D->Deliveries,D->Hauls,int32(IsInputKeyDown(EKeys::Tab)),*Positions);
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
+        {
+            int32 Boxes=0,Seen=0;
+            for (TActorIterator<AFugaConsignment> It(World);It;++It) ++Boxes;
+            for (TActorIterator<AFugaCharacter> It(World);It;++It)
+                if (auto* Member=It->GetPlayerState<AFugaPlayerState>(); Member && Member->Profile==FugaCity::Thief)
+                    Seen=Member->MarketPack;
+            const int32 MeshCount=P->GetComponentsByTag(UStaticMeshComponent::StaticClass(),TEXT("FugaWearPack")).Num();
+            UE_LOG(LogTemp,Display,TEXT("TRADE_STATE ready=%d shop=%d bag=%d credits=%d pack=%d vest=%d used=%d cap=%d goods=%d boxes=%d seen=%d meshes=%d out=%d tab=%d row=%d applying=%d"),
+                int32(bHasBase),int32(bShop),int32(bBagMenu),Wallet.Credits,Wallet.Pack,Wallet.Vest,Wallet.Used()+Goods().Load(),
+                Wallet.Capacity(),Goods().Value(),Boxes,Seen,MeshCount,int32(P->Out()),ShopTab,ShopRow,Applying);
+        }
+        UE_LOG(LogTemp,Display,TEXT("BAY_STATE job=%d players=%d card=%d wanted=%d parcel=%d report=%d seal=%d code=%d solved=%d bag=%d locked=%d out=%d x=%.0f y=%.0f z=%.0f ms=%d"),
+            int32(PS->Profile),GS->PlayerArray.Num(),int32(bCard),int32(PS->bWanted),int32(bParcel),
+            int32(ReportUntil>GS->GetServerWorldTimeSeconds()),int32(GS->bSealBroken),Cipher,Decoded,
+            int32(P->HasCase()),int32(GS->bLocked),int32(P->Out()),P->GetActorLocation().X,P->GetActorLocation().Y,P->GetActorLocation().Z,GS->Elapsed());
+        return;
+    }
+    FString Seats;
+    int32 Out=0, Riders=0, Bots=0, Cars=0, Driver=-1;
+    for (int32 I=0;I<6;++I)
+    {
+        const auto* Member=Roster.Players[I];
+        if (I) Seats+=TEXT(",");
+        Seats+=Member ? FString::FromInt(Member->GetPlayerId()) : TEXT("-");
+        if (Member && Member->bEast!=(I>=3)) Seats+=TEXT("!");
+        if (Member && Member->bReturning) Out|=1<<I;
+        if (const auto* Runner=Member ? Cast<AFugaCharacter>(Member->GetPawn()) : nullptr)
+        {
+            if (Runner->Ride) Riders|=1<<I;
+        }
+    }
+    for (TActorIterator<AFugaCharacter> It(World);It;++It) if (It->IsBot()) ++Bots;
+    for (TActorIterator<AFugaCar> It(World);It;++It)
+    {
+        ++Cars;
+        if (It->Driver && It->Driver->GetPlayerState()) Driver=It->Driver->GetPlayerState()->GetPlayerId();
+    }
+    UE_LOG(LogTemp,Display,TEXT("FUGA_TEAM mode=%d me=%d slot=%d seats=%s humans=%d states=%d bots=%d/%d cars=%d driver=%d riders=%d out=%d rev=%d lock=%d owner=%d win=%d ms=%d ping=%.1f bag=%.0f,%.0f,%.0f startxy=%.0f,%.0f name=%s"),
+        int32(GetNetMode()),PS->GetPlayerId(),PS->Seat,*Seats,Roster.Humans,GS->PlayerArray.Num(),
+        GS->BotCount,Bots,Cars,Driver,Riders,Out,GS->Revision,int32(GS->bLocked),GS->Carrier,
+        int32(GS->Outcome),GS->Elapsed(),PS->GetPingInMilliseconds(),GS->Bag.X,GS->Bag.Y,GS->Bag.Z,
+        GetPawn()->GetActorLocation().X,GetPawn()->GetActorLocation().Y,*PS->GetPlayerName());
+}
+#endif

@@ -1,0 +1,16 @@
+# Manter os bytes originais dos recursos, scripts e ficheiros com somas SHA-256.
+* -text
+*.uasset binary
+*.umap binary
+*.blend binary
+*.glb binary
+*.fbx binary
+*.zip binary
+*.wav binary
+*.ogg binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary
+*.ttf binary
+Docs/Historico/FUGA-Personagem-*.zip filter=lfs diff=lfs merge=lfs -text

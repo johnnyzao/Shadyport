@@ -1,0 +1,460 @@
+#include "FugaGame.h"
+#include "FugaBlockShop.h"
+#include "FugaAccessories.h"
+#include "FugaCaldeira.h"
+#include "FugaCity.h"
+#include "FugaEstaleiro.h"
+#include "FugaViewHandling.h"
+#include "FugaWardrobe.h"
+#include "FugaLook.h"
+#include "FugaWearPack.h"
+#include "FugaRunnerAppearance.h"
+#include "Animation/AnimSequence.h"
+#include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
+#include "Net/UnrealNetwork.h"
+#include "FugaContact.h"
+#include "Sound/SoundWave.h"
+#include "TimerManager.h"
+
+void AFugaCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AFugaCharacter,bCompact);
+    DOREPLIFETIME(AFugaCharacter,PrimaryDesign);
+    DOREPLIFETIME(AFugaCharacter,Pendant);
+    DOREPLIFETIME(AFugaCharacter,AccessorySet);
+    DOREPLIFETIME(AFugaCharacter,Facet);
+    DOREPLIFETIME(AFugaCharacter,Utility);
+    DOREPLIFETIME(AFugaCharacter,ThrowAt);
+    DOREPLIFETIME(AFugaCharacter,BlindUntil);
+    DOREPLIFETIME(AFugaCharacter,GasUntil);
+    DOREPLIFETIME(AFugaCharacter,BurnUntil);
+    DOREPLIFETIME_CONDITION(AFugaCharacter,UtilityReady,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(AFugaCharacter,Charge,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(AFugaCharacter,SpareCharge,COND_OwnerOnly);
+    DOREPLIFETIME(AFugaCharacter,ReloadUntil);
+    DOREPLIFETIME(AFugaCharacter,EquipUntil);
+    DOREPLIFETIME(AFugaCharacter,BotNumber);
+    DOREPLIFETIME(AFugaCharacter,bBotEast);
+    DOREPLIFETIME(AFugaCharacter,HP);
+    DOREPLIFETIME(AFugaCharacter,KOs);
+    DOREPLIFETIME(AFugaCharacter,ReturnAt);
+    DOREPLIFETIME(AFugaCharacter,ShieldUntil);
+    DOREPLIFETIME(AFugaCharacter,UseStart);
+    DOREPLIFETIME(AFugaCharacter,Ride);
+}
+
+double AFugaCharacter::Clock() const
+{
+    const auto* GS=GetWorld()->GetGameState<AFugaGameState>();
+    return GS ? GS->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds();
+}
+
+void AFugaCharacter::RefreshPractice()
+{
+    ReloadUntil=EquipUntil=ServerReady=SlideEnd=0;
+    Charge=FugaAccessories::Capacity(FugaFps::Primary.Capacity,FugaAccessories::Kit(AccessorySet,PrimaryDesign));
+    SpareCharge=FugaAccessories::Capacity(FugaFps::Compact.Capacity,FugaAccessories::Kit(AccessorySet,1));
+}
+void AFugaCharacter::Swap(){ ServerSwap(); }
+void AFugaCharacter::Reload(){ ServerReload(); }
+void AFugaCharacter::ServerSwap_Implementation()
+{
+    if (Utility) { ServerUtility_Implementation(0); return; }
+    if (FFugaBlockShop::For(*this)) return;
+    if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
+    if (Facet) Facet=0;
+    else bCompact=!bCompact;
+    EquipUntil=Clock()+.47;
+    ForceNetUpdate();
+}
+void AFugaCharacter::ServerDesign_Implementation(uint8 Choice)
+{
+    if (const auto* S=FFugaBlockShop::For(*this); S && !S->Slots.Contains(Choice)) return;
+    if (Utility) return;
+    if (Choice>=Estaleiro::Count+Facetas::Count || !OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
+    if (Choice>=Estaleiro::Count)
+    {
+        if (const auto* Player=GetPlayerState<AFugaPlayerState>(); Player && Player->Profile==FugaCity::Civil) return;
+        const uint8 Next=Choice-Estaleiro::Count+1;
+        if (Facet==Next) return;
+        Facet=Next;
+        FacetEvent.Begin(Next,Facetas::EClip::Draw,Clock());
+    }
+    else
+    {
+        if (!Facet && Choice==DesignIndex()) return;
+        Facet=0;
+        bCompact=Choice==1;
+        if (!bCompact)
+        {
+            PrimaryDesign=Choice;
+            Charge=FMath::Min(Charge,Capacity());
+        }
+    }
+    EquipUntil=Clock()+.47;
+    ForceNetUpdate();
+}
+void AFugaCharacter::ServerPendant_Implementation()
+{
+    if (!OnFootNow() || HasCase()) return;
+    Pendant=(Pendant+1)%UE_ARRAY_COUNT(Estaleiro::Tags);
+    ForceNetUpdate();
+}
+void AFugaCharacter::ServerReload_Implementation()
+{
+    if (Utility || FFugaBlockShop::EmptyHands(*this)) return;
+    if (Facet || !OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil ||
+        !FugaFps::ReloadAmount(Ammo(),Capacity(),Capacity())) return;
+    ReloadUntil=Clock()+FugaFps::MatchSlot(bCompact).ReloadSeconds;
+    ForceNetUpdate();
+}
+bool AFugaCharacter::Sliding() const { return Clock()<SlideEnd; }
+void AFugaCharacter::BeginSlide()
+{
+    SlideDirection=GetVelocity().GetSafeNormal2D();
+    SlideEnd=Clock()+.56;
+    if (Skid && IsLocallyControlled()) UGameplayStatics::PlaySound2D(this,Skid,.57f);
+}
+void AFugaCharacter::ServerSlide_Implementation()
+{
+    if (Clock()>SlideEnd+.65 && GetVelocity().Size2D()>640 && GetCharacterMovement()->IsMovingOnGround())
+        BeginSlide();
+}
+
+void AFugaCharacter::LoadRig()
+{
+    auto Sound=[](const TCHAR* Name)
+    {
+        return LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Fuga/Audio/%s.%s"),Name,Name));
+    };
+    for (const auto& Style:Estaleiro::Designs)
+    {
+        Models.Add(LoadObject<UStaticMesh>(nullptr,*Style.MeshPath()));
+        ModelSounds.Add(Sound(Style.Asset));
+    }
+    Click=Sound(TEXT("Latch"));
+    Skid=Sound(TEXT("Slide"));
+    Ping=Sound(TEXT("Ping"));
+    Chime=Sound(TEXT("Chime"));
+    for (const TCHAR* Name : {TEXT("Stone"),TEXT("Metal"),TEXT("Glass"),TEXT("Wood")})
+        Surfaces.Add(Sound(Name));
+    auto* Body=LoadObject<USkeletalMesh>(nullptr,
+        TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
+    GetMesh()->SetSkeletalMesh(Body);
+    Arms->SetSkeletalMesh(Body);
+    Prop->AttachToComponent(Arms,FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
+    OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
+    Arms->HideBoneByName(TEXT("neck_01"),PBO_None);
+    Arms->HideBoneByName(TEXT("thigh_l"),PBO_None);
+    Arms->HideBoneByName(TEXT("thigh_r"),PBO_None);
+    for (const FString Name : {FString("Rifle"),FString("Pistol")})
+    {
+        const FString Base=TEXT("/Game/Characters/Mannequins/Anims/")+Name+TEXT("/");
+        for (const FString& Clip : {TEXT("MF_")+Name+TEXT("_Idle_ADS"),TEXT("Jog/MF_")+Name+TEXT("_Jog_Fwd"),
+                                    TEXT("MM_")+Name+TEXT("_Reload"),TEXT("MM_")+Name+TEXT("_Equip")})
+            Motions.Add(LoadObject<UAnimSequence>(nullptr,*(Base+Clip)));
+    }
+    Motions.Add(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle")));
+    Motions.Add(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd")));
+}
+
+void AFugaCharacter::UpdateRig(float Dt)
+{
+    const auto* Identity=GetPlayerState<AFugaPlayerState>();
+    const bool Local=IsLocallyControlled() && !IsBot(), Carry=HasCase() || FFugaBlockShop::EmptyHands(*this) ||
+        (Identity && Identity->Profile==FugaCity::Civil);
+    if (Local && LastPose<0 && GetNetMode()==NM_Standalone)
+        SoloOutfit=FugaLook::EquipSolo(GetMesh(),Arms,SoloFace);
+    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
+    {
+        const auto* Player = GetPlayerState<AFugaPlayerState>();
+        const int32 Slot = IsBot() ? BotNumber - 1 : Player ? FMath::Max(0, Player->Seat) : 0;
+        const bool bEast = East();
+        const auto* Body = GetMesh()->GetSkeletalMeshAsset();
+        static const FName Quinn(TEXT("SKM_Quinn_Simple"));
+        const bool bQuinn = Body && Body->GetFName() == Quinn;
+        const int32 Variant = !SoloOutfit.IsEmpty() ? int32(bQuinn) : Slot % FugaTeams::SideSize;
+        const bool bPonytail = bQuinn || (SoloOutfit.IsEmpty() && (Variant + int32(bEast)) % 2 == 0);
+        const int32 Look = FugaRunnerAppearance::Atelier(Local ? Eyes.Get() : nullptr) * 16 + Variant * 4 + int32(bQuinn) * 2 + int32(bEast);
+        if (LastBodyLook != Look && FugaRunnerAppearance::Apply(*GetMesh(), bEast, false, bPonytail, Variant, SoloOutfit, SoloFace))
+        {
+            LastBodyLook=Look;
+            VisiblePack=INDEX_NONE;
+        }
+        if (Player && VisiblePack!=Player->MarketPack)
+        {
+            FugaWearPack::Apply(this,Player->MarketPack);
+            VisiblePack=Player->MarketPack;
+        }
+        if (Local && LastViewLook != Look && FugaRunnerAppearance::Apply(*Arms, bEast, true, bPonytail, Variant, SoloOutfit, SoloFace))
+            LastViewLook = Look;
+    }
+    const double Now=Clock();
+    const float Speed=GetVelocity().Size2D();
+    const bool bSliding=Sliding();
+    const bool Running=(Local ? Speed>620 : Speed>85) && !bAiming && !bFiring && !bSliding;
+    const bool InCollection=Facet && !Carry;
+    const bool Releasing=!Utility && !Carry && !Facet && Now>=ThrowAt && Now-ThrowAt<.19;
+    const int32 Model=InCollection || Utility || Releasing || bCompact ? 1 : 0;
+    const int32 Action=Releasing ? 0 : ReloadUntil>Now ? 2 : EquipUntil>Now ? 3 : Running ? 1 : 0;
+    const int32 Pose=Carry ? (Speed>100 ? 9 : 8) : Model*4+Action;
+    const int32 Design=DesignIndex();
+    const auto& Style=Estaleiro::Designs[Design];
+    const bool bGun=!InCollection && !Utility && !Releasing && !Carry;
+    const float ActionSeconds=Action==2 ? float(FugaFps::MatchSlot(bCompact).ReloadSeconds) : .47f;
+    const double ActionEnd=Action==2 ? ReloadUntil : EquipUntil;
+    const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
+    const int32 DisplayId=Releasing ? 100 : Utility ? 100+Utility : Design;
+    const uint8 Kit=Facet || Utility || Releasing ? 0 : ActiveKit();
+    if (DisplayId!=LastModel || Pendant!=LastPendant || LastFacet!=Facet || LastKit!=Kit)
+    {
+        if (LastFacet!=Facet)
+        {
+            LastPose=INDEX_NONE;
+            FacetRemote.Stop();
+            if (InCollection && !Local && GetNetMode()!=NM_DedicatedServer)
+            {
+                if (!HasAuthority()) FacetEvent.Begin(Facet,Facetas::EClip::Draw,Now);
+                FacetRemote.Play(this,Facet-1,Facetas::EClip::Draw,0,false);
+            }
+        }
+        LastFacet=Facet;
+        Facetas::Wings(OuterProp,Facet==2);
+        for (auto* Item : {Prop.Get(),OuterProp.Get()})
+        {
+            Item->SetStaticMesh(Models[Design]);
+            Estaleiro::AttachModel(Item,Design);
+        }
+        Estaleiro::SetTag(LocalTag,Design,Pendant);
+        Estaleiro::SetTag(RemoteTag,Design,Facet ? 0 : Pendant);
+        if (Facet)
+        {
+            OuterProp->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*Facetas::Designs[Facet-1].Path()));
+            Facetas::Outside(OuterProp,Facet-1,FacetEvent,Now);
+        }
+        if (Utility || Releasing)
+        {
+            LocalTag->SetStaticMesh(nullptr);
+            RemoteTag->SetStaticMesh(nullptr);
+            for (auto* Item : {Prop.Get(),OuterProp.Get()})
+            {
+                Item->SetStaticMesh(Releasing ? nullptr : Caldeira::Model(Utility-1));
+                Item->SetRelativeLocationAndRotation(FVector(3,0,4),FRotator(5,104,-9));
+            }
+        }
+        if (GetNetMode()!=NM_DedicatedServer)
+        {
+            if (Local) FugaAccessories::Apply(Prop,Design,Kit,true,true);
+            FugaAccessories::Apply(OuterProp,Design,Kit,false,true);
+        }
+        LastKit=Kit;
+        LastModel=DisplayId;
+        LastPendant=Pendant;
+    }
+    if (Pose!=LastPose)
+    {
+        const int32 PreviousPose=LastPose;
+        AnimStart=Now;
+        LastPose=Pose;
+        Arms->SetVisibility(Local && !Carry && !Facet,true);
+        OuterProp->SetVisibility(!Carry,true);
+        if (Local && !Carry && !Facet && Action>=2 && Click)
+            UGameplayStatics::PlaySound2D(this,Click,.74f,Action==3 ? 1.4f : 1.f);
+        for (auto* Part : {Arms.Get(),GetMesh()})
+        {
+            if (Part==Arms && !Local) continue;
+            // The local view carries the jog through the camera-relative pose below.
+            // Keep the third-person jog for the runner's actual stride.
+            const bool bLocalReady=Part==Arms && bGun && Action<2;
+            if (bLocalReady && (PreviousPose==Model*4 || PreviousPose==Model*4+1)) continue;
+            auto* Clip=Motions[bLocalReady ? Model*4 : Pose].Get();
+            if (!Clip) continue;
+            Part->PlayAnimation(Clip,Action<2 || Carry);
+            if (Action>=2 && !Carry) Part->SetPosition(Phase*Clip->GetPlayLength(),false);
+            const float Rate=Action>=2 ? Clip->GetPlayLength()/ActionSeconds : Action==1 && !bLocalReady ? 1.4f : 1.f;
+            Part->SetPlayRate(Carry ? 1.f : Rate);
+        }
+    }
+    if (InCollection && !Local && GetNetMode()!=NM_DedicatedServer)
+        Facetas::Outside(OuterProp,Facet-1,FacetEvent,Now);
+    if (!Local) return;
+    if (InCollection)
+    {
+        if (FacetView.Index!=Facet-1)
+        {
+            const int32 Glove=SoloOutfit.IsValidIndex(FugaWardrobe::GloveSlot) ? SoloOutfit[FugaWardrobe::GloveSlot] : 0;
+            FacetView.Equip(Eyes,Facet-1,Now,true,Glove,SoloOutfit.IsEmpty() ? -1 : SoloOutfit[0],East());
+        }
+        Aim=0;
+        Kick=KickSpeed=Pulse=0;
+        Flash->SetIntensity(0);
+    }
+    else FacetView.Hide();
+    if (!bSeated && OnFootNow() && !Carry && !Facet && !Arms->IsVisible()) Arms->SetVisibility(true,true);
+    const bool Zoom=!Facet && bAiming && Action==0 && !Carry && !bSliding;
+    Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(-19.f*Dt));
+    if (Aim>.999f) Aim=1;
+    if (Aim<.001f) Aim=0;
+    // Keep a single reference pose while the sight is raised. Recoil animates separately.
+    if (Action==0 && !Carry && Arms->IsPlaying() && Arms->GetPlayRate()!=0 && Zoom)
+    {
+        Arms->SetPosition(0,false);
+        Arms->SetPlayRate(0);
+    }
+    else if (!Zoom && Action==0 && Arms->GetPlayRate()==0) Arms->SetPlayRate(1);
+    // Critical damping keeps slide entry and recovery continuous across frame rates.
+    const float TargetSlide=bSliding ? 1.f : 0.f;
+    const float Omega=TargetSlide>0 ? 23.f : 16.f;
+    const float SlideDecay=FMath::Exp(-Omega*Dt);
+    const float DeltaSlide=SlideBlend-TargetSlide;
+    const float SlideImpulse=SlideSpeed+Omega*DeltaSlide;
+    SlideBlend=TargetSlide+(DeltaSlide+SlideImpulse*Dt)*SlideDecay;
+    SlideSpeed=(SlideSpeed-Omega*SlideImpulse*Dt)*SlideDecay;
+    CrouchBlend=FMath::Lerp(CrouchBlend,bIsCrouched ? 1.f : 0.f,1.f-FMath::Exp(-15*Dt));
+    const bool Grounded=GetCharacterMovement()->IsMovingOnGround();
+    const float Stride=Grounded ? FMath::Min(1.f,float(Speed/640.)) : 0.f;
+    FootWeight=FMath::Lerp(FootWeight,Stride,1.f-FMath::Exp(-12*Dt));
+    if(Grounded) Gait=FMath::Fmod(Gait+Dt*FMath::Min(Speed,860.f)*(.016f+.004f*CrouchBlend),2*PI);
+    const float Weight=bComfort ? 0.f : FootWeight*(1-Aim)*(1-SlideBlend)*(1-.47f*CrouchBlend);
+    const float Bob=Weight*(FMath::Sin(Gait)+.14f*FMath::Sin(3*Gait));
+    const float Lift=Weight*(FMath::Cos(2*Gait)-.18f*FMath::Sin(4*Gait));
+    const float Settle=bComfort ? 0.f : (SlideBlend+.014f*SlideSpeed)*(1-Aim);
+    const float Duck=bComfort ? 0.f : CrouchBlend*(1-SlideBlend)*(1-Aim);
+    // Critically damped return, integrated analytically so the kick survives low frame rates.
+    const float Frequency=4.08f/Style.Recovery;
+    const float Impulse=KickSpeed+Frequency*Kick;
+    const float Damping=FMath::Exp(-Frequency*Dt);
+    Kick=(Kick+Impulse*Dt)*Damping;
+    KickSpeed=(KickSpeed-Frequency*Impulse*Dt)*Damping;
+    const float Sprint=FMath::SmoothStep(.875f,1.f,FootWeight)*(1.f-Aim)*(1.f-SlideBlend)*(1.f-CrouchBlend);
+    const float Run=bComfort || !bGun ? 0.f : Sprint*(1.f-FMath::Clamp(Kick*1.6f,0.f,1.f));
+    Eyes->SetFieldOfView(FMath::FInterpTo(Eyes->FieldOfView,BaseFov-(Style.Zoom+FugaAccessories::Zoom(Kit))*Aim+
+        (bComfort ? 0.f : 5.f*SlideBlend+4.f*(bGun ? Run : float(Running))),Dt,17));
+    Eyes->SetRelativeLocation(FVector(0,0,FMath::FInterpTo(float(Eyes->GetRelativeLocation().Z),
+        (bIsCrouched ? 29.f : 68.f)+(MovementSpread()>0 ? Lift*.7f+(bComfort ? 0 : Kick*.7f) : 0.f),Dt,20)));
+    const FVector Velocity=GetActorTransform().InverseTransformVectorNoScale(GetVelocity());
+    const float Free=bComfort ? 0.f : 1.f-Aim;
+    Lean=FMath::FInterpTo(Lean,float(Velocity.Y/560.)*Free,Dt,10);
+    Inertia=FMath::FInterpTo(Inertia,float(Velocity.X/860.)*Free,Dt,8);
+    if (PrevVertical<-180 && GetCharacterMovement()->IsMovingOnGround())
+        Dip=FMath::Min(2.3f,-PrevVertical*.004f)*Free;
+    PrevVertical=Velocity.Z;
+    Dip*=FMath::Exp(-11*Dt);
+    if (InCollection)
+    {
+        FacetView.Pose(Now,Gait,Weight,FMath::Clamp((Speed-560.)/300.,0.,1.),Lean+Sway,Dip+Settle*2.,bComfort,Eyes->FieldOfView);
+        return;
+    }
+    const auto& View=FugaViewHandling::Profiles[Design];
+    const float ActionWeight=Action>=2 ? FMath::Square(FMath::Sin(PI*Phase)) : 0.f;
+    const float Handling=bComfort ? 0.f : ActionWeight*(1.f-.26f*FMath::Sin(2*PI*Phase));
+    const float Empty=Action==2 && Ammo()==0 ? Handling : 0.f;
+    const float SprintPose=Run*(1.f-ActionWeight);
+    const float Ready=1.f-Aim;
+    const float Tilt=(Settle*(bGun ? View.SlideRoll : 12.f)+Duck*2.7f+Bob*1.6f-2.7f*Lean)*Ready+
+        Handling*6.f+(bGun ? View.ReadyRoll*Ready+SprintPose*6.f : 0.f);
+    const float Recoil=Kick*(1-.90f*Aim)*(bComfort ? .32f : 1.f);
+    const float FollowThrough=bComfort ? 0.f : FMath::Clamp(-KickSpeed*.018f,-.5f,.5f)*(1-Aim);
+    const FRotator Rotation(2+Recoil*View.RecoilPitch-Aim*2-Dip*.9f-Inertia*1.7f-Settle*4+FollowThrough-
+        SprintPose*View.RunPitch-Empty*1.8f,
+        (bCompact ? -94.f : -95.f)+(bCompact ? 3.94f : 8.67f)*Aim-Sway*.45f*Free-Lean*1.2f-SprintPose*5.f,Tilt);
+    // The wrist rotates below the lens. Compensate for the vertical arc so
+    // both the glove and the model remain in frame during the low poses.
+    const float FrameLift=bGun ? (bCompact ? 5.2f : 4.7f)*SprintPose + 6.f*Settle : 0.f;
+    const FVector Offset(-4-Recoil*3+(bCompact ? 0 : 13)*Aim-Inertia*1.2f+Handling*2,
+        (bCompact ? 2.f : 1.f)-(bCompact ? 15.4f : 19.5f)*Aim+Bob*.9f-Sway*Free-Lean*1.3f+Settle*3.1f+SprintPose*2.5f,
+        (bCompact ? -175.f : -164.f)+Aim*(bCompact ? 9.f : 7.4f)+Lift*(.60f+.36f*SprintPose)+Recoil*1.6f+FrameLift-Dip-
+        Handling*View.ReloadDip-Empty*1.35f-Settle*3.6f-Duck*1.3f-(bGun ? View.ReadyDrop*Ready+View.RunDrop*SprintPose : 0.f));
+    // Camera-space offsets for the two reference poses, independent of resolution.
+    const FVector Centre=bCompact ? FVector(0,.53,3.10) : FVector(0,1.40,.27);
+    const FQuat Alignment=FRotator(bCompact ? 0. : -1.08*Aim,bCompact ? 0. : .45*Aim,0).Quaternion();
+    const FVector Pivot(0,0,145);
+    // The lens overlay sits above the solid surface of each display model.
+    const FVector ViewOffset=Offset+Centre*Aim+Pivot-Rotation.RotateVector(Pivot)-
+        FVector(0,0,Aim*((bCompact ? 5.f : 11.f)+FugaAccessories::Top(Design,Kit,0)));
+    Arms->SetRelativeLocationAndRotation(Alignment.RotateVector(ViewOffset),Alignment*Rotation.Quaternion());
+    if (Utility || Releasing)
+    {
+        const float Raise=bComfort ? 0.f : FMath::Clamp(float(EquipUntil-Now)*4.f,0.f,1.f);
+        const float Travel=Releasing && !bComfort ? float((Now-ThrowAt)/.19) : 0.f;
+        const float Reach=FMath::Sin(PI*Travel);
+        const float Lower=Releasing ? 18*Travel*Travel : 7*Raise;
+        Arms->SetRelativeLocationAndRotation(FVector(-6-Inertia+Bob+10*Reach,2-Lean-5*Reach,-163+Lift-Dip-Lower+7*Reach),
+            FRotator(2-(Releasing ? 0.f : 7*Raise),-89-Sway*.45f,Tilt-4*Reach));
+    }
+    Flash->SetRelativeLocation(FVector(78,13*(1-Aim),-6));
+    Flash->SetIntensity(!bComfort ? 7.f*FMath::Square(FMath::Max(0.f,(Pulse-.44f)/.56f)) : 0.f);
+}
+
+void AFugaCharacter::EmitPulse()
+{
+    Pulse=1;
+    const auto& Design=Estaleiro::Designs[DesignIndex()];
+    const float Motion=MovementSpread();
+    if (Motion==0) { Kick*=.18f; KickSpeed*=.18f; }
+    KickSpeed+=63.f*Design.Motion*(.17f/Design.Recovery)*(1-.46f*Aim)*FugaFps::VisualKick(Motion);
+    USoundBase* Cue=ModelSounds[DesignIndex()];
+    const float Gain=FugaAccessories::Gain(ActiveKit());
+    if (!Cue) return;
+    // The short room reflection fades as the player crosses the garage doors.
+    const FVector Here=GetActorLocation();
+    const float Room=FMath::Clamp(float((-11300-Here.X)/420.),0.f,1.f)*
+        FMath::Clamp(float((1300-FMath::Abs(FMath::Abs(Here.Y)-11500))/270.),0.f,1.f);
+    if (Room>0 && Clock()-LastEcho>.09)
+    {
+        LastEcho=Clock();
+        FTimerHandle Tail;
+        GetWorldTimerManager().SetTimer(Tail,FTimerDelegate::CreateWeakLambda(this,[this,Room,Cue,Gain](){
+            if (IsLocallyControlled()) UGameplayStatics::PlaySound2D(this,Cue,.09f*Room*Gain,.86f);
+        }),.067f,false);
+    }
+    UGameplayStatics::PlaySound2D(this,Cue,.76f*Gain,FMath::FRandRange(.974f,1.026f));
+}
+
+void AFugaCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuantize>& EndPoints)
+{
+    if (GetNetMode()==NM_DedicatedServer) return;
+    const bool Local=IsLocallyControlled() && !IsBot();
+    if (FApp::CanEverRender())
+    {
+        auto* Camera=GetWorld()->GetFirstPlayerController();
+        const auto* Viewer=Camera ? Cast<AFugaCharacter>(Camera->GetPawn()) : nullptr;
+        auto* State=GetWorld()->GetGameState<AFugaGameState>();
+        if (Viewer && State)
+        {
+            const FVector Origin=Local ? Eyes->GetComponentTransform().TransformPosition(
+                FVector(64,10.6*(1-Aim),-15.6+13.2*Aim)) :
+                OuterProp->GetComponentLocation()+OuterProp->GetForwardVector()*42;
+            for (const auto& EndPoint:EndPoints) State->ShowTrail(Origin,EndPoint,Viewer->bComfort,DesignIndex());
+        }
+    }
+    if (Local) return;
+    RemoteAt=Clock();
+    auto* PC=GetWorld()->GetFirstPlayerController();
+    const APawn* Listener=PC ? PC->GetPawn() : nullptr;
+    if (!Listener || !ModelSounds.IsValidIndex(DesignIndex()) || !ModelSounds[DesignIndex()]) return;
+    const float Distance=FVector::Distance(Listener->GetActorLocation(),GetActorLocation());
+    if (Distance>4900) return;
+    UGameplayStatics::PlaySoundAtLocation(this,ModelSounds[DesignIndex()],GetActorLocation(),.40f*FugaAccessories::Gain(ActiveKit())*(1-Distance/5000),
+        FMath::FRandRange(.95f,1.02f));
+}
+
+void AFugaCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_NetQuantizeNormal Normal,uint8 Surface,bool bFixed)
+{
+    if (GetNetMode()==NM_DedicatedServer || !Surfaces.IsValidIndex(Surface)) return;
+    auto* PC=GetWorld()->GetFirstPlayerController();
+    const auto* Viewer=PC ? Cast<AFugaCharacter>(PC->GetPawn()) : nullptr;
+    if (!Viewer || FVector::DistSquared(Viewer->GetActorLocation(),Point)>FMath::Square(5400.)) return;
+    FugaContact::Show(GetWorld(),Point,Normal,Surface,Viewer->bComfort,bFixed);
+    if (Surfaces[Surface] && IsLocallyControlled())
+        UGameplayStatics::PlaySound2D(this,Surfaces[Surface],.42f,FMath::FRandRange(.92f,1.08f));
+}

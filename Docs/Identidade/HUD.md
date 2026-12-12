@@ -1,0 +1,73 @@
+# HUD do FUGA · Bruma
+
+**Direção visual aprovada pelo jogador em 12 de dezembro de 2026 · Série 02, proposta 05.** As palavras que orientam a escolha são «discreta, cinematográfica». A Baía ocupa o ecrã. O olhar encontra cada sinal perto daquilo a que diz respeito.
+
+![Bruma na Varanda, com o objetivo à esquerda, a bússola ao centro e a zona à direita](Bruma/Bruma.jpg)
+
+## O que preservar
+
+- **A cena em primeiro plano.** Deixar o centro livre para a ação. Usar texto diretamente sobre a imagem, com sombra suave para se ler tanto na garagem como ao sol. Reservar as superfícies maiores para consultas.
+- **Orientação.** Colocar o objetivo e a distância no canto superior esquerdo, a bússola fina ao centro e o lugar no canto superior direito. Mostrar o relógio quando a atividade o justificar. Um losango dourado assinala o destino no espaço da cena.
+- **Estado do jogador.** Em baixo à esquerda, combinar o valor da vida com uma linha fina. Junto ao equipamento, um traço liga o contador ao objeto. Durante a recarga, o progresso surge no mesmo sítio. Ao transportar a mala, o gesto de entrega passa a ter prioridade.
+- **Letra e cor.** Usar Bricolage Grotesque em branco quente (`#FFFDF8`), dourado suave (`#FFDB83`) para orientação e coral (`#FF8065`) para vida crítica. Distinguir o valor principal da legenda pelo tamanho e pelo peso.
+- **Mapa, classificações e definições.** Conservar a cena visível nas margens, com fundo translúcido e uma hierarquia clara de títulos, valores e seleção. Na demonstração, experimentar **M**, **Tab** e **Esc**.
+
+## Bruma em jogo · Aprovado para a Baía aberta em 12 de dezembro de 2026
+
+[Varanda no Unreal](Bruma/Unreal.png) · [Rever as capturas nativas](Bruma/EmJogo/index.html#bruma) · [Comparar com o original](Bruma/EmJogo/index.html#original) · [Ver o arsenal](Bruma/EmJogo/index.html#arsenal)
+
+A [Baía aberta](../BaiaAberta.md) é a referência oficial do HUD. A cidade continua ativa quando alguém entra, sai ou extrai. O perfil e a atividade determinam os objetivos. O minimapa fica no canto superior esquerdo com o objetivo ao lado. Em baixo à esquerda, a vida dos aliados presentes aparece acima da vida do jogador, sem lugares predefinidos. **Tab** mostra a população por perfil. O antigo 3×3 fica reservado a testes de regressão.
+
+O contador mantém o traço junto ao equipamento. A faixa no canto inferior direito mostra os espaços disponíveis na partida com a seleção a dourado. Na Baía aparecem o modelo principal e a Brasa, além da seleção especial em uso. A faixa fica oculta no perfil civil. No campo da Doca 07 aparecem os dez modelos do catálogo de treino em duas filas de cinco. O arsenal do campo continua independente do equipamento da Baía. Na simulação da Doca 09, a faixa segue as escolhas da loja pela ordem dos atalhos. Na galeria, compara [um espaço](Bruma/EmJogo/index.html#primeira), [três escolhas no inventário](Bruma/EmJogo/index.html#inventario) e [dez atalhos](Bruma/EmJogo/index.html#atalhos).
+
+### Marcar um local
+
+Na Baía e na simulação da Doca 09, prime a roda do rato ou **Y** para marcar o ponto da mira. **M** abre o mapa e liberta o cursor. Clica com o botão esquerdo, usa o botão de ping escolhido ou prime **Y** sobre a carta. Volta com **M** ou **Esc**. Nas definições, abre **Controlos · Ping** e prime o botão pretendido, ou alterna entre a roda e os dois botões laterais pelas setas. A escolha fica no perfil local. No campo de tiro da Doca 07, **M** continua reservado aos alvos e **Tab** ao inventário.
+
+- Cada jogador pode manter uma marca durante 20 segundos. Um ponto novo substitui o anterior. Repetir a menos de 2,5 m apaga a marca. O servidor aplica um intervalo mínimo de 250 ms.
+- A posição é fixa. A seta lateral indica a direção quando o ponto sai do enquadramento. O movimento reduzido desativa o pulso.
+- O servidor envia a posição ao autor e aos aliados autorizados. Na cidade, os polícias partilham entre si. Ladrões e civis têm marcas pessoais enquanto não existirem grupos privados.
+- O cenário e as métricas vêm da partida. O filtro da carta é aplicado quando se gera a textura. A sobreposição do Unreal usa sombreado e transparência. A demonstração HTML original usava desfoque CSS.
+
+### Reproduzir no Unreal 5.9
+
+A projeção comum fica em `FugaChart.h`, o desenho em `FugaBrumaHUD.cpp` e `FugaHUDViews.cpp`, a marcação em `FugaPings.cpp` e a escolha do botão em `FugaSettings.cpp`. Para regenerar a carta, executar `python -B Tools/hud_baia.py --bruma` e depois o comando de importação histórico com `-BrumaChart`. A textura importada é `Content/Fuga/Art/Barro/HUD/CartaBruma.uasset`.
+
+Compilar FugaEditor Win64 DebugGame. Executar `Tests/HUD.ps1 -DebugGame -City -CaptureDirectory Bruma/Baia -Width 1600 -Height 900` para captar o HUD de referência. Executar `python -B Tests/bruma_pings.py` para a prova local em rede, com `--engine` se a instalação estiver noutro disco. Para os dez espaços da Doca 07, usar `Tests/Gallery.ps1 -DebugGame -Range -FixedStep -Fps 30 -Width 1600 -Height 900 -CaptureDirectory Bruma/Arsenal`. Cada captura abre no visor através de um endereço próprio.
+
+## Inventário e provador
+
+[Editor de personagem aprovado](Bruma/Personagem/index.html) · [Duarte no Unreal](Bruma/Personagem/Capturas/Bruma-Unreal-Duarte.png) · [Leonor no Unreal](Bruma/Personagem/Capturas/Bruma-Unreal-Leonor.png)
+
+No inventário, **F2** abre o editor de personagem. A composição segue a captura enviada pelo jogador. À esquerda, a barra vertical dá acesso a Rosto, Cabelo, Vestuário, Acessórios e Conjuntos. A grelha mostra oito cabeças em quatro colunas e duas linhas. As opções de pele, olhos e sobrancelhas ficam ao lado da grelha. A personagem ocupa a direita em plano de peito, sobre um fundo de estúdio. Os dois perfis no canto superior direito alternam entre Duarte e Leonor. A miniatura ativa recebe o contorno dourado e uma marca de seleção.
+
+A [base partilhada de Bruma](../../Source/Fuga/FugaBruma.h) reúne a paleta, a tipografia e o desenho dos controlos do inventário e do provador. Os [modelos e controlos](../../Models/Pessoas/README.md), as [miniaturas dos rostos](../../SourceArt/Bruma/Rostos.png) e os [ícones de vestuário](../../SourceArt/Bruma/Estilos.svg) acompanham a implementação nativa.
+
+## Referência guardada
+
+[Captura aprovada](Bruma/Bruma.jpg) · [Arquivo interativo original](Bruma/FUGA-HUD-Serie02.zip)
+
+Extrair o ZIP, abrir `index.html` no Chrome e carregar em **5** ou acrescentar `#bruma` ao endereço. O arquivo preserva a série inteira para reproduzir o estudo original. Só a proposta **05 · Bruma** foi aprovada. A composição está em `cinematic` de `hud.js` e os acabamentos em `.a4` e `.v4` de `hud.css`.
+
+## Histórico · HUD de barro do treino 3×3
+
+Esta versão nativa é anterior à escolha de Bruma. As instruções e os resultados abaixo servem para reproduzir o treino.
+
+A partida usa o HUD nativo do Unreal 5.9. Em desenvolvimento, abre `Tools/Fuga.ps1 Live -Training` na raiz. O perfil do atelier pode mudar o aspeto da Baía. A revisão começa na garagem de Poente com cinco simulados.
+
+### Leitura em jogo
+
+Ao sair da garagem, olha para a mala à esquerda. A seta aponta para o destino em relação à tua orientação e a distância é em linha reta. À direita, o farol identifica a zona. O relógio tem três peças por equipa. As peças acesas representam jogadores ativos. Em baixo, a vida e o carregador usam os valores da partida. O denominador indica a capacidade do carregador. A faixa à direita acompanha a recarga e dá lugar à entrega quando levas a mala ou à velocidade quando viajas no carro.
+
+Mantém **M** para consultar o mapa. O norte corresponde ao eixo +X do jogo, com +Y para a direita. A carta cobre 480 × 368 m e usa a projeção de `Tools/hud_baia.py`. A ponta da linha indica a posição do carro ou da mala quando o ícone está deslocado. Em trânsito, o sinal público da mala usa o último ponto transmitido pela partida. A posição exata dos adversários não aparece no mapa.
+
+Mantém **Tab** para consultar as classificações da ronda por equipa. Os lugares ocupados aparecem por KO decrescente. A vida dos rivais fica oculta. O ping só aparece para pessoas em rede. A vitória continua a depender da entrega no ferry.
+
+**Esc** abre as definições. Usa o rato ou as setas e Enter. A partida continua a decorrer. O menu **Controlos** reúne as teclas da partida.
+
+### Reprodução e verificação
+
+1. Os recursos já importados estão em `Content/Fuga/Art/Barro/HUD`. Para os regenerar usa Python com Pillow, NumPy e SciPy. Executa `python -B Tools/hud_baia.py` e `python -B Tools/hud_barro.py`. No UnrealEditor-Cmd, executa o projeto com `-run=pythonscript -script=<caminho absoluto de Tools/import_hud.py> -NullRHI -NoLiveCoding -unattended`. Os PNG editáveis estão em `SourceArt/HUD`. As fontes Bricolage e Archivo Black e as licenças estão em `Content/Slate/Fonts`.
+2. Compila FugaEditor Win64 DebugGame e cria uma pasta para capturas. Executa `Tests/HUD.ps1 -DebugGame -CaptureDirectory $pasta`. Repete com `-Width 960 -Height 600` numa segunda pasta. O teste usa teclado, cliques injetados no viewport e um perfil de teste. A mudança para a Varanda usa a posição de teste do cofre. Não simula uma corrida até lá.
+3. Executa `Tests/Walkthrough.ps1 -DebugGame -Scenario Settings -Render -CaptureDirectory $pasta` para verificar o bloqueio dos comandos, a persistência e o regresso à partida. Omite `-DebugGame` para o módulo Development.
+4. Na revisão humana, tenta chegar à Varanda, recuperar a mala e encontrar o ferry. Verifica se consegues distinguir a direção do objetivo da tua localização sem parar para abrir o mapa. A aprovação visual fica com o jogador.

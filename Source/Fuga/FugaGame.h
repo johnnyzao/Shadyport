@@ -1,0 +1,416 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/GameStateBase.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/PlayerState.h"
+#include "FugaRules.h"
+#include "FugaFpsRules.h"
+#include "FugaTeams.h"
+#include "FugaFacetas.h"
+#include "FugaPings.h"
+#include "FugaGame.generated.h"
+
+class UCameraComponent;
+class UInputMappingContext;
+class USoundBase;
+class UStaticMeshComponent;
+class AFugaCharacter;
+class AFugaCar;
+enum class EFugaSetting : uint8;
+struct FFugaLightTrail
+{
+    FVector Start, End;
+    float Life=0;
+};
+
+UCLASS()
+class AFugaPlayerState : public APlayerState
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(Replicated) uint8 Profile = 0;
+    UPROPERTY(Replicated) uint8 MarketPack = 0;
+    UPROPERTY(Replicated) bool bWanted = false;
+    UPROPERTY(Replicated) bool bEast = false;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    UPROPERTY(Replicated) int32 Seat = INDEX_NONE;
+    UPROPERTY(Replicated) int32 Knockouts = 0;
+    UPROPERTY(Replicated) bool bReturning = false;
+};
+
+struct FFugaRoster
+{
+    const AFugaPlayerState* Players[FugaTeams::Capacity]{};
+    int32 Humans=0;
+    unsigned Occupied=0;
+};
+
+UCLASS()
+class AFugaGameState : public AGameStateBase
+{
+    GENERATED_BODY()
+public:
+    TSharedPtr<struct FFugaBlock> Block;
+    UPROPERTY(Replicated) bool bCity = false;
+    UPROPERTY(Replicated) bool bSealBroken = false;
+    UPROPERTY(Replicated) int32 Carrier = -1;
+    UPROPERTY(Replicated) int32 Revision = 0;
+    UPROPERTY(Replicated) FVector Bag = FVector(1000,0,265);
+    UPROPERTY(Replicated) FVector Pier = FVector(16700,0,100);
+    UPROPERTY(Replicated) double StartSeconds = -1;
+    UPROPERTY(Replicated) int32 HoldStart = -1;
+    UPROPERTY(Replicated) uint8 Outcome = 0;
+    UPROPERTY(Replicated) TObjectPtr<AFugaCharacter> Courier;
+    UPROPERTY(Replicated) TObjectPtr<AFugaCar> Cargo;
+    UPROPERTY(Replicated) bool bLocked = true;
+    UPROPERTY(Replicated) bool bFlying = false;
+    UPROPERTY(Replicated) float BagYaw = 0;
+    UPROPERTY(Replicated) int32 BotCount = 0;
+    UPROPERTY(Replicated) FVector Beacon = FVector(1000,0,265);
+    UPROPERTY(Replicated) double BeaconTime = 0;
+    int32 Elapsed() const;
+    FFugaRoster Roster() const;
+    void ShowTrail(FVector Start,FVector End,bool Reduced,int32 Design);
+    UFUNCTION(NetMulticast,Unreliable)
+    void CaseSound(uint8 Cue,FVector_NetQuantize At);
+    double LastBounceAudio=-1.0;
+    virtual void Tick(float Dt) override;
+    AFugaGameState();
+    virtual void BeginPlay() override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+private:
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> CaseVisual;
+    void PrepareEffects();
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> RoundSounds;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> CaseSounds;
+    UPROPERTY() TObjectPtr<class UAudioComponent> HarbourAudio;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Trails;
+    UPROPERTY() TArray<TObjectPtr<class UMaterialInterface>> TrailPaint;
+    FFugaLightTrail TrailState[12];
+    int32 NextTrail=0;
+    FTimerHandle VisualTimer;
+    FTimerHandle HarbourTimer;
+    bool bLastLocked=true;
+    bool bLastHorn=false;
+};
+
+UCLASS()
+class AFugaPlate : public AActor
+{
+    GENERATED_BODY()
+public:
+    AFugaPlate();
+    virtual void Tick(float Dt) override;
+    float TiltDegrees() const { return Angle; }
+    int32 Segments() const { return Remaining; }
+    virtual void BeginPlay() override;
+    bool RegisterHit(bool& bCleared);
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+private:
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Board;
+    UPROPERTY() TObjectPtr<USceneComponent> Hinge;
+    UPROPERTY() TObjectPtr<class UStaticMesh> Disc;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Lamps;
+    UPROPERTY() TObjectPtr<class UMaterialInterface> LitLamp;
+    UPROPERTY() TObjectPtr<class UMaterialInterface> DarkLamp;
+    UPROPERTY(ReplicatedUsing=OnRep_Cleared) uint8 Remaining = 3;
+    float Angle=0, AngularSpeed=0;
+    UFUNCTION() void OnRep_Cleared();
+    FTimerHandle ResetTimer;
+    FugaRules::Plate Counter;
+};
+
+UCLASS()
+class AFugaGameMode : public AGameModeBase
+{
+    GENERATED_BODY()
+public:
+    AFugaGameMode();
+    virtual void InitGameState() override;
+    void CityAction(AFugaCharacter* Player, int32 Choice);
+    void CityTick(float Dt);
+    bool TradeAction(AFugaCharacter* Player,bool Drop);
+    void TradeStep();
+    double RefillAt[2]{};
+    void ResetBank();
+    void ClearJob(AFugaCharacter* Player);
+    double BankTimeout=0;
+    virtual void PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage) override;
+    virtual FString InitNewPlayer(APlayerController* PC,const FUniqueNetIdRepl& UniqueId,const FString& Options,const FString& Portal) override;
+    void LeavePlay(AController* Exiting);
+    virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void Logout(AController* Exiting) override;
+    virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
+    void Interact(AFugaCharacter* Player, int32 ExpectedRevision, bool bDrop);
+    void ResetRunner(AFugaCharacter* Player);
+    void Eliminate(AFugaCharacter* Victim);
+    void Throw(AFugaCharacter* Player,int32 ExpectedRevision);
+#if !UE_BUILD_SHIPPING
+    bool bVaranda=false;
+    int32 Trial=0;
+    int32 MetalHits=0;
+    void PrepareTrial(int32 Mode);
+    void StartTrial(bool Early=false);
+#endif
+    void FillTeams();
+    void ToggleBots();
+    bool CanToggleSimulation() const { return bSimulationAllowed; }
+    void AdvanceBag(float Dt);
+    void Store(AFugaCar* Car);
+    void ReleaseCargo(AFugaCar* Car);
+    void AssignCargo(AFugaCharacter* Player);
+private:
+    bool bSimulationAllowed=false;
+    bool bBots=false;
+    FugaRules::Round Rules;
+    TWeakObjectPtr<AFugaCharacter> Holder;
+    FVector CaseStart = FVector(1000,0,265);
+    double RestartAt = -1;
+    double BalanceAt = 0;
+    FVector Flight = FVector::ZeroVector;
+    double FlightEnd = 0;
+    int32 FlightRevision=-1;
+    FVector SafeBag = FVector(1000,0,265);
+    void DropCase(bool bRecover);
+    void Publish();
+};
+
+UCLASS()
+class AFugaCharacter : public ACharacter
+{
+    GENERATED_BODY()
+public:
+    AFugaCharacter();
+    int32 VisiblePack=0;
+    float SprintSpeed() const;
+    virtual void BeginPlay() override;
+    virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+    virtual void Tick(float DeltaSeconds) override;
+    bool HasCase() const;
+    float MarkerSeconds = 0;
+    bool bLastCleared = false;
+    bool bShowGuide = true;
+    bool bConfirmSound = true;
+    float Pulse = 0;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    UPROPERTY(Replicated) bool bCompact = false;
+    UPROPERTY(Replicated) uint8 PrimaryDesign = 0;
+    UPROPERTY(Replicated) uint8 Pendant = 0;
+    // Three two-bit choices per design. Selection is made in the training inventory.
+    UPROPERTY(Replicated) uint64 AccessorySet = 0;
+    uint8 ActiveKit() const;
+    // 0 retains the Estaleiro loadout. 1..3 displays a cosmetic Facetas model.
+    UPROPERTY(Replicated) uint8 Facet = 0;
+    int32 DesignIndex() const { return bCompact ? 1 : PrimaryDesign; }
+    UPROPERTY(Replicated) int32 Charge = 24;
+    UPROPERTY(Replicated) int32 SpareCharge = 10;
+    UPROPERTY(Replicated) double ReloadUntil = 0;
+    UPROPERTY(Replicated) double EquipUntil = 0;
+    int32 Capacity() const;
+    int32 Ammo() const { return bCompact ? SpareCharge : Charge; }
+    double Clock() const;
+    bool Sliding() const;
+    int32 Cleared = 0;
+    int32 Chain = 0;
+    double LastClear = -10;
+    float Aim = 0;
+    float Sensitivity = .12f;
+    float BaseFov = 94;
+    bool bComfort = false;
+    int32 MasterVolume = 100;
+    bool AdjustMatchSetting(EFugaSetting Setting,int32 Direction);
+    void SuspendMatchInput();
+    void RefreshPractice();
+    virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
+    UPROPERTY(Replicated) int32 BotNumber = 0;
+    UPROPERTY(Replicated) bool bBotEast = false;
+    UPROPERTY(Replicated) int32 HP = 100;
+    UPROPERTY(Replicated) int32 KOs = 0;
+    UPROPERTY(Replicated) double ReturnAt = 0;
+    UPROPERTY(Replicated) double ShieldUntil = 0;
+    UPROPERTY(Replicated) double UseStart = 0;
+    UPROPERTY(Replicated) TObjectPtr<AFugaCar> Ride;
+    bool East() const;
+    bool Out() const { return ReturnAt>0; }
+    bool OnFootNow() const { return !Out() && !Ride; }
+    bool IsBot() const {return BotNumber!=0;}
+    bool bLastOpponent = false;
+    double HurtAt = -10;
+    double ReactAt = -10;
+    double ConfirmAt = -10;
+    double UseLength = 0;
+    int32 UseRevision = -1;
+    bool bRagdoll = false;
+    void StartLife(FVector Where, FRotator Facing);
+    void HitRunner(AFugaCharacter* Other);
+    // Caldeira. Slot zero leaves the previous loadout in the player's hands.
+    UPROPERTY(Replicated) uint8 Utility = 0;
+    UPROPERTY(Replicated) double BlindUntil = 0;
+    UPROPERTY(Replicated) double GasUntil = 0;
+    UPROPERTY(Replicated) double BurnUntil = 0;
+    UPROPERTY(Replicated) double ThrowAt = -10;
+    UPROPERTY(Replicated) TArray<double> UtilityReady;
+    UFUNCTION(Server,Reliable) void ServerUtility(uint8 Slot);
+    UFUNCTION(Server,Reliable) void ServerCast(uint8 Slot);
+    void UtilityInput();
+    void UtilityTick();
+    void ResetUtilities();
+    void UtilityDamage(int32 Amount, AFugaCharacter* Source, FVector Origin);
+    uint8 LastUtility = 1;
+    double UtilitySwitch = -10;
+    double LastBurnTick = -10;
+    double LastGasTick = -10;
+    double LuredUntil = -10;
+    FVector LurePoint = FVector::ZeroVector;
+    void Think(float Dt);
+    void Dismount(bool bForce);
+    void UpdateState(float Dt);
+    void UseCar();
+    void Pass();
+    void PracticeMode();
+    void ReleaseUse();
+    UFUNCTION(Server,Reliable) void ServerUseCar();
+    UFUNCTION(Server,Reliable) void ServerHatch();
+    UFUNCTION(Server,Reliable) void ServerPass(int32 ExpectedRevision);
+    UFUNCTION(Server,Reliable) void ServerRelease();
+    UFUNCTION(Server,Unreliable) void ServerDrive(int8 Throttle,int8 Steer,bool bBrake);
+    UFUNCTION(NetMulticast,Unreliable) void React(FVector_NetQuantizeNormal Direction);
+    UFUNCTION(NetMulticast,Unreliable) void RemotePulse(const TArray<FVector_NetQuantize>& EndPoints);
+    double RemoteAt=-10;
+    UFUNCTION(Client,Reliable) void ConfirmOpponent(bool bDown);
+    UFUNCTION(Client,Reliable) void ResetView(FVector Place);
+    void Hatch(){ServerHatch();}
+private:
+    void LoadMatchSettings();
+    friend bool FugaPings::Aim(AFugaCharacter& Player, const APlayerController& Controller);
+    friend bool FugaPings::Mark(AFugaCharacter& Player, const FVector& WorldPoint);
+    friend TArray<FugaPings::FMarker> FugaPings::Active(const AFugaCharacter& Player);
+    UFUNCTION(Server, Reliable)
+    void ServerFugaPing(bool bFromMap, FVector_NetQuantize Request, FVector_NetQuantizeNormal Direction);
+    UFUNCTION(Client, Reliable)
+    void ClientFugaPing(int32 AuthorId, const FString& Author, FVector_NetQuantize Point, double ExpiresAt);
+    TArray<FugaPings::FMarker> ReceivedPings;
+    FVector LastPingPoint = FVector::ZeroVector;
+    double LastPingExpiresAt = 0.0;
+    double NextPingAt = 0.0;
+    double ThinkAt = 0;
+    double BotFireAt = 0;
+    double HealAt = 0;
+    double SendAt = 0;
+    FVector Goal = FVector::ZeroVector;
+    FVector LastBotPlace = FVector::ZeroVector;
+    FVector AimBot = FVector::ZeroVector;
+    TWeakObjectPtr<AFugaCharacter> Rival;
+    bool bSeated = false;
+    double NextManualReset = 0;
+    FVector Reaction = FVector::ZeroVector;
+    UPROPERTY() TObjectPtr<UCameraComponent> Eyes;
+    UPROPERTY() TObjectPtr<UInputMappingContext> OnFoot;
+    UPROPERTY() TObjectPtr<USkeletalMeshComponent> Arms;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Prop;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> OuterProp;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> LocalTag;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> RemoteTag;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> Flash;
+
+    UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> Motions;
+    UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> Models;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> Surfaces;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> ModelSounds;
+    UPROPERTY() TObjectPtr<USoundBase> Click;
+    UPROPERTY() TObjectPtr<USoundBase> Skid;
+    UPROPERTY() TObjectPtr<USoundBase> Ping;
+    UPROPERTY() TObjectPtr<USoundBase> Chime;
+    double NextAttempt = 0;
+    double ServerReady = 0;
+    bool bFiring = false;
+    bool bPressPending = false;
+    int32 PressModel = INDEX_NONE;
+    int32 BurstLeft = 0, ServerBurstLeft = 0;
+    double ServerBurstUntil = 0;
+    bool bAiming = false;
+    int32 LastPose = -1;
+    int32 LastModel = -1, LastPendant = -1, LastFacet = 0;
+    Facetas::FView FacetView;
+    Facetas::FEvent FacetEvent;
+    Facetas::FSound FacetRemote;
+    void FacetInput(Facetas::EClip Action);
+    void FacetTick();
+    UFUNCTION(Server, Reliable) void ServerFacetGesture(uint8 Selection, uint8 Gesture);
+    UFUNCTION(NetMulticast, Unreliable) void MulticastFacetGesture(uint8 Selection, uint8 Gesture, uint8 Variation);
+    UFUNCTION(NetMulticast, Unreliable) void MulticastFacetContact(FVector_NetQuantize10 Point, uint8 Surface, uint8 Variation);
+    TArray<int32> SoloOutfit;
+    TArray<int32> SoloFace;
+    float FootWeight=0, CrouchBlend=0, SlideSpeed=0;
+    int32 LastBodyLook = INDEX_NONE;
+    int32 LastViewLook = INDEX_NONE;
+    float Gait = 0;
+    float Sway = 0;
+    float Kick = 0;
+    float KickSpeed = 0;
+    float Lean=0, Inertia=0, Dip=0, PrevVertical=0;
+    double LastEcho=-10;
+    double AnimStart=-1;
+    float SlideBlend = 0;
+    double SlideEnd = -2;
+    FVector SlideDirection = FVector::ZeroVector;
+    bool bDuckHeld = false;
+    bool bWasSliding = false;
+    void LoadRig();
+    void UpdateRig(float Dt);
+    void EmitPulse();
+    void BeginSlide();
+    void Reload();
+    void Swap();
+    UFUNCTION(Server, Reliable) void ServerSlide();
+    UFUNCTION(Server, Reliable) void ServerReload();
+    UFUNCTION(Server, Reliable) void ServerSwap();
+    UFUNCTION(Server, Reliable) void ServerDesign(uint8 Choice);
+    UFUNCTION(Server, Reliable) void ServerPendant();
+    UFUNCTION(Server, Reliable) void ServerAccessorySet(uint64 Selection);
+    bool bKitSent=false, bKitLocked=false;
+    int32 LastKit=INDEX_NONE;
+    UFUNCTION(NetMulticast, Unreliable) void Impact(FVector_NetQuantize10 Point, FVector_NetQuantizeNormal Normal, uint8 Surface, bool bFixed);
+    UFUNCTION(Server, Reliable) void ServerPace(uint8 Mode);
+    void UpdatePace();
+    bool bShiftHeld=false, bSlowHeld=false;
+    float MovementSpread() const;
+    void Forward();
+    void Backward();
+    void Left();
+    void Right();
+    void Run();
+    void Walk();
+    void Duck();
+    void Stand();
+    void StartFire();
+    void StopFire();
+    void StartAim();
+    void EndAim();
+    void ToggleGuide();
+    void ToggleSound();
+    void TryPickup();
+    void LeaveCase();
+    void ResetPractice();
+    UFUNCTION(Server, Reliable) void ServerInteract(int32 ExpectedRevision, bool bDrop);
+    UFUNCTION(Server, Reliable) void ServerReset();
+    UFUNCTION(Server, Unreliable) void ServerAttempt();
+    UFUNCTION(Client, Reliable) void ClientFeedback(bool bCleared);
+};
+
+UCLASS()
+class AFugaHUD : public AHUD
+{
+    GENERATED_BODY()
+public:
+    virtual void BeginPlay() override;
+    virtual void DrawHUD() override;
+private:
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> Relief;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> Chart;
+    void DrawSettings(const AFugaCharacter& Player,const class AFugaPlayerController& PC);
+};

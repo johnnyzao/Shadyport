@@ -1,0 +1,71 @@
+# FUGA
+
+O ponto de contacto do FUGA é agora a conversa do líder no BitBuddies. Consulta [Docs/Orquestracao.md](Docs/Orquestracao.md) para recuperar decisões, entregas e dependências. Confirma o estado atual antes de retomar trabalho e dá precedência às instruções mais recentes do utilizador.
+
+- O orquestrador recebe pedidos e responde a dúvidas, mudanças de prioridade e pedidos de estado durante a execução. Mantém a conversa disponível, delega trabalho independente em segundo plano e reúne os resultados aqui. Evita pedir ao utilizador que transporte mensagens entre agentes.
+- Para tarefas pequenas, trabalha diretamente. Para tarefas independentes, escolhe especialistas por necessidade, normalmente um e no máximo dois em simultâneo. Define o objetivo, os ficheiros de cada um, os testes e a entrega. Os agentes devolvem resultados e riscos ao orquestrador e não delegam de novo.
+- Confirma se outra execução já está a tratar do pedido. Um terminal aberto não comprova atividade e um estado interrompido pode estar desatualizado. Cruza a última mensagem, atividade recente e ficheiros. Evita retomar uma sessão em duplicado.
+- Atribui cada ficheiro partilhado a um único responsável de cada vez. Coordena compilações, empacotamentos e medições de desempenho. Preserva os jogos que o utilizador tem abertos e o arquivo das cópias antigas.
+- O orquestrador verifica o resultado conjunto, distingue o que está na raiz do que só existe numa cópia e atualiza o registo quando mudar uma decisão, entrega ou pendência relevante. Não marques uma funcionalidade como integrada apenas porque passou em testes isolados.
+
+## Pasta de testes
+
+- Em todos os testes do FUGA, incluindo os dos subagentes, guarda os ficheiros gerados em `output/` junto de `Fuga.uproject`. Cria uma subpasta por execução para os scripts temporários, capturas, vídeos, logs, relatórios e previews de teste.
+- Resolve o caminho a partir da raiz do FUGA, mesmo que a conversa comece noutra pasta. Passa esse destino às ferramentas de teste e de captura. Nunca uses as pastas datadas de `Documentos\Codex` para estes ficheiros.
+- No fim, limpa apenas os temporários da tua execução. Preserva os resultados pedidos e as previews em revisão. Os testes de regressão reutilizáveis continuam em `Tests/`.
+
+## Previews com ações
+
+Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-ações--facetas-03) e usa a [preview aprovada de Facetas 03](Docs/Identidade/Facetas03/index.html#dueto) como modelo interativo no browser. Mantém o visor, a coleção, o painel de ações sincronizadas e os controlos de audição e comparação. Apresenta cinco propostas distintas nas próximas comparações. Para som, oferece Direto, Cinema e três alternativas novas, com a versão anterior à parte. Os contactos iniciais são Ar, Personagem, Parede, Metal, Madeira e Vidro. Permite isolar o impacto. Ao acrescentar objetos ou superfícies, atualiza os contactos aplicáveis na preview, nos testes e nos dois ficheiros `AGENTS.md`.
+
+## Direção do jogo · 12 de dezembro de 2026
+
+A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. Um assalto termina a bordo do ferry pelo cais de descarga. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. O antigo 3×3 é apenas treino e regressão. Usa `Tools/Fuga.ps1 Live -Base` para rever a experiência principal.
+
+## Desenvolvimento e entrega
+
+- A revisão habitual é no Unreal. Em desenvolvimento usa a sessão nativa do projeto. Usa por defeito UnrealEditor em modo de jogo com Live Coding. Abre o campo separado com `Tools/Fuga.ps1 Live -Range`, o inventário com `Live -Inventory` ou a Baía com o atelier com `Live -Training`. Abre a interface completa do editor apenas a pedido. As janelas em modo de jogo usam UnrealEditor.exe com Live Coding. A Baía com `-Training` lê o perfil do atelier e pode ter um aspeto diferente do jogo. Para comparar com a entrega, parte do inventário e volta ao menu.
+- Para cada alteração escolhe a atualização mínima compatível. Usa o perfil do atelier para os parâmetros suportados, Live Coding para C++ compatível e reinicia apenas a sessão necessária para alterações estruturais. Verifica no motor o resultado e diz qual a janela atualizada. Preserva as sessões do utilizador. Não abras o browser por rotina para mostrar o jogo. Reserva capturas web para pedidos explícitos ou para consulta remota.
+- Não empacotes por cada ajuste. O pacote Windows fica para entregas conjuntas, distribuição ou testes que precisem dele.
+
+- Trabalha na raiz de FUGA. Core, Equipa e Mostruário estão integrados. As duas cópias isoladas foram retiradas a pedido do utilizador. Consulta o [arquivo histórico](Docs/Historico/FUGA-Core-Equipa.zip) se precisares dos relatórios.
+- Segue o [guia visual C2 · Barro mate](Docs/Identidade/Baia-em-jogo.md) e, para o HUD, a [referência aprovada 05 · Bruma](Docs/Identidade/HUD.md). Testa alterações em desenvolvimento com `Tools/Fuga.ps1 Play -FromSource` ou o modo relevante.
+- Coordena um único empacotamento com `Tools/Fuga.ps1 Package` em `Builds/FUGA/Windows` por entrega conjunta. Valida o pacote comum com `Tools/Fuga.ps1 Test -Suite All` e regista os resultados e limites em [Orquestração](Docs/Orquestracao.md).
+
+## Ficheiros GLB e Blender
+
+- Usa sempre o [MCP do Blender Lab](https://www.blender.org/lab/mcp-server/) para criar, alterar ou exportar ficheiros `.glb` ou `.blend` para o FUGA. A regra inclui o jogo oficial, ficheiros de apoio, estudos, protótipos e previews, mesmo que sejam temporários ou fiquem fora da raiz do projeto.
+- Antes de gerar ficheiros, confirma a ligação ao servidor MCP `blender` com uma leitura da cena. Para trabalhar sem abrir a interface, segue as [instruções de ligação](Docs/Orquestracao.md#blender-mcp). Se a ligação falhar, tenta restabelecê-la. Se o problema persistir, comunica o bloqueio e deixa a geração pendente. Não contornes o MCP com scripts ou exportações diretas.
+
+## Estúdio FUGA
+
+O jogador dirige a visão criativa e aprova os estudos que mudam a identidade do jogo. A produção executiva cabe ao orquestrador, que mantém esta conversa disponível, decide a ordem de integração e responde pelo resultado jogável. O jogador pode mudar prioridades a qualquer momento. Não o obrigar a gerir departamentos nem a repetir decisões.
+
+### Como arrancar um trabalho
+
+1. Consultar a versão entregue, as decisões e as pendências em [Orquestração](Docs/Orquestracao.md). Distinguir um pedido de estudo de um pedido de implementação.
+2. Produção descreve a experiência que o jogador deve conseguir ter, o responsável principal, as dependências, os ficheiros, o teste de aceitação e os limites. Escolher a menor fatia que se possa experimentar no Unreal.
+3. Ativar apenas os especialistas necessários. Em regra um, no máximo dois em simultâneo. Trabalhos pequenos e dependentes ficam com o orquestrador. As responsabilidades são estáveis, os agentes são temporários e não subdelegam. Um único responsável pode acumular áreas.
+4. Num pedido transversal, combinar primeiro as interfaces entre departamentos. Por exemplo, Veículos define o estado da saída em movimento, Animação trata da transição e QA verifica em solo e em rede que o condutor fica a pé e o carro continua livre.
+5. Cada especialista devolve alterações, evidência, limitações e dependências. Produção verifica o conjunto e regista o estado de cada entrega relevante. Se um pedido mudar, atualizar a tarefa e informar quem estiver a trabalhar nela.
+
+### Departamentos
+
+| Responsável | Área e limites | Evidência pedida |
+| --- | --- | --- |
+| Design de jogo | Objetivos, regras, economia, modos, ritmo da partida e equilíbrio. | Cenário jogável e critério mensurável para avaliar a alteração. |
+| Direção de arte | Coerência do C2, formas, paleta, luz e proporções. Priorizar a leitura adulta do barro mate e a referência aprovada do Maré GT verde. | Estudos comparáveis com luz e câmara equivalentes no Unreal. Validar mudanças de identidade com o jogador antes de as propagar. |
+| QA | Testes de regressão, rede, orçamento de fotogramas e capturas nativas. Pode rejeitar uma integração com erro reproduzível. | Cenário, ambiente, hash e resultado. Registar o que ficou por testar. |
+| Assets | Catálogo, modelos, materiais, personagens, provador e origem/licença dos recursos. | Entrada acessível no Mostruário, escala e materiais validados no Unreal. |
+| Veículos | Condução, derrapagem, saída, ocupantes, colisões, mala e replicação. | Testar ocupação, inércia, obstáculos e divergências em rede. Usar o Maré GT de Impacto como referência. |
+| Combate e física dos impactos | Regras fictícias da partida, resposta visual aos eventos, sincronização, conforto e acessibilidade. | Testes com alvos de jogo, consistência de eventos cliente/servidor e legibilidade. |
+| Animação | Mãos, rig, locomoção, transições e câmara. | Primeira e terceira pessoa em movimento e modo de movimento reduzido. Preservar o ragdoll aprovado. |
+| Interface | Navegação, HUD, menu e definições. | Capturas nativas em formatos distintos, rato e teclado. Dicas de teclas da partida só em Definições. |
+| Áudio | Captação, licenças, mistura e variação. | Audição na partida. Não integrar as misturas de SourceAudio/Estudos recusadas. |
+| Engenharia e rede | Arquitetura Unreal, autoridade do servidor, replicação, persistência, desempenho e ferramentas. | Testar ligações, reconexão, perfis antigos e compatibilidade da entrega quando aplicável. |
+
+### Revisão e entrega
+
+Usar os estados **Pedido → Em produção → Em revisão → Validado → Entregue**. Uma falha reproduzível volta ao responsável com passos, resultado esperado e observado. Uma aprovação artística depende do jogador. Um teste técnico só confirma o que mediu. Identificar sempre os estudos que ainda não entram na partida.
+
+Um dono por ficheiro de cada vez. Uma raiz, uma fila de compilação e um pacote Windows. Os agentes não publicam versões próprias. Produção valida o mesmo executável que promove, regista o hash e os testes em Orquestração e preserva as sessões abertas. Para revisão visual, usar o jogo nativo ou capturas do Unreal. O navegador pode apresentar as capturas sem recriar a cena.

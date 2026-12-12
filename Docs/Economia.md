@@ -1,0 +1,86 @@
+# FUGA · Comércio na Baía
+
+**Referência do projeto.** [Saque e venda](#saque-e-venda) · [Preços e capacidade](#catálogo) · [Arte e capturas](#arte-e-capturas) · [Persistência e ensaios](#persistência-e-ensaios)
+
+## Regras aprovadas
+
+O saque de um assalto só rende créditos quando o vendes. O equipamento compra-se na Casa da Maré e fica associado ao jogador, mesmo que morra. Só o saque pode passar de mão em mão. As mochilas aumentam a capacidade e não são opções de personalização. Não há equipamento espalhado pelo mapa.
+
+A visita começa com o equipamento do teu cofre. Um jogador novo tem dois bolsos e zero créditos. As três profissões partilham as compras do perfil local. Abre o mapa com **M** para ver os quatro pontos de comércio. O verde indica a loja, o coral assinala os dois assaltos e o dourado assinala a venda.
+
+## A primeira mochila
+
+1. Na base, entra na Baía como ladrão. A mala do banco vale 1 200 créditos. Também podes juntar saldo com os assaltos menores, as detenções ou as entregas.
+2. Embarca a pé com o saque. Na faixa central, dois segundos completos vendem a mala e a mercadoria em conjunto. Só a mercadoria das lojas também pode ser vendida ao balcão lateral do convés, à direita de quem embarca. O cais não paga. O anfitrião de uma sessão partilhada fica na cidade e o cliente regressa à base.
+3. Na próxima visita encontra a **Casa da Maré** em frente à garagem de Poente. Aproxima-te do balcão verde e usa **E**. Escolhe a Bica e confirma a compra. O saldo desce 1 200 créditos e os dois espaços passam a quatro. A mochila acompanha a personagem.
+4. Consulta a carga com **K**. Podes usar artigos de consumo. Na loja, **← →** alternam as categorias, **↑ ↓** escolhem a peça e **Enter** confirma. **Backspace** guarda um artigo na reserva ou desequipa a peça. **Esc** fecha. Podes também clicar no artigo e na ação.
+
+## Saque e venda
+
+| Origem | Carga | Espaços | Venda no ferry |
+| --- | --- | ---: | ---: |
+| Retrosaria | Seda | 1 | 450 cr |
+| Ourivesaria | Relógio | 2 | 950 cr |
+| Banco da Baía | Mala de missão | À parte | 1 200 cr |
+
+Usa **E** ao balcão de uma loja assaltável com o perfil de ladrão. O servidor só atribui a mercadoria se couber. O assalto marca o jogador como procurado e esgota o balcão por 60 segundos para toda a cidade. Um relógio e seda juntos ocupam três espaços e valem 1 400 créditos. A Bica consegue transportar ambos e uma Dobra.
+
+Sem mala na mão, **G** larga a mercadoria. Se o jogador cair a pé, a mercadoria pode ficar numa caixa por dois minutos. Outro ladrão pode usar **E** para recolher o que couber. A detenção apreende o saque. **Home** abandona a visita sem depósito. Nenhuma destas ações retira as compras. A mala amarela continua a usar as regras próprias do banco, incluindo a bagageira. Não há itens espalhados pelo mapa nem receitas de fabrico.
+
+## Catálogo
+
+| Mochila | Espaços totais | Compra |
+| --- | ---: | ---: |
+| Bica | 4 | 1 200 cr |
+| Vazante | 5 | 5 000 cr |
+| Giro | 6 | 9 000 cr |
+| Mareta | 8 | 15 000 cr |
+| Calafate | 5 | 40 000 cr |
+
+A primeira Estiva ocupa só um espaço na Calafate. O Lota acrescenta um à capacidade de qualquer conjunto. Se a carga exceder a capacidade da nova combinação, a troca fica bloqueada. Guarda artigos no balcão ou vende o saque. Uma peça comprada volta a ser equipada sem novo pagamento. Levantar uma unidade na reserva tem prioridade sobre adquirir outra.
+
+Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os restantes preços são valores iniciais para testar no FUGA. A tabela usada pelo servidor está em [FugaTradeRules.h](../Source/Fuga/FugaTradeRules.h).
+
+| Categoria | Artigos e preços em créditos |
+| --- | --- |
+| Coletes | Lota 4 000 · Barra 7 500 · Turno 10 000 · Vigia 15 000 · Ribeira 40 000 |
+| Utilitários | Escuta 2 700 · Norteiro 12 000 · Estiva 750 |
+| Consumíveis | Fonte 50 · Dobra 75 · Conserva 125 · Posto 9 350 · Meia-noite 180 |
+
+O equipamento fica associado ao jogador. Os artigos de uso único saem da carga quando o uso termina com sucesso. Para vestir coletes abaixo de épico ou usar as curas atuais, fica parado. Ao vestir Vigia ou Ribeira podes andar junto ao balcão. A regra depende da peça que estás a aplicar. Depois de consumir a Conserva podes continuar a andar. As regras gerais de regeneração do jogo mantêm-se. O café dá mais 8% de velocidade a correr durante 15 segundos. O Norteiro indica o ferry e a Estiva repara um carro danificado e parado, antes do regresso à garagem.
+
+**Limites desta fase.** As cinco mochilas usam as malhas aprovadas. A aquisição e a carga dos restantes artigos são funcionais. Ainda faltam a apresentação dos coletes no corpo, os grupos privados e a voz do Escuta, o sinal do Ribeira, a flutuação do Barra e a proteção rodoviária do Vigia. Estes efeitos aparecem identificados na loja. A regra antiga de uma Vazante a boiar como loot foi retirada. Facho e Volta permanecem fora da venda.
+
+## Arte e capturas
+
+As regras e os preços atuais estão nesta página. Os estudos guardam a evolução das ideias, incluindo hipóteses entretanto descartadas.
+
+| Revisão | Decisão | Materiais |
+| --- | --- | --- |
+| [01 · Coleção](Identidade/Equipamento.md) | Identidade visual aprovada para as 20 peças. | [Vista de conjunto](../SourceArt/Equipamento/Colecao.png) |
+| [02 · Utilização](Identidade/Equipamento-02.md) | Revisão dos efeitos e do acabamento da Dobra. | [Ver a ligadura](../SourceArt/Equipamento/Revisao-02/index.html#penso) |
+| [03 · Mochilas](Identidade/Equipamento-03.md) | Cinco mochilas aprovadas. A loja tem 18 artigos. Facho e Volta ficam em reserva. | [Galeria](../SourceArt/Equipamento/Revisao-03/index.html#mareta) · [Inventário CSV](../SourceArt/Equipamento/Revisao-03/inventario.csv) · [Kit original](../SourceArt/Equipamento/Revisao-03/kit.zip) |
+
+**No jogo** · [Mapa](Economia/Mapa.png) · [Fachada da Casa da Maré](Economia/Fachada.png) · [Loja](Economia/Loja.png) · [Carga](Economia/Carga.png) · [Recibo](Economia/Recibo.png)
+
+**Mochilas vistas por outro jogador** · [Bica](Economia/Bica.png) · [Vazante](Economia/Vazante.png) · [Giro](Economia/Giro.png) · [Mareta](Economia/Mareta.png) · [Calafate](Economia/Calafate.png)
+
+O [guia do jogador](Economia/Guia.md) e o [arquivo da entrega](Historico/FUGA-Economia-2026-12-12.zip) registam a versão de 12 de dezembro de 2026. O [importador do Unreal](../Tools/import_equipamento.py) lê o kit da revisão 03 guardado neste projeto.
+
+## Questão em aberto
+
+Quantas extrações bem-sucedidas deve exigir cada melhoria? A primeira Bica custa o equivalente a uma mala do banco. Para avaliar o salto até à Vazante, convém medir quantas visitas demora a juntar 5 000 créditos depois de pagar os consumíveis e contar também as visitas em que se perdeu o saque. Os preços atuais mantêm-se até revermos esses resultados.
+
+## Persistência e ensaios
+
+Cada visita lê uma vez o perfil do cofre local. O servidor valida o balcão, o perfil, os preços, a capacidade, a aplicação dos artigos e a permanência no convés. A base grava o extrato recebido pelo canal do dono e recusa substituir um ficheiro que mudou noutra janela. O formato aceita o cofre original com quatro campos. As compras acrescentam propriedade, mochila, colete, carga e reserva. A conta inicial depende do ficheiro local. Uma economia pública requer ainda autenticação e armazenamento fora do PC do jogador.
+
+Em Unreal 5.9 DebugGame, executa estes testes em sequência. Usam perfis descartáveis, posicionamento controlado e comandos do jogo. A queda é induzida no servidor de teste.
+
+```powershell
+Tests/check.ps1
+python -B Tests/economia_solo.py --capture output/economia/solo
+python -B Tests/economia.py --port 18842 --capture output/economia/rede
+python -B Tests/mochilas.py --port 18843 --capture output/economia/modelos
+python -B Tests/baia_aberta.py --port 18844
+```

@@ -1,0 +1,58 @@
+# FUGA · A base e a Baía
+
+O mapa oficial é a **Foz**. O servidor, o jogo e a simulação carregam [Baia.umap](../Content/Fuga/Maps/Baia.umap). O circuito Porto → Gaia → Marina → Ilha do Meio → Porto liga-se à cidade pela saída sul. A extração continua a fazer-se no ferry. A vista livre em [Foz.umap](../Content/Fuga/Maps/Foz.umap) serve para inspeção sem colisões.
+
+**Direção de jogo aprovada pelo jogador em 12 de dezembro de 2026.** A base pertence ao jogador e fica fora dos servidores da cidade. O jogador decide quando entra e escolhe **Ladrão**, **Polícia** ou **Civil**. Cada perfil tem objetivos próprios. Não há lados com três lugares, início sincronizado, vencedor coletivo ou reset da cidade por extração. O modo de treino antigo só serve de bancada de ensaios.
+
+## Uma ida à cidade
+
+O [guia de comércio e equipamento](Economia.md) reúne a loja da garagem de Poente, os preços, a carga e a venda no convés. As compras ficam com o jogador mesmo após queda ou detenção.
+
+Na base, escolhe um perfil e entra num servidor pelo IPv4 e pela porta. Podes também experimentar a Baía a solo. O saldo, as malas extraídas, as detenções e as entregas ficam no cofre deste PC. O cartão de acesso, a encomenda e o saque por extrair pertencem à visita em curso. **Home** abandona a visita sem os depositar. **Esc → Controlos** mostra os comandos. Mantém **M** para te orientares ou **Tab** para consultar a população.
+
+| Perfil | O que fazes | Quando recebes |
+| --- | --- | --- |
+| Ladrão | Entra no Banco da Baía, no edifício do Câmbio. Usa **E** no balcão amarelo para obter o cartão. Junto ao cofre usa **E** para destruir o lacre e **E** para ligar o descodificador. Lê a sequência da direita para a esquerda e usa as setas correspondentes. Um erro reinicia a sequência. | Transporta a mala até ao cais de descarga, atravessa a passadeira a pé e fica dois segundos dentro da faixa verde do ferry. A extração vale 1 200 créditos. |
+| Ladrão nas lojas | Usa **E** na retrosaria ou na ourivesaria. Consulta a carga com **K**. | Recebes 450 por seda e 950 por relógio após dois segundos de venda no ferry. A mala do banco pode viajar contigo. |
+| Polícia | Patrulha o banco e as lojas, investiga as últimas posições denunciadas e usa **E** junto de um suspeito visível a pé, até 2,1 m. A detenção só apreende o saque da visita. | Cada detenção vale 450 créditos. Não é preciso haver uma denúncia para deter um procurado. |
+| Civil | Usa **E** no balcão verde do banco para aceitar a encomenda e outra vez no posto verde do cais para a entregar. Usa **C** para denunciar um suspeito visível a pé até 25 m. A polícia recebe uma posição fixa durante 30 segundos. | A entrega vale 300 créditos. O trabalho continua disponível mesmo sem crime ou polícia na cidade. |
+
+O cartão roubado torna o ladrão procurado. Um ladrão que recolhe uma mala abandonada também fica procurado. A polícia pode vigiar o cais sem conhecer a posição atual do ladrão. A carga pode viajar na bagageira. Tira-a antes de entrares no ferry. **F** entra ou sai do carro, **X** abre a bagageira, **E** guarda ou retira a mala e **G** larga-a.
+
+A saída principal é a bordo do ferry. Estar na margem, na passadeira, em cima do teto ou dentro de um veículo não conta. Sair da zona antes dos dois segundos interrompe o embarque. A ponte pode existir na paisagem e na circulação da cidade. Atravessá-la nunca deposita o saque.
+
+## Executar em desenvolvimento
+
+O atalho **FUGA Live** abre a tua base. Se não houver um servidor local a correr, na raiz do FUGA, com o módulo de editor atualizado, executa uma vez `Tools/Fuga.ps1 Live -CityServer` para criar uma Baía independente neste PC. A consola mostra o PID do processo e o endereço local. Abre `Tools/Fuga.ps1 Live -Base` e escolhe **Entrar no servidor**. O endereço inicial é `127.0.0.1:7777`. Usa a opção `-Port` se a porta estiver ocupada.
+
+Para jogar em LAN com anfitrião, inicia `UnrealEditor-Win64-DebugGame.exe` com o caminho absoluto de `Fuga.uproject` seguido de `/Game/Fuga/Maps/Baia?listen?Profile=0 -port=17931 -game`. Os restantes jogadores usam o endereço IPv4 desse PC e a porta 17931 na base. Todos têm de usar a mesma compilação. O anfitrião de uma sessão listen mantém a cidade aberta e regressa à garagem após a extração. No servidor independente todos podem voltar à base. O executável Windows 0.4 anterior ainda usa as regras antigas.
+
+## Limites atuais e testes
+
+Esta primeira implementação tem um banco com uma mala partilhada, um lacre destrutível, um trabalho civil e um ferry atracado. O lacre fecha ao fim de 90 segundos sem abertura. A mala abandonada volta ao banco após 120 segundos. O limite configurado de 24 ligações é provisório. Os valores de pagamento e os tempos são parâmetros de ensaio. A base atual é a interface privada da garagem com cofre local em `Saved/SaveGames/Base-v1.txt`. A cidade valida as ações. A gravação é local e editável, sem contas nem economia online protegida. Ficam por desenvolver uma base mobilável, armazenamento de objetos individuais, outros alvos e trabalhos, destruição extensa e animação de partida do ferry.
+
+**Hipótese de jogo.** Um civil que vai entregar uma encomenda pode ver o roubo do cartão, avisar a polícia e ainda assim ganhar o salário. Se o civil precisar de um crime para trabalhar, se o agente puder seguir o ladrão através de paredes ou se o embarque de um jogador reiniciar o trabalho dos outros, a experiência falha.
+
+**Regressão.** `Tests/check.ps1` verifica as regras puras. `python -B Tests/baia_aberta.py` usa três instâncias DebugGame do Unreal com perfis isolados. A prova coloca os jogadores em pontos de encontro, injeta input e observa estado replicado e os depósitos. Para ver a cifra, a entrada no ferry e o regresso à base, usa `--capture` com uma pasta temporária existente. A prova humana deve incluir encontrar o banco desde a garagem, escolher o caminho com o mercado a bloquear a reta do cais e decidir se vale a pena denunciar.
+
+## Caldeira
+
+O atalho [FUGA - Caldeira na Baia](../FUGA%20-%20Caldeira%20na%20Baia.lnk) abre a Doca 09 como ladrão no projeto principal. O [Campo de Treino](../FUGA%20Campo%20de%20Treino.lnk) abre a Doca 07, dedicada ao Arsenal. A [sala Caldeira](../FUGA%20Caldeira.lnk) preserva o estudo original para comparar os modelos e os efeitos.
+
+Na Baía ou na Doca 09, a pé e de mãos livres, **Z** abre a seleção de utilitários. Usa **1–7** ou a roda para escolher, o botão esquerdo para lançar e o direito, **Q** ou **Z** para guardar. Cada peça tem o seu próprio tempo de recuperação. Depois do lançamento, a personagem volta ao equipamento do Estaleiro. O perfil civil mantém o trabalho e as denúncias.
+
+| Tecla | Peça | Efeito na partida |
+| --- | --- | --- |
+| 1 | Névoa | Oculta o cenário, as personagens e os seus indicadores. O fumo fecha as aberturas deixadas pelos tiros e pela Sismo. |
+| 2 | Sismo | Dano imediato, reação e queda quando a vida chega a zero. |
+| 3 | Lume | Cobre o ecrã de branco e recupera a visão gradualmente. A opção de conforto usa um tom escuro com a mesma oclusão. |
+| 4 | Breu | Cria uma zona de fogo com dano periódico. |
+| 5 | Farol | Ilumina o chão e deixa uma coluna de sinalização visível na cena. |
+| 6 | Alga | Cria uma nuvem verde que tira vida enquanto a personagem estiver exposta. |
+| 7 | Eco | Atrai personagens autónomas adversárias que estejam livres para investigar. |
+
+O dano e a flash afetam o próprio e os adversários a pé. Os aliados, civis e jogadores com proteção de reaparecimento ficam a salvo. O fumo afeta a visão de todos. A recuperação individual varia entre 10 e 16 segundos e continua durante o reaparecimento.
+
+Para repetir a validação, usa `python -B Tests/caldeira.py --capture output/caldeira-rede` e `python -B Tests/caldeira.py --dock --capture output/caldeira-doca` com o módulo DebugGame atualizado e Pillow instalado. Os ensaios usam entrada do jogo, processos locais e perfis temporários. O posicionamento controlado requer os argumentos de teste de desenvolvimento.
+
+O teste confirma no registo do Unreal qual o módulo carregado em cada processo e verifica o seu SHA-256. Se uma compilação trocar o módulo entre o arranque do servidor e o do cliente, repete o ensaio quando a compilação terminar.

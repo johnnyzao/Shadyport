@@ -1,0 +1,490 @@
+#include "FugaCaldeira.h"
+#include "FugaGame.h"
+#include "FugaCity.h"
+#include "FugaBlock.h"
+#include "FugaConnection.h"
+#include "FugaEstaleiro.h"
+#include "Engine/World.h"
+#include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundWave.h"
+#include "Net/UnrealNetwork.h"
+
+namespace
+{
+    const TCHAR* IDs[]={TEXT("Nevoa"),TEXT("Sismo"),TEXT("Lume"),TEXT("Breu"),TEXT("Farol"),TEXT("Alga"),TEXT("Eco")};
+    const double Recharge[]={12,16,14,16,10,16,10};
+    FString AssetPath(const FString& Name)
+    {
+        return FString::Printf(TEXT("/Game/Fuga/Caldeira/%s.%s"),*Name,*Name);
+    }
+    // Prime the small shared kit once while entering the map, before the first equip.
+    void PrepareKit()
+    {
+        static bool Requested=false;
+        if (Requested || !FApp::CanEverRender()) return;
+        TArray<FSoftObjectPath> Paths;
+        for (auto Id:IDs)
+        {
+            Paths.Emplace(AssetPath(Id));
+            Paths.Emplace(AssetPath(FString(TEXT("S_"))+Id));
+        }
+        for (auto Id:{TEXT("M_MareDensa"),TEXT("M_Brilho"),TEXT("S_Corte"),TEXT("S_Voo")})
+            Paths.Emplace(AssetPath(Id));
+        Requested=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths),
+            FStreamableDelegate(),FStreamableManager::DefaultAsyncLoadPriority,true).IsValid();
+    }
+    template<class T> T* Resource(const FString& Name)
+    {
+        return LoadObject<T>(nullptr,*AssetPath(Name));
+    }
+    bool Civilian(const AFugaCharacter& P)
+    {
+        const auto* PS=P.GetPlayerState<AFugaPlayerState>();
+        if (PS) return PS->Profile==FugaCity::Civil;
+        const auto* GS=P.GetWorld()->GetGameState<AFugaGameState>();
+        return GS && GS->Block && P.BotNumber==3;
+    }
+    bool Eligible(const AFugaCharacter& P)
+    {
+        const auto* GS=P.GetWorld()->GetGameState<AFugaGameState>();
+        return GS && !GS->Outcome && GS->Elapsed()>=0 && P.GetController() && P.OnFootNow()
+            && !P.HasCase() && !Civilian(P) && !P.ReloadUntil && !P.UseStart;
+    }
+    bool Clear(UWorld* W,FVector From,FVector To)
+    {
+        FCollisionObjectQueryParams Objects;
+        Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+        Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+        Objects.AddObjectTypesToQuery(ECC_Vehicle);
+        FCollisionQueryParams Params(SCENE_QUERY_STAT(CaldeiraWall));
+        return !W->LineTraceTestByObjectType(From,To,Objects,Params);
+    }
+    double Rise(double T,double A,double B)
+    {
+        return FMath::SmoothStep(A,B,T);
+    }
+    void RouteAudio(const AFugaCloud& Cloud,const TCHAR* Cue,float Volume)
+    {
+        if (Cloud.GetNetMode()==NM_DedicatedServer) return;
+        auto* PC=Cloud.GetWorld()->GetFirstPlayerController();
+        if (!PC) return;
+        FVector Eyes;
+        FRotator Facing;
+        PC->GetPlayerViewPoint(Eyes,Facing);
+        const auto* P=Cast<AFugaCharacter>(PC->GetPawn());
+        float Distance=FVector::Dist(Cloud.GetActorLocation(),Eyes);
+        if (Distance>3800) return;
+        float Level=Volume*FMath::Square(1.f-Distance/3800.f);
+        if (P && P->BlindUntil>P->Clock())Level*=.54f;
+        if (auto* S=Resource<USoundWave>(FString(TEXT("S_"))+Cue))
+            UGameplayStatics::PlaySoundAtLocation(&Cloud,S,Cloud.GetActorLocation(),Level);
+    }
+}
+const TCHAR* Caldeira::Label(int32 Kind)
+{
+    static const TCHAR* Names[]={TEXT("Névoa · Fumo"),TEXT("Sismo · HE"),TEXT("Lume · Flash"),TEXT("Breu · Molotov"),TEXT("Farol · Sinal"),TEXT("Alga · Gás"),TEXT("Eco · Isco")};
+    return Names[Kind];
+}
+FLinearColor Caldeira::Color(int32 Kind)
+{
+    static const FColor Tints[]={FColor(113,225,230),FColor(255,131,103),FColor(255,222,130),FColor(253,171,91),
+        FColor(255,112,137),FColor(195,229,93),FColor(205,166,255)};
+    return FLinearColor::FromSRGBColor(Tints[Kind]);
+}
+UStaticMesh* Caldeira::Model(int32 Kind){return Resource<UStaticMesh>(IDs[Kind]);}
+
+void AFugaCharacter::UtilityInput()
+{
+    PrepareKit();
+    auto* PC=Cast<APlayerController>(Controller);
+    if (!PC || !Eligible(*this)) return;
+    if (PC->WasInputKeyJustPressed(EKeys::Z))
+    {
+        StopFire(); EndAim();
+        ServerUtility(Utility ? 0 : LastUtility);
+    }
+    else if (Utility)
+    {
+        LastUtility=Utility;
+        for (int32 I=0;I<Caldeira::Count;I++)
+            if (PC->WasInputKeyJustPressed(Estaleiro::Keys[I])) { ServerUtility(I+1); return; }
+        if (PC->WasInputKeyJustPressed(EKeys::MouseScrollDown)) ServerUtility(Utility%7+1);
+        if (PC->WasInputKeyJustPressed(EKeys::MouseScrollUp)) ServerUtility((Utility+5)%7+1);
+    }
+}
+void AFugaCharacter::ServerUtility_Implementation(uint8 Slot)
+{
+    if (Slot>Caldeira::Count || Slot==Utility) return;
+    const double Now=Clock();
+    if (Slot && (!Eligible(*this) || Now<ThrowAt+.48 || (!Utility && EquipUntil>Now) || Now<UtilitySwitch+.075)) return;
+    UtilitySwitch=Now;
+    Facet=0;
+    Utility=Slot;
+    EquipUntil=Now+.24;
+    ForceNetUpdate();
+}
+void AFugaCharacter::ServerCast_Implementation(uint8 Slot)
+{
+    const double Now=Clock();
+    if (!Slot || Slot>Caldeira::Count || Utility!=Slot || !Eligible(*this) || Now<EquipUntil || Now<ThrowAt+.6) return;
+    if (UtilityReady.Num()!=Caldeira::Count) UtilityReady.Init(0.,Caldeira::Count);
+    if (Now<UtilityReady[Slot-1]) return;
+    FActorSpawnParameters Args;
+    Args.Instigator=this;
+    Args.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    const FVector Eye=GetActorLocation()+FVector(0,0,bIsCrouched ? 29 : 68);
+    const FVector AimDir=GetBaseAimRotation().Vector();
+    AFugaCloud* Cloud=GetWorld()->SpawnActor<AFugaCloud>(Eye,AimDir.Rotation(),Args);
+    if (!Cloud) return;
+    Cloud->Launch(*this,Slot-1,AimDir*970+FVector(0,0,180)+GetVelocity()*.45);
+    ShieldUntil=0;
+    ThrowAt=Now;
+    UtilityReady[Slot-1]=Now+Recharge[Slot-1];
+    Utility=0;
+    EquipUntil=ServerReady=Now+.55;
+    ForceNetUpdate();
+}
+void AFugaCharacter::UtilityTick()
+{
+    if (!HasAuthority()) return;
+    if (Utility && !Eligible(*this)) {Utility=0;ForceNetUpdate();}
+}
+void AFugaCharacter::ResetUtilities()
+{
+    Utility=0;
+    BurnUntil=GasUntil=BlindUntil=0;
+    LastBurnTick=LastGasTick=ThrowAt=UtilitySwitch=LuredUntil=-10;
+    // Keep recharge times across a manual reset.
+}
+void AFugaCharacter::UtilityDamage(int32 Amount,AFugaCharacter* Source,FVector Origin)
+{
+    if (!HasAuthority() || Amount<=0 || !OnFootNow() || ShieldUntil>Clock() || Civilian(*this)) return;
+    HP=FMath::Max(0,HP-Amount);
+    HealAt=Clock()+4;
+    UseStart=0;
+    React((GetActorLocation()-Origin).GetSafeNormal());
+    if (!HP)
+    {
+        if (Source && Source!=this) ++Source->KOs;
+        GetWorld()->GetAuthGameMode<AFugaGameMode>()->Eliminate(this);
+    }
+    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!HP);
+    ForceNetUpdate();
+}
+
+AFugaCloud::AFugaCloud()
+{
+    PrimaryActorTick.bCanEverTick=true;
+    bReplicates=true;
+    SetReplicateMovement(true);
+    SetNetUpdateFrequency(35.f);
+    SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Anchor")));
+    Item=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Caldeira"));
+    Item->SetupAttachment(GetRootComponent());
+    Item->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Volume=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Volume"));
+    Volume->SetupAttachment(GetRootComponent());
+    Volume->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Volume->SetCastShadow(false);
+    Glow=CreateDefaultSubobject<UPointLightComponent>(TEXT("Light"));
+    Glow->SetupAttachment(GetRootComponent());
+    Glow->SetCastShadows(false);
+    Glow->SetIntensity(0);
+    Glow->SetAttenuationRadius(480);
+}
+void AFugaCloud::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AFugaCloud,Kind);
+    DOREPLIFETIME(AFugaCloud,ActiveAt);
+    DOREPLIFETIME(AFugaCloud,Origin);
+    DOREPLIFETIME(AFugaCloud,ShotAt);
+    DOREPLIFETIME(AFugaCloud,BlastAt);
+    DOREPLIFETIME(AFugaCloud,CutPoint);
+    DOREPLIFETIME(AFugaCloud,CutDir);
+    DOREPLIFETIME(AFugaCloud,bSourceEast);
+}
+double AFugaCloud::Clock() const
+{
+    const auto* GS=GetWorld()->GetGameState<AFugaGameState>();
+    const double Local=GetWorld()->GetTimeSeconds();
+    const double Synced=GS ? GS->GetServerWorldTimeSeconds() : Local;
+    // After a stall the smoothed server clock can be older than the entire effect.
+    // Bound the error only for a transition witnessed by this client. A late join
+    // still receives the true phase of a volume already present in the world.
+    if (LocalBurstAt>=0)
+    {
+        const double Observed=ActiveAt+Local-LocalBurstAt;
+        return FMath::Clamp(Synced,Observed-.06,Observed+.16);
+    }
+    return Synced;
+}
+void AFugaCloud::Launch(AFugaCharacter& Player,uint8 Type,FVector Velocity)
+{
+    Kind=Type;
+    Travel=Velocity;
+    bSourceEast=Player.East();
+    SetLifeSpan(9.f);
+    ForceNetUpdate();
+}
+void AFugaCloud::Fly(float Dt)
+{
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(CaldeiraFlight),false,this);
+    Params.AddIgnoredActor(GetInstigator());
+    for (double Remaining=FMath::Min(Dt,.25f);Remaining>0 && ActiveAt<0;)
+    {
+        const double Step=FMath::Min(Remaining,1./90);
+        Remaining-=Step;
+        Elapsed+=Step;
+        const FVector Start=GetActorLocation();
+        Travel.Z+=GetWorld()->GetGravityZ()*Step;
+        const FVector End=Start+Travel*Step;
+        FHitResult Hit;
+        if (GetWorld()->SweepSingleByChannel(Hit,Start,End,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(6.f),Params))
+        {
+            SetActorLocation(Hit.Location+Hit.Normal*(Hit.PenetrationDepth+1.f));
+            Travel=Travel.MirrorByVector(Hit.Normal)*.39;
+            if (Kind==Caldeira::Fire || (Hit.Normal.Z>.53 && (Elapsed>.83 || Travel.Size()<155))) {Burst();break;}
+        }
+        else SetActorLocation(End);
+        if (Elapsed>=1.55) Burst();
+    }
+}
+void AFugaCloud::Burst()
+{
+    using namespace Caldeira;
+    ActiveAt=Clock();
+    Origin=GetActorLocation();
+    if (Kind!=Shock && Kind!=Light)
+    {
+        FHitResult Hit;
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(CaldeiraGround),false,this);
+        Query.AddIgnoredActor(GetInstigator());
+        if (GetWorld()->LineTraceSingleByChannel(Hit,Origin,Origin-FVector(0,0,420),ECC_Visibility,Query))
+            Origin=Hit.ImpactPoint+FVector(0,0,2);
+    }
+    SetActorLocationAndRotation(Origin,FRotator::ZeroRotator);
+    if (Kind==Shock)
+        for(TActorIterator<AFugaCloud> It(GetWorld());It;++It)
+            if (It->Kind==Mist && It->ActiveAt>=0 && FVector::Dist(It->Origin,Origin)<310 &&
+                Clear(GetWorld(),Origin+FVector(0,0,18),It->Origin+FVector(0,0,46)))
+            {It->BlastAt=ActiveAt;It->ForceNetUpdate();}
+    Affect();
+    NextPulse=ActiveAt+.25;
+    SetLifeSpan(Kind==Shock || Kind==Light ? 2.7f : 5.5f);
+    ForceNetUpdate();
+}
+void AFugaCloud::Affect()
+{
+    using namespace Caldeira;
+    if (Kind==Mist || Kind==Flare) return;
+    const double Now=Clock();
+    auto* Source=Cast<AFugaCharacter>(GetInstigator());
+    for(TActorIterator<AFugaCharacter> It(GetWorld());It;++It)
+    {
+        AFugaCharacter& P=**It;
+        if (!P.OnFootNow() || P.ShieldUntil>Now || Civilian(P) || (&P!=Source && P.East()==bSourceEast)) continue;
+        const FVector Pos=P.GetActorLocation();
+        const FVector Center=Origin+FVector(0,0,32);
+        const double D=FVector::Distance(Pos,Center);
+        if (D>1600) continue;
+        if (Kind==Decoy)
+        {
+            if (P.IsBot() && D<1400) {P.LuredUntil=Now+.55; P.LurePoint=Origin;}
+            continue;
+        }
+        const FVector Eyes=P.GetPawnViewLocation();
+        if (!Clear(GetWorld(),Center,Kind==Light ? Eyes : Pos))continue;
+        if (Kind==Light && D<950 && !Obscured(GetWorld(),Eyes,Center))
+        {
+            const double Look=FVector::DotProduct(P.GetBaseAimRotation().Vector(),(Center-Eyes).GetSafeNormal());
+            if (Look>.08 || D<240)
+            {
+                const double Duration=.75+2.55*(1.-D/950.)*(Look>.08 ? 1. : .45);
+                P.BlindUntil=FMath::Max(P.BlindUntil,Now+Duration);
+                P.ForceNetUpdate();
+            }
+        }
+        if (Kind==Shock && D<410)
+            P.UtilityDamage(FMath::RoundToInt(125.*FMath::Clamp((410.-D)/325.,0.,1.)),Source,Center);
+        if (Kind==Fire && D<190 && Now-P.LastBurnTick>=.24)
+        {
+            P.BurnUntil=Now+.45; P.LastBurnTick=Now;
+            P.UtilityDamage(9,Source,Center);
+        }
+        if (Kind==Gas && D<214 && Now-P.LastGasTick>=.49)
+        {
+            P.GasUntil=Now+.8; P.LastGasTick=Now;
+            P.UtilityDamage(4,Source,Center);
+        }
+    }
+}
+bool AFugaCloud::Dense(FVector Point,double Now) const
+{
+    if (Kind!=Caldeira::Mist || ActiveAt<0) return false;
+    const double T=Now-ActiveAt;
+    if (T<=0 || T>=5.42) return false;
+    const double Size=(1.-.92*FMath::Exp(-3.3*T))*(1.-Rise(T,4.35,5.42));
+    const FVector P=Point-Origin;
+    const FVector Q=P-FVector(11.5*T,6*FMath::Sin(T),104*Size);
+    if (P.Z<0 || (Q*FVector(.0049,.0048,.0067)).Size()>Size*.94) return false;
+    const double S=Now-ShotAt,B=Now-BlastAt;
+    if (S>=0 && S<.86 && FVector::CrossProduct(Point-CutPoint,CutDir).Size()<42*Rise(S,0,.04)*(1-Rise(S,.18,.86))) return false;
+    if (B>=0 && B<1.64 && (P-FVector(0,0,82)).Size()<225*Rise(B,0,.13)*(1-Rise(B,.38,1.64))) return false;
+    return true;
+}
+bool Caldeira::Obscured(UWorld* World,FVector From,FVector To)
+{
+    for(TActorIterator<AFugaCloud> It(World);It;++It)
+    {
+        if (It->Kind!=Mist || It->ActiveAt<0)continue;
+        const double Now=It->Clock();
+        const FVector Core=It->Origin+FVector(0,0,104);
+        const FVector Near=FMath::ClosestPointOnSegment(Core,From,To);
+        if (FVector::DistSquared(Core,Near)>300.*300.)continue;
+        const FVector Dir=(To-From).GetSafeNormal();
+        const double Before=FMath::Min(300.,FVector::Distance(Near,From)),After=FMath::Min(300.,FVector::Distance(Near,To));
+        for(double K=-Before;K<=After;K+=14.)
+            if (It->Dense(Near+Dir*K,Now))return true;
+        if (It->Dense(To,Now)) return true;
+    }
+    return false;
+}
+bool Caldeira::CanSee(const AFugaCharacter& Observer,FVector Target)
+{
+    return Observer.BlindUntil<=Observer.Clock() && !Obscured(Observer.GetWorld(),Observer.GetPawnViewLocation(),Target);
+}
+void Caldeira::Cut(UWorld* World,FVector Start,FVector End)
+{
+    for(TActorIterator<AFugaCloud> It(World);It;++It)
+    {
+        if (It->Kind!=Mist || It->ActiveAt<0) continue;
+        const FVector Core=It->Origin+FVector(0,0,104);
+        const FVector Point=FMath::ClosestPointOnSegment(Core,Start,End);
+        if (FVector::Distance(Point,Core)>235 || !Clear(World,Point,Core))continue;
+        It->CutPoint=Point;
+        It->CutDir=(End-Start).GetSafeNormal();
+        It->ShotAt=It->Clock();
+        It->ForceNetUpdate();
+    }
+}
+
+void AFugaCloud::Present(double Now)
+{
+    using namespace Caldeira;
+    if (!bShown)
+    {
+        bShown=true;
+        Item->SetStaticMesh(Model(Kind));
+        if (ActiveAt<0) RouteAudio(*this,TEXT("Voo"),.63f);
+    }
+    if (ActiveAt<0)
+    {
+        Item->SetRelativeRotation(FRotator(Now*370,Now*290,17));
+        return;
+    }
+    const double Age=FMath::Max(0.,Now-ActiveAt);
+    if (!bPopped)
+    {
+        bPopped=true;
+        Item->SetVisibility(Kind==Mist || Kind>=Flare);
+        Item->SetRelativeLocationAndRotation(FVector(0,0,8),FRotator::ZeroRotator);
+        if (Age<.8) RouteAudio(*this,IDs[Kind],.86f);
+        auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube"));
+        Volume->SetStaticMesh(Cube);
+        Volume->SetWorldLocationAndRotation(Origin+FVector(0,0,190),FRotator::ZeroRotator);
+        Volume->SetWorldScale3D(FVector(7.10,7.10,3.86));
+        Material=Volume->CreateDynamicMaterialInstance(0,Resource<UMaterialInterface>(TEXT("M_MareDensa")));
+        if (!Material){ Volume->SetVisibility(false);return; }
+        Material->SetScalarParameterValue(TEXT("Kind"),Kind);
+        Material->SetVectorParameterValue(TEXT("GroundOrigin"),FLinearColor(Origin.X,Origin.Y,Origin.Z));
+        Glow->SetWorldLocation(Origin+FVector(0,0,75));
+        Glow->SetLightColor(Kind==Decoy ? Color(Kind) : Kind==Light ? FLinearColor(1,.86f,.54f) : FLinearColor(1,Kind==Flare?.035f:.22f,.017f));
+        if (Kind==Fire || Kind==Shock || Kind==Flare)
+        {
+            auto* Spark=UMaterialInstanceDynamic::Create(Resource<UMaterialInterface>(TEXT("M_Brilho")),this);
+            Spark->SetVectorParameterValue(TEXT("Tint"),FLinearColor(7,1.8f,.17f));
+            for(int32 I=0;I<26;++I)
+            {
+                auto* Part=NewObject<UStaticMeshComponent>(this);
+                Part->SetStaticMesh(Cube);
+                Part->SetMaterial(0,Spark);
+                Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Part->SetCastShadow(false);
+                Part->RegisterComponent();
+                Sparks.Add(Part);
+            }
+        }
+    }
+    if (!Material)return;
+    const float T=Age;
+    const float BurstAge=Kind==Shock ? T : float(Now-BlastAt);
+    Material->SetScalarParameterValue(TEXT("Age"),T);
+    if (Kind==Mist)
+    {
+        Material->SetScalarParameterValue(TEXT("Shot"),ShotAt<0?-10.f:float(Now-ShotAt));
+        Material->SetScalarParameterValue(TEXT("Blast"),BlastAt<0?-10.f:BurstAge);
+        Material->SetVectorParameterValue(TEXT("CutPoint"),FLinearColor(CutPoint.X,CutPoint.Y,CutPoint.Z));
+        Material->SetVectorParameterValue(TEXT("CutDir"),FLinearColor(CutDir.X,CutDir.Y,CutDir.Z));
+        if (ShotAt>LastCut && Now-ShotAt<.4){RouteAudio(*this,TEXT("Corte"),.49f); LastCut=ShotAt;}
+    }
+    float Power=0;
+    if (Kind==Shock || Kind==Light)Power=6600*FMath::Exp(-6*T);
+    if (Kind==Fire || Kind==Flare)Power=(Kind==Fire?1450:970)*(1+.12f*FMath::Sin(37*T))*FMath::Clamp(5.35f-T,0.f,1.f);
+    if (Kind==Decoy) Power=950*FMath::Exp(-5*FMath::Fmod(T,.89f))*FMath::Clamp(5.35f-T,0.f,1.f);
+    Glow->SetIntensity(Power);
+    FRandomStream Seed(878);
+    for(auto& Part:Sparks)
+    {
+        const double Angle=Seed.FRandRange(0.f,6.283f);
+        const FVector Axis(FMath::Cos(Angle),FMath::Sin(Angle),0);
+        const double Speed=Seed.FRandRange(80.f,440.f);
+        FVector P,D;
+        double Length;
+        if (Kind==Shock)
+        {
+            const double Up=Seed.FRandRange(160.f,600.f);
+            P=Axis*Speed*Age+FVector(0,0,21+Up*Age-599*Age*Age);
+            D=Axis*Speed+FVector(0,0,Up-1198*Age);
+            Length=2+15*FMath::Exp(-3*T);
+        }
+        else
+        {
+            const double W=FMath::Fmod(T*Seed.FRandRange(.65f,1.15f)+Seed.FRand(),1.f);
+            P=Axis*(Kind==Flare?W*58:Speed*.31)+FVector(24*W,0,9+W*Speed*.58);
+            D=FVector(.25,0,1);Length=5-W*3;
+        }
+        const bool Show=P.Z>0 && Age<4.96;
+        Part->SetVisibility(Show);
+        if (Show){Part->SetWorldLocationAndRotation(Origin+P,D.Rotation());Part->SetWorldScale3D(FVector(Length,1.4,1.4)/100);}
+    }
+}
+
+void AFugaCloud::Tick(float Dt)
+{
+    Super::Tick(Dt);
+    if (!HasAuthority())
+    {
+        if (ActiveAt<0) bSawFlight=true;
+        else if (bSawFlight && LocalBurstAt<0) LocalBurstAt=GetWorld()->GetTimeSeconds();
+    }
+    const double Now=Clock();
+    if (HasAuthority())
+    {
+        if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>();GS && GS->Outcome){Destroy();return;}
+        if (ActiveAt<0) Fly(Dt);
+        else if (Now>=NextPulse && Now-ActiveAt<4.95 && (Kind==Caldeira::Gas || Kind==Caldeira::Fire || Kind==Caldeira::Decoy))
+        {
+            NextPulse+=.25;
+            Affect();
+        }
+    }
+    if (GetNetMode()!=NM_DedicatedServer && Kind<Caldeira::Count && FApp::CanEverRender()) Present(Now);
+}

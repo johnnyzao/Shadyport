@@ -1,0 +1,139 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Engine/NetSerialization.h"
+#include "GameFramework/Actor.h"
+#include "FugaDriving.h"
+#include "FugaCar.generated.h"
+class AFugaCharacter;
+
+// Last contacts in the authority's chassis frame. The replicated folds below
+// persist after older samples leave this short diagnostic history.
+struct FFugaCarContact
+{
+    FVector LocalPoint,LocalImpulse;
+    float Closing,Spin;
+    uint8 Panel,Loss;
+    bool Pair;
+};
+
+UCLASS()
+class AFugaCar : public AActor
+{
+    GENERATED_BODY()
+public:
+    AFugaCar();
+    virtual void BeginPlay() override;
+    virtual void Tick(float Dt) override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    UPROPERTY(Replicated) bool bEast = false;
+    UPROPERTY(Replicated) bool bOpen = false;
+    UPROPERTY(Replicated) TObjectPtr<AFugaCharacter> Driver;
+    UPROPERTY(Replicated) float Speed = 0;
+    UPROPERTY(Replicated) float Slip = 0;
+    UPROPERTY(Replicated) float Rack = 0;
+    UPROPERTY(Replicated) uint8 Integrity=100;
+    UPROPERTY(Replicated) uint32 Crumple=0;
+    UPROPERTY(Replicated) uint64 SideFolds=0;
+    TArray<FFugaCarContact,TInlineAllocator<16>> Contacts;
+    UPROPERTY(Replicated) bool bBurnt=false;
+    virtual float TakeDamage(float DamageAmount,const FDamageEvent& Event,AController* EventInstigator,AActor* DamageCauser) override;
+    bool Running() const { return Integrity>FugaDriving::DisabledAt; }
+    // Replicated surface anchors are independent of structural deformation.
+    UPROPERTY(ReplicatedUsing=OnRep_Pits) TArray<uint64> Pits;
+    bool PanelContact(const FVector& Start,const FVector& End,FHitResult& Hit,uint64& Anchor,uint8& Kind);
+    void RegisterPulse(uint64 Anchor,bool CountDamage=true);
+    int32 CriticalCount() const { return MotorHits+ReserveHits; }
+    bool ReadPit(uint64 Anchor,FVector& Point,FVector& Normal,bool& Glass) const;
+    float Turn = 0;
+    float Gas = 0;
+    bool Brake = false;
+    double InputTime = 0;
+    FVector Boot() const { return GetActorLocation()-GetActorForwardVector()*183+FVector(0,0,45); }
+    FVector Home() const { return FVector(-13500,(bEast ? 11500 : -11500)+590,73); }
+    void Park();
+    void ReleaseDriver(bool bVoluntary);
+    // Captured immediately before this frame's driving steps, including after a teleport.
+    FVector PreviousLocation=FVector::ZeroVector;
+    double PreviousYaw=0;
+    float PreviousAngle=0;
+    UPROPERTY(Replicated) float OpenAngle=0;
+    void ResetMotion();
+    bool RepairInPlace();
+    void ClearContact();
+#if !UE_BUILD_SHIPPING
+    float TrialSpeed=0;
+#endif
+    void Follow(float Dt,FMinimalViewInfo& View);
+    TSharedPtr<struct FFugaTrack> Track;
+    int32 Seats() const;
+    static AFugaCar* Near(AActor* Player,bool Rear=false);
+private:
+    friend struct FFugaTrack;
+    FVector SweepDrive(const FVector& From,const FVector& To,FRotator& Facing,const FVector& DriveDirection,
+                       float Step);
+    bool ReducedMotion() const;
+    void ResetDamage();
+    void DamageBody(const FVector& Outward,int32 Amount,bool Ignition,float Along);
+    void ApplyIntegrity(uint8 Next,bool Ignition);
+    UFUNCTION() void OnRep_Pits();
+    void RefreshPits(bool Rebuild);
+    void PreparePanels();
+    class UStaticMeshComponent* ContactPart(int32 Part) const;
+    TSharedPtr<struct FFugaPanelGeometry> Panels;
+    TSharedPtr<struct FFugaPitting> Pitting;
+    uint8 MotorHits=0,ReserveHits=0;
+    uint16 Stamp=0;
+    bool PitsDirty=false;
+    int32 DisplayedPits=0;
+    void RecordCollision(const FVector& Outward,const FVector& Arm,const FVector& Impulse,
+                         float Closing,bool Pair,bool Pane=false);
+    void UpdateBodyDamage(float Dt);
+    void ReceivePush(FVector Velocity,const FVector& Arm,const FVector& Impulse);
+    float RotatePush(float Step);
+    FVector ResolvePair(AFugaCar& Other,const FHitResult& Hit,FVector Velocity,FVector Normal);
+    UFUNCTION(NetMulticast,Unreliable) void WreckBurst();
+    TSharedPtr<struct FFugaDents> Dents;
+    uint32 VisibleDents=0;
+    uint64 VisibleSideFolds=0;
+    uint8 VisibleIntegrity=100;
+    float YawKick=0;
+    float PairCooldown=0;
+    float BurstAge=10;
+    float SmokeAge=0;
+    double RecoverAt=0;
+    UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> Plume;
+    UPROPERTY() TObjectPtr<class USoundWave> WreckSound;
+    UFUNCTION(NetMulticast,Unreliable)
+    void WallImpact(FVector_NetQuantize Point,FVector_NetQuantizeNormal Normal,uint8 Surface,uint8 Strength);
+    UPROPERTY() TObjectPtr<class UAudioComponent> Skid;
+    UPROPERTY() TObjectPtr<class USoundWave> CrashSound;
+    UPROPERTY() TObjectPtr<class USoundWave> LandingSound;
+    UPROPERTY() TObjectPtr<class UBoxComponent> Hull;
+    UPROPERTY() TObjectPtr<class UStaticMeshComponent> Body;
+    UPROPERTY() TObjectPtr<class UStaticMesh> OriginalBody;
+    UPROPERTY() TObjectPtr<class UStaticMeshComponent> Lenses;
+    UPROPERTY() TObjectPtr<class UStaticMesh> OriginalGlass;
+#if !UE_BUILD_SHIPPING
+public:
+    bool HasDentMesh() const;
+    const UStaticMesh* PanelMesh() const;
+    bool HasSmoke() const;
+    bool HasBurst() const { return BurstAge<2.f; }
+private:
+#endif
+    UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> Wheels;
+    UPROPERTY() TObjectPtr<class UStaticMeshComponent> Lid;
+    UPROPERTY() TObjectPtr<class UAudioComponent> Motor;
+    UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Paint;
+    float Spin=0;
+    int32 Scheme=-1;
+    bool bCoasting=false;
+    FVector ContactVelocity=FVector::ZeroVector;
+    FVector ImpactDirection=FVector::ZeroVector;
+    float ImpactAge=1.f;
+    float ImpactStrength=0.f;
+    float ImpactCooldown=0.f;
+
+    FVector Smooth=FVector::ZeroVector;
+    float SmoothYaw=0;
+};

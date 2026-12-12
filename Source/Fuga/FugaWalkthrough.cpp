@@ -1,0 +1,1509 @@
+#include "FugaWalkthrough.h"
+
+#if !UE_BUILD_SHIPPING
+#include "FugaGame.h"
+#include "FugaEstaleiro.h"
+#include "FugaConnection.h"
+#include "FugaRunnerAppearance.h"
+#include "FugaSettings.h"
+#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/AnimationAsset.h"
+#include "Audio.h"
+#include "AudioDevice.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "FugaCar.h"
+#include "FugaContact.h"
+#include "EngineUtils.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "InputKeyEventArgs.h"
+#include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
+#include "UnrealClient.h"
+
+// Only enabled by -FugaWalkthrough, one local player per test process.
+// The client follows the route using the player controller. The listen server
+// independently checks pickup, delivery and reset against its replicated state.
+namespace FugaWalkthrough
+{
+    static void TickHandling(AFugaCharacter& Runner,APlayerController& PC,const AFugaGameState& GS)
+    {
+        UWorld* World=Runner.GetWorld();
+        const double Now=World->GetTimeSeconds();
+        auto* Movement=Runner.GetCharacterMovement();
+        static int32 Model=0, Stage=0;
+        static double Changed=Now;
+        static bool bFinished=false;
+        static FTransform ReadyPose, ReducedPose;
+        static float ReadyFov=0;
+        static double AtSpeed=0;
+        if (bFinished || GS.Elapsed()<0) return;
+
+        auto Key=[&](FKey K,bool bDown)
+        {
+            if (PC.IsInputKeyDown(K)!=bDown)
+                PC.InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                    FInputDeviceId::CreateFromInternalId(0),K,bDown ? IE_Pressed : IE_Released,
+                    bDown ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+        };
+        auto Next=[&](){ ++Stage; Changed=Now; };
+        auto Finish=[&](bool bPass)
+        {
+            bFinished=true;
+            for (const FKey& K:{EKeys::W,EKeys::LeftAlt,EKeys::LeftShift,EKeys::LeftControl,EKeys::R,EKeys::F1,
+                    EKeys::RightMouseButton,EKeys::LeftMouseButton}) Key(K,false);
+            UE_LOG(LogTemp,Display,TEXT("FUGA_TEST %s handling model=%d stage=%d speed=%.1f aim=%.3f ammo=%d slide=%d crouch=%d comfort=%d"),
+                bPass ? TEXT("PASS") : TEXT("FAIL"),Model+1,Stage,Runner.GetVelocity().Size2D(),
+                Runner.Aim,Runner.Ammo(),Runner.Sliding(),Movement->IsCrouching(),Runner.bComfort);
+        };
+        if (World->GetNetMode()!=NM_Standalone || GS.Outcome || Now-Changed>15.)
+            return Finish(false);
+
+        UStaticMeshComponent* ModelMesh=nullptr;
+        if (Stage>=2)
+        {
+            TInlineComponentArray<UStaticMeshComponent*> Pieces(&Runner);
+            for (auto* Item:Pieces)
+                if (Item->GetFName()==TEXT("EstaleiroLocal")) { ModelMesh=Item; break; }
+        }
+        auto* Arms=ModelMesh ? Cast<USkeletalMeshComponent>(ModelMesh->GetAttachParent()) : nullptr;
+        auto* Eyes=Arms ? Cast<UCameraComponent>(Arms->GetAttachParent()) : nullptr;
+        if (Stage>=2 && (!Arms || !Eyes || !ModelMesh->GetStaticMesh() ||
+            ModelMesh->GetAttachSocketName()!=TEXT("HandGrip_R") ||
+            !ModelMesh->GetStaticMesh()->GetPathName().StartsWith(Estaleiro::Designs[Model].MeshPath())))
+            return Finish(false);
+
+        const auto Pose=[&](){ return Arms->GetRelativeTransform(); };
+        const auto Clip=[&](const TCHAR* Name)
+        {
+            auto* Node=Arms->GetSingleNodeInstance();
+            return Node && GetNameSafe(Node->GetCurrentAsset()).Contains(Name);
+        };
+        const auto Photo=[&](const TCHAR* Name)
+        {
+            UE_LOG(LogTemp,Display,TEXT("FUGA_HANDLING model=%d state=%s speed=%.1f ammo=%d fov=%.2f"),
+                Model+1,Name,Runner.GetVelocity().Size2D(),Runner.Ammo(),Eyes->FieldOfView);
+            if (FParse::Param(FCommandLine::Get(),TEXT("FugaCapture")))
+                FScreenshotRequest::RequestScreenshot(
+                    FPaths::ProjectSavedDir()/FString::Printf(TEXT("Handling-%d-%s.png"),Model+1,Name),false,false);
+        };
+        const double Age=Now-Changed;
+        const double Speed=Runner.GetVelocity().Size2D();
+        // Explicit fixtures set the position and stock. Selection and every move
+        // and action under test go through the ordinary input bindings.
+        switch (Stage)
+        {
+        case 0:
+            Runner.StartLife(FVector(-14200,-11500,105),FRotator::ZeroRotator);
+            PC.SetControlRotation(FRotator::ZeroRotator);
+            if (Runner.bComfort) Key(EKeys::F1,true);
+            Key(Estaleiro::Keys[Model],true);
+            return Next();
+        case 1:
+            Key(EKeys::F1,false);
+            Key(Estaleiro::Keys[Model],false);
+            if (Age<.8 || Runner.DesignIndex()!=Model || Runner.bComfort || !Movement->IsMovingOnGround()) return;
+            return Next();
+        case 2:
+            ReadyPose=Pose();
+            ReadyFov=Eyes->FieldOfView;
+            AtSpeed=0;
+            Key(EKeys::W,true);
+            Key(EKeys::LeftShift,true);
+            return Next();
+        case 3:
+            // Velocity changes before UpdateRig. Sample after the gait blend has settled.
+            if (Speed<800.) { AtSpeed=0; return; }
+            if (!AtSpeed) AtSpeed=Now;
+            if (Now-AtSpeed<.32) return;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK sprint model=%d dt=%.3f fov=%.2f ready=%.2f shift=%.2f"),
+                Model+1,Age,Eyes->FieldOfView,ReadyFov,FVector::Dist(Pose().GetLocation(),ReadyPose.GetLocation()));
+            if (Pose().Equals(ReadyPose,1.f) || Eyes->FieldOfView<=ReadyFov+.2f) return Finish(false);
+            Photo(TEXT("Run"));
+            Key(EKeys::LeftControl,true);
+            return Next();
+        case 4:
+            if (!Runner.Sliding() || !Movement->IsCrouching() || Age<.15) return;
+            if (Pose().Equals(ReadyPose,1.f)) return Finish(false);
+            Photo(TEXT("Slide"));
+            Key(EKeys::W,false);
+            Key(EKeys::LeftShift,false);
+            return Next();
+        case 5:
+            if (Runner.Sliding() || Speed>20. || Age<.65) return;
+            if (!Movement->IsCrouching() || Pose().Equals(ReadyPose,.2f)) return Finish(false);
+            Photo(TEXT("Crouch"));
+            Key(EKeys::RightMouseButton,true);
+            return Next();
+        case 6:
+            if (Runner.Aim<.98f) return;
+            Key(EKeys::LeftMouseButton,true);
+            return Next();
+        case 7:
+            if (Age>.24) return Finish(false);
+            if (Runner.Ammo()==Runner.Capacity()) return;
+            if (Runner.Ammo()!=Runner.Capacity()-1) return Finish(false);
+            Key(EKeys::LeftMouseButton,false);
+            Key(EKeys::RightMouseButton,false);
+            Key(EKeys::LeftControl,false);
+            return Next();
+        case 8:
+            if (Age<.65 || Runner.Aim>.01f || Movement->IsCrouching()) return;
+            if (Runner.Ammo()!=Runner.Capacity()-(Model==4 ? 3 : 1)) return Finish(false);
+            Key(EKeys::R,true);
+            return Next();
+        case 9:
+            Key(EKeys::R,false);
+            if (Runner.ReloadUntil<=Runner.Clock() || Age<.2) return;
+            if (!Clip(TEXT("Reload"))) return Finish(false);
+            Photo(TEXT("Partial"));
+            return Next();
+        case 10:
+            if (Runner.ReloadUntil>0 || Age<.25) return;
+            if (Runner.Ammo()!=Runner.Capacity()) return Finish(false);
+            (Runner.bCompact ? Runner.SpareCharge : Runner.Charge)=0;
+            Key(EKeys::R,true);
+            return Next();
+        case 11:
+            Key(EKeys::R,false);
+            if (Runner.ReloadUntil<=Runner.Clock() || Age<.2) return;
+            if (!Clip(TEXT("Reload")) || Runner.Ammo()!=0) return Finish(false);
+            Photo(TEXT("Empty"));
+            return Next();
+        case 12:
+            if (Runner.ReloadUntil>0 || Age<.25) return;
+            if (Runner.Ammo()!=Runner.Capacity()) return Finish(false);
+            Key(EKeys::F1,true);
+            return Next();
+        case 13:
+            Key(EKeys::F1,false);
+            if (Age<.45 || !Runner.bComfort) return;
+            ReducedPose=Pose();
+            Key(EKeys::W,true);
+            Key(EKeys::LeftShift,true);
+            return Next();
+        case 14:
+            if (Age<.4 || Speed<690.) return;
+            if (FMath::Abs(Eyes->FieldOfView-ReadyFov)>.2f || !Pose().Equals(ReducedPose,1.f)) return Finish(false);
+            Photo(TEXT("Reduced"));
+            Key(EKeys::RightMouseButton,true);
+            return Next();
+        case 15:
+            if (Age<.42 || Runner.Aim<.98f) return;
+            if (Speed<100. || Speed>185. || Movement->MaxWalkSpeed!=175.f) return Finish(false);
+            Key(EKeys::LeftMouseButton,true);
+            return Next();
+        case 16:
+            if (Runner.Ammo()==Runner.Capacity()) return;
+            Key(EKeys::LeftMouseButton,false);
+            if (Age<.35) return;
+            if (Runner.Ammo()!=Runner.Capacity()-(Model==4 ? 3 : 1)) return Finish(false);
+            Key(EKeys::LeftShift,false);
+            Key(EKeys::RightMouseButton,false);
+            Key(EKeys::LeftAlt,true);
+            return Next();
+        case 17:
+            if (Age<.4) return;
+            if (Speed<100. || Speed>185. || Movement->MaxWalkSpeed!=175.f || Runner.Aim>.01f) return Finish(false);
+            Key(EKeys::LeftAlt,false);
+            return Next();
+        case 18:
+            if (Age<.45 || Speed<480.) return;
+            if (Movement->MaxWalkSpeed!=560.f) return Finish(false);
+            UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK pace=%d ads_shift=slow alt=slow release=walk"),Model+1);
+            Key(EKeys::W,false);
+            if (Model==Estaleiro::Count-1) return Next();
+            ++Model;
+            Stage=0;
+            Changed=Now;
+            return;
+        case 19:
+            if (Age>.2) Finish(true);
+            return;
+        }
+    }
+
+    void TickVaranda(AFugaCharacter& Runner);
+    void Tick(AFugaCharacter& Runner)
+    {
+        UWorld* World = Runner.GetWorld();
+        auto* PC = Cast<APlayerController>(Runner.GetController());
+        const auto* GS = World->GetGameState<AFugaGameState>();
+        const auto* PS = Runner.GetPlayerState<AFugaPlayerState>();
+        if (!GS || !PC || !PS || !World->GetGameViewport()) return;
+        if (FParse::Param(FCommandLine::Get(),TEXT("FugaHandlingTest")))
+            return TickHandling(Runner,*PC,*GS);
+
+        static int32 Step = 0;
+        static int32 Victory = 0;
+        static double Start = World->GetTimeSeconds();
+        static double Changed = Start;
+        static bool bCaptured = false;
+        static bool bSawReload = false;
+        static bool bZoomStarted = false;
+        static bool bCapturedPulse = false;
+        static TWeakObjectPtr<AFugaPlate> FallenPlate;
+        static bool bRestored = false;
+        static bool bCapturedMap = false;
+        static bool bSawSlide = false;
+        static bool bSawSwap = false;
+        static bool bSawAim = false;
+        static bool bSawOtherCarry = false;
+        static bool bFinished = false;
+        if (bFinished) return;
+        const double Now = World->GetTimeSeconds();
+        const FVector P = Runner.GetActorLocation();
+        const auto Finish = [&](bool bOk)
+        {
+            bFinished = true;
+            UE_LOG(LogTemp, Display, TEXT("FUGA_TEST %s step=%d pos=%s team=%d win=%d players=%d"),
+                bOk ? TEXT("PASS") : TEXT("FAIL"), Step, *P.ToString(), int32(PS->bEast), Victory,
+                GS->PlayerArray.Num());
+        };
+        if (Now - Start > 155) { Finish(false); return; }
+        // Begin watching occupancy as soon as the client has a player state.
+        // The entire acceleration phase can finish during the normal two-second warm-up.
+        const bool bCoast=FParse::Param(FCommandLine::Get(),TEXT("FugaCoast"));
+        if (Now - Start < 2 && !(bCoast && World->GetNetMode()==NM_Client)) return;
+        const bool bObserver = World->GetNetMode()==NM_ListenServer;
+        if (FParse::Param(FCommandLine::Get(),TEXT("FugaSettings")))
+        {
+            using namespace FugaSettings;
+            auto* Controller=CastChecked<AFugaPlayerController>(PC);
+            static FVector Centre;
+            static int32 Ammo=0,Elapsed=0;
+            const auto Key=[&](FKey K,EInputEvent Event) {
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                    FInputDeviceId::CreateFromInternalId(0),K,Event,Event==IE_Released ? 0.f : 1.f,false,FPlatformTime::Cycles64()));
+            };
+            const auto Tap=[&](FKey K){ Key(K,IE_Pressed); Key(K,IE_Released); };
+            const auto Advance=[&](){ Changed=Now; ++Step; };
+            const auto Photo=[&](const TCHAR* Name){
+                if (FParse::Param(FCommandLine::Get(),TEXT("FugaCapture")))
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,false,false);
+            };
+            if (Step && Now-Changed>4) return Finish(false);
+            switch (Step)
+            {
+            case 0:
+                if (GS->Elapsed()<500) break;
+                Key(EKeys::RightMouseButton,IE_Pressed);
+                Advance();
+                break;
+            case 1:
+                if (Runner.Aim<.6f) break;
+                Centre=P;
+                Ammo=Runner.Ammo();
+                Elapsed=GS->Elapsed();
+                Tap(EKeys::Escape);
+                if (!Controller->SettingsOpen() || PC->IsInputKeyDown(EKeys::RightMouseButton)) return Finish(false);
+                Key(EKeys::W,IE_Pressed);
+                Key(EKeys::LeftMouseButton,IE_Pressed);
+                Tap(EKeys::F2);
+                Tap(EKeys::Enter);
+                Tap(EKeys::Down); Tap(EKeys::Right);
+                Tap(EKeys::Down); Tap(EKeys::Right);
+                Tap(EKeys::Down); Tap(EKeys::Enter);
+                Tap(EKeys::Down); Tap(EKeys::Left); Tap(EKeys::Left); Tap(EKeys::Left); Tap(EKeys::Left);
+                Advance();
+                break;
+            case 2:
+            {
+                if (Now-Changed<.75) break;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_SETTINGS dist=%.2f ammo=%d aim=%.3f comfort=%d fov=%.2f sens=%.8f confirm=%d volume=%d time=%d w=%d mouse=%d"),
+                    FVector::Dist2D(Centre,P),Runner.Ammo()-Ammo,Runner.Aim,int32(Runner.bComfort),Runner.BaseFov,Runner.Sensitivity,
+                    int32(Runner.bConfirmSound),Runner.MasterVolume,GS->Elapsed()-Elapsed,int32(PC->IsInputKeyDown(EKeys::W)),int32(PC->IsInputKeyDown(EKeys::LeftMouseButton)));
+                if (FVector::Dist2D(Centre,P)>10 || Runner.Ammo()!=Ammo || Runner.Aim>.05f ||
+                    !Runner.bComfort || Runner.BaseFov!=98 || !FMath::IsNearlyEqual(Runner.Sensitivity,.13f,.00001f) ||
+                    Runner.bConfirmSound || Runner.MasterVolume!=80 || GS->Elapsed()<Elapsed+500 ||
+                    PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::LeftMouseButton))
+                    return Finish(false);
+                FConfigFile Saved;
+                // UE 5.9 uses a branch name for GGameUserSettingsIni. Reopen the real file
+                // to verify persistence independently of the in-memory GConfig cache.
+                const FString Filename=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
+                Saved.Read(Filename);
+                bool bMotion=false,bConfirmation=true;
+                float SavedFov=0,SavedSensitivity=0;
+                int32 SavedVolume=0;
+                if (!Saved.GetBool(Section,Motion,bMotion) || !bMotion ||
+                    !Saved.GetFloat(Section,Fov,SavedFov) || SavedFov!=98 ||
+                    !Saved.GetFloat(Section,Sensitivity,SavedSensitivity) || !FMath::IsNearlyEqual(SavedSensitivity,.13f,.00001f) ||
+                    !Saved.GetBool(Section,Confirmation,bConfirmation) || bConfirmation ||
+                    !Saved.GetInt(Section,Volume,SavedVolume) || SavedVolume!=80)
+                    return Finish(false);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_SETTINGS input bloqueado, ronda ativa e preferências gravadas"));
+                Photo(TEXT("Definicoes.png"));
+                Advance();
+                break;
+            }
+            case 3:
+                if (Now-Changed<.4) break;
+                Tap(EKeys::Down);
+                Tap(EKeys::Enter);
+                if (!Controller->ControlsOpen()) return Finish(false);
+                Photo(TEXT("Controlos.png"));
+                Advance();
+                break;
+            case 4:
+                if (Now-Changed<.4) break;
+                Tap(EKeys::Escape);
+                if (!Controller->SettingsOpen() || Controller->ControlsOpen()) return Finish(false);
+                Tap(EKeys::Right); Tap(EKeys::Enter);
+                if (Controller->SettingsOpen()) return Finish(false);
+                Key(EKeys::W,IE_Repeat);
+                Key(EKeys::LeftMouseButton,IE_Repeat);
+                Advance();
+                break;
+            case 5:
+                if (Now-Changed<.35) break;
+                if (FVector::Dist2D(Centre,P)>10 || Runner.Ammo()!=Ammo) return Finish(false);
+                Key(EKeys::W,IE_Released);
+                Key(EKeys::RightMouseButton,IE_Released);
+                Key(EKeys::LeftMouseButton,IE_Released);
+                Key(EKeys::W,IE_Pressed);
+                Key(EKeys::LeftMouseButton,IE_Pressed);
+                Advance();
+                break;
+            case 6:
+                if (FVector::Dist2D(Centre,P)<40 || Runner.Ammo()==Ammo) break;
+                Key(EKeys::W,IE_Released);
+                Key(EKeys::LeftMouseButton,IE_Released);
+                Tap(EKeys::Escape);
+                if (!Controller->SettingsOpen() || Controller->ControlsOpen() || Controller->SettingsSelection()!=0)
+                    return Finish(false);
+                Tap(EKeys::Escape);
+                return Finish(!Controller->SettingsOpen());
+            }
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("FugaContacts")))
+        {
+            // Seed position and cargo. Exercise play input for the drive and the final hits.
+            const bool Replica=World->GetNetMode()==NM_Client;
+            static TWeakObjectPtr<AFugaCar> Car;
+            static int32 Before=0;
+            static bool Fast=false;
+            static double Reached=-1;
+            const uint8 Samples[]={FugaContact::Glass,FugaContact::Wood,FugaContact::Metal,FugaContact::Stone};
+            auto Key=[&](FKey K,bool Down)
+            {
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                    K,Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+            };
+            auto Next=[&](){Changed=Now; ++Step;};
+            auto Photo=[&](const FString& File)
+            {
+                if (FParse::Param(FCommandLine::Get(),TEXT("FugaCapture")))
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/File,false,false);
+            };
+            // The local test runner gives both processes a private log folder.
+            // Synchronise fixture changes only. State, impacts and motion still
+            // have to reach and pass all assertions on the observing client.
+            auto PeerReady=[&](int32 Stage)
+            {
+                if (!Replica && !bObserver) return true;
+                FString WalkthroughLogPath;
+                if (!FParse::Value(FCommandLine::Get(),TEXT("abslog="),WalkthroughLogPath)) return false;
+                FPaths::NormalizeFilename(WalkthroughLogPath);
+                const FString Folder=FPaths::GetPath(WalkthroughLogPath);
+                if (!FPaths::GetCleanFilename(Folder).StartsWith(TEXT("play-"))) return false;
+                const FString Ack=Folder/FString::Printf(TEXT("observed-%d.ready"),Stage);
+                if (Replica) return FFileHelper::SaveStringToFile(TEXT("ok"),*Ack);
+                return FPaths::FileExists(Ack);
+            };
+            TActorIterator<AFugaContactFX> ItFX(World);
+            auto* FX=ItFX ? *ItFX : nullptr;
+            // The editor may still be validating platforms while the listen server is already live.
+            if (Now-Changed>(Step==0 && bObserver ? 110. : 30.) || GS->Outcome || (!bObserver && !FX))
+                return Finish(false);
+            if (Step==0)
+            {
+                if (GS->Elapsed()<200 || !PeerReady(0)) return;
+                if (bObserver)
+                {
+                    if (GS->PlayerArray.Num()<2) return;
+                    AFugaCharacter* Watcher=nullptr;
+                    for (TActorIterator<AFugaCharacter> It(World);It;++It)
+                        if (*It!=&Runner && !It->IsBot() && It->GetController()) { Watcher=*It; break; }
+                    if (!Watcher) return;
+                    Watcher->StartLife({-13650,-11900,105},FRotator::ZeroRotator);
+                }
+                if (!Replica)
+                {
+                    FHitResult Window;
+                    if (!World->LineTraceSingleByChannel(Window,{-9200,-10220,177},{-8600,-10220,177},
+                        ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(GlassTest),false,&Runner))) return Finish(false);
+                    uint8 Kind=FugaContact::Surface(Window);
+                    FugaContact::Dress(World,Window,Kind);
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK facade kind=%d x=%.1f"),Kind,Window.ImpactPoint.X);
+                    if (Kind!=FugaContact::Glass || FMath::Abs(Window.ImpactPoint.X+8742.75)>1) return Finish(false);
+                    // The new Foz facade has a centre mullion on this same
+                    // window. Its previous point is now blank wall.
+                    for (int32 Y:{-10250,-10510})
+                    {
+                        FHitResult Face;
+                        uint64 Anchor=0;
+                        FugaContact::Resolve(World,{-9200,double(Y),177},{-8600,double(Y),177},
+                            FCollisionQueryParams(SCENE_QUERY_STAT(TrimTest),false,&Runner),Face,Kind,Anchor);
+                        UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK trim y=%d kind=%d x=%.1f"),Y,Kind,Face.ImpactPoint.X);
+                        if (!Face.bBlockingHit || Kind!=(Y==-10250 ? FugaContact::Wood : FugaContact::Stone)) return Finish(false);
+                    }
+                    Runner.StartLife({-12800,-11900,105},FRotator::ZeroRotator);
+                }
+                Next();
+                return;
+            }
+            if (Step<=4)
+            {
+                const double X=-12400.-270.*(Step-1);
+                const FVector Target(X,-12343,163);
+                if (!Replica)
+                {
+                    PC->SetControlRotation((Target-P-FVector(0,0,68)).Rotation());
+                    if (Now-Changed<(Step==1 ? 2.8 : .68)) { Before=Runner.Ammo(); return; }
+                    if (Runner.Ammo()==Before) { Key(EKeys::LeftMouseButton,true); return; }
+                    Key(EKeys::LeftMouseButton,false);
+                }
+                if (FX)
+                {
+                    if (Replica && FX->MarkCount()<Step) return;
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK surface step=%d kind=%d point=%s marks=%d"),Step,
+                        FX->LastKind,*FX->LastPoint.ToString(),FX->MarkCount());
+                    // The game's authored pattern can land off centre. Probe the actual face at
+                    // both points and compare the replicated coordinates in Walkthrough.ps1.
+                    FHitResult CentreFace,MarkedFace;
+                    const FVector AlongY(0,12,0);
+                    const auto OnPanel=[&](FVector Point,FHitResult& Face)
+                    {
+                        return World->LineTraceSingleByChannel(Face,Point+AlongY,Point-AlongY,ECC_Visibility);
+                    };
+                    if (FX->MarkCount()!=Step || FX->LastKind!=Samples[Step-1] ||
+                        FVector::Distance(FX->LastPoint,Target)>270./4 ||
+                        !OnPanel(Target,CentreFace) || !OnPanel(FX->LastPoint,MarkedFace) ||
+                        CentreFace.GetComponent()!=MarkedFace.GetComponent() ||
+                        FVector::Distance(MarkedFace.ImpactPoint,FX->LastPoint)>.2) return Finish(false);
+                    Photo(FString::Printf(TEXT("Surface%d.png"),Step));
+                }
+                if (!PeerReady(Step)) return;
+                Next();
+                return;
+            }
+            if (Step==5)
+            {
+                if (Now-Changed<.55) return;
+                for (TActorIterator<AFugaCar> It(World);It;++It)
+                    if (It->bEast==(Replica ? !Runner.East() : Runner.East())) { Car=*It; break; }
+                if (!Car.IsValid()) return;
+                if (!Replica)
+                {
+                    Car->SetActorLocationAndRotation({-12700,-11500,73},FRotator(0,180,0));
+                    Car->ResetMotion();
+                    Car->ForceNetUpdate();
+                    Runner.StartLife({-12400,-11500,105},FRotator(0,180,0));
+                }
+                Next();
+                return;
+            }
+            if (!Car.IsValid()) return Finish(false);
+            if (Step==6)
+            {
+                if (!Replica && !Car->Driver && Now-Changed>.45) Key(EKeys::F,true);
+                if (!Car->Driver || !PeerReady(6)) return;
+                if (!Replica) { Key(EKeys::F,false); Key(EKeys::W,true); }
+                Next();
+                return;
+            }
+            static int32 RevisionAtLoad=0;
+            if (Step==8)
+            {
+                if (!Replica)
+                {
+                    auto* State=World->GetGameState<AFugaGameState>();
+                    State->bLocked=false;
+                    State->Cargo=Car.Get();
+                    State->ForceNetUpdate();
+                }
+                if (GS->Cargo!=Car.Get() || !Car->Driver || !PeerReady(8)) return;
+                RevisionAtLoad=GS->Revision;
+                Next();
+                return;
+            }
+            static uint32 WallDent=0;
+            if (Step==9)
+            {
+                if (!Replica && Now-Changed>1.3 && Car->Running())
+                {
+                    WallDent=Car->Crumple;
+                    const FTransform Pose=Car->GetActorTransform();
+                    FHitResult Panel;
+                    uint8 Kind=0;
+                    uint64 PitAddress=0;
+                    if (!Car->PanelContact(Pose.TransformPosition({-320,0,-12}),Pose.GetLocation(),Panel,PitAddress,Kind))
+                        return Finish(false);
+                    for (int32 N=0;N<FugaDriving::CriticalLimit-4;++N) Car->RegisterPulse(PitAddress);
+                    if (Car->Crumple!=WallDent || Car->CriticalCount()!=FugaDriving::CriticalLimit-4) return Finish(false);
+                }
+                if (Car->Running() || Car->Driver || GS->Cargo || GS->Revision<=RevisionAtLoad) return;
+                if (!PeerReady(9) || Car->Pits.Num()!=FugaDriving::CriticalLimit-4) return;
+                WallDent=Car->Crumple;
+                const double Dist=FVector::Dist2D(GS->Bag,Car->GetActorLocation());
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK disabled hp=%d bag=%.1f mesh=%d"),Car->Integrity,Dist,int(Car->HasDentMesh()));
+                if (!Car->Integrity || Car->bBurnt || Dist<150 || Dist>400 || (!Replica && Runner.Ride)) return Finish(false);
+                if (!Replica)
+                {
+                    Runner.StartLife({-14200,-11500,105},FRotator(0,180,0));
+                    Before=Runner.Ammo();
+                }
+                Next();
+                return;
+            }
+            if (Step==10)
+            {
+                if (!Car->bBurnt)
+                {
+                    if (!Replica)
+                    {
+                        PC->SetControlRotation((Car->GetActorLocation()-P-FVector(0,0,95)).Rotation());
+                        if (Now-Changed>1.35) Key(EKeys::LeftMouseButton,true);
+                    }
+                    return;
+                }
+                if (!Replica) Key(EKeys::LeftMouseButton,false);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK wreck hp=0 shots=%d crumple=%08x"),Replica ? -1 : Before-Runner.Ammo(),Car->Crumple);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK pits=%d anchor=%016llx"),Car->Pits.Num(),Car->Pits.IsEmpty() ? 0ull : Car->Pits.Last());
+                if (Car->Integrity || Car->Pits.Num()!=FugaDriving::CriticalLimit || Car->Crumple!=WallDent ||
+                    Car->Driver || (!Replica && Before-Runner.Ammo()!=4)) return Finish(false);
+                Next();
+                return;
+            }
+            if (Step==11)
+            {
+                if (Now-Changed<1)
+                {
+                    if (Car->Integrity || Car->Driver || FMath::Abs(Car->Speed)>1) return Finish(false);
+                    if (Now-Changed>.25 && !bCaptured) { Photo(TEXT("Wreck.png")); bCaptured=true; }
+                    return;
+                }
+                if (Car->Integrity!=100 || Car->bBurnt || Car->Crumple || !Car->Pits.IsEmpty() || Car->HasDentMesh() || FVector::Dist(Car->Home(),Car->GetActorLocation())>2) return;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK repaired hp=%d delay=%.2f"),Car->Integrity,Now-Changed);
+                // Only the server owns the 20 s timer. A rendering client can
+                // lose local simulation time under load. It must still observe
+                // both states and the fully repaired car back at its garage.
+                if ((!Replica && (Now-Changed<19 || Now-Changed>21)) ||
+                    Car->Driver || !Car->Running()) return Finish(false);
+                Next();
+                return;
+            }
+            // Repeat in a match with the other team's parked GT. The second
+            // player must see the same two damaged panels and lateral travel.
+            static TWeakObjectPtr<AFugaCar> SecondGT;
+            if (Step==12)
+            {
+                if (Now-Changed<.65 || !PeerReady(12)) return;
+                for (TActorIterator<AFugaCar> It(World);It;++It)
+                    if (It->bEast!=Car->bEast) { SecondGT=*It; break; }
+                if (!SecondGT.IsValid()) return Finish(false);
+                if (!Replica)
+                {
+                    Car->SetActorLocationAndRotation({-12700,-11500,73},FRotator(0,180,0));
+                    SecondGT->SetActorLocationAndRotation({-14350,-11555,73},FRotator(0,90,0));
+                    for (auto* GT:{Car.Get(),SecondGT.Get()}) { GT->ResetMotion(); GT->ForceNetUpdate(); }
+                    Runner.StartLife({-12400,-11500,105},FRotator(0,180,0));
+                }
+                Next();
+                return;
+            }
+            if (Step==13)
+            {
+                if (!Replica && Now-Changed>.5) Key(EKeys::F,true);
+                if (!Car->Driver) return;
+                if (!Replica) { Key(EKeys::F,false); Key(EKeys::W,true); }
+                Next();
+                return;
+            }
+            if (Step==14)
+            {
+                if (!SecondGT.IsValid()) return Finish(false);
+                if (Car->Integrity==100 || SecondGT->Integrity==100) return;
+                if (!Replica) Key(EKeys::W,false);
+                Next();
+                return;
+            }
+            if (Step==15)
+            {
+                if (Now-Changed<.55) return;
+                if (!SecondGT.IsValid()) return Finish(false);
+                const double Travel=-14350.-SecondGT->GetActorLocation().X;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK pair hp=%d/%d dents=%08x/%08x folds=%012llx/%012llx travel=%.1f"),Car->Integrity,
+                    SecondGT->Integrity,Car->Crumple,SecondGT->Crumple,Car->SideFolds,SecondGT->SideFolds,Travel);
+                return Finish(Car->Running() && !Car->bBurnt && !SecondGT->bBurnt && Car->Integrity==SecondGT->Integrity && Travel>60 &&
+                    (Car->Crumple&255u) && !Car->SideFolds && (SecondGT->Crumple&0xffff0000u) && SecondGT->SideFolds &&
+                    (!FApp::CanEverRender() || (Car->HasDentMesh() && SecondGT->HasDentMesh())));
+            }
+            const double X=Car->GetActorLocation().X;
+            Fast|=Car->Speed>1500;
+            if (X < -14830) return Finish(false);
+            if (X>-14780 || !Fast) return;
+            if (Reached<0) { Reached=Now; Photo(TEXT("Garage.png")); }
+            if (Now-Reached<.8) return;
+            if (!Replica) Key(EKeys::W,false);
+            if (FX && (FMath::Abs(FX->LastPoint.X+15050.)>3 || FX->LastKind!=FugaContact::Metal)) return Finish(false);
+            if (Now-Reached<3.6) return;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK garage x=%.2f speed=%.1f marks=%d"),X,Car->Speed,FX ? FX->MarkCount() : -1);
+            if (FMath::Abs(Car->Speed)>=1 || Car->Integrity==100 || !Car->Running() ||
+                (FX && (FX->MarkCount() || FX->ChipCount()))) return Finish(false);
+            Next();
+            return;
+        }
+        if (bCoast)
+        {
+            // The host drives at authoritative speed. The client only watches replicated actors.
+            const bool bReplica=World->GetNetMode()==NM_Client;
+            static TWeakObjectPtr<AFugaCar> TestCar;
+            static TWeakObjectPtr<AFugaCharacter> RemoteDriver;
+            static FVector CoastStart, CoastHeading, FootStart;
+            static double LastDistance=0, StoppedAt=0;
+            static float LastSpeed=0;
+            const auto Key=[&](FKey K,bool Down){
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                    FInputDeviceId::CreateFromInternalId(0),K,Down ? IE_Pressed : IE_Released,
+                    Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+            };
+            const auto Next=[&](){Changed=Now; ++Step;};
+            const auto Fail=[&](const TCHAR* Reason){
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK Coast %s %s speed=%.1f distance=%.1f"),
+                    bReplica ? TEXT("observer") : TEXT("driver"),Reason,TestCar.IsValid() ? TestCar->Speed : 0.f,LastDistance);
+                Finish(false);
+            };
+            if (Now-Changed>15 || GS->Outcome) return Fail(TEXT("timeout or round ended"));
+            if (bReplica && Step==0)
+            {
+                for (TActorIterator<AFugaCar> It(World);It;++It)
+                    if (It->Driver && It->Driver!=&Runner && It->Driver->Ride==*It)
+                    {
+                        TestCar=*It;
+                        RemoteDriver=It->Driver.Get();
+                        Step=3;
+                        Changed=Now;
+                        break;
+                    }
+                return;
+            }
+            if (Step==0)
+            {
+                if (GS->Elapsed()<200 || (bObserver && GS->PlayerArray.Num()<2)) return;
+                AFugaCharacter* Observer=nullptr;
+                if (bObserver)
+                {
+                    for (TActorIterator<AFugaCharacter> It(World);It;++It)
+                        if (*It!=&Runner && !It->IsBot() && It->GetController()) { Observer=*It; break; }
+                    if (!Observer) return;
+                }
+                for (TActorIterator<AFugaCar> It(World);It;++It)
+                    if (It->bEast==Runner.East()) { TestCar=*It; break; }
+                if (!TestCar.IsValid()) return;
+                // Use the straight road shared with the Varanda trial, with room for the runout.
+                const FVector StartOnRoad(2094,0,73);
+                TestCar->SetActorLocationAndRotation(StartOnRoad,FRotator::ZeroRotator);
+                TestCar->ResetMotion();
+                TestCar->ForceNetUpdate();
+                Runner.StartLife(StartOnRoad+FVector(-300,0,32),FRotator::ZeroRotator);
+                if (Observer) Observer->StartLife(FVector(800,0,105),FRotator::ZeroRotator);
+                Next();
+                return;
+            }
+            AFugaCar* Car=TestCar.Get();
+            AFugaCharacter* Driver=bReplica ? RemoteDriver.Get() : &Runner;
+            if (!Car || !Driver) return Fail(TEXT("missing car or driver"));
+            if (Step==1 && Now-Changed>(bObserver ? 2.5 : .5))
+            {
+                Key(EKeys::F,true);
+                Next();
+            }
+            else if (Step==2 && Driver->Ride==Car && Car->Driver==Driver)
+            {
+                Key(EKeys::F,false);
+                Key(EKeys::W,true);
+                Next();
+            }
+            else if (Step==3 && !bReplica && Car->Speed>=1250)
+            {
+                if (Car->Speed>1400 || FMath::Abs(Car->Slip)>2 || Car->Driver!=Driver || Driver->Ride!=Car)
+                    return Fail(TEXT("invalid straight-line exit speed or occupancy"));
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK Coast F pressed at %.1f cm/s"),Car->Speed);
+                Key(EKeys::W,false);
+                Key(EKeys::F,true);
+                Next();
+            }
+            else if ((Step==4 || (bReplica && Step==3)) && Driver->OnFootNow() && !Car->Driver)
+            {
+                if (Car->Speed<(bReplica ? 800.f : 1200.f) || Car->Speed>1400 || FMath::Abs(Car->Slip)>2)
+                    return Fail(TEXT("car failed to roll immediately after exit"));
+                if (!bReplica) Key(EKeys::F,false);
+                CoastStart=Car->GetActorLocation();
+                CoastHeading=Car->GetActorForwardVector();
+                FootStart=Driver->GetActorLocation();
+                LastSpeed=Car->Speed;
+                Step=5;
+                Changed=Now;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK Coast %s on foot, unoccupied speed=%.1f"),
+                    bReplica ? TEXT("observer") : TEXT("driver"),LastSpeed);
+            }
+            else if (Step>=5)
+            {
+                const FVector Offset=Car->GetActorLocation()-CoastStart;
+                const double Distance=FVector::DotProduct(Offset,CoastHeading);
+                const float Tolerance=bReplica ? 2.f : .1f;
+                if (!Driver->OnFootNow() || Car->Driver || Car->Speed<0 || Car->Speed>LastSpeed+Tolerance ||
+                    Distance<LastDistance-Tolerance || FMath::Abs(FVector::CrossProduct(CoastHeading,Offset).Z)>35)
+                    return Fail(TEXT("coast lost forward deceleration or unoccupied state"));
+                LastDistance=Distance;
+                LastSpeed=Car->Speed;
+                if (Step==5 && Car->Speed==0)
+                {
+                    if (Distance<(bReplica ? 500 : 800) || Now-Changed<(bReplica ? .7 : 1.2))
+                        return Fail(TEXT("car stopped too early"));
+                    StoppedAt=Distance;
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK Coast %s stopped after %.1f cm in %.2fs"),
+                        bReplica ? TEXT("observer") : TEXT("driver"),Distance,Now-Changed);
+                    Next();
+                }
+                else if (Step==6)
+                {
+                    if (Car->Speed!=0 || FMath::Abs(Distance-StoppedAt)>2) return Fail(TEXT("car moved after stopping"));
+                    if (Now-Changed<.35) return;
+                    if (!bReplica && !PC->IsInputKeyDown(EKeys::W)) Key(EKeys::W,true);
+                    if (FVector::DotProduct(Driver->GetActorLocation()-FootStart,CoastHeading)>85)
+                    {
+                        if (!bReplica) Key(EKeys::W,false);
+                        Finish(true);
+                    }
+                }
+            }
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("FugaDrift")))
+        {
+            const auto Key=[&](FKey K,bool Pressed){
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                    FInputDeviceId::CreateFromInternalId(0),K,Pressed ? IE_Pressed : IE_Released,Pressed ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+            };
+            const auto Next=[&](){Changed=Now; ++Step;};
+            auto* Car=Runner.Ride.Get();
+            if (Now-Changed>15 || (Step>1 && !Car)) return Finish(false);
+            if (!Step && GS->Elapsed()>200) {Key(EKeys::F,true); Next();}
+            else if (Step==1 && Car) { Key(EKeys::F,false); Key(EKeys::W,true); Next(); }
+            else if (Step==2 && Car->Speed>1180)
+            { Key(EKeys::A,true); Key(EKeys::SpaceBar,true); Next(); }
+            else if (Step==3 && Car->Slip>21)
+            {
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK drift angle=%.1f speed=%.1f"),Car->Slip,Car->Speed);
+                if (FParse::Param(FCommandLine::Get(),TEXT("FugaCapture")))
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Derrapagem.png"),false,false);
+                Key(EKeys::A,false); Key(EKeys::SpaceBar,false); Next();
+            }
+            else if (Step==4 && Now-Changed>.45)
+            {
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK recovery angle=%.1f speed=%.1f"),Car->Slip,Car->Speed);
+                if (FMath::Abs(Car->Slip)>2 || Car->Speed<950) return Finish(false);
+                Key(EKeys::W,false); Key(EKeys::SpaceBar,true); Next();
+            }
+            else if (Step==5 && Car->Speed==0) { Key(EKeys::SpaceBar,false); Finish(Car->Slip==0); }
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("FugaArt")))
+        {
+            // Developer-only camera tour. Follow actual training runners for the first two views.
+            struct FSpot { const TCHAR* Name; FVector Eye, Target; float Fov; };
+            static const FSpot Spots[]={
+                {TEXT("Poente"),{0,0,0},{0,0,0},54},
+                {TEXT("Nascente"),{0,0,0},{0,0,0},54},
+                {TEXT("Garagem"),{-140,-111.5,1.48},{-134,-109.1,1.08},62},
+                {TEXT("Mercado"),{29,-4,2.1},{57,1,4.0},73},
+                {TEXT("Rua"),{50,15.2,1.75},{116,14,5.3},76},
+                {TEXT("Cambio"),{-51,-8,3.8},{-8,1,10.6},71},
+                {TEXT("Cais"),{137,-13,4.7},{169,1,3.2},75},
+                {TEXT("Baia"),{7,29,18},{96,3,2},68}
+            };
+            static TWeakObjectPtr<ACameraActor> Camera;
+            if (!Camera.IsValid())
+            {
+                Camera=World->SpawnActor<ACameraActor>();
+                if (!Camera.IsValid() || World->GetNetMode()!=NM_Standalone) return Finish(false);
+                PC->SetViewTarget(Camera.Get());
+                if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
+                Camera->GetCameraComponent()->bConstrainAspectRatio=false;
+                Changed=Now;
+            }
+            if (Step==UE_ARRAY_COUNT(Spots))
+            {
+                if (Now-Changed>.6) Finish(GS->BotCount==5);
+                return;
+            }
+            FugaRunnerAppearance::Atelier(Camera->GetCameraComponent());
+            const auto& Spot=Spots[Step];
+            FVector Eye=Spot.Eye*100,Target=Spot.Target*100;
+            if (Step<2)
+            {
+                const int32 Number=Step==0 ? 1 : 6;
+                for (TActorIterator<AFugaCharacter> It(World);It;++It)
+                    if (It->BotNumber==Number)
+                    {
+                        Target=It->GetActorLocation()+FVector(0,0,2);
+                        Eye=Target+It->GetActorForwardVector()*340+It->GetActorRightVector()*(Step==0 ? 187 : -194)+FVector(0,0,14);
+                        break;
+                    }
+                if (Eye.IsZero()) return Finish(false);
+            }
+            Camera->SetActorLocationAndRotation(Eye,(Target-Eye).Rotation());
+            Camera->GetCameraComponent()->SetFieldOfView(Spot.Fov);
+            if (Now-Changed>1.2)
+            {
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/(FString(Spot.Name)+TEXT(".png")),false,false);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_ART %s"),Spot.Name);
+                Changed=Now;
+                ++Step;
+            }
+            return;
+        }
+        const bool Facets=FParse::Param(FCommandLine::Get(),TEXT("FugaFacets"));
+        if (Facets || FParse::Param(FCommandLine::Get(),TEXT("FugaViewTest")))
+        {
+            auto Key=[&](FKey K,bool Down) {
+                if (PC->IsInputKeyDown(K)!=Down)
+                    PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                        FInputDeviceId::CreateFromInternalId(0),K,Down ? IE_Pressed : IE_Released,
+                        Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+            };
+            auto Photo=[&](const TCHAR* Name) {
+                if (FParse::Param(FCommandLine::Get(),TEXT("FugaCapture")))
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,false,false);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_VIEW %s aim=%.3f"),Name,Runner.Aim);
+                Changed=Now;
+                ++Step;
+            };
+            if (World->GetNetMode()!=NM_Standalone)
+            {
+                // The client requests each design. The host mirrors only what the server
+                // accepted. The client then inspects the actual remote mesh and socket.
+                AFugaCharacter* Other=nullptr;
+                for (TActorIterator<AFugaCharacter> It(World);It;++It)
+                    if (*It!=&Runner && !It->IsBot()) Other=*It;
+                if (!Other) return;
+                if (bObserver && Step==0)
+                {
+                    Runner.StartLife(FVector(910,0,300),FRotator::ZeroRotator);
+                    Other->StartLife(FVector(500,0,300),FRotator::ZeroRotator);
+                    // A refill-on-swap bug is invisible when both slots start full.
+                    Runner.Charge=Other->Charge=13;
+                    Runner.SpareCharge=Other->SpareCharge=4;
+                    ++Step;
+                    Changed=Now;
+                    return;
+                }
+                if (Step==0)
+                {
+                    if (FVector::Dist2D(P,Other->GetActorLocation())>650.) return;
+                    if (FApp::CanEverRender())
+                    {
+                        auto* Camera=World->SpawnActor<ACameraActor>();
+                        const auto Target=Other->GetActorLocation()+FVector(30,0,40);
+                        const auto From=Target+FVector(75,-141,21);
+                        Camera->SetActorLocationAndRotation(From,(Target-From).Rotation());
+                        Camera->GetCameraComponent()->SetFieldOfView(50);
+                        Camera->GetCameraComponent()->bConstrainAspectRatio=false;
+                        PC->SetViewTarget(Camera);
+                    }
+                    ++Step;
+                    Changed=Now;
+                    return;
+                }
+                // The listen host can see the newly connected pawn before the
+                // rendering client has finished its initial shader setup.
+                if (Now-Changed>((bObserver && Step<=2) ? 55. : 15.))
+                {
+                    UE_LOG(LogTemp,Error,TEXT("FUGA_VIEW timeout step=%d local=%d remote=%d"),
+                        Step,Runner.DesignIndex()+1,Other->DesignIndex()+1);
+                    return Finish(false);
+                }
+                const bool Motion=!Facets && FParse::Param(FCommandLine::Get(),TEXT("FugaRemoteMotion"));
+                // World time on a new rendering client still includes samples taken
+                // during the level load. Let it settle before requesting the second
+                // design. The host already waits for that request at step two.
+                if (Motion && !bObserver && Step==2 && Now-Start<22.)
+                {
+                    Changed=Now;
+                    return;
+                }
+                if (Motion && Step>Estaleiro::Count)
+                {
+                    // The replicated end of the final swap gives both processes a common clock.
+                    auto* Actor=bObserver ? &Runner : Other;
+                    if (!Actor->bCompact)
+                    {
+                        if (bObserver && Now-Changed>1.) Key(EKeys::Two,true);
+                        return;
+                    }
+                    const double SinceEquip=Actor->Clock()-Actor->EquipUntil;
+                    // Give the idle pose its own window, separate from the walk.
+                    const double T=SinceEquip-.65;
+                    if (bObserver)
+                    {
+                        Key(EKeys::Two,false);
+                        Key(EKeys::W,T>=.25 && T<1.6);
+                        Key(EKeys::LeftShift,T>=.88 && T<1.6);
+                        Key(EKeys::RightMouseButton,T>=2.2 && T<3.3);
+                        Key(EKeys::LeftMouseButton,T>=2.85 && Runner.SpareCharge==4);
+                        Key(EKeys::R,T>=3.9 && T<4.2);
+                        if (Runner.Aim>.95) bSawAim=true;
+                        if (Runner.SpareCharge==3 && Runner.ReloadUntil>Runner.Clock()) bSawReload=true;
+                        if (T>6.5) Finish(bSawAim && bSawReload && Runner.Aim<.01 && Runner.Charge==13 &&
+                            Runner.SpareCharge==Runner.Capacity() && Other->Charge==13 && Other->SpareCharge==4);
+                        return;
+                    }
+                    auto* Camera=Cast<ACameraActor>(PC->GetViewTarget());
+                    if (!Camera) return Finish(false);
+                    Camera->SetActorLocation(Actor->GetMesh()->GetComponentLocation()+FVector(105,-141,151));
+                    const bool Audio=FParse::Param(FCommandLine::Get(),TEXT("AudioMixer"));
+                    static bool Recording=false;
+                    static double MixStart=0;
+                    if (Audio && !Recording && T>1.9)
+                    {
+                        auto Device=World->GetAudioDevice();
+                        if (!Device.IsValid()) return Finish(false);
+                        Device->StartRecording(nullptr,5.f);
+                        MixStart=FPlatformTime::Seconds();
+                        Recording=true;
+                    }
+                    static int32 Events=0;
+                    static double LastEvent=-10;
+                    if (Actor->RemoteAt>LastEvent)
+                    {
+                        LastEvent=Actor->RemoteAt;
+                        ++Events;
+                        UE_LOG(LogTemp,Display,TEXT("FUGA_VIEW event=%.3f source=%s mixElapsed=%.4f"),T,*Actor->GetName(),
+                            Recording ? FPlatformTime::Seconds()-MixStart : -1.);
+                    }
+                    struct FSample { double At; const TCHAR* Name; const TCHAR* Clip; };
+                    static const FSample Samples[]={
+                        {-.19,TEXT("Equip"),TEXT("Equip")},{.12,TEXT("Ready"),TEXT("Idle")},
+                        {.62,TEXT("Walk"),TEXT("Jog")},{1.29,TEXT("Run"),TEXT("Jog")},
+                        {2.08,TEXT("Stop"),TEXT("Idle")},{2.55,TEXT("Aim"),TEXT("Idle")},
+                        {2.96,TEXT("Action"),TEXT("Idle")},{3.68,TEXT("Exit"),TEXT("Idle")},
+                        // Reload samples use fractions of the replicated cycle. Other times are relative to equip.
+                        {.18,TEXT("Start"),TEXT("Reload")},{.50,TEXT("Middle"),TEXT("Reload")},
+                        {.80,TEXT("End"),TEXT("Reload")},{5.32,TEXT("Return"),TEXT("Idle")}};
+                    const int32 I=Step-Estaleiro::Count-1;
+                    if (I<UE_ARRAY_COUNT(Samples))
+                    {
+                        const auto& Sample=Samples[I];
+                        if (I>=8 && I<=10)
+                        {
+                            if (!Actor->ReloadUntil && I==8 && T<4.8) return;
+                            const double Fraction=1.-(Actor->ReloadUntil-Actor->Clock())/FugaFps::Compact.ReloadSeconds;
+                            if (Fraction<Sample.At) return;
+                            if (Fraction>Sample.At+.19) return Finish(false);
+                            UE_LOG(LogTemp,Display,TEXT("FUGA_VIEW reload=%s progress=%.3f"),Sample.Name,Fraction);
+                        }
+                        else if (I==6 ? Events==0 : (I<2 ? SinceEquip : T)<Sample.At) return;
+                        auto* Node=Actor->GetMesh()->GetSingleNodeInstance();
+                        const FString Clip=Node ? GetNameSafe(Node->GetCurrentAsset()) : FString();
+                        const double Speed=Actor->GetVelocity().Size2D();
+                        UE_LOG(LogTemp,Display,TEXT("FUGA_VIEW t=%.3f speed=%.1f clip=%s frameSec=%.3f"),SinceEquip,Speed,*Clip,Node ? Node->GetCurrentTime() : 0.f);
+                        if (!Clip.Contains(Sample.Clip) || (I==2 && (Speed<100 || Speed>620)) ||
+                            (I==3 && Speed<=620) || (I>=8 && I<=10 && Actor->ReloadUntil<=Actor->Clock())) return Finish(false);
+                        Photo(*FString::Printf(TEXT("Motion-%02d-%s.png"),I,Sample.Name));
+                        return;
+                    }
+                    if (T<5.7) return;
+                    if (Recording)
+                    {
+                        auto Device=World->GetAudioDevice();
+                        if (!Device.IsValid()) return Finish(false);
+                        float Channels=0,Rate=0,Peak=0;
+                        const auto& Mix=Device->StopRecording(nullptr,Channels,Rate);
+                        TArray<int16> PCM;
+                        PCM.Reserve(Mix.Num());
+                        for (float V:Mix) { Peak=FMath::Max(Peak,FMath::Abs(V)); PCM.Add(int16(FMath::Clamp(V,-1.f,1.f)*32767)); }
+                        UE_LOG(LogTemp,Display,TEXT("FUGA_VIEW mix peak=%.4f samples=%d channels=%.0f rate=%.0f"),Peak,Mix.Num(),Channels,Rate);
+                        if (Peak<.001f || Peak>=1 || Rate<=0 || Channels<1 || Mix.Num()<3*Rate*Channels) return Finish(false);
+                        TArray<uint8> Wave;
+                        SerializeWaveFile(Wave,reinterpret_cast<const uint8*>(PCM.GetData()),PCM.Num()*2,int32(Channels),int32(Rate));
+                        if (!FFileHelper::SaveArrayToFile(Wave,*(FPaths::ProjectSavedDir()/TEXT("RemoteMix.wav")))) return Finish(false);
+                    }
+                    return Finish((!Audio || Recording) && Events==1 && !Actor->ReloadUntil && Runner.Charge==13 && Runner.SpareCharge==4);
+                }
+                static bool Sent=false;
+                const int32 Index=Step-1;
+                if (!Sent)
+                {
+                    if (Now-Changed<.55 || (bObserver && (Facets ? Other->Facet-1 : Other->DesignIndex())!=Index)) return;
+                    Key(Facets ? Facetas::Keys[Index] : Estaleiro::Keys[Index],true);
+                    Sent=true;
+                    Changed=Now;
+                    return;
+                }
+                Key(Facets ? Facetas::Keys[Index] : Estaleiro::Keys[Index],false);
+                if (Now-Changed<.80) return;
+                if (Facets ? (Runner.Facet!=Index+1 || Other->Facet!=Index+1) :
+                    (Runner.DesignIndex()!=Index || Other->DesignIndex()!=Index)) return;
+                // Charges are owner-only. Only the server can inspect both players.
+                if (Runner.Charge!=13 || Runner.SpareCharge!=4 ||
+                    (bObserver && (Other->Charge!=13 || Other->SpareCharge!=4)))
+                {
+                    UE_LOG(LogTemp,Error,TEXT("FUGA_VIEW unexpected stock local=%d,%d server_peer=%d,%d"),
+                        Runner.Charge,Runner.SpareCharge,Other->Charge,Other->SpareCharge);
+                    return Finish(false);
+                }
+                const bool Equipped=FParse::Param(FCommandLine::Get(),TEXT("FugaEquippedTest"));
+                if (Equipped)
+                {
+                    const int32 LocalLimit=bObserver ? (Index==1 ? 15 : 36) : (Index==1 ? 13 : 30);
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_VIEW kit=%d peer=%d capacity=%d"),int32(Runner.ActiveKit()),
+                        int32(Other->ActiveKit()),Runner.Capacity());
+                    if (Runner.ActiveKit()!=(bObserver ? 63 : 42) || Other->ActiveKit()!=(bObserver ? 42 : 63) ||
+                        Runner.Capacity()!=LocalLimit) return Finish(false);
+                }
+                UE_LOG(LogTemp,Display,TEXT("FUGA_VIEW model=%d main=%d compact=%d remote=%d"),
+                    Index+1,Runner.Charge,Runner.SpareCharge,Facets ? int32(Other->Facet) : Other->DesignIndex()+1);
+                if (!bObserver && FApp::CanEverRender())
+                {
+                    TInlineComponentArray<UStaticMeshComponent*> Pieces(Other);
+                    const auto* Remote=Pieces.FindByPredicate([](UStaticMeshComponent* Item){
+                        return Item->GetFName()==TEXT("EstaleiroRemote");
+                    });
+                    if (!Remote || !(*Remote)->GetStaticMesh() || (*Remote)->GetAttachParent()!=Other->GetMesh() ||
+                        (*Remote)->GetAttachSocketName()!=TEXT("HandGrip_R") ||
+                        !(*Remote)->GetStaticMesh()->GetPathName().StartsWith(Facets ? Facetas::Designs[Index].Path() : Estaleiro::Designs[Index].MeshPath()))
+                        return Finish(false);
+                    if (Equipped)
+                    {
+                        int32 VisibleParts=0;
+                        for (USceneComponent* Child:(*Remote)->GetAttachChildren())
+                            if (auto* Part=Cast<UStaticMeshComponent>(Child); Part && Part->GetStaticMesh() &&
+                                Part->GetStaticMesh()->GetPathName().StartsWith(TEXT("/Game/Fuga/Estaleiro/Acessorios/")) &&
+                                Part->IsVisible() && Part->GetCollisionEnabled()==ECollisionEnabled::NoCollision) ++VisibleParts;
+                        if (VisibleParts!=3) return Finish(false);
+                    }
+                }
+                Sent=false;
+                const auto Name=FString::Printf(TEXT("Remote-%d.png"),Index+1);
+                Photo(*Name);
+                if (!Motion && Step>(Facets ? Facetas::Count : Estaleiro::Count)) Finish(true);
+                return;
+            }
+            if (Facets)
+            {
+                static int32 Stock=Runner.Ammo();
+                if (Now-Changed>8 || Runner.Ammo()!=Stock || Runner.Aim>.01 || Runner.ReloadUntil) return Finish(false);
+                const int32 Id=Step/4;
+                if (Id==Facetas::Count)
+                {
+                    if (Step==12) { Key(EKeys::Q,true); ++Step; Changed=Now; }
+                    else if (Now-Changed>.72) { Key(EKeys::Q,false); Finish(!Runner.Facet && !Runner.DesignIndex()); }
+                    return;
+                }
+                switch (Step%4)
+                {
+                    case 0:
+                        Key(Facetas::Keys[Id],true);
+                        ++Step; Changed=Now;
+                        break;
+                    case 1:
+                        Key(Facetas::Keys[Id],false);
+                        if (Runner.Facet!=Id+1 || Now-Changed<1.) return;
+                        Key(EKeys::RightMouseButton,true);
+                        Key(EKeys::W,true);
+                        ++Step; Changed=Now;
+                        break;
+                    case 2:
+                        if (Now-Changed<.85) return;
+                        Key(EKeys::RightMouseButton,false);
+                        Key(EKeys::W,false);
+                        Key(EKeys::LeftMouseButton,true);
+                        Key(EKeys::R,true);
+                        Photo(*FString::Printf(TEXT("Baia-Facetas-%d.png"),Id+1));
+                        break;
+                    case 3:
+                        Key(EKeys::R,false);
+                        Key(EKeys::LeftMouseButton,false);
+                        if (Now-Changed>.4) ++Step;
+                        break;
+                }
+                return;
+            }
+            if (Now-Changed>10) { Finish(false); return; }
+            switch (Step)
+            {
+            case 0:
+                if (GS->Elapsed()<200) break;
+                Key(EKeys::F5,true);
+                Key(EKeys::LeftMouseButton,true);
+                Changed=Now; ++Step; break;
+            case 1:
+                if (Runner.Ammo()==Runner.Capacity()) break;
+                Key(EKeys::F5,false);
+                Key(EKeys::LeftMouseButton,false);
+                Photo(TEXT("Trail.png")); break;
+            case 2:
+                if (Now-Changed<.35) break;
+                Key(EKeys::RightMouseButton,true);
+                Changed=Now; ++Step; break;
+            case 3:
+                if (Now-Changed>.65 && Runner.Aim>.995f) Photo(TEXT("VagaView.png"));
+                break;
+            case 4:
+                Key(EKeys::D,true);
+                if (Now-Changed>.45 && Runner.Aim>.995f) Photo(TEXT("MovingView.png"));
+                break;
+            case 5:
+                Key(EKeys::D,false); Key(EKeys::RightMouseButton,false);
+                if (Runner.Aim<.01f) {Key(EKeys::Q,true); Changed=Now; ++Step;}
+                break;
+            case 6:
+                if (!Runner.bCompact || Now-Changed<.7) break;
+                Key(EKeys::Q,false); Key(EKeys::RightMouseButton,true);
+                Changed=Now; ++Step; break;
+            case 7:
+                if (Now-Changed>.65 && Runner.Aim>.995f) Photo(TEXT("BrasaView.png"));
+                break;
+            case 8:
+                Key(EKeys::RightMouseButton,false);
+                if (Now-Changed>.4 && Runner.Aim<.005f)
+                {
+                    if (Runner.DesignIndex()!=1) return Finish(false);
+                    Key(EKeys::Four,true); Key(EKeys::J,true);
+                    Changed=Now; ++Step;
+                }
+                break;
+            case 9:
+                if (Now-Changed<.7) break;
+                Key(EKeys::Four,false); Key(EKeys::J,false);
+                if (Runner.DesignIndex()!=3 || Runner.Pendant!=1 || Runner.Ammo()>=Runner.Capacity()) return Finish(false);
+                Photo(TEXT("FalesiaView.png"));
+                break;
+            case 10:
+                if (Now-Changed>.25)
+                {
+                    Key(EKeys::One,true);
+                    Changed=Now; ++Step;
+                }
+                break;
+            case 11:
+                if(Now-Changed<.8) break;
+                Key(EKeys::One,false);
+                if(Runner.DesignIndex()!=0) return Finish(false);
+                Photo(TEXT("VagaRest.png"));
+                break;
+            case 12:
+                if (Now-Changed>.25) Finish(true);
+                break;
+            }
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("FugaCity")))
+        {
+            static bool bMoved=false, bFall=false, bPicked=false;
+            static int32 Sample=0;
+            int32 Alive=0;
+            for (TActorIterator<AFugaCharacter> It(World);It;++It)
+            {
+                if (!It->IsBot()) continue;
+                if (It->GetActorLocation().X>-6000) bMoved=true;
+                if (!It->Out()) ++Alive;
+                if (It->Out() && It->GetMesh()->IsSimulatingPhysics(TEXT("pelvis"))) bFall=true;
+                if (It->HasCase()) bPicked=true;
+                if (Now-Start>=Sample*8)
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_CITY t=%.1f bot=%d at=%s hp=%d"),Now-Start,It->BotNumber,*It->GetActorLocation().ToString(),It->HP);
+            }
+            if (Now-Start>=Sample*8) ++Sample;
+            if (GS->BotCount==5 && bMoved && bFall && bPicked && GS->Outcome)
+            {
+                Victory=GS->Outcome;
+                Finish(Alive>0 && Victory<3);
+            }
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("FugaVaranda")))
+        {
+            TickVaranda(Runner);
+            return;
+        }
+        const bool bPass=FParse::Param(FCommandLine::Get(),TEXT("FugaPass"));
+        if (bPass || FParse::Param(FCommandLine::Get(),TEXT("FugaDuel")))
+        {
+            auto Input=[&](FKey Key,bool Down){
+                if (PC->IsInputKeyDown(Key)!=Down)
+                    PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                        FInputDeviceId::CreateFromInternalId(0),Key,Down ? IE_Pressed : IE_Released,
+                        Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+            };
+            auto Next=[&](){
+                UE_LOG(LogTemp,Display,TEXT("FUGA_TEST duel=%d position=%s hp=%d"),Step,*P.ToString(),Runner.HP);
+                Changed=Now; ++Step;
+            };
+            auto Photo=[&](const TCHAR* Name){
+                if (FParse::Param(FCommandLine::Get(),TEXT("FugaCapture")))
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,false,false);
+            };
+            if (Now-Changed>60) {Finish(false); return;}
+            if (bPass)
+            {
+                AFugaCar* Car=nullptr;
+                for (TActorIterator<AFugaCar> It(World);It;++It) if (It->bEast!=Runner.East()) Car=*It;
+                if (!Car || Now-Start<4) return;
+                if (Now-Changed>11) {Finish(false);return;}
+                if (Step==0)
+                {
+                    // Horizontal launch at x=910, z=340 crosses the rim at t=0.980 s.
+                    Car->SetActorLocation(FVector(2321,0,73));
+                    Car->ResetMotion();
+                    Car->bOpen=true;
+                    Runner.StartLife(FVector(910,0,300),FRotator::ZeroRotator);
+                    Next();
+                }
+                if (Step==1 && Now-Changed>.4) {Input(EKeys::E,true); Next();}
+                if (Step==2 && Runner.HasCase()) {Input(EKeys::E,false);Input(EKeys::V,true);Next();}
+                if (Step==3 && GS->bFlying)
+                {Input(EKeys::V,false);Next();}
+                if (Step==4 && GS->Cargo==Car && !Car->bOpen && GS->Carrier<0 && !GS->bFlying)
+                {
+                    Runner.StartLife(FVector(1965,0,105),FRotator::ZeroRotator);
+                    Next();
+                }
+                if (Step==5 && Now-Changed>.5) {Input(EKeys::E,true);Next();}
+                if (Step==6 && Runner.HasCase())
+                {Input(EKeys::E,false); Input(EKeys::G,true);Next();}
+                if (Step==7 && GS->Carrier<0 && !GS->Cargo && !GS->bFlying)
+                    Finish(FVector::Dist2D(GS->Bag,P)<140 && !GS->Outcome && !Car->bOpen);
+                return;
+            }
+            AFugaCharacter* Other=nullptr;
+            for (TActorIterator<AFugaCharacter> It(World); It;++It) if (*It!=&Runner) Other=*It;
+            if (bObserver)
+            {
+                if (!Other) return;
+                if (Step==0 && Other->Ride) Next();
+                if (Step==1 && Other->Ride && Other->Ride->Speed>350 && Other->Ride->bOpen) Next();
+                if (Step==2 && !Other->Ride && Other->GetActorLocation().X>-13100)
+                {
+                    Runner.StartLife(FVector(910,0,300),FRotator::ZeroRotator);
+                    Other->StartLife(FVector(-420,0,300),FRotator::ZeroRotator);
+                    Other->GetController()->SetControlRotation(FRotator::ZeroRotator);
+                    CastChecked<APlayerController>(Other->GetController())->ClientSetRotation(FRotator::ZeroRotator,true);
+                    Next();
+                }
+                if (Step==3 && Now-Changed>.6) {Input(EKeys::E,true); Next();}
+                if (Step==4 && Runner.HasCase()) {Input(EKeys::E,false); Next();}
+                if (Step==5 && Runner.Out() && Runner.bRagdoll && GS->Carrier<0 && Other->KOs==1) Next();
+                if (Step==6 && !Runner.Out()) Finish(Runner.HP==100 && P.X<-13000 && Other->HasCase() && Now-Changed>7.5);
+                return;
+            }
+            if (Step==0 && Now-Start>3.5) {Input(EKeys::F,true); Next();}
+            if (Step==1 && Runner.Ride)
+            {
+                Input(EKeys::F,false); Input(EKeys::X,true); Input(EKeys::W,true); Next();
+            }
+            if (Step==2 && Runner.Ride && Runner.Ride->bOpen && P.X>-12700)
+            {
+                Input(EKeys::W,false);Input(EKeys::X,false); Input(EKeys::SpaceBar,true); Photo(TEXT("Drive.png")); Next();
+            }
+            if (Step==3 && Runner.Ride && FMath::Abs(Runner.Ride->Speed)<20)
+            { Input(EKeys::SpaceBar,false); Input(EKeys::F,true); Next(); }
+            if (Step==4 && !Runner.Ride && P.X>-1500 && GS->Courier)
+            { Input(EKeys::F,false); Photo(TEXT("Duel.png")); Input(EKeys::LeftMouseButton,true); Next(); }
+            if (Step==5 && Runner.KOs==1 && Other && Other->Out() && GS->Carrier<0)
+            { Input(EKeys::LeftMouseButton,false); Next(); }
+            if (Step==6 && Other && Now-Changed>1.3 && Other->GetMesh()->IsSimulatingPhysics(TEXT("pelvis")))
+            {
+                const FVector Pelvis=Other->GetMesh()->GetBoneLocation(TEXT("pelvis"));
+                UE_LOG(LogTemp,Display,TEXT("FUGA_TEST fall position=%s"),*Pelvis.ToString());
+                if (Pelvis.Z<194 || Pelvis.Z>293) { Finish(false);return; }
+                Input(EKeys::W,true); Next();
+            }
+            if (Step==7 && P.X>420 && !bCaptured)
+            {
+                PC->SetControlRotation(FRotator(-14,0,0));
+                Photo(TEXT("Fall.png"));
+                bCaptured=true;
+            }
+            if (Step==7 && P.X>790)
+            {Input(EKeys::W,false); Input(EKeys::E,true); Next();}
+            if (Step==8 && Runner.HasCase() && Other && !Other->Out() && Other->HP==100)
+                Finish(Runner.KOs==1 && !GS->bLocked);
+            return;
+        }
+        if (bObserver)
+        {
+            if (GS->Carrier>=0 && GS->Carrier!=PS->GetPlayerId()) bSawOtherCarry=true;
+            if (GS->Outcome) Victory=GS->Outcome;
+            if (Victory && !GS->Outcome)
+                Finish(bSawOtherCarry && GS->Carrier<0 && GS->PlayerArray.Num()==2 &&
+                    Victory==(PS->bEast ? 1 : 2));
+            return;
+        }
+        const bool Capture=FParse::Param(FCommandLine::Get(),TEXT("FugaCapture"));
+        if (!bCaptured && Capture)
+        {
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Walkthrough.png"),false,false);
+            bCaptured=true;
+        }
+        const auto Key = [&](const FKey& K, bool bDown)
+        {
+            PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                FInputDeviceId::CreateFromInternalId(0),K,bDown ? IE_Pressed : IE_Released,
+                bDown ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+        };
+        const auto Advance = [&]()
+        {
+            UE_LOG(LogTemp,Display,TEXT("FUGA_TEST step=%d pos=%s carrier=%d"),
+                Step,*P.ToString(),GS->Carrier);
+            Changed=Now;
+            ++Step;
+        };
+        const auto Move = [&](const FKey& K, bool bReached)
+        {
+            if (bReached) { Key(K,false); Advance(); }
+            else if (!PC->IsInputKeyDown(K)) Key(K,true);
+        };
+        const double Side = PS->bEast ? 1 : -1;
+        const bool bTestReduced=World->GetNetMode()==NM_Standalone;
+        switch (Step)
+        {
+        case 0:
+            if (Capture && !bCapturedMap && Now-Start>2.2 && !PC->IsInputKeyDown(EKeys::Tab))
+            {
+                Key(EKeys::Tab,true);
+                if (bTestReduced) Key(EKeys::F1,true);
+                Key(EKeys::F2,true);
+                Key(EKeys::F4,true);
+            }
+            if (Capture && !bCapturedMap && Now-Start>2.52 && PC->IsInputKeyDown(EKeys::Tab))
+            {
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("CityMap.png"),false,false);
+                bCapturedMap=true;
+                if (bTestReduced) Key(EKeys::F1,false);
+                Key(EKeys::F2,false);
+                Key(EKeys::F4,false);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_TEST map comfort=%d sens=%.2f fov=%.0f"),
+                    int32(Runner.bComfort),Runner.Sensitivity,Runner.BaseFov);
+                if (Runner.bComfort!=bTestReduced || Runner.Sensitivity>=.12f || Runner.BaseFov!=98) {Finish(false);return;}
+            }
+            if (Now-Start>3.1 && !bZoomStarted)
+            {
+                if (Capture && !bCapturedMap) {Finish(false);return;}
+                Key(EKeys::Tab,false);
+                bZoomStarted=true;
+                Key(EKeys::RightMouseButton,true);
+            }
+            if (Now-Start>4 && Runner.Aim>.97f) { Key(EKeys::LeftMouseButton,true); Advance(); }
+            else if (Now-Start>8) Finish(false);
+            break;
+        case 1:
+            if (!bCapturedPulse && Capture && Runner.MarkerSeconds>0 && Runner.MarkerSeconds<.105f)
+            {
+                bCapturedPulse=true;
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Pulse.png"),false,false);
+            }
+            if (Runner.bLastCleared && Runner.MarkerSeconds>0)
+            {
+                Key(EKeys::LeftMouseButton,false);
+                Key(EKeys::RightMouseButton,false);
+                Key(EKeys::R,true);
+                Advance();
+            }
+            else if (Now-Changed>4) Finish(false);
+            break;
+        case 2:
+            if (Now-Changed>8) { Finish(false); break; }
+            if (!FallenPlate.IsValid())
+            {
+                for (TActorIterator<AFugaPlate> It(World);It;++It)
+                    if (It->Segments()==0 && It->TiltDegrees()>75 && It->GetActorLocation().Y*Side>0)
+                    {
+                        FallenPlate=*It;
+                        if (Capture) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Down.png"),false,false);
+                        break;
+                    }
+            }
+            else if (!bRestored && FallenPlate->Segments()==3 && FMath::Abs(FallenPlate->TiltDegrees())<1)
+            {
+                bRestored=true;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_TEST plate fell and restored in %.2fs"),Now-Changed);
+            }
+            Key(EKeys::R,false);
+            if (!bSawReload && Runner.ReloadUntil>Runner.Clock() && Runner.Ammo()<Runner.Capacity())
+            {
+                bSawReload=true;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_TEST recharge after %d plate"),Runner.Cleared);
+            }
+            if (!bRestored || !bSawReload || Runner.Ammo()!=Runner.Capacity() || Runner.ReloadUntil>0) break;
+            if (!bSawSwap)
+            {
+                if (!Runner.bCompact)
+                {
+                    if (!PC->IsInputKeyDown(EKeys::Q)) Key(EKeys::Q,true);
+                    break;
+                }
+                Key(EKeys::Q,false);
+                bSawSwap=true;
+                Key(EKeys::RightMouseButton,true);
+            }
+            if (!bSawAim)
+            {
+                if (Runner.Aim<.98f || Runner.Ammo()!=10) break;
+                bSawAim=true;
+                if (Capture) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Compact.png"),false,false);
+                Key(EKeys::RightMouseButton,false);
+                Key(EKeys::LeftShift,true);
+            }
+            if (P.X>-13200 && !bSawSlide)
+            {
+                if (!PC->IsInputKeyDown(EKeys::LeftControl)) Key(EKeys::LeftControl,true);
+                if (Runner.Sliding())
+                {
+                    bSawSlide=true;
+                    Key(EKeys::LeftControl,false);
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_TEST swap, aim and slide OK"));
+                }
+            }
+            if (P.X>=-10400 && !bSawSlide) { Finish(false); break; }
+            Move(EKeys::W,P.X>=-10400);
+            break;
+        case 3: Move(PS->bEast ? EKeys::A : EKeys::D,Side*P.Y<=100); break;
+        case 4:
+            if (P.X>400) Key(EKeys::LeftShift,false);
+            Move(EKeys::W,P.X>=925);
+            break;
+        case 5:
+            if (Now-Changed>.35) { Key(EKeys::E,true); Advance(); }
+            break;
+        case 6:
+            if (Runner.HasCase()) { Key(EKeys::E,false); Key(EKeys::LeftShift,true); Advance(); }
+            else if (Now-Changed>5) Finish(false);
+            break;
+        case 7: Move(EKeys::D,P.Y>=1420); break;
+        case 8: Move(EKeys::W,P.X>=12100); break;
+        case 9: Move(EKeys::A,P.Y<=100); break;
+        case 10: Move(EKeys::W,P.X>=16580); break;
+        case 11:
+            Key(EKeys::LeftShift,false);
+            if (GS->Outcome) { Victory=GS->Outcome; Advance(); }
+            else if (Now-Changed>6) Finish(false);
+            break;
+        case 12:
+            if (!GS->Outcome && P.X < -13000)
+                Finish(GS->Carrier<0 && Victory==(PS->bEast ? 2 : 1));
+            break;
+        }
+    }
+}
+#endif

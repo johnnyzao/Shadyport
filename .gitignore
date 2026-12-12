@@ -1,0 +1,25 @@
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+*.suo
+*.VC.db
+Builds/
+Build/Windows/FileOpenOrder/
+.artifacts/
+/output/
+__pycache__/
+*.pyc
+
+# Configuração e atalhos locais
+/.codex/
+/*.lnk
+node_modules/
+.env
+.env.*
+!.env.example
+
+# Gerado a partir da instalação local do Niagara
+/Content/Fuga/Effects/NS_Ricochet.uasset

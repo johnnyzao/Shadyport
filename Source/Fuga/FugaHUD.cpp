@@ -1,0 +1,410 @@
+#include "FugaGame.h"
+#include "FugaCaldeira.h"
+#include "FugaCity.h"
+#include "FugaTrade.h"
+#include "FugaBlock.h"
+#include "FugaEstaleiro.h"
+#include "FugaCar.h"
+#include "FugaConnection.h"
+#include "FugaHUDViews.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+
+namespace
+{
+    using namespace FugaHUDCanvas;
+
+    const TCHAR* TeamName(bool bEast) { return bEast ? TEXT("Nascente") : TEXT("Poente"); }
+    const FLinearColor& TeamPaint(bool bEast) { return bEast ? Coral : Mint; }
+
+}
+
+void AFugaHUD::BeginPlay()
+{
+    Super::BeginPlay();
+    Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/Barro.Barro"));
+    Chart=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/CartaBruma.CartaBruma"));
+}
+
+void AFugaHUD::DrawHUD()
+{
+    Super::DrawHUD();
+    UWorld* World=GetWorld();
+    auto* PC=GetOwningPlayerController();
+    auto* P=PC ? Cast<AFugaCharacter>(PC->GetPawn()) : nullptr;
+    const auto* GS=World ? World->GetGameState<AFugaGameState>() : nullptr;
+    if (!Canvas || !P || !GS || Canvas->SizeX<=0 || Canvas->SizeY<=0) return;
+    const auto* Menu=Cast<AFugaPlayerController>(PC);
+    const bool bMenu=Menu && Menu->SettingsOpen();
+
+    using namespace FugaHUDCanvas;
+    const float W=Canvas->SizeX,H=Canvas->SizeY;
+    const float Scale=FMath::Min(W/1152.f,H/684.f);
+    const float Width=W/Scale,Height=H/Scale;
+    const float X=W*.5f,Y=H*.5f;
+    const float CX=Width*.5f,CY=Height*.5f;
+    const FLinearColor ReticleShadow(.008f,.016f,.038f,.85f),ReticleLight(.94f,.96f,1);
+    const FClay Board{{*this,*Canvas,Scale},Relief.Get()};
+    if (Menu && GS->Block && GS->Block->Shop.Open())
+    {
+        GS->Block->Shop.Draw(Board,*Menu);
+        return;
+    }
+    const int32 Time=GS->Elapsed();
+    const double Now=P->Clock();
+    // Keep pause controls accessible above the occlusion layer.
+    if (!P->Out() && Now<P->BlindUntil)
+    {
+        const float A=FMath::Clamp(float((P->BlindUntil-Now)/.6),0.f,1.f);
+        const auto Tint=P->bComfort ? FLinearColor(.12f,.15f,.17f) : FLinearColor::White;
+        DrawRect(Tint.CopyWithNewOpacity(A),0,0,W,H);
+        if (bMenu) DrawSettings(*P,*Menu);
+        return;
+    }
+    if (!P->Out() && PC->PlayerCameraManager)
+    {
+        const FVector Eye=PC->PlayerCameraManager->GetCameraLocation();
+        if (Caldeira::Obscured(World,Eye,Eye))
+        {
+            const float Fog=.38f+.03f*FMath::Sin(float(Now)*2.1f);
+            DrawRect(FLinearColor(Fog,Fog+.06f,Fog+.1f),0,0,W,H);
+            if (bMenu) DrawSettings(*P,*Menu);
+            return;
+        }
+    }
+    if (bMenu) { DrawSettings(*P,*Menu); return; }
+    if (!P->Out() && (Now<P->BurnUntil || Now<P->GasUntil))
+    {
+        const bool Hot=Now<P->BurnUntil;
+        const FLinearColor Tint=Caldeira::Color(Hot?Caldeira::Fire:Caldeira::Gas);
+        DrawRect(Tint.CopyWithNewOpacity(.13f),0,0,W,H);
+        Board.Slab(CX-68,Height-151,136,35,Petrol,12);
+        Board.Label(Hot?TEXT("A arder"):TEXT("Gás"),CX,Height-134,17,Tint,120,true,true);
+    }
+    const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr,bEast=P->East();
+    const bool bTeams=PC->IsInputKeyDown(EKeys::Tab);
+    const bool bTransport=bDriving && GS->Cargo==P->Ride;
+    if (!Menu) return;
+    const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr}};
+    const bool bMap=Menu->MapOpen();
+
+    const auto DrawNotice=[&](float Top)
+    {
+        if (GetNetMode()!=NM_Standalone) return;
+        auto* Link=World->GetGameInstance()->GetSubsystem<UFugaConnection>();
+        if (!Link || Link->Notice.IsEmpty()) return;
+        if (PC->WasInputKeyJustPressed(EKeys::F8))
+        {
+            Link->Notice.Reset();
+            return;
+        }
+        Board.Slab(CX-300,Top,600,65,Petrol,13);
+        Board.Text(Link->Notice,CX,Top+7,Coral,1.17f,565,true);
+        Board.Text(TEXT("Sai do jogo e volta a ligar com Join."),CX,Top+37,Ivory,.94f,565,true);
+    };
+    if (!GS->Block && bTeams && !Menu->Trading() && !bMap)
+    {
+        DrawRanking(Bruma,*P,*Menu,*GS);
+        DrawNotice(14);
+        return;
+    }
+    DrawNotice(100);
+    if (GS->Outcome)
+    {
+        const auto Result=static_cast<FugaRules::Result>(GS->Outcome);
+        const bool Expired=Result==FugaRules::Result::Expired;
+        const bool bWinnerEast=Result==FugaRules::Result::East;
+        Board.Slab(CX-216,CY-58,432,116,Petrol,20);
+        if (!Expired) Board.Shape(CX,CY-34,6,bWinnerEast,TeamPaint(bWinnerEast));
+        Board.Text(Expired ? TEXT("O ferry partiu sem a mala") :
+            FString::Printf(TEXT("%s ganhou"),TeamName(bWinnerEast)),CX,CY-20,
+            Expired ? Ivory : TeamPaint(bWinnerEast),1.6f,392,true);
+        Board.Text(TEXT("Nova ronda em instantes"),CX,CY+25,Muted,1.f,392,true);
+        return;
+    }
+    if (P->Out() && !bMap)
+    {
+        Board.Slab(CX-143,CY+70,286,68,Petrol,15);
+        Board.Text(TEXT("Fora de jogo"),CX,CY+77,Coral,1.14f,260,true);
+        Board.Text(FString::Printf(TEXT("Voltas em %d s"),FMath::Max(0,FMath::CeilToInt(float(P->ReturnAt-Now)))),
+            CX,CY+108,Ivory,1.06f,260,true);
+        return;
+    }
+
+    if (P->Utility && P->Utility<=Caldeira::Count && !bDriving && !bOwn && !bMap)
+    {
+        const int32 Slot=P->Utility-1;
+        const float T=Height-193;
+        const double Wait=P->UtilityReady.IsValidIndex(Slot)?P->UtilityReady[Slot]-Now:0;
+        Board.Panel(CX-203,T,406,80,Night.CopyWithNewOpacity(.79f),3);
+        Board.Label(Caldeira::Label(Slot),CX-181,T+23,20,Caldeira::Color(Slot),224,false,true);
+        Board.Label(Wait>0 ? FString::Printf(TEXT("%.1f s"),Wait):FString(TEXT("Pronta")),CX+137,T+24,15,Ivory,88,true);
+        const TCHAR* UtilityLabels[]={TEXT("Fumo"),TEXT("HE"),TEXT("Flash"),TEXT("Fogo"),TEXT("Sinal"),TEXT("Gás"),TEXT("Isco")};
+        for(int32 I=0;I<Caldeira::Count;++I)
+        {
+            const float L=CX-190+I*55;
+            const bool Cooling=P->UtilityReady.IsValidIndex(I) && P->UtilityReady[I]>Now;
+            Board.Panel(L,T+43,51,26,I==Slot ? Sand : Night,2);
+            Board.Label(UtilityLabels[I],L+25,T+56,13,I==Slot?Ink:Cooling?Muted:Caldeira::Color(I),46,true,true);
+        }
+    }
+    const auto* LocalProfile=P->GetPlayerState<AFugaPlayerState>();
+    if (!bMap && !bOwn && !bDriving && !FFugaBlockShop::EmptyHands(*P) &&
+        !(GS->bCity && LocalProfile && LocalProfile->Profile==FugaCity::Civil))
+    {
+        // Keep the centre clear when looking through the sight.
+        if (P->Aim>.8f)
+        {
+            Estaleiro::Lens(P->DesignIndex(),P->Aim,[&](float A,float B,float C,float D,float W,FLinearColor Color){
+                DrawLine(X+A*Scale,Y+B*Scale,X+C*Scale,Y+D*Scale,Color,W*Scale);
+            });
+            DrawRect(ReticleShadow,X-2*Scale,Y-2*Scale,4*Scale,4*Scale);
+            DrawRect(ReticleLight,X-Scale,Y-Scale,2*Scale,2*Scale);
+        }
+        else
+        {
+            Board.Shape(CX,CY,4.2f,false,ReticleShadow);
+            Board.Shape(CX,CY,2.4f,false,ReticleLight);
+        }
+        if (P->MarkerSeconds>0)
+        {
+            const float Duration=P->bLastCleared ? (P->bLastOpponent ? .32f : .25f) : (P->bLastOpponent ? .155f : .14f);
+            const float Life=FMath::Clamp(P->MarkerSeconds/Duration,0.f,1.f);
+            const float Radius=(4+12*Life*Life)*Scale;
+            const FLinearColor Signal=ReticleLight.CopyWithNewOpacity(FMath::Min(1.f,Life*3.5f));
+            for (int32 DX : {-1,1})
+            for (int32 DY : {-1,1})
+            {
+                const float End=Radius+(P->bLastCleared ? 12 : 7)*Scale;
+                DrawLine(X+DX*Radius,Y+DY*Radius,X+DX*End,Y+DY*End,ReticleShadow.CopyWithNewOpacity(Signal.A*.82f),5.f*Scale);
+                DrawLine(X+DX*Radius,Y+DY*Radius,X+DX*End,Y+DY*End,Signal,(P->bLastCleared ? 3.f : 2.f)*Scale);
+                if (P->bLastCleared)
+                {
+                    const float R=End+(1-Life)*12*Scale;
+                    DrawLine(X+DX*R,Y+DY*R,X+DX*(R+6*Scale),Y+DY*R,Signal,2*Scale);
+                    DrawLine(X+DX*R,Y+DY*R,X+DX*R,Y+DY*(R+6*Scale),Signal,2*Scale);
+                }
+            }
+        }
+    }
+
+    if (GS->Block)
+    {
+        if (const auto* User=Cast<AFugaPlayerController>(PC)) GS->Block->Draw(Board,*User,*P,*GS,Width,Height);
+        return;
+    }
+    if (GS->bCity)
+    {
+        using namespace FugaCity;
+        const auto* User=Cast<AFugaPlayerController>(PC);
+        const auto* PS=P->GetPlayerState<AFugaPlayerState>();
+        if (!User || !PS) return;
+        if (User->Trading())
+        {
+            FugaTrade::Draw(Board,*User,P,Width,Height);
+            return;
+        }
+        const uint8 Job=PS->Profile;
+        const FLinearColor Tint=Job==Thief ? Yellow : Job==Police ? Blue : Mint;
+        const bool Alert=User->ReportUntil>GS->GetServerWorldTimeSeconds();
+        FVector Goal=Vault;
+        FString Task,Detail;
+        if (Job==Police)
+        {
+            if (Alert) Goal=User->Report;
+            Task=Alert ? TEXT("Investiga a denúncia") : TEXT("Patrulha o banco");
+            Detail=Alert ? TEXT("Última posição conhecida") : TEXT("Detém suspeitos de perto");
+        }
+        else if (Job==Civil)
+        {
+            Goal=User->bParcel ? Depot : Dispatch;
+            Task=User->bParcel ? TEXT("Entrega a encomenda") : TEXT("Recolhe uma encomenda");
+            Detail=User->bParcel ? TEXT("Cais de descarga") : TEXT("Balcão verde do banco");
+        }
+        else if (bOwn || bTransport)
+        {
+            Goal=GS->Pier;
+            Task=bTransport ? TEXT("Estaciona no cais") : TEXT("Entra no ferry");
+            Detail=bTransport ? TEXT("Retira a mala e segue a pé") : TEXT("Cais de descarga");
+        }
+        else if (User->Goods().Any() && !User->bCard)
+        {
+            Goal=GS->Pier;
+            Task=TEXT("Vende o saque no ferry");
+            Detail=TEXT("Convés de carga");
+        }
+        else if (!GS->bLocked)
+        {
+            Goal=GS->Courier ? GS->Pier : GS->Bag;
+            Task=GS->Courier ? TEXT("Mala em trânsito") : TEXT("Recupera a mala");
+            Detail=GS->Courier ? TEXT("Cais de descarga") : GS->Cargo ? TEXT("Bagageira") : TEXT("Saque");
+        }
+        else if (!User->bCard)
+        {
+            Goal=Card;
+            Task=TEXT("Recolhe o cartão");
+            Detail=TEXT("Balcão amarelo do banco");
+        }
+        else
+        {
+            Task=!GS->bSealBroken ? TEXT("Destrói o lacre") : !User->Cipher ? TEXT("Liga o descodificador") : TEXT("Decifra o cofre");
+            Detail=TEXT("Banco da Baía");
+        }
+        const FVector Delta=Goal-P->GetActorLocation();
+        const FObjective Target{Goal,FString(FugaCity::Name(Job)).ToUpper(),Task,Detail};
+        if (bMap) { DrawChart(Bruma,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
+        DrawBruma(Bruma,Chart.Get(),*P,*Menu,*GS,Target);
+        FugaTrade::Draw(Board,*User,P,Width,Height);
+        if (Job!=Thief)
+        {
+            for (TActorIterator<AFugaCharacter> It(World);It;++It)
+            {
+                const auto* Suspect=It->GetPlayerState<AFugaPlayerState>();
+                if (!Suspect || !Suspect->bWanted || !It->OnFootNow()) continue;
+                const double Range=FVector::Dist(It->GetActorLocation(),P->GetActorLocation());
+                if (Range>2500 || !PC->LineOfSightTo(*It,P->GetPawnViewLocation()) || !Caldeira::CanSee(*P,It->GetActorLocation())) continue;
+                FVector2D Pixel;
+                if (!PC->ProjectWorldLocationToScreen(It->GetActorLocation()+FVector(0,0,124),Pixel)) continue;
+                const float PX=Pixel.X/Scale,PY=Pixel.Y/Scale;
+                Board.Panel(PX-68,PY-15,136,30,Night.CopyWithNewOpacity(.72f),3);
+                Board.Label(Job==Civil ? TEXT("Denunciar") : Range<=210 ? TEXT("Deter") : TEXT("Suspeito"),PX,PY,16,Coral,118,true,true);
+            }
+        }
+        if (Job==Thief && User->Cipher && GS->bLocked && Delta.Size()<=Reach && !bDriving)
+        {
+            Board.Panel(CX-201,CY+64,402,121,Night.CopyWithNewOpacity(.8f),3);
+            Board.Label(TEXT("Decifra da direita para a esquerda"),CX,CY+90,17,Ivory,366,true,true);
+            const TCHAR* Symbols[]={TEXT(""),TEXT("ESQ"),TEXT("CIMA"),TEXT("DIR")};
+            for (int32 I=0;I<3;++I)
+            {
+                const int32 Digit=User->Cipher/(I==0 ? 1 : I==1 ? 10 : 100)%10;
+                Board.Panel(CX+53-I*105,CY+114,104,47,I<User->Decoded ? Mint : Night,3);
+                Board.Label(Symbols[Digit],CX+105-I*105,CY+138,20,I<User->Decoded ? Ink : Yellow,94,true,true);
+            }
+        }
+        else if (bOwn && GS->HoldStart>=0)
+        {
+            Board.Panel(CX-155,CY+110,310,64,Night.CopyWithNewOpacity(.72f),3);
+            Board.Label(TEXT("A embarcar"),CX,CY+133,18,Ivory,270,true,true);
+            Board.Bar(CX-127,CY+153,254,6,float(Time-GS->HoldStart)/FugaRules::Round::Hold,Mint);
+        }
+        if (World->GetTimeSeconds()<User->MessageUntil)
+        {
+            Board.Panel(CX-221,Height-87,442,56,Night.CopyWithNewOpacity(.7f),3);
+            Board.Label(User->CityMessage,CX,Height-59,17,Ivory,408,true,true);
+        }
+        return;
+    }
+
+    constexpr float Margin=20;
+    const float Lower=Height-101;
+    const float WeaponX=Width-Margin-214;
+    const bool bHandsFree=!bOwn && !bDriving && !P->Utility;
+    if (Now-P->HurtAt<.4)
+    {
+        const float Size=(P->bComfort ? 8.f : 22.f)*Scale*(1.f-float((Now-P->HurtAt)/.4));
+        const FLinearColor Damage=Coral.CopyWithNewOpacity(P->bComfort ? .4f : .85f);
+        DrawRect(Damage,0,0,Size,H);
+        DrawRect(Damage,W-Size,0,Size,H);
+    }
+    if (Now-P->ConfirmAt<1.1)
+    {
+        Board.Slab(CX-76,CY+77,152,30);
+        Board.Text(TEXT("Eliminação"),CX,CY+80,Ivory,.98f,130,true);
+    }
+    if (Time<0)
+    {
+        Board.Slab(CX-115,CY-111,230,62,Petrol,16);
+        Board.Text(TEXT("ÚLTIMO FERRY"),CX,CY-104,Muted,.9f,206,true);
+        Board.Text(FString::FromInt((-Time+999)/1000),CX,CY-87,Ivory,1.65f,206,true);
+    }
+    const FVector Goal=(bOwn || bTransport) ? GS->Pier : (GS->Courier || GS->Cargo) ? GS->Beacon : GS->Bag;
+    const FVector Delta=Goal-P->GetActorLocation();
+    const bool AllyHas=(GS->Cargo && GS->Cargo->bEast==bEast) || (GS->Courier && GS->Courier->East()==bEast);
+    const TCHAR* Task=bOwn ? TEXT("Leva a mala ao ferry") : bTransport ? TEXT("Vai até ao cais") :
+        GS->bLocked ? TEXT("Abre o cofre") : GS->bFlying ? TEXT("Segue a mala") :
+        AllyHas ? TEXT("Escolta a mala") : GS->Cargo || GS->Courier ? TEXT("Recupera a mala") : TEXT("Apanha a mala");
+    const TCHAR* Destination=(bOwn || bTransport) ? TEXT("Ferry") : GS->bLocked ? TEXT("Varanda") :
+        GS->Cargo ? TEXT("No carro") : GS->Courier ? (AllyHas ? TEXT("Com a equipa") : TEXT("Com o rival")) :
+        GS->bFlying ? TEXT("No ar") : TEXT("No chão");
+    const FObjective Target{Goal,TEXT("ÚLTIMO FERRY"),Task,Destination};
+    if (bMap) { DrawChart(Bruma,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
+    DrawBruma(Bruma,Chart.Get(),*P,*Menu,*GS,Target);
+    if (!P->bShowGuide) return;
+    if (bHandsFree && P->GetActorLocation().X < -11400 && (P->Cleared || P->Chain))
+    {
+        const double SinceClear=Now-P->LastClear;
+        const FString Chain=P->Chain && SinceClear<3. ? FString::Printf(TEXT("  ×%d"),P->Chain) : TEXT("");
+        Bruma.Say(FString::Printf(TEXT("Placas  %02d%s"),P->Cleared,*Chain),W/Bruma.Scale-73,157,21,Sand,246,2);
+    }
+    const bool bInReach=bHandsFree && !GS->bFlying && !GS->Courier && Delta.Size()<235;
+    if (bInReach || P->UseStart>0 || GS->HoldStart>=0)
+    {
+        const TCHAR* Prompt=GS->HoldStart>=0 ? TEXT("Mantém a mala no convés") :
+            GS->bLocked ? TEXT("Abrir o cofre · 2 s") :
+            GS->Cargo ? TEXT("Retirar a mala · 1 s") :
+            bOwn ? TEXT("Guardar a mala") : TEXT("Apanhar a mala");
+        Bruma.Say(Prompt,W*.5f/Bruma.Scale,H/Bruma.Scale-128,19,Paper,355,1);
+        if (GS->HoldStart>=0 || P->UseStart>0)
+        {
+            const float Progress=GS->HoldStart>=0 ? float(Time-GS->HoldStart)/FugaRules::Round::Hold :
+                float((Now-P->UseStart)/(GS->bLocked ? 2 : 1));
+            Board.Bar(CX-122,Height-78,244,4,Progress,Sand);
+        }
+    }
+
+    TArray<FVector2D,TInlineAllocator<6>> Nameplates;
+    for (TActorIterator<AFugaCharacter> It(World);It;++It)
+    {
+        if (*It==P || !It->OnFootNow()) continue;
+        const FVector Loc=It->GetActorLocation()+FVector(0,0,155);
+        if (FVector::DistSquared(P->GetActorLocation(),Loc)>FMath::Square(3600.) || !PC->LineOfSightTo(*It) || !Caldeira::CanSee(*P,Loc)) continue;
+        FVector2D Screen;
+        if (!PC->ProjectWorldLocationToScreen(Loc,Screen)) continue;
+        Screen/=Scale;
+        if (Screen.X<56 || Screen.X>Width-56 || Screen.Y<113 || Screen.Y>Lower-14) continue;
+        const bool bOtherEast=It->East(),bAlly=bOtherEast==bEast,bCarrier=It->HasCase();
+        const FLinearColor Identity=TeamPaint(bOtherEast);
+        if (!bCarrier && FVector::DistSquared(P->GetActorLocation(),Loc)>FMath::Square(1800.))
+        {
+            Board.Shape(Screen.X,Screen.Y-8,6,bOtherEast,Ink);
+            Board.Shape(Screen.X,Screen.Y-8,4,bOtherEast,Identity);
+            continue;
+        }
+        float Top=Screen.Y-28;
+        while (Top>=93 && Nameplates.ContainsByPredicate([&](FVector2D Q) {
+            return FMath::Abs(Q.X-Screen.X)<100 && FMath::Abs(Q.Y-Top)<28;
+        })) Top-=28;
+        if (Top<93) continue;
+        Nameplates.Emplace(Screen.X,Top);
+        Board.Panel(Screen.X-49,Top,98,27,Night.CopyWithNewOpacity(.65f),2);
+        Board.Shape(Screen.X-38,Top+11,4,bOtherEast,Identity);
+        Board.Text(bCarrier ? TEXT("Mala") : It->IsBot() ? (bAlly ? TEXT("Equipa IA") : TEXT("Rival IA")) :
+            bAlly ? TEXT("Equipa") : TEXT("Rival"),Screen.X-29,Top+1,bCarrier ? Yellow : Ivory,.88f,73);
+        if (bAlly) Board.Bar(Screen.X-37,Top+21,74,3,It->HP*.01f,Identity);
+    }
+
+    if (bDriving) return;
+#if !UE_BUILD_SHIPPING
+    const auto* Mode=World->GetAuthGameMode<AFugaGameMode>();
+    if (Mode && Mode->bVaranda)
+    {
+        const TCHAR* Trial=Mode->Trial==2 ? TEXT("Interceção") : Mode->Trial==3 ? TEXT("Ressalto") : TEXT("Passe");
+        const TCHAR* State=GS->bFlying ? TEXT("No ar") : GS->Cargo ?
+            (GS->Cargo->bEast==bEast ? TEXT("Receção da equipa") : TEXT("Interceção rival")) :
+            bOwn ? TEXT("Mala pronta a lançar") : TEXT("Mala pronta a recolher");
+        const float GuideX=Margin+236,GuideWidth=WeaponX-GuideX-12;
+        Board.Slab(GuideX,Lower,GuideWidth,68);
+        Board.Text(FString::Printf(TEXT("Varanda · %s"),Trial),GuideX+14,Lower+9,Ivory,.96f,GuideWidth-28);
+        Board.Text(State,GuideX+14,Lower+37,Muted,.91f,GuideWidth-28);
+        return;
+    }
+#endif
+    const auto* Nearby=AFugaCar::Near(const_cast<AFugaCharacter*>(P));
+    if (!bOwn && Nearby && Nearby->bEast==bEast)
+    {
+        Bruma.Say(TEXT("Maré GT por perto"),W*.5f/Bruma.Scale,H/Bruma.Scale-78,20,Paper,222,1);
+    }
+}

@@ -1,0 +1,278 @@
+"""Caldeira integration test. Live listen server and second local player, synthetic input via the normal controller.
+Only setup and cleanup use fixtures. Use --capture to see native HUD and effects.
+"""
+import argparse
+import hashlib
+from pathlib import Path
+import tempfile
+import re
+import time
+import subprocess
+import os
+import winreg
+import shutil
+import socket
+import json
+from fuga_output import OUTPUT, capture_directory
+
+root = Path(__file__).resolve().parents[1]
+cli = argparse.ArgumentParser()
+cli.add_argument('--port', type=int, default=18734)
+cli.add_argument('--capture', type=capture_directory)
+cli.add_argument('--solo', action='store_true')
+cli.add_argument('--dock', action='store_true',help='Use Doca 09 and three staged NPCs')
+args = cli.parse_args()
+engine = os.environ.get('UE_ROOT')
+if not engine:
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\EpicGames\Unreal Engine\5.9') as k:
+        engine = winreg.QueryValueEx(k,'InstalledDirectory')[0]
+editor = Path(engine)/'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe'
+manifest = root/'Binaries/Win64/UnrealEditor-Win64-DebugGame.modules'
+module = manifest.parent/json.loads(manifest.read_text(encoding="utf-8-sig"))["Modules"]["Fuga"]
+fingerprint = hashlib.sha256(module.read_bytes()).hexdigest().upper()
+processes = {}
+out = args.capture
+if out: out.mkdir(parents=True,exist_ok=True)
+
+def verify_module(who):
+    # A shared build can replace the manifest between the two launches.
+    # Check what Unreal loaded before accepting input from either player.
+    with (tmp/(who+'.log')).open(encoding='utf8', errors='replace') as stream:
+        for line in stream:
+            match = re.search(r"InternalLoadLibrary: 'Fuga' \('([^']+)'\)", line)
+            if match:
+                loaded = Path(match.group(1))
+                if loaded != module or hashlib.sha256(loaded.read_bytes()).hexdigest().upper() != fingerprint:
+                    raise RuntimeError(f'{who}: expected {module.name} {fingerprint}, loaded {loaded}')
+                print(who, loaded.name, fingerprint, flush=True)
+                return
+    raise RuntimeError(f'{who}: missing Fuga module in the Unreal log')
+
+def start(who, url, *flags):
+    opts = [str(editor),str(root/'Fuga.uproject'),url,'-game','-multiprocess','-NoLiveCoding','-NoSound',
+            '-unattended','-NoSteam','-NoAnalytics','-NoCrashDialog','-nosplash','-nop4','-NoLogTimes',
+            '-forcelogflush','-windowed','-ResX=1152','-ResY=720','-ExecCmds=t.MaxFPS 40',
+            '-CaldeiraTest','-NoAssetRegistryCacheWrite','-NoShaderWorker','-NoSaveConfig',
+            f'-FugaBayProbe={tmp/who}.cmd',f'-abslog={tmp/who}.log',
+            f'-UserDir={tmp/who}',f'-ModelContextProtocolPort={args.port+30+len(processes)}',
+            '-RenderOffscreen' if out and who=='a' else '-nullrhi',*flags]
+    processes[who]=subprocess.Popen(opts, cwd=root, creationflags=subprocess.CREATE_NO_WINDOW)
+
+def log(who):
+    path=tmp/(who+'.log')
+    if not path.exists():return ''
+    with path.open('rb') as f:
+        f.seek(max(0,path.stat().st_size-48000))
+        return f.read().decode('utf8','replace')
+
+def check(who,regex,timeout=22):
+    deadline=time.monotonic()+timeout
+    while time.monotonic()<deadline:
+        lines=log(who).splitlines()
+        if processes[who].poll() is not None:raise RuntimeError(('exit',who,lines[-10:]))
+        line=next((v for v in reversed(lines) if ('BAY_STATE' if regex.startswith(('players','job=')) else 'KIT slot=') in v),'')
+        if re.search(regex,line):
+            print(who,regex,line.split('KIT ')[-1],flush=True)
+            return line
+        time.sleep(.06)
+    raise RuntimeError((who,regex,line,lines[-3:]))
+
+def send(s,who='a',delay=.4):
+    p=tmp/(who+'.cmd')
+    p.with_suffix('.next').write_text(s)
+    p.with_suffix('.next').replace(p)
+    time.sleep(delay)
+
+def snap(tag):
+    if not out:return
+    img=tmp/'a.cmd.png'
+    img.unlink(missing_ok=True)
+    send('shot '+tag,delay=.33)
+    for _ in range(280):
+        if img.exists() and img.stat().st_size and img.read_bytes()[-8:-4]==b'IEND':
+            shutil.copyfile(img,out/(tag+'.png'))
+            if tag in ('lume','dentro'):
+                from PIL import Image
+                with Image.open(img) as frame:
+                    bounds=frame.convert('RGB').getextrema()
+                    assert max(hi-lo for lo,hi in bounds)<3, (tag,bounds,'scene leaking through HUD')
+                    if tag=='lume': assert min(lo for lo,hi in bounds)>250,(tag,bounds)
+                    print(tag,frame.size,bounds,flush=True)
+            return
+        time.sleep(.05)
+    raise TimeoutError(tag)
+
+def equip(n,who='a'):
+    send('kit 0',who)
+    check(who,'slot=[1-7]')
+    send('kit '+str(n),who)
+    check(who,'slot='+str(n))
+    time.sleep(.25)
+
+def cast(who='a'):
+    send('kit click on',who,.32)
+    send('kit click off',who,.27)
+    check(who,'slot=0')
+
+def stage(n,low=False):
+    send('kit reset '+str(n),delay=.6)
+    check('a','hp=100 out=0')
+    send('kit low' if low else 'kit look')
+    if not args.solo: send('kit back','b',.31)
+
+def dock():
+    start('a','/Game/Fuga/Maps/Baia?Simulacao?Profile=0')
+    check('a','n2=',420)
+    verify_module('a')
+    for kind,pattern,tag in [
+        (1,'n2=100/0/0/0/0','doca-fumo'),
+        (3,'n2=100/0/1/0/0','doca-flash'),
+        (7,'n2=100/0/0/1/1','doca-isco'),
+        (2,r'n1=100/0/0/0/1 n2=\d{1,2}/[01]/0/0/1 n3=100/0/0/0/1','doca-impacto')]:
+        send('kit reset '+str(kind),delay=.6)
+        send('kit look')
+        equip(kind)
+        snap('doca-'+str(kind))
+        cast()
+        check('a',pattern)
+        if kind==1: time.sleep(.8)
+        snap(tag)
+    send('block F5',delay=.55)
+    check('a','cloud=0 ')
+    send('block F6',delay=.5)
+    check('a','job=1 ')
+    equip(6)
+    send('kit cancel')
+    send('block F6',delay=.6)
+    check('a','job=2 ')
+    send('kit 0',delay=.6)
+    check('a','slot=0')
+    print('CALDEIRA_DOCA_OK',flush=True)
+
+def run():
+    if args.dock:
+        dock()
+        return
+    with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
+        sock.bind(('127.0.0.1',args.port))
+    start('a','/Game/Fuga/Maps/Baia?listen?Profile=0',f'-port={args.port}','-MULTIHOME=127.0.0.1')
+    check('a','players=1',420)
+    verify_module('a')
+    if not args.solo:
+        start('b',f'127.0.0.1:{args.port}?Profile=1')
+        check('b','players=2',320)
+        verify_module('b')
+        check('a','players=2',20)
+    stage(1)
+    equip(1)
+    snap('mao')
+    cast()
+    check('a','cloud=1 ')
+    if not args.solo: check('b','fog=1')
+    time.sleep(.66)
+    snap('nevoa')
+    send('kit flat',delay=.27)
+    send('kit click on',delay=.30)
+    send('kit click off',delay=.27)
+    check('a','cut=1')
+    if not args.solo:check('b','cut=1')
+    snap('corte')
+    time.sleep(.95)
+    snap('fecho')
+    # Give the two effects their own clock. A slow readback of the previous
+    # frame should never make the next test miss a short-lived volume.
+    stage(2)
+    equip(1)
+    cast()
+    check('a','cloud=1 ')
+    equip(2)
+    cast()
+    check('a','blast=1')
+    if not args.solo:
+        check('b','blast=1')
+        check('b',r'hp=\d{1,2} ')
+    snap('sismo')
+    stage(3,True)
+    equip(3)
+    cast()
+    check('a','blind=1')
+    snap('lume')
+    check('a','blind=0',12)
+    stage(4,True)
+    equip(4)
+    cast()
+    check('a',r'hp=\d{1,2} .*fire=1')
+    snap('breu')
+    stage(5)
+    equip(5)
+    cast()
+    check('a','cloud=16 ')
+    snap('farol')
+    stage(6,True)
+    equip(6)
+    cast()
+    check('a',r'hp=\d{1,2} .*gas=1')
+    snap('alga')
+    stage(7)
+    who='a' if args.solo else 'b'
+    equip(7,who)
+    cast(who)
+    check('a','cloud=64 ')
+    if not args.solo:check('b','cloud=64 ')
+    snap('eco')
+    equip(7,who)
+    send('kit click on',who)
+    send('kit click off',who)
+    check(who,'slot=7')
+    send('kit cancel',who)
+    check(who,'slot=0')
+    stage(8,True)
+    equip(1)
+    cast()
+    check('a','fog=1')
+    snap('dentro')
+    check('a','fog=0',15)
+    if not args.solo:
+        stage(9)
+        equip(3)
+        cast()
+        check('b','blind=1')
+        check('b','blind=0',12)
+        for n,state in [(4,'fire'),(6,'gas')]:
+            stage(10+n)
+            equip(n)
+            cast()
+            check('b',r'hp=\d{1,2} .*'+state+'=1')
+            time.sleep(.65)
+            snap(state+'-cais')
+            check('b',r'hp=[0-8]?\d .*fire=1' if n==4 else r'hp=([0-8]?\d|92) .*gas=1')
+            check('a','hp=100 out=0')
+        stage(20)
+        send('kit low','b')
+        equip(2,'b')
+        equip(1)
+        cast()
+        check('b','fog=1')
+        cast('b')
+        check('a','blast=1')
+        check('b','blast=1')
+        snap('dispersao')
+        time.sleep(1.42)
+        check('a','cloud=(1|3) .*blast=1')
+        snap('regresso')
+    print('CALDEIRA_OK',len(processes),flush=True)
+
+OUTPUT.mkdir(exist_ok=True)
+with tempfile.TemporaryDirectory(dir=OUTPUT,prefix='kit-bay-') as name:
+    tmp=Path(name)
+    print(tmp,flush=True)
+    try: run()
+    finally:
+        for who,p in reversed(list(processes.items())):
+            if p.poll() is None:
+                send('quit done',who,.1)
+                try:p.wait(7)
+                except subprocess.TimeoutExpired:p.kill();p.wait()
+            if out and (tmp/(who+'.log')).exists():
+                info=[line for line in (tmp/(who+'.log')).read_text(encoding='utf8',errors='replace').splitlines() if 'KIT slot=' in line or 'Error:' in line or 'Failed to compile' in line or 'FUGA_FALL' in line or "InternalLoadLibrary: 'Fuga'" in line]
+                (out/(who+'.txt')).write_text('\n'.join(info),encoding='utf8')

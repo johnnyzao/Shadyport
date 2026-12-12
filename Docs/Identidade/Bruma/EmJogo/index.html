@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FUGA · Bruma · Unreal 5.9</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Archivo;src:url(archivo-black.woff2)}
+@font-face{font-family:Barlow;src:url(barlow.woff2)}
+@font-face{font-family:Bric;src:url(bricolage-grotesque.woff2)}
+:root{--ink:#1a2224;--dull:#50605e;--line:#16222132;--hot:#ef522b;--pad:clamp(18px,3.8vw,82px);--paper:#f8f8f3}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif}
+button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;touch-action:manipulation;transition:background .18s,color .18s,box-shadow .18s}
+button:hover,a:hover{color:#b63610}
+button:focus-visible,a:focus-visible{outline:3px solid #006f78;outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,a,.row,header,nav,.tools,.group,.brand{display:flex;align-items:center;justify-content:center;gap:9px}
+[hidden]{display:none!important}
+.app{min-height:570px;height:100dvh;display:flex;flex-direction:column}
+header{height:clamp(65px,8.7vh,89px);flex:none;padding:0 var(--pad);justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.logo{font:clamp(26px,2.1vw,38px)/1 Archivo;letter-spacing:-.088em;transform:skewX(-11deg);display:flex;align-items:center}
+.logo:before{content:'';width:.16em;height:.7em;border-left:.16em solid var(--hot);border-right:.16em solid var(--hot);margin-right:.16em}
+small,.mono{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand small{border-left:1px solid var(--line);padding:4px 0 4px 18px;margin-left:12px}
+header nav{position:absolute;left:50%;transform:translateX(-50%);gap:28px;height:100%}
+nav button{height:100%;position:relative;font-size:15px;font-weight:600;color:var(--dull);white-space:nowrap}
+nav svg{width:18px}
+nav button.on{color:var(--ink)}
+nav button.on:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--hot)}
+a{font-size:14px;font-weight:bold;border:1px solid var(--line);padding:10px 16px;border-radius:7px}
+a svg{width:17px;height:17px}
+main{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#f3f4ef 0,#e1e5df 60%,#d1d7d1);isolation:isolate}
+main:before{content:'';position:absolute;inset:0;background:radial-gradient(#25332e28 .82px,transparent 1px) center/21px 21px;mask-image:linear-gradient(90deg,black,transparent 34%,transparent 66%,black);pointer-events:none}
+.info,.status{position:absolute;z-index:2;top:clamp(20px,4vh,52px);left:var(--pad);pointer-events:none}
+.info small{display:flex;align-items:center;gap:9px;color:#425150}
+.info small:before{content:'';height:8px;width:8px;border-radius:50%;background:var(--hot)}
+h1,h2{font:normal clamp(38px, min(5.1vw,7.6vh),95px)/1 Archivo;letter-spacing:-.078em;text-transform:uppercase;margin:8px 0 6px;transform:skewX(-9deg);transform-origin:left bottom}
+#finish{font-size:clamp(14px,1.15vw,19px);color:var(--dull)}
+.status{left:auto;right:var(--pad);text-align:right;color:var(--dull);display:flex;align-items:center;gap:10px}
+.status svg{width:24px;height:24px}
+#orbit{position:absolute;inset:0;display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none;outline-offset:-4px}
+#orbit:active{cursor:grabbing}
+#orbit:after{content:'';position:absolute;bottom:15%;width:46%;height:5%;border-radius:100%;filter:blur(13px);background:#222e2b30;pointer-events:none;z-index:-1}
+#hero{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none;filter:drop-shadow(0 10px 7px #20292815)}
+.side{position:absolute;top:50%;transform:translateY(-50%);border:1px solid #21352d45;border-radius:50%;width:48px;height:48px;background:#fafbf647}
+.side:hover,.group button:hover{background:#fff;color:var(--ink)}
+#prev{left:var(--pad)}#next{right:var(--pad)}
+.tools{position:absolute;bottom:clamp(14px,3.3vh,39px);left:var(--pad);right:var(--pad);justify-content:space-between;pointer-events:none}
+.tools>*{pointer-events:all}
+.tools .row{color:var(--dull);font-size:14px;gap:11px}
+.tools .row svg{width:24px}
+.group{gap:2px;background:#fafaf5ea;border:1px solid #111d1d25;border-radius:10px;padding:4px;box-shadow:0 3px 8px #2b3c3207}
+.group button{border-radius:6px;min-width:36px;height:35px;font-size:14px;font-weight:600}
+#views{position:absolute;left:50%;transform:translateX(-50%)}
+#views button{padding:0 16px}
+#views .on,#play.on{background:var(--ink);color:white}
+#views #play{padding:0 9px;margin-left:3px}
+.group i{height:19px;width:1px;background:var(--line);margin:0 3px}
+#scale{font:13px Consolas,monospace;min-width:47px}
+#rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(8px,1vw,18px);padding:clamp(13px,2.45vh,36px) var(--pad);border-top:1px solid var(--line)}
+.item{position:relative;background:#e9ece6;border:1px solid #1c292519;border-radius:9px;overflow:hidden;flex-flow:column;justify-content:space-between;gap:0;flex-shrink:0}
+.item:hover{background:#dde2dc;color:inherit}
+.item.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#f4efe6}
+.item.on:before{content:'';position:absolute;right:12px;top:12px;width:8px;height:8px;background:var(--hot);border-radius:50%}
+.item img{width:93%;height:clamp(61px,min(7.7vw,12vh),168px);object-fit:contain;transition:transform .22s}
+.item:hover img{transform:translateY(-3px)}
+.item span{width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:0 13px 10px;font:600 clamp(14px,1.2vw,21px) Bric,Arial}
+.item small{font-weight:400;color:#5a645f}
+#collection{padding:clamp(30px,5vh,60px) var(--pad);flex:1;overflow:auto}
+h2{font-size:clamp(29px,3.7vw,68px);margin:0 0 26px}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(280px,22%)),1fr));gap:16px}
+#grid img{height:auto;max-height:30vh;margin:12px 0}
+#grid span{padding:0 21px 19px;font-size:21px}
+#grid small{font-size:13px}
+.full header,.full #rail{display:none}
+.full .app{min-height:0}
+@media(max-width:950px){.brand small,.tools .row{display:none}.tools{justify-content:flex-end}#views{left:0;transform:none}.side{width:39px;height:39px}.item span{padding:0 8px 9px}.item small{font-size:10px}#rail{gap:6px}.item.on:before{top:7px;right:7px;width:6px;height:6px}}
+@media(max-width:720px){.app{min-height:490px}header{height:58px}header nav{gap:17px}nav button{font-size:14px;gap:5px}nav svg{display:none}header a{padding:9px}a span{display:none}.logo{font-size:23px}
+#rail{display:flex;overflow-x:auto;gap:9px;scroll-snap-type:x proximity;padding-block:14px;scrollbar-width:thin}.item{width:clamp(114px,29vw,166px);scroll-snap-align:center}.item img{height:69px}.item span{font-size:15px;padding-inline:11px}.info{top:23px}.info small,.status{font-size:10px}.status{gap:5px;top:21px}.status svg{width:18px}#views button{padding:0 9px}.group button{min-width:30px;font-size:13px;height:33px}.group{gap:0;padding:3px}.group i{margin:0 2px}.side{background:#ffffff85;width:34px;height:34px}#prev{left:9px}#next{right:9px}#orbit:after{height:3%;bottom:23%}#scale{min-width:37px;font-size:11px}#grid .item{width:100%}#grid small{font-size:11px}#grid img{margin:0}}
+@media(max-width:520px){.tools{justify-content:center;flex-direction:column-reverse;gap:8px}#views{position:static}.group button{min-width:36px}#views button{padding:0 15px}.tools{bottom:15px}#orbit:after{bottom:30%}.side{top:67%}#orbit{bottom:4%}.status{font-size:9px}#finish{font-size:14px}.info small{font-size:10px}}
+@media(max-height:640px) and (min-width:521px){.app{min-height:470px}header{height:53px}.info,.status{top:15px}h1{font-size:33px;margin:3px 0}#finish{display:none}.tools{bottom:10px}#rail{padding-block:8px}.item img{height:54px}.item span{padding-bottom:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><link rel="stylesheet" href="visor.css"><link rel="stylesheet" href="hud.css">
+<body><div class="app">
+<header>
+<div class="brand"><div class="logo">FUGA</div><small>Bruma · Unreal 5.9</small></div>
+<nav><button class="on" id="one" data-icon="box">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
+
+<a id="download" href="Bruma-Unreal.zip" download title="Descarregar capturas e fontes do HUD" aria-label="Descarregar o estudo" data-icon="down"><span>Recursos .zip</span></a>
+</header>
+<main id="viewer">
+<div class="toolbar">
+<div id="title" aria-live="polite"><b id="number"></b><h1 id="name"></h1></div>
+<div class="group" id="views"><button data-mode="partida">Partida</button><button data-mode="mapa">Mapa <kbd>M</kbd></button><button data-mode="tabela">Classificações <kbd>Tab</kbd></button><button data-mode="opcoes">Definições <kbd>Esc</kbd></button></div>
+<div class="label" id="finish"></div></div>
+<div id="orbit" role="group" aria-label="Visor do HUD. Usa as setas para mudar de vista e o espaço para reproduzir." tabindex="0"><div id="frame"><div id="stage"><img id="photo" src="cenas/baia/Varanda.png" draggable="false" alt="Baía da Maré no Unreal Engine 5.9"><div id="hero" aria-live="polite"></div></div></div></div>
+<button class="side" id="prev" title="Vista anterior" aria-label="Vista anterior" data-icon="left"></button>
+<button class="side" id="next" title="Vista seguinte" aria-label="Vista seguinte" data-icon="right"></button>
+<div class="tools">
+<div class="group scene"><button id="baia" title="Voltar à Baía aberta">Baía aberta</button></div>
+<div class="group" id="states"><button id="marker">Ping <kbd>Y</kbd></button><button id="swap">Equipamento <kbd>Q</kbd></button><button id="arsenal">Arsenal</button><button id="keys">Controlos</button><i></i><button id="play" data-icon="play" title="Reproduzir sequência" aria-label="Reproduzir sequência"></button></div>
+<div class="group"><button id="clean" title="Comparar com a referência aprovada">Original</button><i></i><button id="minus" data-icon="minus" title="Reduzir" aria-label="Reduzir"></button><button id="scale" title="Repor zoom">100%</button><button id="plus" data-icon="plus" title="Ampliar" aria-label="Ampliar"></button><i></i><button id="full" title="Expandir vista" aria-label="Expandir vista" data-icon="full"></button></div>
+</div><button id="back" data-icon="exit">Repor vista</button></main>
+<div id="rail"></div>
+<section id="collection" hidden><h2>Coleção</h2><div id="grid"></div><p id="guide">Capturas do Unreal Engine 5.9. M abre a carta interativa. Clica num ponto para o assinalar durante 20 segundos ou repete o clique para o apagar. No jogo, podes escolher o botão do rato em Definições → Controlos.</p></section>
+</div><script src="galeria.js"></script>
+</body></html>
