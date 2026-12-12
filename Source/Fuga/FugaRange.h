@@ -55,7 +55,10 @@ struct FFugaRange
         return Facet.Showing() ? Models.Num()+Facet.Index : Hand.IsValid() ? Index : INDEX_NONE;
     }
     TWeakObjectPtr<AActor> Tiles[TileCount];
-    TWeakObjectPtr<AActor> Hand;
+    TWeakObjectPtr<AActor> Hand, Dummy;
+    FVector EquipmentAnchor=FVector::ZeroVector;
+    bool Zones=false;
+    int32 HeadHits=0, BodyHits=0, LastZone=0;
     TSharedPtr<struct FFugaRangeHands> Hands;
     TWeakObjectPtr<class UStaticMeshComponent> Tag;
     FFugaRangeTrail Trails[8];
@@ -76,6 +79,7 @@ struct FFugaRange
     float Motion=0, Pulse=0, Flash=0, ReloadPose=0;
     double Time=0, NextAction=0, ReloadStart=0, ReloadStop=0, EquippedAt=0;
     int32 Hits=0, Attempts=0, Chain=0, Best=0, Index=0, Plates=0, Burst=0;
+    int32 SoundSet=0, ReloadTake=0;
     int32 Study=0, Fixture=0, Frames=0, ReplayStep=INDEX_NONE, Variation=0;
     double ReplayAt=0, HoldUntil=0, NoticeUntil=0;
     FString Notice;
@@ -95,7 +99,7 @@ struct FFugaRange
     const FugaRangePlay::FProfile& Profile() const { return FugaRangePlay::Profiles[Index]; }
     void ResetScore()
     {
-        Hits=Attempts=Chain=Best=Plates=0;
+        Hits=Attempts=Chain=Best=Plates=HeadHits=BodyHits=LastZone=0;
         Motion=Pulse=Flash=Follow=0;
         for (auto& Timer:Down) Timer=0;
         for (auto& Trail:Trails) Trail.Left=0;

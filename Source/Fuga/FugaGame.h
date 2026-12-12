@@ -11,8 +11,10 @@
 #include "FugaTeams.h"
 #include "FugaFacetas.h"
 #include "FugaPings.h"
+#include "FugaReloadView.h"
 #include "FugaGame.generated.h"
 
+class UAudioComponent;
 class UCameraComponent;
 class UInputMappingContext;
 class USoundBase;
@@ -211,6 +213,7 @@ public:
     UPROPERTY(Replicated) double ReloadUntil = 0;
     UPROPERTY(Replicated) double EquipUntil = 0;
     int32 Capacity() const;
+    FVector EquipmentAnchor() const;
     int32 Ammo() const { return bCompact ? SpareCharge : Charge; }
     double Clock() const;
     bool Sliding() const;
@@ -321,6 +324,12 @@ private:
     UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> Models;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> Surfaces;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> ModelSounds;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloShots;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloReloads;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloSurfaces;
+    TWeakObjectPtr<UAudioComponent> ReloadAudio;
+    FTimerHandle ReloadAudioStart;
+    double ReloadAudioUntil=0;
     UPROPERTY() TObjectPtr<USoundBase> Click;
     UPROPERTY() TObjectPtr<USoundBase> Skid;
     UPROPERTY() TObjectPtr<USoundBase> Ping;
@@ -333,6 +342,7 @@ private:
     int32 BurstLeft = 0, ServerBurstLeft = 0;
     double ServerBurstUntil = 0;
     bool bAiming = false;
+    FFugaReloadView ViewReload, WorldReload;
     int32 LastPose = -1;
     int32 LastModel = -1, LastPendant = -1, LastFacet = 0;
     Facetas::FView FacetView;
@@ -362,6 +372,8 @@ private:
     bool bWasSliding = false;
     void LoadRig();
     void UpdateRig(float Dt);
+    void PlayReloadAudio(int32 Design,float Phase,float Seconds);
+    void StopReloadAudio();
     void EmitPulse();
     void BeginSlide();
     void Reload();

@@ -21,8 +21,30 @@
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "FugaContact.h"
-#include "Sound/SoundWave.h"
+#include "FugaSfx.h"
 #include "TimerManager.h"
+
+namespace
+{
+    constexpr int32 EstaloTakeCount=2;
+    constexpr const TCHAR* EstaloMaterials[]={TEXT("wall"),TEXT("metal"),TEXT("glass"),TEXT("wood")};
+    static_assert(UE_ARRAY_COUNT(EstaloMaterials)==FugaContact::Count);
+
+    void LoadEstaloTakes(TArray<TObjectPtr<USoundBase>>& Cues,const FString& Key)
+    {
+        for (int32 Take=0;Take<EstaloTakeCount;++Take)
+            Cues.Add(FugaSfx::Load(*FString::Printf(TEXT("Lambda0_%s_%d"),*Key,Take)));
+    }
+
+    USoundBase* EstaloTake(const TArray<TObjectPtr<USoundBase>>& Cues,int32 Index)
+    {
+        const int32 First=Index*EstaloTakeCount;
+        if (!Cues.IsValidIndex(First+EstaloTakeCount-1)) return nullptr;
+        const int32 Take=FMath::RandRange(0,EstaloTakeCount-1);
+        USoundBase* Cue=Cues[First+Take];
+        return Cue ? Cue : Cues[First+(1-Take)].Get();
+    }
+}
 
 void AFugaCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -147,6 +169,16 @@ void AFugaCharacter::LoadRig()
     Chime=Sound(TEXT("Chime"));
     for (const TCHAR* Name : {TEXT("Stone"),TEXT("Metal"),TEXT("Glass"),TEXT("Wood")})
         Surfaces.Add(Sound(Name));
+    if (GetNetMode()!=NM_DedicatedServer)
+    {
+        for (int32 Design=0;Design<Estaleiro::Count;++Design)
+        {
+            LoadEstaloTakes(EstaloShots,FString::Printf(TEXT("shot%d"),Design));
+            LoadEstaloTakes(EstaloReloads,FString::Printf(TEXT("reload%d"),Design));
+        }
+        for (const TCHAR* Key : EstaloMaterials)
+            LoadEstaloTakes(EstaloSurfaces,Key);
+    }
     auto* Body=LoadObject<USkeletalMesh>(nullptr,
         TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
     GetMesh()->SetSkeletalMesh(Body);
@@ -165,6 +197,11 @@ void AFugaCharacter::LoadRig()
     }
     Motions.Add(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle")));
     Motions.Add(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd")));
+}
+
+FVector AFugaCharacter::EquipmentAnchor() const
+{
+    return FFugaReloadView::Anchor(*Prop,DesignIndex());
 }
 
 void AFugaCharacter::UpdateRig(float Dt)
@@ -260,6 +297,8 @@ void AFugaCharacter::UpdateRig(float Dt)
         LastModel=DisplayId;
         LastPendant=Pendant;
     }
+    if ((ReloadAudioStart.IsValid() || ReloadAudio.IsValid()) &&
+        (!Local || !bGun || (Action!=2 && Now<ReloadAudioUntil))) StopReloadAudio();
     if (Pose!=LastPose)
     {
         const int32 PreviousPose=LastPose;
@@ -267,8 +306,10 @@ void AFugaCharacter::UpdateRig(float Dt)
         LastPose=Pose;
         Arms->SetVisibility(Local && !Carry && !Facet,true);
         OuterProp->SetVisibility(!Carry,true);
-        if (Local && !Carry && !Facet && Action>=2 && Click)
-            UGameplayStatics::PlaySound2D(this,Click,.74f,Action==3 ? 1.4f : 1.f);
+        if (Local && bGun && Action==2)
+            PlayReloadAudio(Design,Phase,ActionSeconds);
+        else if (Local && !Carry && !Facet && Action==3 && Click)
+            UGameplayStatics::PlaySound2D(this,Click,.74f,1.4f);
         for (auto* Part : {Arms.Get(),GetMesh()})
         {
             if (Part==Arms && !Local) continue;
@@ -283,6 +324,12 @@ void AFugaCharacter::UpdateRig(float Dt)
             const float Rate=Action>=2 ? Clip->GetPlayLength()/ActionSeconds : Action==1 && !bLocalReady ? 1.4f : 1.f;
             Part->SetPlayRate(Carry ? 1.f : Rate);
         }
+    }
+    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
+    {
+        const float State=bGun && Action==2 ? Phase : -1.f;
+        if (Local) ViewReload.Update(*Prop,Design,State,true,bComfort);
+        else WorldReload.Update(*OuterProp,Design,State,false,false);
     }
     if (InCollection && !Local && GetNetMode()!=NM_DedicatedServer)
         Facetas::Outside(OuterProp,Facet-1,FacetEvent,Now);
@@ -395,17 +442,62 @@ void AFugaCharacter::UpdateRig(float Dt)
     Flash->SetIntensity(!bComfort ? 7.f*FMath::Square(FMath::Max(0.f,(Pulse-.44f)/.56f)) : 0.f);
 }
 
+void AFugaCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
+{
+    StopReloadAudio();
+    if (!FugaSfx::CanPlay(GetWorld())) return;
+    if (auto* Cue=EstaloTake(EstaloReloads,Design))
+    {
+        // Play the original take at its authored speed. Let shorter takes enter later so
+        // their final mechanical contact lands near the corresponding animation accent.
+        constexpr float FoleyTail=.14f;
+        const float Cycle=Cue->GetDuration()-FoleyTail;
+        if (Cycle>0.f)
+        {
+            const float Beat=Design==2 || Design==6 ? .66f : .71f;
+            const float Delay=FMath::Max(0.f,Seconds-Cycle)*Beat-Seconds*Phase;
+            ReloadAudioUntil=ReloadUntil;
+            if (Delay>0.f)
+            {
+                GetWorldTimerManager().SetTimer(ReloadAudioStart,FTimerDelegate::CreateWeakLambda(this,[this,Cue]()
+                {
+                    ReloadAudioStart.Invalidate();
+                    if (OnFootNow() && ReloadUntil==ReloadAudioUntil)
+                        ReloadAudio=UGameplayStatics::SpawnSound2D(this,Cue,.75f);
+                }),Delay,false);
+            }
+            else if (-Delay<Cue->GetDuration())
+                ReloadAudio=UGameplayStatics::SpawnSound2D(this,Cue,.75f,1.f,-Delay);
+            return;
+        }
+    }
+    if (Click) UGameplayStatics::PlaySound2D(this,Click,.74f);
+}
+
+void AFugaCharacter::StopReloadAudio()
+{
+    if (ReloadAudioStart.IsValid()) GetWorldTimerManager().ClearTimer(ReloadAudioStart);
+    if (auto* Voice=ReloadAudio.Get()) Voice->FadeOut(.025f,0.f);
+    ReloadAudio.Reset();
+}
+
 void AFugaCharacter::EmitPulse()
 {
     Pulse=1;
-    const auto& Design=Estaleiro::Designs[DesignIndex()];
+    const int32 Index=DesignIndex();
+    const auto& Design=Estaleiro::Designs[Index];
     const float Motion=MovementSpread();
     if (Motion==0) { Kick*=.18f; KickSpeed*=.18f; }
     KickSpeed+=63.f*Design.Motion*(.17f/Design.Recovery)*(1-.46f*Aim)*FugaFps::VisualKick(Motion);
-    USoundBase* Cue=ModelSounds[DesignIndex()];
     const float Gain=FugaAccessories::Gain(ActiveKit());
+    if (auto* Cue=EstaloTake(EstaloShots,Index))
+    {
+        UGameplayStatics::PlaySound2D(this,Cue,.76f*Gain);
+        return;
+    }
+    USoundBase* Cue=ModelSounds[Index];
     if (!Cue) return;
-    // The short room reflection fades as the player crosses the garage doors.
+    // The original cue uses a separate reflection inside the garage.
     const FVector Here=GetActorLocation();
     const float Room=FMath::Clamp(float((-11300-Here.X)/420.),0.f,1.f)*
         FMath::Clamp(float((1300-FMath::Abs(FMath::Abs(Here.Y)-11500))/270.),0.f,1.f);
@@ -441,11 +533,15 @@ void AFugaCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuantize
     RemoteAt=Clock();
     auto* PC=GetWorld()->GetFirstPlayerController();
     const APawn* Listener=PC ? PC->GetPawn() : nullptr;
-    if (!Listener || !ModelSounds.IsValidIndex(DesignIndex()) || !ModelSounds[DesignIndex()]) return;
+    if (!Listener) return;
     const float Distance=FVector::Distance(Listener->GetActorLocation(),GetActorLocation());
     if (Distance>4900) return;
-    UGameplayStatics::PlaySoundAtLocation(this,ModelSounds[DesignIndex()],GetActorLocation(),.40f*FugaAccessories::Gain(ActiveKit())*(1-Distance/5000),
-        FMath::FRandRange(.95f,1.02f));
+    const int32 Index=DesignIndex();
+    const float Gain=.40f*FugaAccessories::Gain(ActiveKit())*(1-Distance/5000);
+    if (auto* Cue=EstaloTake(EstaloShots,Index))
+        UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation(),Gain);
+    else if (ModelSounds.IsValidIndex(Index) && ModelSounds[Index])
+        UGameplayStatics::PlaySoundAtLocation(this,ModelSounds[Index],GetActorLocation(),Gain,FMath::FRandRange(.95f,1.02f));
 }
 
 void AFugaCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_NetQuantizeNormal Normal,uint8 Surface,bool bFixed)
@@ -455,6 +551,9 @@ void AFugaCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_N
     const auto* Viewer=PC ? Cast<AFugaCharacter>(PC->GetPawn()) : nullptr;
     if (!Viewer || FVector::DistSquared(Viewer->GetActorLocation(),Point)>FMath::Square(5400.)) return;
     FugaContact::Show(GetWorld(),Point,Normal,Surface,Viewer->bComfort,bFixed);
-    if (Surfaces[Surface] && IsLocallyControlled())
+    if (!IsLocallyControlled()) return;
+    if (auto* Cue=EstaloTake(EstaloSurfaces,Surface))
+        UGameplayStatics::PlaySound2D(this,Cue,.42f);
+    else if (Surfaces[Surface])
         UGameplayStatics::PlaySound2D(this,Surfaces[Surface],.42f,FMath::FRandRange(.92f,1.08f));
 }

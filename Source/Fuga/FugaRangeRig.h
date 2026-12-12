@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FugaEstaleiro.h"
+#include "FugaReloadView.h"
 #include "FugaRunnerAppearance.h"
 #include "Animation/AnimSequence.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -26,6 +27,7 @@ namespace FugaRangeRig
         float Duration=0;
         bool Compact=false;
         FTransform ModelInRig;
+        FFugaReloadView ReloadView;
 
         void Setup(AActor* Owner,UStaticMeshComponent* Piece,int32 Index)
         {
@@ -60,7 +62,7 @@ namespace FugaRangeRig
                     }
                     Sleeves.Add({Part,Bind,Bone==TEXT("lowerarm_l")});
                 }
-                else if (Compact && Bone.ToString().EndsWith(TEXT("_l")))
+                else if (Bone.ToString().EndsWith(TEXT("_l")))
                     SupportGlove.Add({Part,Part->GetRelativeTransform(),true});
             }
             Piece->AttachToComponent(Skin,FAttachmentTransformRules::SnapToTargetIncludingScale,TEXT("HandGrip_R"));
@@ -95,10 +97,12 @@ namespace FugaRangeRig
             ModelInRig=Model->GetRelativeTransform()*Skin->GetSocketTransform(TEXT("HandGrip_R"),RTS_Component);
         }
 
-        void FrameSleeves(const FTransform& Camera,float Reload)
+        void FrameSleeves(const FTransform& Camera,float Reload,int32 Design)
         {
-            const FVector Offset=Model->GetComponentTransform().TransformVectorNoScale(
-                FVector(-.65,1.48,.5)*(1.-Reload));
+            const FVector Palm=FMath::Lerp(Arms->GetSocketLocation(TEXT("hand_l")),
+                Arms->GetSocketLocation(TEXT("middle_01_l")),.73);
+            const FVector Offset=ReloadView.SupportOffset(Palm,Design)+
+                Model->GetComponentTransform().TransformVectorNoScale(FVector(-.65,1.48,.5)*(Compact ? 1.-Reload : 0.));
             for (const auto& Piece:SupportGlove)
             {
                 if (!Piece.Part.IsValid()) continue;
@@ -117,7 +121,7 @@ namespace FugaRangeRig
                 {
                     if (Sleeve.Left!=Left || !Sleeve.Part.IsValid()) continue;
                     const auto Original=Sleeve.Bind*Elbow;
-                    const FVector Shift=Left && Compact ? Offset : FVector::ZeroVector;
+                    const FVector Shift=Left ? Offset : FVector::ZeroVector;
                     Sleeve.Part->SetWorldLocationAndRotation(Wrist+Turn.RotateVector(Original.GetLocation()-Wrist)+Shift,
                         Turn*Original.GetRotation());
                 }

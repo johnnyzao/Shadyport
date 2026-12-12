@@ -121,6 +121,7 @@ void AFugaCharacter::UpdateState(float Dt)
         LastPose=-1;
         if (!OnFootNow())
         {
+            StopReloadAudio();
             const FVector Velocity=GetVelocity();
             Move->DisableMovement();
             GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);

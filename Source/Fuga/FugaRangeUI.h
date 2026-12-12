@@ -56,13 +56,14 @@ namespace FugaRangeUI
         }
     }
 
-    inline void Readout(const FPaper& D,const FFugaRange& R)
+    inline void Readout(const FPaper& D,const FFugaRange& R,const APlayerController& PC)
     {
         D.Shade(0,0,1280,128,RGB(0x081421,.62f),RGB(0x081421,0));
         D.Shade(0,531,1280,189,RGB(0x081421,0),RGB(0x081421,.63f));
         D.Box(54,48,27,3,Gold);
         D.Label(92,50,14,TEXT("DOCA 07    /    TREINO"),Ivory,222,false,true);
-        D.Label(54,84,28,R.Moving ? TEXT("Alvos móveis") : TEXT("Alvos fixos"),Ivory,310,false,true);
+        D.Label(54,84,28,R.Zones ? TEXT("Manequim") : R.Moving ? TEXT("Alvos móveis") : TEXT("Alvos fixos"),Ivory,310,false,true);
+        if (R.Zones) D.Label(54,149,16,FString::Printf(TEXT("Cabeça   %d       Corpo   %d"),R.HeadHits,R.BodyHits),Ivory,310,false,true);
         if (R.NoticeUntil>R.Time) D.Label(54,119,17,R.Notice,Gold,344,false,true);
         const TCHAR* Captions[]={TEXT("ACERTOS"),TEXT("SÉRIE"),TEXT("MELHOR")};
         const FString Values[]={FString::Printf(TEXT("%d / %d"),R.Hits,R.Attempts),FString::FromInt(R.Chain),FString::FromInt(R.Best)};
@@ -71,12 +72,28 @@ namespace FugaRangeUI
             D.Label(965+110*J,49,13,Captions[J],Ivory,105,true,true);
             D.Label(965+110*J,82,27,Values[J],J==1 ? Gold : Ivory,104,true,true);
         }
-        Carried(D,R);
+        // Keep the glove and the falling part clear of the quick selector.
+        if ((!R.Zones || R.Facet.Showing()) && !R.ReloadStop) Carried(D,R);
         if (!R.Hand.IsValid() || R.Facet.Showing() || R.Aim>.65f) return;
         const auto& Supply=R.Supply();
-        const float X=1040,Y=R.Models.Num()+R.FacetItems.Num()>5 ? 433.f : 472.f;
-        D.Line({{X-44,Y+78},{X,Y},{X+137,Y}},Ivory,1.3f);
-        D.Box(X-47,Y+75,6,6,Gold,3);
+        FVector2D Tip;
+        int32 W=0,H=0;
+        PC.GetViewportSize(W,H);
+        const bool Visible=W>0 && H>0 && PC.ProjectWorldLocationToScreen(R.EquipmentAnchor,Tip,true)
+            && Tip.X>0 && Tip.X<W && Tip.Y>0 && Tip.Y<H;
+        const float Limit=R.Models.Num()+R.FacetItems.Num()>5 ? 471.f : 527.f;
+        float X=1060,Y=Limit;
+        if (Visible)
+        {
+            const FVector2D Local=(Tip/FVector2D(W,H)*D.G.GetLocalSize()-FVector2D(D.Origin))/D.S;
+            const float U=Local.X,V=Local.Y;
+            X=FMath::Clamp(U+48.f,712.f,1092.f);
+            Y=FMath::Clamp(V-62.f,170.f,Limit);
+            D.Line({{U,V},{X,Y}},Ivory,1.3f);
+            D.Box(U-3,V-3,6,6,Gold,3);
+        }
+        D.Box(X-4,Y-63,147,95,RGB(0x081421,.62f),5);
+        D.Line({{X,Y},{X+137,Y}},Ivory,1.3f);
         D.Label(X+4,Y-34,45,FString::Printf(TEXT("%02d"),Supply.Loaded),Supply.Loaded<3 ? Coral : Ivory,61,false,true);
         D.Label(X+70,Y-26,21,FString::Printf(TEXT("/ %02d"),Supply.Reserve),Ivory,80,false,true);
         const bool Reload=R.ReloadStop>R.ReloadStart && R.ReloadStop>0;

@@ -1,4 +1,5 @@
 #include "../Source/Fuga/FugaDriving.h"
+#include "../Source/Fuga/FugaPlayTimeCounter.h"
 #include "../Source/Fuga/FugaRules.h"
 #include "../Source/Fuga/FugaTeams.h"
 #include "../Source/Fuga/FugaTradeRules.h"
@@ -12,6 +13,25 @@ extern "C" { int _fltused=0; }
 
 extern "C" int RunTests()
 {
+    {
+        FugaPlayTime::FCounter Clock;
+        // A departure before the first checkpoint keeps both whole and partial milliseconds.
+        Clock.Accumulate(.0005);
+        Clock.Accumulate(2.);
+        CHECK(!Clock.CheckpointDue() && Clock.Pending()==2000);
+        Clock.Commit(2000);
+        Clock.Accumulate(.0625);
+        CHECK(Clock.Pending()==63);
+        Clock.Accumulate(-1.);
+        Clock.Accumulate(60.);
+        CHECK(Clock.Pending()==63);
+        for (int Frame=0;Frame<1920;++Frame) Clock.Accumulate(1./64.);
+        CHECK(Clock.CheckpointDue() && Clock.Pending()==30063);
+        Clock.Accumulate(.125); // An unsuccessful checkpoint leaves the previous time pending.
+        CHECK(Clock.CheckpointDue() && Clock.Pending()==30188);
+        Clock.Commit(30188);
+        CHECK(!Clock.CheckpointDue() && Clock.Pending()==0);
+    }
     {
         using namespace FugaTrade;
         Kit K;

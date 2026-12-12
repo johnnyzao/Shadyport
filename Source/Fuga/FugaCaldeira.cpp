@@ -20,6 +20,13 @@ namespace
 {
     const TCHAR* IDs[]={TEXT("Nevoa"),TEXT("Sismo"),TEXT("Lume"),TEXT("Breu"),TEXT("Farol"),TEXT("Alga"),TEXT("Eco")};
     const double Recharge[]={12,16,14,16,10,16,10};
+    // Time since activation. The same envelope drives the material and game rules.
+    constexpr double Lifetime[]={30.,3.4,5.4,10.,12.,10.,9.};
+    constexpr double Radius[]={245.,540.,1250.,260.,0.,270.,1800.};
+    static_assert(UE_ARRAY_COUNT(Lifetime)==Caldeira::Count && UE_ARRAY_COUNT(Radius)==Caldeira::Count);
+    constexpr double Fade=1.2;
+    constexpr double Spread=1.25;
+    double Drift(double Age) { return 34.*FMath::Sin(Age*.32); }
     FString AssetPath(const FString& Name)
     {
         return FString::Printf(TEXT("/Game/Fuga/Caldeira/%s.%s"),*Name,*Name);
@@ -273,12 +280,12 @@ void AFugaCloud::Burst()
     SetActorLocationAndRotation(Origin,FRotator::ZeroRotator);
     if (Kind==Shock)
         for(TActorIterator<AFugaCloud> It(GetWorld());It;++It)
-            if (It->Kind==Mist && It->ActiveAt>=0 && FVector::Dist(It->Origin,Origin)<310 &&
+            if (It->Kind==Mist && It->ActiveAt>=0 && FVector::Dist(It->Origin,Origin)<390 &&
                 Clear(GetWorld(),Origin+FVector(0,0,18),It->Origin+FVector(0,0,46)))
             {It->BlastAt=ActiveAt;It->ForceNetUpdate();}
     Affect();
     NextPulse=ActiveAt+.25;
-    SetLifeSpan(Kind==Shock || Kind==Light ? 2.7f : 5.5f);
+    SetLifeSpan(float(Lifetime[Kind]));
     ForceNetUpdate();
 }
 void AFugaCloud::Affect()
@@ -294,32 +301,32 @@ void AFugaCloud::Affect()
         const FVector Pos=P.GetActorLocation();
         const FVector Center=Origin+FVector(0,0,32);
         const double D=FVector::Distance(Pos,Center);
-        if (D>1600) continue;
+        if (D>=Radius[Kind]) continue;
         if (Kind==Decoy)
         {
-            if (P.IsBot() && D<1400) {P.LuredUntil=Now+.55; P.LurePoint=Origin;}
+            if (P.IsBot()) {P.LuredUntil=Now+.55; P.LurePoint=Origin;}
             continue;
         }
         const FVector Eyes=P.GetPawnViewLocation();
         if (!Clear(GetWorld(),Center,Kind==Light ? Eyes : Pos))continue;
-        if (Kind==Light && D<950 && !Obscured(GetWorld(),Eyes,Center))
+        if (Kind==Light && !Obscured(GetWorld(),Eyes,Center))
         {
             const double Look=FVector::DotProduct(P.GetBaseAimRotation().Vector(),(Center-Eyes).GetSafeNormal());
-            if (Look>.08 || D<240)
+            if (Look>.0 || D<310)
             {
-                const double Duration=.75+2.55*(1.-D/950.)*(Look>.08 ? 1. : .45);
+                const double Duration=1.1+4.1*(1.-D/Radius[Light])*(Look>0. ? 1. : .50);
                 P.BlindUntil=FMath::Max(P.BlindUntil,Now+Duration);
                 P.ForceNetUpdate();
             }
         }
-        if (Kind==Shock && D<410)
-            P.UtilityDamage(FMath::RoundToInt(125.*FMath::Clamp((410.-D)/325.,0.,1.)),Source,Center);
-        if (Kind==Fire && D<190 && Now-P.LastBurnTick>=.24)
+        if (Kind==Shock)
+            P.UtilityDamage(FMath::RoundToInt(125.*FMath::Clamp((Radius[Shock]-D)/(Radius[Shock]-85.),0.,1.)),Source,Center);
+        if (Kind==Fire && Now-P.LastBurnTick>=.24)
         {
             P.BurnUntil=Now+.45; P.LastBurnTick=Now;
             P.UtilityDamage(9,Source,Center);
         }
-        if (Kind==Gas && D<214 && Now-P.LastGasTick>=.49)
+        if (Kind==Gas && Now-P.LastGasTick>=.49)
         {
             P.GasUntil=Now+.8; P.LastGasTick=Now;
             P.UtilityDamage(4,Source,Center);
@@ -330,11 +337,11 @@ bool AFugaCloud::Dense(FVector Point,double Now) const
 {
     if (Kind!=Caldeira::Mist || ActiveAt<0) return false;
     const double T=Now-ActiveAt;
-    if (T<=0 || T>=5.42) return false;
-    const double Size=(1.-.92*FMath::Exp(-3.3*T))*(1.-Rise(T,4.35,5.42));
+    if (T<=0 || T>=Lifetime[Kind]) return false;
+    const double Size=(1.-.92*FMath::Exp(-3.3*T))*(1.-Rise(T,Lifetime[Kind]-Fade,Lifetime[Kind]));
     const FVector P=Point-Origin;
-    const FVector Q=P-FVector(11.5*T,6*FMath::Sin(T),104*Size);
-    if (P.Z<0 || (Q*FVector(.0049,.0048,.0067)).Size()>Size*.94) return false;
+    const FVector Q=P-FVector(Drift(T),6*FMath::Sin(T),104*Size);
+    if (P.Z<0 || (Q*FVector(.0049/Spread,.0048/Spread,.0067)).Size()>Size*.94) return false;
     const double S=Now-ShotAt,B=Now-BlastAt;
     if (S>=0 && S<.86 && FVector::CrossProduct(Point-CutPoint,CutDir).Size()<42*Rise(S,0,.04)*(1-Rise(S,.18,.86))) return false;
     if (B>=0 && B<1.64 && (P-FVector(0,0,82)).Size()<225*Rise(B,0,.13)*(1-Rise(B,.38,1.64))) return false;
@@ -348,9 +355,9 @@ bool Caldeira::Obscured(UWorld* World,FVector From,FVector To)
         const double Now=It->Clock();
         const FVector Core=It->Origin+FVector(0,0,104);
         const FVector Near=FMath::ClosestPointOnSegment(Core,From,To);
-        if (FVector::DistSquared(Core,Near)>300.*300.)continue;
+        if (FVector::DistSquared(Core,Near)>340.*340.)continue;
         const FVector Dir=(To-From).GetSafeNormal();
-        const double Before=FMath::Min(300.,FVector::Distance(Near,From)),After=FMath::Min(300.,FVector::Distance(Near,To));
+        const double Before=FMath::Min(340.,FVector::Distance(Near,From)),After=FMath::Min(340.,FVector::Distance(Near,To));
         for(double K=-Before;K<=After;K+=14.)
             if (It->Dense(Near+Dir*K,Now))return true;
         if (It->Dense(To,Now)) return true;
@@ -368,7 +375,7 @@ void Caldeira::Cut(UWorld* World,FVector Start,FVector End)
         if (It->Kind!=Mist || It->ActiveAt<0) continue;
         const FVector Core=It->Origin+FVector(0,0,104);
         const FVector Point=FMath::ClosestPointOnSegment(Core,Start,End);
-        if (FVector::Distance(Point,Core)>235 || !Clear(World,Point,Core))continue;
+        if (FVector::Distance(Point,Core)>290 || !Clear(World,Point,Core))continue;
         It->CutPoint=Point;
         It->CutDir=(End-Start).GetSafeNormal();
         It->ShotAt=It->Clock();
@@ -400,10 +407,12 @@ void AFugaCloud::Present(double Now)
         auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube"));
         Volume->SetStaticMesh(Cube);
         Volume->SetWorldLocationAndRotation(Origin+FVector(0,0,190),FRotator::ZeroRotator);
-        Volume->SetWorldScale3D(FVector(7.10,7.10,3.86));
+        Volume->SetWorldScale3D(FVector(8.20,8.20,3.86));
         Material=Volume->CreateDynamicMaterialInstance(0,Resource<UMaterialInterface>(TEXT("M_MareDensa")));
         if (!Material){ Volume->SetVisibility(false);return; }
         Material->SetScalarParameterValue(TEXT("Kind"),Kind);
+        Material->SetScalarParameterValue(TEXT("Lifetime"),float(Lifetime[Kind]));
+        Material->SetScalarParameterValue(TEXT("Spread"),float(Spread));
         Material->SetVectorParameterValue(TEXT("GroundOrigin"),FLinearColor(Origin.X,Origin.Y,Origin.Z));
         Glow->SetWorldLocation(Origin+FVector(0,0,75));
         Glow->SetLightColor(Kind==Decoy ? Color(Kind) : Kind==Light ? FLinearColor(1,.86f,.54f) : FLinearColor(1,Kind==Flare?.035f:.22f,.017f));
@@ -437,8 +446,9 @@ void AFugaCloud::Present(double Now)
     }
     float Power=0;
     if (Kind==Shock || Kind==Light)Power=6600*FMath::Exp(-6*T);
-    if (Kind==Fire || Kind==Flare)Power=(Kind==Fire?1450:970)*(1+.12f*FMath::Sin(37*T))*FMath::Clamp(5.35f-T,0.f,1.f);
-    if (Kind==Decoy) Power=950*FMath::Exp(-5*FMath::Fmod(T,.89f))*FMath::Clamp(5.35f-T,0.f,1.f);
+    const float Tail=FMath::Clamp(float(Lifetime[Kind]-T)/float(Fade),0.f,1.f);
+    if (Kind==Fire || Kind==Flare)Power=(Kind==Fire?1450:970)*(1+.12f*FMath::Sin(37*T))*Tail;
+    if (Kind==Decoy) Power=950*FMath::Exp(-5*FMath::Fmod(T,.89f))*Tail;
     Glow->SetIntensity(Power);
     FRandomStream Seed(878);
     for(auto& Part:Sparks)
@@ -458,10 +468,10 @@ void AFugaCloud::Present(double Now)
         else
         {
             const double W=FMath::Fmod(T*Seed.FRandRange(.65f,1.15f)+Seed.FRand(),1.f);
-            P=Axis*(Kind==Flare?W*58:Speed*.31)+FVector(24*W,0,9+W*Speed*.58);
+            P=Axis*(Kind==Flare?W*58:Speed*.48)+FVector(24*W,0,9+W*Speed*.58);
             D=FVector(.25,0,1);Length=5-W*3;
         }
-        const bool Show=P.Z>0 && Age<4.96;
+        const bool Show=P.Z>0 && Age<Lifetime[Kind]-.54;
         Part->SetVisibility(Show);
         if (Show){Part->SetWorldLocationAndRotation(Origin+P,D.Rotation());Part->SetWorldScale3D(FVector(Length,1.4,1.4)/100);}
     }
@@ -480,7 +490,7 @@ void AFugaCloud::Tick(float Dt)
     {
         if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>();GS && GS->Outcome){Destroy();return;}
         if (ActiveAt<0) Fly(Dt);
-        else if (Now>=NextPulse && Now-ActiveAt<4.95 && (Kind==Caldeira::Gas || Kind==Caldeira::Fire || Kind==Caldeira::Decoy))
+        else if (Now>=NextPulse && Now-ActiveAt<Lifetime[Kind]-.54 && (Kind==Caldeira::Gas || Kind==Caldeira::Fire || Kind==Caldeira::Decoy))
         {
             NextPulse+=.25;
             Affect();

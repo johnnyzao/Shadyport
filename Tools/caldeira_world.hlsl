@@ -22,8 +22,8 @@ float3 dir = normalize(-CameraRay.xyz);
 float viewCos = max(.001, dot(ResolvedView.ViewForward, dir));
 float surfaceDistance = dot(surface-camera, dir);
 float3 origin = surface - surfaceDistance * dir;
-float3 boundsMin = float3(-3.55,-3.55,-.03);
-float3 boundsMax = float3(3.55,3.55,3.83);
+float3 boundsMin = float3(-4.1,-4.1,-.03);
+float3 boundsMax = float3(4.1,4.1,3.83);
 float3 safeDir = sign(dir + 1.e-9) * max(abs(dir), 1.e-6);
 float3 t0 = (boundsMin-origin)/safeDir;
 float3 t1 = (boundsMax-origin)/safeDir;
@@ -42,17 +42,17 @@ float dist = length(ground.xy);
 float t=max(0.,Age);
 float3 result=0;
 float alpha=0;
-float fade=1.-smoothstep(4.35,5.42,t);
+float fade=1.-smoothstep(Lifetime-1.2,Lifetime,t);
 bool smoke=Kind<.5 || abs(Kind-5.)<.5;
 bool gas=Kind>4.5;
 bool he=abs(Kind-1.)<.5;
 bool fire=abs(Kind-3.)<.5;
 bool flare=abs(Kind-4.)<.5;
-float pop=he?t:Blast;
+float pop=he?t*.66:Blast;
 float blow=smoothstep(.0,.13,pop)*(1.-smoothstep(.38,1.64,pop));
 float cutAmount=smoothstep(0.,.04,Shot)*(1.-smoothstep(.18,.86,Shot));
 float size=(.08+.92*(1.-exp(-3.3*t)))*fade;
-float drift=t*.115;
+float drift=gas?.12*sin(t*.4):.34*sin(t*.32);
 float jitter=m.hash3(floor(surface*250));
 float3 wind=float3(drift,.06*sin(t),0);
 float3 soot=float3(.07,.085,.12);
@@ -68,7 +68,7 @@ if (smoke || he || fire || flare) {
    if(smoke && size>.001){
      float3 q=p-wind;
      q.z-=size*(gas?.49:1.04);
-     float radial=length(q*float3(.49,.48,gas?1.26:.67));
+     float radial=length(q*float3(.49/Spread,.48/Spread,gas?1.26:.67));
      if(radial>size*1.36)continue;
      float3 v=q*1.39-float3(t*.08,0,t*.34);
      float n=m.clouds(v+float3(sin(v.y+t*.5),0,cos(v.x))*.32);
@@ -92,7 +92,7 @@ if (smoke || he || fire || flare) {
    }
    if((he||smoke) && pop>=0 && pop<2.1){
      float3 q=p-float3(-.32,-.32,.32+pop*.76);
-     float r=length(q);
+     float r=length(q)/(he?1.34:1.);
      if(r<2.5){
        float n=m.clouds(q*2.1-float3(0,0,pop*2.));
        float edge=(1.-exp(-12.*pop))*(.2+1.92*n)-r;
@@ -107,6 +107,7 @@ if (smoke || he || fire || flare) {
      float3 q=p;
      q.x-=p.z*.17;
      float r=length(q.xy);
+     if(fire)r/=1.37;
      if(r>2.26)continue;
      float n=m.clouds(q*float3(2.6,2.6,1.74)-float3(0,0,t*2.75));
      if(flare){
@@ -128,24 +129,24 @@ if (smoke || he || fire || flare) {
 }
 
 if(smoke && floorVisible){
- float shade=.47*(1.-smoothstep(.56,2.34*max(size,.25),length(ground.xy-wind.xy)))*size*(1.-blow);
+ float shade=.47*(1.-smoothstep(.56,2.34*Spread*max(size,.25),length(ground.xy-wind.xy)))*size*(1.-blow);
  result+=soot*shade*(1.-alpha); alpha+=shade*(1.-alpha);
 }
 float3 glow=0;
 if(pop>=0 && pop<1.){
  float r=length(ground.xy+.32);
- float ring=floorVisible?exp(-19.*abs(r-3.6*sqrt(pop)))*(1.-pop):0.;
+ float ring=floorVisible?exp(-19.*abs(r-4.0*sqrt(pop)))*(1.-pop):0.;
  glow+=float3(1.47,.72,.24)*(ring+exp(-h*1.65-9.*pop)*9.);
 }
 if(abs(Kind-2.)<.5 || flare){
- float radius=flare?.46:1.12;
- float brightness=flare?fade*(.9+.1*sin(t*34.)):exp(-t*3.9);
+ float radius=flare?.58:1.48;
+ float brightness=flare?fade*(.9+.1*sin(t*34.)):exp(-t*2.7);
  float star = exp(-24.*h);
  glow+=(flare?float3(5,.16,.04):float3(3.4,2.97,1.55))*brightness*(exp(-h*2.4/radius)*3.+star);
 }
 if(Kind>5.5){
  float pulse=frac(t/.89);
- float wave=floorVisible?exp(-17.*abs(dist-2.9*pulse))+.35*exp(-19.*abs(dist-2.9*pulse+.26)):0.;
+ float wave=floorVisible?exp(-17.*abs(dist-3.6*pulse))+.35*exp(-19.*abs(dist-3.6*pulse+.26)):0.;
  glow=float3(.82,.43,2.6)*(wave*(1.-pulse)+exp(-5.*h))*fade;
 }
 float a=saturate(max(glow.r,max(glow.g,glow.b)));

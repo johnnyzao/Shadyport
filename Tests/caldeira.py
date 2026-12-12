@@ -231,7 +231,13 @@ def run():
     cast()
     check('a','fog=1')
     snap('dentro')
+    started=time.monotonic()
+    time.sleep(20)
+    check('a','fog=1',1)
     check('a','fog=0',15)
+    duration=time.monotonic()-started
+    assert 25 < duration < 33, ('smoke lifetime',duration)
+    print('CALDEIRA_SMOKE_OK',round(duration,2),flush=True)
     if not args.solo:
         stage(9)
         equip(3)

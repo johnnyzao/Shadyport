@@ -10,10 +10,12 @@
 #include "FugaTrack.h"
 #include "FugaCar.h"
 #include "FugaLook.h"
+#include "FugaPlayTime.h"
 #include "FugaSfx.h"
 #include "FugaWardrobe.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/AudioComponent.h"
+#include "Engine/GameInstance.h"
 #include "Engine/Texture2D.h"
 #include "Fonts/CompositeFont.h"
 #include "HAL/FileManager.h"
@@ -152,6 +154,11 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         {
             Text(838,220+I*36,13,Titles[I],Pale);
             Text(1108,220+I*36,14,*FString::FromInt(Counts[I]),White,FName("Bold"));
+        }
+        if (const auto* PlayTime=Player.GetGameInstance()->GetSubsystem<UFugaPlayTime>())
+        {
+            Text(838,324,13,TEXT("Tempo de jogo"),Pale);
+            Text(1036,324,14,*PlayTime->DisplayTotal(),White,FName("Bold"));
         }
         Round(810,366,394,80,12,Dark,Mint,1);
         Text(838,380,16,TEXT("SIMULAÇÃO    /    DOCA 09"),Mint,FName("Bold"));
@@ -366,14 +373,33 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
             FugaKitUI::Draw(Paper,R,HoverPos);
             return Layer;
         }
-        if (!R.Paused) FugaRangeUI::Readout(Paper,R);
+        if (!R.Paused) FugaRangeUI::Readout(Paper,R,*P);
         const bool Facet=R.Facet.Showing();
         Estaleiro::Lens(R.Index,R.Aim,[&](float A,float B,float C,float D,float W,FLinearColor Color){
             TArray<FVector2f> Points={{640+A,360+B},{640+C,360+D}};
             FSlateDrawElement::MakeLines(Out,++Layer,G.ToPaintGeometry(FVector2f(1280,720),FSlateLayoutTransform(S,FVector2f(Origin))),
                 MoveTemp(Points),ESlateDrawEffect::None,Color,true,W);
         });
-        const auto CursorColor=R.Flash>0?Gold:White;
+        const bool Mark=R.Zones && R.Flash>0 && R.LastZone && !Facet;
+        const auto CursorColor=R.Flash>0 ? (Mark && R.LastZone==2 ? Mint : Gold) : White;
+        if (Mark && !R.Paused)
+        {
+            const float Life=R.Flash/.19f;
+            const float Inner=P->bReduced ? 11.f : 9.f+10.f*(1.f-Life);
+            const float Outer=Inner+(R.LastZone==1 ? 11.f : 7.f);
+            const auto Shade=CursorColor.CopyWithNewOpacity(FMath::Min(1.f,Life*2.7f));
+            for (float SX:{-1.f,1.f}) for (float SY:{-1.f,1.f})
+            {
+                const FVector2f A(640+SX*Inner,360+SY*Inner), B(640+SX*Outer,360+SY*Outer);
+                Paper.Line({A,B},Ink.CopyWithNewOpacity(.65f*Life),5.f);
+                Paper.Line({A,B},Shade,2.7f);
+            }
+            if (R.LastZone==1)
+            {
+                const float Top=360-Outer-9;
+                Paper.Line({{631,Top},{635,Top+4},{640,Top-2},{645,Top+4},{649,Top}},Shade,2.3f);
+            }
+        }
         const float Gap=(R.Flash>0?9.f:5.f)+(P->bReduced?0.f:R.Pulse*27.f*R.KickScale);
         Rect(638,358,4,4,Ink);
         Rect(639,359,2,2,CursorColor);
@@ -393,7 +419,7 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
             Text(775,238,12,TEXT("WASD    Deslocar   /   Shift    Correr"),White);
             Text(775,264,12,Facet ? TEXT("Rato    Ataque rápido / forte") : TEXT("Botões do rato    Disparar / Mira"),White);
             Text(775,290,12,TEXT("1–7    Armas   /   8, 9, 0    Facas"),White);
-            Text(775,316,12,FString::Printf(TEXT("%s   /   F4    Visão %.0f°"),Facet ? TEXT("F    Inspecionar") : TEXT("R    Recarregar"),R.BaseFov),White);
+            Text(775,316,12,FString::Printf(TEXT("%s   /   F4    Visão %.0f°"),Facet ? TEXT("F    Inspecionar") : TEXT("R    Recarga   /   N    Manequim"),R.BaseFov),White);
             Text(775,342,12,TEXT("H    Ocultar nomes   /   B    Silêncio"),White);
             Rect(260,489,232,40,FLinearColor(.05f,.08f,.1f));
             Text(276,499,12,R.Moving?TEXT("M    Usar alvos fixos"):TEXT("M    Usar alvos móveis"),Gold,true);
@@ -408,8 +434,8 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
             }
             else
             {
-                Text(775,371,11,R.Blind ? TEXT("COMPARAÇÃO DE SOM") : TEXT("COMPARAÇÃO VAGA / SALINA"),Dim,true);
-                Text(775,392,12,TEXT("F8    Referência / A / B"),White);
+                Text(775,371,11,R.Blind ? TEXT("COMPARAÇÃO DE SOM") : TEXT("LAMBDA    /    MISTURAS"),Dim,true);
+                Text(775,392,12,TEXT("V    Som Lambda   /   F8    Estudos A e B"),White);
                 Text(775,413,12,TEXT("F9    Ambiente   /   F10    Perspetiva"),White);
                 Text(775,434,12,R.Muted ? TEXT("Som desligado") : P->RangeStudyLabel(),Mint,true);
                 Text(775,455,11,TEXT("F7    Demonstração   /   L    Som"),Mint,true);

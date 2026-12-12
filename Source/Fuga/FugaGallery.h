@@ -41,6 +41,7 @@ public:
     virtual bool InputKey(const FInputKeyEventArgs& Args) override;
 private:
     friend class UFugaGalleryUI;
+    friend class UFugaPlayTime;
     EGalleryView View=EGalleryView::Menu, ReturnView=EGalleryView::Hall;
     TArray<FFugaEntry> Items;
     TArray<FString> SearchKeys;

@@ -1,4 +1,4 @@
-"""Local Unreal test. Exercise local input, team delivery, replacement and expiry."""
+"""Local Unreal test for fixed pings in the training simulation and team delivery over LAN."""
 from pathlib import Path
 import argparse
 import re
@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument('--engine', type=Path, default=Path('E:/EpicGames/UE_5.9'))
 ARGS.add_argument('--executable', type=Path, help='Packaged Fuga/Binaries/Win64/Fuga.exe')
+ARGS.add_argument('--dock', action='store_true', help='Exercise the Doca 09 training simulation')
 OPT = ARGS.parse_args()
 LAUNCH = ([OPT.executable.resolve(strict=True)] if OPT.executable else
           [OPT.engine/'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe', ROOT/'Fuga.uproject'])
@@ -22,8 +23,12 @@ def run(folder):
         port = sock.getsockname()[1]
     processes = []
     def launch(i):
-        address = '/Game/Fuga/Maps/Baia?listen' if i == 0 else f'127.0.0.1:{port}'
-        flags = [f'-port={port}', '-MULTIHOME=127.0.0.1'] if i == 0 else []
+        if OPT.dock:
+            address = '/Game/Fuga/Maps/Baia?Simulacao?Profile=1'
+            flags = []
+        else:
+            address = '/Game/Fuga/Maps/Baia?listen' if i == 0 else f'127.0.0.1:{port}'
+            flags = [f'-port={port}', '-MULTIHOME=127.0.0.1'] if i == 0 else []
         processes.append(subprocess.Popen([
             *LAUNCH, address, *flags, '-game', '-nullrhi', '-NoSound',
             '-multiprocess','-NoAssetRegistryCacheWrite','-NoShaderWorker','-NoSaveConfig',
@@ -63,7 +68,39 @@ def run(folder):
         return ('count=1 own=0' in a and 'count=0' in b and 'count=1 own=1' in c
                 and re.search(r'xy=([^ ]+)',a)[1]==re.search(r'xy=([^ ]+)',c)[1])
 
+    def dock():
+        launch(0)
+        hud = lambda: last(0, 'FUGA_HUD ')
+        wait(lambda: 'city=1' in hud(), 130)
+        assert 'count=0 own=0' in hud(), hud()
+        send(0, 'look left')
+        wait(lambda: 'yaw=-60' in hud())
+        assert 'count=0 own=0' in hud(), hud()
+        send(0, 'look right')
+        wait(lambda: 'yaw=120' in hud())
+        assert 'count=0 own=0' in hud(), hud()
+
+        send(0, 'aim')
+        wait(lambda: 'count=1 own=1' in hud())
+        point = re.search(r'xy=([^ ]+)', hud())[0]
+        send(0, 'look left')
+        wait(lambda: 'yaw=-60' in hud())
+        for _ in range(5):
+            status = hud()
+            assert 'count=1 own=1' in status and point in status, status
+            time.sleep(.2)
+
+        send(0, 'look right')
+        wait(lambda: 'yaw=120' in hud())
+        assert point in hud(), hud()
+        send(0, 'key')
+        wait(lambda: 'count=0 own=0' in hud())
+        print('PASS Doca 09: explicit input created, held and removed one fixed marker', flush=True)
+
     try:
+        if OPT.dock:
+            dock()
+            return
         for i,slot in enumerate([0,3,1]):
             launch(i)
             wait(lambda: f'slot={slot} ' in last(i,'FUGA_TEAM '),130)

@@ -20,7 +20,7 @@ O ponto de contacto do FUGA é agora a conversa do líder no BitBuddies. Consult
 
 ## Previews com ações
 
-Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-ações--facetas-03) e usa a [preview aprovada de Facetas 03](Docs/Identidade/Facetas03/index.html#dueto) como modelo interativo no browser. Mantém o visor, a coleção, o painel de ações sincronizadas e os controlos de audição e comparação. Apresenta cinco propostas distintas nas próximas comparações. Para som, oferece Direto, Cinema e três alternativas novas, com a versão anterior à parte. Os contactos iniciais são Ar, Personagem, Parede, Metal, Madeira e Vidro. Permite isolar o impacto. Ao acrescentar objetos ou superfícies, atualiza os contactos aplicáveis na preview, nos testes e nos dois ficheiros `AGENTS.md`.
+Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-ações--facetas-03) e usa a [preview aprovada de Facetas 03](Docs/Identidade/Facetas03/index.html#dueto) como modelo interativo no browser. Mantém o visor, a coleção, o painel de ações sincronizadas e os controlos de audição e comparação. Apresenta cinco propostas distintas nas próximas comparações. Para som, oferece Direto, Cinema e três alternativas novas, com a versão anterior à parte. Os contactos iniciais são Ar, Personagem, Parede, Metal, Madeira e Vidro. No manequim do Estaleiro 07, distingue também Cabeça e Corpo. Permite isolar o impacto. Ao acrescentar objetos ou superfícies, atualiza os contactos aplicáveis na preview, nos testes e nos dois ficheiros `AGENTS.md`.
 
 ## Direção do jogo · 12 de dezembro de 2026
 

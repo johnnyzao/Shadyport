@@ -196,6 +196,8 @@ void AFugaPlayerController::Probe()
         {
             const auto Tap=[&](FKey K){ Key(K,true); Key(K,false); };
             if (Arg.StartsWith(TEXT("aim"))) Tap(EKeys::MiddleMouseButton);
+            if (Arg==TEXT("look left")) SetControlRotation(FRotator(-25,-60,0));
+            if (Arg==TEXT("look right")) SetControlRotation(FRotator(-15,120,0));
             if (Arg.StartsWith(TEXT("side"))) Tap(EKeys::ThumbMouseButton);
             if (Arg.StartsWith(TEXT("key"))) Tap(EKeys::Y);
             if (Arg.StartsWith(TEXT("swap"))) Tap(EKeys::Q);
@@ -263,9 +265,9 @@ void AFugaPlayerController::Probe()
         const auto* Runner=CastChecked<AFugaCharacter>(GetPawn());
         const auto Marks=FugaPings::Active(*Runner);
         const FVector At=Marks.Num() ? Marks[0].Point : FVector::ZeroVector;
-        UE_LOG(LogTemp,Display,TEXT("FUGA_HUD map=%d tab=%d settings=%d count=%d own=%d xy=%.0f,%.0f ammo=%d design=%d bind=%d city=%d"),
+        UE_LOG(LogTemp,Display,TEXT("FUGA_HUD map=%d tab=%d settings=%d count=%d own=%d xy=%.0f,%.0f ammo=%d design=%d bind=%d city=%d yaw=%.0f"),
             int32(MapOpen()),int32(IsInputKeyDown(EKeys::Tab)),int32(SettingsOpen()),Marks.Num(),
-            int32(Marks.Num() && Marks[0].bOwn),At.X,At.Y,Runner->Ammo(),Runner->DesignIndex(),PingChoice,int32(GS->bCity));
+            int32(Marks.Num() && Marks[0].bOwn),At.X,At.Y,Runner->Ammo(),Runner->DesignIndex(),PingChoice,int32(GS->bCity),FRotator::NormalizeAxis(GetControlRotation().Yaw));
     }
     if (GS->bCity)
     {

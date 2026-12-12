@@ -25,6 +25,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
+#include "TimerManager.h"
 
 namespace FugaRangeScene
 {
@@ -178,6 +179,39 @@ void AFugaGallery::SetupRange()
         Shape(Tile,{-24,0,0},{5,49,49},Accent?TEXT("mint"):TEXT("coral"),true)->SetRelativeRotation(FRotator(0,0,45));
         Shape(Tile,{-27,0,0},{4,17,17},TEXT("slate"),true);
     }
+    // A two-colour training prop. Only the painted volumes answer the Visibility trace.
+    auto* Figure=Group(GetWorld());
+    R.Dummy=Figure;
+    Figure->SetActorLocation({490,0,0});
+    auto ZonePart=[Figure](FVector Centre,FVector Size,const TCHAR* Color,bool Head=false)
+    {
+        Shape(Figure,Centre,Size,Color,true);
+        // The bevelled art has no simple collision. Use an invisible query box.
+        auto* Part=Shape(Figure,Centre,Size,Color,false);
+        Part->SetHiddenInGame(true);
+        Part->SetCollisionResponseToAllChannels(ECR_Ignore);
+        Part->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+        Part->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        if (Head) Part->ComponentTags.Add(TEXT("Crown"));
+    };
+    ZonePart({0,0,176},{30,35,38},TEXT("ochre"),true);
+    ZonePart({-15,0,178},{4,32,12},TEXT("rubber"),true);
+    ZonePart({-17,0,178},{2,23,3},TEXT("light"),true);
+    ZonePart({0,0,152},{15,17,11},TEXT("steel"));
+    ZonePart({0,0,118},{32,54,63},TEXT("sea"));
+    ZonePart({-16,0,125},{5,44,32},TEXT("mint"));
+    ZonePart({-19,0,125},{3,21,21},TEXT("foam"));
+    ZonePart({-21,0,125},{2,11,11},TEXT("sea"));
+    ZonePart({0,0,86},{27,48,13},TEXT("rubber"));
+    for (double Side:{-1.,1.})
+    {
+        ZonePart({0,Side*35,128},{23,15,37},TEXT("slate"));
+        ZonePart({0,Side*35,96},{19,14,24},TEXT("steel"));
+        ZonePart({0,Side*14,43},{22,21,75},TEXT("slate"));
+        ZonePart({-4,Side*14,9},{31,22,14},TEXT("rubber"));
+    }
+    Figure->SetActorHiddenInGame(true);
+    Figure->SetActorEnableCollision(false);
     for (auto& Trail:R.Trails)
     {
         auto* Mesh=Shape(Hall,{},{1,1,1},TEXT("light"));
@@ -286,6 +320,12 @@ namespace
     using FugaFps::BurstInterval;
     static_assert(UE_ARRAY_COUNT(FugaFps::Patterns)==Estaleiro::Count);
     constexpr int32 StudyCount=3;
+    constexpr const TCHAR* LambdaNames[]={TEXT("Estalo"),TEXT("Trovão"),TEXT("Duplo"),TEXT("Bolha"),TEXT("Faísca")};
+    FString LambdaCue(const FFugaRange& R,const TCHAR* Cue,int32 Take,int32 Model=INDEX_NONE)
+    {
+        const FString Suffix=Model==INDEX_NONE ? FString() : FString::FromInt(Model);
+        return FString::Printf(TEXT("Lambda%d_%s%s_%d"),R.SoundSet,Cue,*Suffix,Take%2);
+    }
     constexpr float RangeFovs[]={74.f,84.f,94.f,104.f};
 
     const TCHAR* StudyModel(const FFugaRange& R)
@@ -316,6 +356,11 @@ namespace
                 return UGameplayStatics::SpawnSoundAtLocation(Player,Wave,Point,FRotator::ZeroRotator,Gain*.53f);
             return UGameplayStatics::SpawnSound2D(Player,Wave,Gain);
         }
+        if (!R.Study && FCString::Strncmp(Cue,TEXT("Shot"),4)==0)
+        {
+            const auto Name=LambdaCue(R,TEXT("shot"),FMath::Max(0,R.Variation-1),R.Index);
+            return FugaRangeScene::SoundAt(Player,*Name,Gain,R.Distant && bRemote,Point);
+        }
         return FugaRangeScene::SoundAt(Player,Reference,Gain,R.Distant && bRemote,Point);
     }
 }
@@ -323,7 +368,8 @@ namespace
 FString AFugaGallery::RangeStudyLabel() const
 {
     const auto& R=*Range;
-    if (!StudyModel(R) || !R.Study)
+    if (!R.Study) return FString::Printf(TEXT("Som · %s%s  /  V"),LambdaNames[R.SoundSet],R.Distant ? TEXT(" · distante") : TEXT(""));
+    if (!StudyModel(R))
         return R.Distant ? TEXT("Referência · distante") : TEXT("Referência sintetizada");
     const TCHAR* Variant=R.Study==1 ? TEXT("A") : TEXT("B");
     if (!R.StudyAvailable) return FString::Printf(TEXT("%s indisponível · referência"),Variant);
@@ -482,7 +528,19 @@ void AFugaGallery::RangeAction(FKey Key)
             RangeChoice((bFacet?R.Models.Num():0)+(Index+Count+(Key==EKeys::MouseScrollDown?1:-1))%Count);
         return;
     }
-    if (Key==EKeys::M) { R.Moving=!R.Moving; RangeReset(); return; }
+    if (Key==EKeys::N && R.Dummy.IsValid())
+    {
+        RangeInterrupt();
+        R.ReplayStep=INDEX_NONE;
+        R.Zones=!R.Zones;
+        R.Dummy->SetActorHiddenInGame(!R.Zones);
+        R.Dummy->SetActorEnableCollision(R.Zones);
+        for (auto T:R.Tiles) if (T.IsValid()) T->SetActorHiddenInGame(R.Zones);
+        RangeReset();
+        R.Show(R.Zones ? TEXT("Duas zonas · cabeça e corpo") : TEXT("Placas"));
+        return;
+    }
+    if (Key==EKeys::M) { if (R.Zones) RangeAction(EKeys::N); R.Moving=!R.Moving; RangeReset(); return; }
     if (R.Paused && Key==EKeys::BackSpace)
     {
         UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Mostruario"));
@@ -513,6 +571,7 @@ void AFugaGallery::RangeAction(FKey Key)
     if (Key==EKeys::F7)
     {
         if (R.Paused) RangeAction(EKeys::Escape);
+        if (R.Zones) RangeAction(EKeys::N);
         R.Fixture=3;
         RangeFixture();
         R.Moving=false;
@@ -521,6 +580,13 @@ void AFugaGallery::RangeAction(FKey Key)
         R.EquippedAt=R.Time+.28;
         R.Show(R.Muted ? TEXT("Demonstração · silêncio") : RangeStudyLabel());
         R.HandlingSound=RangeCue(this,R,TEXT("Equip"),TEXT("Latch"),.35f,Walk,Look,true);
+        return;
+    }
+    if (Key==EKeys::V)
+    {
+        R.Study=0;
+        R.SoundSet=(R.SoundSet+1)%UE_ARRAY_COUNT(LambdaNames);
+        R.Show(R.Muted ? TEXT("Som desligado") : RangeStudyLabel());
         return;
     }
     if (Key==EKeys::L)
@@ -614,6 +680,7 @@ void AFugaGallery::RangeFire(double At)
         S.Left=TrailSeconds;
     };
     bool Scored=false;
+    int32 Zone=0;
     const int32 Sequence=R.Sequence++;
     for (int32 N=0; N<Pattern.Samples; ++N)
     {
@@ -624,7 +691,18 @@ void AFugaGallery::RangeFire(double At)
             FCollisionQueryParams(SCENE_QUERY_STAT(RangeBackdrop),false,this));
         int32 Hit=INDEX_NONE;
         FVector Contact=Blocked ? FVector(Backdrop.ImpactPoint) : Far;
-        for (int32 I=0;I<FFugaRange::TileCount;++I)
+        if (R.Zones && Blocked && Backdrop.GetActor()==R.Dummy.Get())
+        {
+            Trail(Contact);
+            if (!Zone)
+            {
+                Zone=Backdrop.GetComponent()->ComponentHasTag(TEXT("Crown")) ? 1 : 2;
+                FugaContact::Show(GetWorld(),Contact,Backdrop.ImpactNormal,FugaContact::Metal,bReduced,false);
+            }
+            Scored=true;
+            continue;
+        }
+        for (int32 I=0;!R.Zones && I<FFugaRange::TileCount;++I)
         {
             if (R.Down[I]>0 || !R.Tiles[I].IsValid() || Direction.X<=UE_SMALL_NUMBER) continue;
             const FVector Face=R.Tiles[I]->GetActorLocation()-FVector(24,0,0);
@@ -648,16 +726,37 @@ void AFugaGallery::RangeFire(double At)
             if (!N && !R.Muted && !R.Blind && R.ReplayStep==INDEX_NONE)
             {
                 const TCHAR* Sounds[]={TEXT("Stone"),TEXT("Metal"),TEXT("Glass"),TEXT("Wood")};
-                FugaRangeScene::SoundAt(this,Sounds[Kind],.34f,false,Contact);
+                const TCHAR* Materials[]={TEXT("wall"),TEXT("metal"),TEXT("glass"),TEXT("wood")};
+                const FString HitName=R.Study ? FString(Sounds[Kind]) : LambdaCue(R,Materials[Kind],R.Variation);
+                FugaRangeScene::SoundAt(this,*HitName,R.Study?.34f:.55f,false,Contact);
             }
         }
     }
     if (!Scored) { R.Chain=0; return; }
     ++R.Hits;
+    R.LastZone=Zone;
     R.Flash=.19f;
     R.Best=FMath::Max(R.Best,++R.Chain);
+    if (Zone)
+    {
+        if (Zone==1) ++R.HeadHits; else ++R.BodyHits;
+        R.Show(Zone==1 ? TEXT("Cabeça") : TEXT("Corpo"));
+    }
     if (!R.Muted && !R.Blind && R.ReplayStep==INDEX_NONE)
-        FugaRangeScene::SoundAt(this,TEXT("Chime"),.25f,false,Walk);
+    {
+        if (Zone && FugaSfx::CanPlay(GetWorld()))
+        {
+            // Reserve the first transient for the shot, just as in the listening gallery.
+            const FString Key=LambdaCue(R,Zone==1 ? TEXT("head") : TEXT("body"),R.Hits-1);
+            FTimerHandle PendingImpact;
+            GetWorldTimerManager().SetTimer(PendingImpact,FTimerDelegate::CreateWeakLambda(this,[this,Key]()
+            {
+                if (Range && !Range->Muted && !Range->Blind && Range->Zones && !Range->Paused)
+                    FugaRangeScene::SoundAt(this,*Key,.83f,false,Walk);
+            }),.056f,false);
+        }
+        else if (!Zone) FugaRangeScene::SoundAt(this,TEXT("Chime"),.25f,false,Walk);
+    }
 }
 
 void AFugaGallery::RangeTick(float Dt)
@@ -744,10 +843,19 @@ void AFugaGallery::RangeTick(float Dt)
         const auto& Profile=R.Profile();
         if (R.ReloadStop>0)
         {
-            if (!R.ReloadCue && R.Time>=FMath::Lerp(R.ReloadStart,R.ReloadStop,.24))
+            const bool Direct=!R.Study;
+            if (!R.ReloadCue && (Direct || R.Time>=FMath::Lerp(R.ReloadStart,R.ReloadStop,.24)))
             {
                 R.ReloadCue=true;
-                R.HandlingSound=RangeCue(this,R,TEXT("Reload"),TEXT("Snap"),.46f,Walk,Look,true);
+                if (!Direct)
+                    R.HandlingSound=RangeCue(this,R,TEXT("Reload"),TEXT("Snap"),.46f,Walk,Look,true);
+                else if (!R.Muted)
+                {
+                    const auto CueName=LambdaCue(R,TEXT("reload"),R.ReloadTake++,R.Index);
+                    R.HandlingSound=FugaRangeScene::SoundAt(this,*CueName,.75f,false,Walk);
+                    if (R.HandlingSound.IsValid())
+                        R.HandlingSound->SetPitchMultiplier(Profile.ReloadSeconds/float(R.ReloadStop-R.ReloadStart));
+                }
             }
             if (R.Time>=R.ReloadStop)
             {
@@ -842,14 +950,15 @@ void AFugaGallery::RangePose()
     const double Skid=R.Slide*Drift;
     const double Low=R.Duck*(1.-R.Slide)*Drift;
     const double Bank=(R.Lean*.9+R.Sway*.45)*Drift;
+    const double NorteFrame=R.Index==5 ? Reload : 0.;
     const FRotator Rotation(Free*.5+Kick*Feel.RecoilPitch+Reload*11.-Run*Feel.RunPitch-Swap*17.-Skid*4.,
-        -9.*Free-Reload*10.-Run*12.-Bank,-Reload*17.+Run*9.+Swap*13.+Skid*Feel.SlideRoll+
+        -9.*Free-Reload*20.-Run*12.-Bank,-Reload*31.+NorteFrame*12.+Run*9.+Swap*13.+Skid*Feel.SlideRoll+
         Low*2.7+Feel.ReadyRoll*Drift-Bank*1.7);
     const double SightGap=R.Profile().SightGap*.42;
     const double Height=FMath::Lerp(-16.2+Style.Centre.Z,-R.SightHeight-SightGap,Aim);
-    const FVector Centre(41.+Style.Centre.X-Kick*3.+Reload*5.,
-        (18.-Style.Centre.X*.14)*Free+Bob+Run*3.+Reload*3.+Skid*2.8-Bank,
-        Height+Kick*.7-Run*Feel.RunDrop-11.*Swap*Handling+Reload*(3.8-Feel.ReloadDip)-
+    const FVector Centre(41.+Style.Centre.X-Kick*3.+Reload*5.+NorteFrame*4.,
+        (18.-Style.Centre.X*.14)*Free+Bob+Run*3.-Reload*4.-NorteFrame*3.+Skid*2.8-Bank,
+        Height+NorteFrame*7.+Kick*.7-Run*Feel.RunDrop-11.*Swap*Handling+Reload*(10.3-Feel.ReloadDip)-
             Skid*3.2-Low*1.2-Feel.ReadyDrop*Drift+FMath::Abs(Bob)*.42);
     const FTransform ModelPose=FTransform(Rotation,Centre)*Lens->GetActorTransform();
     if (R.Hand.IsValid() && R.Hands)
@@ -859,7 +968,9 @@ void AFugaGallery::RangePose()
         Rig.Animate(Aim,R.Run*(1-R.Duck),Progress,float(Swap),bReduced,R.Motion);
         // Solve the arms from the animated socket, keeping the model and hands in the same frame.
         R.Hand->SetActorTransform(Rig.ModelInRig.Inverse()*ModelPose);
-        Rig.FrameSleeves(Lens->GetActorTransform(),R.ReloadPose);
+        Rig.ReloadView.Update(*Rig.Model.Get(),R.Index,Progress,true,bReduced);
+        Rig.FrameSleeves(Lens->GetActorTransform(),R.ReloadPose,R.Index);
+        R.EquipmentAnchor=FFugaReloadView::Anchor(*Rig.Model.Get(),R.Index);
     }
 }
 

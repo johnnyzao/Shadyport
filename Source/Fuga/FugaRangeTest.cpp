@@ -58,6 +58,116 @@ void AFugaGallery::RangeTest(float Dt)
             if (R.Fixture==Id) break;
         }
     };
+#if WITH_EDITOR
+    if (FParse::Param(FCommandLine::Get(),TEXT("FugaBakeReload")))
+    {
+        extern bool BakeFugaReloadMeshes();
+        return Finish(BakeFugaReloadMeshes());
+    }
+#endif
+    if (FParse::Param(FCommandLine::Get(),TEXT("FugaEcosReel")))
+    {
+        // One deterministic pass per contact. Camera and starting stock are fixtures.
+        // Fire, selection, the zone toggle and reload all go through the input handler.
+        static int32 ModelId=0,ContactId=0,Frame=-3;
+        static const TCHAR* Names[]={TEXT("head"),TEXT("body"),TEXT("air"),TEXT("wall"),
+            TEXT("metal"),TEXT("glass"),TEXT("wood"),TEXT("reload")};
+        if (!Step)
+        {
+            FParse::Value(FCommandLine::Get(),TEXT("GalleryShots="),Folder);
+            if (!R.Zones) Press(EKeys::N);
+            if (!R.Zones || !R.Dummy.IsValid()) return Finish(false);
+            for (int32 Set=0;Set<5;++Set)
+            {
+                if (R.SoundSet!=Set || R.Study!=0) return Finish(false);
+                for (int32 Take=0;Take<2;++Take)
+                {
+                    for (int32 SoundSlot=0;SoundSlot<Estaleiro::Count;++SoundSlot)
+                        for (const TCHAR* Type:{TEXT("shot"),TEXT("reload")})
+                            if (!FugaSfx::Load(*FString::Printf(TEXT("Lambda%d_%s%d_%d"),Set,Type,SoundSlot,Take))) return Finish(false);
+                    for (const TCHAR* Type:{TEXT("head"),TEXT("body"),TEXT("wall"),TEXT("metal"),TEXT("glass"),TEXT("wood")})
+                        if (!FugaSfx::Load(*FString::Printf(TEXT("Lambda%d_%s_%d"),Set,Type,Take))) return Finish(false);
+                }
+                Press(EKeys::V);
+            }
+            if (R.SoundSet!=0) return Finish(false);
+            UE_LOG(LogTemp,Display,TEXT("FUGA_LAMBDA sounds=200 styles=5 cycle=ok"));
+        }
+        if (ModelId==Estaleiro::Count) return Finish(true);
+        Next=Now;
+        const bool Reload=ContactId==7;
+        if (Frame==-3)
+        {
+            Press(Estaleiro::Keys[ModelId]);
+            Scenario(0);
+            R.Supply().Loaded=Reload ? R.Capacity(ModelId)-1 : 1;
+            R.NoticeUntil=0;
+            R.ReloadPose=0;
+            Walk.X=ContactId<=1 ? 244. : 0.;
+            if (ContactId==1) Look=(FVector(470,0,125)-Walk).Rotation();
+            if (ContactId==2) Look=FRotator(29,0,0);
+            if (ContactId>=3 && !Reload)
+                {
+                    Walk.X=125.;
+                    Look=(FVector(590.+(ContactId-3)*226.,931.,144)-Walk).Rotation();
+                }
+            RangePose();
+        }
+        if (!Frame)
+        {
+            if (Reload)
+            {
+                Press(EKeys::R);
+                if (R.ReloadStop<=R.Time) return Finish(false);
+            }
+            else
+            {
+                Press(EKeys::LeftMouseButton);
+                if (R.Attempts!=1 || R.Supply().Loaded || R.HeadHits!=(ContactId==0) ||
+                    R.BodyHits!=(ContactId==1) || R.Hits!=(ContactId<2))
+                {
+                    FHitResult Hit;
+                    GetWorld()->LineTraceSingleByChannel(Hit,Walk,Walk+Look.Vector()*4500.,ECC_Visibility);
+                    UE_LOG(LogTemp,Error,TEXT("FUGA_ECOS contact=%d head=%d body=%d zone=%d hit=%s component=%s at=%s"),
+                        ContactId,R.HeadHits,R.BodyHits,int32(R.Zones),*GetNameSafe(Hit.GetActor()),
+                        *GetNameSafe(Hit.GetComponent()),*Hit.ImpactPoint.ToString());
+                    return Finish(false);
+                }
+                if (ContactId>=3)
+                {
+                    FHitResult H;
+                    if (!GetWorld()->LineTraceSingleByChannel(H,Walk,Walk+Look.Vector()*4500.,ECC_Visibility) ||
+                        FugaContact::Surface(H)!=ContactId-3)
+                    {
+                        UE_LOG(LogTemp,Error,TEXT("FUGA_ECOS surface=%d expected=%d at=%s"),
+                            int32(FugaContact::Surface(H)),ContactId-3,*H.ImpactPoint.ToString());
+                        return Finish(false);
+                    }
+                }
+            }
+        }
+        if (Frame>=0)
+        {
+            const int32 Count=Reload ? FMath::CeilToInt(R.Profile().ReloadSeconds*24.f)+4 : 11;
+            if (Reload && Frame==Count/2)
+            {
+                const auto* Mesh=Display[0]->FindComponentByClass<UStaticMeshComponent>();
+                if (!Mesh || !Mesh->bHiddenInGame) return Finish(false);
+            }
+            Capture(FString::Printf(TEXT("%d-%s-%02d.png"),ModelId,*FString(Names[ContactId]),Frame));
+            if (Frame+1==Count)
+            {
+                if (Reload && (R.ReloadStop || R.Supply().Loaded!=R.Capacity(ModelId))) return Finish(false);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_ECOS model=%d clip=%s frames=%d head=%d body=%d"),
+                    ModelId,Names[ContactId],Count,R.HeadHits,R.BodyHits);
+                if (++ContactId==UE_ARRAY_COUNT(Names)) { ++ModelId; ContactId=0; }
+                Frame=-4;
+            }
+        }
+        ++Frame;
+        ++Step;
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("FugaKitTest")))
     {
         if (!Step)

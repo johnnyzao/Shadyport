@@ -85,12 +85,20 @@ namespace FugaHUDCanvas
             if (!Civil && !Busy && !Tool && !Special && P.Aim<.65f && !FFugaBlockShop::EmptyHands(P))
             {
                 const auto C=P.Ammo()<=3 ? Alarm : Paper;
-                const float Ax=W*.5f+502,Ay=H*.5f+148;
+                FVector2D Anchor;
+                const bool Projected=PC.ProjectWorldLocationToScreen(P.EquipmentAnchor(),Anchor,true);
+                Anchor/=B.Scale;
+                const bool InFrame=Projected && Anchor.X>0 && Anchor.X<W && Anchor.Y>0 && Anchor.Y<H;
+                const float Ax=InFrame ? FMath::Clamp(float(Anchor.X)+57,W*.5f+64,W-200) : W-224;
+                const float Ay=InFrame ? FMath::Clamp(float(Anchor.Y)-80,160.f,H-200) : H-210;
                 const float Fraction=Reload ? 1-float(P.ReloadUntil-Now)/float(FugaFps::MatchSlot(P.bCompact).ReloadSeconds) :
                     float(P.Ammo())/FMath::Max(1,P.Capacity());
-                B.Line(Ax-54,Ay+99,Ax,Ay,Night.CopyWithNewOpacity(.67f),3);
-                B.Line(Ax-54,Ay+99,Ax,Ay,Paper.CopyWithNewOpacity(.86f),1.6f);
-                B.Shape(Ax-54,Ay+99,4,false,Sand);
+                if (InFrame)
+                {
+                    B.Line(Anchor.X,Anchor.Y,Ax,Ay,Night.CopyWithNewOpacity(.67f),3);
+                    B.Line(Anchor.X,Anchor.Y,Ax,Ay,Paper.CopyWithNewOpacity(.86f),1.6f);
+                    B.Shape(Anchor.X,Anchor.Y,4,false,Sand);
+                }
                 B.Say(FString::Printf(TEXT("%02d"),P.Ammo()),Ax+5,Ay-41,58,C,77,0,-22);
                 B.Say(FString::Printf(TEXT("/ %d"),P.Capacity()),Ax+84,Ay-33,24,Haze);
                 B.Box(Ax,Ay,168,2,Paper.CopyWithNewOpacity(.77f));
@@ -146,26 +154,45 @@ namespace FugaHUDCanvas
         {
             const auto C=M.bOwn ? Sea : Mint;
             const FVector Delta=M.Point-Player.GetActorLocation();
-            const float Bearing=FRotator::NormalizeAxis(Delta.Rotation().Yaw-PC.GetControlRotation().Yaw);
-            FVector2D Q;
+            FVector2D Q(0,0);
             const bool Front=PC.ProjectWorldLocationToScreen(M.Point,Q);
-            Q=Front ? Q/B.Scale : FVector2D(Bearing<0 ? 0 : W,H*.5);
-            const float Edge=Q.X<56 ? -1 : Q.X>W-56 ? 1 : 0;
-            const float X=FMath::Clamp(float(Q.X),84.f,W-84);
-            const float Y=FMath::Clamp(float(Q.Y)-53, X<300 ? 269.f : 165.f,H-226);
-            const float Wave=Player.bComfort ? 0 : FMath::Frac(float(M.ExpiresAt-Player.Clock()));
-            if (Wave>0) B.Ring(X,Y,15+12*(1-Wave),C.CopyWithNewOpacity(Wave),2);
+            Q/=B.Scale;
+            const bool OnScreen=Front && Q.X>=0 && Q.X<=W && Q.Y>=0 && Q.Y<=H;
+            FVector2D Direction(0,0);
+            if (!OnScreen)
+            {
+                const FVector2D Centre(W*.5,H*.5);
+                const FVector2D Limit(W*.5-84,H*.5-84);
+                const float Bearing=FRotator::NormalizeAxis(Delta.Rotation().Yaw-PC.GetControlRotation().Yaw);
+                const FVector2D Offset=Front ? Q-Centre : FVector2D(Bearing<0 ? -1 : 1,0);
+                const double Ratio=FMath::Max(FMath::Abs(Offset.X)/Limit.X,FMath::Abs(Offset.Y)/Limit.Y);
+                Q=Centre+Offset/Ratio;
+                Direction=Offset.GetSafeNormal();
+            }
+            const float X=Q.X,Y=Q.Y;
+            const float Age=float(FugaPings::Lifetime-(M.ExpiresAt-Player.Clock()));
+            if (!Player.bComfort && Age>=0 && Age<.55f)
+            {
+                const float Wave=Age/.55f;
+                B.Ring(X,Y,15+12*Wave,C.CopyWithNewOpacity(1-Wave),2);
+            }
             B.Shape(X,Y,15,false,Night.CopyWithNewOpacity(.87f));
             B.Ring(X,Y,14,C,2.5f);
             B.Shape(X,Y,5,false,C);
-            if (Edge)
+            if (!OnScreen)
             {
-                B.Line(X+Edge*21,Y-7,X+Edge*28,Y,C,2.5f);
-                B.Line(X+Edge*21,Y+7,X+Edge*28,Y,C,2.5f);
+                const FVector2D Wing(-Direction.Y,Direction.X);
+                const FVector2D Base=Q+Direction*21,Tip=Q+Direction*28;
+                for (const double Side : {-1.,1.})
+                {
+                    const FVector2D A=Base+Wing*(7*Side);
+                    B.Line(A.X,A.Y,Tip.X,Tip.Y,C,2.5f);
+                }
             }
-            else B.Line(X,Y+14,X,Y+50,C,2);
-            B.Say(FString::Printf(TEXT("%.0f m"),Delta.Size()/100),X,Y-33,20,Paper,128,1);
-            if (!M.bOwn) B.Say(M.Author,X,Y-57,16,C,144,1);
+            const float LabelX=FMath::Clamp(X,76.f,W-76);
+            const float LabelSide=Y<78 ? 1.f : -1.f;
+            B.Say(FString::Printf(TEXT("%.0f m"),Delta.Size()/100),LabelX,Y+LabelSide*33,20,Paper,128,1);
+            if (!M.bOwn) B.Say(M.Author,LabelX,Y+LabelSide*57,16,C,144,1);
         }
     }
 
@@ -192,19 +219,23 @@ namespace FugaHUDCanvas
             else if (GS.bCity)
                 B.Say(PS && PS->bWanted ? TEXT("Procurado") : TEXT("Baía da Maré"),W-73,111,26,PS && PS->bWanted ? Alarm : Haze,305,2);
             else B.Say(RoundClock(GS),W-73,108,33,GS.Elapsed()>=FugaRules::Round::Limit-15000 ? Alarm : Paper,196,2);
-            const FVector Delta=Target.Point-P.GetActorLocation();
-            FVector2D Q;
-            const bool OnScreen=PC.ProjectWorldLocationToScreen(Target.Point,Q);
-            if (OnScreen) Q/=B.Scale;
-            else Q=FVector2D(FRotator::NormalizeAxis(Delta.Rotation().Yaw-PC.GetControlRotation().Yaw)<0 ? 54 : W-54,H*.5);
-            const float X=FMath::Clamp(float(Q.X),54.f,W-54);
-            float Y=FMath::Clamp(float(Q.Y)-42,225.f,H-276);
-            if (FMath::Abs(X-W*.5f)<70 && FMath::Abs(Y-H*.5f)<108) Y=H*.5f-121;
-            B.Ring(X,Y,17,Night.CopyWithNewOpacity(.7f),4,4);
-            B.Ring(X,Y,17,Sand,2.4f,4);
-            B.Shape(X,Y,4,false,Sand);
-            B.Line(X,Y+23,X,Y+40,Sand,1.8f);
-            B.Say(FString::Printf(TEXT("%.0f m"),Delta.Size()/100),X,Y+61,19,Paper,98,1);
+            // The training simulation keeps the objective on the chart and reserves world markers for pings.
+            if (!GS.Block)
+            {
+                const FVector Delta=Target.Point-P.GetActorLocation();
+                FVector2D Q;
+                const bool OnScreen=PC.ProjectWorldLocationToScreen(Target.Point,Q);
+                if (OnScreen) Q/=B.Scale;
+                else Q=FVector2D(FRotator::NormalizeAxis(Delta.Rotation().Yaw-PC.GetControlRotation().Yaw)<0 ? 54 : W-54,H*.5);
+                const float X=FMath::Clamp(float(Q.X),54.f,W-54);
+                float Y=FMath::Clamp(float(Q.Y)-42,225.f,H-276);
+                if (FMath::Abs(X-W*.5f)<70 && FMath::Abs(Y-H*.5f)<108) Y=H*.5f-121;
+                B.Ring(X,Y,17,Night.CopyWithNewOpacity(.7f),4,4);
+                B.Ring(X,Y,17,Sand,2.4f,4);
+                B.Shape(X,Y,4,false,Sand);
+                B.Line(X,Y+23,X,Y+40,Sand,1.8f);
+                B.Say(FString::Printf(TEXT("%.0f m"),Delta.Size()/100),X,Y+61,19,Paper,98,1);
+            }
             VitalSigns(B,P,GS,H-87,Overlay);
         }
         Equipment(B,P,PC,GS,W,H);

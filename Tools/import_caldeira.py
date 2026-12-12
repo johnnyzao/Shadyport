@@ -100,7 +100,7 @@ for i,(key,value) in enumerate([('GroundOrigin',u.LinearColor(0,0,0,0)),
                                 ('CutPoint',u.LinearColor(0,0,0,0)),
                                 ('CutDir',u.LinearColor(1,0,0,0))]):
     params[key]=node(u.MaterialExpressionVectorParameter,-950,780+i*150,parameter_name=key,default_value=value)
-for i,(key,value) in enumerate([('Age',-10.),('Kind',0.),('Shot',-10.),('Blast',-10.)]):
+for i,(key,value) in enumerate([('Age',-10.),('Kind',0.),('Shot',-10.),('Blast',-10.),('Lifetime',30.),('Spread',1.25)]):
     params[key]=node(u.MaterialExpressionScalarParameter,-950,1280+i*150,parameter_name=key,default_value=value)
 custom=node(u.MaterialExpressionCustom,-545,0,code=(here/'caldeira_world.hlsl').read_text(encoding='utf8'),
             output_type=u.CustomMaterialOutputType.CMOT_FLOAT4,

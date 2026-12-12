@@ -14,6 +14,26 @@ O projeto principal é a pasta que contém [Fuga.uproject](../Fuga.uproject). A 
 
 A [proposta de organização](Organizacao-FUGA.md) descreve a próxima fase. Os atalhos, o código e os recursos mantêm a estrutura atual.
 
+## Impactos 02 · Rutura · 12 de dezembro de 2026
+
+**Pendente com Gilo.** A [tarefa no roadmap](../ROADMAP.md#gilo--escolher-os-sons-de-cabeça-e-corpo) remete para a [galeria HTML de Impactos 02](Identidade/Impactos02/index.html#vaga), arquivada no repositório com as gravações, os modelos e as capturas do Unreal. O Gilo vai escolher os acertos de cabeça e de corpo entre Rutura, Pressão, Rasgo, Polpa e Bruto. Os estudos anteriores saíram da seleção. O Estalo continua aprovado para disparos e recargas. Os novos impactos ainda não entraram na partida.
+
+**Verificação.** Os 20 novos impactos diferem das duas séries anteriores. As 140 combinações com disparo mantiveram o pico até 0,807 FS. As três audições foram verificadas amostra a amostra. Os testes no Chrome passaram por ficheiro e HTTP com cinco dimensões de ecrã, sete modelos, oito contactos, misturas de pares e sete downloads. As imagens e as sequências do Unreal são as mesmas da sessão aprovada da Doca 07. Os novos sons aguardam escolha.
+
+## Estalo em partida e estudo de impactos · 12 de dezembro de 2026
+
+**Aprovado e integrado no código.** O Estalo passou da galeria para a partida nos sete modelos. As duas tomadas de cada disparo, recarga e material usam os 36 recursos Lambda0 originais. A recarga local conserva a velocidade do WAV e ajusta o início à animação. Os disparos de outros jogadores continuam espaciais. A Doca 07 mantém as opções da primeira audição. O pacote Windows permanece na entrega anterior.
+
+**Validação.** DebugGame 5686, SHA-256 `defd187d79c43791add2610f58e5a6c4f3f15f58678ca2f872cb24bbf880c800`. HandlingTest com áudio passou nos sete modelos. ViewTest com dois jogadores passou duas vezes. A gravação remota da Brasa teve uma reprodução por ensaio, com correlações de 0,936 e 0,931 nas duas tomadas. O início medido na mistura ficou 183 e 211 ms após o evento registado, com captura de imagens em curso. Numa terceira passagem sem gravar imagens, a diferença foi de 124 ms e a correlação de 0,931. Estes intervalos referem-se à mistura do teste remoto. Não medem o atraso entre um comando local e o som nos auscultadores. A galeria passou no Chrome com cinco tamanhos de ecrã, por ficheiro e HTTP. As 140 combinações atingiram um pico máximo de 0,835 FS. As três audições foram verificadas amostra a amostra.
+
+## Doca 07 · Lambda · 12 de dezembro de 2026
+
+**Histórico do treino.** O [estúdio Lambda](../Lambda/README.md) guarda as gravações, os créditos e os scripts. Na Doca 07, N mostra o manequim e V muda o som. A escolha para a partida foi o Estalo.
+
+**Integração.** Módulo DebugGame 5685 com SHA-256 `af24e97907ee0494f95e50fab299d567502e2319615faf4245df92829e345185`. O ensaio verificou 200 sons, cinco misturas, 738 fotogramas a 24 FPS e o total do relógio aos 30 s e ao sair. A regressão de treino passou 109 etapas a 30 FPS. Recargas da Vaga, Norte e Falésia revistas. As malhas da recarga são preparadas ao equipar e cada secção volta ao material original pelo nome. A peça móvel da Basalto usa drift e wood nos índices 5 e 6. O pacote Windows continua na entrega anterior.
+
+**Trabalho anterior no código.** A Base mostra o tempo jogado, com gravações locais a cada 30 segundos. A simulação da Doca 09 separa o objetivo dos pings manuais. As provas de ping local e em equipa e os ensaios de Caldeira com dois jogadores e na Doca 09 passaram na revisão anterior. O fumo dura 30 segundos e os restantes efeitos foram revistos.
+
 ## Otimização e primeiro arranque · Windows 0.4.0 · 12 de dezembro de 2026
 
 **Versão local atual.** Unreal Engine 5.9, Win64 Development. [Jogar](../Builds/FUGA/Windows/Fuga.exe) · [Guia da Baía](BaiaAberta.md) · [Guia incluído no pacote](Equipa.md). O primeiro commit público inclui a otimização e os testes desta versão. Os hashes abaixo identificam o pacote local testado antes da preparação do repositório.
