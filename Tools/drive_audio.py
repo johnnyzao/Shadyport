@@ -19,7 +19,9 @@ def build():
                 value=(osc(490)+osc(251))*math.exp(-44*t)+.64*osc(968)*math.exp(-28*abs(t-.12))
             env=1 if name=="EngineLoop" else min(1,t*120,(length-t)*8)
             data+=struct.pack("<h",int(24000*math.tanh(value)*env))
-        dest=Path(__file__).resolve().parents[1]/"SourceAudio"/(name+".wav")
+        folder = "Partilhados" if name == "CatchBag" else "Veiculos"
+        dest = Path(__file__).resolve().parents[1] / "Assets" / folder / "Audio" / (name + ".wav")
+        dest.parent.mkdir(parents=True, exist_ok=True)
         with wave.open(str(dest),"wb") as file:
             file.setparams((1,2,44100,0,"NONE","not compressed"))
             file.writeframes(data)

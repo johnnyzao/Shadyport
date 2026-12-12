@@ -1,76 +1,73 @@
-# FUGA · Uma entrada para jogar, uma pasta por família de recursos
+# FUGA · Jogar e desenvolver
 
-Proposta de organização · 12 de dezembro de 2026
+## Abrir o jogo
 
-**Para jogar hoje**, abre `Builds/FUGA/Windows/Fuga.exe`. É o lançador do pacote Windows 0.4.0 otimizado. O segundo `Fuga.exe`, dentro de `Fuga/Binaries/Win64`, pertence à mesma instalação.
+Faz duplo clique em **Jogar FUGA** na raiz. O Unreal arranca em modo de jogo com Live Coding. O menu dá acesso à Base, ao Mostruário, ao Inventário, à personalização, ao campo de treino, à pista e à simulação.
 
-**Para testar alterações recentes**, usa o projeto de desenvolvimento. O atalho `FUGA Live` atual vai direto para a Base. O pacote Windows ainda não inclui as alterações recentes de som de Estalo, Lambda e Ecos nem as novas peças de recarga.
+| Objetivo | A partir da raiz |
+|---|---|
+| Abrir o menu de desenvolvimento | `.\Tools\Fuga.ps1 Live -Menu` |
+| Criar ou atualizar o atalho neste PC | `.\Tools\Atalhos.ps1` |
+| Entrar diretamente na Base | `.\Tools\Fuga.ps1 Live -Base` |
+| Abrir a edição Windows já instalada | `Builds\FUGA\Windows\Fuga.exe` |
 
-## 1. O que aparece quando entras
+Para criar também os 12 atalhos técnicos em `Tools/Atalhos/`, executa `.\Tools\Atalhos.ps1 -Tecnicos`. São locais a cada PC e podem apontar para estudos separados. Num clone novo, segue a [instalação inicial](../README.md#primeira-instalação-no-windows). O instalador cria a entrada principal. Os destinos de teste também estão disponíveis por [comando](../Tools/Fuga.ps1).
 
-Deixaria **Jogar FUGA** como único atalho na raiz. Durante os testes, abriria o menu do projeto em modo de jogo, com Live Coding. O menu já tem A minha base, Mostruário, Inventário, Personalizar, Campo de treino, Pista de testes, Simulação e Sair. Mantinha estas opções enquanto forem úteis.
+## Atalhos técnicos
 
-Para isso, acrescentaria a opção **`Live -Menu`** a `Tools/Fuga.ps1`. É uma opção proposta. Usaria o mapa `/Game/Fuga/Maps/Mostruario` sem o parâmetro `?Base` e sem abrir o editor completo. Os acessos específicos, como a vista aérea da Foz e a sala de estudo da Caldeira, ficariam em `Tools/Atalhos/`. Atualizaria as ligações dos guias e as regras do Git para manter os atalhos locais.
+O menu é suficiente para o uso diário. Os atalhos opcionais servem para saltar diretamente para um teste. Os comandos abaixo funcionam também sem instalar os atalhos.
 
-## 2. Onde trabalhar
+| Atalho | Comando |
+|---|---|
+| FUGA Live | `Tools/Fuga.ps1 Live -Base` |
+| FUGA Editor | `Tools/Fuga.ps1 Live` |
+| FUGA Campo de Treino | `Tools/Fuga.ps1 Live -Range` |
+| FUGA Facetas | `Tools/Fuga.ps1 Live -Range -RangeModel 9` |
+| FUGA Mostruário | `Tools/Fuga.ps1 Live -Inventory` |
+| FUGA Provador | `Tools/Fuga.ps1 Live -Wardrobe` |
+| FUGA Pista de Testes | `Tools/Fuga.ps1 Live -Track` |
+| FUGA Simulação | `Tools/Fuga.ps1 Live -Simulation` |
+| FUGA Treino de equipas | `Tools/Fuga.ps1 Live -Training` |
+| FUGA - Caldeira na Baia | `Tools/Fuga.ps1 Live -Simulation -SimulationProfile 0` |
+| FUGA Caldeira | `Tools/Caldeira/Caldeira.ps1 Jogar` após compilar o estudo |
+| FUGA Foz | `Tools/Foz.ps1` |
 
-Esta árvore mostra a organização proposta para os ficheiros que editamos. As pastas técnicas do Unreal continuam ao lado de `Fuga.uproject`.
+## Encontrar os originais
 
-```text
-FUGA/
-├── Jogar FUGA.lnk
-├── Fuga.uproject
-├── Assets/                        originais editáveis
-│   ├── Armas/Estaleiro/
-│   ├── Granadas/Caldeira/
-│   ├── Facas/Facetas/
-│   ├── Veiculos/
-│   ├── Personagens/
-│   ├── Vestuario/
-│   ├── Equipamento/
-│   ├── Ambientes/Foz/
-│   ├── Interface/
-│   └── Partilhados/
-├── Source/Fuga/                   código do jogo
-│   ├── Core/                      sessão, perfis, gravações e ligação
-│   ├── Gameplay/                  regras, cidade, veículos e modos
-│   ├── Visuals/                   aparência, cenas e efeitos
-│   ├── UI/                        menu, HUD e painéis
-│   └── Audio/                     reprodução e mistura
-├── Content/Fuga/                  mapas e recursos importados no Unreal
-├── Config/                        configuração do jogo e do pacote
-├── Tools/                         lançador, atalhos técnicos e importadores
-├── Tests/                         testes reutilizáveis
-├── Docs/                          decisões e referências aprovadas
-└── Builds/FUGA/                    Windows atual, ZIP e soma SHA-256
-```
+Em [Assets](../Assets/) começa pela família. Os materiais de estudo ficam separados dos ficheiros em uso. Mantém créditos e licenças com os originais.
 
-O motor é o Unreal Engine 5.9, já instalado fora do repositório. A divisão entre lógica e apresentação faz sentido dentro de `Source/Fuga`. Manteria o módulo C++ atual. Por exemplo, as regras de condução ficariam em `Gameplay/Veiculos`, a apresentação do carro em `Visuals/Veiculos` e o velocímetro em `UI`.
+| Família | Pastas de trabalho |
+|---|---|
+| Armas | [Estaleiro](../Assets/Armas/Estaleiro/) reúne modelos, acessórios, áudio e o [estúdio Lambda](../Assets/Armas/Estaleiro/Audio/Lambda/README.md). |
+| Granadas e utilitários | [Caldeira](../Assets/Granadas/Caldeira/) contém modelos, paleta e áudio. A [sala de estudo](../Tools/Caldeira/README.md) tem projeto próprio. |
+| Facas | [Facetas](../Assets/Facas/Facetas/) separa as duas revisões dos modelos e mantém o áudio junto da coleção. |
+| Veículos | [Veículos](../Assets/Veiculos/) contém Garagem, Maré, áudio e estudos da frota. |
+| Personagens | [Personagens](../Assets/Personagens/) contém os modelos editáveis, os ficheiros de importação e o perfil do atelier. |
+| Vestuário | [Vestuário](../Assets/Vestuario/Modelos/) reúne os conjuntos exportados. |
+| Equipamento | [Equipamento](../Assets/Equipamento/) conserva as três revisões e os kits. |
+| Ambientes | [Foz](../Assets/Ambientes/Foz/) reúne as formas de barro e o som do porto. |
+| Interface | [Interface](../Assets/Interface/) reúne menu, HUD, Bruma e os sons de navegação. |
+| Recursos comuns | [Partilhados](../Assets/Partilhados/) inclui a cena Blender com várias coleções e os sons comuns. |
 
-## 3. Como encontrar um recurso
+Os [importadores](../Tools/) levam os originais para [Content/Fuga](../Content/Fuga/). Mantém os caminhos internos `/Game/Fuga/…` quando mudares a organização dos originais. A Foz jogável fica em `Baia.umap`. A vista de inspeção usa `Foz.umap`. O menu usa `Mostruario.umap` e o treino e a pista usam `Treino.umap`.
 
-Começa pelo objeto. Dentro de cada família, cria `Modelos`, `Texturas`, `Audio` e `Animacoes` conforme o material disponível. Guarda os estudos ainda em avaliação numa subpasta `Estudos` da família. Um recurso usado por várias famílias fica uma só vez em `Partilhados`. Mantém créditos e licenças com os originais.
+## Alterar o jogo
 
-| Família | Originais que hoje estão separados | Destino proposto |
-|---|---|---|
-| Armas | `Models/Estaleiro`, `SourceArt/Estaleiro`, `SourceAudio/Estaleiro` | `Assets/Armas/Estaleiro` |
-| Granadas e utilitários | `Models/Caldeira`, `SourceAudio/Caldeira` | `Assets/Granadas/Caldeira` |
-| Facas | `SourceArt/Facetas`, `SourceArt/Facetas02`, `SourceAudio/Facetas` | `Assets/Facas/Facetas`, distinguindo versões |
-| Veículos | `Models/Garagem`, `SourceArt/Mare` | `Assets/Veiculos` |
-| Personagens | `Models/Pessoas`, `SourceArt/Pessoas` | `Assets/Personagens` |
-| Interface | `SourceArt/Menu`, `SourceArt/HUD` | `Assets/Interface` |
+O Unreal Engine 5.9 está instalado fora do repositório. O [módulo Fuga](../Source/Fuga/Fuga.Build.cs) mantém a configuração de compilação na raiz e organiza o código por responsabilidade.
 
-O caminho de um original pode mudar quando os respetivos importadores forem atualizados. O jogo continua a carregar os recursos importados através de `/Game/Fuga/…`. Por exemplo, os originais da Caldeira podem ficar juntos em `Assets/Granadas/Caldeira` enquanto o conteúdo importado mantém o caminho `Content/Fuga/Caldeira`.
+| Pasta | Responsabilidade |
+|---|---|
+| [Core](../Source/Fuga/Core/) | Sessão, ligação, definições e tempo jogado. |
+| [Gameplay](../Source/Fuga/Gameplay/) | Regras, personagens, cidade, economia, modos, veículos e equipamento. |
+| [Visuals](../Source/Fuga/Visuals/) | Cenários, aparência, animação e apresentação dos veículos. |
+| [UI](../Source/Fuga/UI/) | Menu, HUD e painéis. |
+| [Audio](../Source/Fuga/Audio/) | Reprodução e integração dos sons. |
+| [Tests](../Source/Fuga/Tests/) | Cenários de teste compilados com o jogo. Os scripts externos ficam em [Tests na raiz](../Tests/). |
 
-## 4. Como fazer a transição
+No VS Code, a vista de ficheiros omite pastas geradas. `Binaries` guarda módulos e executáveis, `Build` contém dados de compilação, `Intermediate` e `DerivedDataCache` são áreas de trabalho do Unreal. `Saved` também pode conter perfis. Os testes usam uma pasta por execução em `output`.
 
-1. **Simplificar o arranque.** Criar e testar a entrada para o menu. Confirmar que todas as opções continuam acessíveis. Só depois retirar os atalhos técnicos da raiz e corrigir as referências.
-2. **Migrar uma família de cada vez.** Começar pela Caldeira. Atualizar importadores, scripts, créditos e guias no mesmo passo. Confirmar os sete recursos no jogo e testar a Doca 09. O estudo independente em `Tools/Caldeira` tem projeto próprio.
-3. **Separar o código gradualmente.** Começar pelo menu e pelo HUD. Atualizar inclusões, testes e scripts que procuram ficheiros diretamente em `Source/Fuga`. Compilar e validar cada grupo antes de avançar.
-4. **Manter uma entrega estável.** Testar uma nova versão antes de substituir a pasta `Builds/FUGA/Windows`. Confirmar o conteúdo do ZIP e preservar as preferências. Guardar as referências visuais em `Docs` para sobreviverem à substituição da build.
+Para verificar a organização, executa `python -B Tests/test_layout.py` e `.\Tests\FugaLaunch.ps1`. O segundo comando simula arranques e valida o atalho sem abrir o motor. Para testar no Unreal, compila e executa `.\Tests\Gallery.ps1` com a configuração em uso.
 
-Na vista diária do editor de código ocultaria `Binaries`, `Build`, `DerivedDataCache`, `Intermediate`, `Saved` e `output`. Neste projeto, `Build` contém registos do Unreal e `Builds` contém a entrega Windows. A pasta `Saved` pode conter perfis. Não a incluiria numa limpeza automática.
+## Entregas Windows
 
-## O que já foi feito
-
-Foram retiradas oito builds antigas e o ZIP anterior com a respetiva soma. As duas capturas das versões antigas ficaram em `Docs/Identidade/Ensaio`. O pacote atual, o projeto, os 12 atalhos e a estrutura do código mantiveram-se. O registo técnico da verificação está em `Docs/Orquestracao.md`. A estrutura proposta acima ainda não foi aplicada.
+Mantém uma versão validada em `Builds/FUGA/Windows` e o ZIP com a soma SHA-256 em `Builds/FUGA`. O lançador e o binário interno pertencem à mesma instalação. Os executáveis, preferências e atalhos locais ficam fora do Git. As referências visuais aprovadas ficam em [Docs/Identidade](Identidade/).

@@ -2,16 +2,16 @@
 
 ## Ver alterações
 
-- O fluxo habitual usa a janela de jogo do Unreal com Live Coding. [Campo de treino](../../FUGA%20Campo%20de%20Treino.lnk) equivale a `Tools/Fuga.ps1 Live -Range` e abre o mapa Treino diretamente. A Doca 07 e o Mostruário usam a paleta normal do jogo.
+- O fluxo habitual usa a janela de jogo do Unreal com Live Coding. [Campo de treino](../Organizacao-FUGA.md#atalhos-técnicos) equivale a `Tools/Fuga.ps1 Live -Range` e abre o mapa Treino diretamente. A Doca 07 e o Mostruário usam a paleta normal do jogo.
 
-- [FUGA Mostruário](../../FUGA%20Mostruário.lnk) equivale a `Tools/Fuga.ps1 Live -Inventory`. Abre o inventário no UnrealEditor em modo de jogo, com Live Coding e o aspeto normal do projeto. Esc leva ao pavilhão. Outro Esc abre o menu, onde podes personalizar a personagem e jogar. Os ajustes experimentais do atelier ficam restritos ao treino e ao editor completo.
+- [FUGA Mostruário](../Organizacao-FUGA.md#atalhos-técnicos) equivale a `Tools/Fuga.ps1 Live -Inventory`. Abre o inventário no UnrealEditor em modo de jogo, com Live Coding e o aspeto normal do projeto. Esc leva ao pavilhão. Outro Esc abre o menu, onde podes personalizar a personagem e jogar. Os ajustes experimentais do atelier ficam restritos ao treino e ao editor completo.
 - O executável em `Builds/FUGA/Windows` corresponde à última entrega instalada. A revisão habitual usa as fontes e o conteúdo do projeto, sem novo empacotamento.
 
-O atalho local [FUGA Live](../../FUGA%20Live.lnk) arranca o treino na Baía através do UnrealEditor em modo de jogo, numa janela de 1280 × 800 com limite de 60 FPS. Usa o mesmo projeto. Não cria um segundo pacote. Para abrir a interface completa do editor, usa [FUGA Editor](../../FUGA%20Editor.lnk) ou `.\Tools\Fuga.ps1 Live` na raiz e inicia Play.
+**Jogar FUGA** abre o menu com `Tools/Fuga.ps1 Live -Menu`. A entrada técnica **FUGA Live** abre diretamente a Base. Para criar os atalhos opcionais em `Tools/Atalhos/`, executa `Tools/Atalhos.ps1 -Tecnicos`.
 
-O atalho usa `Tools/Fuga.ps1 Live -Training`. Se as fontes C++ forem mais recentes do que o módulo, o lançador compila o módulo do editor ao arrancar, sem criar um pacote Windows. Uma sessão já aberta é preservada. Para receber alterações estruturais, fecha essa janela e volta a abrir pelo atalho. Depois da compilação, o comando de treino equivalente é `UnrealEditor.exe "<caminho absoluto para Fuga.uproject>" /Game/Fuga/Maps/Baia -game -LiveCoding -FugaTraining -FugaAtelier -windowed -ResX=1280 -ResY=800 -ExecCmds="t.MaxFPS 60"`. O atalho tem caminhos absolutos desta máquina.
+O treino com o perfil do atelier usa `Tools/Fuga.ps1 Live -Training`. Para abrir a interface completa do editor, usa `Tools/Fuga.ps1 Live`. A janela de jogo corre a 1280 × 800 com limite de 60 FPS. As alterações estruturais de C++ podem exigir uma nova compilação.
 
-O atelier lê [SourceArt/Atelier.ini](../../SourceArt/Atelier.ini) no editor com `-FugaAtelier`. Quando o ficheiro muda, o motor volta a aplicar as peças sobre os esqueletos e os parâmetros da câmara. A verificação ocorre a cada 0,55 s. Para comparar, guarda `Active=False` e depois `Active=True`. Só as alterações ao perfil são automáticas. As alterações a C++ ainda requerem compilação. O [Live Coding](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) permite aplicar muitas delas com Ctrl + Alt + F11. Alterações estruturais podem exigir reiniciar o editor. Fecha as sessões com Live Coding antes de uma compilação externa normal.
+O atelier lê [Assets/Personagens/Atelier.ini](../../Assets/Personagens/Atelier.ini) no editor com `-FugaAtelier`. Quando o ficheiro muda, o motor volta a aplicar as peças sobre os esqueletos e os parâmetros da câmara. A verificação ocorre a cada 0,55 s. Para comparar, guarda `Active=False` e depois `Active=True`. Só as alterações ao perfil são automáticas. As alterações a C++ ainda requerem compilação. O [Live Coding](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) permite aplicar muitas delas com Ctrl + Alt + F11. Alterações estruturais podem exigir reiniciar o editor. Fecha as sessões com Live Coding antes de uma compilação externa normal.
 
 | Campo | Função |
 | --- | --- |
@@ -30,6 +30,6 @@ O [GT confirmado](Ensaio/GT-Impacto.png) e o [GT na garagem](Ensaio/Garagem.png)
 
 ## Estudos retirados da seleção
 
-Não integrar a proposta do mostruário Three.js nem os sons de `SourceAudio/Estudos`. A revisão visual passa pelo Unreal. As propostas áudio foram recusadas. As próximas audições deverão ocorrer na mistura da partida. O código de estudo em `Tools/Atelier` e os GLB em `Models/Estudos` e `Models/Barro` permanecem separados do conteúdo do jogo.
+Não integrar a proposta do mostruário Three.js nem os sons de `Assets/Partilhados/Audio/Estudos`. A revisão visual passa pelo Unreal. As propostas áudio foram recusadas. As próximas audições deverão ocorrer na mistura da partida. O código de estudo em `Tools/Atelier` e os GLB em `Assets/Armas/Estudos/Modelos` e `Assets/Personagens/Estudos/Barro` permanecem separados do conteúdo do jogo.
 
 Os WAV de estudo foram misturados com amostras CC0 [Impact Sounds](https://kenney.nl/assets/impact-sounds) e [Interface Sounds](https://kenney.nl/assets/interface-sounds) de Kenney. O ficheiro `Tools/Atelier/audio.py` identifica as amostras e o processamento. As referências de pesquisa foram [menus FPS](https://pt.pinterest.com/search/pins/?q=fps%20game%20main%20menu%20design&rs=typed) e [HUD FPS](https://pt.pinterest.com/search/pins/?q=fps%20game%20hud%20design&rs=typed).

@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image, ImageChops
 import imageio_ffmpeg as ff
 here=Path(__file__).resolve().parent
-sound=here.parents[1]/'SourceAudio'/'Caldeira'
+sound=here.parents[1]/'Assets/Granadas/Caldeira/Audio'
 ids='Nevoa Sismo Lume Breu Farol Alga Eco shot blast'.split()
 mode=sys.argv[1]
 src=Path(sys.argv[2])

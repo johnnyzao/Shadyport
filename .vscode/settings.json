@@ -1,0 +1,15 @@
+{
+    "files.exclude": {
+        "Binaries": true,
+        "Build": true,
+        "DerivedDataCache": true,
+        "Intermediate": true,
+        "Saved": true,
+        "output": true,
+        ".artifacts": true,
+        "Tools/Caldeira/Binaries": true,
+        "Tools/Caldeira/DerivedDataCache": true,
+        "Tools/Caldeira/Intermediate": true,
+        "Tools/Caldeira/Saved": true
+    }
+}

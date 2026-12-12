@@ -27,7 +27,7 @@ def clay():
         assert edit.connect_material_property(node,"",prop)
     if not lib.save_loaded_asset(mat): raise RuntimeError("Clay material")
 clay()
-for file in sorted((Path(__file__).resolve().parents[1]/"SourceArt"/"Barro").glob("SM_*.fbx")):
+for file in sorted((Path(__file__).resolve().parents[1]/"Assets/Ambientes/Foz/Modelos/Barro").glob("SM_*.fbx")):
     settings=ue.FbxImportUI()
     settings.set_editor_property("automated_import_should_detect_type",False)
     settings.set_editor_property("mesh_type_to_import",ue.FBXImportType.FBXIT_STATIC_MESH)

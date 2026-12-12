@@ -41,7 +41,7 @@ Compilar FugaEditor Win64 DebugGame. Executar `Tests/HUD.ps1 -DebugGame -City -C
 
 No inventário, **F2** abre o editor de personagem. A composição segue a captura enviada pelo jogador. À esquerda, a barra vertical dá acesso a Rosto, Cabelo, Vestuário, Acessórios e Conjuntos. A grelha mostra oito cabeças em quatro colunas e duas linhas. As opções de pele, olhos e sobrancelhas ficam ao lado da grelha. A personagem ocupa a direita em plano de peito, sobre um fundo de estúdio. Os dois perfis no canto superior direito alternam entre Duarte e Leonor. A miniatura ativa recebe o contorno dourado e uma marca de seleção.
 
-A [base partilhada de Bruma](../../Source/Fuga/FugaBruma.h) reúne a paleta, a tipografia e o desenho dos controlos do inventário e do provador. Os [modelos e controlos](../../Models/Pessoas/README.md), as [miniaturas dos rostos](../../SourceArt/Bruma/Rostos.png) e os [ícones de vestuário](../../SourceArt/Bruma/Estilos.svg) acompanham a implementação nativa.
+A [base partilhada de Bruma](../../Source/Fuga/UI/FugaBruma.h) reúne a paleta, a tipografia e o desenho dos controlos do inventário e do provador. Os [modelos e controlos](../../Assets/Personagens/Modelos/README.md), as [miniaturas dos rostos](../../Assets/Interface/Bruma/Rostos.png) e os [ícones de vestuário](../../Assets/Interface/Bruma/Estilos.svg) acompanham a implementação nativa.
 
 ## Referência guardada
 
@@ -67,7 +67,7 @@ Mantém **Tab** para consultar as classificações da ronda por equipa. Os lugar
 
 ### Reprodução e verificação
 
-1. Os recursos já importados estão em `Content/Fuga/Art/Barro/HUD`. Para os regenerar usa Python com Pillow, NumPy e SciPy. Executa `python -B Tools/hud_baia.py` e `python -B Tools/hud_barro.py`. No UnrealEditor-Cmd, executa o projeto com `-run=pythonscript -script=<caminho absoluto de Tools/import_hud.py> -NullRHI -NoLiveCoding -unattended`. Os PNG editáveis estão em `SourceArt/HUD`. As fontes Bricolage e Archivo Black e as licenças estão em `Content/Slate/Fonts`.
+1. Os recursos já importados estão em `Content/Fuga/Art/Barro/HUD`. Para os regenerar usa Python com Pillow, NumPy e SciPy. Executa `python -B Tools/hud_baia.py` e `python -B Tools/hud_barro.py`. No UnrealEditor-Cmd, executa o projeto com `-run=pythonscript -script=<caminho absoluto de Tools/import_hud.py> -NullRHI -NoLiveCoding -unattended`. Os PNG editáveis estão em `Assets/Interface/HUD`. As fontes Bricolage e Archivo Black e as licenças estão em `Content/Slate/Fonts`.
 2. Compila FugaEditor Win64 DebugGame e cria uma pasta para capturas. Executa `Tests/HUD.ps1 -DebugGame -CaptureDirectory $pasta`. Repete com `-Width 960 -Height 600` numa segunda pasta. O teste usa teclado, cliques injetados no viewport e um perfil de teste. A mudança para a Varanda usa a posição de teste do cofre. Não simula uma corrida até lá.
 3. Executa `Tests/Walkthrough.ps1 -DebugGame -Scenario Settings -Render -CaptureDirectory $pasta` para verificar o bloqueio dos comandos, a persistência e o regresso à partida. Omite `-DebugGame` para o módulo Development.
 4. Na revisão humana, tenta chegar à Varanda, recuperar a mala e encontrar o ferry. Verifica se consegues distinguir a direção do objetivo da tua localização sem parar para abrir o mapa. A aprovação visual fica com o jogador.

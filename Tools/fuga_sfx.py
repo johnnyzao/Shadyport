@@ -70,14 +70,23 @@ def render_cue(name, count):
         yield value * min(1, i / 90, (count - 1 - i) / 490)
 
 
-def generate(folder):
-    folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
+def source_file(name):
+    if name.startswith("SFX_Menu"):
+        family = "Interface"
+    elif name == "SFX_Harbour":
+        family = "Ambientes/Foz"
+    else:
+        family = "Partilhados"
+    return ROOT / "Assets" / family / "Audio" / f"{name}.wav"
+
+
+def generate(folder=None):
     result = []
     for name, (duration, peak) in CUES.items():
         samples = list(render_cue(name, round(RATE * duration)))
         gain = 32767 * peak / max(map(abs, samples))
-        path = folder / f"{name}.wav"
+        path = source_file(name) if folder is None else Path(folder) / f"{name}.wav"
+        path.parent.mkdir(parents=True, exist_ok=True)
         with wave.open(str(path), "wb") as file:
             file.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
             file.writeframes(struct.pack(f"<{len(samples)}h", *(round(gain * value) for value in samples)))
@@ -106,7 +115,7 @@ def import_cues(paths, ue):
 
 
 if __name__ == "__main__":
-    paths = generate(ROOT / "SourceAudio")
+    paths = generate()
     try:
         import unreal
     except ModuleNotFoundError:

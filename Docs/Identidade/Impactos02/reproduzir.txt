@@ -14,8 +14,8 @@ O ZIP é um complemento de desenvolvimento para o projeto FUGA 0.4.0, com fichei
     O resultado contém seq/ e frames.js. Substitui esses dois recursos numa cópia da galeria. A câmara e a carga inicial são preparadas por cenário. O clique, a escolha de modelo, a recarga e o manequim passam pelos controlos da Doca 07.
 
 04  Para reproduzir os sons com NumPy e SciPy, trabalha numa cópia da galeria de impactos com os modelos, fontes e licenças. As 56 sequências do Unreal mantêm a câmara e o movimento de Lambda. Substitui seq/ e frames.js pelas capturas do passo anterior se quiseres renovar as imagens.
-    python -B Lambda/rutura.py --out output/eco-revisao
+    python -B Assets/Armas/Estaleiro/Audio/Lambda/rutura.py --out output/eco-revisao
     python -B Tests/test_impactos.py --out output/eco-revisao
     Copia os ficheiros gerados de output/eco-revisao para a cópia da galeria e abre index.html no Chrome. O botão WAV exporta as 42 gravações da proposta selecionada com os respetivos créditos.
 
-05  A partida usa o áudio Estalo. Os recursos Unreal Lambda0 já estão incluídos. Na Doca 07 continuam acessíveis as misturas originais de Lambda. Os cinco pares de Rutura são estudos para audição na galeria. A referência Anterior reproduz o par Seco do primeiro estudo. Consulta Lambda/README.md para as teclas e a sequência de audição.
+05  A partida usa o áudio Estalo. Os recursos Unreal Lambda0 já estão incluídos. Na Doca 07 continuam acessíveis as misturas originais de Lambda. Os cinco pares de Rutura são estudos para audição na galeria. A referência Anterior reproduz o par Seco do primeiro estudo. Consulta Assets/Armas/Estaleiro/Audio/Lambda/README.md para as teclas e a sequência de audição.

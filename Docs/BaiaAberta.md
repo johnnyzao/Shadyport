@@ -23,7 +23,7 @@ A saída principal é a bordo do ferry. Estar na margem, na passadeira, em cima 
 
 ## Executar em desenvolvimento
 
-O atalho **FUGA Live** abre a tua base. Se não houver um servidor local a correr, na raiz do FUGA, com o módulo de editor atualizado, executa uma vez `Tools/Fuga.ps1 Live -CityServer` para criar uma Baía independente neste PC. A consola mostra o PID do processo e o endereço local. Abre `Tools/Fuga.ps1 Live -Base` e escolhe **Entrar no servidor**. O endereço inicial é `127.0.0.1:7777`. Usa a opção `-Port` se a porta estiver ocupada.
+Abre **Jogar FUGA** e escolhe **A minha base**. O atalho técnico opcional **FUGA Live** entra diretamente na base. Se não houver um servidor local a correr, na raiz do FUGA, com o módulo de editor atualizado, executa uma vez `Tools/Fuga.ps1 Live -CityServer` para criar uma Baía independente neste PC. A consola mostra o PID do processo e o endereço local. Abre `Tools/Fuga.ps1 Live -Base` e escolhe **Entrar no servidor**. O endereço inicial é `127.0.0.1:7777`. Usa a opção `-Port` se a porta estiver ocupada.
 
 Para jogar em LAN com anfitrião, inicia `UnrealEditor-Win64-DebugGame.exe` com o caminho absoluto de `Fuga.uproject` seguido de `/Game/Fuga/Maps/Baia?listen?Profile=0 -port=17931 -game`. Os restantes jogadores usam o endereço IPv4 desse PC e a porta 17931 na base. Todos têm de usar a mesma compilação. O anfitrião de uma sessão listen mantém a cidade aberta e regressa à garagem após a extração. No servidor independente todos podem voltar à base. O executável Windows 0.4 anterior ainda usa as regras antigas.
 
@@ -37,7 +37,7 @@ Esta primeira implementação tem um banco com uma mala partilhada, um lacre des
 
 ## Caldeira
 
-O atalho [FUGA - Caldeira na Baia](../FUGA%20-%20Caldeira%20na%20Baia.lnk) abre a Doca 09 como ladrão no projeto principal. O [Campo de Treino](../FUGA%20Campo%20de%20Treino.lnk) abre a Doca 07, dedicada ao Arsenal. A [sala Caldeira](../FUGA%20Caldeira.lnk) preserva o estudo original para comparar os modelos e os efeitos.
+O atalho [FUGA - Caldeira na Baia](Organizacao-FUGA.md#atalhos-técnicos) abre a Doca 09 como ladrão no projeto principal. O [Campo de Treino](Organizacao-FUGA.md#atalhos-técnicos) abre a Doca 07, dedicada ao Arsenal. A [sala Caldeira](Organizacao-FUGA.md#atalhos-técnicos) preserva o estudo original para comparar os modelos e os efeitos.
 
 Na Baía ou na Doca 09, a pé e de mãos livres, **Z** abre a seleção de utilitários. Usa **1–7** ou a roda para escolher, o botão esquerdo para lançar e o direito, **Q** ou **Z** para guardar. Cada peça tem o seu próprio tempo de recuperação. Depois do lançamento, a personagem volta ao equipamento do Estaleiro. O perfil civil mantém o trabalho e as denúncias.
 

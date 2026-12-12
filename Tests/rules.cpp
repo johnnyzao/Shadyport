@@ -1,10 +1,10 @@
-#include "../Source/Fuga/FugaDriving.h"
-#include "../Source/Fuga/FugaPlayTimeCounter.h"
-#include "../Source/Fuga/FugaRules.h"
-#include "../Source/Fuga/FugaTeams.h"
-#include "../Source/Fuga/FugaTradeRules.h"
+#include "../Source/Fuga/Gameplay/Veiculos/FugaDriving.h"
+#include "../Source/Fuga/Core/FugaPlayTimeCounter.h"
+#include "../Source/Fuga/Gameplay/FugaRules.h"
+#include "../Source/Fuga/Gameplay/FugaTeams.h"
+#include "../Source/Fuga/Gameplay/FugaTradeRules.h"
 
-#include "../Source/Fuga/FugaCatch.h"
+#include "../Source/Fuga/Gameplay/FugaCatch.h"
 #ifdef FUGA_NO_CRT
 extern "C" { int _fltused=0; }
 #endif

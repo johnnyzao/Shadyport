@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from baia import COLORS
 
 
-OUT = Path(__file__).resolve().parents[1] / "SourceArt" / "Mare"
+OUT = Path(__file__).resolve().parents[1] / "Assets/Veiculos/Modelos/Mare"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 palette = {}
 for name, color in (COLORS | {"Clay": COLORS["mint"]}).items():

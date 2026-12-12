@@ -35,7 +35,7 @@ Excertos da biblioteca [40 wet towel club/pound/hit/attack sounds](https://openg
 
 # Impactos · Gravações CC0
 
-Excertos de Ben Burnes e CaptSubtle, distribuídos pela [coleção Lavender](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/LICENSE-NOTES.md) sob [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Conversão para mono, corte do silêncio inicial, fades e reamostragem a 48 kHz antes da montagem em Lambda/impactos.py.
+Excertos de Ben Burnes e CaptSubtle, distribuídos pela [coleção Lavender](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/LICENSE-NOTES.md) sob [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Conversão para mono, corte do silêncio inicial, fades e reamostragem a 48 kHz antes da montagem em Assets/Armas/Estaleiro/Audio/Lambda/impactos.py.
 
 | Fonte no estúdio | Gravação original |
 | --- | --- |

@@ -4,7 +4,7 @@ from os import environ
 from struct import unpack
 import unreal as u
 root=Path(__file__).resolve().parents[1]
-src=root/'SourceArt/Pessoas'
+src=root/'Assets/Personagens/Importacao'
 dest='/Game/Fuga/Pessoas/Retrato'
 lib=u.EditorAssetLibrary
 tools=u.AssetToolsHelpers.get_asset_tools()

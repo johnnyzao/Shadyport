@@ -2,7 +2,7 @@
 from pathlib import Path
 import bpy
 
-out=Path(__file__).resolve().parents[1]/"SourceArt"/"Barro"
+out=Path(__file__).resolve().parents[1]/"Assets/Ambientes/Foz/Modelos/Barro"
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 for name,width,steps in (("Lip",.045,1),("Bevel",.07,3),("Soap",.22,4),("Pebble",0,0),("Reed",0,0)):

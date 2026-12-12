@@ -39,7 +39,7 @@ Sem mala na mão, **G** larga a mercadoria. Se o jogador cair a pé, a mercadori
 
 A primeira Estiva ocupa só um espaço na Calafate. O Lota acrescenta um à capacidade de qualquer conjunto. Se a carga exceder a capacidade da nova combinação, a troca fica bloqueada. Guarda artigos no balcão ou vende o saque. Uma peça comprada volta a ser equipada sem novo pagamento. Levantar uma unidade na reserva tem prioridade sobre adquirir outra.
 
-Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os restantes preços são valores iniciais para testar no FUGA. A tabela usada pelo servidor está em [FugaTradeRules.h](../Source/Fuga/FugaTradeRules.h).
+Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os restantes preços são valores iniciais para testar no FUGA. A tabela usada pelo servidor está em [FugaTradeRules.h](../Source/Fuga/Gameplay/FugaTradeRules.h).
 
 | Categoria | Artigos e preços em créditos |
 | --- | --- |
@@ -57,9 +57,9 @@ As regras e os preços atuais estão nesta página. Os estudos guardam a evoluç
 
 | Revisão | Decisão | Materiais |
 | --- | --- | --- |
-| [01 · Coleção](Identidade/Equipamento.md) | Identidade visual aprovada para as 20 peças. | [Vista de conjunto](../SourceArt/Equipamento/Colecao.png) |
-| [02 · Utilização](Identidade/Equipamento-02.md) | Revisão dos efeitos e do acabamento da Dobra. | [Ver a ligadura](../SourceArt/Equipamento/Revisao-02/index.html#penso) |
-| [03 · Mochilas](Identidade/Equipamento-03.md) | Cinco mochilas aprovadas. A loja tem 18 artigos. Facho e Volta ficam em reserva. | [Galeria](../SourceArt/Equipamento/Revisao-03/index.html#mareta) · [Inventário CSV](../SourceArt/Equipamento/Revisao-03/inventario.csv) · [Kit original](../SourceArt/Equipamento/Revisao-03/kit.zip) |
+| [01 · Coleção](Identidade/Equipamento.md) | Identidade visual aprovada para as 20 peças. | [Vista de conjunto](../Assets/Equipamento/Colecao.png) |
+| [02 · Utilização](Identidade/Equipamento-02.md) | Revisão dos efeitos e do acabamento da Dobra. | [Ver a ligadura](../Assets/Equipamento/Revisao-02/index.html#penso) |
+| [03 · Mochilas](Identidade/Equipamento-03.md) | Cinco mochilas aprovadas. A loja tem 18 artigos. Facho e Volta ficam em reserva. | [Galeria](../Assets/Equipamento/Revisao-03/index.html#mareta) · [Inventário CSV](../Assets/Equipamento/Revisao-03/inventario.csv) · [Kit original](../Assets/Equipamento/Revisao-03/kit.zip) |
 
 **No jogo** · [Mapa](Economia/Mapa.png) · [Fachada da Casa da Maré](Economia/Fachada.png) · [Loja](Economia/Loja.png) · [Carga](Economia/Carga.png) · [Recibo](Economia/Recibo.png)
 

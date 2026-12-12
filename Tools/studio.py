@@ -4,7 +4,12 @@ import bpy
 import math
 from mathutils import Vector
 
-root=Path(__file__).resolve().parents[1] / "Models"
+root=Path(__file__).resolve().parents[1] / "Assets"
+model_folders = {
+    "Garagem": root / "Veiculos/Modelos/Garagem",
+    "Estaleiro": root / "Armas/Estaleiro/Modelos",
+    "Guarda-roupa": root / "Vestuario/Modelos",
+}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version=0
 first=bpy.context.scene
@@ -24,7 +29,7 @@ def create_scene(number,folder,names,positions,width,angle,tilt):
     scene.view_settings.exposure=.35
     for name,pos in zip(names,positions,strict=True):
         bpy.ops.object.select_all(action="DESELECT")
-        bpy.ops.import_scene.gltf(filepath=str(root/folder/(name+".glb")))
+        bpy.ops.import_scene.gltf(filepath=str(model_folders[folder]/(name+".glb")))
         objects=list(bpy.context.selected_objects)
         assert objects and all(ob.type=="MESH" for ob in objects)
         group=bpy.data.collections.new(name)
@@ -94,6 +99,6 @@ for screen in bpy.data.screens:
             space.region_3d.view_perspective="CAMERA"
             space.region_3d.view_camera_zoom=8
             space.region_3d.view_distance=21
-bpy.ops.wm.save_as_mainfile(filepath=str(root/"FUGA.blend"),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(root/"Partilhados/FUGA.blend"),compress=True)
 print("FUGA_STUDIO",[(s.name,len(s.objects)) for s in bpy.data.scenes])
 

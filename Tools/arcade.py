@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root / "Tools"))
 sys.dont_write_bytecode=True
 from baia import COLORS
-out=root / "Models" / "Arcade"
+out=root / "Assets/Armas/Estudos/Arcade"
 out.mkdir(parents=True,exist_ok=True)
 scratch=Path(sys.argv[sys.argv.index("--")+1])
 bpy.ops.wm.read_factory_settings(use_empty=True)

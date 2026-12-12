@@ -1,7 +1,7 @@
 """Import the pre-rendered wardrobe sprite sheet with UnrealEditor-Cmd."""
 from pathlib import Path
 import unreal as u
-src=Path(__file__).resolve().parents[1]/'SourceArt/Bruma/Vestuario.png'
+src=Path(__file__).resolve().parents[1]/'Assets/Interface/Bruma/Vestuario.png'
 dest='/Game/Fuga/Art/Bruma'
 job=u.AssetImportTask()
 for name,value in dict(filename=str(src),destination_path=dest,automated=True,save=False,

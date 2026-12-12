@@ -14,7 +14,8 @@ from scipy import signal
 
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDIO = ROOT / "SourceAudio"
+AUDIO = ROOT / "Assets/Partilhados/Audio"
+ESTALEIRO = ROOT / "Assets/Armas/Estaleiro/Audio"
 RATE = 48_000
 MODELS = ("Vaga", "Brasa", "Salina", "Falesia", "Duna", "Norte", "Basalto")
 LEGACY_CONTACTS = dict(wall="Stone", metal="Metal", wood="Wood", glass="Glass")
@@ -62,7 +63,7 @@ SURFACES = {
 
 
 def reload_profiles():
-    header = (ROOT / "Source" / "Fuga" / "FugaRange.h").read_text(encoding="utf-8-sig")
+    header = (ROOT / "Source/Fuga/Gameplay/Modos/FugaRange.h").read_text(encoding="utf-8-sig")
     rows = re.findall(r'EReload::(Full|Step),\s*\d+,\s*([0-9.]+)f,', header)
     if len(rows) != len(MODELS):
         raise ValueError(f"Expected {len(MODELS)} reload profiles, found {len(rows)}")
@@ -211,7 +212,7 @@ def entry(x, peak=None):
 
 
 def render():
-    shots = [read_wav(AUDIO / "Estaleiro" / f"{name}.wav") for name in MODELS]
+    shots = [read_wav(ESTALEIRO / f"{name}.wav") for name in MODELS]
     profiles = reload_profiles()
     bank = {}
     for key, mix in MIXES.items():
@@ -249,7 +250,7 @@ Doca · Ataque definido com ecos mais espaçados.
 Anterior · Disparos originais de Estaleiro 07 e sons originais da Doca 07. Os impactos de personagem, cabeça e corpo não tinham equivalente. O mesmo som original ocupa as duas tomadas.
 
 Fontes e autoria
-Projeto FUGA e Codex · SourceAudio/Estaleiro e SourceAudio/Snap.wav, Stone.wav, Metal.wav, Wood.wav e Glass.wav.
+Projeto FUGA e Codex · Assets/Armas/Estaleiro/Audio e Assets/Partilhados/Audio/Snap.wav, Stone.wav, Metal.wav, Wood.wav e Glass.wav.
 Tratamento, recargas e novos impactos · síntese e mistura desenvolvidas para o FUGA.
 Os WAV das misturas foram gerados localmente. Não contêm gravações externas nem recursos de terceiros.
 A referência Anterior preserva as amostras dos disparos. A recarga antiga usa Snap a partir de 24% da animação. Os impactos usam o ganho antigo de 0,34 da Doca 07. Os sons de referência a 44,1 kHz passaram para 48 kHz.

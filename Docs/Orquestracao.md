@@ -4,6 +4,14 @@ Conversa principal · Líder no BitBuddies · 12 de dezembro de 2026
 
 O projeto principal é a pasta que contém [Fuga.uproject](../Fuga.uproject). A coordenação passou para a conversa do líder na pasta FUGA. O orquestrador original mantém o histórico na pasta superior, Projects. As ligações abaixo são relativas a este documento.
 
+## Organização aplicada · 12 de dezembro de 2026
+
+**Arranque.** [Jogar FUGA](Organizacao-FUGA.md) abre o menu de desenvolvimento. O instalador `Tools/Atalhos.ps1` cria uma única entrada na raiz. A opção `-Tecnicos` cria os 12 acessos especializados em `Tools/Atalhos`. Os atalhos são locais. A versão Windows 0.4.0 otimizada ficou intacta.
+
+**Migração.** Os 2175 ficheiros de origem e apoio estão em [Assets](../Assets/). O módulo manteve o nome Fuga e 115 ficheiros de código passaram para pastas por responsabilidade. Os mapas e os endereços internos do Unreal ficaram iguais. O Unreal 5.9 guardou e voltou a abrir 175 recursos do jogo e 16 do estudo da Caldeira com os novos caminhos de reimportação. As assinaturas e datas de importação ficaram inalteradas.
+
+**Validação.** DebugGame 5688, SHA-256 `cc374d75c8a08cb7b0533496e3b98f28f4596d2b143b0186b8f44e9ccba67d60`. O atalho abriu Mostruario no menu, com 27 modelos e 714 recursos técnicos. O teste inclui o visitante adicional e passou os 86 passos. Passaram o campo (109 passos), a pista (9), a Caldeira na Doca 09, as regras e os testes de áudio. O servidor da Baía foi reiniciado sem jogadores. Um cliente de teste entrou como civil e saiu em `127.0.0.1:7777`.
+
 ## Limpeza das builds locais · 12 de dezembro de 2026
 
 **Windows 0.4.0 otimizado.** Neste PC, `Builds/FUGA/Windows/Fuga.exe` abre o menu da única versão instalada em `Builds/`. O lançador e o executável interno pertencem à mesma instalação. Mantiveram-se o ZIP otimizado, a soma SHA-256 e as preferências. Saíram oito pastas de versões antigas, o ZIP anterior e a respetiva soma. As capturas de [Impacto](Identidade/Ensaio/GT-Impacto.png) e da [Garagem](Identidade/Ensaio/Garagem-original.png) ficam na documentação.
@@ -12,7 +20,7 @@ O projeto principal é a pasta que contém [Fuga.uproject](../Fuga.uproject). A 
 
 **Desenvolvimento.** A Foz jogável está em `Baia.umap`. A vista de inspeção `Foz.umap`, os sons recentes de Lambda e Ecos e as novas peças de recarga continuam no projeto local. A limpeza não gerou uma nova versão Windows.
 
-A [proposta de organização](Organizacao-FUGA.md) descreve a próxima fase. Os atalhos, o código e os recursos mantêm a estrutura atual.
+A [organização do projeto](Organizacao-FUGA.md) foi aplicada depois desta limpeza.
 
 ## Impactos 02 · Rutura · 12 de dezembro de 2026
 
@@ -28,7 +36,7 @@ A [proposta de organização](Organizacao-FUGA.md) descreve a próxima fase. Os 
 
 ## Doca 07 · Lambda · 12 de dezembro de 2026
 
-**Histórico do treino.** O [estúdio Lambda](../Lambda/README.md) guarda as gravações, os créditos e os scripts. Na Doca 07, N mostra o manequim e V muda o som. A escolha para a partida foi o Estalo.
+**Histórico do treino.** O [estúdio Lambda](../Assets/Armas/Estaleiro/Audio/Lambda/README.md) guarda as gravações, os créditos e os scripts. Na Doca 07, N mostra o manequim e V muda o som. A escolha para a partida foi o Estalo.
 
 **Integração.** Módulo DebugGame 5685 com SHA-256 `af24e97907ee0494f95e50fab299d567502e2319615faf4245df92829e345185`. O ensaio verificou 200 sons, cinco misturas, 738 fotogramas a 24 FPS e o total do relógio aos 30 s e ao sair. A regressão de treino passou 109 etapas a 30 FPS. Recargas da Vaga, Norte e Falésia revistas. As malhas da recarga são preparadas ao equipar e cada secção volta ao material original pelo nome. A peça móvel da Basalto usa drift e wood nos índices 5 e 6. O pacote Windows continua na entrega anterior.
 
@@ -101,7 +109,7 @@ Esta máquina usa o Blender portátil 5.2.5 LTS e o [servidor do Blender Lab](ht
 
 ## Direção atual · A base e a Baía · 12 de dezembro de 2026
 
-**Mapa oficial aprovado pelo jogador · Foz.** A cidade usa o mesmo endereço interno `/Game/Fuga/Maps/Baia` para o servidor, a simulação e as partidas. [Gerar a cidade](../Tools/build_baia.py) volta a montar a Foz, incluindo a saída sul e o anel Porto → Gaia → Marina → Ilha do Meio → Porto. A base privada continua em Mostruario. O [voo de administrador](../FUGA%20Foz.lnk) usa o mesmo [cenário](../Tools/foz_mundo.py) num nível separado sem colisões, `/Game/Fuga/Maps/Foz`.
+**Mapa oficial aprovado pelo jogador · Foz.** A cidade usa o mesmo endereço interno `/Game/Fuga/Maps/Baia` para o servidor, a simulação e as partidas. [Gerar a cidade](../Tools/build_baia.py) volta a montar a Foz, incluindo a saída sul e o anel Porto → Gaia → Marina → Ilha do Meio → Porto. A base privada continua em Mostruario. O [voo de administrador](Organizacao-FUGA.md#atalhos-técnicos) usa o mesmo [cenário](../Tools/foz_mundo.py) num nível separado sem colisões, `/Game/Fuga/Maps/Foz`.
 
 **Integração verificada em 12 de dezembro.** [Baia.umap](../Content/Fuga/Maps/Baia.umap) substituiu o nível anterior. SHA-256 `0CD9AC0F0D9B5709432705BB7DD8A18A1C5A12F9B584579D5D084E03506ECE9C`. O mapa e os 33 recursos próprios em [Art/Foz](../Content/Fuga/Art/Foz) ocupam cerca de 7 MB antes de empacotar, sem contar os recursos partilhados. Para voltar a gerar a cidade com os modelos guardados, fechar as sessões que carregam a cidade e usar `Tools/Fuga.ps1 Map`.
 
@@ -155,7 +163,7 @@ O teste usou 7296 com SHA-256 `7EF35F795FCC6A0CEBFF4E18907E5E55C6EC7F20E54E79F0B
 
 ### Economia e equipamento da Baía · 12 de dezembro
 
-**Arquivo oficial.** Retomar pelo [guia de economia](Economia.md), que reúne as regras atuais, os preços, as capturas e a questão da progressão entre mochilas. As três revisões ficam em `SourceArt/Equipamento/`. O [importador](../Tools/import_equipamento.py) usa o kit da revisão 03 no próprio FUGA. As galerias publicadas são cópias de consulta.
+**Arquivo oficial.** Retomar pelo [guia de economia](Economia.md), que reúne as regras atuais, os preços, as capturas e a questão da progressão entre mochilas. As três revisões ficam em `Assets/Equipamento/`. O [importador](../Tools/import_equipamento.py) usa o kit da revisão 03 no próprio FUGA. As galerias publicadas são cópias de consulta.
 
 **Em revisão na raiz.** As cinco mochilas da revisão 03 estão aprovadas. A [economia da Baía](Economia.md) separa equipamento pessoal e mercadoria da visita. O jogador começa com dois bolsos. A Casa da Maré vende os 18 artigos em frente à garagem de Poente. Só o saque pode mudar de mãos. A retrosaria e a ourivesaria dão mercadoria que se vende ao extrair no ferry. Não há recolha livre pelo mapa, crafting ou perda das compras ao morrer. A regra de queda da Vazante do estudo 02 deixa de se aplicar.
 
@@ -169,7 +177,7 @@ Na regressão partilhada da Baía em 127.0.0.1:18347 foram observados os três p
 
 ### Histórico do equipamento · revisão 02 e acabamentos 03 · 12 de dezembro
 
-O jogador aprovou a [revisão 02](Identidade/Equipamento-02.md). A [revisão 03](Identidade/Equipamento-03.md) compara os novos acabamentos nas cinco mochilas com a versão anterior. A [galeria](../SourceArt/Equipamento/Revisao-03/index.html#mareta) mantém as 20 peças. Facho e Volta ficam em reserva, fora das 18 selecionadas para o jogo.
+O jogador aprovou a [revisão 02](Identidade/Equipamento-02.md). A [revisão 03](Identidade/Equipamento-03.md) compara os novos acabamentos nas cinco mochilas com a versão anterior. A [galeria](../Assets/Equipamento/Revisao-03/index.html#mareta) mantém as 20 peças. Facho e Volta ficam em reserva, fora das 18 selecionadas para o jogo.
 
 Na simulação, vestir um colete ou aplicar uma cura exige parar abaixo de épico. Épicos e lendários permitem andar durante a aplicação. A raridade usada é a da própria peça. Sem novas alterações à Dobra. O jogo nativo e o pacote não receberam os novos itens ou regras. Faltam otimização, encaixes e validação no jogo.
 
@@ -183,7 +191,7 @@ O projeto reúne o Core, a Equipa, o Mostruário e a expansão. Todos os modos u
 
 O jogador aprovou a geometria e a vida de rua para a cidade oficial. As medições de desempenho e as observações sobre o voo livre abaixo referem-se ao nível de inspeção.
 
-[Voo de administrador](../FUGA%20Foz.lnk) · [Planta e dez panoramas do Unreal](Identidade/Foz/index.html) · [Dez capturas da Foz](Identidade/Foz/Capturas). O nível de desenvolvimento `/Game/Fuga/Maps/Foz` prolonga a Baía para sul. O rio estreita junto à Ponte do Arco, com tabuleiros a 4 e 48 m. O casario sobe em patamares da marginal à muralha. Na outra margem, as caves e o miradouro antecedem a Ponte da Luz. A travessia liga à Marina da Cor, com duas bacias, seis pontões, saída lateral e molhes desencontrados. A [Ilha do Meio](../Tools/foz_anel.py) liga o Porto à Marina sem passar por Gaia. Na ida a partir do Porto, a primeira ponte mede 262 m, a estrada na ilha 172 m e a segunda ponte 213 m. A alameda prolonga o percurso por mais 114 m em terra até ao cruzamento da marina. A Ponte da Luz entre Gaia e a marina passou de cerca de 298 para 194 m. O anel Porto → Gaia → Marina → Ilha → Porto ficou com 2 278 m, cerca de 510 m mais curto. A ponte mais longa do estudo mede 434 m no tabuleiro alto da Ponte do Arco. Na planta, Traçado alterna a linha e o botão com setas inverte o sentido. A escala e as ligações entre as cidades são próprias do jogo.
+[Voo de administrador](Organizacao-FUGA.md#atalhos-técnicos) · [Planta e dez panoramas do Unreal](Identidade/Foz/index.html) · [Dez capturas da Foz](Identidade/Foz/Capturas). O nível de desenvolvimento `/Game/Fuga/Maps/Foz` prolonga a Baía para sul. O rio estreita junto à Ponte do Arco, com tabuleiros a 4 e 48 m. O casario sobe em patamares da marginal à muralha. Na outra margem, as caves e o miradouro antecedem a Ponte da Luz. A travessia liga à Marina da Cor, com duas bacias, seis pontões, saída lateral e molhes desencontrados. A [Ilha do Meio](../Tools/foz_anel.py) liga o Porto à Marina sem passar por Gaia. Na ida a partir do Porto, a primeira ponte mede 262 m, a estrada na ilha 172 m e a segunda ponte 213 m. A alameda prolonga o percurso por mais 114 m em terra até ao cruzamento da marina. A Ponte da Luz entre Gaia e a marina passou de cerca de 298 para 194 m. O anel Porto → Gaia → Marina → Ilha → Porto ficou com 2 278 m, cerca de 510 m mais curto. A ponte mais longa do estudo mede 434 m no tabuleiro alto da Ponte do Arco. Na planta, Traçado alterna a linha e o botão com setas inverte o sentido. A escala e as ligações entre as cidades são próprias do jogo.
 
 Na [aldeia](../Tools/foz_aldeia.py), treze casas acompanham a inclinação da encosta. O largo junta uma esplanada, árvores e um cais com dois barcos. Do lado do mar, a água desce em dois patamares até à espuma da rebentação. O [material da cascata](../Tools/foz_agua.py) calcula o movimento em função do tempo e da distância à nascente, sem texturas. A água mexe no jogo e aparece fixa nos panoramas. As [placas](../Tools/foz_placas.py) indicam Porto e Marina nas bermas da estrada.
 
@@ -206,11 +214,11 @@ Geradores [Foz](../Tools/foz.py), [Douro](../Tools/foz_douro.py), [Marina](../To
 
 ### Personagem · editor Bruma · 12 de dezembro
 
-**Aprovado pelo jogador e integrado na raiz do FUGA.** A versão final está guardada no projeto, com a [página interativa](Identidade/Bruma/Personagem/index.html), as [capturas do Unreal](Identidade/Bruma/Personagem/Capturas/Bruma-Unreal-Duarte.png) e os [modelos editáveis](../Models/Pessoas/README.md). O [arquivo integral da sessão](Historico/FUGA-Personagem-2026-12-12.zip) inclui as iterações anteriores e um manifesto SHA-256. A versão aprovada é a que abre no ecrã Rosto.
+**Aprovado pelo jogador e integrado na raiz do FUGA.** A versão final está guardada no projeto, com a [página interativa](Identidade/Bruma/Personagem/index.html), as [capturas do Unreal](Identidade/Bruma/Personagem/Capturas/Bruma-Unreal-Duarte.png) e os [modelos editáveis](../Assets/Personagens/Modelos/README.md). O [arquivo integral da sessão](Historico/FUGA-Personagem-2026-12-12.zip) inclui as iterações anteriores e um manifesto SHA-256. A versão aprovada é a que abre no ecrã Rosto.
 
 A captura fornecida pelo jogador substitui a composição anterior do provador. A nova disposição de [Personagem](Identidade/HUD.md) apresenta cinco categorias verticais, oito rostos em duas filas de quatro, paletas de pele, olhos e sobrancelhas e um plano de peito à direita sobre fundo de estúdio. Mantém a tipografia e o dourado Bruma. O botão de vestuário do inventário e F2 abrem diretamente a página Rosto. O restante catálogo continua acessível.
 
-Os modelos 3D de [Duarte e Leonor](../Models/Pessoas/README.md) são adaptações do material visual recebido. A captura contém apenas o homem de frente. O perfil feminino, as vistas laterais e as costas foram interpretados no FUGA. Cada um tem 88 ossos, 8 materiais e 8 formas faciais reais. As versões para jogo usam `/Game/Fuga/Pessoas/Retrato`, preservando a edição anterior que estava em utilização. Os perfis guardados mantêm o calçado no campo original e acrescentam a chave `Rosto`. O editor de cor da roupa tinge a faixa frontal e as mangas. O corte do casaco e o penteado são próprios de cada perfil.
+Os modelos 3D de [Duarte e Leonor](../Assets/Personagens/Modelos/README.md) são adaptações do material visual recebido. A captura contém apenas o homem de frente. O perfil feminino, as vistas laterais e as costas foram interpretados no FUGA. Cada um tem 88 ossos, 8 materiais e 8 formas faciais reais. As versões para jogo usam `/Game/Fuga/Pessoas/Retrato`, preservando a edição anterior que estava em utilização. Os perfis guardados mantêm o calçado no campo original e acrescentam a chave `Rosto`. O editor de cor da roupa tinge a faixa frontal e as mangas. O corte do casaco e o penteado são próprios de cada perfil.
 
 A [pré-visualização local](Identidade/Bruma/Personagem/index.html) usa os mesmos GLB e miniaturas, adereços simplificados e armazenamento local do navegador. A gravação web é independente do perfil solo no Unreal. O navegador Chrome passou troca de modelo, alteração de forma e cor, rotação por arrasto, proteção das mudanças, desfazer, guardar e recarregar, retirar acessórios e escolher conjuntos. A inspeção incluiu 1303 × 685 e 390 × 844. O conteúdo estático ficou abaixo de 16 MiB. O BitBuddies comunicou falta de espaço de publicação, pelo que a entrega foi local.
 
@@ -218,7 +226,7 @@ Validação em desenvolvimento no Unreal 5.9. `Tests/check.ps1` passou. A compil
 
 ### Provador Bruma · C2 em desenvolvimento · 12 de dezembro
 
-A orientação mais recente mantém a anatomia adulta e pede barro mate estilizado, com texturas leves. A referência de interface é [Bruma](Identidade/HUD.md). A [pré-visualização 3D](../../.runtime/previews/fuga-provador-bruma/index.html) usa os mesmos corpos e miniaturas, adereços simplificados e um perfil local do navegador. O acesso nativo está em Personalizar, no atalho do provador e no botão Vestuário do inventário (F2). Os [controlos, fontes e passos de geração](../Models/Pessoas/README.md) ficam junto dos modelos.
+A orientação mais recente mantém a anatomia adulta e pede barro mate estilizado, com texturas leves. A referência de interface é [Bruma](Identidade/HUD.md). A [pré-visualização 3D](../../.runtime/previews/fuga-provador-bruma/index.html) usa os mesmos corpos e miniaturas, adereços simplificados e um perfil local do navegador. O acesso nativo está em Personalizar, no atalho do provador e no botão Vestuário do inventário (F2). Os [controlos, fontes e passos de geração](../Assets/Personagens/Modelos/README.md) ficam junto dos modelos.
 
 Os dois perfis usam os mesmos 88 ossos. O cabelo é esculpido e o tecido tem pigmentos simplificados. As 14 texturas Unreal dos dois corpos passaram de 30 193 107 para 3 240 314 bytes em disco, sem contar a folha de ícones da interface. É uma medida de ficheiros, sem inferência sobre o tempo de GPU, memória de vídeo ou CPU do servidor. Os penteados e a geometria do vestuário base são fixos por perfil. Estes testes não substituem a apreciação visual do jogador. As alterações a Bruma nesta frente abrangem o inventário e o provador. A aplicação a outros ecrãs é independente.
 
@@ -226,9 +234,9 @@ Validação do provador em 12 de dezembro, no projeto de desenvolvimento. `Tests
 
 ### Duarte e Leonor · novos modelos em desenvolvimento · 12 de dezembro
 
-O pedido mais recente substitui a direção visual dos bonecos do provador. Foram criados dois perfis adultos com dados anatómicos do MakeHuman, sem reutilizar as imagens do estudo anterior. O esqueleto corporal mantém compatibilidade com as animações do FUGA. [Fontes, licenças de origem e reconstrução](../Models/Pessoas/README.md). Os dois GLB e os ficheiros Blender estão em `Models/Pessoas`. Os modelos carregados pelo jogo estão em `Content/Fuga/Pessoas`.
+O pedido mais recente substitui a direção visual dos bonecos do provador. Foram criados dois perfis adultos com dados anatómicos do MakeHuman, sem reutilizar as imagens do estudo anterior. O esqueleto corporal mantém compatibilidade com as animações do FUGA. [Fontes, licenças de origem e reconstrução](../Assets/Personagens/Modelos/README.md). Os dois GLB e os ficheiros Blender estão em `Assets/Personagens/Modelos`. Os modelos carregados pelo jogo estão em `Content/Fuga/Pessoas`.
 
-O [atalho do provador](../FUGA%20Provador.lnk) e Personalizar apresentam Duarte ou Leonor. PgUp e PgDn alternam os modelos, Tab abre o rosto e Espaço reproduz movimento. Enter grava e equipa em solo. O jogador pode recuperar Manny e Quinn no catálogo. A pré-visualização preserva a escolha guardada até à confirmação. As cores da pele, cabelo, sobrancelhas e olhos são editáveis. Cada perfil tem fisionomia e penteado próprios, sem animação facial.
+O [atalho do provador](Organizacao-FUGA.md#atalhos-técnicos) e Personalizar apresentam Duarte ou Leonor. PgUp e PgDn alternam os modelos, Tab abre o rosto e Espaço reproduz movimento. Enter grava e equipa em solo. O jogador pode recuperar Manny e Quinn no catálogo. A pré-visualização preserva a escolha guardada até à confirmação. As cores da pele, cabelo, sobrancelhas e olhos são editáveis. Cada perfil tem fisionomia e penteado próprios, sem animação facial.
 
 O teste dedicado `-GalleryTest -PeopleTest` passou no módulo DebugGame 8362 até ao passo 86. Depois do ajuste de luz e do acesso pelo menu, passaram `Tests/check.ps1` e o percurso completo `-game -GalleryTest` até ao passo 86 no módulo 8363, SHA-256 `E4A93FC34D55EC1E9B20E904A6C7BFDA5CB23FA684D693E2D5007FC2F632E0F9`. Verificadas a troca de perfil, proteção de alterações, gravação isolada, aplicação ao corpo em solo, preservação da configuração física, corrida e regresso ao menu. Capturas em `.artifacts/human-fuga/test4`.
 
@@ -236,7 +244,7 @@ Outra compilação atualizou o manifesto antes do arranque interativo. O Unreal 
 
 ### Provador da Baía · integrado em desenvolvimento · 12 de dezembro
 
-Usa [FUGA Provador](../FUGA%20Provador.lnk) ou `Tools/Fuga.ps1 Live -Wardrobe`. O menu Personalizar abre o mesmo provador. Manny e Quinn têm breves histórias no inventário. A nova paleta inclui seis tons claros de pele e seis cores de cabelo. A risca ao lado ocupa a posição do ondulado. Os tons das equipas usam a mesma paleta, mantendo a distinção dos uniformes.
+Usa [FUGA Provador](Organizacao-FUGA.md#atalhos-técnicos) ou `Tools/Fuga.ps1 Live -Wardrobe`. O menu Personalizar abre o mesmo provador. Manny e Quinn têm breves histórias no inventário. A nova paleta inclui seis tons claros de pele e seis cores de cabelo. A risca ao lado ocupa a posição do ondulado. Os tons das equipas usam a mesma paleta, mantendo a distinção dos uniformes.
 
 As luvas têm seis cores, guardadas no quinto campo da roupa. Perfis antigos usam Petróleo nesse campo. O Integral da Baía cobre o rosto e oculta temporariamente óculos e auscultadores. A Cruz do cais é independente do capacete. As peças são geradas no motor a partir das formas e materiais do projeto. A seleção de roupa aplica-se em solo. O pacote Windows continua na versão anterior.
 
@@ -306,7 +314,7 @@ A Doca 07 passou os sete modelos e os painéis com áudio até ao passo 168. `Te
 
 O jogador escolheu **Direto** na [audição no browser](Identidade/Facetas03/index.html#dueto) e pediu um volume base um pouco mais baixo, próximo do Estaleiro. A redução escolhida foi de **4 dB** no volume dos 20 SoundWave das Facetas. O ajuste é comum às três facas e aos contactos. Mantêm-se o volume geral, as sete armas, os desenhos e as animações. A [galeria original](../../.runtime/previews/fuga-facetas-som-03/index.html#dueto) conserva os níveis usados na comparação entre Direto, Cinema e Anterior.
 
-O [banco de som e as fontes](../SourceAudio/Facetas/README.md) permitem repor os 20 WAV mono de 16 bits a 48 kHz, iguais byte a byte aos da proposta aprovada. O importador aceita `-FacetasAudioOnly`. A configuração de distribuição inclui os [créditos](../Content/Credits/Facetas/CREDITOS.txt) de Super Foley Pack de dklon sob CC BY 3.0. O pacote Windows fica para a próxima entrega conjunta.
+O [banco de som e as fontes](../Assets/Facas/Facetas/Audio/README.md) permitem repor os 20 WAV mono de 16 bits a 48 kHz, iguais byte a byte aos da proposta aprovada. O importador aceita `-FacetasAudioOnly`. A configuração de distribuição inclui os [créditos](../Content/Credits/Facetas/CREDITOS.txt) de Super Foley Pack de dklon sob CC BY 3.0. O pacote Windows fica para a próxima entrega conjunta.
 
 No Chrome foram verificados 234 casos de mistura, os controlos, a navegação, a vista estreita, a apresentação sem WebGL e os downloads. O formato foi aprovado como [regra para as próximas previews com ações](../AGENTS.md#previews-com-ações). As cinco propostas são novas opções de comparação. A versão anterior fica à parte. Os contactos começam com Ar, Personagem, Parede, Metal, Madeira e Vidro. Atualizar os dois AGENTS.md quando houver novos contactos.
 
@@ -314,19 +322,19 @@ No Unreal 5.9, a importação confirmou 20 volumes de 0,630957. O módulo DebugG
 
 ### Facetas 02 · desenho aprovado, primeira versão de som recusada · 12 de dezembro
 
-O jogador aprovou os três desenhos, nomes e movimentos da [galeria Facetas 02](../../.runtime/previews/fuga-facetas-02/index.html#vortice). A Vórtice conserva o giro. A Dueto e a Vazante têm movimentos de inspeção próprios. As cinco peças e os 20 WAV originais estão importados no Unreal 5.9 em `/Game/Fuga/Facetas/Approved`. O [guia de Facetas](Identidade/Facetas.md) descreve os controlos, as fontes e os testes. O [mapa de som](../SourceAudio/Facetas/README.md) identifica os acentos de cada gesto.
+O jogador aprovou os três desenhos, nomes e movimentos da [galeria Facetas 02](../../.runtime/previews/fuga-facetas-02/index.html#vortice). A Vórtice conserva o giro. A Dueto e a Vazante têm movimentos de inspeção próprios. As cinco peças e os 20 WAV originais estão importados no Unreal 5.9 em `/Game/Fuga/Facetas/Approved`. O [guia de Facetas](Identidade/Facetas.md) descreve os controlos, as fontes e os testes. O [mapa de som](../Assets/Facas/Facetas/Audio/README.md) identifica os acentos de cada gesto.
 
 Na Doca 07, **8**, **9** e **0** sacam a Vórtice, a Dueto e a Vazante. Cada uma tem um som próprio ao entrar e outro ao inspecionar com **F**. Na Baía, o **F** junto ao carro mantém a interação e **I** continua a inspecionar. O clique esquerdo e o direito têm movimentos e sons distintos. O ar deixa ouvir só a passagem. Uma personagem, uma parede mineral, metal, vidro ou madeira acrescentam um toque específico. Os quatro painéis repetem-se nas duas barreiras laterais da Doca. A revisão preserva as regras de dano, as munições e os pontos.
 
 Validação em desenvolvimento no Unreal 5.9. Passaram `Tests/check.ps1`, a comparação dos 20 WAV com o gerador e os ensaios de Facetas na Doca 07. Foram revistas as 30 capturas de poses (9140) e a sequência de 450 fotogramas (8903). O vídeo de demonstração junta as capturas e os sons na montagem. As gravações do próprio motor foram validadas em separado. Na Baía, o ensaio a solo completou 13 passos e o par local (8412) confirmou a seleção dos três modelos no anfitrião e no cliente. O ensaio de rede não mediu o som nos auscultadores de outro jogador.
 
-A Doca 07 com a Dueto abriu com Live Coding no módulo 8413, SHA-256 `3E26A7583548190684AC50AB015C0D0AB71964B7457FC5CE44B1F5886A024CB9`, com `range=1 ready=1`. A janela foi fechada normalmente. Para rever, usa [FUGA Facetas](../FUGA%20Facetas.lnk). A gravação desse módulo identificou os 21 eventos na ordem prevista. Sob carga de várias sessões do Unreal, o dispositivo de áudio registou interrupções. Algumas gravações de ensaio perderam eventos. A inspeção em primeira pessoa e os sons aguardam apreciação artística. O pacote Windows continua na versão anterior.
+A Doca 07 com a Dueto abriu com Live Coding no módulo 8413, SHA-256 `3E26A7583548190684AC50AB015C0D0AB71964B7457FC5CE44B1F5886A024CB9`, com `range=1 ready=1`. A janela foi fechada normalmente. Para rever, usa [FUGA Facetas](Organizacao-FUGA.md#atalhos-técnicos). A gravação desse módulo identificou os 21 eventos na ordem prevista. Sob carga de várias sessões do Unreal, o dispositivo de áudio registou interrupções. Algumas gravações de ensaio perderam eventos. A inspeção em primeira pessoa e os sons aguardam apreciação artística. O pacote Windows continua na versão anterior.
 
 No módulo 8413, a comparação dos 21 eventos do misturador determinístico com as ondas originais confirmou a ordem sem depender da placa de som. Este modo registou 42,71 segundos para cerca de 21 segundos de jogo, pelo que a medição do ritmo depende da gravação em tempo real. O ensaio com dispositivo deteta também falhas de reprodução sob carga, incluindo uma repetição em que a inspeção da Dueto ficou incompleta.
 
 ### Facetas 01 · integrado em desenvolvimento, arte recusada · 12 de dezembro
 
-[Guia e fontes da coleção](Identidade/Facetas.md) · [FUGA Facetas](../FUGA%20Facetas.lnk). A Doca 07 abre com o Dueto pelo atalho ou por `Tools/Fuga.ps1 Live -Range -RangeModel 9`. O Mostruário tem agora dez entradas em Armas. **8** escolhe o Vórtice, **9** o Dueto e **0** o Vazante. **I** ou botão direito para inspecionar, botão esquerdo para o gesto breve e **Q** para recuperar a escolha anterior. A Baía usa os mesmos gestos a pé, sem mala, fora do perfil civil. A seleção é replicada e a animação de pormenor é local. Mantêm-se as regras de pontuação, dano e munições. O pacote Windows continua na versão anterior.
+[Guia e fontes da coleção](Identidade/Facetas.md) · [FUGA Facetas](Organizacao-FUGA.md#atalhos-técnicos). A Doca 07 abre com o Dueto pelo atalho ou por `Tools/Fuga.ps1 Live -Range -RangeModel 9`. O Mostruário tem agora dez entradas em Armas. **8** escolhe o Vórtice, **9** o Dueto e **0** o Vazante. **I** ou botão direito para inspecionar, botão esquerdo para o gesto breve e **Q** para recuperar a escolha anterior. A Baía usa os mesmos gestos a pé, sem mala, fora do perfil civil. A seleção é replicada e a animação de pormenor é local. Mantêm-se as regras de pontuação, dano e munições. O pacote Windows continua na versão anterior.
 
 Passaram `Tests/check.ps1`, a Doca 07 a 84° e 104° (31 passos por execução, incluindo movimento reduzido), o cenário Facets do Walkthrough na Baía de treino a solo (13) e em dois processos locais (4 em cada, com observação em terceira pessoa) e o Mostruário (86). A verificação a 104° usou o módulo DebugGame 8742. Os ensaios da Baía e do Mostruário decorreram com a raiz em edição por várias equipas. A afinação posterior do arco do Vórtice é local. A captura final usa o módulo 8744, SHA-256 `A541B2AC008B76A815B8D17418AB30ECE48C19DDAAE76CF3B63D184C7A149789`. A sequência de 450 imagens foi verificada a 1280 × 800. No arranque interativo seguinte, o módulo partilhado 8420 confirmou Live Coding e o Dueto com `FUGA_FACETAS range=1 ready=1`. Sem validação específica da coleção nos três perfis do servidor da Baía aberta.
 
@@ -344,19 +352,19 @@ Passaram check, Mostruário, ViewTest a solo e em par, Duel em par e a Doca a pa
 
 O [ensaio remoto da Brasa](Estaleiro-FPS.md#brasa-em-movimento-no-cliente--12-de-dezembro) passou em dois processos no módulo 8854 com 0 e 60 ms de atraso configurado. As doze amostras mostram um ciclo comum de marcha e corrida e uma pose remota inalterada na aproximação. Houve uma ocorrência sonora dominante por ensaio. O desfasamento de 214 a 247 ms observado na gravação requer medição independente. A revisão não alterou a partida nem reiniciou as janelas do jogador.
 
-O [estudo de áudio](../SourceAudio/Estaleiro/EstudosFPS/README.md) fornece 40 efeitos para Vaga e Salina. A [captura do motor](../.artifacts/fps07-live/mix.csv) no módulo 7193 passou o passo 168. Os doze excertos foram ouvidos em mono. A diferença entre A e B chega a 0,04 LU na ação isolada e 1,00 LU na sequência completa. **F8** alterna referência, A e B. **L** isola uma ação, **F9** muda o tratamento acústico e **F10** simula uma fonte afastada. Permanecem pendentes a aprovação artística, a audição simultânea em dois clientes e a autorização de qualquer alteração ao equilíbrio da partida. Não houve novo pacote Windows.
+O [estudo de áudio](../Assets/Armas/Estaleiro/Audio/EstudosFPS/README.md) fornece 40 efeitos para Vaga e Salina. A [captura do motor](../.artifacts/fps07-live/mix.csv) no módulo 7193 passou o passo 168. Os doze excertos foram ouvidos em mono. A diferença entre A e B chega a 0,04 LU na ação isolada e 1,00 LU na sequência completa. **F8** alterna referência, A e B. **L** isola uma ação, **F9** muda o tratamento acústico e **F10** simula uma fonte afastada. Permanecem pendentes a aprovação artística, a audição simultânea em dois clientes e a autorização de qualquer alteração ao equilíbrio da partida. Não houve novo pacote Windows.
 
 ### Estaleiro 07 · integrado em desenvolvimento · 12 de dezembro
 
-A [galeria aprovada](../../.runtime/previews/fuga-estaleiro/index.html) e o [kit para previews independentes](../.artifacts/Estaleiro07-Previews.zip) conservam os originais. Os sete [GLB](../Models/Estaleiro/) foram comparados byte a byte com os aprovados. Vaga, Brasa, Salina, Falésia, Duna, Norte e Basalto substituíram os modelos antigos, incluindo Eco e Pulso, no Mostruário, na Doca 07 e na Baía. Foram removidas as antigas malhas e pastas do jogo. O pacote Windows histórico e os estudos de referência anteriores não foram atualizados.
+A [galeria aprovada](../../.runtime/previews/fuga-estaleiro/index.html) e o [kit para previews independentes](../.artifacts/Estaleiro07-Previews.zip) conservam os originais. Os sete [GLB](../Assets/Armas/Estaleiro/Modelos/) foram comparados byte a byte com os aprovados. Vaga, Brasa, Salina, Falésia, Duna, Norte e Basalto substituíram os modelos antigos, incluindo Eco e Pulso, no Mostruário, na Doca 07 e na Baía. Foram removidas as antigas malhas e pastas do jogo. O pacote Windows histórico e os estudos de referência anteriores não foram atualizados.
 
-Na Baía, 1–7 escolhe o modelo. Q alterna entre a Brasa e a última escolha principal. As seis opções principais partilham a mesma reserva e regras. O modelo e o pendente são replicados. Na Doca 07, usa a roda ou 1–7 e mantém o botão direito para a vista de mira. J alterna os dois pendentes cosméticos, Farol e Maré, e a opção sem pendente. Os sete [sons sintetizados](../SourceAudio/Estaleiro/README.md), as texturas, a animação de recuo, a ampliação, os rastos e os acessórios estão em revisão artística. Os pendentes não modificam as regras nem a pontuação.
+Na Baía, 1–7 escolhe o modelo. Q alterna entre a Brasa e a última escolha principal. As seis opções principais partilham a mesma reserva e regras. O modelo e o pendente são replicados. Na Doca 07, usa a roda ou 1–7 e mantém o botão direito para a vista de mira. J alterna os dois pendentes cosméticos, Farol e Maré, e a opção sem pendente. Os sete [sons sintetizados](../Assets/Armas/Estaleiro/Audio/README.md), as texturas, a animação de recuo, a ampliação, os rastos e os acessórios estão em revisão artística. Os pendentes não modificam as regras nem a pontuação.
 
 O módulo Development final tem SHA-256 68473A9A9DF2DE6AFF1505E672B0AD843C5193F2500349987F92CEDBE8AB8410. Passaram Tests/check.ps1, Mostruário (62), treino com áudio (23, pico 0,264), ViewTest (12) e Duel local com dois processos (6 e 8). O teste visual da Baía foi repetido depois de corrigir a orientação das malhas. A importação FBX avisou sobre tangentes quase nulas em Vaga, Falésia e Salina, sem defeito visível nas capturas revistas. A Doca 07 foi reaberta com Live Coding após reinício autorizado. Catálogo de desenvolvimento com 22 entradas e 190 recursos técnicos. Sem novo pacote Windows.
 
 ### Doca 08 · pista de testes em 12 de dezembro
 
-O [atalho da pista](../FUGA%20Pista%20de%20Testes.lnk) arranca com `Tools/Fuga.ps1 Live -Track`. No menu escolhe **Pista de testes**. O nível `Treino?Pista` usa a iluminação do treino e constrói apenas o recinto automóvel. O Maré GT verde começa alinhado com o salto longo. A rampa baixa, a barreira de impacto, o slalom e a reta de travagem têm partidas próprias. Há espaço livre para curvas e derrapagens atrás da partida.
+O [atalho da pista](Organizacao-FUGA.md#atalhos-técnicos) arranca com `Tools/Fuga.ps1 Live -Track`. No menu escolhe **Pista de testes**. O nível `Treino?Pista` usa a iluminação do treino e constrói apenas o recinto automóvel. O Maré GT verde começa alinhado com o salto longo. A rampa baixa, a barreira de impacto, o slalom e a reta de travagem têm partidas próprias. Há espaço livre para curvas e derrapagens atrás da partida.
 
 Usa WASD para conduzir, Espaço para o travão de mão e C para observar de lado enquanto manténs a tecla premida. As teclas 1 a 5 mudam de zona e R repete a partida escolhida. Esc abre a pausa com seleção por rato, som, movimento reduzido e regresso ao menu.
 
@@ -368,7 +376,7 @@ Passaram `Tests/check.ps1`, `Tests/Gallery.ps1 -DebugGame -Range` e `Tests/Galle
 
 ### Histórico da Doca 07 antes do Estaleiro · 12 de dezembro
 
-A revisão habitual usa o Unreal em modo de jogo com Live Coding. O [Campo de treino](../FUGA%20Campo%20de%20Treino.lnk) arranca com `Tools/Fuga.ps1 Live -Range` no mapa isolado `/Game/Fuga/Maps/Treino`. Também está no menu e na inspeção dos modelos. O painel de pausa permite escolher modelos, mudar o movimento das placas, reiniciar a série e regressar ao menu. Os nove modelos partilham a mesma interação de treino. A partida na Baía conserva Eco e Pulso.
+A revisão habitual usa o Unreal em modo de jogo com Live Coding. O [Campo de treino](Organizacao-FUGA.md#atalhos-técnicos) arranca com `Tools/Fuga.ps1 Live -Range` no mapa isolado `/Game/Fuga/Maps/Treino`. Também está no menu e na inspeção dos modelos. O painel de pausa permite escolher modelos, mudar o movimento das placas, reiniciar a série e regressar ao menu. Os nove modelos partilham a mesma interação de treino. A partida na Baía conserva Eco e Pulso.
 
 A coleção Cais substitui as cinco peças Arcade e os dois acabamentos anteriores. Os sete modelos têm malhas e materiais próprios em `/Game/Fuga/Cais`. Existem 24 entradas de exposição e 184 recursos técnicos no projeto. O ficheiro Blender foi atualizado. A versão Windows instalada e as capturas históricas correspondem à entrega anterior.
 
@@ -376,13 +384,13 @@ O módulo FugaEditor foi recompilado após encerrar a sessão de jogo com autori
 
 ### Revisão direta no Unreal · 12 de dezembro
 
-A revisão de alterações decorre no Unreal. O [Mostruário](../FUGA%20Mostruário.lnk) arranca o projeto com `Tools/Fuga.ps1 Live -Inventory`, através de UnrealEditor em modo de jogo e com Live Coding. Usa o visual normal. Esc abre o pavilhão, outro Esc abre o menu. O [treino com o atelier](../FUGA%20Live.lnk) e a [interface do editor](../FUGA%20Editor.lnk) incluem o perfil experimental. Usa apenas a janela adequada ao pedido. O pacote Windows continua a ser a última entrega validada.
+A revisão de alterações decorre no Unreal. O [Mostruário](Organizacao-FUGA.md#atalhos-técnicos) arranca o projeto com `Tools/Fuga.ps1 Live -Inventory`, através de UnrealEditor em modo de jogo e com Live Coding. Usa o visual normal. Esc abre o pavilhão, outro Esc abre o menu. O [treino com o atelier](Organizacao-FUGA.md#atalhos-técnicos) e a [interface do editor](Organizacao-FUGA.md#atalhos-técnicos) incluem o perfil experimental. Usa apenas a janela adequada ao pedido. O pacote Windows continua a ser a última entrega validada.
 
 Verificação local do novo atalho do Mostruário após recompilar FugaEditor Win64 Development. O log confirmou inicialização de Live Coding, FugaGalleryMode, 24 modelos, 167 recursos e 11 animações. O novo arranque não empacotou o jogo. Não foi testado um patch C++ nesta execução. Mais detalhes no [guia do atelier](Identidade/Atelier.md).
 
 ### Mostruário e estúdio · 12 de dezembro
 
-[Inventário no Unreal](../FUGA%20Mostruário.lnk) · [19 capturas e índice de recursos](../../.runtime/previews/fuga-mostruario/index.html) · [Departamentos e equipa de produção](../AGENTS.md#estúdio-fuga)
+[Inventário no Unreal](Organizacao-FUGA.md#atalhos-técnicos) · [19 capturas e índice de recursos](../../.runtime/previews/fuga-mostruario/index.html) · [Departamentos e equipa de produção](../AGENTS.md#estúdio-fuga)
 
 O jogador dirige a visão criativa. A produção reúne os departamentos na mesma conversa, com um responsável por tarefa e até dois especialistas em paralelo. Nesta iteração, Personalização fez o provador, Veículos tratou da saída em andamento e QA preparou o teste de inércia. Produção integrou a interface, as mãos, os movimentos, a validação e a entrega.
 
@@ -421,7 +429,7 @@ Consultar o [plano v5](../../.outputs/FUGA-prompt.md), o [pedido do Core](../../
 | Frente | Onde está o trabalho | O que ficou demonstrado |
 | --- | --- | --- |
 | Base e Visual | [Projeto principal](../README.md) e [Arranque atual](Organizacao-FUGA.md) | As versões 0.3 e 0.4 Impacto foram retiradas na limpeza de 12 de dezembro. O primeiro Mostruário foi testado com 10 modelos, 115 recursos técnicos e regresso à partida. Falta avaliação auditiva. |
-| Expansão visual | [Blender](../Models/FUGA.blend), [Garagem](../Models/Garagem), [Arcade](../Models/Arcade) e [Guarda-roupa](../Models/Guarda-roupa) | A sessão reportou 22 modelos no teste do Unreal. Há sete veículos, cinco adereços e três conjuntos exportados em GLB. A personalização prevê quatro opções em cada uma das quatro categorias. Verificar a entrega Windows após a correção dos materiais, a persistência por personagem, o cancelamento e o uso em solo. |
+| Expansão visual | [Blender](../Assets/Partilhados/FUGA.blend), [Garagem](../Assets/Veiculos/Modelos/Garagem), Arcade (histórico) e [Guarda-roupa](../Assets/Vestuario/Modelos) | A sessão reportou 22 modelos no teste do Unreal. Há sete veículos, cinco adereços e três conjuntos exportados em GLB. A personalização prevê quatro opções em cada uma das quatro categorias. Verificar a entrega Windows após a correção dos materiais, a persistência por personagem, o cancelamento e o uso em solo. |
 | Core | [Arquivo com o relatório INTEGRACAO.md](Historico/FUGA-Core-Equipa.zip) | A sessão validou o passe, a interceção e o ressalto a 30, 60 e 120 FPS e a posse em dois processos locais. A revisão seguinte tratou quebras, traçantes e mira desalinhada ou a tapar o alvo. A amostra a 1080p teve p95 de 16,24 ms e p99 de 30,29 ms. Outras instâncias usavam a gráfica. Não há ganho percentual demonstrado. |
 | Equipa | [Guia atual](Equipa.md) e [arquivo de testes](Historico/FUGA-Core-Equipa.zip) | Seis processos locais, três rondas, vagas, entradas tardias, reconexões e recusa do sétimo jogador. |
 
@@ -443,7 +451,7 @@ Mantém [Builds/FUGA/Windows](../Builds/FUGA/Windows) como destino único. Consu
 
 ### Barro mate em partida · 12 de dezembro de 2026
 
-A alteração visual mantém as 279 caixas de colisão do cenário. As 56 512 peças decorativas são instâncias distribuídas por 115 grupos. A pasta [SourceArt](../SourceArt) contém as formas arredondadas, a carroçaria, as rodas, a tampa e a mala. Consulta o [guia de reprodução](Identidade/Baia-em-jogo.md) e a [comparação visual](../../.runtime/previews/fuga-barro-mate/index.html).
+A alteração visual mantém as 279 caixas de colisão do cenário. As 56 512 peças decorativas são instâncias distribuídas por 115 grupos. A pasta [Assets](../Assets) contém as formas arredondadas, a carroçaria, as rodas, a tampa e a mala. Consulta o [guia de reprodução](Identidade/Baia-em-jogo.md) e a [comparação visual](../../.runtime/previews/fuga-barro-mate/index.html).
 
 No teste com seis processos, a câmara de um jogador mostrou o corpo de um colega no mesmo ponto de partida. A escolha de pista agora tem em conta o lugar de equipa e a posição dos outros jogadores. O ensaio de rede verificou seis posições distintas à entrada, após o reaparecimento e após cada uma das três rondas. Os cinco clientes regressaram ao menu quando o anfitrião saiu.
 
@@ -468,9 +476,9 @@ Os ensaios de rede usaram processos automatizados no mesmo computador. Falta jog
 
 ### Caldeira · estudo aprovado · 12 de dezembro de 2026
 
-[Galeria completa](../../.runtime/previews/fuga-caldeira/index.html#nevoa) · [Painel compacto](../../.runtime/previews/fuga-caldeira-painel/index.html#nevoa) · [Sala local](../FUGA%20Caldeira.lnk) · [Reprodução e limites](../Tools/Caldeira/README.md)
+[Galeria completa](../../.runtime/previews/fuga-caldeira/index.html#nevoa) · [Painel compacto](../../.runtime/previews/fuga-caldeira-painel/index.html#nevoa) · [Sala local](Organizacao-FUGA.md#atalhos-técnicos) · [Reprodução e limites](../Tools/Caldeira/README.md)
 
-Estudo independente em Unreal 5.9, dentro de Tools/Caldeira. Models/Caldeira contém os sete GLB e FBX. SourceAudio/Caldeira tem os nove WAV originais. A galeria usa capturas do Unreal. O painel tem 24 ângulos por peça e o kit de importação. A versão completa oferece 48 ângulos e o projeto com os recursos UE. Ambos incluem perfil, topo e nove ensaios de 6 s com som.
+Estudo independente em Unreal 5.9, dentro de Tools/Caldeira. Assets/Granadas/Caldeira/Modelos contém os sete GLB e FBX. Assets/Granadas/Caldeira/Audio tem os nove WAV originais. A galeria usa capturas do Unreal. O painel tem 24 ângulos por peça e o kit de importação. A versão completa oferece 48 ângulos e o projeto com os recursos UE. Ambos incluem perfil, topo e nove ensaios de 6 s com som.
 
 Na sala, 1–7 escolhem Névoa, Sismo, Lume, Breu, Farol, Alga e Eco. T e H na Névoa permitem comparar um corte e uma abertura ampla no volume. O fumo volta a cobrir o marcador em ambos os casos. Passaram os 14 passos de input no Unreal, a reimportação dos 14 modelos no Blender, a validação de 350 vistas, a leitura dos nove vídeos e das pistas de áudio e os testes de interação e downloads no Chrome. O clarão da HE deixou de tingir o fumo antes do evento. Comparação dos fotogramas 35, 46, 54 e 93 com o ensaio de referência confirmada após a correção. SHA-256 do módulo Development Caldeira F094C902B8979EFF284B30E6581BC13FC08C663DB96B2BCA455D903FF4B4DD85.
 
@@ -480,7 +488,7 @@ O jogador aprovou a galeria e pediu a integração na partida com o tratamento v
 
 **Validado para testes locais.** A última verificação conjunta da Caldeira usou o Unreal 5.9 DebugGame 9732, SHA-256 `986C867F9A446AAFD66F0E79649D8A5BFCEAF70D658F9EFA7F10A98E037D2284`. Com a pasta temporária do Codex vazia, passaram a Baía com dois jogadores locais, a Doca 09 com personagens e a regressão da Doca 07. Os registos de carregamento e o resultado de `Tests/Gallery.ps1` confirmam o mesmo módulo nos três cenários. A Baía e a Doca 09 correram sem renderização e sem som nesta ronda. As capturas visuais abaixo identificam a versão em que foram obtidas.
 
-**Integração no projeto principal.** O atalho [FUGA - Caldeira na Baia](../FUGA%20-%20Caldeira%20na%20Baia.lnk) arranca o Fuga.uproject na Doca 09 no perfil de ladrão. A Doca 07 continua a ser o Campo de Treino do Arsenal. O [arquivo do estudo aprovado](Historico/FUGA-Caldeira-2026-12-12.zip) inclui a galeria, os sons, os modelos e o kit da sala original. Extrai-o antes de abrir o `index.html`. As [15 capturas da Baía e da Doca 09](../output/Caldeira-2026-12-12/Baia/) documentam a integração no jogo. O inventário original de 403 ficheiros foi conferido por SHA-256 antes da remoção das cópias temporárias. O SHA-256 do arquivo é `33570AB1352A4FE093E462DE2A80B084FE97426DA83F9BFF89312399B2CA43AD`.
+**Integração no projeto principal.** O atalho [FUGA - Caldeira na Baia](Organizacao-FUGA.md#atalhos-técnicos) arranca o Fuga.uproject na Doca 09 no perfil de ladrão. A Doca 07 continua a ser o Campo de Treino do Arsenal. O [arquivo do estudo aprovado](Historico/FUGA-Caldeira-2026-12-12.zip) inclui a galeria, os sons, os modelos e o kit da sala original. Extrai-o antes de abrir o `index.html`. As [15 capturas da Baía e da Doca 09](../output/Caldeira-2026-12-12/Baia/) documentam a integração no jogo. O inventário original de 403 ficheiros foi conferido por SHA-256 antes da remoção das cópias temporárias. O SHA-256 do arquivo é `33570AB1352A4FE093E462DE2A80B084FE97426DA83F9BFF89312399B2CA43AD`.
 
 **Validação local.** No módulo DebugGame 8890 do Unreal 5.9, SHA-256 `18745C81142D15A35F4B6982595A282F8D11459134BD9C797E347B7E2A32A028`, passaram a Doca 09 e a Baía com dois jogadores locais sem renderização. Passaram também os testes de mapa, sons de referência, regras C++ e os 14 passos de teclado da sala de estudo. O teste de rede da Caldeira passou a confirmar o módulo carregado em cada processo pelo registo do Unreal e a comparar o SHA-256 com o ficheiro identificado no início do ensaio.
 

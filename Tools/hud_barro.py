@@ -166,5 +166,5 @@ for i,c in enumerate((mint,clay,cream,grey,teal)):
     new()
     layer(c,29,disc(64,60,52))
     finish(20+i)
-atlas.save(Path(__file__).resolve().parents[1]/'SourceArt/HUD/Barro.png')
+atlas.save(Path(__file__).resolve().parents[1]/'Assets/Interface/HUD/Barro.png')
 

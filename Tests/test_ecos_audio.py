@@ -77,7 +77,7 @@ def verify(bank):
                     assert energy > .025, (name, i, variant, mark, energy)
 
     for i, model in enumerate(audio.MODELS):
-        original = audio.read_wav(audio.AUDIO / "Estaleiro" / f"{model}.wav")
+        original = audio.read_wav(audio.ESTALEIRO / f"{model}.wav")
         assert np.array_equal(decoded["anterior"][f"shot{i}_0"], original), model
     print("Ecos 07: 246 WAVs. Chaves, RMS, picos, alternativas, referência e 70 ciclos de recarga confirmados.")
 

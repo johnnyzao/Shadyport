@@ -2,7 +2,7 @@
 // npm install --prefix .artifacts/bruma-provador @resvg/resvg-js@2.6.2
 const {Resvg}=require('../.artifacts/bruma-provador/node_modules/@resvg/resvg-js')
 const fs=require('node:fs'),path=require('node:path')
-const out=path.join(__dirname,'../SourceArt/Bruma')
+const out=path.join(__dirname,'../Assets/Interface/Bruma')
 fs.mkdirSync(out,{recursive:true})
 const ink='#152835',cream='#ffefcb',brass='#efb261',fog='#9ebbc2',rust='#c96542',sea='#2e7985',blue='#3f78a2'
 const list=[],fills=new Map()

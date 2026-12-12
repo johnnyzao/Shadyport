@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parents[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 for name,x,depth,angle,turn in [('Duarte',-.211,.075,22.,-14.),('Leonor',.218,-.10,-26.,14.)]:
-    with bpy.data.libraries.load(str(root/'Models/Pessoas'/(name+'.blend'))) as (src,dst):
+    with bpy.data.libraries.load(str(root/'Assets/Personagens/Modelos'/(name+'.blend'))) as (src,dst):
         dst.objects=src.objects
     for ob in dst.objects:
         scene.collection.objects.link(ob)

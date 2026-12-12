@@ -7,7 +7,7 @@ import wave
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDIO = ROOT / 'SourceAudio' / 'Facetas'
+AUDIO = ROOT / 'Assets/Facas/Facetas/Audio'
 SOURCE = AUDIO / 'Exports'
 CREDITS = ROOT / 'Content' / 'Credits' / 'Facetas'
 BANK = AUDIO / 'Direto' / 'Facetas03.zip'

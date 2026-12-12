@@ -3,6 +3,8 @@ $root=Split-Path -Parent $PSScriptRoot
 $cpp=Join-Path $PSScriptRoot 'rules.cpp'
 $temp=New-Item -ItemType Directory -Path (Join-Path $root ('output/test-'+[guid]::NewGuid().ToString('N')))
 try {
+    python -B (Join-Path $PSScriptRoot 'test_layout.py') -v
+    if($LASTEXITCODE){throw 'Project layout test failed'}
     python -B (Join-Path $PSScriptRoot 'test_baia.py') -v
     if($LASTEXITCODE){throw 'Map or audio test failed'}
     python -B (Join-Path $PSScriptRoot 'test_fuga_sfx.py') -v

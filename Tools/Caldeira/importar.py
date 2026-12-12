@@ -4,8 +4,8 @@ from pathlib import Path
 import unreal as u
 
 here=Path(__file__).resolve().parent
-models=here.parents[1]/'Models'/'Caldeira'
-audio=here.parents[1]/'SourceAudio'/'Caldeira'
+models=here.parents[1]/'Assets/Granadas/Caldeira/Modelos'
+audio=here.parents[1]/'Assets/Granadas/Caldeira/Audio'
 folder='/Game/Caldeira'
 tools=u.AssetToolsHelpers.get_asset_tools()
 lib=u.EditorAssetLibrary

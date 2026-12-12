@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from baia import district
 
 WIDTH, HEIGHT = 1440, 1104
-OUTPUT = Path(__file__).resolve().parents[1] / "SourceArt" / "HUD" / "Baia.png"
+OUTPUT = Path(__file__).resolve().parents[1] / "Assets/Interface/HUD" / "Baia.png"
 
 ROOFS = (
     (177, 86, 66), (174, 101, 73), (198, 122, 85), (160, 79, 67),

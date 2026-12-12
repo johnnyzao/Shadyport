@@ -16,16 +16,17 @@ for path in (game/'Docs/Identidade/Ensaio').glob('*.png'):
     shutil.copy(path,out)
 shutil.copy(npm/'node_modules/three/LICENSE',out/'three-LICENSE.txt')
 def encode(f):return base64.b64encode(f.read_bytes()).decode()
-audio={f.stem:encode(f) for f in (game/'SourceAudio/Estudos').glob('*.wav')}
+audio={f.stem:encode(f) for f in (game/'Assets/Partilhados/Audio/Estudos').glob('*.wav')}
 for key in list(audio):
-    old=game/('SourceAudio/SFX_'+key+'.wav')
+    family = 'Interface' if key.startswith('Menu') else 'Partilhados'
+    old = game / 'Assets' / family / 'Audio' / ('SFX_'+key+'.wav')
     if old.exists():audio['old'+key]=encode(old)
 (out/'audio.js').write_text('window.audioFiles='+json.dumps(audio),encoding='utf-8')
 # Keep the original fleet exports intact. Give the studies a clear coat and
 # dark glass, preserving UVs, hard edges, dimensions and wheel alignment.
-fleet=game/'Models/Estudos/Frota'
+fleet=game/'Assets/Veiculos/Estudos/Frota'
 fleet.mkdir(exist_ok=True)
-for path in (game/'Models/Garagem').glob('*.glb'):
+for path in (game/'Assets/Veiculos/Modelos/Garagem').glob('*.glb'):
     data=path.read_bytes()
     end=20+struct.unpack_from('<I',data,12)[0]
     doc=json.loads(data[20:end])
@@ -43,7 +44,7 @@ for path in (game/'Models/Garagem').glob('*.glb'):
     head=json.dumps(doc,separators=(',',':')).encode()
     head+=b' '*(-len(head)%4)
     (fleet/path.name).write_bytes(data[:8]+struct.pack('<II',len(head)+20+len(chunk),len(head))+data[16:20]+head+chunk)
-for folder in [fleet,game/'Models/Estudos',game/'Models/Barro/Web']:
+for folder in [fleet,game/'Assets/Armas/Estudos/Modelos',game/'Assets/Personagens/Estudos/Barro/Web']:
     for path in folder.glob('*.glb'):
         (out/(path.stem+'.js')).write_text('window.shapes["'+path.stem+'"]="'+base64.b64encode(gzip.compress(path.read_bytes(),compresslevel=5,mtime=0)).decode()+'"',encoding='utf-8')
 shutil.copy(src/'main.js',npm/'main.js')

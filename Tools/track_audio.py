@@ -34,7 +34,8 @@ def build(name, duration, loop=False):
                     v += (.26 * math.sin(math.tau*freq*a) + .75 * noise) * math.exp(-29*a)
         env = min(1, t*450, (duration-t)*170)
         samples.extend(struct.pack("<h", round(29200 * math.tanh(v) * env)))
-    path = Path(__file__).resolve().parents[1] / "SourceAudio" / (name + ".wav")
+    path = Path(__file__).resolve().parents[1] / "Assets/Veiculos/Audio" / (name + ".wav")
+    path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(path), "wb") as stream:
         stream.setparams((1, 2, 44100, 0, "NONE", "not compressed"))
         stream.writeframes(samples)

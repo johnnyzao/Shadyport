@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unreal as ue
 
-src = Path(__file__).resolve().parents[1] / "SourceArt" / "Facetas"
+src = Path(__file__).resolve().parents[1] / "Assets/Facas/Facetas/Modelos/01"
 folder = "/Game/Fuga/Facetas"
 tools = ue.AssetToolsHelpers.get_asset_tools()
 lib = ue.EditorAssetLibrary

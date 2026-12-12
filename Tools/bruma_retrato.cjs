@@ -1,7 +1,7 @@
 // Crisp, monochrome cutouts shared by the Slate view and HTML version.
 const fs=require('node:fs'),path=require('node:path');
 const {Resvg}=require('../.artifacts/bruma-provador/node_modules/@resvg/resvg-js')
-const out=path.join(__dirname,'../SourceArt/Bruma')
+const out=path.join(__dirname,'../Assets/Interface/Bruma')
 function save(n,s){
  fs.writeFileSync(path.join(out,n+'.svg'),s);
  fs.writeFileSync(path.join(out,n+'.png'),new Resvg(s).render().asPng())

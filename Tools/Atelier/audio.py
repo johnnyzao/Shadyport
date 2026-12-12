@@ -5,7 +5,7 @@ import numpy as np
 from scipy.signal import resample, butter, sosfilt
 import soundfile as sf
 root=Path(sys.argv[1])
-dest=Path(__file__).resolve().parents[2]/'SourceAudio/Estudos'
+dest=Path(__file__).resolve().parents[2]/'Assets/Partilhados/Audio/Estudos'
 dest.mkdir(exist_ok=True,parents=True)
 sr=48000
 def mix(name,duration,*parts):

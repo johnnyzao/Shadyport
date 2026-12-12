@@ -7,8 +7,10 @@ param(
     [ValidateRange(1,65535)][int]$Port=7777,
     [ValidatePattern('^[a-zA-Z0-9_-]{1,10}$')][string]$Nickname,
     [switch]$Training,
+    [switch]$Menu,
     [switch]$Base,
     [switch]$Simulation,
+    [ValidateRange(0,2)][int]$SimulationProfile=1,
     [switch]$CityServer,
     [switch]$Inventory,
     [switch]$Wardrobe,
@@ -35,6 +37,9 @@ if ($portable) {
 $map=Join-Path $root 'Content/Fuga/Maps/Baia.umap'
 $game=Join-Path $windows 'Fuga/Binaries/Win64/Fuga.exe'
 if ($FromSource -and $Action -notin $modes) { throw 'FromSource requires a game mode.' }
+if ($Menu -and ($Action -ne 'Live' -or $Training -or $Base -or $Simulation -or $CityServer -or $Inventory -or
+    $Wardrobe -or $Range -or $Track -or $PSBoundParameters.ContainsKey('RangeModel'))) { throw 'Use Live -Menu without another location.' }
+if ($PSBoundParameters.ContainsKey('SimulationProfile') -and !$Simulation) { throw 'SimulationProfile requires Live -Simulation.' }
 if ($Simulation -and ($Action -ne 'Live' -or $Training -or $Inventory -or $Wardrobe -or $Track -or $Range -or $Base -or $CityServer)) { throw 'Use Live -Simulation without another location.' }
 if (($Base -or $CityServer) -and ($Action -ne 'Live' -or $Training -or $Inventory -or $Wardrobe -or $Track -or $Range -or ($Base -and $CityServer))) { throw 'Use Live -Base or Live -CityServer.' }
 if ($Wardrobe -and ($Action -ne 'Live' -or $Training -or $Inventory -or $Track -or $Range)) { throw 'Wardrobe requires Live without another location.' }
@@ -153,7 +158,7 @@ if ($Action -eq 'Live') {
     $module=Get-Item -LiteralPath (Join-Path $root 'Binaries/Win64/UnrealEditor-Fuga.dll') -ErrorAction SilentlyContinue
     # A separate DebugGame module can be tested while the player's Development session stays open.
     $liveDebug=$false
-    if ($Simulation -or $Base -or $CityServer -or $Track -or $Range -or $Wardrobe -or $Inventory -or $Training) {
+    if ($Simulation -or $Menu -or $Base -or $CityServer -or $Track -or $Range -or $Wardrobe -or $Inventory -or $Training) {
         # The editor resolves the DLL from its manifest. A numbered development
         # build can coexist with a previous module held by another game window.
         $debugManifest=Join-Path $root 'Binaries/Win64/UnrealEditor-Win64-DebugGame.modules'
@@ -180,8 +185,8 @@ if ($Action -eq 'Live') {
         if ($active -and ($Simulation -or $Range -or $Track) -and $liveDebug -and (Test-Path -LiteralPath $tested) -and
             ((Get-Content -Raw -LiteralPath $tested).Trim() -eq (Get-FileHash -LiteralPath $module.FullName).Hash)) {
             Write-Warning "Source has newer edits. Opening the last tested Doca $dock module ($($module.Name)) without restarting any running games."
-        } elseif ($active -and ($Base -or $CityServer) -and $liveDebug -and $module -and
-            !(Get-ChildItem -LiteralPath (Join-Path $root 'Source/Fuga') -File |
+        } elseif ($active -and ($Menu -or $Base -or $CityServer) -and $liveDebug -and $module -and
+            !(Get-ChildItem -LiteralPath (Join-Path $root 'Source/Fuga') -Recurse -File |
                 Where-Object { $_.Name -match '^Fuga(Base|City|Port|Game|Gallery|GalleryUI|Connection|Settings|HUD|Rules|Menu)\.(cpp|h)$' -and $_.LastWriteTimeUtc -gt $module.LastWriteTimeUtc })) {
             Write-Warning "Other source files changed. Opening the latest compiled Baia module ($($module.Name)) without restarting any running games."
         } elseif ($active) {
@@ -193,8 +198,8 @@ if ($Action -eq 'Live') {
         }
     }
     if (!(Test-Path -LiteralPath $map)) { New-FugaMap }
-    if (($Simulation -or $Base -or $Inventory -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Fuga/Maps/Mostruario.umap'))) {
-        throw 'Missing Mostruario.umap. Restore the gallery map before starting Live -Inventory.'
+    if (($Simulation -or $Menu -or $Base -or $Inventory -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Fuga/Maps/Mostruario.umap'))) {
+        throw 'Missing Mostruario.umap. Restore the gallery map before starting Live.'
     }
     $options='"' + $project + '" '
     if ($CityServer) {
@@ -207,7 +212,11 @@ if ($Action -eq 'Live') {
         return
     } elseif ($Simulation) {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
-        $options+='/Game/Fuga/Maps/Baia?Simulacao?Profile=1 -multiprocess -LiveCoding -ModelContextProtocolPort=18592'
+        $controlPort=if ($SimulationProfile -eq 0) {18748} else {18592}
+        $options+="/Game/Fuga/Maps/Baia?Simulacao?Profile=$SimulationProfile -multiprocess -LiveCoding -ModelContextProtocolPort=$controlPort"
+    } elseif ($Menu) {
+        if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
+        $options+='/Game/Fuga/Maps/Mostruario -LiveCoding -ModelContextProtocolPort=18593'
     } elseif ($Base) {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         $options+='/Game/Fuga/Maps/Mostruario?Base -LiveCoding -ModelContextProtocolPort=18590'
@@ -230,7 +239,7 @@ if ($Action -eq 'Live') {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         $options+='/Game/Fuga/Maps/Baia -LiveCoding -FugaTraining -FugaAtelier -ModelContextProtocolPort=18487'
     }
-    if ($Simulation -or $Base -or $Training -or $Inventory -or $Range -or $Track -or $Wardrobe) { $options+=' -game -windowed -ResX=1280 -ResY=800 -ExecCmds="t.MaxFPS 60"' }
+    if ($Simulation -or $Menu -or $Base -or $Training -or $Inventory -or $Range -or $Track -or $Wardrobe) { $options+=' -game -windowed -ResX=1280 -ResY=800 -ExecCmds="t.MaxFPS 60"' }
     Start-Process -FilePath $editor -ArgumentList $options -WorkingDirectory $root -WindowStyle Normal
     return
 }

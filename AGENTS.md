@@ -24,11 +24,13 @@ Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-aç
 
 ## Direção do jogo · 12 de dezembro de 2026
 
-A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. Um assalto termina a bordo do ferry pelo cais de descarga. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. O antigo 3×3 é apenas treino e regressão. Usa `Tools/Fuga.ps1 Live -Base` para rever a experiência principal.
+A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. Um assalto termina a bordo do ferry pelo cais de descarga. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. O antigo 3×3 é apenas treino e regressão. Abre o menu com `Tools/Fuga.ps1 Live -Menu` ou o atalho **Jogar FUGA**. Usa `Tools/Fuga.ps1 Live -Base` para entrar diretamente na base.
 
 ## Desenvolvimento e entrega
 
-- A revisão habitual é no Unreal. Em desenvolvimento usa a sessão nativa do projeto. Usa por defeito UnrealEditor em modo de jogo com Live Coding. Abre o campo separado com `Tools/Fuga.ps1 Live -Range`, o inventário com `Live -Inventory` ou a Baía com o atelier com `Live -Training`. Abre a interface completa do editor apenas a pedido. As janelas em modo de jogo usam UnrealEditor.exe com Live Coding. A Baía com `-Training` lê o perfil do atelier e pode ter um aspeto diferente do jogo. Para comparar com a entrega, parte do inventário e volta ao menu.
+- Segue a [organização do projeto](Docs/Organizacao-FUGA.md). Guarda os originais em `Assets/` por família e o código em `Source/Fuga/` por responsabilidade. Mantém só `Jogar FUGA` na raiz. Os atalhos técnicos são opcionais e pertencem a `Tools/Atalhos/`.
+
+- A revisão habitual é no Unreal. Em desenvolvimento usa a sessão nativa do projeto. Usa por defeito UnrealEditor em modo de jogo com Live Coding. Abre o campo separado com `Tools/Fuga.ps1 Live -Range`, o inventário com `Live -Inventory` ou a Baía com o atelier com `Live -Training`. Abre a interface completa do editor apenas a pedido. As janelas em modo de jogo usam UnrealEditor.exe com Live Coding. A Baía com `-Training` lê o perfil do atelier e pode ter um aspeto diferente do jogo. Para comparar com a entrega, abre o menu com `Live -Menu`.
 - Para cada alteração escolhe a atualização mínima compatível. Usa o perfil do atelier para os parâmetros suportados, Live Coding para C++ compatível e reinicia apenas a sessão necessária para alterações estruturais. Verifica no motor o resultado e diz qual a janela atualizada. Preserva as sessões do utilizador. Não abras o browser por rotina para mostrar o jogo. Reserva capturas web para pedidos explícitos ou para consulta remota.
 - Não empacotes por cada ajuste. O pacote Windows fica para entregas conjuntas, distribuição ou testes que precisem dele.
 
@@ -65,7 +67,7 @@ O jogador dirige a visão criativa e aprova os estudos que mudam a identidade do
 | Combate e física dos impactos | Regras fictícias da partida, resposta visual aos eventos, sincronização, conforto e acessibilidade. | Testes com alvos de jogo, consistência de eventos cliente/servidor e legibilidade. |
 | Animação | Mãos, rig, locomoção, transições e câmara. | Primeira e terceira pessoa em movimento e modo de movimento reduzido. Preservar o ragdoll aprovado. |
 | Interface | Navegação, HUD, menu e definições. | Capturas nativas em formatos distintos, rato e teclado. Dicas de teclas da partida só em Definições. |
-| Áudio | Captação, licenças, mistura e variação. | Audição na partida. Não integrar as misturas de SourceAudio/Estudos recusadas. |
+| Áudio | Captação, licenças, mistura e variação. | Audição na partida. Não integrar as misturas de Assets/Partilhados/Audio/Estudos recusadas. |
 | Engenharia e rede | Arquitetura Unreal, autoridade do servidor, replicação, persistência, desempenho e ferramentas. | Testar ligações, reconexão, perfis antigos e compatibilidade da entrega quando aplicável. |
 
 ### Revisão e entrega

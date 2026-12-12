@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter,sosfilt,fftconvolve
 from scipy.io.wavfile import write
-dst=Path(__file__).resolve().parents[2]/'SourceAudio'/'Caldeira'
+dst=Path(__file__).resolve().parents[2]/'Assets/Granadas/Caldeira/Audio'
 dst.mkdir(parents=True,exist_ok=True)
 rng=np.random.default_rng(907)
 fs=44100

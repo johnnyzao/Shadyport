@@ -28,7 +28,8 @@ def material(name):
     return mats[name]
 
 def finish(folder,name):
-    out=root / "Models" / folder
+    out=root / {"Garagem": "Assets/Veiculos/Modelos/Garagem",
+                "Guarda-roupa": "Assets/Vestuario/Modelos"}[folder]
     out.mkdir(parents=True,exist_ok=True)
     path=out / (name+".glb")
     bpy.ops.export_scene.gltf(filepath=str(path),export_format="GLB",export_animations=False)

@@ -57,7 +57,7 @@ def material(name):
 
 def import_audio():
     # Keep the source files with the assets so reimport is reproducible.
-    directory = Path(__file__).resolve().parents[1] / "SourceAudio"
+    directory = Path(__file__).resolve().parents[1] / "Assets/Partilhados/Audio"
     for path in generate(directory):
         task = ue.AssetImportTask()
         task.set_editor_property("automated", True)

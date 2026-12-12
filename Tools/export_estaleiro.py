@@ -31,7 +31,7 @@ def export(obj, name):
     print('ESTALEIRO', name, obj.dimensions[:])
     bpy.ops.object.delete()
 
-for path in sorted((root / 'Models/Estaleiro').glob('*.glb')):
+for path in sorted((root / 'Assets/Armas/Estaleiro/Modelos').glob('*.glb')):
     bpy.ops.import_scene.gltf(filepath=str(path))
     obj, = bpy.context.selected_objects
     obj.data.transform(Matrix.Rotation(math.pi,4,'Z') @ obj.matrix_world)

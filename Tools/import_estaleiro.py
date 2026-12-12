@@ -83,7 +83,7 @@ for file in files:
     assert lib.save_loaded_asset(mesh,False)
     if not file.stem.startswith('SM_Tag'):
         name=file.stem[3:]
-        wave=ingest(root/'SourceAudio'/'Estaleiro'/(name+'.wav'),audio)
+        wave=ingest(root/'Assets/Armas/Estaleiro/Audio'/(name+'.wav'),audio)
         assert wave.get_editor_property('duration')>0
     ue.log('ESTALEIRO_OK '+file.stem)
 

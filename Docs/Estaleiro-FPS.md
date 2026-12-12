@@ -10,7 +10,7 @@ A trajetória central segue a mira em repouso, agachado, em marcha lenta e em AD
 
 ## Jogar a comparação
 
-Abre **FUGA Campo de Treino**. Escolhe **2** para a Brasa e carrega em **F7**. O exercício começa com as cargas cheias, no ponto de partida, com as placas fixas. Mostra a entrada do modelo, a mira, a saída da mira, uma pressão de um segundo e a recarga. Também funciona nos outros seis. Esc interrompe o exercício.
+Escolhe **Campo de treino** no menu. Escolhe **2** para a Brasa e carrega em **F7**. O exercício começa com as cargas cheias, no ponto de partida, com as placas fixas. Mostra a entrada do modelo, a mira, a saída da mira, uma pressão de um segundo e a recarga. Também funciona nos outros seis. Esc interrompe o exercício.
 
 Para repetir sem nome e sem som, usa **H** e **B**, depois **1, F7** e **3, F7**. As posições iniciais e o tempo comandado são iguais. Na Vaga a placa central volta a subir enquanto a ação se repete. Na Salina, na posição de partida, três trajetórias encontram placas. Cada uma pode falhar de forma independente. Só conta um acerto por ação, mesmo com três placas. H também esconde o nome no painel da pausa. Uma pessoa pode escolher o modelo para outra o reconhecer.
 
@@ -56,7 +56,7 @@ Na Doca 07 escolhe um modelo com **1–7**. Usa **K** ou abre **Tab** e clica em
 
 A Vigia do Farol e o Astrolábio aproximam mais a vista no jogo. A Bruma Baixa baixa o volume da ação local e remota. Os carregadores épico e lendário dão mais espaço. Usa **R** para enchê-lo. A troca nunca concede carga gratuita. Na Doca, remover uma peça devolve o excesso à reserva. Na Baía, mudar para um modelo principal com menos capacidade limita a carga partilhada à capacidade desse modelo.
 
-A seleção é guardada em GameUserSettings, na secção Fuga.Estaleiro. A personagem comunica-a ao servidor quando entra em jogo. Cada jogador vê os acessórios do outro. O servidor aplica os limites do catálogo. Os ficheiros aprovados estão em [Models](../Models/Estaleiro/Acessorios), [SourceArt](../SourceArt/Estaleiro/Acessorios) e [Content](../Content/Fuga/Estaleiro/Acessorios). O importador é [import_estaleiro_acessorios.py](../Tools/import_estaleiro_acessorios.py). A galeria documenta o desenho e as decisões locais do estudo, sem escrever no perfil do jogo.
+A seleção é guardada em GameUserSettings, na secção Fuga.Estaleiro. A personagem comunica-a ao servidor quando entra em jogo. Cada jogador vê os acessórios do outro. O servidor aplica os limites do catálogo. Os ficheiros aprovados estão em [Models](../Assets/Armas/Estaleiro/Modelos/Acessorios), [Arte](../Assets/Armas/Estaleiro/Arte/Acessorios) e [Content](../Content/Fuga/Estaleiro/Acessorios). O importador é [import_estaleiro_acessorios.py](../Tools/import_estaleiro_acessorios.py). A galeria documenta o desenho e as decisões locais do estudo, sem escrever no perfil do jogo.
 
 As provas específicas estão em `Tests/Gallery.ps1 -DebugGame -Range -Accessories -FixedStep -Fps 60` e `Tests/Walkthrough.ps1 -DebugGame -Render -Pair -Scenario ViewTest -Accessories -RemoteMotion -CaptureDirectory output/estaleiro-rede`.
 
@@ -64,7 +64,7 @@ Para repetir os testes a partir da raiz com o módulo DebugGame atualizado, usa 
 
 ### Áudio
 
-[Proveniência, licenças e geração dos estudos](../SourceAudio/Estaleiro/EstudosFPS/README.md). As duas misturas são selecionáveis apenas para os dois modelos do ensaio. As restantes referências são as sete composições sintetizadas já existentes. A perspetiva afastada da Doca é uma simulação local. Na Baía, o jogador local ouve a sua ação e o evento remoto reproduz o som só nos outros clientes.
+[Proveniência, licenças e geração dos estudos](../Assets/Armas/Estaleiro/Audio/EstudosFPS/README.md). As duas misturas são selecionáveis apenas para os dois modelos do ensaio. As restantes referências são as sete composições sintetizadas já existentes. A perspetiva afastada da Doca é uma simulação local. Na Baía, o jogador local ouve a sua ação e o evento remoto reproduz o som só nos outros clientes.
 
 
 ## Histórico anterior à revisão B · capturas e resultados
@@ -188,7 +188,7 @@ Ouvi os doze excertos captados pelo motor numa redução para mono a 16 kHz. A r
 
 ### Atalho e rede
 
-O atalho da raiz `FUGA Campo de Treino.lnk` executa `Tools/Fuga.ps1 Live -Range` com UE 5.9. Com a Doca 07 DebugGame em execução, o atalho dá foco à sessão existente e indica o módulo que o processo carregou. Uma sessão nova começa com a Vaga ou com o modelo pedido. O manifesto da raiz pode mudar durante uma compilação de outra frente.
+O atalho opcional `Tools/Atalhos/FUGA Campo de Treino.lnk` executa `Tools/Fuga.ps1 Live -Range` com UE 5.9. Com a Doca 07 DebugGame em execução, o atalho dá foco à sessão existente e indica o módulo que o processo carregou. Uma sessão nova começa com a Vaga ou com o modelo pedido. O manifesto da raiz pode mudar durante uma compilação de outra frente.
 
 A [repetição em dois processos com atraso configurado de 60 ms](../.artifacts/fps07-lag.log) passou o passo 8 dos dois lados, com 13 e 4 cargas nas sete trocas. O parâmetro PktLag foi confirmado no servidor. Não foi medido o tempo de ida e volta. A [vista remota](../.artifacts/fps07-lag/review.jpg) e o [ensaio de mira a 74°](../.artifacts/fps07-shortcut/review.jpg) usam o módulo 8414, SHA-256 `9961230A81AF75852BB09BDED91C43CBD9012A9A12E58E0523F02BA2DB31A845`. A prova a 74° passou o passo 109. O teste de rede não injeta perda de pacotes.
 

@@ -11,7 +11,7 @@ import sys
 import bpy
 from mathutils import Vector
 
-OUT = Path(__file__).resolve().parents[2] / "Models" / "Caldeira"
+OUT = Path(__file__).resolve().parents[2] / "Assets/Granadas/Caldeira/Modelos"
 PALETTE = {
     "Basalto": "#222B30", "Alcatrao": "#101C22", "Marfim": "#F3E2C2",
     "Aco": "#869A9D", "Cobre": "#BF8155", "Ouro": "#F2BC57",

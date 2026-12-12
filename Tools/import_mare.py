@@ -4,7 +4,7 @@ from pathlib import Path
 import unreal as ue
 
 
-SOURCE = Path(__file__).resolve().parents[1] / "SourceArt" / "Mare"
+SOURCE = Path(__file__).resolve().parents[1] / "Assets/Veiculos/Modelos/Mare"
 DESTINATION = "/Game/Fuga/Art/Mare"
 PALETTE = "/Game/Fuga/Art/Palette"
 MODELS = {

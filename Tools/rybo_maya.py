@@ -14,7 +14,7 @@ import bpy
 from mathutils import Quaternion, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "Models" / "Barro"
+OUT = ROOT / "Assets/Personagens/Estudos/Barro"
 FACE = Vector((0, -1, 0))
 RIGHT = Vector((1, 0, 0))
 UP = Vector((0, 0, 1))

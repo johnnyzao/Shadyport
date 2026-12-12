@@ -14,7 +14,7 @@ def lamp(name,x,y,z,power,size,rgb):
     ob.data.size=size
     point(ob,(0,0,1.48))
 for name in ['Duarte','Leonor']:
-    bpy.ops.wm.open_mainfile(filepath=str(ROOT/'Models/Pessoas'/(name+'.blend')))
+    bpy.ops.wm.open_mainfile(filepath=str(ROOT/'Assets/Personagens/Modelos'/(name+'.blend')))
     scene=bpy.context.scene
     scene.render.engine='CYCLES'
     scene.cycles.samples=15

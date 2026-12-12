@@ -11,7 +11,7 @@ import numpy as np
 from test_lambda_audio import STYLES, KEYS, fingerprint, read_bank, read_clip, rms, ROOT
 
 sys.path.insert(0, str(ROOT))
-from Lambda import impactos, studio
+from Assets.Armas.Estaleiro.Audio.Lambda import impactos, studio
 
 RATE = 48000
 GAP = round(.056 * RATE)

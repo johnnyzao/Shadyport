@@ -1,6 +1,6 @@
 # Equipamento da Baía · estudo 01
 
-[Inspeção e coleção](../../SourceArt/Equipamento/Revisao-01/index.html#mareta) · [Inventário CSV](../../SourceArt/Equipamento/Revisao-01/inventario.csv) · [Kit para Unreal 5.9](../../SourceArt/Equipamento/Revisao-01/kit.zip)
+[Inspeção e coleção](../../Assets/Equipamento/Revisao-01/index.html#mareta) · [Inventário CSV](../../Assets/Equipamento/Revisao-01/inventario.csv) · [Kit para Unreal 5.9](../../Assets/Equipamento/Revisao-01/kit.zip)
 
 **Arte aprovada pelo jogador · 20 de 20 · 12 de dezembro de 2026.** A [revisão 02](Equipamento-02.md) substitui os usos iniciais e abre uma decisão distinta sobre cada regra. Esta página conserva o estudo de origem. A lista reúne 20 propostas de equipamento sem armas. Todos os modelos são estudos estáticos originais. A coleção parte dos cinco tipos de transporte e do rádio existentes no Provador. As novas malhas são independentes dessas versões. As entradas e os usos abaixo não alteram a partida.
 
@@ -18,26 +18,26 @@ A [direção de jogo](../BaiaAberta.md) permite experimentar a mesma peça em pe
 
 | Peça | Tipo | Raridade | Uso em estudo |
 | --- | --- | --- | --- |
-| [Mareta](../../SourceArt/Equipamento/Revisao-01/index.html#mareta) | Mochila de lona | Épico | Transportar mantimentos para atravessar a Baía. |
-| [Bica](../../SourceArt/Equipamento/Revisao-01/index.html#bica) | Saco a tiracolo | Comum | Levar os essenciais junto ao corpo. |
-| [Vazante](../../SourceArt/Equipamento/Revisao-01/index.html#vazante) | Saco estanque | Pouco comum | Manter a carga seca junto ao cais. |
-| [Giro](../../SourceArt/Equipamento/Revisao-01/index.html#giro) | Mochila de estafeta | Raro | Separar encomendas dos objetos pessoais. |
-| [Calafate](../../SourceArt/Equipamento/Revisao-01/index.html#oficina) | Mala de ferramentas | Lendário | Transportar o material de reparação da equipa. |
-| [Lota](../../SourceArt/Equipamento/Revisao-01/index.html#lota) | Colete de trabalho | Comum | Guardar pequenos objetos à cintura. |
-| [Barra](../../SourceArt/Equipamento/Revisao-01/index.html#barra) | Colete de flutuação | Pouco comum | Apoiar as travessias na água. |
-| [Turno](../../SourceArt/Equipamento/Revisao-01/index.html#turno) | Colete de carga | Raro | Organizar consumíveis por bolso. |
-| [Vigia](../../SourceArt/Equipamento/Revisao-01/index.html#cabrestante) | Colete de proteção | Épico | Proteger o tronco em colisões na Baía. |
-| [Ribeira](../../SourceArt/Equipamento/Revisao-01/index.html#azulejo) | Colete de regata | Lendário | Identificar a tripulação nas regatas do porto. |
-| [Facho](../../SourceArt/Equipamento/Revisao-01/index.html#facho) | Lanterna de mão | Comum | Iluminar passagens escuras. |
-| [Volta](../../SourceArt/Equipamento/Revisao-01/index.html#volta) | Corda de cais | Pouco comum | Ajudar um colega a subir ao pontão. |
-| [Escuta](../../SourceArt/Equipamento/Revisao-01/index.html#fonia) | Rádio do cais | Raro | Comunicar um ponto de encontro à equipa. |
-| [Estiva](../../SourceArt/Equipamento/Revisao-01/index.html#macaco) | Estojo de reparação | Épico | Voltar a pôr um carro em circulação. |
-| [Norteiro](../../SourceArt/Equipamento/Revisao-01/index.html#navegante) | Bússola de bolso | Lendário | Orientar a equipa até ao ferry. |
-| [Fonte](../../SourceArt/Equipamento/Revisao-01/index.html#cantaro) | Cantil | Comum | Recuperar o fôlego numa pausa. |
-| [Dobra](../../SourceArt/Equipamento/Revisao-01/index.html#penso) | Ligadura | Comum | Tratar pequenos ferimentos. |
-| [Conserva](../../SourceArt/Equipamento/Revisao-01/index.html#lata) | Ração da lota | Pouco comum | Repor energia entre corridas. |
-| [Posto 9](../../SourceArt/Equipamento/Revisao-01/index.html#socorro) | Bolsa de socorro | Raro | Ajudar um colega ferido. |
-| [Meia-noite](../../SourceArt/Equipamento/Revisao-01/index.html#bule) | Termo de café | Épico | Partilhar café numa pausa da equipa. |
+| [Mareta](../../Assets/Equipamento/Revisao-01/index.html#mareta) | Mochila de lona | Épico | Transportar mantimentos para atravessar a Baía. |
+| [Bica](../../Assets/Equipamento/Revisao-01/index.html#bica) | Saco a tiracolo | Comum | Levar os essenciais junto ao corpo. |
+| [Vazante](../../Assets/Equipamento/Revisao-01/index.html#vazante) | Saco estanque | Pouco comum | Manter a carga seca junto ao cais. |
+| [Giro](../../Assets/Equipamento/Revisao-01/index.html#giro) | Mochila de estafeta | Raro | Separar encomendas dos objetos pessoais. |
+| [Calafate](../../Assets/Equipamento/Revisao-01/index.html#oficina) | Mala de ferramentas | Lendário | Transportar o material de reparação da equipa. |
+| [Lota](../../Assets/Equipamento/Revisao-01/index.html#lota) | Colete de trabalho | Comum | Guardar pequenos objetos à cintura. |
+| [Barra](../../Assets/Equipamento/Revisao-01/index.html#barra) | Colete de flutuação | Pouco comum | Apoiar as travessias na água. |
+| [Turno](../../Assets/Equipamento/Revisao-01/index.html#turno) | Colete de carga | Raro | Organizar consumíveis por bolso. |
+| [Vigia](../../Assets/Equipamento/Revisao-01/index.html#cabrestante) | Colete de proteção | Épico | Proteger o tronco em colisões na Baía. |
+| [Ribeira](../../Assets/Equipamento/Revisao-01/index.html#azulejo) | Colete de regata | Lendário | Identificar a tripulação nas regatas do porto. |
+| [Facho](../../Assets/Equipamento/Revisao-01/index.html#facho) | Lanterna de mão | Comum | Iluminar passagens escuras. |
+| [Volta](../../Assets/Equipamento/Revisao-01/index.html#volta) | Corda de cais | Pouco comum | Ajudar um colega a subir ao pontão. |
+| [Escuta](../../Assets/Equipamento/Revisao-01/index.html#fonia) | Rádio do cais | Raro | Comunicar um ponto de encontro à equipa. |
+| [Estiva](../../Assets/Equipamento/Revisao-01/index.html#macaco) | Estojo de reparação | Épico | Voltar a pôr um carro em circulação. |
+| [Norteiro](../../Assets/Equipamento/Revisao-01/index.html#navegante) | Bússola de bolso | Lendário | Orientar a equipa até ao ferry. |
+| [Fonte](../../Assets/Equipamento/Revisao-01/index.html#cantaro) | Cantil | Comum | Recuperar o fôlego numa pausa. |
+| [Dobra](../../Assets/Equipamento/Revisao-01/index.html#penso) | Ligadura | Comum | Tratar pequenos ferimentos. |
+| [Conserva](../../Assets/Equipamento/Revisao-01/index.html#lata) | Ração da lota | Pouco comum | Repor energia entre corridas. |
+| [Posto 9](../../Assets/Equipamento/Revisao-01/index.html#socorro) | Bolsa de socorro | Raro | Ajudar um colega ferido. |
+| [Meia-noite](../../Assets/Equipamento/Revisao-01/index.html#bule) | Termo de café | Épico | Partilhar café numa pausa da equipa. |
 
 ## Como decidir
 

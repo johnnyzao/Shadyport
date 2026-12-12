@@ -183,7 +183,7 @@ function paintReview(replaceNotes = false) {
 function updateLink(collectionOpen) {
   const download = $('download');
   const label = collectionOpen ? 'Descarregar o inventário CSV' : 'Descarregar o modelo 3D selecionado';
-  download.href = collectionOpen ? 'inventario.csv' : '../../../Models/Estaleiro/Acessorios/' + items[index].id + '.glb';
+  download.href = collectionOpen ? 'inventario.csv' : '../../../Assets/Armas/Estaleiro/Modelos/Acessorios/' + items[index].id + '.glb';
   download.querySelector('span').textContent = collectionOpen ? 'CSV' : 'GLB';
   download.title = label;
   download.setAttribute('aria-label', label);

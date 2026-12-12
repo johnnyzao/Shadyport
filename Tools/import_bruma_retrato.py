@@ -1,7 +1,7 @@
 """Import Slate sheets and the fixed screen-space cyclorama behind the avatar."""
 from pathlib import Path
 import unreal as u
-src=Path(__file__).resolve().parents[1]/'SourceArt/Bruma'
+src=Path(__file__).resolve().parents[1]/'Assets/Interface/Bruma'
 dest='/Game/Fuga/Art/Bruma'
 tools=u.AssetToolsHelpers.get_asset_tools()
 lib=u.EditorAssetLibrary

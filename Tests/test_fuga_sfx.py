@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Tools"))
-from fuga_sfx import CUES, RATE, generate
+from fuga_sfx import CUES, RATE, generate, source_file
 
 
 class TestSoundCues(unittest.TestCase):
@@ -18,7 +18,7 @@ class TestSoundCues(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=artifacts, prefix="sfx-") as run:
             for path in generate(run):
                 with self.subTest(cue=path.stem):
-                    self.assertEqual(path.read_bytes(), (ROOT / "SourceAudio" / path.name).read_bytes())
+                    self.assertEqual(path.read_bytes(), source_file(path.stem).read_bytes())
                     duration, peak = CUES[path.stem]
                     with wave.open(str(path), "rb") as sound:
                         self.assertEqual((sound.getnchannels(), sound.getsampwidth(), sound.getframerate()), (1, 2, RATE))

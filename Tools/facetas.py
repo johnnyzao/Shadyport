@@ -7,7 +7,7 @@ import bmesh
 import bpy
 from mathutils import Matrix
 
-DEST = Path(__file__).resolve().parents[1] / "SourceArt" / "Facetas"
+DEST = Path(__file__).resolve().parents[1] / "Assets/Facas/Facetas/Modelos/01"
 PALETTE = {
     "Estanho": "BCC7CA", "Geada": "E3E4D9", "Petroleo": "17566A",
     "Azulejo": "3F94A0", "Porcelana": "E6D7BC", "Carvao": "172B34",

@@ -14,7 +14,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from Lambda import studio
+from Assets.Armas.Estaleiro.Audio.Lambda import studio
 sys.path.insert(0, str(ROOT / "Tools"))
 import ecos_audio as ecos
 

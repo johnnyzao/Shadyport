@@ -16,6 +16,7 @@ __pycache__/
 # Configuração e atalhos locais
 /.codex/
 /*.lnk
+/Tools/Atalhos/*.lnk
 node_modules/
 .env
 .env.*

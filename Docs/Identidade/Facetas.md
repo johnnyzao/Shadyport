@@ -22,9 +22,9 @@ A revisão é audiovisual. Os contactos não alteram a vida, as munições, os v
 
 ## Fontes
 
-- [Cena Blender e FBX aprovados](../../SourceArt/Facetas02/) · [curvas de apresentação](../../SourceArt/Facetas02/motion.py) · [gerador das chaves do motor](../../Tools/facetas_curves.py).
-- [Animação de primeira e terceira pessoa](../../Source/Fuga/FugaFacetas.cpp) · [sons e superfícies](../../Source/Fuga/FugaFacetAudio.cpp) · [eventos em rede](../../Source/Fuga/FugaFacetNetwork.cpp).
-- [Fontes e sincronização do áudio](../../SourceAudio/Facetas/README.md) · [importador Unreal 5.9](../../Tools/import_facetas02.py). Usa `-FacetasAudioOnly` para reimportar apenas o som. A importação completa requer `-run=pythonscript -AllowCommandletRendering -RenderOffscreen` para compilar o material. O conteúdo ativo está em [Approved](../../Content/Fuga/Facetas/Approved/).
+- [Cena Blender e FBX aprovados](../../Assets/Facas/Facetas/Modelos/02/) · [curvas de apresentação](../../Assets/Facas/Facetas/Modelos/02/motion.py) · [gerador das chaves do motor](../../Tools/facetas_curves.py).
+- [Animação de primeira e terceira pessoa](../../Source/Fuga/Gameplay/Equipamento/FugaFacetas.cpp) · [sons e superfícies](../../Source/Fuga/Audio/FugaFacetAudio.cpp) · [eventos em rede](../../Source/Fuga/Gameplay/Equipamento/FugaFacetNetwork.cpp).
+- [Fontes e sincronização do áudio](../../Assets/Facas/Facetas/Audio/README.md) · [importador Unreal 5.9](../../Tools/import_facetas02.py). Usa `-FacetasAudioOnly` para reimportar apenas o som. A importação completa requer `-run=pythonscript -AllowCommandletRendering -RenderOffscreen` para compilar o material. O conteúdo ativo está em [Approved](../../Content/Fuga/Facetas/Approved/).
 
 ## Regressão
 

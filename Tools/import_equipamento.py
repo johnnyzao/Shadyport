@@ -8,7 +8,7 @@ import zipfile
 import unreal as u
 
 project = Path(__file__).resolve().parent.parent
-official_kit = project / "SourceArt" / "Equipamento" / "Revisao-03" / "kit.zip"
+official_kit = project / "Assets/Equipamento" / "Revisao-03" / "kit.zip"
 kit = Path(os.environ.get("FUGA_EQUIPAMENTO_KIT", str(official_kit)))
 # Existing Unreal assets refer to these project-local FBX paths for reimport.
 staging = project / ".artifacts" / "equipamento-import"

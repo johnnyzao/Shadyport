@@ -5,7 +5,7 @@ import hashlib
 import zipfile
 from pathlib import Path
 D=Path(__file__).resolve().parents[1]
-src=D/'SourceArt'/'Facetas02'
+src=D/'Assets/Facas/Facetas/Modelos/02'
 folder='/Game/Fuga/Facetas/Approved'
 tools=u.AssetToolsHelpers.get_asset_tools()
 lib=u.EditorAssetLibrary
@@ -56,7 +56,7 @@ def import_scene():
   box=mesh.get_bounding_box()
   u.log(f'ART {file.stem} {box.min} {box.max}')
 def import_audio():
- base=D/'SourceAudio'/'Facetas'
+ base=D/'Assets/Facas/Facetas/Audio'
  sounds=base/'Exports'
  config=json.loads((base/'Direto'/'mix.json').read_text(encoding='utf-8-sig'))
  gain=10**(config['trim_db']/20.)

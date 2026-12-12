@@ -5,7 +5,7 @@ import unreal as ue
 
 
 def import_menu():
-    source = Path(__file__).resolve().parents[1] / "SourceArt" / "Menu" / "T_Baia.png"
+    source = Path(__file__).resolve().parents[1] / "Assets/Interface/Menu" / "T_Baia.png"
     if not source.is_file():
         raise FileNotFoundError(source)
     directory = "/Game/Fuga/Art/Menu"

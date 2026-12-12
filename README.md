@@ -1,5 +1,9 @@
 # FUGA · Foz
 
+**Jogar FUGA** abre o menu de desenvolvimento com Live Coding. Também podes usar `.\Tools\Fuga.ps1 Live -Menu`. Escolhe **A minha base** para entrar na Baía ou usa os outros destinos do menu para testar.
+
+[Guia do projeto](Docs/Organizacao-FUGA.md) · [Originais](Assets/) · [Código](Source/Fuga/) · [Recursos no Unreal](Content/Fuga/)
+
 O mapa oficial da Baía é a **Foz**. O circuito liga Porto, Gaia, Marina e Ilha do Meio. Abre o jogo pela base com `Tools/Fuga.ps1 Live -Base` ou usa `Tools/Foz.ps1` para explorar o traçado do alto no nível de inspeção.
 
 A tua base fica fora dos servidores. Entra na Baía como **ladrão, polícia ou civil**. Assalta o banco e foge pelo cais de descarga para dentro do ferry, investiga denúncias ou trabalha nas entregas. Cada jogador entra e sai ao seu ritmo.
@@ -16,8 +20,11 @@ git clone https://github.com/johnnyzao/FUGA.git
 cd FUGA
 git lfs pull
 .\Tools\Fuga.ps1 Build
-.\Tools\Fuga.ps1 Live -Base
+.\Tools\Atalhos.ps1
+.\Tools\Fuga.ps1 Live -Menu
 ~~~
+
+O instalador cria o atalho **Jogar FUGA**. Para teres também os acessos técnicos em `Tools/Atalhos/`, executa `.\Tools\Atalhos.ps1 -Tecnicos`.
 
 Se o motor estiver fora da localização habitual, define a variável de ambiente UE_ROOT com o caminho da instalação. Na primeira compilação, o projeto recria o efeito NS_Ricochet a partir do Niagara instalado no teu PC. Os executáveis, os perfis e a cache ficam fora do Git.
 
@@ -80,11 +87,11 @@ O [guia visual da Baía](Docs/Identidade/Baia-em-jogo.md) orienta o jogo. O menu
 
 O menu abre com **Jogar** selecionado. Usa o rato ou as setas e Enter. **F1** reduz o movimento e os clarões. Os novos sons assinalam navegação, confirmação, lançamento, receção e ressalto da mala. O ambiente do cais acompanha a ronda. **B** alterna as confirmações em jogo.
 
-Para reimportar a ilustração de `SourceArt/Menu`, executa `Tools/import_menu.py` no Python do Unreal. `Tools/fuga_sfx.py` gera os WAV originais em `SourceAudio` e, quando executado no Unreal, também os importa e configura a repetição do ambiente. A fonte do título e a licença estão em `Content/Slate/Fonts`.
+Para reimportar a ilustração de `Assets/Interface/Menu`, executa `Tools/import_menu.py` no Python do Unreal. `Tools/fuga_sfx.py` gera os WAV originais em `Assets` e, quando executado no Unreal, também os importa e configura a repetição do ambiente. A fonte do título e a licença estão em `Content/Slate/Fonts`.
 
 ## Campo de treino · Doca 07
 
-Abre **FUGA Campo de Treino** ou executa `Tools/Fuga.ps1 Live -Range`. Começas com a Vaga. As sete armas estão logo disponíveis nas teclas **1 a 7** e as três facas em **8, 9 e 0**. A roda percorre a família atual. Com uma faca equipada, **Q** recupera a arma anterior.
+Escolhe **Campo de treino** no menu ou executa `Tools/Fuga.ps1 Live -Range`. Começas com a Vaga. As sete armas estão logo disponíveis nas teclas **1 a 7** e as três facas em **8, 9 e 0**. A roda percorre a família atual. Com uma faca equipada, **Q** recupera a arma anterior.
 
 **Tab** ou **Esc** abre a pausa, onde podes mudar os alvos, reiniciar a série e regressar ao menu. Os sete modelos partilham a pontuação das cinco placas. Mantém o botão direito para ver a mira, usa **J** para os pendentes e **F1** para reduzir o movimento e desligar os rastos.
 
@@ -92,7 +99,7 @@ Usa `Tests/Gallery.ps1 -DebugGame -Range` para verificar a seleção direta, a r
 
 ## Mostruário e inventário
 
-Abre **Inventário** para percorrer todas as entradas do pacote. O atalho `FUGA Mostruário.lnk` abre esta lista diretamente no Unreal em desenvolvimento. `Tools/Fuga.ps1 Gallery` abre a lista do pacote Windows instalado. Podes pesquisar por nome, categoria ou pasta. O separador **Recursos** inclui as fichas técnicas dos recursos empacotados em `/Game`. Alguns tipos só têm metadados. As variantes marcadas **Estudo** são para inspeção.
+Abre **Inventário** para percorrer todas as entradas do pacote. O atalho opcional `Tools/Atalhos/FUGA Mostruário.lnk` abre esta lista diretamente no Unreal em desenvolvimento. `Tools/Fuga.ps1 Gallery` abre a lista do pacote Windows instalado. Podes pesquisar por nome, categoria ou pasta. O separador **Recursos** inclui as fichas técnicas dos recursos empacotados em `/Game`. Alguns tipos só têm metadados. As variantes marcadas **Estudo** são para inspeção.
 
 Em desenvolvimento, abre o provador com `Tools/Fuga.ps1 Live -Wardrobe` ou escolhe **Personalizar** no menu. Para mudar de personagem, escolhe **Inventário → Personagens**, abre Manny ou Quinn e carrega em **V**. Arrasta para rodar e usa a roda para aproximar.
 
@@ -103,7 +110,7 @@ Em desenvolvimento, abre o provador com `Tools/Fuga.ps1 Live -Wardrobe` ou escol
 Os perfis anteriores conservam os índices guardados, agora com a nova paleta. Na falta de uma escolha para as luvas, o jogo usa Petróleo. O pacote Windows inclui o provador Bruma, o Duarte e a Leonor.
 
 
-Escolhe **Mostruário** com o rato ou carrega em ↓ e depois Enter. O mapa local `Mostruario` tem o seu próprio modo de jogo. **Jogar** abre a Baía e inicia a ronda. O servidor, o cliente e o atalho Solo entram diretamente na partida.
+Escolhe **Mostruário** com o rato ou carrega em ↓ e depois Enter. O mapa local `Mostruario` tem o seu próprio modo de jogo. **A minha base** abre a garagem privada. O servidor, o cliente e o modo Solo entram diretamente na partida.
 
 | No pavilhão | Ação |
 |---|---|
@@ -137,11 +144,11 @@ Segue o corredor central ou carrega três vezes em **2** a partir da vista geral
 
 ### Estaleiro 07 e guarda-roupa
 
-O corredor **1** reúne Vaga, Brasa, Salina, Falésia, Duna, Norte e Basalto. Na inspeção, S reproduz o som do modelo e T abre o campo de treino com esse modelo equipado. A [pasta Estaleiro](Models/Estaleiro/) contém os GLB aprovados.
+O corredor **1** reúne Vaga, Brasa, Salina, Falésia, Duna, Norte e Basalto. Na inspeção, S reproduz o som do modelo e T abre o campo de treino com esse modelo equipado. A [pasta Estaleiro](Assets/Armas/Estaleiro/Modelos/) contém os GLB aprovados.
 
 Em **3**, repete a tecla para alternar entre Manny e Quinn. Com **E** e **V**, escolhe roupa, adereço de cabeça, acessório e mochila. Há seis opções por categoria, incluindo a original, e três conjuntos prontos. O visual é individual para cada personagem. Enter guarda em `Saved/Mostruario.ini` e seleciona a personagem para a próxima partida a solo. O corpo e os adereços acompanham a animação em terceira pessoa. Na primeira pessoa vês os braços. A escolha é local e não se replica pela rede. As peças rígidas podem cruzar-se em poses extremas.
 
-Os [modelos editáveis](Models/README.md) incluem ficheiros GLB e um projeto Blender com três cenas.
+Os [modelos editáveis](Assets/README.md) incluem ficheiros GLB e um projeto Blender com três cenas.
 
 ## 0.4 · Impacto
 
@@ -191,7 +198,10 @@ Para desenvolver, usa Unreal Engine 5.9.0, Visual Studio Build Tools 2022 com MS
 | Check | Verificar ferramentas, mapa e existência do pacote comum |
 | Build | Compilar FugaEditor Win64 Development |
 | Editor | Abrir o editor |
-| Live | Abrir a Baía com Live Coding, treino e o [estudo nativo de personagens](Docs/Identidade/Atelier.md) |
+| Live -Menu | Abrir o menu do jogo em desenvolvimento |
+| Live -Base | Abrir a garagem privada |
+| Live -Training | Abrir o treino na Baía com o [atelier](Docs/Identidade/Atelier.md) |
+| Live | Abrir a interface do editor com o perfil do atelier |
 | Map | Regenerar a Baía e importar os recursos gerados pelo projeto |
 | Play -FromSource | Compilar o editor e abrir a versão das fontes. A mesma opção funciona com Gallery, Solo, Varanda, Pair, Host e Join |
 | Package | Compilar o jogo e empacotar a Baía, o Mostruário e o Treino em Builds/FUGA/Windows |

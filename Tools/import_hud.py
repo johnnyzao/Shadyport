@@ -4,7 +4,7 @@ import unreal as ue
 
 dest = '/Game/Fuga/Art/Barro/HUD'
 for name in (['CartaBruma'] if '-BrumaChart' in ue.SystemLibrary.get_command_line() else ['Barro','Baia']):
-    src = Path(__file__).resolve().parents[1]/'SourceArt/HUD'/(name+'.png')
+    src = Path(__file__).resolve().parents[1]/'Assets/Interface/HUD'/(name+'.png')
     task = ue.AssetImportTask()
     for key,value in dict(filename=str(src),destination_path=dest,automated=True,save=False,
                           replace_existing=True,replace_existing_settings=True).items():
