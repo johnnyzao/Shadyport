@@ -14,6 +14,10 @@ O ponto de contacto do FUGA é agora a conversa do líder no BitBuddies. Consult
 - Resolve o caminho a partir da raiz do FUGA, mesmo que a conversa comece noutra pasta. Passa esse destino às ferramentas de teste e de captura. Nunca uses as pastas datadas de `Documentos\Codex` para estes ficheiros.
 - No fim, limpa apenas os temporários da tua execução. Preserva os resultados pedidos e as previews em revisão. Os testes de regressão reutilizáveis continuam em `Tests/`.
 
+## Previews e direção artística
+
+- Antes de gerar ou atualizar uma preview, ou de definir ou rever uma direção artística para o FUGA, pede ao utilizador autorização explícita para avançar com o Astra 6.3 (`gpt-6.3-astra`). Aguarda a autorização antes de iniciar esse trabalho e usa obrigatoriamente esse modelo. Se a sessão usar outro modelo, delega o trabalho abrangido ao Astra 6.3 após a autorização. Se o modelo estiver indisponível, comunica o bloqueio e deixa o trabalho pendente.
+
 ## Previews com ações
 
 Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-ações--facetas-03) e usa a [preview aprovada de Facetas 03](Docs/Identidade/Facetas03/index.html#dueto) como modelo interativo no browser. Mantém o visor, a coleção, o painel de ações sincronizadas e os controlos de audição e comparação. Apresenta cinco propostas distintas nas próximas comparações. Para som, oferece Direto, Cinema e três alternativas novas, com a versão anterior à parte. Os contactos iniciais são Ar, Personagem, Parede, Metal, Madeira e Vidro. Permite isolar o impacto. Ao acrescentar objetos ou superfícies, atualiza os contactos aplicáveis na preview, nos testes e nos dois ficheiros `AGENTS.md`.
