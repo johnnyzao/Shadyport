@@ -26,7 +26,7 @@ Ajustar a aparência não muda as colisões, a vida nem a simulação de rede. A
 
 Com o módulo de editor atualizado, executa `.\Tests\Walkthrough.ps1 -Scenario Art -Render -Atelier -CaptureDirectory $pasta` indicando uma pasta existente e isolada. A visita passou nas oito vistas. Na mesma execução apareceram três revisões no log do Unreal, com HeadScale 0,87 → 0,91 → 0,87. A sessão de treino interativa registou a inicialização do Live Coding, a abertura da Baía e a leitura do perfil.
 
-O [GT confirmado](../../Builds/Impacto/Windows/Fuga/Saved/Screenshots/Windows/ScreenShot00000.png) e o [GT na garagem](Ensaio/Garagem.png) utilizam a mesma família SportsCar. A iluminação e a posição da câmara são diferentes. As instruções ficam no [menu de definições](Ensaio/Definicoes.png) e na [lista de controlos](Ensaio/Controlos.png). A [derrapagem](Ensaio/Derrapagem.png) é uma captura de jogo.
+O [GT confirmado](Ensaio/GT-Impacto.png) e o [GT na garagem](Ensaio/Garagem.png) utilizam a mesma família SportsCar. A iluminação e a posição da câmara são diferentes. As instruções ficam no [menu de definições](Ensaio/Definicoes.png) e na [lista de controlos](Ensaio/Controlos.png). A [derrapagem](Ensaio/Derrapagem.png) é uma captura de jogo.
 
 ## Estudos retirados da seleção
 

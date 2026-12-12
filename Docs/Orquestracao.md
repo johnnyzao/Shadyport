@@ -4,6 +4,16 @@ Conversa principal · Líder no BitBuddies · 12 de dezembro de 2026
 
 O projeto principal é a pasta que contém [Fuga.uproject](../Fuga.uproject). A coordenação passou para a conversa do líder na pasta FUGA. O orquestrador original mantém o histórico na pasta superior, Projects. As ligações abaixo são relativas a este documento.
 
+## Limpeza das builds locais · 12 de dezembro de 2026
+
+**Windows 0.4.0 otimizado.** Neste PC, `Builds/FUGA/Windows/Fuga.exe` abre o menu da única versão instalada em `Builds/`. O lançador e o executável interno pertencem à mesma instalação. Mantiveram-se o ZIP otimizado, a soma SHA-256 e as preferências. Saíram oito pastas de versões antigas, o ZIP anterior e a respetiva soma. As capturas de [Impacto](Identidade/Ensaio/GT-Impacto.png) e da [Garagem](Identidade/Ensaio/Garagem-original.png) ficam na documentação.
+
+**Verificação.** Os 52 ficheiros do ZIP otimizado coincidiram com os instalados. O UnrealPak confirmou Baia, Mostruario, Treino, os sete modelos do Estaleiro e os sete utilitários da Caldeira. Passaram no pacote o Mostruário, o campo, a pista, a Baía com três perfis e a simulação. A Caldeira passou na Doca 09 em desenvolvimento. A comparação SHA-256 antes e depois confirmou 3060 ficheiros inalterados, incluindo fontes, recursos, módulo DebugGame 5686, pacote instalado e preferências.
+
+**Desenvolvimento.** A Foz jogável está em `Baia.umap`. A vista de inspeção `Foz.umap`, os sons recentes de Lambda e Ecos e as novas peças de recarga continuam no projeto local. A limpeza não gerou uma nova versão Windows.
+
+A [proposta de organização](Organizacao-FUGA.md) descreve a próxima fase. Os atalhos, o código e os recursos mantêm a estrutura atual.
+
 ## Otimização e primeiro arranque · Windows 0.4.0 · 12 de dezembro de 2026
 
 **Versão local atual.** Unreal Engine 5.9, Win64 Development. [Jogar](../Builds/FUGA/Windows/Fuga.exe) · [Guia da Baía](BaiaAberta.md) · [Guia incluído no pacote](Equipa.md). O primeiro commit público inclui a otimização e os testes desta versão. Os hashes abaixo identificam o pacote local testado antes da preparação do repositório.
@@ -369,7 +379,7 @@ O jogador dirige a visão criativa. A produção reúne os departamentos na mesm
 
 ### Revisão em 12 de dezembro · Maré GT e definições
 
-A [referência confirmada pelo jogador](../Builds/Impacto/Windows/Fuga/Saved/Screenshots/Windows/ScreenShot00000.png) é o Maré GT verde de Impacto. A partida recupera a malha SportsCar, vidros, rodas e as duas tintas. Em curva, o travão de mão cria desvio lateral e a câmara segue parcialmente a trajetória. O HUD da partida mostra estados e objetivos. As instruções ficam em **Esc → Controlos**. As cinco definições persistem por perfil. A ronda avança com o menu aberto.
+A [referência confirmada pelo jogador](Identidade/Ensaio/GT-Impacto.png) é o Maré GT verde de Impacto. A partida recupera a malha SportsCar, vidros, rodas e as duas tintas. Em curva, o travão de mão cria desvio lateral e a câmara segue parcialmente a trajetória. O HUD da partida mostra estados e objetivos. As instruções ficam em **Esc → Controlos**. As cinco definições persistem por perfil. A ronda avança com o menu aberto.
 
 O pacote Win64 de SHA-256 `83D88C110C9F5660D57E0AFFFF09903A456859D3E1DE82D12952F70357A5C912` passou a suite All, incluindo os seis processos locais. O teste de rede agora repete a substituição de um ficheiro se o Windows o estiver a ler. O cenário Settings confirmou gravação no disco em solo, anfitrião e cliente. Drift passou em 30/60/120 FPS. Num ensaio renderizado em simultâneo com outras instâncias, a velocidade após a curva ficou abaixo do esperado dentro da garagem. A repetição renderizada recuperou de 22,2° para 1,2° com velocidade de 19,4 m/s. A estabilidade da manobra sob carga continua por verificar. Instalado em Builds/FUGA/Windows. A verificação posterior confirmou os hashes do binário e do conteúdo, com zero ficheiros por instalar.
 
@@ -390,7 +400,7 @@ Consultar o [plano v5](../../.outputs/FUGA-prompt.md), o [pedido do Core](../../
 
 | Frente | Onde está o trabalho | O que ficou demonstrado |
 | --- | --- | --- |
-| Base e Visual | [Projeto principal](../README.md) e [Mostruário](../Builds/Mostruario/Windows/Fuga.exe) | A versão 0.3 e a 0.4 Impacto foram preservadas. O primeiro Mostruário foi testado com 10 modelos, 115 recursos técnicos e regresso à partida. Falta avaliação auditiva. |
+| Base e Visual | [Projeto principal](../README.md) e [Arranque atual](Organizacao-FUGA.md) | As versões 0.3 e 0.4 Impacto foram retiradas na limpeza de 12 de dezembro. O primeiro Mostruário foi testado com 10 modelos, 115 recursos técnicos e regresso à partida. Falta avaliação auditiva. |
 | Expansão visual | [Blender](../Models/FUGA.blend), [Garagem](../Models/Garagem), [Arcade](../Models/Arcade) e [Guarda-roupa](../Models/Guarda-roupa) | A sessão reportou 22 modelos no teste do Unreal. Há sete veículos, cinco adereços e três conjuntos exportados em GLB. A personalização prevê quatro opções em cada uma das quatro categorias. Verificar a entrega Windows após a correção dos materiais, a persistência por personagem, o cancelamento e o uso em solo. |
 | Core | [Arquivo com o relatório INTEGRACAO.md](Historico/FUGA-Core-Equipa.zip) | A sessão validou o passe, a interceção e o ressalto a 30, 60 e 120 FPS e a posse em dois processos locais. A revisão seguinte tratou quebras, traçantes e mira desalinhada ou a tapar o alvo. A amostra a 1080p teve p95 de 16,24 ms e p99 de 30,29 ms. Outras instâncias usavam a gráfica. Não há ganho percentual demonstrado. |
 | Equipa | [Guia atual](Equipa.md) e [arquivo de testes](Historico/FUGA-Core-Equipa.zip) | Seis processos locais, três rondas, vagas, entradas tardias, reconexões e recusa do sétimo jogador. |
