@@ -4,6 +4,7 @@
 #include "FugaAccessories.h"
 #include "FugaRange.h"
 #include "FugaSfx.h"
+#include "FugaWeaponAudio.h"
 #include "FugaContact.h"
 #include "EngineUtils.h"
 #include "Audio.h"
@@ -577,6 +578,9 @@ void AFugaGallery::RangeTest(float Dt)
         }
         case 6:
             if (!R.ReloadCue || Stock.Loaded!=StartLoaded) return Finish(false);
+            if (!R.Study && R.SoundSet==0 && !R.Muted && FugaSfx::CanPlay(GetWorld()) &&
+                (!R.HandlingSound.IsValid() || GetNameSafe(R.HandlingSound->GetSound())!=FugaWeaponAudio::PolpaReloads[Index]))
+                return Finish(false);
             Shot(TEXT("reload"));
             Next=Now+(R.ReloadStop-R.Time)+.12;
             break;

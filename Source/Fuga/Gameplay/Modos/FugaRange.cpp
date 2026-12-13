@@ -7,6 +7,7 @@
 #include "FugaRangeRig.h"
 #include "FugaViewHandling.h"
 #include "FugaSfx.h"
+#include "FugaWeaponAudio.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -747,7 +748,9 @@ void AFugaGallery::RangeFire(double At)
         if (Zone && FugaSfx::CanPlay(GetWorld()))
         {
             // Reserve the first transient for the shot, just as in the listening gallery.
-            const FString Key=LambdaCue(R,Zone==1 ? TEXT("head") : TEXT("body"),R.Hits-1);
+            const FString Key=R.SoundSet==0 && !R.Study ?
+                FString(FugaWeaponAudio::PolpaImpacts[Zone==1][(R.Hits-1)%2]) :
+                LambdaCue(R,Zone==1 ? TEXT("head") : TEXT("body"),R.Hits-1);
             FTimerHandle PendingImpact;
             GetWorldTimerManager().SetTimer(PendingImpact,FTimerDelegate::CreateWeakLambda(this,[this,Key]()
             {
@@ -844,16 +847,20 @@ void AFugaGallery::RangeTick(float Dt)
         if (R.ReloadStop>0)
         {
             const bool Direct=!R.Study;
-            if (!R.ReloadCue && (Direct || R.Time>=FMath::Lerp(R.ReloadStart,R.ReloadStop,.24)))
+            const bool bPolpa=Direct && R.SoundSet==0;
+            const double CueAt=bPolpa ? R.ReloadStart+(Stock.Loaded==0 ? Profile.EmptyDelay*FugaWeaponAudio::ReloadAccent(R.Index) : 0.f) :
+                Direct ? R.ReloadStart : FMath::Lerp(R.ReloadStart,R.ReloadStop,.24);
+            if (!R.ReloadCue && R.Time>=CueAt)
             {
                 R.ReloadCue=true;
                 if (!Direct)
                     R.HandlingSound=RangeCue(this,R,TEXT("Reload"),TEXT("Snap"),.46f,Walk,Look,true);
                 else if (!R.Muted)
                 {
-                    const auto CueName=LambdaCue(R,TEXT("reload"),R.ReloadTake++,R.Index);
+                    const FString CueName=bPolpa ? FString(FugaWeaponAudio::PolpaReloads[FugaWeaponAudio::ReloadSlot(R.Index,Stock.Loaded==0)]) :
+                        LambdaCue(R,TEXT("reload"),R.ReloadTake++,R.Index);
                     R.HandlingSound=FugaRangeScene::SoundAt(this,*CueName,.75f,false,Walk);
-                    if (R.HandlingSound.IsValid())
+                    if (!bPolpa && R.HandlingSound.IsValid())
                         R.HandlingSound->SetPitchMultiplier(Profile.ReloadSeconds/float(R.ReloadStop-R.ReloadStart));
                 }
             }

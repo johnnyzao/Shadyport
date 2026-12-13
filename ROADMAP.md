@@ -4,13 +4,12 @@
 
 ### Gilo · Escolher os sons de cabeça e corpo
 
-**Por decidir** · 12 de dezembro de 2026 · [Abrir a galeria HTML de Impactos 02](Docs/Identidade/Impactos02/index.html#vaga)
+**Polpa aprovada** · 13 de dezembro de 2026 · [Abrir a galeria HTML de Impactos 02](Docs/Identidade/Impactos02/index.html#vaga)
 
-Gilo, abre `Docs/Identidade/Impactos02/index.html` no Chrome a partir da cópia local do repositório. A galeria funciona offline. Os disparos e as recargas das sete armas já usam o **Estalo** aprovado. Falta escolher o som de cada zona do manequim. Podes combinar propostas diferentes.
+Na partida e no conjunto predefinido da Doca 07, os impactos de cabeça e corpo usam a Polpa aprovada. Os disparos e os contactos de parede, metal, vidro e madeira usam o Estalo da galeria. A recarga usa gravações mecânicas com a textura da Polpa, uma por arma e duas tomadas adicionais para o arranque a vazio da Salina e da Basalto.
 
-- [ ] **Cabeça** · Escolher entre Rutura, Pressão, Rasgo, Polpa e Bruto.
-- [ ] **Corpo** · Escolher entre os mesmos cinco sons de corpo.
-- [ ] Confirmar o resultado com **Ouvir par** nas sete armas e nas duas variações. Registar as duas escolhas aqui antes de as integrar na partida.
+- [x] **Cabeça** · Polpa, duas tomadas.
+- [x] **Corpo** · Polpa, duas tomadas.
 
 Escolhe **Cabeça** ou **Corpo** e usa **Comparar 5**. Liga **Isolar impacto** para ouvir só o acerto. As propostas anteriores foram descartadas. O botão **Anterior** serve apenas de referência.
 

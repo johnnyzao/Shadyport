@@ -20,7 +20,7 @@ bool AFugaCharacter::East() const
     const auto* PS=GetPlayerState<AFugaPlayerState>();
     return IsBot() ? bBotEast : PS && PS->bEast;
 }
-void AFugaCharacter::HitRunner(AFugaCharacter* Other)
+void AFugaCharacter::HitRunner(AFugaCharacter* Other,const FVector& Point)
 {
     if (!Other || Other==this || !Other->OnFootNow()) return;
     if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>(); GS && GS->bCity)
@@ -31,6 +31,10 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other)
     }
     const int32 Updated=FugaRules::AfterHit(Other->HP,East()==Other->East(),Other->ShieldUntil>Clock(),bCompact,IsBot());
     if (Updated==Other->HP) return;
+    // The visibility trace hits the runner's capsule; its upper cap determines the audio zone.
+    const auto* Capsule=Other->GetCapsuleComponent();
+    const double Neck=Capsule->GetComponentLocation().Z+Capsule->GetScaledCapsuleHalfHeight()-.88*Capsule->GetScaledCapsuleRadius();
+    RunnerImpact(FVector_NetQuantize10(Point),Point.Z>=Neck,uint8(FMath::RandRange(0,1)));
     Other->HP=Updated;
     Other->HealAt=Clock()+4;
     Other->UseStart=0;

@@ -249,7 +249,7 @@ public:
     int32 UseRevision = -1;
     bool bRagdoll = false;
     void StartLife(FVector Where, FRotator Facing);
-    void HitRunner(AFugaCharacter* Other);
+    void HitRunner(AFugaCharacter* Other,const FVector& Point);
     // Caldeira. Slot zero leaves the previous loadout in the player's hands.
     UPROPERTY(Replicated) uint8 Utility = 0;
     UPROPERTY(Replicated) double BlindUntil = 0;
@@ -327,6 +327,8 @@ private:
     UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloShots;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloReloads;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloSurfaces;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> PolpaReloads;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> PolpaImpacts;
     TWeakObjectPtr<UAudioComponent> ReloadAudio;
     FTimerHandle ReloadAudioStart;
     double ReloadAudioUntil=0;
@@ -387,6 +389,7 @@ private:
     bool bKitSent=false, bKitLocked=false;
     int32 LastKit=INDEX_NONE;
     UFUNCTION(NetMulticast, Unreliable) void Impact(FVector_NetQuantize10 Point, FVector_NetQuantizeNormal Normal, uint8 Surface, bool bFixed);
+    UFUNCTION(NetMulticast, Unreliable) void RunnerImpact(FVector_NetQuantize10 Point,bool bHead,uint8 Take);
     UFUNCTION(Server, Reliable) void ServerPace(uint8 Mode);
     void UpdatePace();
     bool bShiftHeld=false, bSlowHeld=false;

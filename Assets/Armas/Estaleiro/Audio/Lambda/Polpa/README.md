@@ -1,5 +1,13 @@
 # Polpa
 
+## Recargas da Doca 07
+
+`python -B Assets/Armas/Estaleiro/Audio/Lambda/polpa_reload.py --out output/<execução>/wav` gera nove WAV a 48 kHz em PCM16 mono. Há uma recarga por arma e uma abertura adicional a vazio para a Salina e o Basalto. Estas duas armas recarregam por etapas na Doca 07.
+
+Os contactos mecânicos e o tecido são os [foley gravados do estúdio Lambda](../Foley/README.md). Cada modelo usa uma gravação abaixo como camada breve de textura, sincronizada com os contactos do perfil de recarga da Doca 07. Os WAV são reproduzidos à velocidade original.
+
+## Gravações de Polpa
+
 Seleção de foley do Micro Pack de Ben Burnes e CaptSubtle. Os ficheiros foram recortados a partir da posição indicada em cada gravação estéreo, convertidos para mono a 48 kHz em PCM16 e recebem um fade curto nas duas pontas. [Origem e licença CC0 1.0](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/LICENSE-NOTES.md)
 
 | Excerto | Posição na gravação (s) | Característica | Gravação de origem |

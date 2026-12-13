@@ -443,7 +443,7 @@ void AFugaCharacter::ServerAttempt_Implementation()
         if (Surface) Counted.Add(Surface);
         if (auto* Enemy=Cast<AFugaCharacter>(Surface))
         {
-            HitRunner(Enemy);
+            HitRunner(Enemy,Contact);
             continue;
         }
         Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("FugaGenerated") || Surface->ActorHasTag("FugaBlockScene")));

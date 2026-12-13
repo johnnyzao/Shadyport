@@ -22,6 +22,14 @@ O projeto principal é a pasta que contém [Fuga.uproject](../Fuga.uproject). A 
 
 A [organização do projeto](Organizacao-FUGA.md) foi aplicada depois desta limpeza.
 
+## Polpa em partida · 13 de dezembro de 2026
+
+O jogador aprovou a Polpa para cabeça e corpo. A partida e a opção predefinida da Doca 07 usam as duas tomadas de cada zona de Impactos 02. Os disparos e os contactos com parede, metal, vidro e madeira usam as tomadas Estalo da galeria. A recarga usa sete sons próprios e duas entradas a vazio para Salina e Basalto, a partir de gravações mecânicas e da textura da Polpa. [Fontes e reprodução](../Assets/Armas/Estaleiro/Audio/Lambda/README.md)
+
+No treino, os contactos usam as duas zonas do manequim. Na partida, a zona sonora é determinada pela altura do contacto na cápsula do jogador. As regras de dano por arma mantêm-se.
+
+**Validação.** A compilação Development passou no Unreal 5.9. A Doca 07 passou 109 etapas com áudio e os 56 ensaios de contactos e recargas. O registo do motor confirmou os nove sons de recarga, a Polpa nas duas zonas e o Estalo nas quatro superfícies. Na Baía, o HandlingTest passou com áudio nos sete modelos e o duelo passou nas duas janelas.
+
 ## Impactos 02 · Rutura · 12 de dezembro de 2026
 
 **Pendente com Gilo.** A [tarefa no roadmap](../ROADMAP.md#gilo--escolher-os-sons-de-cabeça-e-corpo) remete para a [galeria HTML de Impactos 02](Identidade/Impactos02/index.html#vaga), arquivada no repositório com as gravações, os modelos e as capturas do Unreal. O Gilo vai escolher os acertos de cabeça e de corpo entre Rutura, Pressão, Rasgo, Polpa e Bruto. Os estudos anteriores saíram da seleção. O Estalo continua aprovado para disparos e recargas. Os novos impactos ainda não entraram na partida.
