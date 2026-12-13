@@ -33,3 +33,7 @@ node Tests/ecos_preview.cjs Docs/Identidade/Impactos02
 ```
 
 As [instruções de reprodução](../../../../../Docs/Identidade/Impactos02/reproduzir.txt) explicam como repetir a captura da Doca 07 e gerar o áudio numa pasta de trabalho. As 56 sequências do Unreal ficam em `seq/` e o índice em `frames.js`.
+
+## Masterizados (13 de dezembro de 2026)
+
+`Masterizados/` guarda os tiros (`Lambda0_shot*`), os impactos nas superfícies (`Lambda0_wall/metal/glass/wood`) e os impactos Polpa (`Polpa_body/head`) que estão importados em `/Game/Fuga/Audio`. Foram exportados do Unreal e masterizados com `Tools/Audio/master_loudness.py`: ganho, limitador com look-ahead a -1 dBFS e no máximo 12 dB de redução de picos. Os alvos de loudness momentâneo (BS.1770, mono ao centro, ganho unitário) são -13,5 LUFS nos tiros, -21,5 LUFS nos impactos de superfície e -19,5 LUFS nos impactos Polpa. O ganho de reprodução depende do som e da distância. No Unreal, o ganho fixo de entrada é ×2. O compressor e o limitador a −1,5 dBFS atuam antes do controlo **Volume geral**.

@@ -12,12 +12,12 @@ namespace FugaSfx
 {
     enum ECaseCue : uint8 { Throw, Catch, Bounce };
 
-    // Mix stage applied over the player's volume. The cues keep their relative
+    // Fixed gain before compression. The cues keep their relative
     // balance; the master limiter catches overlapping shots and collisions.
     inline constexpr float MasterGain=2.f;
 
-    // Sets the device volume from the player's 0-100 setting and installs the
-    // master limiter once per audio device.
+    // Applies the player's linear 0-100 setting after the compressor and
+    // master limiter on the active device.
     void ApplyMaster(UWorld* World,int32 Percent);
     // Applies the stored volume setting when no player has loaded it yet.
     void ApplyStoredMaster(UWorld* World);

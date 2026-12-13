@@ -495,7 +495,7 @@ void AFugaCharacter::RunnerImpact_Implementation(FVector_NetQuantize10 Point,boo
     const auto* PC=GetWorld()->GetFirstPlayerController();
     const auto* Listener=PC ? PC->GetPawnOrSpectator() : nullptr;
     if (!Listener) return;
-    const float Gain=1.f*FMath::Clamp(1.f-float(FVector::Distance(Listener->GetActorLocation(),Point))/5000.f,0.f,1.f);
+    const float Gain=1.05f*FMath::Clamp(1.f-float(FVector::Distance(Listener->GetActorLocation(),Point))/5000.f,0.f,1.f);
     if (Gain>0.f) UGameplayStatics::PlaySoundAtLocation(this,PolpaImpacts[Slot],Point,Gain);
 }
 
@@ -517,7 +517,7 @@ void AFugaCharacter::EmitPulse()
     const float Gain=FugaAccessories::Gain(ActiveKit());
     if (auto* Cue=EstaloTake(EstaloShots,Index))
     {
-        UGameplayStatics::PlaySound2D(this,Cue,1.9f*Gain);
+        UGameplayStatics::PlaySound2D(this,Cue,1.05f*Gain);
         return;
     }
     USoundBase* Cue=ModelSounds[Index];
@@ -562,7 +562,7 @@ void AFugaCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuantize
     const float Distance=FVector::Distance(Listener->GetActorLocation(),GetActorLocation());
     if (Distance>4900) return;
     const int32 Index=DesignIndex();
-    const float Gain=1.f*FugaAccessories::Gain(ActiveKit())*(1-Distance/5000);
+    const float Gain=.7f*FugaAccessories::Gain(ActiveKit())*(1-Distance/5000);
     if (auto* Cue=EstaloTake(EstaloShots,Index))
         UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation(),Gain);
     else if (ModelSounds.IsValidIndex(Index) && ModelSounds[Index])
@@ -578,7 +578,7 @@ void AFugaCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_N
     FugaContact::Show(GetWorld(),Point,Normal,Surface,Viewer->bComfort,bFixed);
     if (!IsLocallyControlled()) return;
     if (auto* Cue=EstaloTake(EstaloSurfaces,Surface))
-        UGameplayStatics::PlaySound2D(this,Cue,1.6f);
+        UGameplayStatics::PlaySound2D(this,Cue,1.05f);
     else if (Surfaces[Surface])
         UGameplayStatics::PlaySound2D(this,Surfaces[Surface],1.2f,FMath::FRandRange(.92f,1.08f));
 }
