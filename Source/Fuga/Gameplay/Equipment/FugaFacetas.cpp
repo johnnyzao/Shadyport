@@ -291,7 +291,7 @@ namespace Facetas
         const double Lift=Weight*FMath::Cos(Phase*2)*Sway;
         const double Breath=FMath::Sin(Time*2.35)*Sway;
         const double CameraScale=.90/FMath::Tan(FMath::DegreesToRadians(Fov*.5));
-        FVector P(38.5+3.*Run,16.3+Bob*1.55-Lean*Sway,
+        FVector P(38.5+3.*Run,18.2+Bob*1.55-Lean*Sway,
             -12.9+.57*Lift+.22*Breath-Dip*Sway-2.*Run);
         FRotator Rotation((Index==0 ? 50. : Index==1 ? 26. : 32.)+Bob*2.-Run*15.,
             -53.+10.*Run,-8.+2.2*Bob-3.*Lean*Sway);
@@ -382,7 +382,7 @@ namespace Facetas
         Model->SetRelativeLocationAndRotation(-Relative.RotateVector(Pivot),Relative);
         if (Index==1) Articulate(Model.Get(),Upper,Lower);
 
-        const FVector L(39.*CameraScale,-16.3-Bob*2.-1.5*Focus,-14.1+.65*Lift-.32*Breath+Run*2.-Focus*2.);
+        const FVector L(36.*CameraScale,-19.5-Bob*2.-1.5*Focus,-11.6+.65*Lift-.32*Breath+Run*2.-Focus*2.);
         Support->SetRelativeLocationAndRotation(L,FRotator(17.+Run*9.-Bob*3.,24.+Run*4.,-16.+Bob*3.));
         for (int32 Side=0;Side<2;++Side)
         {

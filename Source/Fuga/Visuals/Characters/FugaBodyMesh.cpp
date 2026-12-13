@@ -2,6 +2,7 @@
 #include "AnimationRuntime.h"
 #include "Engine/SkeletalMesh.h"
 #include "FugaGame.h"
+#include "FugaBlockShop.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 namespace
@@ -144,6 +145,8 @@ namespace
         TransformBranch(Pose,Ref,Mid,FQuat::FindBetweenVectors(Calf,Origin+Axis*Distance-Knee),Pose[Mid].GetLocation());
     }
 }
+
+#include "FugaFacetPose.inl"
 
 void UFugaBodyMesh::BeginStrideBlend()
 {
@@ -424,6 +427,10 @@ void UFugaBodyMesh::FinalizeBoneTransform()
             }
         }
     }
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->Facet &&
+        Runner->OnFootNow() && !Runner->HasCase() && !FFugaBlockShop::EmptyHands(*Runner) && !IsSimulatingPhysics())
+        ApplyFacetArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner,
+            RunPhase,RunWeight,FlatWeight,DiveYaw);
     Super::FinalizeBoneTransform();
 }
 

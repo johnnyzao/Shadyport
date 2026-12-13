@@ -26,6 +26,12 @@
 #include "FugaSfx.h"
 #include "FugaWeaponAudio.h"
 #include "TimerManager.h"
+#if !UE_BUILD_SHIPPING
+namespace FugaFacetPoseTest
+{
+    void Tick(AFugaCharacter&,USkeletalMeshComponent&,UStaticMeshComponent&,const Facetas::FView&);
+}
+#endif
 
 namespace
 {
@@ -209,6 +215,11 @@ void AFugaCharacter::UpdateRig(float Dt)
     const auto* Identity=GetPlayerState<AFugaPlayerState>();
     const bool Local=IsLocallyControlled() && !IsBot(), Carry=HasCase() || FFugaBlockShop::EmptyHands(*this) ||
         (Identity && Identity->Profile==FugaCity::Civil);
+#if !UE_BUILD_SHIPPING
+    static const bool bTestFacets=FParse::Param(FCommandLine::Get(),TEXT("FugaFacetPoseTest"));
+    if (bTestFacets && Local && GetNetMode()==NM_Standalone)
+        FugaFacetPoseTest::Tick(*this,*Arms,*OuterProp,FacetView);
+#endif
     if (Local && LastPose<0 && GetNetMode()==NM_Standalone)
         SoloOutfit=FugaLook::EquipSolo(GetMesh(),Arms,SoloFace);
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
@@ -243,9 +254,12 @@ void AFugaCharacter::UpdateRig(float Dt)
     const bool Running=!bLowAction && (bLocalShoulder ? Speed>85 : (Local ? Speed>620 : Speed>85) && !bAiming && !bFiring);
     const bool InCollection=Facet && !Carry;
     const bool Releasing=!Utility && !Carry && !Facet && Now>=ThrowAt && Now-ThrowAt<.19;
-    const int32 Model=InCollection || Utility || Releasing || bCompact ? 1 : 0;
-    const int32 Action=Releasing ? 0 : ReloadUntil>Now ? 2 : EquipUntil>Now ? 3 : Running ? 1 : 0;
-    const int32 Pose=Carry ? (Speed>100 ? 9 : 8) : Model*4+Action;
+    // Facetas use the neutral idle/jog pair. Draw is layered on the arms only.
+    const int32 Model=Utility || Releasing || bCompact ? 1 : 0;
+    const int32 Action=InCollection ? int32(Running) : Releasing ? 0 : ReloadUntil>Now ? 2 : EquipUntil>Now ? 3 : Running ? 1 : 0;
+    const int32 BasePose=InCollection ? 10 : Model*4;
+    // Keep distinct state IDs when a case temporarily hides the selected facet.
+    const int32 Pose=Carry ? (Speed>100 ? 9 : 8) : BasePose+Action;
     const int32 Design=DesignIndex();
     const auto& Style=Estaleiro::Designs[Design];
     const bool bGun=!InCollection && !Utility && !Releasing && !Carry;
@@ -314,14 +328,15 @@ void AFugaCharacter::UpdateRig(float Dt)
             UGameplayStatics::PlaySound2D(this,Click,.74f,1.4f);
         for (auto* Part : {Arms.Get(),GetMesh()})
         {
-            if (Part==Arms && !Local) continue;
+            if (Part==Arms && (!Local || InCollection)) continue;
             // The local view carries the jog through the camera-relative pose below.
             // Keep the third-person jog for the runner's actual stride.
             const bool bLocalReady=Part==Arms && bGun && Action<2;
             if (bLocalReady && (PreviousPose==Model*4 || PreviousPose==Model*4+1)) continue;
-            auto* Clip=Motions[bLocalReady ? Model*4 : Pose].Get();
+            const int32 ClipIndex=InCollection ? 8+Action : bLocalReady ? Model*4 : Pose;
+            auto* Clip=Motions[ClipIndex].Get();
             if (!Clip) continue;
-            if (Part==GetMesh() && Action<2 && !Carry && PreviousPose==Model*4+1-Action)
+            if (Part==GetMesh() && Action<2 && !Carry && PreviousPose==BasePose+1-Action)
                 CastChecked<UFugaBodyMesh>(Part)->BeginStrideBlend();
             Part->PlayAnimation(Clip,Action<2 || Carry);
             if (Action>=2 && !Carry) Part->SetPosition(Phase*Clip->GetPlayLength(),false);
