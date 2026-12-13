@@ -8,6 +8,7 @@
 #include "FugaContact.h"
 #include "FugaConnection.h"
 #include "FugaKeys.h"
+#include "FugaBodyMesh.h"
 #include "FugaSettings.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -34,7 +35,8 @@
 #include "Misc/Parse.h"
 #endif
 
-AFugaCharacter::AFugaCharacter()
+AFugaCharacter::AFugaCharacter(const FObjectInitializer& ObjectInitializer)
+    : Super(ObjectInitializer.SetDefaultSubobjectClass<UFugaBodyMesh>(ACharacter::MeshComponentName))
 {
     PrimaryActorTick.bCanEverTick = true;
     GetCapsuleComponent()->InitCapsuleSize(40,92);
@@ -43,7 +45,8 @@ AFugaCharacter::AFugaCharacter()
     bUseControllerRotationYaw = true;
     BaseEyeHeight = 68;
     GetCharacterMovement()->MaxWalkSpeed = 560;
-    GetCharacterMovement()->MaxWalkSpeedCrouched = 300;
+    GetCharacterMovement()->MaxWalkSpeedCrouched = FugaLocomotion::CrouchSpeed;
+    GetCharacterMovement()->SetCrouchedHalfHeight(FugaLocomotion::CrouchHalfHeight);
     GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
     GetCharacterMovement()->JumpZVelocity = 455;
 
@@ -142,6 +145,7 @@ void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(FugaKeys::Get(A::Jump),&AFugaCharacter::Jump,&AFugaCharacter::StopJumping);
     Bind(FugaKeys::Get(A::Run),&AFugaCharacter::Run,&AFugaCharacter::Walk);
     Bind(FugaKeys::Get(A::Crouch),&AFugaCharacter::Duck,&AFugaCharacter::Stand);
+    Bind(FugaKeys::Get(A::Dive),&AFugaCharacter::StartDive);
     Bind(FugaKeys::Get(A::Fire),&AFugaCharacter::StartFire,&AFugaCharacter::StopFire);
     Bind(FugaKeys::Get(A::Aim),&AFugaCharacter::StartAim,&AFugaCharacter::ReleaseAim,false,&AFugaCharacter::EndAim);
     Bind(FugaKeys::Get(A::Use),&AFugaCharacter::TryPickup,&AFugaCharacter::ReleaseUse);
@@ -171,15 +175,17 @@ void AFugaCharacter::Right(){ AddMovementInput(GetActorRightVector()); }
 void AFugaCharacter::Left(){ AddMovementInput(GetActorRightVector(),-1); }
 void AFugaCharacter::Duck()
 {
+    if (!OnFootNow()) return;
     bDuckHeld=true;
-    if (GetVelocity().Size2D()>640 && GetCharacterMovement()->IsMovingOnGround() && Clock()>SlideEnd+.65)
+    if (Diving() || Prone())
     {
-        BeginSlide();
-        if (!HasAuthority()) ServerSlide();
+        RequestLowMove(EFugaLowCommand::Recover);
+        return;
     }
+    RequestLowMove(EFugaLowCommand::Slide);
     Crouch();
 }
-void AFugaCharacter::Stand(){ bDuckHeld=false; if (!Sliding()) UnCrouch(); }
+void AFugaCharacter::Stand(){ bDuckHeld=false; if (LowMove.Kind==EFugaLowMove::None) UnCrouch(); }
 void AFugaCharacter::Run(){ bShiftHeld=true; UpdatePace(); }
 void AFugaCharacter::Walk(){ bShiftHeld=false; UpdatePace(); }
 float AFugaCharacter::SprintSpeed() const
@@ -213,7 +219,7 @@ void AFugaCharacter::StartFire()
     if (Utility) { ServerCast(Utility); return; }
     if (Facet) { FacetInput(Facetas::EClip::Left); return; }
     if (!OnFootNow() || HasCase()) return;
-    if (bFiring || ReloadUntil || Clock()<EquipUntil) return;
+    if (Diving() || bFiring || ReloadUntil || Clock()<EquipUntil) return;
     bFiring=true;
     PressModel=DesignIndex();
     bPressPending=Clock()>=NextAttempt && !BurstLeft;
@@ -337,20 +343,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         ReloadUntil=0;
         ForceNetUpdate();
     }
-    if (HasAuthority() || IsLocallyControlled())
-    {
-        if (Sliding())
-        {
-            GetCharacterMovement()->MaxWalkSpeedCrouched=450+float(SlideEnd-Now)*950;
-            AddMovementInput(SlideDirection,1);
-        }
-        else if (bWasSliding)
-        {
-            GetCharacterMovement()->MaxWalkSpeedCrouched=300;
-            if (IsLocallyControlled() && !bDuckHeld) UnCrouch();
-        }
-        bWasSliding=Sliding();
-    }
+    UpdateLowMove();
     if (!IsLocallyControlled() || IsBot()) { UpdateRig(DeltaSeconds); return; }
     const auto* Shop=FFugaBlockShop::For(*this);
     // Restore the purchased selection after a utility or a respawn, including a knife bought first.
@@ -395,7 +388,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         StopFire();
         EndAim();
     }
-    const bool bSightActive=bCanLook && bAiming;
+    const bool bSightActive=bCanLook && bAiming && !Diving();
     if (bCanLook && PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Perspective)))
         PerspectiveOptions.ToggleView(bSightActive);
     Perspective.Update(DeltaSeconds,bComfort,PerspectiveOptions.WantsFirstPerson(bSightActive));
@@ -433,7 +426,7 @@ void AFugaCharacter::ServerAttempt_Implementation()
     if (Utility || FFugaBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<AFugaGameState>();
-    if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
+    if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Diving() || Now<ServerReady ||
         Facet || (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
     ShieldUntil=0;
     const auto& Pattern=FugaFps::Patterns[DesignIndex()];

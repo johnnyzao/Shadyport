@@ -29,7 +29,7 @@ namespace FugaSettingsPanel
     inline constexpr float ExitTop=604.f,ExitHeight=40.f;
     inline constexpr float PanelLeft=600.f,PanelTop=80.f,PanelWidth=604.f,PanelHeight=560.f;
     inline constexpr float KeyTop=136.f,KeyStep=30.f,KeyHeight=26.f,KeyWidth=280.f;
-    inline constexpr float ExtraTop=546.f,ExtraHeight=38.f;
+    inline constexpr float ExtraTop=560.f,ExtraHeight=38.f;
 
     inline float KeyLeft(int32 Index) { return Index<FugaKeys::SecondGroup ? 624.f : 912.f; }
     inline float KeyRowTop(int32 Index)

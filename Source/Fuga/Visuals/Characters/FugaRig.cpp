@@ -1,4 +1,5 @@
 #include "FugaGame.h"
+#include "FugaBodyMesh.h"
 #include "FugaConnection.h"
 #include "FugaBlockShop.h"
 #include "FugaAccessories.h"
@@ -74,6 +75,7 @@ void AFugaCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
     DOREPLIFETIME(AFugaCharacter,ShieldUntil);
     DOREPLIFETIME(AFugaCharacter,UseStart);
     DOREPLIFETIME(AFugaCharacter,Ride);
+    DOREPLIFETIME(AFugaCharacter,NetworkLowMove);
 }
 
 double AFugaCharacter::Clock() const
@@ -84,7 +86,8 @@ double AFugaCharacter::Clock() const
 
 void AFugaCharacter::RefreshPractice()
 {
-    ReloadUntil=EquipUntil=ServerReady=SlideEnd=0;
+    ReloadUntil=EquipUntil=ServerReady=0;
+    ResetLowMove();
     Charge=FugaAccessories::Capacity(FugaFps::Primary.Capacity,FugaAccessories::Kit(AccessorySet,PrimaryDesign));
     SpareCharge=FugaAccessories::Capacity(FugaFps::Compact.Capacity,FugaAccessories::Kit(AccessorySet,1));
 }
@@ -144,19 +147,6 @@ void AFugaCharacter::ServerReload_Implementation()
     ReloadUntil=Clock()+FugaFps::MatchSlot(bCompact).ReloadSeconds;
     ForceNetUpdate();
 }
-bool AFugaCharacter::Sliding() const { return Clock()<SlideEnd; }
-void AFugaCharacter::BeginSlide()
-{
-    SlideDirection=GetVelocity().GetSafeNormal2D();
-    SlideEnd=Clock()+.56;
-    if (Skid && IsLocallyControlled()) UGameplayStatics::PlaySound2D(this,Skid,.57f);
-}
-void AFugaCharacter::ServerSlide_Implementation()
-{
-    if (Clock()>SlideEnd+.65 && GetVelocity().Size2D()>640 && GetCharacterMovement()->IsMovingOnGround())
-        BeginSlide();
-}
-
 void AFugaCharacter::LoadRig()
 {
     auto Sound=[](const TCHAR* Name)
@@ -248,8 +238,9 @@ void AFugaCharacter::UpdateRig(float Dt)
     const double Now=Clock();
     const float Speed=GetVelocity().Size2D();
     const bool bSliding=Sliding();
+    const bool bLowAction=bSliding || Diving() || Prone();
     const bool bLocalShoulder=Local && !bShowingFirstPerson;
-    const bool Running=!bSliding && (bLocalShoulder ? Speed>85 : (Local ? Speed>620 : Speed>85) && !bAiming && !bFiring);
+    const bool Running=!bLowAction && (bLocalShoulder ? Speed>85 : (Local ? Speed>620 : Speed>85) && !bAiming && !bFiring);
     const bool InCollection=Facet && !Carry;
     const bool Releasing=!Utility && !Carry && !Facet && Now>=ThrowAt && Now-ThrowAt<.19;
     const int32 Model=InCollection || Utility || Releasing || bCompact ? 1 : 0;
@@ -330,9 +321,11 @@ void AFugaCharacter::UpdateRig(float Dt)
             if (bLocalReady && (PreviousPose==Model*4 || PreviousPose==Model*4+1)) continue;
             auto* Clip=Motions[bLocalReady ? Model*4 : Pose].Get();
             if (!Clip) continue;
+            if (Part==GetMesh() && Action<2 && !Carry && PreviousPose==Model*4+1-Action)
+                CastChecked<UFugaBodyMesh>(Part)->BeginStrideBlend();
             Part->PlayAnimation(Clip,Action<2 || Carry);
             if (Action>=2 && !Carry) Part->SetPosition(Phase*Clip->GetPlayLength(),false);
-            const float Rate=Action>=2 ? Clip->GetPlayLength()/ActionSeconds : Action==1 && !bLocalReady ? 1.4f : 1.f;
+            const float Rate=Action>=2 ? Clip->GetPlayLength()/ActionSeconds : 1.f;
             Part->SetPlayRate(Carry ? 1.f : Rate);
         }
     }
@@ -344,6 +337,8 @@ void AFugaCharacter::UpdateRig(float Dt)
     }
     if (InCollection && GetNetMode()!=NM_DedicatedServer)
         Facetas::Outside(OuterProp,Facet-1,Local ? FacetView.Gesture : FacetEvent,Now);
+    if (Running && Action==1 && !HasCase()) GetMesh()->SetPlayRate(FMath::Clamp(float(Speed/450.),.55f,1.85f));
+    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender()) UpdateLowPose(Dt);
     if (!Local) return;
     if (InCollection)
     {
@@ -358,7 +353,8 @@ void AFugaCharacter::UpdateRig(float Dt)
     }
     else FacetView.Hide();
     if (!bSeated && OnFootNow() && !Carry && !Facet && !Arms->IsVisible()) Arms->SetVisibility(true,true);
-    const bool Zoom=!Facet && bAiming && Action==0 && !Carry && !bSliding;
+    // The third-person leg cycle remains active while walking with the sight raised.
+    const bool Zoom=!Facet && bAiming && (Action==0 || Action==1) && !Carry && !bSliding && !Diving();
     Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(-19.f*Dt));
     if (Aim>.999f) Aim=1;
     if (Aim<.001f) Aim=0;
@@ -370,7 +366,7 @@ void AFugaCharacter::UpdateRig(float Dt)
     }
     else if (!Zoom && Action==0 && Arms->GetPlayRate()==0) Arms->SetPlayRate(1);
     // Critical damping keeps slide entry and recovery continuous across frame rates.
-    const float TargetSlide=bSliding ? 1.f : 0.f;
+    const float TargetSlide=bSliding || Diving() ? 1.f : 0.f;
     const float Omega=TargetSlide>0 ? 23.f : 16.f;
     const float SlideDecay=FMath::Exp(-Omega*Dt);
     const float DeltaSlide=SlideBlend-TargetSlide;
@@ -398,7 +394,7 @@ void AFugaCharacter::UpdateRig(float Dt)
     Eyes->SetFieldOfView(FMath::FInterpTo(Eyes->FieldOfView,BaseFov-(Style.Zoom+FugaAccessories::Zoom(Kit))*Aim+
         (bComfort ? 0.f : 5.f*SlideBlend+4.f*(bGun ? Run : float(Running))),Dt,17));
     Eyes->SetRelativeLocation(FVector(0,0,FMath::FInterpTo(float(Eyes->GetRelativeLocation().Z),
-        (bIsCrouched ? 29.f : 68.f)+(MovementSpread()>0 ? Lift*.7f+(bComfort ? 0 : Kick*.7f) : 0.f),Dt,20)));
+        LowEyeHeight()+(MovementSpread()>0 ? Lift*.7f+(bComfort ? 0 : Kick*.7f) : 0.f),Dt,20)));
     const FVector Velocity=GetActorTransform().InverseTransformVectorNoScale(GetVelocity());
     const float Free=bComfort ? 0.f : 1.f-Aim;
     Lean=FMath::FInterpTo(Lean,float(Velocity.Y/560.)*Free,Dt,10);
