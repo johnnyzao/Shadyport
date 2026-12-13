@@ -22,6 +22,12 @@ void AFugaCharacter::ServerFacetGesture_Implementation(uint8 Selection,uint8 Ges
     const double Now=Clock();
     if (FacetEvent.Choice==Facet && FacetEvent.Active(Now) &&
         !(FacetEvent.Action==Facetas::EClip::Inspect && Facetas::Attack(Action))) return;
+    if (Facetas::Attack(Action))
+    {
+        const auto* GS=GetWorld()->GetGameState<AFugaGameState>();
+        if (!GS || GS->Outcome || GS->Elapsed()<0) return;
+        ShieldUntil=0;
+    }
     FacetEvent.Begin(Facet,Action,Now);
     MulticastFacetGesture(Facet,Gesture,FacetEvent.Take);
 }
@@ -46,7 +52,11 @@ void AFugaCharacter::FacetTick()
     // Evaluate the current view at the animation cue, once. No client-supplied hit or damage.
     const FVector Origin=GetActorLocation()+FVector(0,0,bIsCrouched ? 29 : 68);
     FVector Contact;
-    const auto Kind=Facetas::Trace(this,Origin,GetBaseAimRotation().Vector(),Contact);
+    AActor* Actor=nullptr;
+    const auto Kind=Facetas::Trace(this,Origin,GetBaseAimRotation().Vector(),Contact,&Actor);
+    const auto* GS=GetWorld()->GetGameState<AFugaGameState>();
+    if (GS && !GS->Outcome && GS->Elapsed()>=0 && Kind==Facetas::ETouch::Body)
+        HitRunner(Cast<AFugaCharacter>(Actor),MakeArrayView(&Contact,1));
     if (Kind!=Facetas::ETouch::Air)
         MulticastFacetContact(FVector_NetQuantize10(Contact),uint8(Kind),FacetEvent.Take);
 }

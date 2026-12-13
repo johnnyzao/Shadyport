@@ -16,7 +16,7 @@ try {
     } else {
         $clang=Get-ChildItem -Path "$env:LOCALAPPDATA/Android/Sdk/ndk/*/toolchains/llvm/prebuilt/windows-x86_64/bin/clang++.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1
         if (!$clang) { throw 'Run this test in a Visual Studio Developer PowerShell or install the Android NDK.' }
-        & $clang.FullName --target=x86_64-pc-windows-msvc -std=c++20 -Wall -Wextra -Werror -fno-stack-protector -DFUGA_NO_CRT -O1 -c $cpp -o $object
+        & $clang.FullName --target=x86_64-pc-windows-msvc -std=c++20 -Wall -Wextra -Werror -fno-stack-protector -fno-math-errno -DFUGA_NO_CRT -O1 -c $cpp -o $object
         if ($LASTEXITCODE) {throw 'Clang failed'}
         & (Join-Path $clang.DirectoryName 'ld.lld.exe') -flavor link /subsystem:console /entry:RunTests /nodefaultlib "/out:$binary" $object
     }

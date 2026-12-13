@@ -1,5 +1,7 @@
 #include "FugaGame.h"
 #include "FugaCity.h"
+#include "FugaSfx.h"
+#include "TimerManager.h"
 #include "FugaBlock.h"
 #include "Components/StaticMeshComponent.h"
 #include "FugaCar.h"
@@ -22,21 +24,46 @@ bool AFugaCharacter::East() const
     const auto* PS=GetPlayerState<AFugaPlayerState>();
     return IsBot() ? bBotEast : PS && PS->bEast;
 }
-void AFugaCharacter::HitRunner(AFugaCharacter* Other,const FVector& Point)
+void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask)
 {
-    if (!Other || Other==this || !Other->OnFootNow()) return;
+    if (!HasAuthority() || !Other || Other==this || !Other->OnFootNow() || Points.IsEmpty()) return;
     if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>(); GS && GS->bCity)
     {
         const auto* A=GetPlayerState<AFugaPlayerState>();
         const auto* B=Other->GetPlayerState<AFugaPlayerState>();
         if (!A || !B || A->Profile==FugaCity::Civil || B->Profile==FugaCity::Civil) return;
     }
-    const int32 Updated=FugaRules::AfterHit(Other->HP,East()==Other->East(),Other->ShieldUntil>Clock(),bCompact,IsBot());
+    int32 Total=0;
+    bool Head=false;
+    FVector Point=Points[0];
+    if (Facet)
+    {
+        if (!Facetas::Attack(FacetEvent.Action)) return;
+        Total=FugaRules::FacetDamage(FacetEvent.Action==Facetas::EClip::Right);
+    }
+    else
+    {
+        const auto* Capsule=Other->GetCapsuleComponent();
+        const double Radius=Capsule->GetScaledCapsuleRadius();
+        const bool Flat=Other->Prone() || Other->Diving();
+        const FVector Forward=Other->Diving() ? FVector(Other->LowMove.Direction) : Other->GetActorForwardVector();
+        const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward);
+        const auto& Profile=FugaRules::Designs[DesignIndex()];
+        for (int32 Index=0;Index<Points.Num();++Index)
+        {
+            const FVector& Contact=Points[Index];
+            const FVector Offset=Contact-Capsule->GetComponentLocation();
+            const double Along=Flat ? Offset.Dot(Forward)/Radius : Offset.Z/Capsule->GetScaledCapsuleHalfHeight();
+            const bool bHead=HeadMask==0x80 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
+            const auto Zone=bHead ? FugaRules::HitZone::Head : FugaRules::BodyZoneAt(Along,Offset.Dot(Right)/Radius);
+            Total+=Profile.At(Zone);
+            if (Zone==FugaRules::HitZone::Head && !Head) { Head=true; Point=Contact; }
+        }
+    }
+    const int32 Updated=FugaRules::AfterHit(Other->HP,East()==Other->East(),Other->ShieldUntil>Clock(),Total);
     if (Updated==Other->HP) return;
-    // The visibility trace hits the runner's capsule; its upper cap determines the audio zone.
-    const auto* Capsule=Other->GetCapsuleComponent();
-    const double Neck=Capsule->GetComponentLocation().Z+Capsule->GetScaledCapsuleHalfHeight()-.88*Capsule->GetScaledCapsuleRadius();
-    RunnerImpact(FVector_NetQuantize10(Point),Point.Z>=Neck,uint8(FMath::RandRange(0,1)));
+    if (!Facet) RunnerImpact(FVector_NetQuantize10(Point),Head,uint8(FMath::RandRange(0,1)));
+    const int32 Damage=Other->HP-Updated;
     Other->HP=Updated;
     Other->HealAt=Clock()+4;
     Other->UseStart=0;
@@ -47,7 +74,7 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,const FVector& Point)
         GetWorld()->GetAuthGameMode<AFugaGameMode>()->Eliminate(Other);
     }
     Other->ForceNetUpdate();
-    if (!IsBot()) ConfirmOpponent(Updated==0);
+    if (!IsBot()) ConfirmOpponent(Updated==0,Head,Damage);
 }
 void AFugaCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 {
@@ -55,13 +82,15 @@ void AFugaCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
     Reaction=Direction;
     if (IsLocallyControlled() && !IsBot() && Click) UGameplayStatics::PlaySound2D(this,Click,.64f,.68f);
 }
-void AFugaCharacter::ConfirmOpponent_Implementation(bool bDown)
+void AFugaCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage)
 {
-    bLastOpponent=true;
-    bLastCleared=bDown;
-    MarkerSeconds=bDown ? .32f : .155f;
-    if (bDown) ConfirmAt=Clock();
-    if (bConfirmSound) UGameplayStatics::PlaySound2D(this,bDown ? Chime.Get() : Ping.Get(),.35f,bDown ? .84f : 1.05f);
+    Feedback.Show(Clock(),Damage,bHead,bDown);
+    if (!bDown || !bHead || !bConfirmSound || !FugaSfx::CanPlay(GetWorld())) return;
+    FTimerHandle PendingVoice;
+    GetWorldTimerManager().SetTimer(PendingVoice,FTimerDelegate::CreateWeakLambda(this,[this]()
+    {
+        if (bConfirmSound && IsLocallyControlled()) FugaSfx::PlayElimination(this);
+    }),.078f,false);
 }
 void AFugaGameMode::Eliminate(AFugaCharacter* Victim)
 {
@@ -77,6 +106,7 @@ void AFugaGameMode::Eliminate(AFugaCharacter* Victim)
 }
 void AFugaCharacter::ResetView_Implementation(FVector Place)
 {
+    Feedback={};
     NextAttempt=0;
     ResetLowMove();
     StopFire();

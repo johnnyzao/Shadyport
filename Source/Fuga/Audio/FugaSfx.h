@@ -34,6 +34,11 @@ namespace FugaSfx
         return LoadObject<USoundWave>(nullptr,*Path,nullptr,LOAD_NoWarn);
     }
 
+    inline void PlayElimination(const UObject* Owner)
+    {
+        if (auto* Voice=Load(TEXT("Elimination"))) UGameplayStatics::PlaySound2D(Owner,Voice,.59f);
+    }
+
     inline void MenuCue(const UObject* Owner,bool bConfirm,bool bTravelling=false)
     {
         if (!CanPlay(Owner->GetWorld())) return;

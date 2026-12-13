@@ -16,4 +16,5 @@ namespace FugaPerspective
 
     FVector Place(UWorld& World,const AActor* Ignore,const FVector& Eye,const FRotator& Look,
         float ThirdWeight,float ShoulderAim,bool bReduced,FRotator& OutLook,float ShoulderHeightOffset=0.f);
+    FVector Focus(UWorld& World,const AActor* Ignore,const FVector& Camera,const FRotator& Look);
 }

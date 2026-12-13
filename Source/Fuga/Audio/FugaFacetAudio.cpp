@@ -72,15 +72,17 @@ namespace Facetas
         return Choice>0 && Choice<=Count && Now-Start<Designs[Choice-1].Duration(Action);
     }
 
-    ETouch Trace(AActor* Owner,FVector Start,FVector Direction,FVector& Point)
+    ETouch Trace(AActor* Owner,FVector Start,FVector Direction,FVector& Point,AActor** Actor)
     {
         UWorld* World=Owner->GetWorld();
         FHitResult Hit;
         const FVector End=Start+Direction.GetSafeNormal()*151.;
         Point=End;
+        if (Actor) *Actor=nullptr;
         if (!World->LineTraceSingleByChannel(Hit,Start,End,ECC_Visibility,
             FCollisionQueryParams(SCENE_QUERY_STAT(FacetAudio),false,Owner))) return ETouch::Air;
         Point=Hit.ImpactPoint;
+        if (Actor) *Actor=Hit.GetActor();
         if (Hit.GetActor() && Hit.GetActor()->IsA<ACharacter>()) return ETouch::Body;
         uint8 Kind=FugaContact::Surface(Hit);
         FugaContact::Dress(World,Hit,Kind);

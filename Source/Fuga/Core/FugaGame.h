@@ -16,6 +16,7 @@
 #include "FugaSettings.h"
 #include "FugaKeys.h"
 #include "FugaLocomotion.h"
+#include "FugaHitFeedback.h"
 #include "FugaGame.generated.h"
 
 class UAudioComponent;
@@ -212,7 +213,7 @@ public:
     // Three two-bit choices per design. Selection is made in the training inventory.
     UPROPERTY(Replicated) uint64 AccessorySet = 0;
     uint8 ActiveKit() const;
-    // 0 retains the Estaleiro loadout. 1..3 displays a cosmetic Facetas model.
+    // 0 retains the Estaleiro loadout. 1..3 selects a Facetas model with shared gesture damage.
     UPROPERTY(Replicated) uint8 Facet = 0;
     int32 DesignIndex() const { return bCompact ? 1 : PrimaryDesign; }
     // Picks a model through the server rules. Keys 1/2/3 are slots, so tests and menus choose models here.
@@ -258,15 +259,16 @@ public:
     bool Out() const { return ReturnAt>0; }
     bool OnFootNow() const { return !Out() && !Ride; }
     bool IsBot() const {return BotNumber!=0;}
-    bool bLastOpponent = false;
+    FFugaHitFeedback Feedback;
     double HurtAt = -10;
     double ReactAt = -10;
-    double ConfirmAt = -10;
     double UseLength = 0;
     int32 UseRevision = -1;
     bool bRagdoll = false;
     void StartLife(FVector Where, FRotator Facing);
-    void HitRunner(AFugaCharacter* Other,const FVector& Point);
+    void HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask=0x80);
+    friend struct FFugaDamageTest;
+    friend struct FFugaDamageNet;
     // Caldeira. Slot zero leaves the previous loadout in the player's hands.
     UPROPERTY(Replicated) uint8 Utility = 0;
     UPROPERTY(Replicated) double BlindUntil = 0;
@@ -301,7 +303,7 @@ public:
     UFUNCTION(NetMulticast,Unreliable) void React(FVector_NetQuantizeNormal Direction);
     UFUNCTION(NetMulticast,Unreliable) void RemotePulse(const TArray<FVector_NetQuantize>& EndPoints);
     double RemoteAt=-10;
-    UFUNCTION(Client,Reliable) void ConfirmOpponent(bool bDown);
+    UFUNCTION(Client,Reliable) void ConfirmOpponent(bool bDown,bool bHead,int32 Damage);
     UFUNCTION(Client,Reliable) void ResetView(FVector Place);
     void Hatch(){ServerHatch();}
 private:
@@ -447,7 +449,9 @@ private:
     void ResetPractice();
     UFUNCTION(Server, Reliable) void ServerInteract(int32 ExpectedRevision, bool bDrop);
     UFUNCTION(Server, Reliable) void ServerReset();
-    UFUNCTION(Server, Unreliable) void ServerAttempt();
+    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,bool bReduced);
+    void ServerAttempt_Implementation();
+    void ResolveAttempt(FRotator View,float Third,float ShoulderAim,bool bReduced);
     UFUNCTION(Client, Reliable) void ClientFeedback(bool bCleared);
 };
 
@@ -461,5 +465,7 @@ public:
 private:
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Relief;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Chart;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> MareSheet;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaPoints;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaIcons;
 };

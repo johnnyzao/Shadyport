@@ -13,6 +13,22 @@ extern "C" { int _fltused=0; }
 
 extern "C" int RunTests()
 {
+    // Scaled head volume, finite segment, independent of movement collision.
+    for (int Metres=5;Metres<=195;Metres+=5)
+    {
+        const double X=Metres*100./11.5;
+        const double Travel=20000./11.5;
+        const double Entry=FugaRules::SegmentEllipsoid(-X,0,0,Travel,0,0);
+        CHECK(Entry>=0. && Entry<=1.);
+        CHECK(Entry*Travel>X-1.00001 && Entry*Travel<X-.99999);
+        CHECK(FugaRules::SegmentEllipsoid(-X,1.01,0,Travel,0,0)<0.);
+        CHECK(FugaRules::SegmentEllipsoid(-X,0,0,X-2.,0,0)<0.);
+        CHECK(FugaRules::SegmentEllipsoid(-X,0,-X,Travel,0,Travel)>0.);
+    }
+    CHECK(FugaRules::SegmentEllipsoid(0,0,0,0,0,0)==0.);
+    CHECK(FugaRules::SegmentEllipsoid(2,0,0,0,0,0)<0.);
+    CHECK(FugaRules::SegmentCapsule(-3,0,0,6,0,0,-1,1)>0.);
+    CHECK(FugaRules::SegmentCapsule(-3,0,2.1,6,0,0,-1,1)<0.);
     {
         FugaPlayTime::FCounter Clock;
         // A departure before the first checkpoint keeps both whole and partial milliseconds.
@@ -449,12 +465,14 @@ extern "C" int RunTests()
     late.Advance(180000,true,false);
     CHECK(late.Outcome == Result::Expired);
     Plate target;
-    CHECK(AfterHit(100,true,false,false,false)==100);
-    CHECK(AfterHit(100,false,true,true,false)==100);
-    CHECK(AfterHit(100,false,false,true,false)==62);
-    CHECK(AfterHit(100,false,false,false,true)==86);
-    CHECK(AfterHit(20,false,false,false,false)==0);
-    CHECK(AfterHit(0,false,false,true,true)==0);
+    CHECK(AfterHit(100,true,false,93)==100);
+    CHECK(AfterHit(100,false,true,60)==100);
+    CHECK(AfterHit(100,false,false,Designs[1].At(HitZone::Torso))==76);
+    CHECK(AfterHit(100,false,false,Designs[0].At(HitZone::Torso))==69);
+    CHECK(AfterHit(20,false,false,31)==0);
+    CHECK(AfterHit(0,false,false,35)==0);
+    CHECK(AfterHit(100,false,false,Designs[3].At(HitZone::Head))==0);
+    CHECK(FacetDamage(false)==35 && FacetDamage(true)==65);
     Round interrupted;
     CHECK(interrupted.Pickup(12,0,50));
     interrupted.Advance(100,true,false);

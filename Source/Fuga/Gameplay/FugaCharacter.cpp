@@ -1,4 +1,7 @@
 #include "FugaGame.h"
+#if !UE_BUILD_SHIPPING
+#include "FugaDamageNet.h"
+#endif
 #include "FugaBlockShop.h"
 #include "FugaAccessories.h"
 #include "FugaCaldeira.h"
@@ -6,6 +9,7 @@
 #include "FugaEstaleiro.h"
 #include "FugaCar.h"
 #include "FugaContact.h"
+#include "FugaShot.h"
 #include "FugaConnection.h"
 #include "FugaKeys.h"
 #include "FugaBodyMesh.h"
@@ -100,6 +104,7 @@ AFugaCharacter::AFugaCharacter(const FObjectInitializer& ObjectInitializer)
 void AFugaCharacter::BeginPlay()
 {
     Super::BeginPlay();
+    if (HasAuthority()) GetMesh()->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
     LoadRig();
 }
 
@@ -294,6 +299,9 @@ bool AFugaCharacter::HasCase() const
 void AFugaCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+#if !UE_BUILD_SHIPPING
+    if (FFugaDamageNet::Enabled()) FFugaDamageNet::Tick(*this);
+#endif
     if (KeyRevision!=FugaKeys::Revision() && IsLocallyControlled() && !IsBot()) RebindKeys();
     if (HasAuthority() && GetActorLocation().Z < -180 && !Out())
         if (auto* GM=GetWorld()->GetAuthGameMode<AFugaGameMode>()) GM->ResetRunner(this);
@@ -413,7 +421,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         {
             if (BurstLeft) --BurstLeft;
             EmitPulse();
-            ServerAttempt();
+            ServerViewAttempt(GetBaseAimRotation(),FMath::RoundToInt(255*Perspective.ThirdWeight()),FMath::RoundToInt(255*Aim),bComfort);
         }
         else { BurstLeft=0; Reload(); }
         NextAttempt=Now+(BurstLeft ? FugaFps::BurstInterval : Pattern.Interval);
@@ -422,6 +430,20 @@ void AFugaCharacter::Tick(float DeltaSeconds)
 }
 
 void AFugaCharacter::ServerAttempt_Implementation()
+{
+    ResolveAttempt(IsBot() ? AimBot.Rotation() : GetBaseAimRotation(),0,0,false);
+}
+
+void AFugaCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,bool bReduced)
+{
+    if (Look.ContainsNaN()) return;
+    Look.Normalize();
+    if (FMath::Abs(Look.Pitch)>84.1) return;
+    Look.Roll=0;
+    ResolveAttempt(Look,ThirdWeight/255.f,ShoulderAim/255.f,bReduced);
+}
+
+void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,bool bReduced)
 {
     if (Utility || FFugaBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
@@ -444,20 +466,38 @@ void AFugaCharacter::ServerAttempt_Implementation()
     ServerReady=Now+.81*(ServerBurstLeft ? FugaFps::BurstInterval : Pattern.Interval);
     const int32 Sequence=Capacity()-Ammo();
     --(bCompact ? SpareCharge : Charge);
-    const FVector Start=GetActorLocation()+FVector(0,0,bIsCrouched ? 29 : 68);
-    const FRotator View=IsBot() ? AimBot.Rotation() : GetBaseAimRotation();
+    const FVector Start=GetActorLocation()+FVector(0,0,LowEyeHeight());
+    const double Reach=IsBot() ? 4500. : 20000.;
+    FVector Camera=Start;
+    if (Third>0)
+    {
+        const float Height=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+LowEyeHeight();
+        const float Offset=CastChecked<UFugaBodyMesh>(GetMesh())->ShoulderHeight(Height)-Height;
+        FRotator Rotation;
+        Camera=FugaPerspective::Place(*GetWorld(),this,Start,View,Third,ShoulderAim,bReduced,Rotation,Offset);
+    }
     FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
+    static_assert(UE_ARRAY_COUNT(FugaRules::Designs)==Estaleiro::Count);
+    static_assert(UE_ARRAY_COUNT(FugaFps::Patterns)==Estaleiro::Count);
+    struct FContacts
+    {
+        AFugaCharacter* Runner;
+        TArray<FVector,TInlineAllocator<7>> Points;
+        uint8 HeadMask=0;
+    };
+    TArray<FContacts,TInlineAllocator<7>> Contacts;
     TArray<AActor*,TInlineAllocator<7>> Counted;
     TArray<FVector_NetQuantize> Ends;
     Ends.Reserve(Pattern.Samples);
     const float MoveSpread=IsBot() ? 0.f : MovementSpread();
     for (int32 N=0;N<Pattern.Samples;++N)
     {
-        const FVector End=Start+FugaFps::SampleDirection(View,DesignIndex(),N,Sequence,MoveSpread)*4500;
+        const FVector Direction=FugaFps::SampleDirection(View,DesignIndex(),N,Sequence,MoveSpread);
+        const FVector End=Camera+Direction*(Reach+FVector::DotProduct(Start-Camera,Direction));
 #if !UE_BUILD_SHIPPING
         if (!N && FParse::Param(FCommandLine::Get(),TEXT("FugaHandlingTest")))
         {
-            const double Delta=((End-Start).GetSafeNormal()-View.Vector()).Size();
+            const double Delta=(Direction-View.Vector()).Size();
             UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK centre=%d speed=%.1f delta=%.8f"),DesignIndex()+1,GetVelocity().Size2D(),Delta);
             if (Delta>1.e-6) UE_LOG(LogTemp,Error,TEXT("FUGA_TEST FAIL centre drift"));
         }
@@ -465,22 +505,47 @@ void AFugaCharacter::ServerAttempt_Implementation()
         FHitResult Hit;
         uint8 Kind=FugaContact::Stone;
         uint64 Address=0;
-        FugaContact::Resolve(GetWorld(),Start,End,Params,Hit,Kind,Address);
+        FugaShot::Resolve(GetWorld(),Camera,End,Params,Hit,Kind,Address);
+        if (!Camera.Equals(Start))
+        {
+            // The camera selects the visible point. Cover between the eyes and that point wins.
+            const FVector Visible=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
+            if (FVector::DotProduct(Visible-Start,Direction)<=0) continue;
+            FHitResult Cover;
+            uint8 CoverKind=FugaContact::Stone;
+            uint64 CoverAddress=0;
+            FugaShot::Resolve(GetWorld(),Start,Visible,Params,Cover,CoverKind,CoverAddress);
+            // An off-reticle character can obstruct the path, never turn a miss into damage.
+            if (Cover.bBlockingHit && Cover.GetActor()!=Hit.GetActor() && Cast<AFugaCharacter>(Cover.GetActor()))
+            {
+                Ends.Emplace(Cover.ImpactPoint);
+                continue;
+            }
+            if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor()))
+            {
+                Hit=Cover;
+                Kind=CoverKind;
+                Address=CoverAddress;
+            }
+        }
         const FVector Contact=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
         Ends.Emplace(Contact);
         Caldeira::Cut(GetWorld(),Start,Contact);
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
+        if (auto* Enemy=Cast<AFugaCharacter>(Surface))
+        {
+            auto* Group=Contacts.FindByPredicate([Enemy](const FContacts& Item){ return Item.Runner==Enemy; });
+            if (!Group) Group=&Contacts.Add_GetRef(FContacts{Enemy,{}});
+            if (FugaShot::IsHead(Hit)) Group->HeadMask|=uint8(1u<<Group->Points.Num());
+            Group->Points.Add(Contact);
+            continue;
+        }
         const bool Repeat=Surface && Counted.Contains(Surface);
         if (auto* Vehicle=Cast<AFugaCar>(Surface))
             Vehicle->RegisterPulse(Address,!Repeat);
         if (Repeat) continue;
         if (Surface) Counted.Add(Surface);
-        if (auto* Enemy=Cast<AFugaCharacter>(Surface))
-        {
-            HitRunner(Enemy,Contact);
-            continue;
-        }
         Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("FugaGenerated") || Surface->ActorHasTag("FugaBlockScene")));
         if (auto* Plate = Cast<AFugaPlate>(Surface))
         {
@@ -488,13 +553,13 @@ void AFugaCharacter::ServerAttempt_Implementation()
             if (!IsBot() && Plate->RegisterHit(bCleared)) ClientFeedback(bCleared);
         }
     }
+    for (const auto& Group:Contacts) HitRunner(Group.Runner,Group.Points,Group.HeadMask);
     RemotePulse(Ends);
 }
 
 void AFugaCharacter::ClientFeedback_Implementation(bool bCleared)
 {
     bLastCleared=bCleared;
-    bLastOpponent=false;
     if (bCleared)
     {
         ++Cleared;

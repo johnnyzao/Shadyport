@@ -1,4 +1,7 @@
 #include "FugaGame.h"
+#if !UE_BUILD_SHIPPING
+#include "FugaDamageNet.h"
+#endif
 #include "FugaCaldeira.h"
 #include "FugaCity.h"
 #include "FugaTrade.h"
@@ -58,6 +61,8 @@ namespace
 void AFugaHUD::BeginPlay()
 {
     Super::BeginPlay();
+    MareSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/Mare12.Mare12"));
+    BrumaPoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/BrumaPoints.BrumaPoints"));
     Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/Barro.Barro"));
     Chart=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/CartaBruma.CartaBruma"));
     BrumaIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/BrumaIcons.BrumaIcons"));
@@ -213,7 +218,7 @@ void AFugaHUD::DrawHUD()
         }
         if (P->MarkerSeconds>0)
         {
-            const float Duration=P->bLastCleared ? (P->bLastOpponent ? .32f : .25f) : (P->bLastOpponent ? .155f : .14f);
+            const float Duration=P->bLastCleared ? .25f : .14f;
             const float Life=FMath::Clamp(P->MarkerSeconds/Duration,0.f,1.f);
             const float Radius=(4+12*Life*Life)*Scale;
             const FLinearColor Signal=ReticleLight.CopyWithNewOpacity(FMath::Min(1.f,Life*3.5f));
@@ -233,6 +238,20 @@ void AFugaHUD::DrawHUD()
         }
     }
 
+    if (!bMap && !Menu->FieldOpen())
+    {
+        const float Unit=FMath::Min(W/960.f,H/540.f);
+        P->Feedback.Draw(Now,P->bComfort,[&](bool Mare,int32 Tile,float DX,float DY,float Side,float Alpha)
+        {
+            UTexture2D* Sheet=Mare ? MareSheet.Get() : BrumaPoints.Get();
+            if (!Sheet) return;
+            DrawTexture(Sheet,X+(DX-Side*.5f)*Unit,Y+(DY-Side*.5f)*Unit,Side*Unit,Side*Unit,
+                (Tile%8)*.125f,(Tile/8)*.125f,.125f,.125f,FLinearColor(1,1,1,Alpha));
+#if !UE_BUILD_SHIPPING
+            if (FFugaDamageNet::Enabled()) FFugaDamageNet::ObserveTile(Mare,Tile,P->Feedback.HitAt);
+#endif
+        });
+    }
     if (GS->Block)
     {
         if (const auto* User=Cast<AFugaPlayerController>(PC)) GS->Block->Draw(Board,*User,*P,*GS,Width,Height);
@@ -364,11 +383,6 @@ void AFugaHUD::DrawHUD()
     const float Lower=Height-101;
     const float WeaponX=Width-Margin-214;
     const bool bHandsFree=!bOwn && !bDriving && !P->Utility;
-    if (Now-P->ConfirmAt<1.1)
-    {
-        Board.Slab(CX-76,CY+77,152,30);
-        Board.Text(TEXT("Eliminação"),CX,CY+80,Ivory,.98f,130,true);
-    }
     if (Time<0)
     {
         Board.Slab(CX-115,CY-111,230,62,Petrol,16);

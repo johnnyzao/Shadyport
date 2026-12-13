@@ -41,7 +41,7 @@ namespace Facetas
 
     // Keep these four finish IDs aligned with FugaContact.
     enum class ETouch : uint8 { Stone, Metal, Glass, Wood, Body, Air };
-    ETouch Trace(AActor* Owner,FVector Start,FVector Direction,FVector& Point);
+    ETouch Trace(AActor* Owner,FVector Start,FVector Direction,FVector& Point,AActor** Actor=nullptr);
     void ImpactSound(AActor* Owner,ETouch Kind,int32 Take,FVector Point,bool Local);
     bool SoundBankReady();
 

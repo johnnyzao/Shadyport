@@ -1,0 +1,78 @@
+[CmdletBinding()]
+param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0)
+$ErrorActionPreference='Stop'
+$root=Split-Path -Parent $PSScriptRoot
+$project=Join-Path $root 'Fuga.uproject'
+if (!$EngineRoot) {
+    $version=(Get-Content -Raw -LiteralPath $project | ConvertFrom-Json).EngineAssociation
+    $EngineRoot=(Get-ItemProperty -LiteralPath "HKLM:/SOFTWARE/EpicGames/Unreal Engine/$version").InstalledDirectory
+}
+$exe=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
+$mutex=[Threading.Mutex]::new($false,'Local\FUGA-Unreal-20261213')
+$held=$false
+$jobs=@{}
+function Start-DamagePeer([string]$role,[string]$travel) {
+    $log=Join-Path $dir "$role.log"
+    $options='-FugaTraining -NoBots -FugaDamageNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
+    $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
+    if ($LagMs) { $options+=" -PktLag=$LagMs" }
+    $arguments='"'+$project+'" '+$travel+' '+$options
+    $jobs[$role]=Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList $arguments -WindowStyle Hidden -PassThru
+}
+try {
+    try { $held=$mutex.WaitOne(900000) } catch [Threading.AbandonedMutexException] { $held=$true }
+    if (!$held) { throw 'Unreal queue timeout' }
+    if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "Port $Port busy" }
+    $dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/damage-net-'+[guid]::NewGuid().ToString('N')))).FullName
+    Start-DamagePeer server "/Game/Fuga/Maps/Baia -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
+    $end=(Get-Date).AddSeconds(180)
+    do {
+        Start-Sleep -Seconds 1
+        if ($jobs.server.HasExited -or (Get-Date) -gt $end) { throw 'Server startup failed' }
+    } until (Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $jobs.server.Id -ErrorAction SilentlyContinue)
+    foreach ($role in 'first','second') {
+        Start-DamagePeer $role ('127.0.0.1:'+$Port+' -game -RenderOffscreen -windowed -ResX=960 -ResY=540 -ExecCmds="t.MaxFPS 45"')
+    }
+    $end=(Get-Date).AddSeconds(170)
+    do {
+        Start-Sleep -Seconds 1
+        $done=0
+        foreach ($role in $jobs.Keys) {
+            $log=Join-Path $dir "$role.log"
+            if ($jobs[$role].HasExited) { throw "$role exited" }
+            if (!(Test-Path -LiteralPath $log)) { continue }
+            $lines=Select-String -LiteralPath $log -Pattern 'FUGA_NET FAIL|Fatal error|Assertion failed|FUGA_NET DONE|Ensure condition failed'
+            if ($lines -match 'FAIL|Fatal|Assertion|Ensure') { throw "$role failed" }
+            if ($lines -match 'FUGA_NET DONE') { ++$done }
+        }
+        if ((Get-Date) -gt $end) { throw 'Damage test timeout' }
+    } until ($done -eq 3)
+    $matrix=@{}
+    foreach ($role in $jobs.Keys) {
+        $rows=Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'FUGA_NET OK role=(\w+) case=(\d+) value=(\d+)'
+        if ($rows.Count -ne 62) { throw "Incomplete $role" }
+        foreach ($row in $rows) {
+            $g=$row.Matches[0].Groups
+            $matrix.Add(($g[1].Value+'-'+$g[2].Value),[int]$g[3].Value)
+        }
+    }
+    foreach ($i in 0..61) {
+        $v=$matrix["server-$i"]
+        if ($null -eq $v -or $v -ne $matrix["attacker-$i"] -or $v -ne $matrix["victim-$i"]) { throw "Mismatch $i" }
+    }
+    Write-Output "PASS 62/62 server = HUD = victim, requested lag $LagMs ms"
+    Write-Output ((0..61 | ForEach-Object { $matrix["server-$_"] }) -join ',')
+} catch {
+    foreach ($role in $jobs.Keys) {
+        Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'FUGA_NET|Error:|Fatal|Failure|Join succeeded|Join request' -ErrorAction SilentlyContinue |
+            Select-Object -Last 6 -ExpandProperty Line
+    }
+    throw
+} finally {
+    foreach ($p in $jobs.Values) { if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() } }
+    if ($dir -and (Split-Path -Parent $dir) -eq (Join-Path $root 'output') -and (Split-Path -Leaf $dir) -match '^damage-net-[a-f0-9]{32}$') {
+        Remove-Item -LiteralPath $dir -Recurse -Force
+    }
+    if ($held) { $mutex.ReleaseMutex() }
+    $mutex.Dispose()
+}

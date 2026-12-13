@@ -1,0 +1,27 @@
+FUGA · Bruma e Maré 12
+
+VOZ GRAVADA
+Linda Johnson, leitura em inglês para o LibriVox. A palavra «elimination»
+foi recortada de LJ041-0179, entre 4,717 e 5,363 segundos. O original foi
+gravado para uma leitura de arquivo, sem relação com o jogo. A edição
+preserva a entoação e o ritmo da gravação. Ajustámos o volume das sílabas
+e aplicámos uma reverberação curta, sobretudo no fim da palavra.
+
+Keith Ito e Linda Johnson, The LJ Speech Dataset, 2017.
+A fonte declara as gravações doadas ao domínio público nos EUA. O LibriVox
+autoriza cortes, remistura e utilização comercial e ressalva que a situação
+jurídica pode variar fora dos EUA. A utilização da palavra não implica
+participação da leitora neste projeto nem qualquer apoio da sua parte.
+https://keithito.com/LJ-Speech-Dataset/
+https://librivox.org/pages/public-domain/
+https://huggingface.co/datasets/flexthink/ljspeech/blob/7367bcc33648be329bbef057cc97d0b83cadee11/wavs/LJ041-0179.wav
+
+NÚMEROS E EFEITOS
+Ubuntu Bold, Copyright 2011 Canonical Ltd., Ubuntu Font Licence 1.0.
+https://design.ubuntu.com/font
+O atlas contém os algarismos já desenhados.
+Pontos e halo de Acertos 03, caveira e locução de Maré 12.
+A grelha de cada textura tem oito colunas e oito linhas.
+Mare12.png usa as células 0–44 para a caveira e 48–57 para algarismos.
+BrumaPoints.png usa 0–25 para o corpo, 26–51 para a cabeça e 52–61
+para algarismos. Cada contacto tem duas variantes de 13 imagens a 60 Hz.

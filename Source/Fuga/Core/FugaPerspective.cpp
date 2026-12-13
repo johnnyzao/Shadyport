@@ -24,17 +24,20 @@ FVector FugaPerspective::Place(UWorld& World,const AActor* Ignore,const FVector&
     const FVector Wanted=Eye+(Look.RotateVector(Offset)+FVector(0,0,ShoulderHeightOffset))*ThirdWeight;
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(FugaShoulder),false,Ignore);
     FHitResult Hit;
-    FVector Camera=Wanted;
     if (World.SweepSingleByChannel(Hit,Eye,Wanted,FQuat::Identity,ECC_Camera,FCollisionShape::MakeSphere(12.f),Query))
     {
         // A very short boom in a corner would put the lens inside the head.
         if (Hit.bStartPenetrating || FVector::DistSquared(Hit.Location,Eye)<FMath::Square(88.)) return Eye;
-        Camera=Hit.Location;
+        return Hit.Location;
     }
 
-    // Keep the eye ray's target in the centre as the camera moves sideways.
-    const FVector End=Eye+Look.Vector()*4500.;
-    const FVector Target=World.LineTraceSingleByChannel(Hit,Eye,End,ECC_Visibility,Query) ? Hit.ImpactPoint : End;
-    OutLook=(Target-Camera).Rotation();
-    return Camera;
+    return Wanted;
+}
+
+FVector FugaPerspective::Focus(UWorld& World,const AActor* Ignore,const FVector& Camera,const FRotator& Look)
+{
+    const FVector End=Camera+Look.Vector()*20000.;
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(FugaAimFocus),false,Ignore);
+    FHitResult Hit;
+    return World.LineTraceSingleByChannel(Hit,Camera,End,ECC_Visibility,Query) ? Hit.ImpactPoint : End;
 }

@@ -174,6 +174,7 @@ void AFugaCharacter::ResetUtilities()
 void AFugaCharacter::UtilityDamage(int32 Amount,AFugaCharacter* Source,FVector Origin)
 {
     if (!HasAuthority() || Amount<=0 || !OnFootNow() || ShieldUntil>Clock() || Civilian(*this)) return;
+    const int32 Before=HP;
     HP=FMath::Max(0,HP-Amount);
     HealAt=Clock()+4;
     UseStart=0;
@@ -183,7 +184,7 @@ void AFugaCharacter::UtilityDamage(int32 Amount,AFugaCharacter* Source,FVector O
         if (Source && Source!=this) ++Source->KOs;
         GetWorld()->GetAuthGameMode<AFugaGameMode>()->Eliminate(this);
     }
-    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!HP);
+    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!HP,false,Before-HP);
     ForceNetUpdate();
 }
 
