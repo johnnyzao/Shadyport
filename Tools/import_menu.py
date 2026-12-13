@@ -20,6 +20,8 @@ def import_menu():
         if not isinstance(asset, ue.Texture2D):
             raise RuntimeError(f"Unable to import {source}")
         asset.set_editor_property("lod_group", ue.TextureGroup.TEXTUREGROUP_UI)
+        asset.set_editor_property("compression_settings", ue.TextureCompressionSettings.TC_EDITOR_ICON)
+        asset.set_editor_property("compression_no_alpha", False)
         asset.set_editor_property("srgb", True)
         asset.set_editor_property("mip_gen_settings", ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
         if not ue.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):

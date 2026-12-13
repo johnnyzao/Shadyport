@@ -477,11 +477,9 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
                         &BubBrush,ESlateDrawEffect::None,White);
                 }
 
-                // Centered circular dark glass medallion + circular Lookout emblem
-                const float IconR=29.f*Spring;
+                // Centered circular Lookout orb filling the entire white-rimmed medallion flush (zero inner gap)
                 const float MedR=38.f*Spring;
-                Round(CX-MedR,CY-MedR,MedR*2.f,MedR*2.f,MedR,
-                    Color(10,24,38,.82f*BA),White.CopyWithNewOpacity(.28f*BA),1.4f);
+                const float IconR=37.5f*Spring;
                 if (Player.LookoutArt)
                 {
                     FSlateBrush IconBrush;
@@ -489,6 +487,8 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
                     FSlateDrawElement::MakeBox(Out,++Layer,Geo(CX-IconR,CY-IconR,IconR*2.f,IconR*2.f),
                         &IconBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(BA));
                 }
+                Round(CX-MedR,CY-MedR,MedR*2.f,MedR*2.f,MedR,
+                    FLinearColor::Transparent,White.CopyWithNewOpacity(.34f*BA),1.5f);
 
                 // Minimal clean percentage below bubble
                 const FString PctStr=FString::Printf(TEXT("%02d%%"),FMath::RoundToInt(WaterP*100.f));
