@@ -20,6 +20,8 @@ A [Baía aberta](../BaiaAberta.md) é a referência oficial do HUD. A cidade con
 
 O contador mantém o traço junto ao equipamento. A faixa no canto inferior direito mostra os espaços disponíveis na partida com a seleção a dourado. Na Baía aparecem o modelo principal e a Brasa, além da seleção especial em uso. A faixa fica oculta no perfil civil. No campo da Doca 07 aparecem os dez modelos do catálogo de treino em duas filas de cinco. O arsenal do campo continua independente do equipamento da Baía. Na simulação da Doca 09, a faixa segue as escolhas da loja pela ordem dos atalhos. Na galeria, compara [um espaço](Bruma/EmJogo/index.html#primeira), [três escolhas no inventário](Bruma/EmJogo/index.html#inventario) e [dez atalhos](Bruma/EmJogo/index.html#atalhos).
 
+Quando o jogador perde vida, os quatro bordos do ecrã ficam coral e desvanecem em cerca de 0,65 s. O centro fica livre. O sinal aparece também com dano de granadas e continua visível com movimento reduzido, com menor intensidade.
+
 ### Marcar um local
 
 Na Baía e na simulação da Doca 09, prime a roda do rato ou **Y** para marcar o ponto da mira. **M** abre o mapa e liberta o cursor. Clica com o botão esquerdo, usa o botão de ping escolhido ou prime **Y** sobre a carta. Volta com **M** ou **Esc**. Nas definições, abre **Controlos · Ping** e prime o botão pretendido, ou alterna entre a roda e os dois botões laterais pelas setas. A escolha fica no perfil local. No campo de tiro da Doca 07, **M** continua reservado aos alvos e **Tab** ao inventário.

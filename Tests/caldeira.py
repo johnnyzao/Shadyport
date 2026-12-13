@@ -13,6 +13,7 @@ import winreg
 import shutil
 import socket
 import json
+from statistics import median
 from fuga_output import OUTPUT, capture_directory
 
 root = Path(__file__).resolve().parents[1]
@@ -55,7 +56,7 @@ def start(who, url, *flags):
             '-CaldeiraTest','-NoAssetRegistryCacheWrite','-NoShaderWorker','-NoSaveConfig',
             f'-FugaBayProbe={tmp/who}.cmd',f'-abslog={tmp/who}.log',
             f'-UserDir={tmp/who}',f'-ModelContextProtocolPort={args.port+30+len(processes)}',
-            '-RenderOffscreen' if out and who=='a' else '-nullrhi',*flags]
+            '-RenderOffscreen' if out else '-nullrhi',*flags]
     processes[who]=subprocess.Popen(opts, cwd=root, creationflags=subprocess.CREATE_NO_WINDOW)
 
 def log(who):
@@ -83,14 +84,15 @@ def send(s,who='a',delay=.4):
     p.with_suffix('.next').replace(p)
     time.sleep(delay)
 
-def snap(tag):
+def snap(tag,who='a'):
     if not out:return
-    img=tmp/'a.cmd.png'
+    img=tmp/(who+'.cmd.png')
     img.unlink(missing_ok=True)
-    send('shot '+tag,delay=.33)
+    send('shot '+tag,who,delay=0)
     for _ in range(280):
         if img.exists() and img.stat().st_size and img.read_bytes()[-8:-4]==b'IEND':
-            shutil.copyfile(img,out/(tag+'.png'))
+            result=out/(tag+'.png')
+            shutil.copyfile(img,result)
             if tag in ('lume','dentro'):
                 from PIL import Image
                 with Image.open(img) as frame:
@@ -98,9 +100,24 @@ def snap(tag):
                     assert max(hi-lo for lo,hi in bounds)<3, (tag,bounds,'scene leaking through HUD')
                     if tag=='lume': assert min(lo for lo,hi in bounds)>250,(tag,bounds)
                     print(tag,frame.size,bounds,flush=True)
-            return
+            return result
         time.sleep(.05)
     raise TimeoutError(tag)
+
+def damage_border(path):
+    from PIL import Image
+    with Image.open(path) as frame:
+        pixels=frame.convert('RGB')
+        w,h=pixels.size
+        def red(x,y):
+            r,g,b=pixels.getpixel((x,y))
+            return r-max(g,b)
+        return (
+            median(red(4,y) for y in range(h//4,3*h//4,4)),
+            median(red(w-5,y) for y in range(h//4,3*h//4,4)),
+            median(red(x,4) for x in range(w//4,3*w//4,4)),
+            median(red(x,h-5) for x in range(w//4,3*w//4,4)),
+        )
 
 def equip(n,who='a'):
     send('kit 0',who)
@@ -186,12 +203,20 @@ def run():
     cast()
     check('a','cloud=1 ')
     equip(2)
+    before=snap('sismo-antes','b') if not args.solo else None
     cast()
-    check('a','blast=1')
     if not args.solo:
-        check('b','blast=1')
         check('b',r'hp=\d{1,2} ')
+        during=snap('sismo-dano','b')
+        check('b','blast=1')
+    check('a','blast=1')
     snap('sismo')
+    if before:
+        time.sleep(.8)
+        after=snap('sismo-depois','b')
+        levels=[damage_border(path) for path in (before,during,after)]
+        assert all(hit-max(clean,expired)>25 for clean,hit,expired in zip(*levels)), levels
+        print('BRUMA_DAMAGE_HUD_OK',levels,flush=True)
     stage(3,True)
     equip(3)
     cast()

@@ -19,6 +19,37 @@ namespace
     const TCHAR* TeamName(bool bEast) { return bEast ? TEXT("Nascente") : TEXT("Poente"); }
     const FLinearColor& TeamPaint(bool bEast) { return bEast ? Coral : Mint; }
 
+    void DrawDamageFeedback(UCanvas& Canvas,float Scale,double Age,bool bComfort)
+    {
+        constexpr float Duration=.65f;
+        if (Age<0 || Age>=Duration) return;
+
+        const float W=Canvas.SizeX,H=Canvas.SizeY;
+        const float Inset=(bComfort ? 24.f : 48.f)*Scale;
+        const FVector2D Edge[]={{0,0},{W,0},{W,H},{0,H}};
+        const FVector2D Inner[]={{Inset,Inset},{W-Inset,Inset},{W-Inset,H-Inset},{Inset,H-Inset}};
+        const float Fade=1.f-FMath::SmoothStep(.14f,Duration,float(Age));
+        const auto Tint=Alarm.CopyWithNewOpacity((bComfort ? .64f : .94f)*Fade);
+        const auto Clear=Tint.CopyWithNewOpacity(0.f);
+
+        FCanvasTriangleItem Frame(Edge[0],Edge[1],Inner[0],GWhiteTexture);
+        Frame.BlendMode=SE_BLEND_Translucent;
+        Frame.TriangleList.Reset(8);
+        const auto AddTriangle=[&](FVector2D A,FVector2D B,FVector2D C,FLinearColor AtB)
+        {
+            auto& Tri=Frame.TriangleList.AddDefaulted_GetRef();
+            Tri.V0_Pos=A; Tri.V1_Pos=B; Tri.V2_Pos=C;
+            Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+            Tri.V0_Color=Tint; Tri.V1_Color=AtB; Tri.V2_Color=Clear;
+        };
+        for (int32 I=0;I<4;++I)
+        {
+            const int32 Next=(I+1)%4;
+            AddTriangle(Edge[I],Edge[Next],Inner[Next],Tint);
+            AddTriangle(Edge[I],Inner[Next],Inner[I],Clear);
+        }
+        Canvas.DrawItem(Frame);
+    }
 }
 
 void AFugaHUD::BeginPlay()
@@ -47,35 +78,34 @@ void AFugaHUD::DrawHUD()
     const float CX=Width*.5f,CY=Height*.5f;
     const FLinearColor ReticleShadow(.008f,.016f,.038f,.85f),ReticleLight(.94f,.96f,1);
     const FClay Board{{*this,*Canvas,Scale},Relief.Get()};
+    const double Now=P->Clock();
     if (Menu && GS->Block && GS->Block->Shop.Open())
     {
         GS->Block->Shop.Draw(Board,*Menu);
+        DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt,P->bComfort);
         return;
     }
     const int32 Time=GS->Elapsed();
-    const double Now=P->Clock();
     // Keep pause controls accessible above the occlusion layer.
+    bool bOccluded=false;
     if (!P->Out() && Now<P->BlindUntil)
     {
         const float A=FMath::Clamp(float((P->BlindUntil-Now)/.6),0.f,1.f);
         const auto Tint=P->bComfort ? FLinearColor(.12f,.15f,.17f) : FLinearColor::White;
         DrawRect(Tint.CopyWithNewOpacity(A),0,0,W,H);
-        if (bMenu) DrawSettings(*P,*Menu);
-        return;
+        bOccluded=true;
     }
-    if (!P->Out() && PC->PlayerCameraManager)
+    else if (!P->Out() && PC->PlayerCameraManager)
     {
         const FVector Eye=PC->PlayerCameraManager->GetCameraLocation();
         if (Caldeira::Obscured(World,Eye,Eye))
         {
             const float Fog=.38f+.03f*FMath::Sin(float(Now)*2.1f);
             DrawRect(FLinearColor(Fog,Fog+.06f,Fog+.1f),0,0,W,H);
-            if (bMenu) DrawSettings(*P,*Menu);
-            return;
+            bOccluded=true;
         }
     }
-    if (bMenu) { DrawSettings(*P,*Menu); return; }
-    if (!P->Out() && (Now<P->BurnUntil || Now<P->GasUntil))
+    if (!bOccluded && !bMenu && !P->Out() && (Now<P->BurnUntil || Now<P->GasUntil))
     {
         const bool Hot=Now<P->BurnUntil;
         const FLinearColor Tint=Caldeira::Color(Hot?Caldeira::Fire:Caldeira::Gas);
@@ -83,6 +113,9 @@ void AFugaHUD::DrawHUD()
         Board.Slab(CX-68,Height-151,136,35,Petrol,12);
         Board.Label(Hot?TEXT("A arder"):TEXT("Gás"),CX,Height-134,17,Tint,120,true,true);
     }
+    DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt,P->bComfort);
+    if (bMenu) DrawSettings(*P,*Menu);
+    if (bOccluded || bMenu) return;
     const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr,bEast=P->East();
     const bool bTeams=PC->IsInputKeyDown(EKeys::Tab);
     const bool bTransport=bDriving && GS->Cargo==P->Ride;
@@ -302,13 +335,6 @@ void AFugaHUD::DrawHUD()
     const float Lower=Height-101;
     const float WeaponX=Width-Margin-214;
     const bool bHandsFree=!bOwn && !bDriving && !P->Utility;
-    if (Now-P->HurtAt<.4)
-    {
-        const float Size=(P->bComfort ? 8.f : 22.f)*Scale*(1.f-float((Now-P->HurtAt)/.4));
-        const FLinearColor Damage=Coral.CopyWithNewOpacity(P->bComfort ? .4f : .85f);
-        DrawRect(Damage,0,0,Size,H);
-        DrawRect(Damage,W-Size,0,Size,H);
-    }
     if (Now-P->ConfirmAt<1.1)
     {
         Board.Slab(CX-76,CY+77,152,30);
