@@ -17,6 +17,7 @@ O ponto de contacto do FUGA é agora a conversa do líder no BitBuddies. Consult
 ## Previews e direção artística
 
 - Antes de gerar ou atualizar uma preview, ou de definir ou rever uma direção artística para o FUGA, pede ao utilizador autorização explícita para avançar com o Astra 6.3 (`gpt-6.3-astra`). Aguarda a autorização antes de iniciar esse trabalho e usa obrigatoriamente esse modelo. Se a sessão usar outro modelo, delega o trabalho abrangido ao Astra 6.3 após a autorização. Se o modelo estiver indisponível, comunica o bloqueio e deixa o trabalho pendente.
+- **Sem movimento reduzido nas previews de browser:** nas previews web do FUGA, nunca aplicar `prefers-reduced-motion` automaticamente nem arrancar com movimento reduzido ligado por defeito. Todas as animações, transições e efeitos atmosféricos devem correr completos para refletir a experiência real; se existir controlo `F1`, fica apenas como opção manual.
 
 ## Previews com ações
 

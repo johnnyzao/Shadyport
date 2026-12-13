@@ -71,6 +71,8 @@ private:
     void Browse(int32 Group);
     int32 FilterGroup=0;
     float MenuTime=0;
+    float MenuBootTime=0;
+    bool bMenuBootDone=false;
     bool bMenuIdleLimit=false;
     double MenuOpenedAt=0;
     void SetMenuIdleLimit(bool Enable);
@@ -93,9 +95,11 @@ private:
     UPROPERTY() TObjectPtr<class ACameraActor> Lens;
     UPROPERTY() TArray<TObjectPtr<AActor>> Display;
     UPROPERTY() TObjectPtr<class UAudioComponent> Sound;
+    UPROPERTY() TObjectPtr<class UAudioComponent> MenuAmbience;
     UPROPERTY() TObjectPtr<class UNiagaraComponent> Effect;
     UPROPERTY() TObjectPtr<class UTexture2D> Image;
     UPROPERTY() TObjectPtr<class UTexture2D> MenuArt;
+    UPROPERTY() TObjectPtr<class UTexture2D> LookoutArt;
     UPROPERTY() TObjectPtr<class UTexture2D> ClothingArt;
     UPROPERTY() TObjectPtr<class UTexture2D> Portraits;
     UPROPERTY() TObjectPtr<class UTexture2D> CategoryArt;

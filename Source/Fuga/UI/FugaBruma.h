@@ -17,7 +17,8 @@ namespace FugaBruma
         C.A=Alpha;
         return C;
     }
-    inline const FLinearColor Ivory=RGB(0xFFFDF8), Gold=RGB(0xFFDB83), Fog=RGB(0xB6C7CF), Coral=RGB(0xFF8065), Night=RGB(0x101E26);
+    // Sal & Cobalto approved palette (Branco Sal, Ciano Sinal, Névoa, Laranja Alerta, Cobalto Noite, Lima Tático)
+    inline const FLinearColor Ivory=RGB(0xFFFFFF), Gold=RGB(0x4AD8E8), Fog=RGB(0xA8BDD0), Coral=RGB(0xFF6B3D), Night=RGB(0x0C1726), Lime=RGB(0xB8F25A);
     struct FPaper
     {
         const FGeometry& G;

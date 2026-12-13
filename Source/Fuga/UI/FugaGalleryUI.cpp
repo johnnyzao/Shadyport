@@ -75,7 +75,26 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         Value.A=Alpha;
         return Value;
     };
-    const auto Petrol=Color(22,51,66);
+    const auto Smooth=[](float A,float B,float X)
+    {
+        const float T=FMath::Clamp((X-A)/FMath::Max(.0001f,B-A),0.f,1.f);
+        return T*T*(3.f-2.f*T);
+    };
+    const auto EaseOut=[](float A,float B,float X)
+    {
+        const float T=FMath::Clamp((X-A)/FMath::Max(.0001f,B-A),0.f,1.f);
+        return 1.f-FMath::Pow(1.f-T,3.f);
+    };
+
+    // Approved Sal & Cobalto palette
+    const auto Cobalt=Color(12,23,38);
+    const auto CobaltDeep=Color(6,13,24);
+    const auto Cyan=Color(74,216,232);
+    const auto Alert=Color(255,107,61);
+    const auto Lime=Color(184,242,90);
+    const auto White=Color(255,255,255);
+    const auto Fog=Color(168,189,208);
+
     const auto Geo=[&](float X,float Y,float W,float H)
     {
         return G.ToPaintGeometry(FVector2f(W,H),FSlateLayoutTransform(S,Origin+FVector2f(X,Y)*S));
@@ -85,42 +104,112 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         const FSlateRoundedBoxBrush Brush(FLinearColor::White,Radius,Outline,Border);
         FSlateDrawElement::MakeBox(Out,++Layer,Geo(X,Y,W,H),&Brush,ESlateDrawEffect::None,Fill);
     };
+    static const auto Bricolage=MakeShared<FCompositeFont>(NAME_None,
+        FPaths::ProjectContentDir()/TEXT("Slate/Fonts/Bricolage-SemiBold.ttf"),EFontHinting::Auto,EFontLoadingPolicy::LazyLoad);
+    const auto BrumaText=[&](float X,float Y,float Size,const TCHAR* Label,FLinearColor Tint,bool bShadow=true)
+    {
+        if (Tint.A<=.005f) return;
+        const FSlateFontInfo Font(Bricolage,Size);
+        if (bShadow)
+        {
+            FLinearColor Sh=CobaltDeep; Sh.A=Tint.A*.68f;
+            FSlateDrawElement::MakeText(Out,++Layer,Geo(X+1.f,Y+2.f,680,120),FString(Label),Font,ESlateDrawEffect::None,Sh);
+        }
+        FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,680,120),FString(Label),Font,ESlateDrawEffect::None,Tint);
+    };
     const auto Text=[&](float X,float Y,float Size,const TCHAR* Label,FLinearColor Tint,const FName Typeface=FName("Regular"))
     {
+        if (Tint.A<=.005f) return;
         const auto Font=FCoreStyle::GetDefaultFontStyle(Typeface,Size);
-        FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,620,165),FString(Label),Font,ESlateDrawEffect::None,Tint);
+        FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,680,165),FString(Label),Font,ESlateDrawEffect::None,Tint);
     };
     const auto Stroke=[&](float X,float Y,TArray<FVector2f> Points,FLinearColor Tint,float Width=2.f)
     {
+        if (Tint.A<=.005f) return;
         FSlateDrawElement::MakeLines(Out,++Layer,Geo(X,Y,24,24),MoveTemp(Points),ESlateDrawEffect::None,Tint,true,Width);
     };
+    const auto Diamond=[&](float CX,float CY,float R,FLinearColor Tint)
+    {
+        if (Tint.A<=.005f) return;
+        Stroke(0,0,{{CX,CY-R},{CX+R,CY},{CX,CY+R},{CX-R,CY},{CX,CY-R}},Tint,1.6f);
+        Round(CX-1.8f,CY-1.8f,3.6f,3.6f,0,Tint);
+    };
 
-    // The camera is in the actual pavilion with the original Maré GT.
+    const float T=Player.bReduced ? 0.f : Player.MenuTime;
+    const float NormX=HoverPos.X>=0.f ? FMath::Clamp((float(HoverPos.X)-640.f)/640.f,-1.f,1.f) : 0.f;
+    const float NormY=HoverPos.Y>=0.f ? FMath::Clamp((float(HoverPos.Y)-360.f)/360.f,-1.f,1.f) : 0.f;
+
     Out.PushClip(FSlateClippingZone(G));
     const auto WholeView=G.ToPaintGeometry(ViewSize,FSlateLayoutTransform());
-    FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
-        {FVector2f::ZeroVector,Color(10,16,19,.99f)},
-        {FVector2f(Origin.X+321*S,0),Color(10,16,19,.94f)},
-        {FVector2f(Origin.X+716*S,0),Color(10,16,19,.24f)},
-        {FVector2f(ViewSize.X,0),Color(10,16,19,.01f)}
-    },Orient_Vertical);
-    FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
-        {FVector2f::ZeroVector,Color(5,12,16,0)},
-        {FVector2f(0,ViewSize.Y*.73f),Color(5,12,16,0)},
-        {FVector2f(0,ViewSize.Y),Color(5,12,16,.91f)}
-    },Orient_Horizontal);
-    const auto Accent=Color(243,182,72);
-    const auto White=Color(244,242,231);
-    const auto Pale=Color(178,194,197);
+
+    // 1. Live Farol · Sol da Foz full-bleed backdrop with breathing & cursor parallax
+    if (Player.MenuArt)
+    {
+        FSlateBrush BgBrush;
+        BgBrush.SetResourceObject(Player.MenuArt);
+        const float ImgW=FMath::Max(1.f,float(Player.MenuArt->GetSizeX()));
+        const float ImgH=FMath::Max(1.f,float(Player.MenuArt->GetSizeY()));
+        const float Cover=FMath::Max(ViewSize.X/ImgW,ViewSize.Y/ImgH);
+        const float Zoom=Player.bReduced ? 1.02f : 1.035f+0.008f*FMath::Sin(T*.24f);
+        const float DrawW=ImgW*Cover*Zoom, DrawH=ImgH*Cover*Zoom;
+        const float SwayX=Player.bReduced ? 0.f : NormX*12.f*S+FMath::Sin(T*.32f)*6.f*S;
+        const float SwayY=Player.bReduced ? 0.f : NormY*7.f*S+FMath::Cos(T*.23f)*3.5f*S;
+        const FVector2f Pos((ViewSize.X-DrawW)*.5f+SwayX,(ViewSize.Y-DrawH)*.5f+SwayY);
+        FSlateDrawElement::MakeBox(Out,++Layer,G.ToPaintGeometry(FVector2f(DrawW,DrawH),FSlateLayoutTransform(Pos)),
+            &BgBrush,ESlateDrawEffect::None,FLinearColor::White);
+    }
+    else
+    {
+        FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,CobaltDeep);
+    }
+
+    // Subtle Sol da Foz coastal mist & sunlit dust motes
+    if (!Player.bReduced)
+    {
+        for (int32 M=0;M<4;++M)
+        {
+            const float MX=FMath::Fmod(T*(14.f+M*5.f)+M*390.f,1680.f)-200.f;
+            const float MY=360.f+(M%2)*115.f+FMath::Sin(T*.4f+M)*14.f;
+            Round(MX,MY,420.f,92.f,46.f,Color(224,242,250,.045f));
+        }
+        for (int32 P=0;P<18;++P)
+        {
+            const float Seed=float(P)*1.73f;
+            const float PX=FMath::Fmod(T*(9.f+(P%4)*4.f)+P*79.f,1320.f)-20.f;
+            const float PY=FMath::Fmod(740.f-T*(3.f+(P%3)*2.f)+P*47.f+FMath::Sin(T+Seed)*12.f,740.f);
+            const float Twinkle=.22f+.28f*FMath::Sin(T*1.6f+Seed);
+            const float Rad=1.4f+(P%3)*.8f;
+            Round(PX,PY,Rad*2.f,Rad*2.f,Rad,Color(255,252,240,Twinkle));
+        }
+    }
+
+    // Boot timeline: 0.0..3.2s = Lacre + Water Bubble + slow backdrop fade-in; 3.2..3.92s = wipe + staggered menu fade-in
+    const bool bShowBoot=!Player.bBase && !Player.bMenuBootDone && !Player.bReduced;
+    const float BootT=bShowBoot ? Player.MenuBootTime : 10.f;
+    const float BootP=FMath::Clamp(BootT/3.2f,0.f,1.f);
+    const float RevealT=FMath::Max(0.f,BootT-3.2f);
+    const float MenuMaster=bShowBoot ? EaseOut(.15f,1.05f,RevealT) : 1.f;
+
+    // Farol left architectural readability gradient (fades in with the menu UI)
+    if (MenuMaster>.005f || Player.bBase)
+    {
+        const float GA=Player.bBase ? 1.f : MenuMaster;
+        FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
+            {FVector2f::ZeroVector,Color(8,17,30,.86f*GA)},
+            {FVector2f(Origin.X+420*S,0),Color(10,20,34,.56f*GA)},
+            {FVector2f(Origin.X+820*S,0),Color(10,20,34,.10f*GA)},
+            {FVector2f(ViewSize.X,0),Color(10,20,34,.22f*GA)}
+        },Orient_Vertical);
+    }
+
     const float X=FugaMenu::Left;
-    Round(X,75,31,3,0,Accent);
-    Text(X+44,65,11,TEXT("BAÍA DA MARÉ     /     PORTUGAL"),Pale,FName("Bold"));
     if (Player.bBase)
     {
-        const auto Dark=Color(13,31,40,.94f);
-        const auto Mint=Color(125,222,193);
+        const auto Dark=Color(12,23,38,.92f);
+        Round(X,75,31,3,0,Cyan);
+        Text(X+44,65,11,TEXT("BAÍA DA MARÉ     /     PORTUGAL"),Fog,FName("Bold"));
         Text(X-3,92,42,TEXT("A minha base"),White,FName("Black"));
-        Text(X,172,13,TEXT("ESCOLHE UM PERFIL"),Pale,FName("Bold"));
+        Text(X,172,13,TEXT("ESCOLHE UM PERFIL"),Fog,FName("Bold"));
         const TCHAR* Descriptions[]={
             TEXT("Assalta lojas ou o banco e vende no ferry."),
             TEXT("Responde às denúncias e detém suspeitos."),
@@ -130,74 +219,325 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         {
             const float Y=205+I*79;
             const bool Focus=Player.BaseRow==I,Chosen=Player.BaseProfile==I;
-            Round(X,Y,474,71,9,Focus ? Accent : Dark,Chosen ? Mint : Dark,Chosen ? 2 : 0);
-            Text(X+20,Y+8,17,FugaCity::Name(I),Focus ? Petrol : White,FName("Bold"));
-            Text(X+20,Y+39,12,Descriptions[I],Focus ? Petrol : Pale);
-            if (Chosen) Text(X+375,Y+11,10,TEXT("ATIVO"),Focus ? Petrol : Mint,FName("Bold"));
+            Round(X,Y,474,71,8,Focus ? Cyan : Dark,Chosen ? Lime : Color(255,255,255,.14f),Chosen ? 2.f : 1.f);
+            Text(X+20,Y+8,17,FugaCity::Name(I),Focus ? Cobalt : White,FName("Bold"));
+            Text(X+20,Y+39,12,Descriptions[I],Focus ? Cobalt : Fog);
+            if (Chosen) Text(X+375,Y+11,10,TEXT("ATIVO"),Focus ? Cobalt : Lime,FName("Bold"));
         }
-        const TCHAR* Actions[]={TEXT("Jogar a solo"),*Player.Address,TEXT("Entrar no servidor"),TEXT("Voltar")};
-        for (int32 I=0;I<4;++I)
+        const TCHAR* Actions[]={TEXT("Jogar a solo"),*Player.Address,TEXT("Entrar no servidor"),TEXT("Entrar como Admin (K)"),TEXT("Voltar")};
+        for (int32 I=0;I<5;++I)
         {
-            const float Y=453+I*48;
+            const float Y=447+I*43;
             const bool Focus=Player.BaseRow==3+I;
-            Round(X,Y,474,42,6,Focus ? Accent : Dark);
-            if (I==1) Text(X+20,Y+12,11,TEXT("IP E PORTA"),Focus ? Petrol : Pale,FName("Bold"));
-            Text(X+(I==1 ? 142 : 20),Y+8,15,Actions[I],Focus ? Petrol : White,FName("Bold"));
+            Round(X,Y,474,38,6,Focus ? Cyan : Dark,I==3 && !Focus ? Lime : Color(255,255,255,.12f),1.f);
+            if (I==1) Text(X+20,Y+10,11,TEXT("IP E PORTA"),Focus ? Cobalt : Fog,FName("Bold"));
+            Text(X+(I==1 ? 142 : 20),Y+7,14,Actions[I],Focus ? Cobalt : I==3 ? Lime : White,FName("Bold"));
         }
-        Round(810,80,394,270,16,Dark);
-        Text(838,103,12,TEXT("COFRE    /    NESTE PC"),Mint,FName("Bold"));
+        Round(810,80,394,270,12,Dark,Color(74,216,232,.35f),1.f);
+        Text(838,103,12,TEXT("COFRE    /    NESTE PC"),Cyan,FName("Bold"));
         Text(836,133,32,*FString::Printf(TEXT("%d créditos"),Player.Home.Credits),White,FName("Black"));
-        Round(838,201,338,1,0,Color(106,132,142));
+        Round(838,201,338,1,0,Color(168,189,208,.28f));
         const int32 Counts[]={Player.Home.Hauls,Player.Home.Arrests,Player.Home.Deliveries};
         const TCHAR* Titles[]={TEXT("Malas extraídas"),TEXT("Detenções"),TEXT("Entregas")};
         for (int32 I=0;I<3;++I)
         {
-            Text(838,220+I*36,13,Titles[I],Pale);
+            Text(838,220+I*36,13,Titles[I],Fog);
             Text(1108,220+I*36,14,*FString::FromInt(Counts[I]),White,FName("Bold"));
         }
         if (const auto* PlayTime=Player.GetGameInstance()->GetSubsystem<UFugaPlayTime>())
         {
-            Text(838,324,13,TEXT("Tempo de jogo"),Pale);
+            Text(838,324,13,TEXT("Tempo de jogo"),Fog);
             Text(1036,324,14,*PlayTime->DisplayTotal(),White,FName("Bold"));
         }
-        Round(810,366,394,80,12,Dark,Mint,1);
-        Text(838,380,16,TEXT("SIMULAÇÃO    /    DOCA 09"),Mint,FName("Bold"));
+        Round(810,366,394,80,10,Dark,Lime,1.f);
+        Text(838,380,16,TEXT("SIMULAÇÃO    /    DOCA 09"),Lime,FName("Bold"));
         Text(838,414,12,TEXT("Carros e personagens em ação"),White);
-        Round(810,462,394,146,12,Dark);
-        Text(838,478,12,TEXT("CASA DA MARÉ    /    POENTE"),Mint,FName("Bold"));
+        Round(810,462,394,146,10,Dark,Color(255,255,255,.14f),1.f);
+        Text(838,478,12,TEXT("CASA DA MARÉ    /    POENTE"),Cyan,FName("Bold"));
         Text(838,507,18,*FString::Printf(TEXT("%s   ·   %d/%d espaços"),FugaTrade::ItemName(Player.Home.Pack),
             Player.Home.Used(),Player.Home.Capacity()),White,FName("Bold"));
-        Text(838,542,13,Player.Home.Vest ? FugaTrade::ItemName(Player.Home.Vest) : TEXT("Sem colete"),Pale);
+        Text(838,542,13,Player.Home.Vest ? FugaTrade::ItemName(Player.Home.Vest) : TEXT("Sem colete"),Fog);
         Text(838,573,12,TEXT("A loja fica em frente à garagem de Poente."),White);
         Text(X,664,12,Player.Status.IsEmpty() ? TEXT("O cofre fica contigo quando mudas de servidor.") : *Player.Status,White);
         Out.PopClip();
         return Layer;
     }
-    Text(X-7,86,87,TEXT("FUGA"),White,FName("Black"));
-    Text(X,226,13,TEXT("B A Í A    D A    M A R É"),Accent,FName("Bold"));
-    for (int32 I=0;I<FugaMenu::Count;++I)
+
+    // 2. Approved Farol · Sal & Cobalto Menu UI (slow staggered fade-in after 100%)
+    if (BootT>=3.2f || !bShowBoot)
     {
-        const auto& Row=FugaMenu::Rows[I];
-        const bool Active=I==Player.MenuRow;
-        const float Shift=Active && !Player.bReduced ? 2+2*FMath::Sin(Player.MenuTime*3.f) : 0;
-        if (Active)
+        const float BrandA=bShowBoot ? EaseOut(.25f,1.35f,RevealT) : 1.f;
+        const float BrandY=(1.f-BrandA)*10.f;
+
+        // Top-center live Bruma compass tracking cursor X
+        const float CompA=bShowBoot ? EaseOut(.34f,1.42f,RevealT) : 1.f;
+        if (CompA>.01f)
         {
-            Round(X,Row.Y,Row.Width,Row.Height,2,Accent);
-            const float Top=Row.Y+Row.Height*.5f-12;
-            Stroke(X+Row.Width-42+Shift,Top,{{1,12},{19,12},{12,5}},Petrol,2.4f);
-            Stroke(X+Row.Width-42+Shift,Top,{{19,12},{12,19}},Petrol,2.4f);
+            const float CX=640.f, CY=24.f+(1.f-CompA)*8.f;
+            const float ShiftX=NormX*34.f;
+            // Cyan center triangle
+            Stroke(0,0,{{CX-5,CY},{CX+5,CY},{CX,CY+6},{CX-5,CY}},Cyan.CopyWithNewOpacity(CompA),2.f);
+            for (int32 K=-12;K<=12;++K)
+            {
+                const float TX=CX+K*13.f+ShiftX;
+                const float Fade=FMath::Clamp(1.f-FMath::Abs(TX-CX)/165.f,0.f,1.f);
+                const float TH=(K%6==0) ? 9.f : 5.f;
+                Round(TX,CY+10.f,1.2f,TH,0,White.CopyWithNewOpacity(Fade*.62f*CompA));
+            }
+            Text(CX-88.f+ShiftX*.4f,CY+22.f,9,TEXT("NO"),Fog.CopyWithNewOpacity(.8f*CompA),FName("Bold"));
+            Text(CX-4.f+ShiftX*.4f,CY+22.f,9,TEXT("N"),Cyan.CopyWithNewOpacity(CompA),FName("Bold"));
+            Text(CX+72.f+ShiftX*.4f,CY+22.f,9,TEXT("NE"),Fog.CopyWithNewOpacity(.8f*CompA),FName("Bold"));
         }
-        else Round(X,Row.Y+Row.Height-1,Row.Width,1,0,Color(217,222,210,.16f));
-        Text(X+16,Row.Y+9,I==FugaMenu::Quit?13:16,Row.Label,Active?Petrol:White,FName("Bold"));
-        if (Row.Description) Text(X+17,Row.Y+37,11,Row.Description,Active?Petrol:Pale);
+
+        // Brand block: kicker + dual Sal & Cobalto bars + FUGA wordmark + tagline
+        Round(X,68.f+BrandY,22.f,2.f,0,Cyan.CopyWithNewOpacity(BrandA));
+        Text(X+32.f,61.f+BrandY,10,TEXT("ÚLTIMO FERRY   ·   BAÍA DA MARÉ"),White.CopyWithNewOpacity(.92f*BrandA),FName("Bold"));
+        Round(X,96.f+BrandY,7.f,44.f,1.f,Cyan.CopyWithNewOpacity(BrandA));
+        Round(X+11.f,96.f+BrandY,7.f,44.f,1.f,Alert.CopyWithNewOpacity(BrandA));
+        Text(X+28.f,80.f+BrandY,58,TEXT("FUGA"),White.CopyWithNewOpacity(BrandA),FName("Black"));
+        BrumaText(X,160.f+BrandY,13,TEXT("Foz aberta. Três perfis. Uma mala antes da partida do cais."),
+            Fog.CopyWithNewOpacity(.86f*BrandA));
+
+        // Left vertical rail line + sliding Ciano Sinal active indicator
+        const float RailA=bShowBoot ? EaseOut(.40f,1.48f,RevealT) : 1.f;
+        const float RailTop=FugaMenu::Rows[0].Y+4.f;
+        const float RailBot=FugaMenu::Rows[FugaMenu::Count-1].Y+FugaMenu::Rows[FugaMenu::Count-1].Height-4.f;
+        Round(X,RailTop,1.2f,RailBot-RailTop,0,White.CopyWithNewOpacity(.22f*RailA));
+
+        const auto& ActiveRow=FugaMenu::Rows[FMath::Clamp(Player.MenuRow,0,FugaMenu::Count-1)];
+        Round(X-1.f,ActiveRow.Y+8.f,3.f,FMath::Max(22.f,ActiveRow.Height-16.f),1.5f,Cyan.CopyWithNewOpacity(RailA));
+
+        const auto RowTag=[](int32 RowId)->const TCHAR*
+        {
+            switch (RowId)
+            {
+                case FugaMenu::Play: return TEXT("PRINCIPAL");
+                case FugaMenu::Gallery: return TEXT("PAVILHÃO");
+                case FugaMenu::Inventory: return TEXT("ARSENAL");
+                case FugaMenu::Outfit: return TEXT("PROVADOR");
+                case FugaMenu::Range: return TEXT("DOCA 07");
+                case FugaMenu::Track: return TEXT("CIRCUITO");
+                case FugaMenu::Simulation: return TEXT("DOCA 09");
+                case FugaMenu::Quit: return TEXT("ENCERRAR");
+                default: return TEXT("FUGA");
+            }
+        };
+        const auto RowSub=[](int32 RowId)->const TCHAR*
+        {
+            switch (RowId)
+            {
+                case FugaMenu::Play: return TEXT("Perfis, cofre e servidores da Baía aberta");
+                case FugaMenu::Gallery: return TEXT("Veículos da Garagem da Maré, armas e modelos à escala");
+                case FugaMenu::Inventory: return TEXT("Equipamento aprovado, cargas e fichas técnicas");
+                case FugaMenu::Outfit: return TEXT("Provador Bruma · Duarte, Leonor, vestuário e luvas");
+                case FugaMenu::Range: return TEXT("Doca 07 · As sete armas do Estaleiro e três facas");
+                case FugaMenu::Track: return TEXT("Condução arcade, derrapagem e saída em movimento");
+                case FugaMenu::Simulation: return TEXT("Doca 09 · Bots, loja de treino e ensaio completo");
+                case FugaMenu::Quit: return TEXT("Encerrar sessão do FUGA");
+                default: return TEXT("Baía da Maré · Foz");
+            }
+        };
+
+        for (int32 I=0;I<FugaMenu::Count;++I)
+        {
+            const auto& Row=FugaMenu::Rows[I];
+            const bool Active=I==Player.MenuRow;
+            const float ItemA=bShowBoot ? EaseOut(.40f+I*.07f,1.45f+I*.07f,RevealT) : 1.f;
+            if (ItemA<=.005f) continue;
+            const float ItemY=Row.Y+(1.f-ItemA)*10.f;
+            const float ShiftX=Active ? 12.f : 0.f;
+            const float TextX=X+20.f+ShiftX;
+            if (Active) Diamond(TextX-10.f,ItemY+Row.Height*.48f,4.5f,Cyan.CopyWithNewOpacity(ItemA));
+            const float FontPx=(I==FugaMenu::Play) ? 23.f : (I==FugaMenu::Quit ? 15.f : 18.f);
+            const FLinearColor LabelTint=Active ? (I==FugaMenu::Play ? Cyan : White) : White.CopyWithNewOpacity(.70f);
+            BrumaText(TextX,ItemY+(I==FugaMenu::Play ? 12.f : 7.f),FontPx,Row.Label,LabelTint.CopyWithNewOpacity(LabelTint.A*ItemA));
+            if (Active)
+            {
+                Text(X+Row.Width-86.f,ItemY+(I==FugaMenu::Play ? 22.f : 13.f),9,RowTag(I),Cyan.CopyWithNewOpacity(.92f*ItemA),FName("Bold"));
+            }
+        }
+
+        // Right-side Foz status & contextual detail card
+        const float RightA=bShowBoot ? EaseOut(.58f,1.62f,RevealT) : 1.f;
+        if (RightA>.005f)
+        {
+            const float RY=(1.f-RightA)*10.f;
+            Text(1048.f,62.f+RY,10,TEXT("FOZ   ·   MARÉ ALTA"),White.CopyWithNewOpacity(.90f*RightA),FName("Bold"));
+            BrumaText(1126.f,82.f+RY,21,TEXT("18 ms"),Cyan.CopyWithNewOpacity(RightA));
+            Round(1018.f,118.f+RY,7.f,7.f,3.5f,Lime.CopyWithNewOpacity(RightA));
+            Text(1033.f,114.f+RY,9,TEXT("BAÍA ABERTA  ·  SOL DA FOZ"),Fog.CopyWithNewOpacity(.9f*RightA),FName("Bold"));
+
+            const int32 SafeRow=FMath::Clamp(Player.MenuRow,0,FugaMenu::Count-1);
+            const float CardX=872.f, CardY=542.f+RY, CardW=332.f, CardH=96.f;
+            Round(CardX,CardY,CardW,CardH,6.f,Cobalt.CopyWithNewOpacity(.76f*RightA),Color(255,255,255,.12f*RightA),1.f);
+            Round(CardX+CardW-3.f,CardY,3.f,CardH,0,Cyan.CopyWithNewOpacity(RightA));
+            Text(CardX+18.f,CardY+14.f,9,RowTag(SafeRow),Cyan.CopyWithNewOpacity(RightA),FName("Bold"));
+            BrumaText(CardX+18.f,CardY+30.f,17,FugaMenu::Rows[SafeRow].Label,White.CopyWithNewOpacity(RightA));
+            BrumaText(CardX+18.f,CardY+57.f,11,RowSub(SafeRow),Fog.CopyWithNewOpacity(.9f*RightA),false);
+        }
+
+        // Bottom subtle key hints
+        const float HintA=bShowBoot ? EaseOut(.78f,1.72f,RevealT) : 1.f;
+        Text(X,666.f,10,TEXT("↑ ↓  NAVEGAR      ENTER  CONFIRMAR      F1  REDUZIDO"),Fog.CopyWithNewOpacity(.78f*HintA),FName("Bold"));
     }
-    Round(X,646,1128,1,0,Color(208,220,221,.36f));
-    Text(X,662,11,TEXT("FUGA    /    01"),Pale,FName("Bold"));
-    Text(970,661,11,TEXT("MARÉ GT      /      BAÍA"),White,FName("Bold"));
-    Round(1189,666,12,12,1,Color(57,199,164));
+
+    // 3. Approved Pre-loader: Slow backdrop fade-in + Lacre (FU|GA) + Realistic Glass Water Bubble + Lacre Curtain Wipe
+    if (bShowBoot && BootT<3.95f)
+    {
+        // Curtain wipe from right to left over 3.20s -> 3.92s
+        const float WipeP=Smooth(3.20f,3.92f,BootT);
+        const float ClipRight=ViewSize.X*(1.f-WipeP);
+        if (ClipRight>2.f)
+        {
+            Out.PushClip(FSlateClippingZone(FSlateRect(0.f,0.f,ClipRight,ViewSize.Y)));
+
+            // Slow filmic fade-in of the live Farol backdrop from 0% -> 100%
+            const float VeilAlpha=FMath::Lerp(1.f,.16f,FMath::Pow(BootP,1.18f));
+            FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
+                ESlateDrawEffect::None,CobaltDeep.CopyWithNewOpacity(VeilAlpha));
+
+            const float CX=640.f, CY=340.f;
+
+            // Phase A: Split FU | GA Lacre (0.04 -> 0.28)
+            const float Crack=Smooth(.04f,.26f,BootP);
+            const float SealA=1.f-Smooth(.16f,.30f,BootP);
+            if (SealA>.01f)
+            {
+                const float Split=Crack*240.f;
+                // Left half FU
+                Round(CX-114.f-Split,CY-54.f,110.f,108.f,6.f,Cobalt.CopyWithNewOpacity(SealA),Cyan.CopyWithNewOpacity(SealA),2.f);
+                Round(CX-6.f-Split,CY-54.f,2.5f,108.f,0,Alert.CopyWithNewOpacity(SealA));
+                Text(CX-88.f-Split,CY-22.f,26,TEXT("FU"),White.CopyWithNewOpacity(SealA),FName("Black"));
+                // Right half GA
+                Round(CX+4.f+Split,CY-54.f,110.f,108.f,6.f,Cobalt.CopyWithNewOpacity(SealA),Cyan.CopyWithNewOpacity(SealA),2.f);
+                Round(CX+4.f+Split,CY-54.f,2.5f,108.f,0,Alert.CopyWithNewOpacity(SealA));
+                Text(CX+26.f+Split,CY-22.f,26,TEXT("GA"),White.CopyWithNewOpacity(SealA),FName("Black"));
+            }
+
+            // Center fracture line glow
+            if (BootP>.03f && BootP<.22f)
+            {
+                const float F=1.f-FMath::Abs((BootP-.11f)/.09f);
+                Round(CX-1.5f,CY-68.f,3.f,136.f,1.5f,Cyan.CopyWithNewOpacity(F*.88f));
+            }
+
+            // Phase B: Circular Glass Water Bubble with Realistic Rising Atlantic Water + Lookout Icon
+            const float Appear=Smooth(.10f,.28f,BootP);
+            const float WaterP=Smooth(.16f,.98f,BootP);
+            if (Appear>.01f)
+            {
+                const float Spring=Appear<1.f ? Appear+FMath::Sin(Appear*UE_PI)*.04f : 1.f;
+                const float R=98.f*Spring;
+                const float BA=FMath::Min(1.f,Appear*1.2f);
+
+                // Dark translucent glass cavity
+                Round(CX-R,CY-R,R*2.f,R*2.f,R,Color(10,24,38,.90f*BA),White.CopyWithNewOpacity(.22f*BA),1.5f);
+
+                // Layered realistic rising water slices clipped to circle geometry
+                if (WaterP>.002f && R>12.f)
+                {
+                    const float BaseY=FMath::Lerp(R+4.f,-R-4.f,WaterP);
+                    const float EdgeDamp=FMath::Sin(WaterP*UE_PI);
+                    const float Amp=2.5f+EdgeDamp*5.f;
+                    const float WT=BootT;
+
+                    // Draw smooth horizontal chord strips inside the circle for realistic gradient water + wave crest
+                    const int32 Steps=36;
+                    TArray<FVector2f> CrestPts;
+                    CrestPts.Reserve(Steps+1);
+                    for (int32 K=0;K<=Steps;++K)
+                    {
+                        const float U=float(K)/float(Steps)*2.f-1.f;
+                        const float LX=U*(R-2.f);
+                        const float MaxY=FMath::Sqrt(FMath::Max(0.f,(R-2.f)*(R-2.f)-LX*LX));
+                        const float Meniscus=-FMath::Pow(FMath::Abs(U),4.f)*4.5f;
+                        const float Wave=BaseY+Meniscus+
+                            FMath::Sin(LX*.034f+WT*2.4f)*Amp+
+                            FMath::Sin(LX*.062f-WT*3.2f)*(Amp*.4f);
+                        const float TopY=FMath::Clamp(Wave,-MaxY,MaxY);
+                        if (TopY<MaxY-1.f)
+                        {
+                            const float StripW=(R*2.f)/float(Steps)+1.2f;
+                            const float ColH=MaxY-TopY;
+                            // Upper teal body + deeper navy base
+                            Round(CX+LX-StripW*.5f,CY+TopY,StripW,ColH,0,Color(30,118,144,.84f*BA));
+                            if (ColH>18.f) Round(CX+LX-StripW*.5f,CY+TopY+ColH*.45f,StripW,ColH*.55f,0,Color(10,44,68,.62f*BA));
+                        }
+                        if (Wave>-MaxY+2.f && Wave<MaxY-2.f) CrestPts.Add(FVector2f(CX+LX,CY+Wave));
+                    }
+                    // Rising micro-bubbles inside submerged water
+                    for (int32 B=0;B<12;++B)
+                    {
+                        const float Phase=float(B)*1.91f;
+                        const float Frac=FMath::Frac(float(B)*.17f-WT*(.16f+(B%3)*.07f)+10.f);
+                        const float BY=FMath::Lerp(BaseY+8.f,R-6.f,Frac);
+                        const float BX=FMath::Sin(Phase+WT*1.8f)*(R*.55f);
+                        if (BY>BaseY+6.f && (BX*BX+BY*BY)<(R-8.f)*(R-8.f))
+                        {
+                            const float BR=1.6f+(B%3)*.6f;
+                            Round(CX+BX-BR,CY+BY-BR,BR*2.f,BR*2.f,BR,Color(220,248,255,.45f*BA));
+                        }
+                    }
+                    // Crisp Branco Sal / Ciano Sinal sunlit meniscus crest
+                    if (CrestPts.Num()>=2) Stroke(0,0,MoveTemp(CrestPts),Cyan.CopyWithNewOpacity(.92f*BA),2.2f);
+                }
+
+                // Centered Lookout emblem inside the bubble
+                const float IconR=34.f*Spring;
+                Round(CX-IconR-5.f,CY-IconR-5.f,(IconR+5.f)*2.f,(IconR+5.f)*2.f,IconR+5.f,
+                    CobaltDeep.CopyWithNewOpacity(.84f*BA),White.CopyWithNewOpacity(.28f*BA),1.4f);
+                if (Player.LookoutArt)
+                {
+                    FSlateBrush IconBrush;
+                    IconBrush.SetResourceObject(Player.LookoutArt);
+                    FSlateDrawElement::MakeBox(Out,++Layer,Geo(CX-IconR,CY-IconR,IconR*2.f,IconR*2.f),
+                        &IconBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(BA));
+                }
+
+                // Specular glass highlight arc (upper-left)
+                if (R>22.f)
+                {
+                    TArray<FVector2f> Glint;
+                    for (int32 K=0;K<=10;++K)
+                    {
+                        const float Ang=FMath::Lerp(-UE_PI*.80f,-UE_PI*.44f,float(K)/10.f);
+                        Glint.Add(FVector2f(CX+FMath::Cos(Ang)*(R-9.f),CY+FMath::Sin(Ang)*(R-9.f)));
+                    }
+                    Stroke(0,0,MoveTemp(Glint),White.CopyWithNewOpacity(.34f*BA),3.5f);
+                }
+
+                // Thin Ciano Sinal progress ring around the bubble perimeter
+                if (WaterP>.005f)
+                {
+                    const int32 ArcSegs=FMath::Max(2,FMath::RoundToInt(48.f*WaterP));
+                    TArray<FVector2f> RingPts;
+                    RingPts.Reserve(ArcSegs+1);
+                    for (int32 K=0;K<=ArcSegs;++K)
+                    {
+                        const float Ang=-UE_PI*.5f+(float(K)/48.f)*UE_PI*2.f;
+                        RingPts.Add(FVector2f(CX+FMath::Cos(Ang)*(R+5.f),CY+FMath::Sin(Ang)*(R+5.f)));
+                    }
+                    Stroke(0,0,MoveTemp(RingPts),Cyan.CopyWithNewOpacity(BA),2.4f);
+                }
+
+                // Minimal clean percentage below bubble
+                const FString PctStr=FString::Printf(TEXT("%02d%%"),FMath::RoundToInt(WaterP*100.f));
+                Text(CX-18.f,CY+R+22.f,12,*PctStr,White.CopyWithNewOpacity(.88f*BA),FName("Bold"));
+            }
+
+            // Leading golden/cyan edge on the sweeping Lacre curtain wipe
+            if (WipeP>.01f && WipeP<.99f)
+            {
+                FSlateDrawElement::MakeBox(Out,++Layer,
+                    G.ToPaintGeometry(FVector2f(2.5f,ViewSize.Y),FSlateLayoutTransform(FVector2f(ClipRight-2.5f,0.f))),
+                    FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,Cyan);
+            }
+            Out.PopClip();
+        }
+    }
+
     Out.PopClip();
     return Layer;
-
 }
 
 int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSlateRect& Cull,

@@ -3,8 +3,9 @@
 
 namespace FugaHUDCanvas
 {
-    inline const FLinearColor Paper=Paint(0xfffdf8), Sand=Paint(0xffdb83), Haze=Paint(0xe9eef2),
-        Alarm=Paint(0xff8065), Night=Paint(0x081421), Sea=Paint(0x83e4e6);
+    // Sal & Cobalto approved palette
+    inline const FLinearColor Paper=Paint(0xffffff), Sand=Paint(0x4ad8e8), Haze=Paint(0xa8bdd0),
+        Alarm=Paint(0xff6b3d), Night=Paint(0x0c1726), Sea=Paint(0xb8f25a);
 
     struct FBruma : FClay
     {
