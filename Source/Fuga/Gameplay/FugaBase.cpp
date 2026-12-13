@@ -92,7 +92,7 @@ bool FugaCity::FBase::Save() const
 
 void AFugaGallery::BaseAction(FKey Key)
 {
-    if (Key==EKeys::Escape || (Key==EKeys::Enter && BaseRow==6))
+    if (Key==EKeys::Escape || (Key==EKeys::Enter && BaseRow==7))
     {
         bBase=false;
         Status.Reset();
@@ -100,7 +100,7 @@ void AFugaGallery::BaseAction(FKey Key)
     }
     if (Key==EKeys::Down || Key==EKeys::Up)
     {
-        BaseRow=(BaseRow+(Key==EKeys::Down ? 1 : 6))%7;
+        BaseRow=(BaseRow+(Key==EKeys::Down ? 1 : 7))%8;
         return;
     }
     if (Key==EKeys::BackSpace && BaseRow==4 && !Address.IsEmpty()) Address.LeftChopInline(1);
@@ -117,7 +117,10 @@ void AFugaGallery::BaseAction(FKey Key)
     Link->LastAddress=Address;
     Link->LastProfile=BaseProfile;
     Link->Notice.Reset();
-    const FString Options=FString::Printf(TEXT("Profile=%d%s"),BaseProfile,bReduced ? TEXT("?Comfort") : TEXT(""));
+    const bool bAdmin=BaseRow==6;
+    const FString Options=FString::Printf(TEXT("Profile=%d%s%s"),BaseProfile,
+        bAdmin ? TEXT("?Admin") : TEXT(""),
+        bReduced ? TEXT("?Comfort") : TEXT(""));
     if (BaseRow==5)
     {
         Status=TEXT("A ligar à Baía…");

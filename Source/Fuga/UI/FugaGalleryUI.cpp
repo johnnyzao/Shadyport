@@ -1048,10 +1048,10 @@ FReply UFugaGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointer
         }
         if (V.X>=FugaMenu::Left && V.X<FugaMenu::Left+474)
         {
-            for (int32 Row=0;Row<7;++Row)
+            for (int32 Row=0;Row<8;++Row)
             {
-                const float Top=Row<3 ? 205+79*Row : 453+48*(Row-3);
-                if (V.Y<Top || V.Y>=Top+(Row<3 ? 71 : 42)) continue;
+                const float Top=Row<3 ? 205+79*Row : 447+43*(Row-3);
+                if (V.Y<Top || V.Y>=Top+(Row<3 ? 71 : 38)) continue;
                 P->BaseRow=Row;
                 if (Row!=4) P->Action(EKeys::Enter);
                 break;

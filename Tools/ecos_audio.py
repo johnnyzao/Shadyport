@@ -63,7 +63,7 @@ SURFACES = {
 
 
 def reload_profiles():
-    header = (ROOT / "Source/Fuga/Gameplay/Modos/FugaRange.h").read_text(encoding="utf-8-sig")
+    header = (ROOT / "Source/Fuga/Gameplay/Modes/ShootingRange/FugaRange.h").read_text(encoding="utf-8-sig")
     rows = re.findall(r'EReload::(Full|Step),\s*\d+,\s*([0-9.]+)f,', header)
     if len(rows) != len(MODELS):
         raise ValueError(f"Expected {len(MODELS)} reload profiles, found {len(rows)}")

@@ -6,6 +6,7 @@
 #include "FugaEstaleiro.h"
 #include "FugaCar.h"
 #include "FugaConnection.h"
+#include "FugaAdminMenu.h"
 #include "FugaHUDViews.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -83,6 +84,11 @@ void AFugaHUD::DrawHUD()
     {
         GS->Block->Shop.Draw(Board,*Menu);
         DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt,P->bComfort);
+        return;
+    }
+    if (Menu && Menu->Admin && Menu->Admin->bOpen)
+    {
+        Menu->Admin->Draw(Board,*Menu,Width,Height);
         return;
     }
     const int32 Time=GS->Elapsed();
@@ -327,6 +333,11 @@ void AFugaHUD::DrawHUD()
         {
             Board.Panel(CX-221,Height-87,442,56,Night.CopyWithNewOpacity(.7f),3);
             Board.Label(User->CityMessage,CX,Height-59,17,Ivory,408,true,true);
+        }
+        if (User->AdminMode())
+        {
+            Board.Panel(22,Height-52,216,32,Night.CopyWithNewOpacity(.78f),4);
+            Board.Label(TEXT("ADMIN  ·  K Inventário"),130,Height-36,14,Mint,200,true,true);
         }
         return;
     }

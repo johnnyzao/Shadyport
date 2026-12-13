@@ -85,11 +85,14 @@ public:
     UFUNCTION(Server,Reliable) void ServerCityAction(int32 Choice);
     bool SettingsOpen() const { return bSettingsOpen; }
     bool MapOpen() const { return bMapOpen; }
+    bool AdminMode() const { return bAdminMode; }
+    TSharedPtr<struct FFugaAdminMenu> Admin;
     FKey PingButton() const;
     const TCHAR* PingButtonName() const;
     bool ControlsOpen() const { return bSettingsControls; }
     int32 SettingsSelection() const { return SettingsRow; }
 private:
+    bool bAdminMode=false;
     void SetSettingsOpen(bool bOpen);
     void SetMapOpen(bool bOpen);
     void SelectPingButton(int32 Step);

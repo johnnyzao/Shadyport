@@ -9,5 +9,5 @@ for name,keys in poses.items():
  for t,*channels in keys:
   lines.append('    {'+str(t)+', {'+', '.join(map(str,channels))+'}},')
  lines.extend(['};',''])
-(root/'Source/Fuga/Visuals/Personagens/FugaFacetKeys.inl').write_text('\n'.join(lines),encoding='utf8')
+(root/'Source/Fuga/Visuals/Characters/FugaFacetKeys.inl').write_text('\n'.join(lines),encoding='utf8')
 

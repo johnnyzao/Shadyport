@@ -1,4 +1,5 @@
 #include "FugaConnection.h"
+#include "FugaAdminMenu.h"
 #include "FugaSettings.h"
 #include "Misc/ConfigCacheIni.h"
 #include "FugaGame.h"
@@ -81,6 +82,8 @@ void AFugaPlayerController::BeginPlay()
     PingChoice=FMath::Clamp(PingChoice,0,2);
     bShowMouseCursor=false;
     SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+    bAdminMode=GetNetMode()==NM_Standalone && GetWorld() && GetWorld()->URL.HasOption(TEXT("Admin"));
+    if (bAdminMode) Admin=MakeShared<FFugaAdminMenu>();
     if (GetNetMode()!=NM_Standalone)
         GetGameInstance()->GetSubsystem<UFugaConnection>()->Notice.Reset();
 #if !UE_BUILD_SHIPPING

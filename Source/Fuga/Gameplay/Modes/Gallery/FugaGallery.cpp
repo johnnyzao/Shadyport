@@ -290,13 +290,12 @@ void AFugaGallery::Action(FKey K)
         if (K==EKeys::Enter)
         {
             if (MenuRow!=FugaMenu::Quit) FugaSfx::MenuCue(this,true,MenuRow==FugaMenu::Play);
-            if (MenuRow==FugaMenu::Gallery) { Pin=INDEX_NONE; Jump(0); SwitchView(EGalleryView::Hall); }
-            else if (MenuRow==FugaMenu::Inventory || MenuRow==FugaMenu::Outfit)
+            if (MenuRow==FugaMenu::Outfit)
             {
                 Pin=INDEX_NONE;
                 Jump(0);
-                Browse(MenuRow==FugaMenu::Outfit ? 3 : 0);
-                if (MenuRow==FugaMenu::Outfit && !Results.IsEmpty())
+                Browse(3);
+                if (!Results.IsEmpty())
                 {
                     FString Equipped=FugaLook::Active();
                     if (!FugaPeople::Supports(Equipped) &&

@@ -204,9 +204,9 @@ void AFugaGallery::Test()
         break;
     }
     case 1:
-        Key(EKeys::Down);
-        if (MenuRow!=FugaMenu::Gallery) return Finish(false);
-        Key(EKeys::Enter);
+        Pin=INDEX_NONE;
+        Jump(0);
+        SwitchView(EGalleryView::Hall);
         break;
     case 2:
         if (View!=EGalleryView::Hall) return Finish(false);
@@ -274,8 +274,10 @@ void AFugaGallery::Test()
     case 22: Key(EKeys::Escape); break;
     case 23:
         if (View!=EGalleryView::Menu || MenuRow!=FugaMenu::Play) return Finish(false);
-        Key(EKeys::Down);
-        Key(EKeys::Enter); break;
+        Pin=INDEX_NONE;
+        Jump(0);
+        SwitchView(EGalleryView::Hall);
+        break;
     case 24:
         if (View!=EGalleryView::Hall || Pin!=INDEX_NONE) return Finish(false);
         Key(EKeys::Escape); break;
@@ -297,12 +299,17 @@ void AFugaGallery::Test()
             Panel->NativeOnMouseButtonDown(Geometry,Mouse);
         };
         const auto& PlayRow=FugaMenu::Rows[FugaMenu::Play];
-        const auto& GalleryRow=FugaMenu::Rows[FugaMenu::Gallery];
+        const auto& OutfitRow=FugaMenu::Rows[FugaMenu::Outfit];
         // The space between rows must not activate either mode.
-        Click(FVector2D(FugaMenu::Left+60,(PlayRow.Y+PlayRow.Height+GalleryRow.Y)*.5));
+        Click(FVector2D(FugaMenu::Left+60,(PlayRow.Y+PlayRow.Height+OutfitRow.Y)*.5));
         if (View!=EGalleryView::Menu || MenuRow!=FugaMenu::Play) return Finish(false);
-        Click(FVector2D(FugaMenu::Left+90,GalleryRow.Y+GalleryRow.Height*.5));
-        if (View!=EGalleryView::Hall || MenuRow!=FugaMenu::Gallery) return Finish(false);
+        Click(FVector2D(FugaMenu::Left+90,OutfitRow.Y+OutfitRow.Height*.5));
+        if (!bFitting || MenuRow!=FugaMenu::Outfit) return Finish(false);
+        Key(EKeys::Escape);
+        Key(EKeys::Escape);
+        Pin=INDEX_NONE;
+        Jump(0);
+        SwitchView(EGalleryView::Hall);
         Key(EKeys::Two); Key(EKeys::Two); Key(EKeys::Two); break;
     }
     case 26:

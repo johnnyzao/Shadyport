@@ -68,7 +68,7 @@ void AFugaHUD::DrawSettings(const AFugaCharacter& Player,const AFugaPlayerContro
                 TEXT("E · Comprar, assaltar, recolher, deter"),
                 TEXT("Setas  ·  Cifra     C  ·  Denunciar"),
                 TEXT("M  ·  Mapa     Tab  ·  Perfis    Y  ·  Ping"),
-                TEXT("K · Carga    Home · Sair sem saque")
+                PC.AdminMode() ? TEXT("K · Admin   Home · Sair sem saque") : TEXT("K · Carga    Home · Sair sem saque")
             });
         else List(30,313,TEXT("Partida"),{
             TEXT("M  ·  Mapa      Tab  ·  Classificações"),TEXT("H  ·  Guia       T  ·  Voltar à garagem"),TEXT("Y  ·  Ping      No mapa, clica para marcar")
@@ -134,16 +134,19 @@ void AFugaHUD::DrawSettings(const AFugaCharacter& Player,const AFugaPlayerContro
             Adjustment(FLayout::Plus,TEXT("+"),High[Row]);
         }
     }
-    const auto Action=[&](EFugaSetting Id,float Left,const TCHAR* Title)
+    const auto Action=[&](EFugaSetting Id,int32 Slot,const TCHAR* Title,bool Danger=false)
     {
+        const float Left=FLayout::ActionLeft(Slot);
         const float Top=Y+FLayout::ActionsTop;
         const bool Active=Selected==int32(Id) || Hover==int32(Id);
-        if (Active) Board.Box(X+Left,Top,312,51,Sand.CopyWithNewOpacity(.15f));
-        Board.Frame(X+Left,Top,312,51,Active ? Sand : Haze,1);
-        Board.Say(Title,X+Left+156,Top+25,18,Active ? Sand : Paper,289,1);
+        const auto Accent=Danger ? Coral : Sand;
+        if (Active) Board.Box(X+Left,Top,FLayout::ActionWidth,FLayout::ActionHeight,Accent.CopyWithNewOpacity(.16f));
+        Board.Frame(X+Left,Top,FLayout::ActionWidth,FLayout::ActionHeight,Active ? Accent : Danger ? Coral.CopyWithNewOpacity(.55f) : Haze,1);
+        Board.Say(Title,X+Left+FLayout::ActionWidth*.5f,Top+25,16,Active ? Accent : Paper,FLayout::ActionWidth-18.f,1);
     };
-    Action(EFugaSetting::Controls,28,TEXT("Controlos  ·  Ping"));
-    Action(EFugaSetting::Return,356,TEXT("Voltar à partida"));
+    Action(EFugaSetting::Controls,0,TEXT("Controlos  ·  Ping"));
+    Action(EFugaSetting::Return,1,TEXT("Voltar à partida"));
+    Action(EFugaSetting::ExitMenu,2,TEXT("Sair para o menu"),true);
     Board.Say(TEXT("Alterações guardadas   ·   O jogo continua"),X+28,Y+515,15,Haze,423);
     Board.Say(FString::Printf(TEXT("Ping   ·   %s"),PC.PingButtonName()),X+666,Y+515,15,Sand,209,2);
 }

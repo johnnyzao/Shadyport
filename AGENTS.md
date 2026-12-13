@@ -27,6 +27,11 @@ Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-aç
 
 A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. Um assalto termina a bordo do ferry pelo cais de descarga. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. O antigo 3×3 é apenas treino e regressão. Abre o menu com `Tools/Fuga.ps1 Live -Menu` ou o atalho **Jogar FUGA**. Usa `Tools/Fuga.ps1 Live -Base` para entrar diretamente na base.
 
+## Inventário de Administrador e nomes de pastas
+
+- **Regra obrigatória de itens:** sempre que for criado um novo item, arma, faca, utilitário, peça de equipamento/loja, veículo ou objeto jogável no FUGA, tem de ficar automaticamente visível e gerável/equipável no **Menu de Administrador** dentro de **A minha base** (`K`, implementado em `Source/Fuga/UI/FugaAdminMenu.cpp`). Regista o novo item na respetiva tabela canónica (`Estaleiro::Designs`, `Facetas::Designs`, `Caldeira`, `FugaTrade`, `FugaFleet::Catalog`) ou como asset sob `/Game/Fuga/` — se introduzires uma nova família de itens que não passe por esses registos, liga-a também a `FFugaAdminMenu::RefreshCatalog()` e `FFugaAdminMenu::Execute()` no mesmo trabalho, sem o utilizador ter de pedir.
+- **Nomes de pastas no código:** todas as pastas em `Source/Fuga/` têm de usar nomes em inglês (ex.: `Equipment`, `Modes/ShootingRange`, `Modes/TestTrack`, `Modes/Simulation`, `Modes/Gallery`, `Vehicles`, `Characters`). Apenas o nome do jogo (**FUGA**) e os textos apresentados na interface/conteúdo do jogo ficam em português.
+
 ## Desenvolvimento e entrega
 
 - Segue a [organização do projeto](Docs/Organizacao-FUGA.md). Guarda os originais em `Assets/` por família e o código em `Source/Fuga/` por responsabilidade. Mantém só `Jogar FUGA` na raiz. Os atalhos técnicos são opcionais e pertencem a `Tools/Atalhos/`.
