@@ -11,7 +11,7 @@
 
 namespace
 {
-    constexpr int32 MaxMarks = 64;
+    constexpr int32 MaxPittingMarks = 64;
 
     // Both meshes are authored in centimetres, with their visible face along local +Z.
     class FPittingMesh
@@ -191,7 +191,7 @@ void FFugaPitting::Clear()
 void FFugaPitting::Add(USceneComponent& Parent, const FVector& LocalPoint, const FVector& LocalNormal, bool Glass, int32 Seed)
 {
     AActor* Owner = Parent.GetOwner();
-    if (MarkCount >= MaxMarks || !FApp::CanEverRender() || !Owner || Owner->GetNetMode() == NM_DedicatedServer ||
+    if (MarkCount >= MaxPittingMarks || !FApp::CanEverRender() || !Owner || Owner->GetNetMode() == NM_DedicatedServer ||
         !Parent.IsRegistered() || Parent.IsBeingDestroyed() || LocalPoint.ContainsNaN() || LocalNormal.ContainsNaN()) return;
 
     // The boot lid uses a flattened cube. Follow its motion without flattening the mark.

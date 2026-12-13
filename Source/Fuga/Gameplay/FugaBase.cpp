@@ -1,4 +1,5 @@
 #include "FugaCity.h"
+#include "FugaCar.h"
 #include "FugaGallery.h"
 #include "FugaConnection.h"
 #include "Engine/GameInstance.h"
@@ -90,21 +91,74 @@ bool FugaCity::FBase::Save() const
     return FFileHelper::SaveStringToFile(Data,*Temp) && IFileManager::Get().Move(*Path,*Temp,true);
 }
 
+void AFugaGallery::EnterGarage()
+{
+    auto* Link=GetGameInstance()->GetSubsystem<UFugaConnection>();
+    GarageCarIndex=FMath::Clamp(Link->LastGarageCar,AFugaCar::FirstGarageCar,AFugaCar::LastGarageCar);
+    bGarageMenu=false;
+    if (!GarageCar.IsValid() && GetNetMode()==NM_Standalone)
+    {
+        FActorSpawnParameters Spawn;
+        Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        GarageCar=GetWorld()->SpawnActor<AFugaCar>(FVector(11900,-1100,73),FRotator(0,144,0),Spawn);
+        if (GarageCar.IsValid()) GarageCar->SetActorEnableCollision(false);
+    }
+    ChooseGarageCar(GarageCarIndex);
+}
+
+void AFugaGallery::LeaveGarage()
+{
+    if (GarageCar.IsValid()) GarageCar->Destroy();
+    GarageCar.Reset();
+    bGarageMenu=false;
+    bBase=false;
+}
+
+bool AFugaGallery::ChooseGarageCar(int32 Variant)
+{
+    if (!bBase || Variant<AFugaCar::FirstGarageCar || Variant>AFugaCar::LastGarageCar) return false;
+    if (!GarageCar.IsValid() || !GarageCar->SelectFleetCar(Variant))
+    {
+        Status=TEXT("Não foi possível carregar o carro.");
+        return false;
+    }
+    GarageCarIndex=Variant;
+    GetGameInstance()->GetSubsystem<UFugaConnection>()->LastGarageCar=Variant;
+    GarageFocus=Variant;
+    Status.Reset();
+    UE_LOG(LogTemp,Display,TEXT("FUGA_GARAGE selected=%d %s"),Variant,GarageCar->FleetName());
+    return true;
+}
+
 void AFugaGallery::BaseAction(FKey Key)
 {
+    if (bGarageMenu)
+    {
+        if (Key==EKeys::Escape) bGarageMenu=false;
+        if (Key==EKeys::Up || Key==EKeys::Down)
+        {
+            constexpr int32 Count=AFugaCar::LastGarageCar-AFugaCar::FirstGarageCar+1;
+            const int32 Step=Key==EKeys::Down ? 1 : -1;
+            GarageFocus=AFugaCar::FirstGarageCar+
+                (GarageFocus-AFugaCar::FirstGarageCar+Step+Count)%Count;
+        }
+        if (Key==EKeys::Enter && ChooseGarageCar(GarageFocus)) bGarageMenu=false;
+        return;
+    }
     if (Key==EKeys::Escape || (Key==EKeys::Enter && BaseRow==7))
     {
-        bBase=false;
+        LeaveGarage();
         Status.Reset();
         return;
     }
     if (Key==EKeys::Down || Key==EKeys::Up)
     {
-        BaseRow=(BaseRow+(Key==EKeys::Down ? 1 : 7))%8;
+        BaseRow=(BaseRow+(Key==EKeys::Down ? 1 : 8))%9;
         return;
     }
     if (Key==EKeys::BackSpace && BaseRow==4 && !Address.IsEmpty()) Address.LeftChopInline(1);
     if (Key!=EKeys::Enter) return;
+    if (BaseRow==8) { GarageFocus=GarageCarIndex; bGarageMenu=true; return; }
     if (BaseRow<3) { BaseProfile=BaseRow; BaseRow=3; return; }
     if (BaseRow==4) { BaseRow=5; return; }
     if (BaseRow==5 && !ValidEndpoint(Address))
@@ -124,7 +178,8 @@ void AFugaGallery::BaseAction(FKey Key)
     if (BaseRow==5)
     {
         Status=TEXT("A ligar à Baía…");
-        ClientTravel(Address+TEXT("?")+Options,TRAVEL_Absolute);
+        ClientTravel(Address+TEXT("?")+Options+FString::Printf(TEXT("?Garagem=%d"),GarageCarIndex),TRAVEL_Absolute);
     }
-    else UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Baia"),true,Options);
+    else UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Baia"),true,
+        Options+FString::Printf(TEXT("?Garagem=%d"),GarageCarIndex));
 }

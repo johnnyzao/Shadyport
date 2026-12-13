@@ -1,4 +1,4 @@
-﻿#include "FugaFleet.h"
+#include "FugaFleet.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Containers/StaticArray.h"
@@ -10,7 +10,7 @@
 
 namespace
 {
-    enum class EForm : uint8 { Wedge, Track, Jeep, Pickup, Sedan, Coupe, Touring };
+    enum class EVehicleForm : uint8 { Wedge, Track, Jeep, Pickup, Sedan, Coupe, Touring };
     enum EFinish : uint8 { Paint, Rubber, Trim, Alloy, Glass, White, Red, Amber, Foam, FinishCount };
 
     struct FSection
@@ -20,7 +20,7 @@ namespace
 
     struct FCoachwork
     {
-        EForm Form;
+        EVehicleForm Form;
         const TCHAR* Colour;
         double RearAxle, FrontAxle, Tyre, Tread, Sill;
         double RearGlass, RearRoof, FrontRoof, FrontGlass;
@@ -29,19 +29,19 @@ namespace
 
     // Longitudinal stations run from the rear bumper to the nose. Values are fractions of the envelope.
     const FCoachwork Coachwork[] = {
-        {EForm::Wedge,TEXT("coral"),-.325,.309,33,30,16,-.37,-.185,.015,.235,
+        {EVehicleForm::Wedge,TEXT("coral"),-.325,.309,33,30,16,-.37,-.185,.015,.235,
             {{-.50,.81,.56},{-.46,.91,.65},{-.32,.997,.72},{-.14,.94,.71},{.12,.88,.69},{.31,.974,.66},{.46,.90,.53},{.50,.80,.42}}},
-        {EForm::Track,TEXT("lime"),-.307,.306,34,32,14,-.33,-.148,.06,.265,
+        {EVehicleForm::Track,TEXT("lime"),-.307,.306,34,32,14,-.33,-.148,.06,.265,
             {{-.50,.84,.59},{-.46,.92,.66},{-.31,.997,.71},{-.12,.92,.64},{.14,.86,.61},{.31,.981,.65},{.46,.89,.53},{.50,.72,.44}}},
-        {EForm::Jeep,TEXT("ochre"),-.303,.304,43,32,34,-.43,-.424,.076,.133,
+        {EVehicleForm::Jeep,TEXT("ochre"),-.303,.304,43,32,34,-.43,-.424,.076,.133,
             {{-.50,.78,.648},{-.45,.85,.67},{-.30,.985,.69},{-.11,.84,.69},{.10,.81,.69},{.30,.985,.65},{.47,.85,.635},{.50,.77,.625}}},
-        {EForm::Pickup,TEXT("blue"),-.320,.320,40,30,29,-.13,-.111,.083,.194,
+        {EVehicleForm::Pickup,TEXT("blue"),-.320,.320,40,30,29,-.13,-.111,.083,.194,
             {{-.50,.86,.54},{-.46,.94,.55},{-.32,.997,.55},{-.13,.94,.59},{.08,.94,.66},{.32,.995,.70},{.46,.935,.68},{.50,.83,.635}}},
-        {EForm::Sedan,TEXT("sea"),-.303,.318,34,26,19,-.37,-.225,.057,.245,
+        {EVehicleForm::Sedan,TEXT("sea"),-.303,.318,34,26,19,-.37,-.225,.057,.245,
             {{-.50,.78,.60},{-.46,.91,.67},{-.30,.966,.66},{-.13,.946,.65},{.11,.94,.65},{.32,.976,.62},{.47,.89,.57},{.50,.78,.51}}},
-        {EForm::Coupe,TEXT("red"),-.303,.315,37,29,25,-.425,-.187,.084,.234,
+        {EVehicleForm::Coupe,TEXT("red"),-.303,.315,37,29,25,-.425,-.187,.084,.234,
             {{-.50,.83,.61},{-.46,.94,.68},{-.30,.997,.71},{-.12,.95,.69},{.09,.94,.67},{.31,.988,.71},{.47,.93,.67},{.50,.85,.59}}},
-        {EForm::Touring,TEXT("mint"),-.308,.327,39,29,26,-.458,-.39,.093,.233,
+        {EVehicleForm::Touring,TEXT("mint"),-.308,.327,39,29,26,-.458,-.39,.093,.233,
             {{-.50,.90,.63},{-.46,.958,.67},{-.31,.997,.68},{-.13,.958,.685},{.10,.951,.69},{.32,.987,.73},{.47,.946,.69},{.50,.89,.64}}},
     };
 
@@ -246,7 +246,7 @@ namespace
 
     void Cabin(FFleetMesh& Mesh,const FugaFleet::FVehicle& V,const FCoachwork& S)
     {
-        const bool bBox=S.Form==EForm::Jeep || S.Form==EForm::Touring || S.Form==EForm::Pickup;
+        const bool bBox=S.Form==EVehicleForm::Jeep || S.Form==EVehicleForm::Touring || S.Form==EVehicleForm::Pickup;
         const auto Base=[&](double X)
         {
             const FSection P=Profile(S,X);
@@ -260,7 +260,7 @@ namespace
         const FVector R=RoofEnd(RearRoof), F=RoofEnd(FrontRoof);
         for (double Sign : {-1.,1.})
         {
-            const EFinish RoofColour=S.Form==EForm::Jeep ? Trim : Paint;
+            const EFinish RoofColour=S.Form==EVehicleForm::Jeep ? Trim : Paint;
             Mesh.Panel(RoofColour,Flip(RearRoof,Sign),Flip(FrontRoof,Sign),Flip(F,Sign),Flip(R,Sign),FVector::UpVector);
             Mesh.Panel(RoofColour,Flip(R,Sign),Flip(F,Sign),{F.X,0,V.Height},{R.X,0,V.Height},FVector::UpVector);
             const FVector Side(0,Sign,0);
@@ -277,9 +277,9 @@ namespace
                 return FMath::Lerp(Bottom,Top,H);
             };
             TArray<double> Columns={0.,.042,.965,1.};
-            if (S.Form==EForm::Wedge || S.Form==EForm::Track)
+            if (S.Form==EVehicleForm::Wedge || S.Form==EVehicleForm::Track)
                 Columns.Append({.287,.336});
-            else if (S.Form==EForm::Touring || S.Form==EForm::Jeep)
+            else if (S.Form==EVehicleForm::Touring || S.Form==EVehicleForm::Jeep)
                 Columns.Append({.25,.285,.58,.61});
             else
                 Columns.Append({.50,.546});
@@ -349,7 +349,7 @@ namespace
 
     void Wheel(FFleetMesh& Mesh,const FugaFleet::FVehicle& V,const FCoachwork& S,double Axle,double Sign)
     {
-        const bool bOffRoad=S.Form==EForm::Jeep || S.Form==EForm::Pickup;
+        const bool bOffRoad=S.Form==EVehicleForm::Jeep || S.Form==EVehicleForm::Pickup;
         const double R=S.Tyre;
         const double O=S.Tread*.5;
         const double Rim=R*(bOffRoad ? .59 : .75);
@@ -368,7 +368,7 @@ namespace
         Revolve(Mesh,Trim,Center,Sign,Rotor,40);
         const FRadial Hub[]={{Rim*.26,O-2.7},{Rim*.24,O+.32},{Rim*.19,O+.54},{0.,O+.54}};
         Revolve(Mesh,Alloy,Center,Sign,Hub,32);
-        const int32 Spokes=(S.Form==EForm::Track || S.Form==EForm::Touring) ? 10 : bOffRoad ? 6 : 5;
+        const int32 Spokes=(S.Form==EVehicleForm::Track || S.Form==EVehicleForm::Touring) ? 10 : bOffRoad ? 6 : 5;
         for (int32 I=0;I<Spokes;++I)
         {
             const double T=2.*PI*I/Spokes+.17;
@@ -397,8 +397,8 @@ namespace
 
     void Fascia(FFleetMesh& Mesh,const FugaFleet::FVehicle& V,const FCoachwork& S)
     {
-        const bool bSport=S.Form==EForm::Wedge || S.Form==EForm::Track;
-        const bool bUtility=S.Form==EForm::Jeep || S.Form==EForm::Pickup;
+        const bool bSport=S.Form==EVehicleForm::Wedge || S.Form==EVehicleForm::Track;
+        const bool bUtility=S.Form==EVehicleForm::Jeep || S.Form==EVehicleForm::Pickup;
         const double W=V.Width;
         const double F=V.Length*.5;
         const double D=V.Height;
@@ -420,9 +420,9 @@ namespace
             Plate(Trim,F-1.10,Outside,Inside,Z+4.,11.5,Slope,Front);
             Plate(White,F-.38,Outside-Sign*2.,Inside+Sign*2.,Z+7.,bUtility ? 4.8 : 3.1,Slope,Front);
             Plate(Amber,F-.28,Outside-Sign*2.,Outside-Sign*7.,Z+3.1,2.1,Slope,Front);
-            if (S.Form==EForm::Touring || S.Form==EForm::Pickup)
+            if (S.Form==EVehicleForm::Touring || S.Form==EVehicleForm::Pickup)
                 Plate(White,F-.27,Outside-Sign*1.1,Inside+Sign*2.9,Z+15.2,1.9,Slope,Front);
-            if (S.Form==EForm::Jeep)
+            if (S.Form==EVehicleForm::Jeep)
             {
                 // The lamp axis is X. The radial wheel helper uses Y, so form a small lens directly.
                 const FVector Center(F-.25,Width*.31,Nose-11.);
@@ -443,7 +443,7 @@ namespace
                 TailZ-1.,2.2,0.,Back);
             if (!bUtility)
                 Plate(Red,-F+.23,Width*.28,Width*.345,TailZ+6.6,1.5,0.,Back);
-            if (bSport || S.Form==EForm::Sedan || S.Form==EForm::Coupe)
+            if (bSport || S.Form==EVehicleForm::Sedan || S.Form==EVehicleForm::Coupe)
             {
                 const double Pipe=Width*(bSport ? .25 : .31);
                 Mesh.Box(Alloy,{-F+1.5,Pipe,S.Sill+7},{2.5,15,7});
@@ -455,19 +455,19 @@ namespace
         const double GrilleFloor=bSport ? S.Sill+5. : S.Sill+13.5;
         Mesh.Panel(Rubber,{F-1.22,-GrilleHalf*.83,GrilleFloor},{F-1.22,GrilleHalf*.83,GrilleFloor},
             {F-1.22,GrilleHalf,GrilleTop},{F-1.22,-GrilleHalf,GrilleTop},Front);
-        if (S.Form==EForm::Touring || S.Form==EForm::Coupe || S.Form==EForm::Jeep)
+        if (S.Form==EVehicleForm::Touring || S.Form==EVehicleForm::Coupe || S.Form==EVehicleForm::Jeep)
         {
-            const int32 Count=S.Form==EForm::Jeep ? 7 : S.Form==EForm::Touring ? 15 : 11;
+            const int32 Count=S.Form==EVehicleForm::Jeep ? 7 : S.Form==EVehicleForm::Touring ? 15 : 11;
             for (int32 I=0;I<Count;++I)
             {
                 const double Y=GrilleHalf*1.58*(I+.5)/Count-GrilleHalf*.79;
-                Mesh.Box(I==Count/2 && S.Form!=EForm::Jeep ? Paint : Alloy,
-                    {F-.85,Y,(GrilleTop+GrilleFloor)*.5},{.6,S.Form==EForm::Jeep ? 2.8 : 1.55,GrilleTop-GrilleFloor-2.});
+                Mesh.Box(I==Count/2 && S.Form!=EVehicleForm::Jeep ? Paint : Alloy,
+                    {F-.85,Y,(GrilleTop+GrilleFloor)*.5},{.6,S.Form==EVehicleForm::Jeep ? 2.8 : 1.55,GrilleTop-GrilleFloor-2.});
             }
         }
         else
         {
-            const int32 Strips=bSport ? 3 : S.Form==EForm::Pickup ? 5 : 6;
+            const int32 Strips=bSport ? 3 : S.Form==EVehicleForm::Pickup ? 5 : 6;
             for (int32 I=1;I<=Strips;++I)
                 Mesh.Box(I==2 && !bSport ? Alloy : Trim,{F-.8,0,FMath::Lerp(GrilleFloor,GrilleTop,I/(Strips+1.))},
                     {.6,GrilleHalf*1.64,bSport ? .75 : 1.1});
@@ -480,8 +480,8 @@ namespace
 
     void TrimDetails(FFleetMesh& Mesh,const FugaFleet::FVehicle& V,const FCoachwork& S)
     {
-        const bool bSport=S.Form==EForm::Wedge || S.Form==EForm::Track;
-        const bool bUtility=S.Form==EForm::Jeep || S.Form==EForm::Pickup;
+        const bool bSport=S.Form==EVehicleForm::Wedge || S.Form==EVehicleForm::Track;
+        const bool bUtility=S.Form==EVehicleForm::Jeep || S.Form==EVehicleForm::Pickup;
         for (double Sign : {-1.,1.})
         {
             const double Side=V.Width*.5*Sign;
@@ -509,12 +509,12 @@ namespace
             PanelLine(Front-.013);
             if (bSport)
             {
-                const double X=S.Form==EForm::Track ? -.153 : -.20;
+                const double X=S.Form==EVehicleForm::Track ? -.153 : -.20;
                 const FVector A=SideAt(V,S,X-.021,.44,Sign), B=SideAt(V,S,X+.125,.63,Sign);
                 const FVector C=SideAt(V,S,X+.098,.34,Sign), D=SideAt(V,S,X-.012,.30,Sign);
                 Mesh.Panel(Trim,A+SideNormal,B+SideNormal,C+SideNormal,D+SideNormal,SideNormal);
             }
-            if (bUtility || S.Form==EForm::Touring)
+            if (bUtility || S.Form==EVehicleForm::Touring)
             {
                 for (double Axle : {S.RearAxle,S.FrontAxle})
                 {
@@ -532,7 +532,7 @@ namespace
                     }
                 }
             }
-            if (S.Form==EForm::Touring || S.Form==EForm::Jeep)
+            if (S.Form==EVehicleForm::Touring || S.Form==EVehicleForm::Jeep)
             {
                 const double RoofY=Side*.615;
                 Mesh.Bar(Alloy,{(S.RearRoof+.036)*V.Length,RoofY,V.Height-2.},{(S.FrontRoof-.027)*V.Length,RoofY,V.Height-2.},3,2.9);
@@ -540,7 +540,7 @@ namespace
                     Mesh.Box(Trim,{X*V.Length,RoofY,V.Height-4.8},{8,6,5});
             }
         }
-        if (S.Form==EForm::Pickup)
+        if (S.Form==EVehicleForm::Pickup)
         {
             const double X=-V.Length*.315, Width=V.Width;
             const double Z=V.Height*.56;
@@ -562,7 +562,7 @@ namespace
         {
             const double WingX=-V.Length*.402;
             const double Deck=Profile(S,-.40).Crown*V.Height;
-            if (S.Form==EForm::Track)
+            if (S.Form==EVehicleForm::Track)
             {
                 for (double Sign : {-1.,1.})
                 {

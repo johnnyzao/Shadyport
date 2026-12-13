@@ -95,17 +95,19 @@ namespace FugaDriving
         return (packed & ~(255u<<shift)) | (unsigned(value>100 ? 100 : value)<<shift);
     }
 
+    struct Tune { float ForwardSpeed=2950.f; float Acceleration=1.f; };
+
     inline float Advance(float dt,float throttle,float steering,bool handbrake,
-                         float& speed,float& rack,float& slip)
+                         float& speed,float& rack,float& slip,Tune tune={})
     {
         const float v=Abs(speed);
         const float k=Cap(v/2950.f,0,1);
         const bool slide=handbrake && speed>610 && steering!=0 && throttle>=0;
         const bool stop=handbrake && !slide;
         const float target=stop ? 0.f : slide ? (throttle>0 ? 1680.f : 0.f)
-                                               : throttle*(throttle<0 ? 980.f : 2950.f);
+                                               : throttle*(throttle<0 ? 980.f : tune.ForwardSpeed);
         const float rate=stop ? 3900.f : slide ? (speed<target ? 420.f : 880.f)
-            : throttle*speed<0 ? 3450.f : !throttle ? 530.f+360.f*k : 1770.f-910.f*k;
+            : throttle*speed<0 ? 3450.f : !throttle ? 530.f+360.f*k : (1770.f-910.f*k)*tune.Acceleration;
         speed=Approach(speed,target,rate*dt);
         rack=Approach(rack,steering,dt*(steering*rack<=0 ? 10.f : 6.8f));
         const float yawLimit=slide ? 145.f : 123.f-37.f*k;

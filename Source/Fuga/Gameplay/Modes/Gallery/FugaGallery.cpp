@@ -1,4 +1,5 @@
 #include "FugaGallery.h"
+#include "FugaCar.h"
 #include "FugaPeople.h"
 #include "UnrealClient.h"
 #include "TimerManager.h"
@@ -64,6 +65,47 @@ void AFugaGallery::BeginPlay()
     Address=Link->LastAddress;
     BaseProfile=Link->LastProfile;
     if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty()) Action(EKeys::Enter);
+#if !UE_BUILD_SHIPPING
+    int32 GarageTest=0;
+    if (bBase && FParse::Value(FCommandLine::Get(),TEXT("FugaGarageTest="),GarageTest))
+    {
+        FTimerHandle GarageTimer;
+        GetWorldTimerManager().SetTimer(GarageTimer,FTimerDelegate::CreateWeakLambda(this,[this,GarageTest]()
+        {
+            const FKey Down=EKeys::Down, Enter=EKeys::Enter;
+            const auto Check=[this](int32 Variant)
+            {
+                return GarageCar.IsValid() && GarageCarIndex==Variant &&
+                    FString(GarageCar->FleetName())==AFugaCar::FleetName(Variant);
+            };
+            bool OK=Check(1);
+            BaseRow=8;
+            Action(Enter);
+            OK=OK && bGarageMenu;
+            Action(Down);
+            Action(EKeys::Escape);
+            OK=OK && Check(1) && !bGarageMenu;
+            for (int32 Variant=2;Variant<=4 && OK;++Variant)
+            {
+                Action(Enter);
+                Action(Down);
+                Action(Enter);
+                OK=!bGarageMenu && Check(Variant);
+            }
+            if (GarageTest!=GarageCarIndex)
+            {
+                Action(Enter);
+                for (int32 Step=GarageCarIndex;Step>GarageTest;--Step) Action(EKeys::Up);
+                Action(Enter);
+                OK=OK && Check(GarageTest);
+            }
+            UE_LOG(LogTemp,Display,TEXT("FUGA_GARAGE_TEST menu=%d selected=%d"),int32(OK),GarageTest);
+            if (!OK) { FPlatformMisc::RequestExit(false); return; }
+            BaseRow=3;
+            Action(Enter);
+        }),1.2f,false);
+    }
+#endif
     if (bBase && Status.IsEmpty() && !Link->LastSale.IsEmpty())
         Status=MoveTemp(Link->LastSale);
 #if !UE_BUILD_SHIPPING
@@ -97,6 +139,9 @@ void AFugaGallery::BeginPlay()
             Link->LastProbeCommand=TEXT("starting");
             GetWorldTimerManager().SetTimer(Capture,FTimerDelegate::CreateWeakLambda(this,[this,ProbePort](){
                 Address=FString::Printf(TEXT("127.0.0.1:%d"),ProbePort);
+                int32 FleetTestCar=0;
+                if (FParse::Value(FCommandLine::Get(),TEXT("FugaBayGarage="),FleetTestCar))
+                    ChooseGarageCar(FleetTestCar);
                 Action(EKeys::Enter);
                 Action(EKeys::Down);
                 Action(EKeys::Down);
@@ -320,6 +365,7 @@ void AFugaGallery::Action(FKey K)
                 bBase=true;
                 BaseRow=BaseProfile;
                 Status=Home.Load() ? TEXT("") : TEXT("Não foi possível ler o cofre local.");
+                EnterGarage();
                 UE_LOG(LogTemp,Display,TEXT("FUGA_BASE credits=%d hauls=%d jobs=%d arrests=%d"),Home.Credits,Home.Hauls,Home.Deliveries,Home.Arrests);
             }
             else UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
@@ -426,6 +472,18 @@ void AFugaGallery::UpdateCamera(float Dt)
         const FVector Centre(0,-430,93);
         auto Aim=(Centre-Eye).Rotation();
         Aim.Yaw-=13;
+        if (bBase && GarageCar.IsValid())
+        {
+            const FVector CarAt=GarageCar->GetActorLocation();
+            const double Frame=FMath::Max(1.,GarageCar->GetComponentsBoundingBox(true).GetSize().Size2D()/570.);
+            const FVector GarageEye=CarAt+(Eye-Centre)*Frame+FVector(0,0,85);
+            const FVector GarageTarget=CarAt+FVector(0,0,32);
+            auto GarageAim=(GarageTarget-GarageEye).Rotation();
+            GarageAim.Yaw-=11;
+            Cam->SetFieldOfView(61);
+            Lens->SetActorLocationAndRotation(GarageEye,GarageAim);
+            return;
+        }
         Cam->SetFieldOfView(61);
         Lens->SetActorLocationAndRotation(Eye,Aim);
         return;
@@ -503,6 +561,6 @@ void AFugaGallery::PlayerTick(float Dt)
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);
 #if !UE_BUILD_SHIPPING
     if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest"))) Test();
-    if (FParse::Param(FCommandLine::Get(),TEXT("FugaTrackTest"))) TrackTest();
+    if (FParse::Param(FCommandLine::Get(),TEXT("FugaTrackTest")) || FParse::Param(FCommandLine::Get(),TEXT("FugaFleetTest"))) TrackTest();
 #endif
 }

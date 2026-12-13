@@ -25,6 +25,7 @@ public:
     FString LastAddress=TEXT("127.0.0.1:7777");
     FString LastSale;
     int32 LastProfile=0;
+    int32 LastGarageCar=1;
 #if !UE_BUILD_SHIPPING
     // A client travel creates a new controller. Consume each probe command once.
     FString LastProbeCommand;
@@ -56,6 +57,7 @@ public:
     FugaCity::FBase Wallet;
     bool bAskedForBase=false, bHasBase=false;
     FString LastSavedBase;
+    TWeakObjectPtr<class AFugaCar> GarageVehicle;
     UPROPERTY(Replicated) int32 Cloth=0;
     UPROPERTY(Replicated) int32 Watches=0;
     UPROPERTY(Replicated) double SaleStart=-1;

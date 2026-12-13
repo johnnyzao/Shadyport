@@ -18,6 +18,55 @@
 
 void AFugaGallery::TrackTest()
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("FugaFleetTest")))
+    {
+        static int32 FleetTestIndex=0;
+        static double Begin=0;
+        static FVector StartPosition;
+        static bool Driving=false;
+        if (FleetTestIndex<0 || !Track || !Track->Car.IsValid()) return;
+        auto& Test=*Track;
+        auto* Car=Test.Car.Get();
+        const double Now=GetWorld()->GetTimeSeconds();
+        auto Finish=[](bool Ok)
+        {
+            UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST %s"),Ok?TEXT("PASS"):TEXT("FAIL"));
+            FleetTestIndex=-1;
+            FPlatformMisc::RequestExit(false);
+        };
+        if (!Driving)
+        {
+            if (FleetTestIndex==4) return Finish(true);
+            const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+            const float Speeds[]={2080.f,1860.f,2310.f,2870.f};
+            InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                Keys[FleetTestIndex],IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
+            if (Car->DriveTune().ForwardSpeed!=Speeds[FleetTestIndex] || Test.Lane!=0) return Finish(false);
+            Begin=Now;
+            StartPosition=Car->GetActorLocation();
+            if (FleetTestIndex==1) TrackAction(EKeys::O);
+            Driving=true;
+        }
+        else if (Now-Begin<1.6)
+        {
+            Car->Gas=1.f;
+        }
+        else
+        {
+            const double Moved=FVector::Dist2D(StartPosition,Car->GetActorLocation());
+            UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST model=%s moved_cm=%.0f speed=%.0f doors_open=%d"),
+                Car->FleetName(),Moved,Car->Speed,int32(Car->OpenAngle>60.f));
+            if (Moved<250. || Car->Speed<350.f || (FleetTestIndex==1 && Car->OpenAngle<60.f)) return Finish(false);
+            Test.Reset(0);
+            Car->bOpen=false;
+            Car->OpenAngle=0;
+            ++FleetTestIndex;
+            Driving=false;
+        }
+        return;
+    }
+
+
     static int32 Step=0;
     static double Start=0;
     static FVector Hold;

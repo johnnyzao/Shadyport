@@ -204,7 +204,7 @@ void FFugaTrack::Step(float Dt)
             break;
         }
         // Hold the launch velocity in flight. Brakes and steering need ground contact.
-        const float Turn=Air ? 0 : FugaDriving::Advance(H,C.Gas*FugaDriving::Power(C.Integrity),C.Turn,C.Brake,C.Speed,C.Rack,C.Slip)+C.RotatePush(H);
+        const float Turn=Air ? 0 : FugaDriving::Advance(H,C.Gas*FugaDriving::Power(C.Integrity),C.Turn,C.Brake,C.Speed,C.Rack,C.Slip,C.DriveTune())+C.RotatePush(H);
         FRotator Facing(0,C.GetActorRotation().Yaw+Turn,0);
         const FVector Travel=FRotator(0,Facing.Yaw+C.Slip,0).Vector();
         const FVector From=C.GetActorLocation();
@@ -284,7 +284,9 @@ void AFugaGallery::SetupTrack()
     FugaContact::Prepare(GetWorld());
     T.Car=GetWorld()->SpawnActor<AFugaCar>(FVector(0,0,73),FRotator::ZeroRotator);
     T.Car->Track=Track;
-    T.Reset(8);
+    const FString Model=GetWorld()->URL.GetOption(TEXT("Frota="),TEXT(""));
+    if (!Model.IsEmpty()) T.Car->SelectFleetCar(FCString::Atoi(*Model));
+    T.Reset(Model.IsEmpty() ? 8 : 0);
     SwitchView(EGalleryView::Track);
     TrackTick(0);
     UE_LOG(LogTemp,Display,TEXT("FUGA_TRACK ready lanes=%d audio=%d"),T.Count,int32(FugaSfx::CanPlay(GetWorld())));
@@ -293,6 +295,23 @@ void AFugaGallery::SetupTrack()
 void AFugaGallery::TrackAction(FKey K)
 {
     auto& T=*Track;
+    if (!T.Paused && !T.Air && T.Car.IsValid() && FMath::Abs(T.Car->Speed)<25.f)
+    {
+        const FKey Choices[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+        for (int32 Index=0;Index<UE_ARRAY_COUNT(Choices);++Index)
+            if (K==Choices[Index])
+            {
+                if (T.Car->bEast && T.Partner.IsValid()) Swap(T.Car,T.Partner);
+                if (T.Car->SelectFleetCar(Index))
+                {
+                    T.Car->bOpen=false;
+                    T.Car->OpenAngle=0;
+                    T.Reset(0);
+                }
+                return;
+            }
+        if (K==EKeys::O) { T.Car->bOpen=!T.Car->bOpen; return; }
+    }
     if (K==EKeys::Escape)
     {
         T.Paused=!T.Paused;

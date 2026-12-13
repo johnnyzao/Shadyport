@@ -4,6 +4,14 @@ O mapa oficial é a **Foz**. O servidor, o jogo e a simulação carregam [Baia.u
 
 **Direção de jogo aprovada pelo jogador em 12 de dezembro de 2026.** A base pertence ao jogador e fica fora dos servidores da cidade. O jogador decide quando entra e escolhe **Ladrão**, **Polícia** ou **Civil**. Cada perfil tem objetivos próprios. Não há lados com três lugares, início sincronizado, vencedor coletivo ou reset da cidade por extração. O modo de treino antigo só serve de bancada de ensaios.
 
+## Garagem da base
+
+A garagem começa com o **Bica**. Abre **Garagem → Trocar de carro** para escolher o Bica, a Cais, a Trovão ou o Vértice. Usa o rato ou as setas e Enter. A base mostra o modelo ativo e conserva a seleção durante a sessão, incluindo no regresso da Baía. **Jogar a solo** coloca o carro escolhido na garagem do lado da personagem. Usa **F** para entrar, **WASD** para conduzir e **X** para abrir a caixa traseira da Cais.
+
+O seletor provisório dá acesso imediato aos quatro modelos. Ao escolheres **Entrar no servidor**, a Baía reserva um lugar para o teu carro e os outros jogadores veem o mesmo modelo. O carro aparece junto à garagem do lado da personagem. Se não houver um lugar livre, a entrada é recusada com uma mensagem. Todos os jogadores e o servidor precisam da mesma compilação. As compras ficam para uma fase posterior.
+
+Na **Pista** da Doca 08, com o carro parado, usa **1** para o Bica, **2** para a Cais, **3** para a Trovão e **4** para o Vértice. **0** volta ao Maré GT. Usa **O** com a Cais parada para abrir ou fechar as portas de carga. Os quatro modelos também podem ser gerados no menu de Administrador. As velocidades e acelerações são provisórias. O [conversor da frota](../Tools/exportar_frota.mjs) gera os recursos de jogo; os ficheiros da frota já estão incluídos.
+
 ## Uma ida à cidade
 
 O [guia de comércio e equipamento](Economia.md) reúne a loja da garagem de Poente, os preços, a carga e a venda no convés. As compras ficam com o jogador mesmo após queda ou detenção.
