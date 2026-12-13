@@ -8,7 +8,7 @@
 2. **Silêncio entre gestos.** Cada som tem de corresponder a um movimento visível. Mantém o espaço entre contactos. Evita atrito contínuo de luva ou tecido, roquetes a correr, raspagens e cliques sem gesto. Ouve a Salina e a pausa longa da Falésia.
 3. **O mesmo material nos dois sentidos.** A saída e o encaixe têm de parecer duas ações do mesmo objeto. Varia a ordem e a força dos toques, mantendo o corpo, a ressonância e a duração da cauda. Na Duna, o encaixe aprovado é o da revisão 04. A revisão 06 preserva-o amostra por amostra e dá à saída a mesma cor, com um toque secundário mais leve 16 ms depois do principal.
 4. **Agudos controlados.** O clique tem de se distinguir sem sobressair como um tinido. Se um toque ficar estridente, isola a gravação responsável e corrige esse contacto. Na Vaga e na Duna, o fecho de caixa substituiu o clique agudo. Conserva os ataques e a dinâmica dos restantes gestos.
-5. **Ritmo e fidelidade.** Para os nove sons existentes, importa o WAV original completo, em PCM de 16 bits, mono, a 48 kHz. Conserva o número de amostras, os silêncios e a cauda. Reproduz a 1× com o tom e o ganho de origem, sem normalização por ficheiro, variações aleatórias de tom, duplicação de camadas ou estiramento para caber na animação. A igualação de volume da galeria serve apenas para comparar propostas.
+5. **Ritmo e fidelidade.** Para os nove sons existentes, importa o WAV original completo, em PCM de 16 bits, mono, a 48 kHz. Conserva o número de amostras, os silêncios e a cauda. Usa tom e ganho unitários no recurso e deixa o volume de reprodução a cargo da mistura do jogo. Preserva a dinâmica de origem e a reprodução a 1×. A igualação de volume da galeria serve apenas para comparar propostas.
 
 Para sons novos, ouve o gesto equivalente do banco antes de escolher as tomadas. Compara os dois sons isolados ao mesmo volume percebido e depois no ritmo da animação. Confirma o resultado no Unreal em primeira e terceira pessoa. Verifica sobretudo se os contactos estão sincronizados, se a passagem entre gestos fica limpa e se a repetição cansa o ouvido. Uma nova interpretação só substitui a referência após aprovação do jogador.
 
@@ -32,16 +32,16 @@ Na Salina e no Basalto, a entrada a vazio tem um toque inicial próprio. Usa o f
 
 ### Importar e verificar no Unreal
 
-O [importador das recargas](../../Assets/Armas/Estaleiro/Audio/Lambda/import_polpa.py) usa o ZIP de Direto 06 e valida os nove nomes e os respetivos SHA-256. Os nomes internos `Polpa_reload*` mantêm as ligações aos recursos existentes. O nome da mistura em partida é Direto 06.
+O [importador das recargas](../../Assets/Armas/Estaleiro/Audio/Lambda/import_polpa.py) usa o ZIP de Direto 06 e valida os nove nomes e os respetivos SHA-256. Os nomes internos `Polpa_reload*` mantêm as ligações da partida e da Doca 07 aos recursos existentes.
 
-Na raiz do FUGA, com `UE_ROOT` definido para a instalação do Unreal 5.9, o comando seguinte **só verifica** os recursos instalados. Reabre cada SoundWave, compara as amostras PCM exportadas com o original, verifica o carregamento direto em memória e confirma o tom e o volume do recurso a 1.
+Na raiz do FUGA, com `UE_ROOT` definido para a instalação do Unreal 5.9, o comando seguinte **só verifica** os recursos instalados. Reabre cada SoundWave, compara as amostras exportadas com o PCM original, verifica o carregamento direto em memória e confirma o tom e o volume do recurso a 1. O exportador do Unreal 5.9 passa por ponto flutuante, pelo que a comparação de exportação admite um passo de quantização de 16 bits.
 
 ```powershell
 $script = (Resolve-Path 'Assets/Armas/Estaleiro/Audio/Lambda/import_polpa.py').Path
 & "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$PWD/Fuga.uproject" -run=pythonscript "-script=$script" -NullRHI -unattended -NoSound -NoLiveCoding -FugaVerifyWeaponAudio
 ```
 
-Para repor as nove recargas, executa o mesmo comando sem `-FugaVerifyWeaponAudio`. Volta a verificar numa segunda execução com a opção ativa. O resultado esperado é `FUGA_DIRETO_PCM PASS 9 verify_only=True`. A conferência das amostras complementa a audição em partida.
+Para repor as nove recargas, executa o mesmo comando sem `-FugaVerifyWeaponAudio` e acrescenta `'-ini:Editor:[AudioImporter]:EnableUEWavComp=False'`. Este parâmetro guarda o WAV de origem no recurso sem a transformação interna do editor e permite comparar o seu conteúdo com o WAV do ZIP. Volta a verificar numa segunda execução com `-FugaVerifyWeaponAudio`. O resultado esperado é `FUGA_DIRETO_PCM PASS 9 verify_only=True`. A conferência das amostras complementa a audição em partida.
 
 ## Seleção de identidade
 

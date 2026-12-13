@@ -21,6 +21,11 @@ O ponto de contacto do FUGA é a conversa do líder no BitBuddies. Consulta a co
 - Usa obrigatoriamente o Astra 6.3 (`gpt-6.3-astra`) para criar ou rever sons do FUGA. A regra inclui foley, geração, seleção de tomadas, edição e mistura para o jogo e para estudos de áudio. Se a sessão usar outro modelo, delega o trabalho sonoro ao Astra 6.3.
 - **Sem movimento reduzido nas previews de browser:** nas previews web do FUGA, nunca aplicar `prefers-reduced-motion` automaticamente nem arrancar com movimento reduzido ligado por defeito. Todas as animações, transições e efeitos atmosféricos devem correr completos para refletir a experiência real; se existir controlo `F1`, fica apenas como opção manual.
 
+## Identidade sonora obrigatória das armas
+
+- Lê e aplica a [identidade sonora das armas](Docs/Identidade/Som-Armas.md) antes de criar, rever ou integrar qualquer som de arma no FUGA. Usa as referências aprovadas dessa identidade como padrão obrigatório de timbre, dinâmica e sincronização. Nas recargas, usa o Direto 06 como referência principal e consulta o arquivo da seleção completa para comparar propostas.
+- Importa as tomadas aprovadas a partir dos WAV da identidade e verifica a correspondência amostra a amostra antes de os integrar no jogo.
+
 ## Ícones internos · Bruma
 
 - Usa por defeito os [ícones Bruma em Sal & Cobalto](Docs/Identidade/Icones.md). Reutiliza os cinco desenhos aprovados para a mala, o Maré GT, o ferry, o farol e a bússola. A variante **Cobalto** é a principal para o HUD e o mapa. A variante **Sal** destina-se a fundos claros.

@@ -16,9 +16,9 @@ Abre o ficheiro HTML no Chrome a partir do repositório. **Ouvir 25 s** apresent
 
 ## Integração e fontes
 
-O jogo usa o Estalo nos disparos das sete armas e nos quatro materiais. A Polpa foi aprovada para cabeça e corpo. Os nove sons de recarga combinam gravações mecânicas e a textura da Polpa. A recarga mantém a velocidade original do WAV e ajusta o início à duração da animação. O estúdio combina [polpa](Polpa/README.md), [tecido](Tecido/README.md), [foley](Foley/README.md), [amostras](Samples/README.md) e [gravações de referência](Impactos/README.md).
+O jogo usa o Estalo nos disparos das sete armas e nos quatro materiais. A Polpa foi aprovada para cabeça e corpo. As recargas usam os nove WAV aprovados do Direto 06, com gravações mecânicas e textura pontual de Polpa. A recarga mantém a velocidade original do WAV e ajusta o início à duração da animação. A [identidade sonora das armas](../../../../../Docs/Identidade/Som-Armas.md) guarda a seleção completa e as fontes.
 
-Para voltar a gerar o banco da partida, corre `polpa_reload.py --out` com uma pasta de trabalho em `output/`. Define `FUGA_POLPA_WAV` com o caminho dessa pasta e executa `import_polpa.py` com o commandlet `pythonscript` do Unreal. O importador lê os quatro WAV de impacto do banco aprovado em `Docs/Identidade/Impactos02/banco.js`.
+Executa `import_polpa.py` com o commandlet `pythonscript` do Unreal para importar as recargas a partir do arquivo da identidade. O importador confirma os SHA-256 dos WAV, importa em PCM e compara as amostras exportadas pelo Unreal. Usa `-FugaVerifyWeaponAudio` para verificar os assets guardados. A opção `-FugaIncludePolpaImpacts` acrescenta os quatro WAV de impacto de `Docs/Identidade/Impactos02/banco.js`. O script `polpa_reload.py` produz a versão histórica que serve de referência na seleção.
 
 O banco de treino e o banco da galeria têm formatos diferentes. O treino importa 200 recursos através de `Assets/Armas/Estaleiro/Audio/Lambda/import_ue.py` a partir do banco criado por `Assets/Armas/Estaleiro/Audio/Lambda/studio.py`. A galeria partilha as faixas do Estalo entre as cinco propostas e muda apenas as duas tomadas de cada zona. Os ficheiros em `Assets/Armas/Estaleiro/Audio/Lambda/Galeria/` são moldes de produção.
 
