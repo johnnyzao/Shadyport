@@ -766,11 +766,16 @@ void AFugaGallery::RangeFire(double At)
     bool Scored=false;
     int32 Zone=0;
     const int32 Sequence=R.Sequence++;
+    FRotator CameraLook;
+    const FVector Camera=FugaPerspective::Place(*GetWorld(),Lens,Walk,Look,R.Perspective.ThirdWeight(),R.Aim,bReduced,CameraLook);
     for (int32 N=0; N<Pattern.Samples; ++N)
     {
-        const FVector Direction=FugaFps::SampleDirection(Look,R.Index,N,Sequence,MoveSpread);
+        const FVector Sample=FugaFps::SampleDirection(Look,R.Index,N,Sequence,MoveSpread);
+        const FVector Target=FugaPerspective::Focus(*GetWorld(),this,Camera,Sample.Rotation());
+        FVector Direction=(Target-Walk).GetSafeNormal();
+        if (FVector::DotProduct(Direction,Sample)<=0) continue;
         FHitResult Backdrop;
-        const FVector Far=Walk+Direction*4500.;
+        const FVector Far=Walk+Direction*20000.;
         const bool Blocked=GetWorld()->LineTraceSingleByChannel(Backdrop,Walk,Far,ECC_Visibility,
             FCollisionQueryParams(SCENE_QUERY_STAT(RangeBackdrop),false,this));
         int32 Hit=INDEX_NONE;
@@ -788,12 +793,16 @@ void AFugaGallery::RangeFire(double At)
         }
         for (int32 I=0;!R.Zones && I<FFugaRange::TileCount;++I)
         {
-            if (R.Down[I]>0 || !R.Tiles[I].IsValid() || Direction.X<=UE_SMALL_NUMBER) continue;
+            if (R.Down[I]>0 || !R.Tiles[I].IsValid() || Sample.X<=UE_SMALL_NUMBER) continue;
             const FVector Face=R.Tiles[I]->GetActorLocation()-FVector(24,0,0);
-            const double Distance=(Face.X-Walk.X)/Direction.X;
-            if (Distance<0 || (Blocked && Distance>=Backdrop.Distance)) continue;
-            const FVector Offset=Walk+Direction*Distance-Face;
-            if (FMath::Abs(Offset.Y)<=72 && FMath::Abs(Offset.Z)<=72) { Hit=I; Contact=Face+Offset; break; }
+            const double Distance=(Face.X-Camera.X)/Sample.X;
+            if (Distance<0 || Face.X<=Walk.X) continue;
+            const FVector Offset=Camera+Sample*Distance-Face;
+            if (FMath::Abs(Offset.Y)<=72 && FMath::Abs(Offset.Z)<=72) {
+                if (GetWorld()->LineTraceTestByChannel(Walk,Face+Offset,ECC_Visibility,
+                    FCollisionQueryParams(SCENE_QUERY_STAT(RangeCover),false,this))) continue;
+                Hit=I; Contact=Face+Offset; break;
+            }
         }
         Trail(Contact);
         if (Hit!=INDEX_NONE)

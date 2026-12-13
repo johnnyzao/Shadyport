@@ -26,7 +26,7 @@ O percurso completo dura **150 ms para entrar** e **100 ms para voltar**. O rato
 
 ## Critérios de aceitação
 
-1. Na Baía, manter uma janela ao centro enquanto se corre e se troca de vista nos dois sentidos. Repetir junto a uma parede, sem atravessar a fachada nem ver o interior da personagem.
+1. Na Baía, manter a orientação do rato ao atravessar uma silhueta com o retículo, ao disparar e ao trocar de vista nos dois sentidos. A deslocação lateral da câmara produz paralaxe natural nos objetos próximos. Repetir junto a uma parede, sem atravessar a fachada nem ver o interior da personagem.
 2. Na Doca 07, verificar que o botão esquerdo sozinho dispara em terceira pessoa com o campo de visão normal. Confirmar a entrada pela mira ao premir o botão direito e o regresso à vista de jogo ao largá-lo nos sete modelos.
 3. Experimentar **Alternar** com dois toques em **Automática**. Confirmar que **Primeira** conserva a vista ao terminar a mira e que **Terceira** continua sobre o ombro ao apontar. Alternar entre as duas com o atalho e recuperar **Automática** nas Definições.
 4. Entrar no carro a partir de cada vista e a meio da troca. Verificar condutor e passageiros, incluindo a saída em andamento e a recuperação da vista a pé.

@@ -106,8 +106,8 @@ namespace FugaWalkthrough
         {
             Key(EKeys::Z,false);
             FHitResult Hit;
-            const FVector End=Eye+PC.GetControlRotation().Vector()*4500.;
-            World->LineTraceSingleByChannel(Hit,Eye,End,ECC_Visibility,
+            const FVector End=View.Location+PC.GetControlRotation().Vector()*4500.;
+            World->LineTraceSingleByChannel(Hit,View.Location,End,ECC_Visibility,
                 FCollisionQueryParams(SCENE_QUERY_STAT(PerspectiveTest),false,&Runner));
             const double Centre=FVector::DotProduct((Hit.ImpactPoint-View.Location).GetSafeNormal(),View.Rotation.Vector());
             if (Hit.GetComponent()!=Panel || Centre<.99999)
@@ -134,13 +134,16 @@ namespace FugaWalkthrough
         case 4:
             if (Distance>.5 || !Runner.GetMesh()->bOwnerNoSee) return Finish(false);
             Report(TEXT("wall"));
-            Panel->DestroyComponent();
+            Panel->SetWorldLocation(Eye+FVector(250,0,0));
             Runner.PerspectiveOptions.Mode=FugaSettings::EPerspectiveMode::Automatic;
             AmmoBefore=Runner.Ammo();
             Key(EKeys::LeftMouseButton,true);
             return Next();
         case 5:
+            if (!View.Rotation.Equals(FRotator::ZeroRotator,.01) ||
+                !PC.GetControlRotation().Equals(FRotator::ZeroRotator,.01)) return Finish(false);
             if (Age<.25) return;
+            Panel->DestroyComponent();
             if (Runner.Ammo()>=AmmoBefore || Distance<235 || Runner.Aim>.01f ||
                 !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
             Report(TEXT("fire-third-no-zoom"));
