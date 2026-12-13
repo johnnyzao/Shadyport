@@ -31,7 +31,7 @@ namespace FugaDriving
         return {wall.Closing,1.f-(1.f-wall.Grip)*.55f,wall.Rebound*.24f};
     }
 
-    // Arcade balance only. Speeds are signed cm/s. Treat two GTs as equal masses.
+    // Damage rules use signed speeds in cm/s.
     constexpr int DisabledAt=20;
     // Authored zones on the fictional GT. Use the undamaged mesh position
     // so a bent panel never changes its game region. Glass and trim are inert.
@@ -63,14 +63,23 @@ namespace FugaDriving
     {
         return closing>0 ? closing*(closing>170.f ? .565f : .5f) : 0.f;
     }
-    // Rectangular rigid bodies, mass normalised to one GT. All distances in cm.
+    // Mass is relative to the Maré GT. All distances are in cm.
     constexpr float HalfLength=222.f,HalfWidth=107.f;
-    constexpr float Inertia=(HalfLength*HalfLength+HalfWidth*HalfWidth)/3.f;
-    constexpr float NormalImpulse(float closing,float leverA,float leverB)
+    struct Body
     {
-        return 2.f*Exchange(closing)/(2.f+(leverA*leverA+leverB*leverB)/Inertia);
+        float HalfLength=FugaDriving::HalfLength, HalfWidth=FugaDriving::HalfWidth, Mass=1.f;
+        constexpr float InvMass() const { return 1.f/Mass; }
+        constexpr float InvInertia() const { return 3.f/(Mass*(HalfLength*HalfLength+HalfWidth*HalfWidth)); }
+    };
+    constexpr float EffectiveInvMass(Body a,Body b,float leverA,float leverB)
+    {
+        return a.InvMass()+b.InvMass()+leverA*leverA*a.InvInertia()+leverB*leverB*b.InvInertia();
     }
-    constexpr float SpinDegrees(float moment) { return moment*57.29578f/Inertia; }
+    constexpr float NormalImpulse(float closing,float leverA,float leverB,Body a={},Body b={})
+    {
+        return 2.f*Exchange(closing)/EffectiveInvMass(a,b,leverA,leverB);
+    }
+    constexpr float SpinDegrees(float moment,Body body={}) { return moment*57.29578f*body.InvInertia(); }
 
     // Three independently retained creases on each side, ordered rear to nose.
     // Blend near a seam rather than snapping a dent between adjacent panels.
@@ -95,27 +104,55 @@ namespace FugaDriving
         return (packed & ~(255u<<shift)) | (unsigned(value>100 ? 100 : value)<<shift);
     }
 
-    struct Tune { float ForwardSpeed=2950.f; float Acceleration=1.f; };
+    struct Tune
+    {
+        float ForwardSpeed=2950.f, Acceleration=1.f;
+        float Wheelbase=292.f, DriftYaw=1.f;
+    };
+
+    // A handbrake at parking speed mainly stops the wheels. Build up rear
+    // slip between 22 and 68 km/h, with a smooth transition at both ends.
+    constexpr float DriftFactor(float speed)
+    {
+        const float t=Cap((speed-600.f)/1300.f,0.f,1.f);
+        return t*t*(3.f-2.f*t);
+    }
+
+    inline void CoastSideways(float dt,float& speed,float& rack,float& slip)
+    {
+        // Keep the ground heading while the tyres scrub off lateral speed.
+        speed=Approach(speed,0.f,dt*(1850.f+18.f*Abs(slip)));
+        rack=Approach(rack,0.f,dt*10.f);
+        if (!speed) slip=0;
+    }
 
     inline float Advance(float dt,float throttle,float steering,bool handbrake,
                          float& speed,float& rack,float& slip,Tune tune={})
     {
         const float v=Abs(speed);
         const float k=Cap(v/2950.f,0,1);
-        const bool slide=handbrake && speed>610 && steering!=0 && throttle>=0;
+        const bool slide=handbrake && speed>600.f && throttle>=0 &&
+            (steering!=0 || Abs(slip)>7.f);
         const bool stop=handbrake && !slide;
-        const float target=stop ? 0.f : slide ? (throttle>0 ? 1680.f : 0.f)
-                                               : throttle*(throttle<0 ? 980.f : tune.ForwardSpeed);
-        const float rate=stop ? 3900.f : slide ? (speed<target ? 420.f : 880.f)
+        const float target=stop || slide ? 0.f : throttle*(throttle<0 ? 980.f : tune.ForwardSpeed);
+        // A locked rear axle bleeds speed even under throttle. Keep the existing
+        // ground velocity through turn-in, then let side grip pull it into the arc.
+        const float rate=stop ? 3900.f : slide ? (throttle>0 ? 420.f : 690.f)+Abs(slip)*3.f
             : throttle*speed<0 ? 3450.f : !throttle ? 530.f+360.f*k : (1770.f-910.f*k)*tune.Acceleration;
         speed=Approach(speed,target,rate*dt);
-        rack=Approach(rack,steering,dt*(steering*rack<=0 ? 10.f : 6.8f));
-        const float yawLimit=slide ? 145.f : 123.f-37.f*k;
-        const float yaw=Cap(speed*.132f,-yawLimit,yawLimit)*rack*dt;
-        const float grip=slide ? 2.45f : (slip*steering>0 ? 13.f : 8.6f);
-        const float limit=Cap((speed-260.f)*.043f,0.f,39.f);
+        rack=Approach(rack,steering,dt*(steering*rack<=0 ? 12.f : 8.f));
+        const float cornering=Cap(292.f/tune.Wheelbase,.70f,1.22f);
+        const float drift=DriftFactor(speed);
+        const float rotation=slide ? (46.f+164.f*drift)*tune.DriftYaw
+                                   : Cap(speed*.132f,-123.f,123.f-37.f*k)*cornering;
+        const float sideways=Abs(slip);
+        const float yaw=rotation*rack*dt*(slide ? 1.f-.38f*Cap((sideways-55.f)/30.f,0.f,1.f) : 1.f);
+        const float grip=slide ? .78f+3.6f*(1.f-drift)*(1.f-drift)+.8f*Cap((sideways-45.f)/28.f,0.f,1.f)
+                               : (slip*steering>0 ? 13.f : 8.6f);
+        const float limit=Cap((speed-170.f)*.035f,0.f,7.f)+66.f*drift;
         slip=Cap((slip-yaw)/(1.f+grip*dt),-limit,limit);
-        if (!speed) rack=slip=0;
+        if (speed<=0) slip=0;
+        if (!speed) rack=0;
         return yaw;
     }
 }

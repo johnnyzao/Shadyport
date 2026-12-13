@@ -19,7 +19,7 @@ public:
 };
 
 enum class EGalleryView { Menu, Hall, Index, Inspect, Range, Track };
-enum class EExhibit { Prop, Car, Fleet, Person, Bag, Safe, Plate, Stall, Mesh, Material, Texture, Clip, Sound, Effect, Info };
+enum class EExhibit { Prop, Car, Person, Bag, Safe, Plate, Stall, Mesh, Material, Texture, Clip, Sound, Effect, Info };
 
 struct FFugaEntry
 {
@@ -29,7 +29,6 @@ struct FFugaEntry
     FString Path, Audio;
     FVector Base = FVector::ZeroVector;
     double Width = 0, Height = 0;
-    int32 FleetId = INDEX_NONE;
     FString Title() const { return Group ? Name + TEXT("  /  ") + Variant : Name; }
 };
 

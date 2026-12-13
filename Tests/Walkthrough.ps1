@@ -9,7 +9,7 @@ param(
     [switch]$WithAudio,
     [switch]$RemoteMotion,
     [switch]$Accessories,
-    [ValidateSet('Round','Duel','City','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','Coast','Contacts','HandlingTest','PerspectiveTest')][string]$Scenario='Round',
+    [ValidateSet('Round','Duel','City','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','HandlingTest','PerspectiveTest')][string]$Scenario='Round',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Executable,
     [int]$Port=17847,
@@ -57,6 +57,7 @@ function Start-FugaTest([string]$Role,[string]$Travel) {
     }
     if ($Scenario -ne 'Round') { $flags+=" -Fuga$Scenario" }
     if ($Scenario -eq 'Settings') { $flags+=' -FugaKeys' }
+    if ($Scenario -eq 'DriftExit') { $flags+=" -FugaDrift" }
     if ($Scenario -eq 'PerspectiveTest') { $flags+=" -UseFixedTimeStep -FPS=$Fps" }
     if ($RemoteMotion) { $flags+=' -FugaRemoteMotion' }
     if ($Accessories) {

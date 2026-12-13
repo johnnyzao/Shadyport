@@ -133,6 +133,7 @@ extern "C" int RunTests()
         {
             const float distance=float(loc);
             const float impulse=NormalImpulse(2100.f,0,distance);
+            constexpr float Inertia=1.f/Body{}.InvInertia();
             const float omega=-distance*impulse/Inertia;
             const float forward=2100.f-impulse;
             const float approach=forward-(impulse-omega*distance);
@@ -141,6 +142,13 @@ extern "C" int RunTests()
             const float front=impulse-165.f*omega,rear=impulse+165.f*omega;
             CHECK(loc==0 ? front==rear : (front-rear)*loc>0);
         }
+        const Body truck{392.f,149.f,2.95f};
+        const Body compact{193.f,82.f,.73f};
+        const float mixed=NormalImpulse(2100.f,0,0,compact,truck);
+        const float compactAfter=2100.f-mixed*compact.InvMass();
+        const float truckAfter=mixed*truck.InvMass();
+        CHECK(compactAfter<truckAfter && Abs(compactAfter-truckAfter+2100.f*.13f)<.01f);
+        CHECK(Abs(compactAfter*compact.Mass+truckAfter*truck.Mass-2100.f*compact.Mass)<.01f);
         auto folds=SideDent(0,true,165,25);
         CHECK(folds==(25ull<<40));
         folds=SideDent(folds,false,-165,20);
@@ -201,16 +209,53 @@ extern "C" int RunTests()
         float speed=2000, rack=0, slip=0, heading=0;
         for (int i=0;i<hz/2;++i)
             heading+=FugaDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
-        CHECK(slip<-29 && slip>=-39 && speed>1500 && heading>55 && heading<73);
+        CHECK(slip<-60 && slip>=-73 && speed>1650 && heading>80 && heading<112);
         for (int i=0;i<hz/2;++i)
             FugaDriving::Advance(1.f/hz,1,0,false,speed,rack,slip);
-        CHECK(FugaDriving::Abs(slip)<1 && rack==0 && speed>2000);
+        CHECK(FugaDriving::Abs(slip)<2 && rack==0 && speed>2000);
         for (int i=0;i<hz;++i)
             FugaDriving::Advance(1.f/hz,1,0,true,speed,rack,slip);
         CHECK(!speed && !slip);
         for (int i=0;i<hz;++i)
             heading=FugaDriving::Advance(1.f/hz,-1,1,false,speed,rack,slip);
         CHECK(speed==-980 && heading<0 && !slip);
+        speed=1750; rack=slip=heading=0;
+        for (int i=0;i<hz/2;++i)
+            heading+=FugaDriving::Advance(1.f/hz,0,-1,true,speed,rack,slip);
+        CHECK(slip>42 && slip<54 && heading<-70 && speed>1280 && speed<1500);
+        // Even the slowest steering response must complete a handbrake turn
+        // from 65 km/h while the vehicle is still sliding.
+        const FugaDriving::Tune heavy{2310.f,.79f,493.5f,.88f};
+        speed=1800; rack=slip=heading=0;
+        for (int i=0;i<2*hz && heading<180.f;++i)
+            heading+=FugaDriving::Advance(1.f/hz,1,1,true,speed,rack,slip,heavy);
+        CHECK(heading>=180.f && speed>900.f && slip<-20.f);
+        float previousPeak=0.f;
+        const float entries[]={800.f,1100.f,1500.f,1900.f,2400.f};
+        for (float entry:entries)
+        {
+            speed=entry; rack=slip=0;
+            float peak=0.f;
+            for (int i=0;i<hz;++i)
+            {
+                FugaDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
+                if (-slip>peak) peak=-slip;
+            }
+            CHECK(peak>previousPeak && peak<=73.f);
+            if (entry==800.f) CHECK(peak<10.f);
+            previousPeak=peak;
+        }
+        speed=1700.f; slip=-55.f; rack=1.f;
+        for (int i=0;i<hz;++i)
+        {
+            FugaDriving::CoastSideways(1.f/hz,speed,rack,slip);
+            CHECK(!speed || slip==-55.f);
+        }
+        CHECK(!speed && !slip && !rack);
+        speed=450; rack=slip=0;
+        for (int i=0;i<hz/3;++i)
+            FugaDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
+        CHECK(!speed && !slip);
     }
     const float exitSpeeds[]={2000,-950};
     for (int hz : rates)

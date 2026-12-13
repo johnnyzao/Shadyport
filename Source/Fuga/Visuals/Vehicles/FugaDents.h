@@ -10,6 +10,7 @@ struct FFugaDents
 {
     static const struct FMeshDescription* RestMesh(UStaticMesh& Source);
     static void Bend(TArray<FVector3f>& Points,const UStaticMesh& Body,uint32 Packed,uint64 SideFolds);
+    static void Bend(TArray<FVector3f>& Points,const FBox& Bounds,uint32 Packed,uint64 SideFolds);
     void Prepare(UStaticMeshComponent* Body,UStaticMeshComponent* Lenses);
     // Packed stores front, rear, left and right. SideFolds stores rear, centre
     // and front for the left side, then the same three for the right side.

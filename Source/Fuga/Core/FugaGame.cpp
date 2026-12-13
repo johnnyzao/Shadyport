@@ -13,7 +13,6 @@
 #include "FugaShapes.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Components/CapsuleComponent.h"
-#include "Components/BoxComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -412,8 +411,7 @@ void AFugaGameMode::BeginPlay()
     UE_LOG(LogTemp,Display,TEXT("FUGA_CITY active=%d"),int32(GS->bCity));
     const auto& URL=GetWorld()->URL;
     const int32 Variant=GetNetMode()==NM_Standalone && GS->bCity && URL.HasOption(TEXT("Garagem"))
-        ? FMath::Clamp(FCString::Atoi(URL.GetOption(TEXT("Garagem="),TEXT("1"))),
-                       AFugaCar::FirstGarageCar,AFugaCar::LastGarageCar) : 0;
+        ? AFugaCar::GarageSelection(FCString::Atoi(URL.GetOption(TEXT("Garagem="),TEXT("1")))) : 0;
     const bool bGarageEast=FCString::Atoi(URL.GetOption(TEXT("Profile="),TEXT("0")))==FugaCity::Police;
     for (int32 Side : {-1,1})
     {
@@ -502,9 +500,7 @@ bool AFugaGameMode::AssignGarageVehicle(AFugaPlayerController& PC,int32 Variant,
             for (TActorIterator<AFugaCar> It(World);It;++It)
             {
                 const auto Delta=It->Home()-Spot;
-                const auto Other=It->FindComponentByClass<UBoxComponent>();
-                if (!Other) continue;
-                const auto Width=Other->GetUnscaledBoxExtent();
+                const FVector Width=It->CollisionExtent();
                 if (FMath::Abs(Delta.X)<Extent.X+Width.X+55. &&
                     FMath::Abs(Delta.Y)<Extent.Y+Width.Y+40.)
                 {
@@ -512,8 +508,7 @@ bool AFugaGameMode::AssignGarageVehicle(AFugaPlayerController& PC,int32 Variant,
                     break;
                 }
             }
-            if (Reserved || World->OverlapBlockingTestByChannel(Spot,FQuat::Identity,ECC_WorldDynamic,
-                    FCollisionShape::MakeBox(Extent),Query)) continue;
+            if (Reserved || AFugaCar::IsParkingBlocked(*World,Variant,Spot,Query)) continue;
 
             FActorSpawnParameters Spawn;
             Spawn.Owner=&PC;
@@ -554,7 +549,8 @@ FString AFugaGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdRep
                 if (Garage.Len()!=1 || Garage[0]<TEXT('1') || Garage[0]>TEXT('4'))
                     return TEXT("Carro de garagem inválido.");
                 auto* DriverPC=Cast<AFugaPlayerController>(PC);
-                if (!DriverPC || !AssignGarageVehicle(*DriverPC,Garage[0]-TEXT('0'),PS->bEast))
+                // Older clients may still request the retired Vértice (4).
+                if (!DriverPC || !AssignGarageVehicle(*DriverPC,AFugaCar::GarageSelection(Garage[0]-TEXT('0')),PS->bEast))
                     return TEXT("A garagem não tem um lugar livre para este carro.");
             }
         }

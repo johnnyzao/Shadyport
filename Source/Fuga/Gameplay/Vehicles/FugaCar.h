@@ -6,6 +6,12 @@
 #include "FugaFieldGrid.h"
 #include "FugaCar.generated.h"
 class AFugaCharacter;
+class UBoxComponent;
+
+struct FFugaCarShape
+{
+    FVector Centre, Extent;
+};
 
 // Last contacts in the authority's chassis frame. The replicated folds below
 // persist after older samples leave this short diagnostic history.
@@ -56,6 +62,8 @@ public:
     void SetGarageHome(const FVector& Location) { GarageHome=Location; }
     void ReleaseGarageOwner();
     static FVector FleetExtent(int32 Variant);
+    FVector CollisionExtent() const { return FleetExtent(FleetVariant); }
+    static bool IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query);
     void Park();
     void ReleaseDriver(bool bVoluntary);
     // Captured immediately before this frame's driving steps, including after a teleport.
@@ -75,17 +83,25 @@ public:
     bool SelectFleetCar(int32 Variant);
     const TCHAR* FleetName() const;
     static const TCHAR* FleetName(int32 Variant);
-    static constexpr int32 FirstGarageCar=1, LastGarageCar=4;
+    static constexpr int32 FirstGarageCar=1, LastGarageCar=3;
+    static int32 GarageSelection(int32 Variant)
+    {
+        return Variant>=FirstGarageCar && Variant<=LastGarageCar ? Variant : FirstGarageCar;
+    }
     FugaDriving::Tune DriveTune() const;
     static AFugaCar* Near(AActor* Player,bool Rear=false);
 private:
     friend struct FFugaTrack;
+    friend class AFugaGameMode;
+    static TConstArrayView<FFugaCarShape> CollisionShapes(int32 Variant);
+    FugaDriving::Body CollisionBody() const;
     FVector SweepDrive(const FVector& From,const FVector& To,FRotator& Facing,const FVector& DriveDirection,
                        float Step);
     bool ReducedMotion() const;
     void ResetDamage();
     void DamageBody(const FVector& Outward,int32 Amount,bool Ignition,float Along);
     void ApplyIntegrity(uint8 Next,bool Ignition);
+    bool RegisterModuleHit(FugaDriving::Module Zone);
     UFUNCTION() void OnRep_Pits();
     void RefreshPits(bool Rebuild);
     void PreparePanels();
@@ -101,7 +117,8 @@ private:
     void UpdateBodyDamage(float Dt);
     void ReceivePush(FVector Velocity,const FVector& Arm,const FVector& Impulse);
     float RotatePush(float Step);
-    FVector ResolvePair(AFugaCar& Other,const FHitResult& Hit,FVector Velocity,FVector Normal);
+    FVector ResolvePair(AFugaCar& Other,const FHitResult& Hit,const FFugaCarShape& Shape,
+                        const FRotator& Facing,FVector Velocity,FVector Normal);
     UFUNCTION(NetMulticast,Unreliable) void WreckBurst();
     TSharedPtr<struct FFugaDents> Dents;
     uint32 VisibleDents=0;
@@ -120,6 +137,7 @@ private:
     UPROPERTY() TObjectPtr<class USoundWave> CrashSound;
     UPROPERTY() TObjectPtr<class USoundWave> LandingSound;
     UPROPERTY() TObjectPtr<class UBoxComponent> Hull;
+    UPROPERTY() TArray<TObjectPtr<UBoxComponent>> FleetCollision;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Body;
     UPROPERTY() TObjectPtr<class UStaticMesh> OriginalBody;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Lenses;
@@ -137,6 +155,9 @@ private:
     UPROPERTY() TObjectPtr<class UAudioComponent> Motor;
     UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Paint;
     void MoveFleetParts(float Dt);
+    void PrepareFleetPanels(const TArray<TSharedPtr<struct FFugaPanelSource>>& Sources);
+    void UpdateFleetDamage();
+    UPROPERTY() TObjectPtr<class UStaticMesh> FleetOriginal;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetParts;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetWheels;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetDoors;
@@ -151,6 +172,7 @@ private:
     float Spin=0;
     int32 Scheme=-1;
     bool bCoasting=false;
+    bool bSlidingExit=false;
     FVector ContactVelocity=FVector::ZeroVector;
     FVector ImpactDirection=FVector::ZeroVector;
     float ImpactAge=1.f;

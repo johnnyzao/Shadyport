@@ -6,11 +6,13 @@ O mapa oficial é a **Foz**. O servidor, o jogo e a simulação carregam [Baia.u
 
 ## Garagem da base
 
-A garagem começa com o **Bica**. Abre **Garagem → Trocar de carro** para escolher o Bica, a Cais, a Trovão ou o Vértice. Usa o rato ou as setas e Enter. A base mostra o modelo ativo e conserva a seleção durante a sessão, incluindo no regresso da Baía. **Jogar a solo** coloca o carro escolhido na garagem do lado da personagem. Usa **F** para entrar, **WASD** para conduzir e **X** para abrir a caixa traseira da Cais.
+A garagem começa com o **Bica**. Abre **Garagem → Trocar de carro** para escolher o Bica, a Cais ou a Trovão. Usa o rato ou as setas e Enter. A base mostra o modelo ativo e conserva a seleção durante a sessão, incluindo no regresso da Baía. **Jogar a solo** coloca o carro escolhido na garagem do lado da personagem. Usa **F** para entrar, **WASD** para conduzir e **X** para abrir a caixa traseira da Cais. Com velocidade, usa **Espaço** com **A** ou **D** para iniciar um drift. Larga o travão de mão e vira para o lado oposto para recuperar aderência. Com a direção a direito, **Espaço** trava.
 
-O seletor provisório dá acesso imediato aos quatro modelos. Ao escolheres **Entrar no servidor**, a Baía reserva um lugar para o teu carro e os outros jogadores veem o mesmo modelo. O carro aparece junto à garagem do lado da personagem. Se não houver um lugar livre, a entrada é recusada com uma mensagem. Todos os jogadores e o servidor precisam da mesma compilação. As compras ficam para uma fase posterior.
+O ângulo de derrapagem cresce com a velocidade até um máximo de 73°. Se saíres com **F** durante uma derrapagem acentuada, o carro perde velocidade ao longo da trajetória de deslize. Em linha reta continua a rolar por inércia. Os impactos na chapa e nos vidros deixam marcas no ponto atingido e acompanham o movimento da peça. A reparação remove as marcas e os danos.
 
-Na **Pista** da Doca 08, com o carro parado, usa **1** para o Bica, **2** para a Cais, **3** para a Trovão e **4** para o Vértice. **0** volta ao Maré GT. Usa **O** com a Cais parada para abrir ou fechar as portas de carga. Os quatro modelos também podem ser gerados no menu de Administrador. As velocidades e acelerações são provisórias. O [conversor da frota](../Tools/exportar_frota.mjs) gera os recursos de jogo; os ficheiros da frota já estão incluídos.
+O seletor da base dá acesso imediato aos três modelos da garagem. Ao escolheres **Entrar no servidor**, a Baía reserva um lugar para o teu carro e os outros jogadores veem o mesmo modelo. O carro aparece junto à garagem do lado da personagem. Se não houver um lugar livre, a entrada é recusada com uma mensagem. Todos os jogadores e o servidor precisam da mesma compilação. As compras ficam para uma fase posterior.
+
+Na **Pista** da Doca 08, com o carro parado, usa **1** para o Bica, **2** para a Cais e **3** para a Trovão. **0** volta ao Maré GT. Usa **O** com a Cais parada para abrir ou fechar as portas de carga. Os quatro modelos também podem ser gerados no menu de Administrador. O [conversor da frota](../Tools/exportar_frota.mjs) gera os recursos de jogo, já incluídos no projeto.
 
 ## Uma ida à cidade
 

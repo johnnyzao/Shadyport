@@ -36,32 +36,20 @@ namespace
         return true;
     }
 
-    UStaticMesh* ReadMesh(FMemoryReader& Reader,const TCHAR* Paint)
+    bool ReadGeometry(FMemoryReader& Reader,FugaFleetMeshes::FGeometry& Geometry)
     {
         uint32 Sections=0;
         Reader << Sections;
-        if (Sections==0 || Sections>40) return nullptr;
-
-        FMeshDescription Description;
-        FStaticMeshAttributes Fields(Description);
-        Fields.Register();
-        Fields.GetVertexInstanceUVs().SetNumChannels(1);
-        TArray<FStaticMaterial> Materials;
+        if (!Sections || Sections>40) return false;
         for (uint32 Section=0;Section<Sections;++Section)
         {
             FName Slot;
-            if (!ReadName(Reader,Slot)) return nullptr;
+            if (!ReadName(Reader,Slot)) return false;
             uint32 Count=0;
             Reader << Count;
             if (Count==0 || Count%3 || Count>1000000 || Reader.TotalSize()-Reader.Tell()<int64(Count)*24)
-                return nullptr;
-            const auto Group=Description.CreatePolygonGroup();
-            Fields.GetPolygonGroupMaterialSlotNames()[Group]=Slot;
-            const TCHAR* Colour=Finish(Slot,Paint);
-            const FString Path=FString::Printf(TEXT("/Game/Fuga/Art/Palette/M_%s.M_%s"),Colour,Colour);
-            auto& Material=Materials.Emplace_GetRef(LoadObject<UMaterialInterface>(nullptr,*Path),Slot);
-            Material.UVChannelData=FMeshUVChannelInfo(100.f);
-
+                return false;
+            const bool Glass=Slot==TEXT("window") || Slot==TEXT("glass");
             for (uint32 Index=0;Index<Count;Index+=3)
             {
                 FVector3f Position[3], Normal[3];
@@ -73,36 +61,84 @@ namespace
                     Swap(Position[1],Position[2]);
                     Swap(Normal[1],Normal[2]);
                 }
-                FVertexInstanceID Corners[3];
+                const int32 First=Geometry.Points.Num();
+                if (Geometry.Faces.Num()>=131071) return false;
+                if (Geometry.Faces.Num()%FFugaPanelSource::BatchSize==0)
+                    Geometry.Batches.Emplace(ForceInit);
                 for (int32 I=0;I<3;++I)
                 {
-                    const auto Vertex=Description.CreateVertex();
-                    Fields.GetVertexPositions()[Vertex]=Position[I];
-                    Corners[I]=Description.CreateVertexInstance(Vertex);
-                    const auto N=Normal[I].GetSafeNormal();
-                    const auto Axis=FMath::Abs(N.Z)>.9f ? FVector3f(1,0,0) : FVector3f(0,0,1);
-                    Fields.GetVertexInstanceNormals()[Corners[I]]=N;
-                    Fields.GetVertexInstanceTangents()[Corners[I]]=FVector3f::CrossProduct(Axis,N).GetSafeNormal();
-                    Fields.GetVertexInstanceBinormalSigns()[Corners[I]]=1.f;
-                    Fields.GetVertexInstanceColors()[Corners[I]]=FVector4f(1,1,1,1);
-                    Fields.GetVertexInstanceUVs().Set(Corners[I],0,FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
+                    if (Position[I].ContainsNaN() || Normal[I].ContainsNaN()) return false;
+                    Geometry.Points.Add(Position[I]);
+                    Geometry.Normals.Add(Normal[I]);
+                    Geometry.Bounds+=FVector(Position[I]);
+                    Geometry.Batches.Last()+=FVector(Position[I]);
                 }
-                Description.CreateTriangle(Group,Corners);
+                Geometry.Faces.Emplace(First,First+1,First+2);
+                Geometry.Glazing.Add(Glass);
             }
+            Geometry.Sections.Add({Slot,Geometry.Points.Num()});
         }
-        if (Reader.IsError() || Description.Triangles().Num()==0) return nullptr;
-        auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
-        Mesh->GetStaticMaterials()=MoveTemp(Materials);
-        UStaticMesh::FBuildMeshDescriptionsParams Params;
-        Params.bMarkPackageDirty=false;
-        Params.bCommitMeshDescription=false;
-        Params.bFastBuild=true;
-        return Mesh->BuildFromMeshDescriptions({&Description},Params) ? Mesh : nullptr;
+        return !Reader.IsError() && !Geometry.Faces.IsEmpty();
     }
+}
+
+UStaticMesh* FugaFleetMeshes::Build(const FGeometry& Geometry,const TArray<FVector3f>& Points)
+{
+    const FString Paint=Geometry.Paint.ToString();
+    FMeshDescription Description;
+    FStaticMeshAttributes Fields(Description);
+    Fields.Register();
+    Fields.GetVertexInstanceUVs().SetNumChannels(1);
+    TArray<FStaticMaterial> Materials;
+    int32 Index=0;
+    for (const auto& Section:Geometry.Sections)
+    {
+        const FName Slot=Section.Slot;
+        const auto Group=Description.CreatePolygonGroup();
+        Fields.GetPolygonGroupMaterialSlotNames()[Group]=Slot;
+        const TCHAR* Colour=Finish(Slot,*Paint);
+        const FString Path=FString::Printf(TEXT("/Game/Fuga/Art/Palette/M_%s.M_%s"),Colour,Colour);
+        auto& Material=Materials.Emplace_GetRef(LoadObject<UMaterialInterface>(nullptr,*Path),Slot);
+        Material.UVChannelData=FMeshUVChannelInfo(100.f);
+
+        for (;Index<Section.End;Index+=3)
+        {
+            const auto* Position=Points.GetData()+Index;
+            const auto* Normal=Geometry.Normals.GetData()+Index;
+            FVertexInstanceID Corners[3];
+            for (int32 I=0;I<3;++I)
+            {
+                const auto Vertex=Description.CreateVertex();
+                Fields.GetVertexPositions()[Vertex]=Position[I];
+                Corners[I]=Description.CreateVertexInstance(Vertex);
+                const auto N=Normal[I].GetSafeNormal();
+                const auto Axis=FMath::Abs(N.Z)>.9f ? FVector3f(1,0,0) : FVector3f(0,0,1);
+                Fields.GetVertexInstanceNormals()[Corners[I]]=N;
+                Fields.GetVertexInstanceTangents()[Corners[I]]=FVector3f::CrossProduct(Axis,N).GetSafeNormal();
+                Fields.GetVertexInstanceBinormalSigns()[Corners[I]]=1.f;
+                Fields.GetVertexInstanceColors()[Corners[I]]=FVector4f(1,1,1,1);
+                Fields.GetVertexInstanceUVs().Set(Corners[I],0,FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
+            }
+            Description.CreateTriangle(Group,Corners);
+        }
+    }
+    auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
+    Mesh->GetStaticMaterials()=MoveTemp(Materials);
+    UStaticMesh::FBuildMeshDescriptionsParams Params;
+    Params.bMarkPackageDirty=false;
+    Params.bCommitMeshDescription=false;
+    Params.bFastBuild=true;
+    return Mesh->BuildFromMeshDescriptions({&Description},Params) ? Mesh : nullptr;
 }
 
 bool FugaFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts)
 {
+    static TMap<FName,TArray<FPart>> Cache;
+    if (const auto* Existing=Cache.Find(FName(Slug)))
+    {
+        Parts=*Existing;
+        return true;
+    }
     TArray<uint8> Bytes;
     const auto Path=FPaths::ProjectContentDir()/TEXT("Fuga/Frota")/(FString(Slug)+TEXT(".fvc"));
     if (!FFileHelper::LoadFileToArray(Bytes,*Path) || Bytes.Num()<8 || FMemory::Memcmp(Bytes.GetData(),"FVC1",4)!=0)
@@ -111,7 +147,7 @@ bool FugaFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& P
     Reader.Seek(4);
     uint32 Count=0;
     Reader << Count;
-    if (Count<5 || Count>9) return false;
+    if (Count<5 || Count>8) return false;
     TArray<FPart> Loaded;
     for (uint32 I=0;I<Count;++I)
     {
@@ -121,11 +157,13 @@ bool FugaFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& P
         Reader << Offset;
         if (Reader.IsError() || Offset.ContainsNaN()) return false;
         Part.Offset=FVector(Offset);
-        Part.Mesh=ReadMesh(Reader,Paint);
-        if (!Part.Mesh) return false;
+        Part.Geometry=MakeShared<FGeometry>();
+        Part.Geometry->Paint=FName(Paint);
+        if (!ReadGeometry(Reader,*Part.Geometry)) return false;
         Loaded.Add(Part);
     }
     if (Reader.Tell()!=Reader.TotalSize() || Loaded[0].Name!=TEXT("Body")) return false;
+    Cache.Add(FName(Slug),Loaded);
     Parts=MoveTemp(Loaded);
     return true;
 }

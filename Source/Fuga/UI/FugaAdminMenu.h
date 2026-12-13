@@ -18,7 +18,6 @@ struct FFugaAdminMenu
         CaldeiraUtility,
         TradeItem,
         DrivableCar,
-        FleetVehicle,
         BuiltInProp,
         AssetMesh
     };

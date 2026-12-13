@@ -189,6 +189,42 @@ void AFugaPlayerController::Probe()
                     }
                 }
             }
+            if (Verb==TEXT("fleetview"))
+            {
+                for (TActorIterator<AFugaCar> It(World);It;++It)
+                    if (It->GetOwner()==this)
+                    {
+                        const FVector Aim=It->GetActorLocation()+FVector(0,0,10);
+                        SetControlRotation((Aim-GetPawn()->GetPawnViewLocation()).Rotation());
+                        UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_VIEW car=%s"),It->FleetName());
+                    }
+            }
+            if (Verb==TEXT("fleetclick"))
+            {
+                const auto* ClickRunner=CastChecked<AFugaCharacter>(GetPawn());
+                UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_CLICK %s ammo=%d view=%s elapsed=%d"),
+                    *Arg,ClickRunner->Ammo(),*GetControlRotation().ToString(),GS->Elapsed());
+                FHitResult Contact;
+                uint8 Kind=0;
+                uint64 Anchor=0;
+                const auto Eye=ClickRunner->GetPawnViewLocation();
+                FugaContact::Resolve(World,Eye,Eye+GetControlRotation().Vector()*4500.,
+                    FCollisionQueryParams(SCENE_QUERY_STAT(FleetView),false,ClickRunner),Contact,Kind,Anchor);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_RAY eye=%s hit=%s"),*Eye.ToString(),*GetNameSafe(Contact.GetActor()));
+                Key(EKeys::LeftMouseButton,Arg==TEXT("on"));
+            }
+            if (Verb==TEXT("fleetmarks"))
+            {
+                for (TActorIterator<AFugaCar> It(World);It;++It)
+                {
+                    if (It->Pits.IsEmpty()) continue;
+                    FVector Point,Normal;
+                    bool Glass=false;
+                    if (It->ReadPit(It->Pits[0],Point,Normal,Glass))
+                        UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_MARK car=%s anchor=%llu"),
+                            It->FleetName(),static_cast<unsigned long long>(It->Pits[0]));
+                }
+            }
             if (Verb==TEXT("fleet"))
             {
                 const auto* Runner=CastChecked<AFugaCharacter>(GetPawn());

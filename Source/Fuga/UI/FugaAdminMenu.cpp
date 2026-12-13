@@ -5,7 +5,6 @@
 #include "FugaConnection.h"
 #include "FugaEstaleiro.h"
 #include "FugaFacetas.h"
-#include "FugaFleet.h"
 #include "FugaGame.h"
 #include "FugaSfx.h"
 #include "FugaShapes.h"
@@ -95,17 +94,11 @@ void FFugaAdminMenu::RefreshCatalog()
             {}, Gear, TradeItem, Id});
     }
 
-    // 4. Vehicles (Maré GT drivable + FugaFleet catalog) — automatically reflects every registered vehicle.
+    // 4. Vehicles. The playable catalogue also feeds the garage.
     Items.Add({TEXT("Maré GT · Poente"), TEXT("Conduzível · Verde"), {}, Vehicles, DrivableCar, 0});
     Items.Add({TEXT("Maré GT · Nascente"), TEXT("Conduzível · Laranja"), {}, Vehicles, DrivableCar, 1});
     for (int32 Variant=AFugaCar::FirstGarageCar; Variant<=AFugaCar::LastGarageCar; ++Variant)
         Items.Add({AFugaCar::FleetName(Variant), TEXT("Conduzível · Garagem"), {}, Vehicles, DrivableCar, Variant+1});
-    const auto& Fleet = FugaFleet::Catalog();
-    for (int32 I = 0; I < Fleet.Num(); ++I)
-    {
-        const auto& V = Fleet[I];
-        Items.Add({V.Name, V.Variant + TEXT(" · ") + V.Place, {}, Vehicles, FleetVehicle, I});
-    }
 
     // 5. Built-in props + auto-discovered /Game/Fuga meshes from AssetRegistry.
     Items.Add({TEXT("Mala"), TEXT("Objeto de jogo"), {}, Objects, BuiltInProp, 0});
@@ -310,17 +303,6 @@ void FFugaAdminMenu::Execute(AFugaPlayerController& PC, AFugaCharacter& Runner, 
             Spawned.Add(Car);
             Status = FString::Printf(TEXT("Gerado: %s"), *Entry.Name);
         }
-        break;
-    }
-
-    case FleetVehicle:
-    {
-        const FVector At = SpawnPointInFront(Runner, 520.f, 0.f);
-        const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 90.f, 0.f);
-        AActor* Actor = MakeAnchor(World, At, Facing);
-        FugaFleet::Build(Actor, Entry.Index);
-        Spawned.Add(Actor);
-        Status = FString::Printf(TEXT("Gerado: %s"), *Entry.Name);
         break;
     }
 

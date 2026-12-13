@@ -1040,12 +1040,43 @@ namespace FugaWalkthrough
             };
             const auto Next=[&](){Changed=Now; ++Step;};
             auto* Car=Runner.Ride.Get();
-            if (Now-Changed>15 || (Step>1 && !Car)) return Finish(false);
+            static TWeakObjectPtr<AFugaCar> SlidingCar;
+            static FVector ExitPoint,ExitPath;
+            const bool ExitTest=FParse::Param(FCommandLine::Get(),TEXT("FugaDriftExit"));
+            if (Now-Changed>15 || (Step>1 && Step<6 && !Car)) return Finish(false);
+            if (Step==6)
+            {
+                if (!SlidingCar.IsValid()) return Finish(false);
+                if (Car || SlidingCar->Speed!=0) return;
+                const FVector Travel=SlidingCar->GetActorLocation()-ExitPoint;
+                const double Alignment=Travel.GetSafeNormal2D().Dot(ExitPath);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK drift_exit distance=%.1f alignment=%.3f elapsed=%.2f"),
+                    Travel.Size2D(),Alignment,Now-Changed);
+                return Finish(Travel.Size2D()>80. && Travel.Size2D()<650. && Alignment>.96 && Now-Changed<1.);
+            }
             if (!Step && GS->Elapsed()>200) {Key(EKeys::F,true); Next();}
-            else if (Step==1 && Car) { Key(EKeys::F,false); Key(EKeys::W,true); Next(); }
-            else if (Step==2 && Car->Speed>1180)
+            else if (Step==1 && Car)
+            {
+                if (ExitTest)
+                {
+                    // Start on the unobstructed road used by the coast test.
+                    Car->SetActorLocationAndRotation(FVector(2094,0,73),FRotator::ZeroRotator);
+                    Car->ResetMotion();
+                }
+                Key(EKeys::F,false); Key(EKeys::W,true); Next();
+            }
+            else if (Step==2 && Car->Speed>(ExitTest ? 1650.f : 1350.f))
             { Key(EKeys::A,true); Key(EKeys::SpaceBar,true); Next(); }
-            else if (Step==3 && Car->Slip>21)
+            else if (Step==3 && ExitTest && Car->Slip>36)
+            {
+                SlidingCar=Car;
+                ExitPoint=Car->GetActorLocation();
+                ExitPath=FRotator(0,Car->GetActorRotation().Yaw+Car->Slip,0).Vector();
+                Key(EKeys::F,true);
+                Key(EKeys::A,false); Key(EKeys::SpaceBar,false); Key(EKeys::W,false);
+                Changed=Now; Step=6;
+            }
+            else if (Step==3 && !ExitTest && Car->Slip>21)
             {
                 UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK drift angle=%.1f speed=%.1f"),Car->Slip,Car->Speed);
                 if (FParse::Param(FCommandLine::Get(),TEXT("FugaCapture")))

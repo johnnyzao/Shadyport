@@ -8,6 +8,7 @@ param(
     [switch]$Perspective,
     [switch]$Accessories,
     [switch]$Track,
+    [switch]$Fleet,
     [switch]$DebugGame,
     [ValidateRange(640,3840)][int]$Width=1280,
     [ValidateRange(480,2160)][int]$Height=800,
@@ -17,7 +18,9 @@ param(
     [switch]$WithAudio
 )
 $ErrorActionPreference='Stop'
+if ($Fleet) { $Track=$true }
 if ($Range -and $Track) { throw 'Choose either Range or Track.' }
+if ($Fleet -and ($WithAudio -or $CaptureDirectory)) { throw 'Fleet verifies driving and contact without recording.' }
 if ($Perspective -and (!$Range -or $Accessories -or $WithAudio)) { throw 'Use Perspective with Range only.' }
 if ($Accessories -and (!$Range -or $WithAudio)) { throw 'Use Accessories with Range, without audio capture.' }
 if ($FixedStep -and ((!$Range -and !$Track) -or $WithAudio)) { throw 'FixedStep is a silent Doca simulation. Capture audio in real time.' }
@@ -58,7 +61,7 @@ try {
     $flags='-game -GalleryTest -RenderOffscreen -windowed -ResX=1152 -ResY=720 -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -NoSound -forcelogflush -ExecCmds="t.MaxFPS 60"'
     if ($prefix) {
         # Do not compete with the player's editor or another offscreen test on port 8000.
-        $flags+=if ($Track) { ' -ModelContextProtocolPort=18373' } elseif ($Range) { ' -ModelContextProtocolPort=18372' } else { ' -ModelContextProtocolPort=18371' }
+        $flags+=if ($Fleet) { ' -ModelContextProtocolPort=18376' } elseif ($Track) { ' -ModelContextProtocolPort=18373' } elseif ($Range) { ' -ModelContextProtocolPort=18372' } else { ' -ModelContextProtocolPort=18371' }
     }
     if ($Range) { $flags='/Game/Fuga/Maps/Treino '+$flags.Replace('-GalleryTest','-FugaRangeTest') }
     if ($Perspective) { $flags+=' -FugaRangePerspective' }
@@ -77,6 +80,9 @@ try {
         $flags='/Game/Fuga/Maps/Mostruario '+$flags.Replace('-GalleryTest','-FugaTrackTest')
         $flags=$flags.Replace('t.MaxFPS 60','DisableAllScreenMessages,t.MaxFPS 60')
         $flags=$flags.Replace('-ResX=1152 -ResY=720',"-ResX=$Width -ResY=$Height")
+    }
+    if ($Fleet) {
+        $flags=$flags.Replace('/Game/Fuga/Maps/Mostruario','/Game/Fuga/Maps/Treino?Pista').Replace('-FugaTrackTest','-FugaFleetTest')
     }
     $flags=$flags.Replace('t.MaxFPS 60',"t.MaxFPS $Fps")
     if ($FixedStep) {
@@ -100,6 +106,15 @@ try {
     $process=Start-Process -FilePath $Executable -ArgumentList ($prefix+$flags+' -abslog="'+$log+'"') -WorkingDirectory $root -WindowStyle Hidden -PassThru
     if (!$process.WaitForExit(540000)) {throw 'Gallery timeout'}
     $output=Get-Content -LiteralPath $log -Encoding utf8
+    if ($Fleet) {
+        $output | Select-String 'FUGA_FLEET_TEST|Fatal error|: Error:' | ForEach-Object {$_.Line}
+        if ($process.ExitCode -ne 0 -or !($output -match 'FUGA_FLEET_TEST PASS') -or
+            @($output -match 'FUGA_FLEET_TEST (drift|wall|pair)=').Count -ne 12 -or
+            ($output -match 'FUGA_FLEET_TEST FAIL|Fatal error|Ensure condition failed|: Error:')) {
+            throw "Fleet failed ($($process.ExitCode))"
+        }
+        return
+    }
     if ($Track) {
         $output | Select-String 'FUGA_TRACK|InternalLoadLibrary.*UnrealEditor-Fuga-|Audio Buffer Underrun|Error:|Fatal error|Failed to find|Warning: Failed to load|Ensure condition|Game class is|LoadMap:' | Select-Object -Last 42 | ForEach-Object {$_.Line}
         if ($WithAudio -and $CaptureDirectory -and

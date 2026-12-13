@@ -94,7 +94,7 @@ bool FugaCity::FBase::Save() const
 void AFugaGallery::EnterGarage()
 {
     auto* Link=GetGameInstance()->GetSubsystem<UFugaConnection>();
-    GarageCarIndex=FMath::Clamp(Link->LastGarageCar,AFugaCar::FirstGarageCar,AFugaCar::LastGarageCar);
+    GarageCarIndex=AFugaCar::GarageSelection(Link->LastGarageCar);
     bGarageMenu=false;
     if (!GarageCar.IsValid() && GetNetMode()==NM_Standalone)
     {

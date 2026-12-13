@@ -4,6 +4,7 @@
 #include "FugaGame.h"
 #include "FugaSfx.h"
 #include "FugaTrack.h"
+#include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/StaticMesh.h"
@@ -145,7 +146,8 @@ namespace
     // Clip the two oriented support faces on their common tangent. Sweeps can
     // return either corner of a broad face, which is not the centre of pressure.
     struct FGTSpan { double Low,High; };
-    FGTSpan SupportSpan(const FVector& Centre,const FVector& Forward,const FVector& Out,const FVector& Tangent)
+    FGTSpan SupportSpan(const FVector& Centre,const FVector& Forward,const FVector& Extent,
+                        const FVector& Out,const FVector& Tangent)
     {
         const double Mid=Centre.Dot(Tangent);
         FGTSpan Span{Mid,Mid};
@@ -160,8 +162,8 @@ namespace
             Span.Low+=FMath::Min(U*Tip,U*Edge);
             Span.High+=FMath::Max(U*Tip,U*Edge);
         };
-        Extend(Forward,FugaDriving::HalfLength);
-        Extend(FVector(-Forward.Y,Forward.X,0),FugaDriving::HalfWidth);
+        Extend(Forward,Extent.X);
+        Extend(FVector(-Forward.Y,Forward.X,0),Extent.Y);
         return Span;
     }
     FVector AtContact(const FVector& Velocity,const FVector& Arm,float Spin)
@@ -176,7 +178,7 @@ void AFugaCar::ReceivePush(FVector Velocity,const FVector& Arm,const FVector& Im
     Speed=Velocity.Dot(Heading);
     ContactVelocity=Velocity-Heading*Speed;
     if (FMath::Abs(Speed)<1.f) Speed=0;
-    const float Delta=FugaDriving::SpinDegrees(FVector::CrossProduct(Arm,Impulse).Z);
+    const float Delta=FugaDriving::SpinDegrees(FVector::CrossProduct(Arm,Impulse).Z,CollisionBody());
     YawKick=FMath::Clamp(YawKick+Delta,-360.f,360.f);
     ForceNetUpdate();
 }
@@ -197,28 +199,36 @@ float AFugaCar::RotatePush(float Step)
     return Delta;
 }
 
-FVector AFugaCar::ResolvePair(AFugaCar& Other,const FHitResult& Hit,FVector Velocity,FVector Normal)
+FVector AFugaCar::ResolvePair(AFugaCar& Other,const FHitResult& Hit,const FFugaCarShape& Shape,
+                             const FRotator& Facing,FVector Velocity,FVector Normal)
 {
     const FVector Counter=FRotator(0,Other.GetActorRotation().Yaw+Other.Slip,0).Vector()*Other.Speed+Other.ContactVelocity;
     const FVector Safe=Hit.Location+Normal*.5;
     const FVector Tangent(-Normal.Y,Normal.X,0);
     const FVector B=Other.GetActorLocation();
-    const auto FaceA=SupportSpan(Hit.Location,GetActorForwardVector().GetSafeNormal2D(),-Normal,Tangent);
-    const auto FaceB=SupportSpan(B,Other.GetActorForwardVector().GetSafeNormal2D(),Normal,Tangent);
-    const double Lo=FMath::Max(FaceA.Low,FaceB.Low), Hi=FMath::Min(FaceA.High,FaceB.High);
-    const FVector Patch=Lo<=Hi ? Hit.ImpactPoint+Tangent*((Lo+Hi)*.5-Tangent.Dot(Hit.ImpactPoint)) : FVector(Hit.ImpactPoint);
+    FVector Patch=Hit.ImpactPoint;
+    if (const auto* Box=Cast<UBoxComponent>(Hit.GetComponent()))
+    {
+        const auto FaceA=SupportSpan(Hit.Location+Facing.RotateVector(Shape.Centre),Facing.Vector(),
+                                     Shape.Extent,-Normal,Tangent);
+        const auto FaceB=SupportSpan(Box->GetComponentLocation(),Box->GetForwardVector(),
+                                     Box->GetScaledBoxExtent(),Normal,Tangent);
+        const double Lo=FMath::Max(FaceA.Low,FaceB.Low), Hi=FMath::Min(FaceA.High,FaceB.High);
+        if (Lo<=Hi) Patch+=Tangent*((Lo+Hi)*.5-Tangent.Dot(Patch));
+    }
     const FVector ArmA=Patch-Hit.Location, ArmB=Patch-B;
     const FVector Relative=AtContact(Counter,ArmB,Other.YawKick)-AtContact(Velocity,ArmA,YawKick);
     const float Closing=Relative.Dot(Normal);
     if (Closing<=0) return Safe;
     const auto Lever=[](const FVector& R,const FVector& Axis){return float(FVector::CrossProduct(R,Axis).Z);};
-    const float J=FugaDriving::NormalImpulse(Closing,Lever(ArmA,Normal),Lever(ArmB,Normal));
+    const auto ModelA=CollisionBody(), ModelB=Other.CollisionBody();
+    const float J=FugaDriving::NormalImpulse(Closing,Lever(ArmA,Normal),Lever(ArmB,Normal),ModelA,ModelB);
     const float SpinA=Lever(ArmA,Tangent),SpinB=Lever(ArmB,Tangent);
     const float SlipSpeed=Relative.Dot(Tangent);
-    const float Grip=FMath::Clamp(SlipSpeed/(2.f+(SpinA*SpinA+SpinB*SpinB)/FugaDriving::Inertia),-.24f*J,.24f*J);
+    const float Grip=FMath::Clamp(SlipSpeed/FugaDriving::EffectiveInvMass(ModelA,ModelB,SpinA,SpinB),-.24f*J,.24f*J);
     const FVector Push=Normal*J+Tangent*Grip;
-    ReceivePush(Velocity+Push,ArmA,Push);
-    Other.ReceivePush(Counter-Push,ArmB,-Push);
+    ReceivePush(Velocity+Push*ModelA.InvMass(),ArmA,Push);
+    Other.ReceivePush(Counter-Push*ModelB.InvMass(),ArmB,-Push);
     // A brief rebound followed by sustained bumper pressure is one contact.
     // Only rearm after a clear gap, or a fresh substantial closing speed.
     if (Closing<500.f && (PairCooldown>0.f || Other.PairCooldown>0.f))
@@ -270,12 +280,13 @@ void AFugaCar::WreckBurst_Implementation()
 
 void AFugaCar::UpdateBodyDamage(float Dt)
 {
+    if (FleetVariant) UpdateFleetDamage();
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
     const bool Bent=VisibleDents!=Crumple || VisibleSideFolds!=SideFolds;
     if (Bent || VisibleIntegrity!=Integrity)
     {
         if (!Dents) Dents=MakeShared<FFugaDents>();
-        Dents->Apply(Body,Crumple,Integrity,SideFolds);
+        if (!FleetVariant) Dents->Apply(Body,Crumple,Integrity,SideFolds);
         VisibleSideFolds=SideFolds;
         VisibleDents=Crumple;
         VisibleIntegrity=Integrity;

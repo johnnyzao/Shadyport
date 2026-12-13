@@ -1,6 +1,5 @@
 #include "FugaGallery.h"
 #include "FugaPeople.h"
-#include "FugaFleet.h"
 #include "FugaFacetas.h"
 #include "FugaEstaleiro.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -98,13 +97,6 @@ void AFugaGallery::Catalog()
     for (int32 Side : {-1,1})
         Items.Add({TEXT("Maré GT"),Side<0 ? TEXT("Poente") : TEXT("Nascente"),TEXT("Garagens da Baía"),
             2,EExhibit::Car,{},TEXT("EngineLoop"),FVector(0,Side*430,18),550,135});
-    const auto& Fleet=FugaFleet::Catalog();
-    for (int32 I=0;I<Fleet.Num();++I)
-    {
-        const auto& V=Fleet[I];
-        Items.Add({V.Name,V.Variant,TEXT("Estudo · ")+V.Place,2,EExhibit::Fleet,{}, {},
-            FVector(3000+1070*(I/2),I%2 ? 555 : -555,18),680,V.Height,I});
-    }
     Items.Add({TEXT("Mala"),TEXT("Transporte"),TEXT("Casa de câmbio e ferry"),4,EExhibit::Bag,{},TEXT("CatchBag"),{1590,-300,86},145,53});
     Items.Add({TEXT("Cofre"),TEXT("Fechado"),TEXT("Casa de câmbio"),4,EExhibit::Safe,{},TEXT("Siren"),{1590,-600,22},190,126});
     Items.Add({TEXT("Placa"),TEXT("Treino"),TEXT("Pistas da garagem"),4,EExhibit::Plate,{},TEXT("Chime"),{1590,-910,22},190,145});

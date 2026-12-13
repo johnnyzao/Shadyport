@@ -34,8 +34,8 @@ AFugaGalleryMode::AFugaGalleryMode()
 void AFugaGallery::BeginPlay()
 {
     Super::BeginPlay();
-    // Disconnected headless clients also travel here. Procedural fleet meshes
-    // cannot initialise render resources in a cooked game running with NullRHI.
+    // Disconnected headless clients also travel here. Skip the gallery's
+    // render resources in a cooked game running with NullRHI.
     if (!IsLocalController() || !FApp::CanEverRender()) return;
     bAutoManageActiveCameraTarget=false;
     Lens=GetWorld()->SpawnActor<ACameraActor>();
@@ -90,7 +90,7 @@ void AFugaGallery::BeginPlay()
             Action(Down);
             Action(EKeys::Escape);
             OK=OK && Check(1) && !bGarageMenu;
-            for (int32 Variant=2;Variant<=4 && OK;++Variant)
+            for (int32 Variant=2;Variant<=AFugaCar::LastGarageCar && OK;++Variant)
             {
                 Action(Enter);
                 Action(Down);
@@ -268,7 +268,7 @@ void AFugaGallery::Jump(int32 Group)
     if (Items.IsValidIndex(Focus) && Items[Focus].Group==Group && Items.IsValidIndex(Focus+1) && Items[Focus+1].Group==Group)
         Id=Focus+1;
     const auto& T=Items[Id];
-    Walk=T.Base+FVector(T.Kind==EExhibit::Fleet ? -690 : T.Group==2 || T.Group==5 ? -630 : T.Group==1 ? -238 : -295,0,0);
+    Walk=T.Base+FVector(T.Group==2 || T.Group==5 ? -630 : T.Group==1 ? -238 : -295,0,0);
     Walk.Z=175;
     Look=(T.Base+FVector(0,0,T.Height*.5)-Walk).Rotation();
     Focus=Id;
@@ -538,7 +538,7 @@ void AFugaGallery::UpdateCamera(float Dt)
             if (!T.Group) continue;
             const FVector Offset=Next-T.Base;
             if (Offset.Z<T.Height+30 && FMath::Abs(Offset.Y)<T.Width*.5+22 &&
-                FMath::Abs(Offset.X)<(T.Kind==EExhibit::Fleet ? 340 : T.Group==2 ? 267 : T.Group==5 ? 165 : 92)) Next=Walk;
+                FMath::Abs(Offset.X)<(T.Group==2 ? 267 : T.Group==5 ? 165 : 92)) Next=Walk;
             const FVector To=T.Base+FVector(0,0,T.Height*.5)-Next;
             const double Distance=To.Size();
             const double Score=FVector::DotProduct(Look.Vector(),To.GetSafeNormal())-Distance*.000022;
@@ -556,7 +556,7 @@ void AFugaGallery::UpdateCamera(float Dt)
     for (int32 I=0;I<Display.Num();++I)
     {
         const auto Kind=Items[I==0 && bCompare ? Pin : Selected].Kind;
-        const double Angle=Kind==EExhibit::Fleet ? 142 : Kind==EExhibit::Car ? 137 : Kind==EExhibit::Material ? 28 : 0;
+        const double Angle=Kind==EExhibit::Car ? 137 : Kind==EExhibit::Material ? 28 : 0;
         Display[I]->SetActorRotation(FRotator(0,Angle+Yaw,0));
     }
     const FRotator Rot(-Pitch,0,0);

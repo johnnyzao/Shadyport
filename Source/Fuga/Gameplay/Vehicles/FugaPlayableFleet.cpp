@@ -13,16 +13,37 @@ namespace
         const TCHAR* Label;
         const TCHAR* Paint;
         FugaDriving::Tune Tune;
-        double HalfLength,HalfWidth,Boot;
+        double Boot;
+        float Mass;
+        TConstArrayView<FFugaCarShape> Shapes;
     };
 
-    constexpr FVariant Variants[]={
-        {TEXT("mare"),TEXT("Maré GT"),TEXT("sea"),{},222.,107.,183.},
-        {TEXT("bica"),TEXT("Bica"),TEXT("foam"),{2080.f,.85f},193.15,90.30,162.70},
-        {TEXT("cais"),TEXT("Cais"),TEXT("foam"),{1860.f,.68f},261.80,106.373,231.80},
-        {TEXT("trovao"),TEXT("Trovão"),TEXT("slate"),{2310.f,.79f},392.,156.85,357.35},
-        {TEXT("vertice"),TEXT("Vértice"),TEXT("amber"),{2870.f,1.04f},261.25,119.189,236.312}
+    // Fit the bumper, shoulders and glasshouse separately in the centred FVC
+    // coordinates. The actor pivot is 73 cm above the wheel contact plane.
+    FFugaCarShape Section(double Rear,double Front,double HalfWidth,double Bottom,double Top)
+    {
+        return {{(Front+Rear)*.5,0,(Bottom+Top)*.5-73}, {(Front-Rear)*.5,HalfWidth,(Top-Bottom)*.5}};
+    }
+    const FFugaCarShape Mare[]={{{0,0,0},{FugaDriving::HalfLength,FugaDriving::HalfWidth,48}}};
+    const FFugaCarShape Bica[]={
+        Section(-148,143,82,17,95), Section(138,193,75,17,81), Section(-186,-143,76,17,99),
+        Section(-161,53,67,86,127), Section(-148,18,60,124,142)
     };
+    const FFugaCarShape Cais[]={
+        Section(-235,184,94,12,105), Section(178,262,85,12,130), Section(-256,-229,89,13,195),
+        Section(-244,102,90,100,182), Section(-240,83,78,176,204)
+    };
+    const FFugaCarShape Trovao[]={
+        Section(-348,349,149,36,154), Section(337,392,112,46,164), Section(-381,-338,115,46,167),
+        Section(-351,325,139,145,204), Section(-159,143,108,197,269)
+    };
+    const FVariant Variants[]={
+        {TEXT("mare"),TEXT("Maré GT"),TEXT("sea"),{},183.,1.f,Mare},
+        {TEXT("bica"),TEXT("Bica"),TEXT("foam"),{2080.f,.85f,238.5f,1.03f},162.70,.73f,Bica},
+        {TEXT("cais"),TEXT("Cais"),TEXT("foam"),{1860.f,.68f,286.8f,.94f},231.80,1.48f,Cais},
+        {TEXT("trovao"),TEXT("Trovão"),TEXT("slate"),{2310.f,.79f,493.5f,.88f},357.35,2.95f,Trovao},
+    };
+    static_assert(UE_ARRAY_COUNT(Variants)==AFugaCar::LastGarageCar+1);
 }
 
 const TCHAR* AFugaCar::FleetName() const { return FleetName(FleetVariant); }
@@ -34,8 +55,30 @@ FugaDriving::Tune AFugaCar::DriveTune() const { return Variants[FleetVariant].Tu
 
 FVector AFugaCar::FleetExtent(int32 Variant)
 {
-    const auto& Entry=Variants[FMath::Clamp(Variant,0,LastGarageCar)];
-    return FVector(Entry.HalfLength,Entry.HalfWidth,48);
+    FVector Extent=FVector::ZeroVector;
+    for (const auto& Shape:CollisionShapes(Variant))
+        Extent=Extent.ComponentMax(Shape.Centre.GetAbs()+Shape.Extent);
+    return Extent;
+}
+
+TConstArrayView<FFugaCarShape> AFugaCar::CollisionShapes(int32 Variant)
+{
+    return Variants[Variant>=0 && Variant<=LastGarageCar ? Variant : 0].Shapes;
+}
+
+FugaDriving::Body AFugaCar::CollisionBody() const
+{
+    const auto Extent=CollisionExtent();
+    return {float(Extent.X),float(Extent.Y),Variants[FleetVariant].Mass};
+}
+
+bool AFugaCar::IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query)
+{
+    for (const auto& Shape:CollisionShapes(Variant))
+        if (World.OverlapBlockingTestByChannel(Location+Shape.Centre,FQuat::Identity,ECC_WorldDynamic,
+                FCollisionShape::MakeBox(Shape.Extent),Query))
+            return true;
+    return false;
 }
 
 void AFugaCar::OnRep_FleetVariant()
@@ -56,6 +99,7 @@ bool AFugaCar::SelectFleetCar(int32 Variant)
     if (Variant==FleetVariant) return true;
     if (!ApplyFleetVariant(Variant)) return false;
     FleetVariant=Variant;
+    ResetDamage();
     ForceNetUpdate();
     return true;
 }
@@ -67,20 +111,56 @@ bool AFugaCar::ApplyFleetVariant(int32 Variant)
     const auto& Entry=Variants[Variant];
     // Dedicated and headless instances simulate the same footprint without creating render resources.
     const bool bRender=FleetReady && GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender();
-    if (Variant && bRender && !FugaFleetMeshes::Load(Entry.Slug,Entry.Paint,Parts))
+    if (Variant && !FugaFleetMeshes::Load(Entry.Slug,Entry.Paint,Parts))
     {
         UE_LOG(LogTemp,Error,TEXT("FUGA_FLEET missing or invalid model %s"),Entry.Slug);
         return false;
     }
 
+    TArray<UStaticMesh*> Meshes;
+    TArray<TSharedPtr<FFugaPanelSource>> Sources;
+    for (const auto& Part:Parts)
+    {
+        auto* Mesh=bRender ? FugaFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points) : nullptr;
+        if (bRender && !Mesh) return false;
+        Meshes.Add(Mesh);
+        Sources.Add(Part.Geometry);
+    }
+    PrepareFleetPanels(Sources);
+    FleetOriginal=Meshes.IsEmpty() ? nullptr : Meshes[0];
     for (const auto& Part:FleetParts) Part->DestroyComponent();
     FleetParts.Reset();
     FleetWheels.Reset();
     FleetDoors.Reset();
     const FVector Extent=FleetExtent(Variant);
     BootDistance=Entry.Boot;
-    Hull->SetBoxExtent(Extent);
-    if (!bRender) return true;
+    Hull->SetCollisionEnabled(Variant ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
+    for (const auto& Component:FleetCollision) Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    if (Variant)
+    {
+        const auto Shapes=CollisionShapes(Variant);
+        for (int32 I=0;I<Shapes.Num();++I)
+        {
+            if (!FleetCollision.IsValidIndex(I))
+            {
+                auto* Component=NewObject<UBoxComponent>(this);
+                Component->SetupAttachment(Hull);
+                Component->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+                Component->SetCollisionResponseToChannel(ECC_Camera,ECR_Ignore);
+                Component->SetCollisionResponseToChannel(ECC_PhysicsBody,ECR_Ignore);
+                Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Component->SetGenerateOverlapEvents(false);
+                Component->SetCanEverAffectNavigation(false);
+                Component->RegisterComponent();
+                FleetCollision.Add(Component);
+            }
+            auto* Component=FleetCollision[I].Get();
+            Component->SetRelativeLocation(Shapes[I].Centre);
+            Component->SetBoxExtent(Shapes[I].Extent);
+            Component->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        }
+    }
+    if (!FleetReady) return true;
     Body->SetVisibility(!Variant);
     if (Lenses) Lenses->SetVisibility(!Variant);
     if (Lid) Lid->SetVisibility(!Variant);
@@ -91,7 +171,7 @@ bool AFugaCar::ApplyFleetVariant(int32 Variant)
         auto* Component=NewObject<UStaticMeshComponent>(this);
         Component->SetupAttachment(Body);
         Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Component->SetStaticMesh(Part.Mesh);
+        Component->SetStaticMesh(Meshes[FleetParts.Num()]);
         Component->SetRelativeLocation(Part.Offset+FVector(0,0,-14));
         Component->RegisterComponent();
         FleetParts.Add(Component);

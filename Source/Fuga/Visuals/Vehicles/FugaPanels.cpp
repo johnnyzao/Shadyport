@@ -2,6 +2,7 @@
 #include "FugaContact.h"
 #include "FugaDents.h"
 #include "FugaPitting.h"
+#include "FugaFleetMeshes.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
@@ -10,22 +11,18 @@
 
 namespace
 {
-    // One stable triangle address on the original GT, even after rebuilding a
-    // fold. 16 bits for the triangle, 2 x 14 barycentric, face sign, 3 part,
-    // 16 sequence. Only the server selects the contact.
+    // The largest body has more than 65535 faces. Reserve 17 bits for the triangle,
+    // 13 and 14 for barycentric coordinates, sign, 3 for part and 16 for sequence.
     constexpr int32 PitLimit=64;
-    constexpr uint64 WeightMask=16383;
+    constexpr uint64 WeightMask=16383, UMask=8191;
+    int32 PitFace(uint64 Anchor) { return int32(Anchor&0x1ffff); }
     constexpr uint64 FlipBit=1ull<<44;
     constexpr int32 ShellPart=0,WindowPart=1,LidPart=2,WheelPart=3;
     int32 PitPart(uint64 Anchor) { return (Anchor>>45)&7; }
 
-    struct FGTGeometry
+    struct FGTGeometry : FFugaPanelSource
     {
         TWeakObjectPtr<UStaticMesh> Source;
-        TArray<FVector3f> Points;
-        TArray<FIntVector> Faces;
-        TBitArray<> Glazing;
-        FBox Bounds{ForceInit};
 
         void Load(UStaticMesh* Mesh)
         {
@@ -86,13 +83,22 @@ namespace
         const FVector A(Points[Face.X]),AB=FVector(Points[Face.Y])-A,AC=FVector(Points[Face.Z])-A;
         N=FVector::CrossProduct(AB,AC).GetSafeNormal();
         if (Anchor&FlipBit) N=-N;
-        return A+(AB*double((Anchor>>16)&WeightMask)+AC*double((Anchor>>30)&WeightMask))/double(WeightMask);
+        return A+AB*(double((Anchor>>17)&UMask)/UMask)+AC*(double((Anchor>>30)&WeightMask)/WeightMask);
     }
 }
 
 struct FFugaPanelGeometry
 {
-    TSharedPtr<FGTGeometry> Shapes[4];
+    TSharedPtr<FFugaPanelSource> Shapes[8];
+    bool Fleet=false;
+    const FFugaPanelSource& Source(int32 Part) const
+    {
+        return *Shapes[Fleet ? Part : FMath::Min(WheelPart,Part)];
+    }
+    bool Glass(int32 Part,int32 Face) const
+    {
+        return (!Fleet && Part==WindowPart) || Source(Part).Glazing[Face];
+    }
     TArray<FVector3f> Bent[2];
     uint32 Damage=0;
     uint64 Folds=0;
@@ -100,7 +106,7 @@ struct FFugaPanelGeometry
     const TArray<FVector3f>& Vertices(int32 Part) const
     {
         if (Part<2 && !Bent[Part].IsEmpty()) return Bent[Part];
-        return Shapes[FMath::Min(WheelPart,Part)]->Points;
+        return Source(Part).Points;
     }
 
     void Update(UStaticMesh& Body,uint32 Packed,uint64 Side)
@@ -119,14 +125,46 @@ struct FFugaPanelGeometry
 
 UStaticMeshComponent* AFugaCar::ContactPart(int32 Part) const
 {
+    if (FleetVariant) return FleetParts.IsValidIndex(Part) ? FleetParts[Part].Get() : nullptr;
     if (Part==ShellPart) return Body;
     if (Part==WindowPart) return Lenses;
     if (Part==LidPart) return Lid;
     return Wheels.IsValidIndex(Part-WheelPart) ? Wheels[Part-WheelPart].Get() : nullptr;
 }
 
+void AFugaCar::PrepareFleetPanels(const TArray<TSharedPtr<FFugaPanelSource>>& Sources)
+{
+    Panels.Reset();
+    PitsDirty=true;
+    if (Sources.IsEmpty()) return;
+    Panels=MakeShared<FFugaPanelGeometry>();
+    Panels->Fleet=true;
+    for (int32 I=0;I<Sources.Num();++I) Panels->Shapes[I]=Sources[I];
+}
+
+void AFugaCar::UpdateFleetDamage()
+{
+    if (!Panels || !Panels->Fleet || FleetParts.IsEmpty() ||
+        (Panels->Damage==Crumple && Panels->Folds==SideFolds)) return;
+    Panels->Damage=Crumple;
+    Panels->Folds=SideFolds;
+    auto& Points=Panels->Bent[0];
+    Points.Reset();
+    UStaticMesh* Mesh=FleetOriginal;
+    if (Crumple || SideFolds)
+    {
+        const auto& Source=static_cast<const FugaFleetMeshes::FGeometry&>(Panels->Source(0));
+        Points=Source.Points;
+        FFugaDents::Bend(Points,Source.Bounds,Crumple,SideFolds);
+        if (FleetOriginal)
+            Mesh=FugaFleetMeshes::Build(Source,Points);
+    }
+    if (Mesh) FleetParts[0]->SetStaticMesh(Mesh);
+}
+
 void AFugaCar::PreparePanels()
 {
+    if (FleetVariant) { UpdateFleetDamage(); return; }
     if (!Panels)
     {
         Panels=MakeShared<FFugaPanelGeometry>();
@@ -140,25 +178,33 @@ void AFugaCar::PreparePanels()
 
 bool AFugaCar::PanelContact(const FVector& Start,const FVector& End,FHitResult& Hit,uint64& Anchor,uint8& Kind)
 {
-    if (!OriginalBody || !Lid || Wheels.IsEmpty()) return false;
     const FVector Ray=End-Start;
     if (Ray.IsNearlyZero()) return false;
     double Best=Hit.bBlockingHit ? Ray.Dot(Hit.ImpactPoint-Start)/Ray.SizeSquared() : 1.;
-    if (!FMath::LineBoxIntersection(Body->Bounds.GetBox().ExpandBy(130.),Start,Start+Ray*Best,Ray*Best)) return false;
+    if (!FleetVariant && (!OriginalBody || !Lid || Wheels.IsEmpty() ||
+        !FMath::LineBoxIntersection(Body->Bounds.GetBox().ExpandBy(130.),Start,Start+Ray*Best,Ray*Best))) return false;
     PreparePanels();
     int32 Closest=INDEX_NONE;
-    for (int32 Part=0;Part<WheelPart+Wheels.Num();++Part)
+    const int32 Count=FleetVariant ? FleetParts.Num() : WheelPart+Wheels.Num();
+    for (int32 Part=0;Part<Count;++Part)
     {
         const FTransform& Pose=ContactPart(Part)->GetComponentTransform();
-        const auto& Shape=*Panels->Shapes[FMath::Min(WheelPart,Part)];
+        const auto& Shape=Panels->Source(Part);
         if (Shape.Faces.IsEmpty()) continue;
         const FVector Local=Pose.InverseTransformPosition(Start),Delta=Pose.InverseTransformVector(Ray);
-        const auto Bounds=Shape.Bounds.ExpandBy(Part<2 && Crumple ? 45. : .05);
+        const auto Bounds=Shape.Bounds.ExpandBy(Part<2 && (Crumple || SideFolds) ? 120. : .05);
         if (!FMath::LineBoxIntersection(Bounds,Local,Local+Delta*Best,Delta*Best)) continue;
         const auto& Points=Panels->Vertices(Part);
         const FVector3f D(Delta),O(Local);
         for (int32 I=0;I<Shape.Faces.Num();++I)
         {
+            if (I%FFugaPanelSource::BatchSize==0 && !Shape.Batches.IsEmpty() &&
+                &Points==&Shape.Points && !FMath::LineBoxIntersection(
+                    Shape.Batches[I/FFugaPanelSource::BatchSize].ExpandBy(.05),Local,Local+Delta*Best,Delta*Best))
+            {
+                I+=FFugaPanelSource::BatchSize-1;
+                continue;
+            }
             const auto Tri=Shape.Faces[I];
             const FVector3f A=Points[Tri.X],AB=Points[Tri.Y]-A,AC=Points[Tri.Z]-A;
             const FVector3f H=FVector3f::CrossProduct(D,AC);
@@ -174,7 +220,7 @@ bool AFugaCar::PanelContact(const FVector& Start,const FVector& End,FHitResult& 
             if (T<=0. || T>=Best) continue;
             Best=T;
             Closest=Part;
-            Anchor=uint64(I)|(uint64(FMath::RoundToInt(U*float(WeightMask)))<<16)
+            Anchor=uint64(I)|(uint64(FMath::RoundToInt(U*float(UMask)))<<17)
                  |(uint64(FMath::RoundToInt(V*float(WeightMask)))<<30)|(Det<0 ? FlipBit : 0)|(uint64(Part)<<45);
         }
     }
@@ -197,39 +243,47 @@ bool AFugaCar::ReadPit(uint64 Anchor,FVector& Point,FVector& Normal,bool& Glass)
     const int32 Part=PitPart(Anchor);
     const auto* Piece=ContactPart(Part);
     if (!Piece || !Panels) return false;
-    const auto& Faces=Panels->Shapes[FMath::Min(WheelPart,Part)]->Faces;
-    if (!Faces.IsValidIndex(uint16(Anchor))) return false;
+    const auto& Faces=Panels->Source(Part).Faces;
+    if (!Faces.IsValidIndex(PitFace(Anchor))) return false;
     const auto& Pose=Piece->GetComponentTransform();
-    Point=Pose.TransformPosition(Barycentre(Panels->Vertices(Part),Faces[uint16(Anchor)],Anchor,Normal));
+    Point=Pose.TransformPosition(Barycentre(Panels->Vertices(Part),Faces[PitFace(Anchor)],Anchor,Normal));
     Normal=Pose.TransformVectorNoScale(Normal);
-    Glass=Part==WindowPart || (Part==ShellPart && Panels->Shapes[0]->Glazing[uint16(Anchor)]);
+    Glass=Panels->Glass(Part,PitFace(Anchor));
     return !Normal.IsNearlyZero();
+}
+
+bool AFugaCar::RegisterModuleHit(FugaDriving::Module Zone)
+{
+    if (Zone==FugaDriving::Module::None) return false;
+    if (Zone==FugaDriving::Module::Motor) ++MotorHits;
+    else ++ReserveHits;
+    ApplyIntegrity(FugaDriving::Remaining(Integrity,CriticalCount()),CriticalCount()>=FugaDriving::CriticalLimit);
+    return true;
 }
 
 void AFugaCar::RegisterPulse(uint64 Anchor,bool CountDamage)
 {
-    if (!HasAuthority() || bBurnt || !Panels) return;
+    if (!HasAuthority() || bBurnt) return;
     const int32 Part=PitPart(Anchor);
-    const auto& Shape=*Panels->Shapes[FMath::Min(WheelPart,Part)];
-    if (!Shape.Faces.IsValidIndex(uint16(Anchor))) return;
+    if (!Panels || !ContactPart(Part)) return;
+    const auto& Shape=Panels->Source(Part);
+    if (!Shape.Faces.IsValidIndex(PitFace(Anchor))) return;
     if (Pits.Num()==PitLimit)
     {
         Pits.RemoveAt(0,1,EAllowShrinking::No);
         PitsDirty=true;
     }
     Pits.Add(Anchor|(uint64(++Stamp)<<48));
-    if (Part==ShellPart && !Shape.Glazing[uint16(Anchor)] && CountDamage)
+    if (Part==ShellPart && !Shape.Glazing[PitFace(Anchor)] && CountDamage)
     {
         FVector N;
-        const FVector P=Barycentre(Shape.Points,Shape.Faces[uint16(Anchor)],Anchor,N);
-        const auto Zone=FugaDriving::ModuleAt(P.X,P.Y,P.Z);
-        if (Zone!=FugaDriving::Module::None)
+        FVector P=Barycentre(Shape.Points,Shape.Faces[PitFace(Anchor)],Anchor,N);
+        if (FleetVariant)
         {
-            if (Zone==FugaDriving::Module::Motor) ++MotorHits;
-            else ++ReserveHits;
-            ApplyIntegrity(FugaDriving::Remaining(Integrity,CriticalCount()),CriticalCount()>=FugaDriving::CriticalLimit);
-            return;
+            const FVector Local=(P-Shape.Bounds.GetCenter())/Shape.Bounds.GetExtent();
+            P=FVector(Local.X*FugaDriving::HalfLength,Local.Y*FugaDriving::HalfWidth,59.+Local.Z*48.);
         }
+        if (RegisterModuleHit(FugaDriving::ModuleAt(P.X,P.Y,P.Z))) return;
     }
     ForceNetUpdate();
 }
@@ -253,11 +307,11 @@ void AFugaCar::RefreshPits(bool Rebuild)
         const int32 Part=PitPart(Address);
         auto* Piece=ContactPart(Part);
         if (!Piece) continue;
-        const auto& Faces=Panels->Shapes[FMath::Min(WheelPart,Part)]->Faces;
-        if (!Faces.IsValidIndex(uint16(Address))) continue;
+        const auto& Faces=Panels->Source(Part).Faces;
+        if (!Faces.IsValidIndex(PitFace(Address))) continue;
         FVector N;
-        const FVector P=Barycentre(Panels->Vertices(Part),Faces[uint16(Address)],Address,N);
-        const bool Glass=Part==WindowPart || (Part==ShellPart && Panels->Shapes[0]->Glazing[uint16(Address)]);
+        const FVector P=Barycentre(Panels->Vertices(Part),Faces[PitFace(Address)],Address,N);
+        const bool Glass=Panels->Glass(Part,PitFace(Address));
         Pitting->Add(*Piece,P,N,Glass,int32(Address>>48));
     }
 }
@@ -265,12 +319,12 @@ void AFugaCar::RefreshPits(bool Rebuild)
 void FugaContact::Resolve(UWorld* World,const FVector& Start,const FVector& End,
                           FCollisionQueryParams Params,FHitResult& Hit,uint8& Kind,uint64& Address)
 {
-    // The chassis belongs to vehicle/vehicle and vehicle/world sweeps only.
-    // The first real face wins, including scenery that occludes a parked GT.
+    // Compare the vehicle-specific contact with scenery, using the nearest hit.
     TArray<AFugaCar*,TInlineAllocator<8>> Vehicles;
     for (TActorIterator<AFugaCar> It(World);It;++It)
     {
         if (!It->GetActorEnableCollision() || It->IsHidden()) continue;
+        if (Params.GetIgnoredSourceObjects().Contains(It->GetUniqueID())) continue;
         Vehicles.Add(*It);
         Params.AddIgnoredActor(*It);
     }

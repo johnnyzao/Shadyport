@@ -70,7 +70,9 @@ void AFugaGameMode::ReleaseCargo(AFugaCar* Car)
     GS->Bag=CaseStart;
     ++Rules.Revision;
     FCollisionQueryParams Q(SCENE_QUERY_STAT(FreeBoot),false,Car);
-    for (FVector Local:{FVector(-310,0,0),FVector(-95,-205,0),FVector(-95,205,0),FVector(305,0,0)})
+    const FVector Extent=Car->CollisionExtent();
+    const double Side=Extent.Y+98.;
+    for (FVector Local:{FVector(-Extent.X-88.,0,0),FVector(-95,-Side,0),FVector(-95,Side,0),FVector(Extent.X+83.,0,0)})
     {
         const FVector P=Car->GetActorTransform().TransformPosition(Local);
         FHitResult Floor;
@@ -133,8 +135,9 @@ void AFugaGameMode::AdvanceBag(float Dt)
                 Best={Hit.Time,FugaCatch::World,-1,Vec(Hit.Normal)};
             AFugaCar* Target=nullptr;
             FVector Surface=FVector::ZeroVector;
-            for (AFugaCar* Car : Cars)
+            for (int32 Slot=0;Slot<Cars.Num();++Slot)
             {
+                auto* Car=Cars[Slot];
                 const double Turn=FRotator::NormalizeAxis(Car->GetActorRotation().Yaw-Car->PreviousYaw);
                 auto At=[&](double Alpha)->Pose
                 {
@@ -146,9 +149,26 @@ void AFugaGameMode::AdvanceBag(float Dt)
                 const double Mid=(A+B)*.5;
                 const double Angle=FMath::DegreesToRadians(FMath::Lerp(double(Car->PreviousAngle),double(Car->OpenAngle),Mid));
                 const double Yaw=FMath::DegreesToRadians(GS->BagYaw-Car->PreviousYaw-Turn*Mid);
-                const int32 Slot=Car->bEast ? 1 : 0;
-                Event Contact=Sweep(LocalStart,LocalEnd,Footprint(FMath::Cos(Yaw),FMath::Sin(Yaw)),
-                    FMath::Cos(Angle),FMath::Sin(Angle),Car->bOpen,Slot);
+                const V Half=Footprint(FMath::Cos(Yaw),FMath::Sin(Yaw));
+                Event Contact;
+                if (!Car->FleetVariant)
+                    Contact=Sweep(LocalStart,LocalEnd,Half,FMath::Cos(Angle),FMath::Sin(Angle),Car->bOpen,Slot);
+                else
+                {
+                    for (const auto& Panel:Car->CollisionShapes(Car->FleetVariant))
+                    {
+                        const V Low=Vec(Panel.Centre-Panel.Extent)-Half;
+                        const V High=Vec(Panel.Centre+Panel.Extent)+Half;
+                        Event Touch=Box(LocalStart,LocalEnd,Low,High,Metal,Slot);
+                        if (Touch.kind==None) continue;
+                        const V Point=LocalStart+(LocalEnd-LocalStart)*Touch.time;
+                        const bool Rear=Touch.normal.x<0 && Point.z>=-18. && Point.z<=95.;
+                        const bool Above=Touch.normal.z>0 && Abs(Point.x+Car->BootDistance)<36.;
+                        if ((Rear || Above) && Abs(Point.y)+Half.y<=Panel.Extent.Y &&
+                            Car->bOpen && FMath::Sin(Angle)>=.9) Touch.kind=Receive;
+                        Contact.Consider(Touch);
+                    }
+                }
                 if (Contact.kind==None) continue;
                 Contact.normal=At(A+(B-A)*Contact.time).WorldVector(Contact.normal);
                 Best.Consider(Contact);

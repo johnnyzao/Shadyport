@@ -20,52 +20,192 @@ void AFugaGallery::TrackTest()
 {
     if (FParse::Param(FCommandLine::Get(),TEXT("FugaFleetTest")))
     {
-        static int32 FleetTestIndex=0;
-        static double Begin=0;
+        static int32 Model=0, Phase=0;
+        static double Begin=0, StartYaw=0;
         static FVector StartPosition;
-        static bool Driving=false;
-        if (FleetTestIndex<0 || !Track || !Track->Car.IsValid()) return;
+        if (Model<0 || !Track || !Track->Car.IsValid()) return;
         auto& Test=*Track;
-        auto* Car=Test.Car.Get();
+        auto& Car=*Test.Car.Get();
         const double Now=GetWorld()->GetTimeSeconds();
         auto Finish=[](bool Ok)
         {
-            UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST %s"),Ok?TEXT("PASS"):TEXT("FAIL"));
-            FleetTestIndex=-1;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST %s model=%d phase=%d"),
+                Ok ? TEXT("PASS") : TEXT("FAIL"),Model,Phase);
+            Model=-1;
             FPlatformMisc::RequestExit(false);
         };
-        if (!Driving)
+        auto Input=[&](FKey Key,bool Down)
         {
-            if (FleetTestIndex==4) return Finish(true);
-            const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
-            const float Speeds[]={2080.f,1860.f,2310.f,2870.f};
             InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
-                Keys[FleetTestIndex],IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
-            if (Car->DriveTune().ForwardSpeed!=Speeds[FleetTestIndex] || Test.Lane!=0) return Finish(false);
-            Begin=Now;
-            StartPosition=Car->GetActorLocation();
-            if (FleetTestIndex==1) TrackAction(EKeys::O);
-            Driving=true;
-        }
-        else if (Now-Begin<1.6)
+                Key,Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+        };
+        const auto Next=[&](){++Phase;Begin=Now;};
+        if (Phase && Now-Begin>8.) return Finish(false);
+        switch (Phase)
         {
-            Car->Gas=1.f;
-        }
-        else
+        case 0:
         {
-            const double Moved=FVector::Dist2D(StartPosition,Car->GetActorLocation());
-            UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST model=%s moved_cm=%.0f speed=%.0f doors_open=%d"),
-                Car->FleetName(),Moved,Car->Speed,int32(Car->OpenAngle>60.f));
-            if (Moved<250. || Car->Speed<350.f || (FleetTestIndex==1 && Car->OpenAngle<60.f)) return Finish(false);
+            if (Model>AFugaCar::LastGarageCar) return Finish(true);
+            const FKey Keys[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three};
+            Input(Keys[Model],true);
+            Input(Keys[Model],false);
+            if (FString(Car.FleetName())!=AFugaCar::FleetName(Model)) return Finish(false);
+            if (Model==AFugaCar::LastGarageCar)
+            {
+                Input(EKeys::Four,true);
+                Input(EKeys::Four,false);
+                if (FString(Car.FleetName())!=AFugaCar::FleetName(Model)) return Finish(false);
+            }
             Test.Reset(0);
-            Car->bOpen=false;
-            Car->OpenAngle=0;
-            ++FleetTestIndex;
-            Driving=false;
+            if (Model)
+            {
+                // A transverse ray inside the roof hits the actor. The same ray
+                // over the bonnet passes through empty space.
+                const FVector At=Car.GetActorLocation();
+                FCollisionQueryParams RoofQuery(SCENE_QUERY_STAT(FleetRoof),false,Test.Partner.Get());
+                const auto CheckContact=[&](double X,bool Expected)
+                {
+                    const FVector P=At+FVector(X,0,Car.CollisionExtent().Z-5.);
+                    const FVector Start=P-FVector(0,320,0), End=P+FVector(0,320,0);
+                    FHitResult Hit;
+                    const bool Chassis=GetWorld()->LineTraceSingleByChannel(Hit,Start,End,ECC_WorldDynamic,RoofQuery)
+                        && Hit.GetActor()==&Car;
+                    FHitResult Panel;
+                    uint8 Kind=0;
+                    uint64 Anchor=0;
+                    FugaContact::Resolve(GetWorld(),Start,End,RoofQuery,Panel,Kind,Anchor);
+                    return Chassis==Expected && (Panel.GetActor()==&Car)==Expected;
+                };
+                const auto StrikePanel=[&](FVector From,FVector To,uint8 Expected)
+                {
+                    FHitResult Hit;
+                    uint8 Kind=0;
+                    uint64 Anchor=0;
+                    FugaContact::Resolve(GetWorld(),At+From,At+To,RoofQuery,Hit,Kind,Anchor);
+                    if (Hit.GetActor()!=&Car || Kind!=Expected)
+                    {
+                        UE_LOG(LogTemp,Error,TEXT("FUGA_FLEET_TEST miss from=%s hit=%s kind=%d point=%s"),
+                            *From.ToString(),*GetNameSafe(Hit.GetActor()),Kind,*(Hit.ImpactPoint-At).ToString());
+                        return false;
+                    }
+                    const int32 Count=Car.Pits.Num();
+                    Car.RegisterPulse(Anchor);
+                    FVector Point,Normal;
+                    bool Glass=false;
+                    return Car.Pits.Num()==Count+1 && Car.ReadPit(Car.Pits.Last(),Point,Normal,Glass)
+                        && Glass==(Expected==FugaContact::Glass) && Point.Equals(Hit.ImpactPoint,.1);
+                };
+                const double Heights[]={0.,42.,71.,153.};
+                const double Windows[]={0.,-10.,61.,5.};
+                const double X=Windows[Model], Z=Heights[Model];
+                const double FrontZ=Model==3 ? 32. : -10.;
+                const bool Pane=StrikePanel({X,320,Z},{X,0,Z},FugaContact::Glass);
+                const bool Nose=StrikePanel({510,0,FrontZ},{0,0,FrontZ},FugaContact::Metal);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST panels=%s glass=%d metal=%d marks=%d hp=%d"),
+                    Car.FleetName(),int(Pane),int(Nose),Car.Pits.Num(),Car.Integrity);
+                if (!Pane || !Nose || Car.Integrity!=98 || !Car.RepairInPlace() || !Car.Pits.IsEmpty())
+                    return Finish(false);
+                if (!CheckContact(-36.,true) || !CheckContact(Car.CollisionExtent().X*.84,false))
+                    return Finish(false);
+                // Leave a mark on a moving component until the next reset.
+                const double Axle[]={0.,119.,146.3,229.5};
+                // Sample the rubber away from the centre seam of the rim.
+                const double Tyre[]={0.,-65.,-63.,-53.};
+                const double WheelX=Axle[Model]+3.2, WheelZ=Tyre[Model];
+                const bool Wheel=StrikePanel({WheelX,320,WheelZ},{WheelX,0,WheelZ},FugaContact::Metal);
+                const int32 Part=Wheel ? int32((Car.Pits.Last()>>45)&7) : -1;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST tyre=%s part=%d hp=%d"),Car.FleetName(),Part,Car.Integrity);
+                if (Part<=0 || Car.Integrity!=100) return Finish(false);
+            }
+            if (Model==2) TrackAction(EKeys::O);
+            Input(EKeys::W,true);
+            Next();
+            break;
+        }
+        case 1:
+            if (Car.Speed<1500.f) break;
+            if (Model==2 && Car.OpenAngle<60.f) return Finish(false);
+            if (Model)
+            {
+                FVector Point,Normal;
+                bool Glass=false;
+                if (Car.Pits.Num()!=1 || !Car.ReadPit(Car.Pits[0],Point,Normal,Glass) || Glass ||
+                    FVector::Distance(Point,Car.GetActorLocation())>Car.CollisionExtent().Size()) return Finish(false);
+            }
+            StartYaw=Car.GetActorRotation().Yaw;
+            StartPosition=Car.GetActorLocation();
+            Input(EKeys::A,true);
+            Input(EKeys::SpaceBar,true);
+            Next();
+            break;
+        case 2:
+        {
+            if (Now-Begin<.69) break;
+            const double Rotation=FMath::Abs(FRotator::NormalizeAxis(Car.GetActorRotation().Yaw-StartYaw));
+            const double Distance=FVector::Dist2D(StartPosition,Car.GetActorLocation());
+            UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST drift=%s yaw=%.1f slip=%.1f speed=%.0f distance_cm=%.0f"),
+                Car.FleetName(),Rotation,Car.Slip,Car.Speed,Distance);
+            if (Car.Slip<26.f || Car.Slip>40.f || Rotation<70. || Car.Speed<1030.f || Distance<700. || Test.Hits)
+                return Finish(false);
+            Input(EKeys::A,false);
+            Input(EKeys::D,true);
+            Input(EKeys::SpaceBar,false);
+            Next();
+            break;
+        }
+        case 3:
+            if (Now-Begin<.15) break;
+            Input(EKeys::D,false);
+            Next();
+            break;
+        case 4:
+            if (Now-Begin<.50) break;
+            if (FMath::Abs(Car.Slip)>3.f || !Car.Running()) return Finish(false);
+            Input(EKeys::W,false);
+            Input(EKeys::SpaceBar,true);
+            Next();
+            break;
+        case 5:
+            if (Car.Speed!=0) break;
+            Input(EKeys::SpaceBar,false);
+            Test.Reset(2);
+            Car.SetActorLocation(FVector(7050.,Test.Lanes[2],73.));
+            Car.bOpen=false;
+            Car.OpenAngle=0;
+            Car.ResetMotion();
+            Input(EKeys::W,true);
+            Next();
+            break;
+        case 6:
+        {
+            if (!Test.Hits) break;
+            Input(EKeys::W,false);
+            const auto& Hit=Car.Contacts.Last();
+            UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST wall=%s front_cm=%.1f closing=%.0f loss=%d"),
+                Car.FleetName(),Hit.LocalPoint.X,Hit.Closing,Hit.Loss);
+            if (!Car.HasDentMesh() || Hit.Pair || Hit.LocalPoint.X<Car.CollisionExtent().X-18. || Hit.Closing<700.f || !Hit.Loss)
+                return Finish(false);
+            Test.Reset(8);
+            Input(EKeys::W,true);
+            Next();
+            break;
+        }
+        case 7:
+            if (!Test.PairHit) break;
+            Input(EKeys::W,false);
+            if (Car.Contacts.IsEmpty() || Test.Partner->Contacts.IsEmpty() ||
+                !Car.Contacts.Last().Pair || !Test.Partner->Contacts.Last().Pair ||
+                Car.Contacts.Last().LocalPoint.X<Car.CollisionExtent().X-18.)
+                return Finish(false);
+            UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST pair=%s closing=%.0f partner_loss=%d"),
+                Car.FleetName(),Car.Contacts.Last().Closing,Test.Partner->Contacts.Last().Loss);
+            Test.Reset(0);
+            ++Model;
+            Phase=0;
+            break;
         }
         return;
     }
-
 
     static int32 Step=0;
     static double Start=0;
@@ -147,7 +287,7 @@ void AFugaGallery::TrackTest()
         RunBegan=FPlatformTime::Seconds();
         Hold=Pos;
         ParkedGT=T.Partner->GetActorLocation();
-        for (const FKey& Key:{EKeys::One,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::G,EKeys::I})
+        for (const FKey& Key:{EKeys::Four,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::G,EKeys::I})
             Tap(Key);
         Step=43;
         Start=Now;

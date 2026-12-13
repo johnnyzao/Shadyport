@@ -350,6 +350,12 @@ void FFugaDents::Bend(TArray<FVector3f>& Points,const UStaticMesh& Body,uint32 P
     for (auto& P:Points) P=FVector3f(Shape.Evaluate(FVector(P)));
 }
 
+void FFugaDents::Bend(TArray<FVector3f>& Points,const FBox& Bounds,uint32 Packed,uint64 SideFolds)
+{
+    const FDeformation Shape{Bounds.GetCenter(),Bounds.GetExtent().ComponentMax(FVector(1.)),{Packed,SideFolds}};
+    for (auto& P:Points) P=FVector3f(Shape.Evaluate(FVector(P)));
+}
+
 void FFugaDents::Prepare(UStaticMeshComponent* Body,UStaticMeshComponent* Lenses)
 {
     if (!FApp::CanEverRender() || !Body || !Body->GetStaticMesh()) return;

@@ -131,16 +131,7 @@ Para experimentar a comparação, carrega em **2, C, 2, C**. Os dois Maré GT pa
 
 ### Garagem da Maré
 
-Segue o corredor central ou carrega três vezes em **2** a partir da vista geral. Os dois Maré GT mantêm a abertura da bagageira. A nova ala inclui sete estudos de carroçaria a escala real, disponíveis para inspeção e comparação. As indicações de lugar sugerem cenários para os protótipos. A condução na Baía continua a usar o Maré GT.
-
-| Nome | Carroçaria |
-|---|---|
-| Faísca e Vértice | Supercarros de estrada e de pista |
-| Cabra-Montez | Jipe todo-o-terreno |
-| Estiva | Pickup de cabine dupla |
-| Linha d’Água | Berlina |
-| Alísio | SUV coupé de tejadilho inclinado |
-| Quebra-Mar | SUV grande com perfil alto |
+Segue o corredor central ou usa **2** a partir da vista geral para alternar entre os dois Maré GT e experimentar a abertura da bagageira. O Bica, a Cais e a Trovão estão disponíveis na garagem da base e na Pista. Consulta [A base e a Baía](Docs/BaiaAberta.md).
 
 ### Estaleiro 07 e guarda-roupa
 

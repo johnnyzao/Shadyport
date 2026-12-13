@@ -3,7 +3,6 @@
 #include "FugaEstaleiro.h"
 #include "FugaGame.h"
 #include "FugaFacetas.h"
-#include "FugaFleet.h"
 #include "FugaLook.h"
 #include "FugaCar.h"
 #include "FugaShapes.h"
@@ -75,12 +74,7 @@ AActor* AFugaGallery::Model(const FFugaEntry& T,FVector Base,bool bDetail)
         return Plate;
     }
     auto* A=Anchor(GetWorld(),Base);
-    if (T.Kind==EExhibit::Fleet)
-    {
-        FugaFleet::Build(A,T.FleetId);
-        A->SetActorRotation(FRotator(0,bDetail ? 142 : Base.Y<0 ? 138 : -138,0));
-    }
-    else if (T.Kind==EExhibit::Bag || T.Kind==EExhibit::Safe)
+    if (T.Kind==EExhibit::Bag || T.Kind==EExhibit::Safe)
     {
         auto* Shape=T.Kind==EExhibit::Bag ? FugaShapes::BagModel(A,Base+FVector(0,0,23.5)) :
             FugaShapes::SafeModel(A,Base+FVector(0,0,63));
@@ -199,7 +193,7 @@ void AFugaGallery::Pavilion()
     {
         const auto& T=Items[Id];
         if (!T.Group) continue;
-        const double H=T.Base.Z, W=T.Width, D=T.Kind==EExhibit::Fleet ? 632 : T.Group==2 ? 466 : T.Group==5 ? 290 : 148;
+        const double H=T.Base.Z, W=T.Width, D=T.Group==2 ? 466 : T.Group==5 ? 290 : 148;
         const TCHAR* Trim=T.Group%2 ? TEXT("light") : TEXT("cyan");
         const FVector Bottom(T.Base.X,T.Base.Y,0);
         Add(Bottom+FVector(0,0,H*.5),{D,W,H},TEXT("slate"));

@@ -15,7 +15,6 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
-#include "FugaFleet.h"
 #include "FugaWardrobe.h"
 #include "FugaLook.h"
 #include "FugaRunnerAppearance.h"
@@ -26,7 +25,6 @@
 #include "Materials/MaterialInterface.h"
 #include "StaticMeshResources.h"
 #include "Misc/FileHelper.h"
-#include "Serialization/MemoryWriter.h"
 
 namespace
 {
@@ -65,36 +63,6 @@ namespace
             HasHandTint(*Arms,Outfit[FugaWardrobe::GloveSlot]);
         Probe->Destroy();
         return Ok;
-    }
-
-    // Only the original coachwork and accessory transforms are sent to Blender.
-    bool ExportFleet(const UStaticMeshComponent* Part,int32 Id)
-    {
-        FString Folder;
-        if (!FParse::Value(FCommandLine::Get(),TEXT("FleetExport="),Folder)) return true;
-        const auto* Data=Part->GetStaticMesh()->GetRenderData();
-        if (!Data || !Data->LODResources.Num()) return false;
-        const auto& LOD=Data->LODResources[0];
-        const auto Indices=LOD.IndexBuffer.GetArrayView();
-        TArray<uint8> Bytes;
-        FMemoryWriter Writer(Bytes);
-        for (const auto& Section : LOD.Sections)
-        {
-            const auto* Material=Part->GetMaterial(Section.MaterialIndex);
-            if (!Material || !Material->GetName().StartsWith(TEXT("M_"))) return false;
-            FString Surface=Material->GetName().Mid(2);
-            Writer << Surface;
-            int32 Count=Section.NumTriangles;
-            Writer << Count;
-            for (int32 I=0;I<Count*3;++I)
-            {
-                const int32 V=Indices[Section.FirstIndex+I];
-                FVector3f P=LOD.VertexBuffers.PositionVertexBuffer.VertexPosition(V);
-                FVector3f N=FVector3f(LOD.VertexBuffers.StaticMeshVertexBuffer.VertexTangentZ(V));
-                Writer << P << N;
-            }
-        }
-        return FFileHelper::SaveArrayToFile(Bytes,*(Folder/FString::Printf(TEXT("Fleet%d.bin"),Id)));
     }
 
     bool ExportLook(AActor* Model,int32 Style)
@@ -177,7 +145,7 @@ void AFugaGallery::Test()
     case 0:
     {
         if (View!=EGalleryView::Menu || MenuRow!=FugaMenu::Play || Clips.IsEmpty()) return Finish(false);
-        int32 Models=0;
+        int32 Models=0, Cars=0;
         for (int32 I=0;I<Items.Num();++I)
         {
             Query=Items[I].Name;
@@ -185,10 +153,11 @@ void AFugaGallery::Test()
             if (!Results.Contains(I)) return Finish(false);
             if (Items[I].Path.StartsWith(TEXT("/Game/Weapons/")) || Items[I].Path.StartsWith(TEXT("/Game/Fuga/Cais/"))) return Finish(false);
             if (Items[I].Group) ++Models;
+            if (Items[I].Group==2) ++Cars;
         }
         Query=TEXT("visitante");
         Filter();
-        if (Models<23 || Results.IsEmpty() || Items[Results[0]].Group!=3) return Finish(false);
+        if (Models<16 || Cars!=2 || Results.IsEmpty() || Items[Results[0]].Group!=3) return Finish(false);
         UE_LOG(LogTemp,Display,TEXT("GALLERY_TEST search=%d models=%d fixture=3"),Items.Num(),Models);
         Query.Reset();
         Filter();
@@ -310,31 +279,13 @@ void AFugaGallery::Test()
         Pin=INDEX_NONE;
         Jump(0);
         SwitchView(EGalleryView::Hall);
-        Key(EKeys::Two); Key(EKeys::Two); Key(EKeys::Two); break;
+        Key(EKeys::Two); break;
     }
     case 26:
-        if (!Items.IsValidIndex(Focus) || Items[Focus].Kind!=EExhibit::Fleet) return Finish(false);
-        Key(EKeys::E);
-        Next=Now+1.; // Allow the first vehicle's render state to settle before the capture.
-        break;
-    case 27: case 28: case 29: case 30: case 31: case 32: case 33:
     {
-        const int32 Id=Step-27;
-        if (Display.Num()!=1 || Items[Selected].FleetId!=Id) return Finish(false);
-        const auto* Part=Display[0]->FindComponentByClass<UStaticMeshComponent>();
-        if (!Part || !Part->GetStaticMesh() || !ExportFleet(Part,Id)) return Finish(false);
-        for (const auto& Material : Part->GetStaticMesh()->GetStaticMaterials())
-            if (!Material.UVChannelData.bInitialized) return Finish(false);
-        const FVector Size=Part->GetStaticMesh()->GetBoundingBox().GetSize();
-        const auto& V=FugaFleet::Catalog()[Id];
-        UE_LOG(LogTemp,Display,TEXT("GALLERY_TEST fleet=%d size=%s"),Id,*Size.ToString());
-        if (FMath::Abs(Size.X-V.Length)>15 || FMath::Abs(Size.Y-V.Width)>22 || FMath::Abs(Size.Z-V.Height)>17) return Finish(false);
-        if (Id==0) Capture(TEXT("super.png"));
-        if (Id==3) Capture(TEXT("pickup.png"));
-        if (Id==2) Capture(TEXT("jeep.png"));
-        if (Id==5) Capture(TEXT("coupe.png"));
-        if (Id==6) { Key(EKeys::Escape); Key(EKeys::One); }
-        else bNextModel=true;
+        if (!Items.IsValidIndex(Focus) || Items[Focus].Kind!=EExhibit::Car) return Finish(false);
+        Key(EKeys::One);
+        Step=33;
         break;
     }
     case 34:
@@ -398,7 +349,8 @@ void AFugaGallery::Test()
         Key(EKeys::Escape); Key(EKeys::Escape); break;
     case 52:
         if(View!=EGalleryView::Menu || MenuRow!=FugaMenu::Play) return Finish(false);
-        Key(EKeys::Down); Key(EKeys::Down); Key(EKeys::Enter);
+        SwitchView(EGalleryView::Hall);
+        Key(EKeys::Tab);
         if(View!=EGalleryView::Index || Results.Num()!=Items.Num()) return Finish(false);
         Key(EKeys::Right);
         break;
@@ -408,14 +360,15 @@ void AFugaGallery::Test()
         break;
     case 54:
         Key(EKeys::Right);
-        if (FilterGroup!=2 || Results.Num()!=9) return Finish(false);
+        if (FilterGroup!=2 || Results.Num()!=2) return Finish(false);
         break;
     case 55:
         Capture(TEXT("carros.png"));
         break;
     case 56:
         Key(EKeys::Escape); Key(EKeys::Escape);
-        Key(EKeys::Down); Key(EKeys::Down); Key(EKeys::Down); Key(EKeys::Enter);
+        for (int32 I=0;I<FugaMenu::Outfit;++I) Key(EKeys::Down);
+        Key(EKeys::Enter);
         if (!bFitting || !bShowMouseCursor || Items[Selected].Name!=TEXT("Leonor") ||
             FugaLook::Active()!=TEXT("Quinn")) return Finish(false);
         // The wardrobe previews the new pair without rewriting a legacy profile.

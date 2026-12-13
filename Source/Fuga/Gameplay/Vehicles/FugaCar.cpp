@@ -125,7 +125,7 @@ void AFugaCar::Park()
 {
     Speed=Turn=Gas=Rack=Slip=0;
     Driver=nullptr;
-    bOpen=Brake=bCoasting=false;
+    bOpen=Brake=bCoasting=bSlidingExit=false;
     SetActorLocationAndRotation(Home(),FRotator::ZeroRotator);
     OpenAngle=0;
     ClearContact();
@@ -141,7 +141,8 @@ void AFugaCar::ReleaseDriver(bool bVoluntary)
     Driver=nullptr;
     Gas=Turn=0;
     Brake=true;
-    bCoasting=bVoluntary && Speed!=0;
+    bSlidingExit=bVoluntary && FMath::Abs(Slip)>12.f && Speed>0;
+    bCoasting=bVoluntary && Speed!=0 && !bSlidingExit;
     ForceNetUpdate();
 }
 void AFugaCar::ResetMotion()
@@ -194,11 +195,30 @@ FVector AFugaCar::SweepDrive(const FVector& From,const FVector& To,FRotator& Fac
 {
     auto* World=GetWorld();
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(DriveContact),false,this);
-    const auto Box=FCollisionShape::MakeBox(Hull->GetUnscaledBoxExtent());
+    const auto Shapes=CollisionShapes(FleetVariant);
+    int32 ContactShape=0;
     auto Sweep=[&](FHitResult& Hit,const FVector& Start,const FVector& End)
     {
-        return World->SweepSingleByChannel(Hit,Start,End,FRotator(0,Facing.Yaw,0).Quaternion(),
-            ECC_WorldDynamic,Box,Query);
+        const FQuat Rotation=FRotator(0,Facing.Yaw,0).Quaternion();
+        bool Blocked=false;
+        for (int32 I=0;I<Shapes.Num();++I)
+        {
+            const auto& Shape=Shapes[I];
+            const FVector Offset=Rotation.RotateVector(Shape.Centre);
+            FHitResult PartHit;
+            if (!World->SweepSingleByChannel(PartHit,Start+Offset,End+Offset,Rotation,
+                    ECC_WorldDynamic,FCollisionShape::MakeBox(Shape.Extent),Query))
+                continue;
+            if (Blocked && (PartHit.Time>Hit.Time ||
+                (PartHit.Time==Hit.Time && PartHit.PenetrationDepth<=Hit.PenetrationDepth)))
+                continue;
+            // Return the chassis pivot. The impact point stays on the surfaces.
+            PartHit.Location-=Offset;
+            Hit=PartHit;
+            ContactShape=I;
+            Blocked=true;
+        }
+        return Blocked;
     };
     const FVector Velocity=DriveDirection*Speed+ContactVelocity;
     ContactVelocity*=FMath::Exp((PairCooldown>0.f ? -3.2f : -11.f)*Step);
@@ -224,6 +244,7 @@ FVector AFugaCar::SweepDrive(const FVector& From,const FVector& To,FRotator& Fac
     // clear orientation so turning beside a kerb still allows reversing away.
     if (Hit.bStartPenetrating && !FMath::IsNearlyEqual(Facing.Yaw,GetActorRotation().Yaw))
     {
+        Slip=FRotator::NormalizeAxis(Facing.Yaw+Slip-GetActorRotation().Yaw);
         Facing.Yaw=GetActorRotation().Yaw;
         if (!Sweep(Hit,From,To)) return To;
     }
@@ -234,7 +255,8 @@ FVector AFugaCar::SweepDrive(const FVector& From,const FVector& To,FRotator& Fac
         ContactVelocity=FVector::ZeroVector;
         return From;
     }
-    if (auto* Other=Cast<AFugaCar>(Hit.GetActor())) return ResolvePair(*Other,Hit,Velocity,Normal);
+    if (auto* Other=Cast<AFugaCar>(Hit.GetActor()))
+        return ResolvePair(*Other,Hit,Shapes[ContactShape],Facing,Velocity,Normal);
     const float AlongNormal=FVector::DotProduct(Velocity,Normal);
     uint8 Finish=FugaContact::Surface(Hit);
     const bool Pane=Finish==FugaContact::Glass;
@@ -259,11 +281,15 @@ FVector AFugaCar::SweepDrive(const FVector& From,const FVector& To,FRotator& Fac
         // An oblique corner can rotate the chassis against a wall as well.
         const FVector Arm=Hit.ImpactPoint-Hit.Location;
         const FVector Force=Tangent+Normal*Contact.Rebound-Velocity;
-        const FVector Side=GetActorRotation().UnrotateVector(-Normal);
+        const FVector Side=Facing.UnrotateVector(-Normal);
         const bool Flush=FMath::Max(FMath::Abs(Side.X),FMath::Abs(Side.Y))>.9998;
         const FVector Lever=Flush ? Normal*Arm.Dot(Normal) : Arm;
         if (!Flush)
-            YawKick=FMath::Clamp(YawKick+FugaDriving::SpinDegrees(FVector::CrossProduct(Lever,Force).Z)*.27f,-165.f,165.f);
+        {
+            const auto Model=CollisionBody();
+            const float ContactSpin=FugaDriving::SpinDegrees(FVector::CrossProduct(Lever,Force).Z*Model.Mass,Model);
+            YawKick=FMath::Clamp(YawKick+ContactSpin*.27f,-165.f,165.f);
+        }
         RecordCollision(-Normal,Lever,Force,Contact.Closing,false,Pane);
         if (Track && Track->Car.Get()==this) Track->ShowContact(-Normal,false);
     }
@@ -303,8 +329,7 @@ void AFugaCar::Tick(float Dt)
         if (!Running() && RecoverAt>0 && GetWorld()->TimeSeconds>=RecoverAt)
         {
             FCollisionQueryParams Q(SCENE_QUERY_STAT(GarageReturn),false,this);
-            if (!GetWorld()->OverlapBlockingTestByChannel(Home(),FQuat::Identity,ECC_WorldDynamic,
-                FCollisionShape::MakeBox(Hull->GetUnscaledBoxExtent()),Q)) Park();
+            if (!IsParkingBlocked(*GetWorld(),FleetVariant,Home(),Q)) Park();
             else RecoverAt=GetWorld()->TimeSeconds+1.;
         }
         ResetMotion();
@@ -315,6 +340,7 @@ void AFugaCar::Tick(float Dt)
                 if (It->Ride==this) {Driver=*It; break;}
         }
         const bool bActiveRound=GS && !GS->Outcome && GS->Elapsed()>=0;
+        bSlidingExit=bSlidingExit && !Driver && Speed>0 && bActiveRound;
         bCoasting=bCoasting && !Driver && Speed!=0 && bActiveRound;
         if (!Driver || GetWorld()->TimeSeconds-InputTime>.42 || !bActiveRound)
         { Gas=Turn=0; Brake=!bCoasting; }
@@ -328,7 +354,10 @@ void AFugaCar::Tick(float Dt)
         {
             const float Step=FMath::Min(Left,.016f);
             Left-=Step;
-            const float Yaw=FugaDriving::Advance(Step,Gas*FugaDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip,DriveTune())+RotatePush(Step);
+            float Yaw=0.f;
+            if (bSlidingExit) FugaDriving::CoastSideways(Step,Speed,Rack,Slip);
+            else Yaw=FugaDriving::Advance(Step,Gas*FugaDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip,DriveTune());
+            Yaw+=RotatePush(Step);
             FRotator Face=GetActorRotation()+FRotator(0,Yaw,0);
             const FVector From=GetActorLocation();
             const FVector Travel=FRotator(0,Face.Yaw+Slip,0).Vector();
@@ -377,8 +406,9 @@ void AFugaCar::Tick(float Dt)
     Smooth=FMath::VInterpTo(Smooth,GetActorLocation(),Dt,20);
     SmoothYaw+=FRotator::NormalizeAxis(GetActorRotation().Yaw-SmoothYaw)*FMath::Min(1.f,Dt*18);
     const bool bMala=bOpen || (GS && (GS->bFlying || GS->Cargo==this));
-    const bool Precise=Track.IsValid() || bMala;
-    FRotator BodyAngle=Precise ? GetActorRotation() : FRotator(0,SmoothYaw,Rack*K*2.7);
+    const bool Precise=Track.IsValid() || bMala || HasAuthority();
+    FRotator BodyAngle=Precise ? GetActorRotation() : FRotator(0,SmoothYaw,0);
+    if (!Track && !bMala) BodyAngle.Roll+=Rack*K*2.7;
     if (!bMala && ImpactAge<.42f && !ReducedMotion())
     {
         const FVector Local=FRotator(0,BodyAngle.Yaw,0).UnrotateVector(ImpactDirection);
@@ -485,7 +515,9 @@ void AFugaCharacter::Dismount(bool bForce)
     FVector Exit=Car->GetActorLocation();
     bool Free=false;
     const bool bRollingExit=!bForce && FMath::Abs(Car->Speed)>420;
-    for (FVector Offset : {FVector(0,-195,0),FVector(0,195,0),FVector(-324,0,0),FVector(325,0,0)})
+    const FVector Extent=Car->CollisionExtent();
+    const double Side=Extent.Y+88., End=Extent.X+102.;
+    for (FVector Offset : {FVector(0,-Side,0),FVector(0,Side,0),FVector(-End,0,0),FVector(End+1.,0,0)})
     {
         // Avoid stepping directly into the path of a rolling chassis.
         if (bRollingExit && (Car->Speed*Offset.X>0 ||
@@ -528,11 +560,18 @@ void AFugaCharacter::ServerDrive_Implementation(int8 Throttle,int8 Steer,bool bB
 }
 
 #if !UE_BUILD_SHIPPING
-const UStaticMesh* AFugaCar::PanelMesh() const { return Body->GetStaticMesh(); }
+const UStaticMesh* AFugaCar::PanelMesh() const
+{
+    return FleetParts.IsEmpty() ? Body->GetStaticMesh() : FleetParts[0]->GetStaticMesh();
+}
 bool AFugaCar::HasSmoke() const
 {
     for (int32 I=16;I<24 && I<Plume.Num();++I) if (Plume[I]->IsVisible()) return true;
     return false;
 }
-bool AFugaCar::HasDentMesh() const { return OriginalBody && Body->GetStaticMesh()!=OriginalBody; }
+bool AFugaCar::HasDentMesh() const
+{
+    const auto* Original=FleetVariant ? FleetOriginal.Get() : OriginalBody.Get();
+    return Original && PanelMesh()!=Original;
+}
 #endif

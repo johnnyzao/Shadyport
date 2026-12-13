@@ -157,7 +157,9 @@ void FFugaTrack::DamageSample()
     const auto Pose=C.GetActorTransform();
     const double Y=(Pulses*37)%85-42;
     const double Z=(Pulses*17)%19-17;
-    if (!C.PanelContact(Pose.TransformPosition({300,Y,Z}),Pose.TransformPosition({0,Y,Z}),Hit,Address,Kind)) return;
+    const double Front=C.CollisionExtent().X+78.;
+    const double Height=C.FleetVariant==3 ? Z+45. : Z;
+    if (!C.PanelContact(Pose.TransformPosition({Front,Y,Height}),Pose.TransformPosition({0,Y,Height}),Hit,Address,Kind)) return;
     ++Pulses;
     C.RegisterPulse(Address);
     FugaContact::Show(C.GetWorld(),Hit.ImpactPoint,Hit.ImpactNormal,Kind,Reduced,false);
@@ -170,12 +172,14 @@ void FFugaTrack::StepPartner(float H)
     if (!Partner.IsValid()) return;
     AFugaCar& B=*Partner.Get();
     const bool Drive=Lane==5 && Launched && !PairHit && B.Running();
-    const float Yaw=FugaDriving::Advance(H,Drive ? FugaDriving::Power(B.Integrity) : 0.f,0,!B.Running(),B.Speed,B.Rack,B.Slip)+B.RotatePush(H);
+    const float Yaw=FugaDriving::Advance(H,Drive ? FugaDriving::Power(B.Integrity) : 0.f,0,!B.Running(),
+        B.Speed,B.Rack,B.Slip,B.DriveTune())+B.RotatePush(H);
     if (!B.Speed && B.ContactVelocity.IsZero() && Yaw==0) return;
     FRotator Face(0,B.GetActorRotation().Yaw+Yaw,0);
     const FVector From=B.GetActorLocation();
-    const FVector To=From+(Face.Vector()*B.Speed+B.ContactVelocity)*H;
-    const FVector End=B.SweepDrive(From,To,Face,Face.Vector(),H);
+    const FVector Travel=FRotator(0,Face.Yaw+B.Slip,0).Vector();
+    const FVector To=From+(Travel*B.Speed+B.ContactVelocity)*H;
+    const FVector End=B.SweepDrive(From,To,Face,Travel,H);
     B.SetActorLocationAndRotation(End,Face);
 }
 
@@ -297,7 +301,8 @@ void AFugaGallery::TrackAction(FKey K)
     auto& T=*Track;
     if (!T.Paused && !T.Air && T.Car.IsValid() && FMath::Abs(T.Car->Speed)<25.f)
     {
-        const FKey Choices[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+        const FKey Choices[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three};
+        static_assert(UE_ARRAY_COUNT(Choices)==AFugaCar::LastGarageCar+1);
         for (int32 Index=0;Index<UE_ARRAY_COUNT(Choices);++Index)
             if (K==Choices[Index])
             {
