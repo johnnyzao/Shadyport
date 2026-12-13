@@ -199,9 +199,46 @@ void AFugaGallery::TrackTest()
                 return Finish(false);
             UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST pair=%s closing=%.0f partner_loss=%d"),
                 Car.FleetName(),Car.Contacts.Last().Closing,Test.Partner->Contacts.Last().Loss);
+            Next();
+            break;
+        case 8:
+        {
+            // Start the measurement on the first braking substep, excluding
+            // the frame of input polling latency already exercised in phase 5.
+            Test.Reset(4);
+            StartPosition=Car.GetActorLocation();
+            Car.Speed=1800.f;
+            Car.Brake=true;
+            for (int32 Frame=0;Frame<120 && Car.Speed!=0;++Frame) Test.Step(1.f/120.f);
+            if (Car.Speed!=0) return Finish(false);
+            const double Distance=FVector::Dist2D(StartPosition,Car.GetActorLocation());
+            const double Expected=1800.*1800./(2.*3900.*Car.DriveTune().Braking());
+            UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST braking=%s mass=%.2f cm=%.1f"),
+                Car.FleetName(),Car.DriveTune().Mass,Distance);
+            if (Test.Hits || FMath::Abs(Distance-Expected)>10.) return Finish(false);
+            // Hold the approach speed through the real track sweeps, before
+            // the next keyboard poll replaces the fractional throttle.
+            for (int32 Trial=0;Trial<2;++Trial)
+            {
+                const bool Pair=Trial==1;
+                Test.Reset(Pair ? 8 : 2);
+                if (!Pair) Car.SetActorLocation(FVector(7050.,Test.Lanes[2],73.));
+                Car.Speed=1800.f;
+                Car.Gas=Car.Speed/Car.DriveTune().ForwardSpeed;
+                for (int32 Frame=0;Frame<240 && !Test.Hits;++Frame) Test.Step(1.f/120.f);
+                if (!Test.Hits || Car.Contacts.IsEmpty()) return Finish(false);
+                const auto& Hit=Car.Contacts.Last();
+                UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST comparison=%s pair=%d closing=%.1f loss=%d"),
+                    Car.FleetName(),int(Pair),Hit.Closing,Hit.Loss);
+                if (Hit.Pair!=Pair || FMath::Abs(Hit.Closing-1800.f)>1.f ||
+                    Hit.Loss!=FugaDriving::CrashCost(1800.f,Pair,Car.DriveTune().Mass)) return Finish(false);
+            }
+            if (Test.Partner->Contacts.IsEmpty() ||
+                Test.Partner->Contacts.Last().Loss!=FugaDriving::CrashCost(1800.f,true)) return Finish(false);
             Test.Reset(0);
             ++Model;
             Phase=0;
+        }
             break;
         }
         return;

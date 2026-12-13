@@ -14,6 +14,21 @@ O seletor da base dá acesso imediato aos três modelos da garagem. Ao escolhere
 
 Na **Pista** da Doca 08, com o carro parado, usa **1** para o Bica, **2** para a Cais e **3** para a Trovão. **0** volta ao Maré GT. Usa **O** com a Cais parada para abrir ou fechar as portas de carga. Os quatro modelos também podem ser gerados no menu de Administrador. O [conversor da frota](../Tools/exportar_frota.mjs) gera os recursos de jogo, já incluídos no projeto.
 
+### Classes de condução
+
+Cada modelo usa a afinação completa da sua classe. Dois modelos da mesma classe aceleram, travam e curvam da mesma forma e têm os mesmos limites de velocidade. À mesma velocidade de aproximação perpendicular e contra o mesmo tipo de obstáculo, perdem a mesma integridade. A forma da carroçaria determina onde se dá o contacto e que painel fica amolgado.
+
+| Classe | Modelo atual | Massa relativa | Máxima | Marcha-atrás |
+| --- | --- | ---: | ---: | ---: |
+| Utilitário de entrada | Bica | 0,73 | 74,9 km/h | 29,5 km/h |
+| Supercarro | Maré GT | 1,00 | 106,2 km/h | 35,3 km/h |
+| Carrinha | Cais | 1,48 | 67,0 km/h | 24,5 km/h |
+| Jipe | Trovão | 2,95 | 83,2 km/h | 21,2 km/h |
+
+Ao adicionar um modelo em [FugaPlayableFleet.cpp](../Source/Fuga/Gameplay/Vehicles/FugaPlayableFleet.cpp), escolhe a classe existente. Ajusta os valores comuns em [FugaDriving.h](../Source/Fuga/Gameplay/Vehicles/FugaDriving.h). Para comparar as colisões em rede na Baía, corre `Tests/Walkthrough.ps1 -Scenario FleetNet -Pair -Render -NoCapture`. O ensaio compara a integridade, as amolgadelas, as dobras laterais e os vértices da carroçaria no servidor e no cliente.
+
+**Colisões em cadeia.** O intervalo de 0,54 s que evita contar duas vezes a pressão entre para-choques aplica-se a cada par. Se um carro for empurrado contra outro, esse novo contacto pode causar danos imediatamente. O ensaio `Tests/Walkthrough.ps1 -Scenario FleetChain -Pair -Render -NoCapture` alterna os quatro modelos entre as três posições. Só o primeiro carro arranca. Os três ficam livres até estabilizarem. O teste exige danos na traseira e na frente do carro intermédio, dobras laterais no último e resultados iguais nos dois processos. Acrescenta `-LagMs 60` para repetir com atraso simulado.
+
 ## Uma ida à cidade
 
 O [guia de comércio e equipamento](Economia.md) reúne a loja da garagem de Poente, os preços, a carga e a venda no convés. As compras ficam com o jogador mesmo após queda ou detenção.

@@ -34,6 +34,8 @@
 // independently checks pickup, delivery and reset against its replicated state.
 namespace FugaWalkthrough
 {
+    void TickFleetNet(AFugaCharacter& Runner);
+
     static void TickPerspective(AFugaCharacter& Runner,APlayerController& PC,const AFugaGameState& GS)
     {
         UWorld* World=Runner.GetWorld();
@@ -455,6 +457,7 @@ namespace FugaWalkthrough
         if (!GS || !PC || !PS || !World->GetGameViewport()) return;
         if (FParse::Param(FCommandLine::Get(),TEXT("FugaPerspectiveTest")))
             return TickPerspective(Runner,*PC,*GS);
+        if (FParse::Param(FCommandLine::Get(),TEXT("FugaFleetNet"))) return TickFleetNet(Runner);
         const bool bSettingsTest=FParse::Param(FCommandLine::Get(),TEXT("FugaSettings"));
         if (!bSettingsTest) Runner.PerspectiveOptions.Mode=FugaSettings::EPerspectiveMode::Third;
         if (FParse::Param(FCommandLine::Get(),TEXT("FugaLocomotionTest")))

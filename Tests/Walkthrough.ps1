@@ -10,7 +10,7 @@ param(
     [switch]$RemoteMotion,
     [switch]$ClientLocomotion,
     [switch]$Accessories,
-    [ValidateSet('Round','Duel','City','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','HandlingTest','PerspectiveTest','LocomotionTest')][string]$Scenario='Round',
+    [ValidateSet('Round','Duel','City','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest')][string]$Scenario='Round',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Executable,
     [int]$Port=17847,
@@ -21,6 +21,7 @@ $ErrorActionPreference='Stop'
 if ($RemoteMotion -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest' -or !$CaptureDirectory)) {
     throw 'RemoteMotion requires ViewTest -Pair -Render -CaptureDirectory.'
 }
+if ($Scenario -in 'FleetNet','FleetChain' -and (!$Pair -or !$Render)) { throw 'Fleet tests require -Pair -Render for body mesh comparison.' }
 if ($ClientLocomotion -and (!$Pair -or $Scenario -ne 'LocomotionTest')) { throw 'ClientLocomotion requires LocomotionTest -Pair.' }
 if ($Scenario -in 'HandlingTest','PerspectiveTest' -and $Pair) { throw "$Scenario uses a standalone runner." }
 if ($Accessories -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest')) { throw 'Accessories requires ViewTest -Pair -Render.' }
@@ -58,6 +59,7 @@ function Start-FugaTest([string]$Role,[string]$Travel) {
         $flags+=' -FugaAtelier'
     }
     if ($Scenario -ne 'Round') { $flags+=" -Fuga$Scenario" }
+    if ($Scenario -eq 'FleetChain') { $flags+=' -FugaFleetNet' }
     if ($Scenario -eq 'Settings') { $flags+=' -FugaKeys' }
     if ($Scenario -eq 'DriftExit') { $flags+=" -FugaDrift" }
     if ($ClientLocomotion) { $flags+=' -FugaClientLocomotion' }
@@ -84,7 +86,7 @@ function Start-FugaTest([string]$Role,[string]$Travel) {
     if ($Scenario -eq 'Art') { $flags=$flags.Replace('-ResX=960 -ResY=600','-ResX=1280 -ResY=800')+' -FugaTraining' }
     if ($LagMs) { $flags+=" -PktLag=$LagMs" }
     # Contacts needs both effect pools to compare the four material marks.
-    if ($Render -and ($Role -ne 'host' -or $Scenario -eq 'Contacts')) {
+    if ($Render -and ($Role -ne 'host' -or $Scenario -in 'Contacts','FleetNet','FleetChain')) {
         $flags+=' -RenderOffscreen'
         if (!$NoCapture -and $Role -ne 'host') { $flags+=' -FugaCapture' }
     } else { $flags+=' -nullrhi' }
@@ -105,8 +107,8 @@ function Read-FugaResult([string]$Role) {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'FUGA_TEST|FUGA_VIEW|Set new viewmode|missing usage flag|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
-    if ($Scenario -in 'Varanda','Coast','Contacts','HandlingTest','PerspectiveTest','LocomotionTest') {
-        return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'FUGA_TEST|FUGA_CHECK|FUGA_TRIAL|FUGA_CONTACT|FUGA_HANDLING|FUGA_PERSPECTIVE|FUGA_LOCOMOTION|Fatal error|Assertion failed|Error:' |
+    if ($Scenario -in 'Varanda','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest') {
+        return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'FUGA_TEST|FUGA_FLEET_NET|FUGA_CHECK|FUGA_TRIAL|FUGA_CONTACT|FUGA_HANDLING|FUGA_PERSPECTIVE|FUGA_LOCOMOTION|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
     return (Get-Content -LiteralPath $log -Tail 160 -Encoding utf8) -join "`n"
@@ -146,6 +148,25 @@ try {
         }
         if ((Get-Date) -gt $end) {throw 'Timed out'}
     } until ($passed.Count -eq $sessions.Count)
+    if ($Scenario -in 'FleetNet','FleetChain') {
+        $chain=$Scenario -eq 'FleetChain'
+        $count=if ($chain) {4} else {16}
+        $label=if ($chain) {'chain'} else {'pair'}
+        $rows=@{}
+        foreach ($role in 'host','client') {
+            $rows[$role]=@(Select-String -LiteralPath (Join-Path $run.FullName "$role.log") -Pattern "FUGA_FLEET_NET $label=.*" |
+                ForEach-Object { $_.Matches[0].Value })
+            if ($rows[$role].Count -ne $count) { throw "Incomplete fleet matrix on $role" }
+        }
+        for ($i=0; $i -lt $count; ++$i) {
+            $fleetPair=if ($chain) {"$i"} else {"$([math]::Floor($i/4))/$($i%4)"}
+            if (!$rows.host[$i].StartsWith("FUGA_FLEET_NET $label=$fleetPair ") -or $rows.host[$i] -cne $rows.client[$i]) {
+                throw "Fleet mismatch $fleetPair host=$($rows.host[$i]) client=$($rows.client[$i])"
+            }
+            Write-Output $rows.host[$i]
+        }
+        Write-Output "$Scenario matched $count cases, all body meshes and damage fields."
+    }
     if ($Pair -and $Scenario -eq 'Contacts') {
         # Compare actual material marks and both GT damage states between processes.
         $observations=@{}
@@ -223,7 +244,7 @@ try {
     }
 } catch {
     foreach ($role in $sessions.Keys) {
-        (Read-FugaResult $role) -split "`n" | Select-String 'FUGA_TRIAL|FUGA_CONTACT|FUGA_CHECK|FUGA_TEST|FUGA_VIEW|FUGA_FALL|FUGA_SETTINGS|FUGA_PERSPECTIVE|FUGA_LOCOMOTION|Error:|Fatal|Failed to load|Warning:' | Select-Object -Last 32 | ForEach-Object { Write-Output "$role $_" }
+        (Read-FugaResult $role) -split "`n" | Select-String 'FUGA_FLEET_NET|FUGA_TRIAL|FUGA_CONTACT|FUGA_CHECK|FUGA_TEST|FUGA_VIEW|FUGA_FALL|FUGA_SETTINGS|FUGA_PERSPECTIVE|FUGA_LOCOMOTION|Error:|Fatal|Failed to load|Warning:' | Select-Object -Last 32 | ForEach-Object { Write-Output "$role $_" }
     }
     throw
 } finally {

@@ -198,6 +198,39 @@ extern "C" int RunTests()
         }
         CHECK(hp==0 && Power(hp)==0 && dents==0x34000034u);
     }
+    for (int hz=30;hz<=120;hz*=2)
+    {
+        using namespace FugaDriving;
+        constexpr Tune fleet[]={Profile(VehicleClass::Compact),Profile(VehicleClass::Supercar),
+                                Profile(VehicleClass::Van),Profile(VehicleClass::OffRoad)};
+        float lastDistance=0, lastYaw=360, lastMass=0;
+        int lastWall=101, lastPair=101;
+        for (auto tune : fleet)
+        {
+            const float dt=1.f/hz;
+            float speed=0,rack=0,slip=0,yaw=0,distance=0;
+            Advance(dt,1,0,false,speed,rack,slip,tune);
+            CHECK(Abs(speed*hz-1770.f*tune.DriveResponse())<.01f);
+            for (int i=0;i<4*hz;++i) Advance(dt,1,0,false,speed,rack,slip,tune);
+            CHECK(speed==tune.ForwardSpeed);
+            for (int i=0;i<4*hz;++i) Advance(dt,-1,0,false,speed,rack,slip,tune);
+            CHECK(speed==-tune.ReverseSpeed);
+            speed=1800;
+            for (int i=0;i<hz;++i)
+            {
+                Advance(dt,0,0,true,speed,rack,slip,tune);
+                distance+=speed*dt;
+            }
+            CHECK(speed==0 && distance>lastDistance);
+            speed=1800;
+            for (int i=0;i<hz/2;++i)
+                yaw+=Advance(dt,1800.f/tune.ForwardSpeed,1,false,speed,rack,slip,tune);
+            CHECK(tune.Mass>lastMass && yaw>0 && yaw<lastYaw);
+            const int wall=CrashCost(1800,false,tune.Mass), pair=CrashCost(1800,true,tune.Mass);
+            CHECK(wall<lastWall && pair<lastPair && pair>0 && CrashCost(169,false,tune.Mass)==0);
+            lastMass=tune.Mass; lastDistance=distance; lastYaw=yaw; lastWall=wall; lastPair=pair;
+        }
+    }
     const auto frontal=AgainstWall(-2950.f);
     CHECK(frontal.Closing==2950.f && frontal.Rebound==275.f && frontal.Grip>.83f && frontal.Grip<.85f);
     const auto scrape=AgainstWall(-450.f);
@@ -225,7 +258,7 @@ extern "C" int RunTests()
         CHECK(slip>42 && slip<54 && heading<-70 && speed>1280 && speed<1500);
         // Even the slowest steering response must complete a handbrake turn
         // from 65 km/h while the vehicle is still sliding.
-        const FugaDriving::Tune heavy{2310.f,.79f,493.5f,.88f};
+        const auto heavy=FugaDriving::Profile(FugaDriving::VehicleClass::OffRoad);
         speed=1800; rack=slip=heading=0;
         for (int i=0;i<2*hz && heading<180.f;++i)
             heading+=FugaDriving::Advance(1.f/hz,1,1,true,speed,rack,slip,heavy);

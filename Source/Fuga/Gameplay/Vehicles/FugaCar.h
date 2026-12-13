@@ -125,7 +125,7 @@ private:
     uint64 VisibleSideFolds=0;
     uint8 VisibleIntegrity=100;
     float YawKick=0;
-    float PairCooldown=0;
+    TMap<TWeakObjectPtr<AFugaCar>,float> PairCooldowns;
     float BurstAge=10;
     float SmokeAge=0;
     double RecoverAt=0;

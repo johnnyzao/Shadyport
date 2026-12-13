@@ -51,12 +51,13 @@ namespace FugaDriving
     }
     // Keep enough power to drive out of a scrape and reach another meaningful impact.
     constexpr float Power(int hp) { return hp<=DisabledAt ? 0.f : Cap(.73f+.0027f*hp,0.f,1.f); }
-    constexpr int CrashCost(float closing,bool pair)
+    constexpr int CrashCost(float closing,bool pair,float mass=1.f)
     {
         if (closing<170.f) return 0;
         const float k=Cap((closing-170.f)/(pair ? 5200.f : 2780.f),0.f,1.f);
         const float scaled=pair ? 98.f*k*k : 55.f*k*(.60f+.40f*k);
-        return 2+int(scaled+.5f);
+        // Blend chassis protection with inverse mass, keeping GT costs unchanged.
+        return int((2.f+scaled)*(2.f/(1.f+mass))+.5f);
     }
     constexpr bool CanIgnite(bool pair,float closing) { return pair && closing>=4400.f; }
     constexpr float Exchange(float closing)
@@ -108,7 +109,27 @@ namespace FugaDriving
     {
         float ForwardSpeed=2950.f, Acceleration=1.f;
         float Wheelbase=292.f, DriftYaw=1.f;
+        float Mass=1.f, ReverseSpeed=980.f;
+        // Larger brakes and tyres compensate for part of the extra load.
+        constexpr float DriveResponse() const { return Acceleration/(1.f+.10f*(Mass-1.f)); }
+        constexpr float Braking() const { return 1.f/(1.f+.30f*(Mass-1.f)); }
+        constexpr float Steering() const { return 1.f/(1.f+.18f*(Mass-1.f)); }
     };
+
+    // Models select a class. Only geometry and contact points vary within it.
+    enum class VehicleClass : unsigned char { Supercar, Compact, Van, OffRoad, Count };
+    constexpr Tune Profile(VehicleClass type)
+    {
+        // Forward limit, engine response, effective wheelbase, drift yaw, mass, reverse limit.
+        constexpr Tune profiles[]={
+            {},
+            {2080.f,.85f,238.5f,1.03f,.73f,820.f},
+            {1860.f,.68f,286.8f,.94f,1.48f,680.f},
+            {2310.f,.79f,493.5f,.88f,2.95f,590.f}
+        };
+        static_assert(sizeof(profiles)/sizeof(Tune)==int(VehicleClass::Count));
+        return profiles[int(type)];
+    }
 
     // A handbrake at parking speed mainly stops the wheels. Build up rear
     // slip between 22 and 68 km/h, with a smooth transition at both ends.
@@ -134,14 +155,14 @@ namespace FugaDriving
         const bool slide=handbrake && speed>600.f && throttle>=0 &&
             (steering!=0 || Abs(slip)>7.f);
         const bool stop=handbrake && !slide;
-        const float target=stop || slide ? 0.f : throttle*(throttle<0 ? 980.f : tune.ForwardSpeed);
+        const float target=stop || slide ? 0.f : throttle*(throttle<0 ? tune.ReverseSpeed : tune.ForwardSpeed);
         // A locked rear axle bleeds speed even under throttle. Keep the existing
         // ground velocity through turn-in, then let side grip pull it into the arc.
-        const float rate=stop ? 3900.f : slide ? (throttle>0 ? 420.f : 690.f)+Abs(slip)*3.f
-            : throttle*speed<0 ? 3450.f : !throttle ? 530.f+360.f*k : (1770.f-910.f*k)*tune.Acceleration;
+        const float rate=stop ? 3900.f*tune.Braking() : slide ? (throttle>0 ? 420.f : 690.f)+Abs(slip)*3.f
+            : throttle*speed<0 ? 3450.f*tune.Braking() : !throttle ? 530.f+360.f*k : (1770.f-910.f*k)*tune.DriveResponse();
         speed=Approach(speed,target,rate*dt);
-        rack=Approach(rack,steering,dt*(steering*rack<=0 ? 12.f : 8.f));
-        const float cornering=Cap(292.f/tune.Wheelbase,.70f,1.22f);
+        rack=Approach(rack,steering,dt*tune.Steering()*(steering*rack<=0 ? 12.f : 8.f));
+        const float cornering=Cap(292.f/tune.Wheelbase*tune.Steering(),.55f,1.22f);
         const float drift=DriftFactor(speed);
         const float rotation=slide ? (46.f+164.f*drift)*tune.DriftYaw
                                    : Cap(speed*.132f,-123.f,123.f-37.f*k)*cornering;

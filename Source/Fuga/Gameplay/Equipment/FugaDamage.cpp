@@ -67,7 +67,10 @@ void AFugaCar::ResetDamage()
     Pits.Reset();
     MotorHits=ReserveHits=0;
     OnRep_Pits();
-    RecoverAt=YawKick=PairCooldown=SmokeAge=0;
+    RecoverAt=YawKick=SmokeAge=0;
+    for (const auto& Pair:PairCooldowns)
+        if (AFugaCar* Peer=Pair.Key.Get()) Peer->PairCooldowns.Remove(this);
+    PairCooldowns.Reset();
     BurstAge=10;
     for (auto& Cloud:Plume) Cloud->SetVisibility(false);
     if (auto* Light=FindComponentByClass<UPointLightComponent>()) Light->SetVisibility(false);
@@ -95,7 +98,7 @@ void AFugaCar::RecordCollision(const FVector& Outward,const FVector& Arm,const F
     const auto Local=Rotation.UnrotateVector(Arm);
     const auto Side=Rotation.UnrotateVector(Outward);
     const uint8 Panel=FMath::Abs(Side.X)>=FMath::Abs(Side.Y) ? (Side.X>=0 ? 0 : 1) : (Side.Y<0 ? 2 : 3);
-    const int32 Cost=FugaDriving::CrashCost(Pane ? Closing*.62f : Closing,Pair);
+    const int32 Cost=FugaDriving::CrashCost(Pane ? Closing*.62f : Closing,Pair,DriveTune().Mass);
     const uint8 Prior=Integrity;
     DamageBody(Outward,Cost,FugaDriving::CanIgnite(Pair,Closing),Local.X);
     if (Contacts.Num()>=16) Contacts.RemoveAt(0,1,EAllowShrinking::No);
@@ -229,16 +232,15 @@ FVector AFugaCar::ResolvePair(AFugaCar& Other,const FHitResult& Hit,const FFugaC
     const FVector Push=Normal*J+Tangent*Grip;
     ReceivePush(Velocity+Push*ModelA.InvMass(),ArmA,Push);
     Other.ReceivePush(Counter-Push*ModelB.InvMass(),ArmB,-Push);
-    // A brief rebound followed by sustained bumper pressure is one contact.
-    // Only rearm after a clear gap, or a fresh substantial closing speed.
-    if (Closing<500.f && (PairCooldown>0.f || Other.PairCooldown>0.f))
+    // Suppress repeated bumper pressure only between these two cars. A third
+    // vehicle can take a separate hit in the very same simulation step.
+    const bool Repeated=PairCooldowns.Contains(&Other) || Other.PairCooldowns.Contains(this);
+    if (Repeated && Closing>=500.f) return Safe;
+    if (Repeated || Closing>=170.f)
     {
-        PairCooldown=Other.PairCooldown=.54f;
-        return Safe;
-    }
-    if (Closing>=170.f && PairCooldown<=0 && Other.PairCooldown<=0)
-    {
-        PairCooldown=Other.PairCooldown=.54f;
+        PairCooldowns.Add(&Other,.54f);
+        Other.PairCooldowns.Add(this,.54f);
+        if (Repeated) return Safe;
         const uint8 Strength=uint8(FMath::Min(255.f,Closing*255.f/3900.f));
         if (Track)
         {

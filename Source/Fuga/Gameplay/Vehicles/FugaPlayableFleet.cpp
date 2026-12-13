@@ -12,9 +12,8 @@ namespace
         const TCHAR* Slug;
         const TCHAR* Label;
         const TCHAR* Paint;
-        FugaDriving::Tune Tune;
+        FugaDriving::VehicleClass Class;
         double Boot;
-        float Mass;
         TConstArrayView<FFugaCarShape> Shapes;
     };
 
@@ -38,10 +37,10 @@ namespace
         Section(-351,325,139,145,204), Section(-159,143,108,197,269)
     };
     const FVariant Variants[]={
-        {TEXT("mare"),TEXT("Maré GT"),TEXT("sea"),{},183.,1.f,Mare},
-        {TEXT("bica"),TEXT("Bica"),TEXT("foam"),{2080.f,.85f,238.5f,1.03f},162.70,.73f,Bica},
-        {TEXT("cais"),TEXT("Cais"),TEXT("foam"),{1860.f,.68f,286.8f,.94f},231.80,1.48f,Cais},
-        {TEXT("trovao"),TEXT("Trovão"),TEXT("slate"),{2310.f,.79f,493.5f,.88f},357.35,2.95f,Trovao},
+        {TEXT("mare"),TEXT("Maré GT"),TEXT("sea"),FugaDriving::VehicleClass::Supercar,183.,Mare},
+        {TEXT("bica"),TEXT("Bica"),TEXT("foam"),FugaDriving::VehicleClass::Compact,162.70,Bica},
+        {TEXT("cais"),TEXT("Cais"),TEXT("foam"),FugaDriving::VehicleClass::Van,231.80,Cais},
+        {TEXT("trovao"),TEXT("Trovão"),TEXT("slate"),FugaDriving::VehicleClass::OffRoad,357.35,Trovao},
     };
     static_assert(UE_ARRAY_COUNT(Variants)==AFugaCar::LastGarageCar+1);
 }
@@ -51,7 +50,7 @@ const TCHAR* AFugaCar::FleetName(int32 Variant)
 {
     return Variant>=0 && Variant<UE_ARRAY_COUNT(Variants) ? Variants[Variant].Label : TEXT("");
 }
-FugaDriving::Tune AFugaCar::DriveTune() const { return Variants[FleetVariant].Tune; }
+FugaDriving::Tune AFugaCar::DriveTune() const { return FugaDriving::Profile(Variants[FleetVariant].Class); }
 
 FVector AFugaCar::FleetExtent(int32 Variant)
 {
@@ -69,7 +68,7 @@ TConstArrayView<FFugaCarShape> AFugaCar::CollisionShapes(int32 Variant)
 FugaDriving::Body AFugaCar::CollisionBody() const
 {
     const auto Extent=CollisionExtent();
-    return {float(Extent.X),float(Extent.Y),Variants[FleetVariant].Mass};
+    return {float(Extent.X),float(Extent.Y),DriveTune().Mass};
 }
 
 bool AFugaCar::IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query)
@@ -180,7 +179,7 @@ bool AFugaCar::ApplyFleetVariant(int32 Variant)
         if (Name.StartsWith(TEXT("Porta_"))) FleetDoors.Add(Component);
     }
     UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET selected=%s wheels=%d doors=%d length=%.0f width=%.0f speed=%.0f net=%d"),
-        Entry.Slug,FleetWheels.Num(),FleetDoors.Num(),Extent.X*2,Extent.Y*2,Entry.Tune.ForwardSpeed,int32(GetNetMode()));
+        Entry.Slug,FleetWheels.Num(),FleetDoors.Num(),Extent.X*2,Extent.Y*2,FugaDriving::Profile(Entry.Class).ForwardSpeed,int32(GetNetMode()));
     return true;
 }
 

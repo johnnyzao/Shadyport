@@ -221,7 +221,7 @@ FVector AFugaCar::SweepDrive(const FVector& From,const FVector& To,FRotator& Fac
         return Blocked;
     };
     const FVector Velocity=DriveDirection*Speed+ContactVelocity;
-    ContactVelocity*=FMath::Exp((PairCooldown>0.f ? -3.2f : -11.f)*Step);
+    ContactVelocity*=FMath::Exp((!PairCooldowns.IsEmpty() ? -3.2f : -11.f)*Step);
     if (ContactVelocity.SizeSquared()<1.) ContactVelocity=FVector::ZeroVector;
     FHitResult Hit;
     if (!Sweep(Hit,From,To))
@@ -313,7 +313,9 @@ void AFugaCar::Tick(float Dt)
     Super::Tick(Dt);
     if (Track && Track->Paused) Dt=0;
     ImpactCooldown=FMath::Max(0.f,ImpactCooldown-Dt);
-    PairCooldown=FMath::Max(0.f,PairCooldown-Dt);
+    if (!PairCooldowns.IsEmpty())
+        for (auto It=PairCooldowns.CreateIterator();It;++It)
+            if (!It.Key().IsValid() || (It.Value()-=Dt)<=0.f) It.RemoveCurrent();
     const auto* GS=GetWorld()->GetGameState<AFugaGameState>();
     if (HasAuthority() && bRemoveWhenVacant && (!GS || GS->Cargo!=this) && Seats()==0)
     {
