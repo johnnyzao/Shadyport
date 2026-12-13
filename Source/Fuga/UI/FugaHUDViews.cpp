@@ -13,6 +13,10 @@ namespace FugaHUDCanvas
     const TCHAR* District(const FVector& Position)
     {
         const double X=Position.X*.01,Y=FMath::Abs(Position.Y)*.01;
+        if (Position.Y>88000) return TEXT("Marina");
+        if (Position.Y>50000 && X<-425) return TEXT("Ilha do Meio");
+        if (Position.Y>50000) return TEXT("Gaia");
+        if (Position.Y>26000) return TEXT("Porto");
         if (X>=163 && Y<18) return TEXT("Convés");
         if (X>=147 && Y<61) return TEXT("Cais do ferry");
         if (X>112 || Y>202) return TEXT("Marginal");
@@ -62,7 +66,7 @@ namespace FugaHUDCanvas
                     for (int Off : {0,29}) B.Line(U,V+Off,U+11,V+Off+(J%2 ? 5 : -5),Sand,2.6f);
                 }
             }
-            B.Say(Table ? TEXT("Classificações") : TEXT("Baía da Maré"),X+58,Y,53,Paper,700,0,-18);
+            B.Say(Table ? TEXT("Classificações") : TEXT("Bahia"),X+58,Y,53,Paper,700,0,-18);
             B.Say(State.bCity ? FString(TEXT("Baía aberta")) : RoundClock(State),X+956,Y,31,Sand,225,2);
         }
 
@@ -116,7 +120,7 @@ namespace FugaHUDCanvas
         const AFugaPlayerController& PC,const AFugaGameState& State,const FObjective& Target,
         const FTeamOverlay& Team,bool Mini)
     {
-        const FFugaChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,false);
+        const FFugaChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,false,State.bCity && !State.Block);
         const FVector Loc=Player.GetActorLocation();
         const float W=Mini ? 184.f : Chart.W,H=Mini ? 152.f : Chart.H;
         const float L=Mini ? 58.f : Chart.L,T=Mini ? 46.f : Chart.T;
@@ -149,13 +153,16 @@ namespace FugaHUDCanvas
             return;
         }
         // A 128 m window follows the local player until the chart edge.
-        const float DU=Mini ? 128.f/480.f : 1.f,DV=DU*H/W*480.f/368.f;
-        const float U=Mini ? FMath::Clamp(float((Loc.Y+24000.)/48000.)-DU*.5f,0.f,1.f-DU) : 0;
-        const float V=Mini ? FMath::Clamp(float((19000.-Loc.X)/36800.)-DV*.5f,0.f,1.f-DV) : 0;
+        const float Span=Chart.Bahia ? 150000.f : 48000.f;
+        const float West=Chart.Bahia ? -27000.f : -24000.f,North=Chart.Bahia ? 35100.f : 19000.f;
+        const float Depth=Span*368.f/480.f;
+        const float DU=Mini ? 12800.f/Span : 1.f,DV=DU*H/W*480.f/368.f;
+        const float U=Mini ? FMath::Clamp(float((Loc.Y-West)/Span)-DU*.5f,0.f,1.f-DU) : 0;
+        const float V=Mini ? FMath::Clamp(float((North-Loc.X)/Depth)-DV*.5f,0.f,1.f-DV) : 0;
         const auto Point=[&](const FVector& A)
         {
             if (!Mini) return Chart.Project(A);
-            return FVector2D(L+W*((A.Y+24000.)/48000.-U)/DU,T+H*((19000.-A.X)/36800.-V)/DV);
+            return FVector2D(L+W*((A.Y-West)/Span-U)/DU,T+H*((North-A.X)/Depth-V)/DV);
         };
         const auto In=[&](const FVector2D& Q)
         {
@@ -187,8 +194,17 @@ namespace FugaHUDCanvas
                 const bool HasIcon=B.BrumaIcon(Icon,X-Size*.5f+14,Y,18);
                 B.Say(Caption,X+(HasIcon ? 9 : 0),Y,19,Paper,Size-(HasIcon ? 28 : 10),1);
             };
+            if (Chart.Bahia)
+            {
+                Place(.18f,.09f,90,TEXT("Ferry"),EBrumaIcon::Ferry);
+                Place(.40f,.25f,88,TEXT("Porto")); Place(.64f,.38f,85,TEXT("Gaia"));
+                Place(.85f,.68f,99,TEXT("Marina")); Place(.61f,.84f,135,TEXT("Ilha do Meio"));
+            }
+            else
+            {
             Place(.64f,.06f,90,TEXT("Ferry"),EBrumaIcon::Ferry); Place(.69f,.27f,96,TEXT("Mercado"));
             Place(.37f,.54f,92,TEXT("Câmbio")); Place(.13f,.89f,84,TEXT("Poente")); Place(.87f,.89f,107,TEXT("Nascente"));
+            }
             const float A=L+689;
             B.Say(Target.Task,A,T+54,30,Sand,270);
             B.Say(FString::Printf(TEXT("%s  ·  %.0f m"),*Target.Detail,FVector::Dist(Loc,Target.Point)*.01),A,T+95,20,Haze,270);

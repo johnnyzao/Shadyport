@@ -1,5 +1,6 @@
 #include "FugaConnection.h"
 #include "FugaFieldCache.h"
+#include "FugaBahia.h"
 #include "FugaFieldInventoryUI.h"
 #include "FugaGame.h"
 #include "FugaCar.h"
@@ -92,8 +93,14 @@ void AFugaGameMode::SpawnFieldCaches()
         Posto,Dobra,Conserva,Norteiro,Fonte,Conserva};
     const TArray<uint8> Crate={Conserva,Bica,Fonte,Dobra,Vazante,Silk,Cafe,Fonte,Dobra,Watch,
         Escuta,Conserva,Silk,Fonte,Dobra,Conserva};
-    const TArray<uint8> Safe={Silk,Watch,Conserva,Dobra,Calafate,Silk,Norteiro,Fonte,Escuta,
-        Silk,Conserva,Dobra,Cafe,Silk,Fonte,Watch};
+    for (const auto& Entry:FugaBahia::LootSites)
+    {
+        FVector Box=Entry.Loot();
+        FHitResult Floor;
+        if (GetWorld()->LineTraceSingleByObjectType(Floor,Box+FVector(0,0,100),Box-FVector(0,0,80),
+            FCollisionObjectQueryParams(ECC_WorldStatic))) Box.Z=Floor.ImpactPoint.Z+22.;
+        AFugaFieldCache::Create(*GetWorld(),AFugaFieldCache::Crate,Box,Entry.Name,Seed(*this,Crate));
+    }
     const auto& City=FugaCity::Raids;
     AFugaFieldCache::Create(*GetWorld(),AFugaFieldCache::House,City[0]+FVector(-120,-255,-50),
         TEXT("Varanda"),Seed(*this,House));
@@ -101,8 +108,7 @@ void AFugaGameMode::SpawnFieldCaches()
         FugaCity::Dispatch+FVector(-280,-230,-35),TEXT("Banco da Baía"),Seed(*this,Locker));
     AFugaFieldCache::Create(*GetWorld(),AFugaFieldCache::Crate,
         FugaCity::Exchange+FVector(-390,-275,-52),TEXT("Cais de descarga"),Seed(*this,Crate));
-    AFugaFieldCache::Create(*GetWorld(),AFugaFieldCache::Safe,FugaCity::Vault+FVector(-135,0,-20),
-        TEXT("Banco da Baía"),Seed(*this,Safe));
+
 }
 
 void AFugaPlayerController::BeginField(AFugaCharacter& Runner)

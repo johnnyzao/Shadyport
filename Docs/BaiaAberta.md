@@ -1,16 +1,26 @@
-# FUGA · A base e a Baía
+# FUGA · Bahia
 
-O mapa oficial é a **Foz**. O servidor, o jogo e a simulação carregam [Baia.umap](../Content/Fuga/Maps/Baia.umap). O circuito Porto → Gaia → Marina → Ilha do Meio → Porto liga-se à cidade pela saída sul. A extração continua a fazer-se no ferry. A vista livre em [Foz.umap](../Content/Fuga/Maps/Foz.umap) serve para inspeção sem colisões.
+**13 de dezembro de 2026.** A primeira opção do menu, **Jogar Bahia**, abre a cidade de loot em [Baia.umap](../Content/Fuga/Maps/Baia.umap). A entrada direta usa o perfil e o carro da sessão. Para os alterar ou entrar num servidor, escolhe **A minha base**. O nível [Foz.umap](../Content/Fuga/Maps/Foz.umap) continua reservado à inspeção. O treino e a simulação conservam os objetivos antigos.
+
+### Entradas na periferia · revisão 04
+
+O servidor baralha [oito entradas](../Source/Fuga/Gameplay/FugaBahia.h) por visita ou regresso. O Porto combina Arriba e Nascente com as duas entradas da muralha. Gaia conserva 05 e 08, a Marina conserva 09 e 10. Os locais 06 e 07 têm apenas loot. A Ilha do Meio e as pontes ficam livres para circulação. O jogador e o carro partilham a entrada inicial. A base privada e os dados gravados mantêm-se. A missão do cofre está desativada na cidade.
+
+As caixas têm coordenadas independentes. Entre os centros das entradas há pelo menos 132 m. A estimativa de percurso até à caixa mais próxima varia entre 99 e 111 m, com uma grelha de 1 m sobre o piso da cidade baixa. As distâncias estimadas não garantem tempos iguais em jogo. **E** abre a caixa, **B** mostra a mochila e **M** abre a carta.
+
+Os valores seguintes são de ensaio. Uma entrada fica fora do sorteio se houver outro jogador ativo a menos de 80 m, se o servidor tiver linha de vista direta para outro jogador até 180 m, ou se a posição ficar a menos de 75 m de uma das dez caixas. Os tiros bloqueiam as entradas a menos de 100 m da trajetória durante 12 segundos, com mais 6,5 m de margem para a posição lateral. Quando não há local seguro para uma nova ligação, a cidade recusa a entrada com um aviso. No regresso após eliminação, volta a verificar a cada segundo.
+
+Em Development, usa `-BahiaEntry=N` com N igual a 1, 2, 3, 4, 5, 8, 9 ou 10 para repetir uma entrada. Com `-BahiaReview=<pasta absoluta em output>`, o [ensaio](../Source/Fuga/Tests/FugaBahiaTest.cpp) verifica piso, cápsula e espaço dos três carros e guarda a entrada e a vista aérea. A galeria 04 usa a mesma vista larga da carta. Para a carta usa `-BahiaChart` a 1920 × 1472, copia bahia.png para Assets/Interface/HUD/CartaBahia.png e executa Tools/import_hud.py no Unreal com `-BahiaChart`.
 
 **Direção de jogo aprovada pelo jogador em 12 de dezembro de 2026.** A base pertence ao jogador e fica fora dos servidores da cidade. O jogador decide quando entra e escolhe **Ladrão**, **Polícia** ou **Civil**. Cada perfil tem objetivos próprios. Não há lados com três lugares, início sincronizado, vencedor coletivo ou reset da cidade por extração. O modo de treino antigo só serve de bancada de ensaios.
 
 ## Garagem da base
 
-A garagem começa com o **Bica**. Abre **Garagem → Trocar de carro** para escolher o Bica, a Cais ou a Trovão. Usa o rato ou as setas e Enter. A base mostra o modelo ativo e conserva a seleção durante a sessão, incluindo no regresso da Baía. **Jogar a solo** coloca o carro escolhido na garagem do lado da personagem. Usa **F** para entrar, **WASD** para conduzir e **X** para abrir a caixa traseira da Cais. Com velocidade, usa **Espaço** com **A** ou **D** para iniciar um drift. Larga o travão de mão e vira para o lado oposto para recuperar aderência. Com a direção a direito, **Espaço** trava.
+A garagem começa com o **Bica**. Abre **Garagem → Trocar de carro** para escolher o Bica, a Cais ou a Trovão. Usa o rato ou as setas e Enter. A base mostra o modelo ativo e conserva a seleção durante a sessão, incluindo no regresso da Baía. **Jogar a solo** coloca o carro escolhido junto da personagem. Usa **F** para entrar, **WASD** para conduzir e **X** para abrir a caixa traseira da Cais. Com velocidade, usa **Espaço** com **A** ou **D** para iniciar um drift. Larga o travão de mão e vira para o lado oposto para recuperar aderência. Com a direção a direito, **Espaço** trava.
 
 O ângulo de derrapagem cresce com a velocidade até um máximo de 73°. Se saíres com **F** durante uma derrapagem acentuada, o carro perde velocidade ao longo da trajetória de deslize. Em linha reta continua a rolar por inércia. Os impactos na chapa e nos vidros deixam marcas no ponto atingido e acompanham o movimento da peça. A reparação remove as marcas e os danos.
 
-O seletor da base dá acesso imediato aos três modelos da garagem. Ao escolheres **Entrar no servidor**, a Baía reserva um lugar para o teu carro e os outros jogadores veem o mesmo modelo. O carro aparece junto à garagem do lado da personagem. Se não houver um lugar livre, a entrada é recusada com uma mensagem. Todos os jogadores e o servidor precisam da mesma compilação. As compras ficam para uma fase posterior.
+O seletor da base dá acesso imediato aos três modelos da garagem. Ao escolheres **Entrar no servidor**, a Baía reserva um lugar para o teu carro e os outros jogadores veem o mesmo modelo. O carro aparece junto ao ponto de entrada. Se não houver um lugar livre, a entrada é recusada com uma mensagem. Todos os jogadores e o servidor precisam da mesma compilação. As compras ficam para uma fase posterior.
 
 Na **Pista** da Doca 08, com o carro parado, usa **1** para o Bica, **2** para a Cais e **3** para a Trovão. **0** volta ao Maré GT. Usa **O** com a Cais parada para abrir ou fechar as portas de carga. Os quatro modelos também podem ser gerados no menu de Administrador. O [conversor da frota](../Tools/exportar_frota.mjs) gera os recursos de jogo, já incluídos no projeto.
 
@@ -33,26 +43,26 @@ Ao adicionar um modelo em [FugaPlayableFleet.cpp](../Source/Fuga/Gameplay/Vehicl
 
 O [guia de comércio e equipamento](Economia.md) reúne a loja da garagem de Poente, os preços, a carga e a venda no convés. As compras ficam com o jogador mesmo após queda ou detenção.
 
-Na base, escolhe um perfil e entra num servidor pelo IPv4 e pela porta. Podes também experimentar a Baía a solo. O saldo, as malas extraídas, as detenções e as entregas ficam no cofre deste PC. O cartão de acesso, a encomenda e o saque por extrair pertencem à visita em curso. **Home** abandona a visita sem os depositar. **Esc → Controlos** mostra os comandos. Mantém **M** para te orientares ou **Tab** para consultar a população.
+Na base, escolhe um perfil e entra num servidor pelo IPv4 e pela porta. Podes também experimentar a Baía a solo. O saldo, as malas extraídas, as detenções e as entregas ficam no cofre deste PC. A encomenda e o saque por extrair pertencem à visita em curso. **Home** abandona a visita sem os depositar. **Esc → Controlos** mostra os comandos. Mantém **M** para te orientares ou **Tab** para consultar a população.
 
 | Perfil | O que fazes | Quando recebes |
 | --- | --- | --- |
-| Ladrão | Entra no Banco da Baía, no edifício do Câmbio. Usa **E** no balcão amarelo para obter o cartão. Junto ao cofre usa **E** para destruir o lacre e **E** para ligar o descodificador. Lê a sequência da direita para a esquerda e usa as setas correspondentes. Um erro reinicia a sequência. | Transporta a mala até ao cais de descarga, atravessa a passadeira a pé e fica dois segundos dentro da faixa verde do ferry. A extração vale 1 200 créditos. |
-| Ladrão nas lojas | Usa **E** na retrosaria ou na ourivesaria. Consulta a carga com **B**. | Recebes 450 por seda e 950 por relógio após dois segundos de venda no ferry. A mala do banco pode viajar contigo. |
+| Ladrão | Explora as duas margens, a ilha e a Marina. Recolhe saque nas caixas com **E**. | Vende a seda e os relógios no ferry. |
+| Ladrão nas lojas | Usa **E** na retrosaria ou na ourivesaria. Consulta a carga com **B**. | Recebes 450 por seda e 950 por relógio após dois segundos de venda no ferry. |
 | Polícia | Patrulha o banco e as lojas, investiga as últimas posições denunciadas e usa **E** junto de um suspeito visível a pé, até 2,1 m. A detenção só apreende o saque da visita. | Cada detenção vale 450 créditos. Não é preciso haver uma denúncia para deter um procurado. |
 | Civil | Usa **E** no balcão verde do banco para aceitar a encomenda e outra vez no posto verde do cais para a entregar. Usa **C** para denunciar um suspeito visível a pé até 25 m. A polícia recebe uma posição fixa durante 30 segundos. | A entrega vale 300 créditos. O trabalho continua disponível mesmo sem crime ou polícia na cidade. |
 
-O cartão roubado torna o ladrão procurado. Um ladrão que recolhe uma mala abandonada também fica procurado. A polícia pode vigiar o cais sem conhecer a posição atual do ladrão. A carga pode viajar na bagageira. Tira-a antes de entrares no ferry. **F** entra ou sai do carro, **X** move a tampa e **G** larga a mala. Para a guardar ou retirar, usa **E** na traseira do carro e transfere-a entre a mochila e a bagageira.
+A carga pode viajar na bagageira. **F** entra ou sai do carro e **X** move a tampa. Usa **E** na traseira do carro para transferir objetos entre a mochila e a bagageira.
 
 A saída principal é a bordo do ferry. Estar na margem, na passadeira, em cima do teto ou dentro de um veículo não conta. Sair da zona antes dos dois segundos interrompe o embarque. A ponte pode existir na paisagem e na circulação da cidade. Atravessá-la nunca deposita o saque.
 
 ## Transferir inventário durante a visita
 
-**B** abre a mochila, o equipamento e a Hotbar. Usa **Interagir** (**E** por defeito) junto de uma casa, armário, caixa, cofre aberto ou carga largada por outro jogador para consultar o saque. Para abrir a bagageira, usa a mesma interação a pé junto à traseira do Maré GT parado. Podes depois entrar e conduzir com o painel aberto. O rato fica disponível para escolher e arrastar, e **Esc** fecha o painel. As teclas de **Inventário pessoal** e **Interagir** são editáveis em **Definições → Controlos**.
+**B** abre a mochila, o equipamento e a Hotbar. Usa **Interagir** (**E** por defeito) junto de uma casa, armário, caixa ou carga largada por outro jogador para consultar o saque. Para abrir a bagageira, usa a mesma interação a pé junto à traseira do Maré GT parado. Podes depois entrar e conduzir com o painel aberto. O rato fica disponível para escolher e arrastar, e **Esc** fecha o painel. As teclas de **Inventário pessoal** e **Interagir** são editáveis em **Definições → Controlos**.
 
-A mochila e as origens têm 24 células cada. As peças ocupam uma área contínua. Um Calafate ocupa duas células lado a lado e a mala do banco ocupa quatro em quadrado. Se preferires, seleciona um objeto e usa a ação de transferência para encontrar espaço automaticamente. A Hotbar no canto inferior direito mostra os cinco atalhos escolhidos. Arrasta um objeto para atribuir o número e usa o botão direito sobre um atalho para o libertar. O atalho acompanha a peça enquanto a transportas.
+A mochila e as origens têm 24 células cada. As peças ocupam uma área contínua. Um Calafate ocupa duas células lado a lado. Se preferires, seleciona um objeto e usa a ação de transferência para encontrar espaço automaticamente. A Hotbar no canto inferior direito mostra os cinco atalhos escolhidos. Arrasta um objeto para atribuir o número e usa o botão direito sobre um atalho para o libertar. O atalho acompanha a peça enquanto a transportas.
 
-O mapa tem recipientes com conteúdo próprio e a bagageira guarda os objetos que lhe forem carregados. A mala do banco continua a ser a mesma peça física do assalto. A cidade valida alcance, espaço e posse. A venda de seda e relógios mantém os valores da economia da Baía. O saque solto e o conteúdo de uma bagageira pertencem à visita em curso.
+O mapa tem recipientes com conteúdo próprio e a bagageira guarda os objetos que lhe forem carregados. A cidade valida alcance, espaço e posse. A venda de seda e relógios mantém os valores da economia da Baía. O saque solto e o conteúdo de uma bagageira pertencem à visita em curso.
 
 **Integração de 13 de dezembro de 2026.** A primeira proposta de cada grupo aprovada pelo jogador entrou na Baía como Cais, Janelas e Doca. A prova `python -B Tests/field_inventory.py` confirmou em Unreal 5.9 a corrida com o menu aberto, o disparo após fechar, a mudança de arma, a Hotbar, os 16 artigos da casa, a rejeição de limites e colisões e as transferências com o carro a andar. Durante a integração também passaram `Tests/check.ps1` e a regressão da Baía com três jogadores.
 
@@ -64,7 +74,7 @@ Para jogar em LAN com anfitrião, inicia `UnrealEditor-Win64-DebugGame.exe` com 
 
 ## Limites atuais e testes
 
-O banco tem uma mala partilhada, um lacre destrutível, um trabalho civil e um ferry atracado. O lacre fecha ao fim de 90 segundos sem abertura. A mala abandonada volta ao banco após 120 segundos. O limite configurado de 24 ligações é provisório. Os valores de pagamento e os tempos são parâmetros de ensaio. A base atual é a interface privada da garagem com cofre local em `Saved/SaveGames/Base-v1.txt`. A cidade valida as ações. A gravação é local e editável, sem contas nem economia online protegida. Ficam por desenvolver uma base mobilável, armazenamento persistente de objetos individuais, outros alvos e trabalhos, destruição extensa e animação de partida do ferry.
+O banco mantém o trabalho civil e o ferry continua atracado. O limite configurado de 24 ligações é provisório. Os valores de pagamento e os tempos são parâmetros de ensaio. A base atual é a interface privada da garagem com cofre local em `Saved/SaveGames/Base-v1.txt`. A cidade valida as ações. A gravação é local e editável, sem contas nem economia online protegida. Ficam por desenvolver uma base mobilável, armazenamento persistente de objetos individuais, outros alvos e trabalhos, destruição extensa e animação de partida do ferry.
 
 **Hipótese de jogo.** Um civil que vai entregar uma encomenda pode ver o roubo do cartão, avisar a polícia e ainda assim ganhar o salário. Se o civil precisar de um crime para trabalhar, se o agente puder seguir o ladrão através de paredes ou se o embarque de um jogador reiniciar o trabalho dos outros, a experiência falha.
 

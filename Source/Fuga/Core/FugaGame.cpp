@@ -1,5 +1,9 @@
 #include "FugaGame.h"
 #include "FugaCity.h"
+#include "FugaBahia.h"
+#include "FugaScenery.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "FugaBahiaTest.h"
 #include "FugaPort.h"
 #include "FugaBlock.h"
 #include "FugaBlockScene.h"
@@ -150,7 +154,24 @@ void AFugaGameState::BeginPlay()
 {
     Super::BeginPlay();
     if (Block) FugaBlockScene::Build(GetWorld(),FFugaBlock::Origin);
-    else if (bCity) FugaPort::Build(GetWorld());
+    else if (bCity)
+    {
+        FugaPort::Build(GetWorld());
+        // The original district's painted horizon overlaps the playable Porto bank.
+        // Leave the actual Foz scenery and all collidable geometry intact.
+        for (TActorIterator<AFugaScenery> It(GetWorld());It;++It)
+        {
+            if (!It->ActorHasTag("FugaGenerated") || It->ActorHasTag("FozWorld") || It->GetActorEnableCollision()) continue;
+            auto* Instances=It->Pieces.Get();
+            TArray<int32> Backdrop;
+            for (int32 I=Instances->GetInstanceCount()-1;I>=0;--I)
+            {
+                FTransform T;
+                if (Instances->GetInstanceTransform(I,T,true) && T.GetLocation().Y>19000.) Backdrop.Add(I);
+            }
+            if (!Backdrop.IsEmpty()) Instances->RemoveInstances(Backdrop,true);
+        }
+    }
     if (GetNetMode()==NM_DedicatedServer) return;
     SetActorHiddenInGame(false);
     SetNetUpdateFrequency(50);
@@ -197,9 +218,15 @@ void AFugaGameState::BeginPlay()
             FugaShapes::Detail(Box,{0,0,60},{27,43,6},TEXT("foam"));
             FugaShapes::Detail(Box,{0,0,64},{26,9,3},Color);
         };
-        Station(Block ? FFugaBlock::Card : FugaCity::Card,TEXT("bag"));
+        if (Block) Station(FFugaBlock::Card,TEXT("bag"));
         Station(Block ? FFugaBlock::Dispatch : FugaCity::Dispatch,TEXT("mint"));
         Station(Block ? FFugaBlock::Depot : FugaCity::Depot,TEXT("mint"));
+    }
+    if (bCity && !Block)
+    {
+        Safe->SetVisibility(false,true);
+        CaseVisual->SetVisibility(false,true);
+        return;
     }
     GetWorldTimerManager().SetTimer(VisualTimer, FTimerDelegate::CreateWeakLambda(this,[this,Safe,Seal](){
         FVector Location=Bag;
@@ -412,20 +439,17 @@ void AFugaGameMode::BeginPlay()
     const auto& URL=GetWorld()->URL;
     const int32 Variant=GetNetMode()==NM_Standalone && GS->bCity && URL.HasOption(TEXT("Garagem"))
         ? AFugaCar::GarageSelection(FCString::Atoi(URL.GetOption(TEXT("Garagem="),TEXT("1")))) : 0;
-    const bool bGarageEast=FCString::Atoi(URL.GetOption(TEXT("Profile="),TEXT("0")))==FugaCity::Police;
-    for (int32 Side : {-1,1})
+    if (!GS->bCity)
     {
-        auto* Car=GetWorld()->SpawnActor<AFugaCar>(FVector(-13500,Side*11500+590,73),FRotator::ZeroRotator);
-        if (Car)
+        for (int32 Side : {-1,1})
         {
-            Car->bEast=Side>0;
-            Car->Park();
-            if (Variant && Car->bEast==bGarageEast && Car->SelectFleetCar(Variant))
-                UE_LOG(LogTemp,Display,TEXT("FUGA_GARAGE city=%d %s"),Variant,Car->FleetName());
+            auto* Car=GetWorld()->SpawnActor<AFugaCar>(FVector(-13500,Side*11500+590,73),FRotator::ZeroRotator);
+            if (Car) { Car->bEast=Side>0; Car->Park(); }
         }
     }
 #if !UE_BUILD_SHIPPING
     const TCHAR* Args=FCommandLine::Get();
+    if (GS->bCity) FugaBahiaTest::Run(*GetWorld());
     int32 GarageTest=0;
     if (Variant && FParse::Value(Args,TEXT("FugaGarageTest="),GarageTest))
     {
@@ -479,23 +503,99 @@ void AFugaGameMode::PreLogin(const FString& Options,const FString& Address,const
         ErrorMessage=FugaConnection::Full;
 }
 
+namespace
+{
+    bool BahiaFloor(UWorld& World,FVector& At,const AActor* Ignore=nullptr)
+    {
+        FHitResult Hit;
+        const FCollisionQueryParams Q(SCENE_QUERY_STAT(BahiaFloor),false,Ignore);
+        if (!World.LineTraceSingleByChannel(Hit,At+FVector(0,0,180),At-FVector(0,0,70),ECC_WorldStatic,Q)
+            || Hit.ImpactNormal.Z<.9 || FMath::Abs(Hit.ImpactPoint.Z-At.Z)>35.) return false;
+        At.Z=Hit.ImpactPoint.Z;
+        return true;
+    }
+
+    bool BahiaFree(UWorld& World,FVector& At,const APawn* Ignore=nullptr)
+    {
+        if (!BahiaFloor(World,At,Ignore)) return false;
+        At.Z+=105;
+        if (World.OverlapBlockingTestByChannel(At,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(44.f,99.f),
+            FCollisionQueryParams(SCENE_QUERY_STAT(BahiaSpawn),false,Ignore))) return false;
+        const auto* GM=World.GetAuthGameMode<AFugaGameMode>();
+        return GM && GM->IsBahiaClear(At,Ignore);
+    }
+
+    TArray<int32> BahiaOrder(int32 Preferred=INDEX_NONE)
+    {
+        TArray<int32> Order;
+        for (int32 I=0;I<FugaBahia::Count;++I) Order.Add(I);
+        for (int32 I=Order.Num()-1;I>0;--I) Order.Swap(I,FMath::RandHelper(I+1));
+#if !UE_BUILD_SHIPPING
+        int32 Id=0;
+        if (Preferred==INDEX_NONE && FParse::Value(FCommandLine::Get(),TEXT("BahiaEntry="),Id)
+            && Id>0)
+            for (int32 I=0;I<FugaBahia::Count;++I)
+                if (FugaBahia::EntryIds[I]==Id) { Preferred=I; break; }
+#endif
+        if (Preferred!=INDEX_NONE) Order.Swap(0,Order.IndexOfByKey(Preferred));
+        return Order;
+    }
+}
+
+void AFugaGameMode::NoteBahiaConflict(FVector From,FVector To)
+{
+    const auto* GS=GetGameState<AFugaGameState>();
+    if (!GS || !GS->bCity || GS->Block) return;
+    From.Z=To.Z=0.;
+    for (int32 Id=0;Id<FugaBahia::Count;++Id)
+    {
+        FVector Point=FugaBahia::Entries[Id].Floor();
+        Point.Z=0.;
+        if (FVector::DistSquared2D(Point,FMath::ClosestPointOnSegment(Point,From,To))<=FMath::Square(FugaBahia::ConflictRadius+650.))
+            BahiaQuietUntil.Add(Id,GetWorld()->GetTimeSeconds()+FugaBahia::QuietSeconds);
+    }
+}
+
+bool AFugaGameMode::IsBahiaClear(FVector At,const APawn* Ignore) const
+{
+    const int32 Id=int32(&FugaBahia::Nearest(At)-FugaBahia::Entries);
+    if (BahiaQuietUntil.FindRef(Id)>GetWorld()->GetTimeSeconds()) return false;
+    for (const auto& Entry:FugaBahia::LootSites)
+        if (FVector::DistSquared2D(Entry.Loot(),At)<FMath::Square(7500.)) return false;
+    const auto Scenery=FCollisionObjectQueryParams(ECC_WorldStatic);
+    FCollisionQueryParams CoverQuery(SCENE_QUERY_STAT(BahiaCover),false,Ignore);
+    for (TActorIterator<AFugaCar> Car(GetWorld());Car;++Car) CoverQuery.AddIgnoredActor(*Car);
+    for (TActorIterator<AFugaCharacter> Runner(GetWorld());Runner;++Runner) CoverQuery.AddIgnoredActor(*Runner);
+    // A lateral parking bay must preserve the same cover as the centre.
+    if (!GetWorld()->LineTraceTestByObjectType(At+FVector(0,0,60),
+            FugaBahia::Entries[Id].Loot()+FVector(0,0,145),Scenery,CoverQuery)) return false;
+    for (TActorIterator<AFugaCharacter> It(GetWorld());It;++It)
+    {
+        if (*It==Ignore || It->Out()) continue;
+        const FVector Other=It->Ride ? It->Ride->GetActorLocation() : It->GetActorLocation();
+        const double Distance2=FVector::DistSquared2D(Other,At);
+        if (Distance2<FMath::Square(FugaBahia::Separation)) return false;
+        if (Distance2>FMath::Square(FugaBahia::VisibleRange)) continue;
+        // Only permanent cover counts. Another pawn or a parked car can move.
+        if (!GetWorld()->LineTraceTestByObjectType(At+FVector(0,0,60),Other+FVector(0,0,65),Scenery,CoverQuery)) return false;
+    }
+    return true;
+}
+
 bool AFugaGameMode::AssignGarageVehicle(AFugaPlayerController& PC,int32 Variant,bool bEast)
 {
     const FVector Extent=AFugaCar::FleetExtent(Variant);
-    const double CentreY=bEast ? 11500. : -11500.;
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(GarageParking),false);
     auto* World=GetWorld();
-
-    // Try the accessible bays first. A moving car still reserves its home bay.
-    for (double X : {-13500.,-14500.,-12480.})
-        for (double Y : {280.,-280.,-660.,935.,-1010.,-50.})
+    const auto Order=BahiaOrder();
+    for (double Lane : {0.,-650.,650.})
+        for (int32 Id:Order)
         {
-            FVector Spot(X,CentreY+Y,73.);
-            FHitResult Floor;
-            if (!World->LineTraceSingleByChannel(Floor,Spot+FVector(0,0,150),Spot-FVector(0,0,230),
-                    ECC_WorldStatic,Query) || Floor.ImpactNormal.Z<.85 || Floor.ImpactPoint.Z<-1)
-                continue;
-            Spot.Z=Floor.ImpactPoint.Z+73.;
+            const auto& Entry=FugaBahia::Entries[Id];
+            FVector Foot=Entry.Floor()+FVector(Lane,0,0);
+            FVector Spot=Foot+FVector(0,285,0);
+            if (!BahiaFree(*World,Foot) || !BahiaFloor(*World,Spot)) continue;
+            Spot.Z+=73.;
             bool Reserved=false;
             for (TActorIterator<AFugaCar> It(World);It;++It)
             {
@@ -541,7 +641,7 @@ FString AFugaGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdRep
         PS->Profile=uint8(Job);
         PS->bEast=Job==FugaCity::Police;
         UE_LOG(LogTemp,Display,TEXT("FUGA_CITY profile=%d"),Job);
-        if (!GS->Block && GetNetMode()!=NM_Standalone)
+        if (!GS->Block)
         {
             const FString Garage=UGameplayStatics::ParseOption(Options,TEXT("Garagem"));
             if (!Garage.IsEmpty())
@@ -551,8 +651,10 @@ FString AFugaGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdRep
                 auto* DriverPC=Cast<AFugaPlayerController>(PC);
                 // Older clients may still request the retired Vértice (4).
                 if (!DriverPC || !AssignGarageVehicle(*DriverPC,AFugaCar::GarageSelection(Garage[0]-TEXT('0')),PS->bEast))
-                    return TEXT("A garagem não tem um lugar livre para este carro.");
+                    return TEXT("Sem entrada segura para ti e o carro. Tenta novamente dentro de instantes.");
             }
+            else if (!ChoosePlayerStart_Implementation(PC))
+                return TEXT("Todas as entradas da Bahia estão ocupadas ou em conflito. Tenta novamente dentro de instantes.");
         }
     }
     else
@@ -582,6 +684,33 @@ AActor* AFugaGameMode::ChoosePlayerStart_Implementation(AController* Player)
 {
     auto* PS = Player ? Player->GetPlayerState<AFugaPlayerState>() : nullptr;
     if (!PS) return Super::ChoosePlayerStart_Implementation(Player);
+    if (const auto* GS=GetGameState<AFugaGameState>(); GS && GS->bCity && !GS->Block)
+    {
+        const auto* PC=Cast<AFugaPlayerController>(Player);
+        const auto* Car=PC ? PC->GarageVehicle.Get() : nullptr;
+        const int32 Preferred=Car && !Player->GetPawn() ? int32(&FugaBahia::Nearest(Car->Home())-FugaBahia::Entries) : INDEX_NONE;
+        const auto Order=BahiaOrder(Preferred);
+        for (double Lane : {0.,-650.,650.})
+            for (int32 Id:Order)
+            {
+                const auto& Entry=FugaBahia::Entries[Id];
+                FVector P=Entry.Floor()+FVector(Lane,0,0);
+                if (Car && Id==Preferred && Lane==0.) P.X=Car->Home().X;
+                if (!BahiaFree(*GetWorld(),P,Player->GetPawn())) continue;
+                const FName Tag(*FString::Printf(TEXT("Bahia_%d_%d"),Id,int32(P.X)));
+                for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
+                    if (It->PlayerStartTag==Tag) return *It;
+                FActorSpawnParameters Params;
+                Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                auto* Start=GetWorld()->SpawnActor<APlayerStart>(P,FRotator(0,Entry.Yaw,0),Params);
+                if (!Start) continue;
+                Start->PlayerStartTag=Tag;
+                Start->SetActorEnableCollision(false);
+                UE_LOG(LogTemp,Display,TEXT("BAHIA_ENTRY id=%d location=%s"),FugaBahia::EntryIds[Id],*P.ToString());
+                return Start;
+            }
+        return nullptr;
+    }
     const FName Side = PS->bEast ? FName(TEXT("Nascente")) : FName(TEXT("Poente"));
     APlayerStart* Best = nullptr;
     const double CenterY = PS->bEast ? 11500.0 : -11500.0;
@@ -734,6 +863,11 @@ void AFugaGameMode::ResetRunner(AFugaCharacter* Player)
             PC->SetControlRotation(Spawn->GetActorRotation());
             if (auto* LocalPC=Cast<APlayerController>(PC))
                 LocalPC->ClientSetRotation(Spawn->GetActorRotation(),true);
+        }
+        else if (GetGameState<AFugaGameState>()->bCity)
+        {
+            Player->ReturnAt=Player->Clock()+1.;
+            Player->ForceNetUpdate();
         }
     }
 }

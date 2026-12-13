@@ -4,7 +4,9 @@ import unreal as ue
 
 dest = '/Game/Fuga/Art/Barro/HUD'
 args = ue.SystemLibrary.get_command_line().split()
-if '-BrumaIcons' in args:
+if '-BahiaChart' in args:
+    names = ['CartaBahia']
+elif '-BrumaIcons' in args:
     names = ['BrumaIcons']
 elif '-BrumaChart' in args:
     names = ['CartaBruma']

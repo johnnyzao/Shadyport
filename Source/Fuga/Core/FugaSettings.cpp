@@ -404,7 +404,7 @@ bool AFugaPlayerController::InputKey(const FInputKeyEventArgs& Args)
                     const auto* State=GetWorld()->GetGameState<AFugaGameState>();
                     if (State && W>0 && H>0 && GetMousePosition(MX,MY))
                     {
-                        const FFugaChart Map(W,H,State->Block.IsValid());
+                        const FFugaChart Map(W,H,State->Block.IsValid(),State->bCity);
                         FVector Point;
                         if (Map.Unproject(MX,MY,Point)) FugaPings::Mark(*Runner,Point);
                         else if (!Map.Dock && Key==EKeys::LeftMouseButton &&

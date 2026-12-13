@@ -215,7 +215,7 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
     {
         const auto Dark=Color(12,23,38,.92f);
         Round(X,75,31,3,0,Cyan);
-        Text(X+44,65,11,TEXT("BAÍA DA MARÉ     /     PORTUGAL"),Fog,FName("Bold"));
+        Text(X+44,65,11,TEXT("BAHIA     /     PORTUGAL"),Fog,FName("Bold"));
         if (Player.bGarageMenu)
         {
             Text(X-3,92,42,TEXT("Garagem"),White,FName("Black"));
@@ -238,7 +238,7 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         Text(X-3,92,42,TEXT("A minha base"),White,FName("Black"));
         Text(X,172,13,TEXT("ESCOLHE UM PERFIL"),Fog,FName("Bold"));
         const TCHAR* Descriptions[]={
-            TEXT("Assalta lojas ou o banco e vende no ferry."),
+            TEXT("Procura caixas na Bahia e vende no ferry."),
             TEXT("Responde às denúncias e detém suspeitos."),
             TEXT("Entrega encomendas e denuncia assaltos.")
         };
@@ -323,11 +323,11 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
 
         // Brand block: kicker + dual Sal & Cobalto bars + FUGA wordmark + tagline
         Round(X,68.f+BrandY,22.f,2.f,0,Cyan.CopyWithNewOpacity(BrandA));
-        Text(X+32.f,61.f+BrandY,10,TEXT("ÚLTIMO FERRY   ·   BAÍA DA MARÉ"),White.CopyWithNewOpacity(.92f*BrandA),FName("Bold"));
+        Text(X+32.f,61.f+BrandY,10,TEXT("BAHIA   ·   CIDADE DE LOOT"),White.CopyWithNewOpacity(.92f*BrandA),FName("Bold"));
         Round(X,96.f+BrandY,7.f,44.f,1.f,Cyan.CopyWithNewOpacity(BrandA));
         Round(X+11.f,96.f+BrandY,7.f,44.f,1.f,Alert.CopyWithNewOpacity(BrandA));
         Text(X+28.f,80.f+BrandY,58,TEXT("FUGA"),White.CopyWithNewOpacity(BrandA),FName("Black"));
-        BrumaText(X,160.f+BrandY,13,TEXT("Foz aberta. Três perfis. Uma mala antes da partida do cais."),
+        BrumaText(X,160.f+BrandY,13,TEXT("Porto, Gaia e Marina. Explora a cidade e recolhe o saque."),
             Fog.CopyWithNewOpacity(.86f*BrandA));
 
         // Left vertical rail line + sliding Ciano Sinal active indicator
@@ -357,7 +357,8 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         {
             switch (RowId)
             {
-                case FugaMenu::Play: return TEXT("Perfis, cofre, servidores e admin");
+                case FugaMenu::Play: return TEXT("Entrada aleatória · Porto, Gaia e Marina");
+                case FugaMenu::Base: return TEXT("Perfis, garagem, servidores e admin");
                 case FugaMenu::Outfit: return TEXT("Provador Bruma · Duarte, Leonor, vestuário e luvas");
                 case FugaMenu::Range: return TEXT("Doca 07 · As sete armas do Estaleiro e três facas");
                 case FugaMenu::Track: return TEXT("Condução arcade, derrapagem e saída em movimento");
@@ -395,7 +396,7 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
             Text(1048.f,62.f+RY,10,TEXT("FOZ   ·   MARÉ ALTA"),White.CopyWithNewOpacity(.90f*RightA),FName("Bold"));
             BrumaText(1126.f,82.f+RY,21,TEXT("18 ms"),Cyan.CopyWithNewOpacity(RightA));
             Round(1018.f,118.f+RY,7.f,7.f,3.5f,Lime.CopyWithNewOpacity(RightA));
-            Text(1033.f,114.f+RY,9,TEXT("BAÍA ABERTA  ·  SOL DA FOZ"),Fog.CopyWithNewOpacity(.9f*RightA),FName("Bold"));
+            Text(1033.f,114.f+RY,9,TEXT("BAHIA  ·  SOL DA FOZ"),Fog.CopyWithNewOpacity(.9f*RightA),FName("Bold"));
 
             const int32 SafeRow=FMath::Clamp(Player.MenuRow,0,FugaMenu::Count-1);
             const float CardX=872.f, CardY=542.f+RY, CardW=332.f, CardH=96.f;

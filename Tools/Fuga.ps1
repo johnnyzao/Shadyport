@@ -132,6 +132,9 @@ if ($Action -in 'Pair','Host' -and (Get-NetUDPEndpoint -LocalPort $Port -ErrorAc
 }
 $nameOption=if ($Nickname) { "?FugaName=$Nickname" } else { '' }
 if ($Action -eq 'Live') {
+    if (!($Simulation -or $Menu -or $Base -or $CityServer -or $Track -or $Range -or $Wardrobe -or $Inventory -or $Training)) {
+        $Menu=$true
+    }
     # The Campo de Treino shortcut can be used again during a session. Keep
     # its state and do not open a second game on the same live port. Explicit
     # model launches, the track, offscreen runs and the Facetas room are separate.
@@ -158,6 +161,13 @@ if ($Action -eq 'Live') {
     }
     # A packaged build does not refresh the editor DLL. Rebuild only when stale.
     $module=Get-Item -LiteralPath (Join-Path $root 'Binaries/Win64/UnrealEditor-Fuga.dll') -ErrorAction SilentlyContinue
+    $devManifest=Join-Path $root 'Binaries/Win64/UnrealEditor.modules'
+    if (Test-Path -LiteralPath $devManifest) {
+        $devName=(Get-Content -Raw -LiteralPath $devManifest | ConvertFrom-Json).Modules.Fuga
+        if ($devName -and [IO.Path]::GetFileName($devName) -eq $devName) {
+            $module=Get-Item -LiteralPath (Join-Path $root "Binaries/Win64/$devName") -ErrorAction SilentlyContinue
+        }
+    }
     # A separate DebugGame module can be tested while the player's Development session stays open.
     $liveDebug=$false
     if ($Simulation -or $Menu -or $Base -or $CityServer -or $Track -or $Range -or $Wardrobe -or $Inventory -or $Training) {
@@ -187,9 +197,9 @@ if ($Action -eq 'Live') {
         if ($active -and ($Simulation -or $Range -or $Track) -and $liveDebug -and (Test-Path -LiteralPath $tested) -and
             ((Get-Content -Raw -LiteralPath $tested).Trim() -eq (Get-FileHash -LiteralPath $module.FullName).Hash)) {
             Write-Warning "Source has newer edits. Opening the last tested Doca $dock module ($($module.Name)) without restarting any running games."
-        } elseif ($active -and ($Menu -or $Base -or $CityServer) -and $liveDebug -and $module -and
+        } elseif ($active -and ($Menu -or $Base -or $CityServer) -and $module -and
             !(Get-ChildItem -LiteralPath (Join-Path $root 'Source/Fuga') -Recurse -File |
-                Where-Object { $_.Name -match '^Fuga(Base|City|Port|Game|Gallery|GalleryUI|Connection|Settings|HUD|Rules|Menu)\.(cpp|h)$' -and $_.LastWriteTimeUtc -gt $module.LastWriteTimeUtc })) {
+                Where-Object { $_.Name -match '^Fuga(Bahia|Base|City|Port|Game|Gallery|GalleryUI|Connection|Settings|HUD|HUDViews|Chart|Rules|Menu)\.(cpp|h)$' -and $_.LastWriteTimeUtc -gt $module.LastWriteTimeUtc })) {
             Write-Warning "Other source files changed. Opening the latest compiled Baia module ($($module.Name)) without restarting any running games."
         } elseif ($active) {
             Write-Warning 'FUGA Live is open. Close it before relaunching to refresh the editor module.'

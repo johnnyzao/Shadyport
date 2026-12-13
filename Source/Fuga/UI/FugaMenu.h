@@ -4,7 +4,7 @@
 
 namespace FugaMenu
 {
-    enum ERow : int32 { Play, Outfit, Range, Track, Simulation, Settings, Quit, Count };
+    enum ERow : int32 { Play, Base, Outfit, Range, Track, Simulation, Settings, Quit, Count };
 
     struct FRow
     {
@@ -15,7 +15,8 @@ namespace FugaMenu
 
     constexpr float Left = 76;
     constexpr FRow Rows[Count] = {
-        {TEXT("A MINHA BASE"), TEXT("Perfis, cofre, servidores e admin"), 265, 345, 64},
+        {TEXT("JOGAR BAHIA"), TEXT("Porto, Gaia e Marina"), 214, 345, 64},
+        {TEXT("A MINHA BASE"), TEXT("Perfis, garagem e servidores"), 289, 345, 40},
         {TEXT("PERSONALIZAR"), nullptr, 338, 345, 40},
         {TEXT("CAMPO DE TREINO"), nullptr, 384, 345, 40},
         {TEXT("PISTA DE TESTES"), nullptr, 430, 345, 40},

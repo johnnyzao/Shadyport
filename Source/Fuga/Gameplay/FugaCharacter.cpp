@@ -554,6 +554,8 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
         }
     }
     for (const auto& Group:Contacts) HitRunner(Group.Runner,Group.Points,Group.HeadMask);
+    if (auto* CityMode=GetWorld()->GetAuthGameMode<AFugaGameMode>())
+        for (const auto& End:Ends) CityMode->NoteBahiaConflict(GetActorLocation(),End);
     RemotePulse(Ends);
 }
 

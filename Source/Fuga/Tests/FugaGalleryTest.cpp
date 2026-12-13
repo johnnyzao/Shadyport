@@ -270,7 +270,7 @@ void AFugaGallery::Test()
         const auto& PlayRow=FugaMenu::Rows[FugaMenu::Play];
         const auto& OutfitRow=FugaMenu::Rows[FugaMenu::Outfit];
         // The space between rows must not activate either mode.
-        Click(FVector2D(FugaMenu::Left+60,(PlayRow.Y+PlayRow.Height+OutfitRow.Y)*.5));
+        Click(FVector2D(FugaMenu::Left+60,(PlayRow.Y+PlayRow.Height+FugaMenu::Rows[FugaMenu::Base].Y)*.5));
         if (View!=EGalleryView::Menu || MenuRow!=FugaMenu::Play) return Finish(false);
         Click(FVector2D(FugaMenu::Left+90,OutfitRow.Y+OutfitRow.Height*.5));
         if (!bFitting || MenuRow!=FugaMenu::Outfit) return Finish(false);

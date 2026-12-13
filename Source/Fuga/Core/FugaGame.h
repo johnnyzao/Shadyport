@@ -141,6 +141,9 @@ public:
     bool TradeAction(AFugaCharacter* Player,bool Drop);
     int32 AllocateFieldItem() { return NextFieldItem++; }
     void SpawnFieldCaches();
+    void NoteBahiaConflict(FVector From,FVector To);
+    bool IsBahiaClear(FVector At,const APawn* Ignore) const;
+    TMap<int32,double> BahiaQuietUntil;
     int32 NextFieldItem=1;
     void TradeStep();
     double RefillAt[2]{};

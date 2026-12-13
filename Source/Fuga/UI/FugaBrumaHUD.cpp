@@ -296,7 +296,7 @@ namespace FugaHUDCanvas
             if (GS.Block)
                 B.Say(GS.Block->bPaused ? TEXT("Suspensa") : TEXT("Simulação"),W-73,111,26,Haze,305,2);
             else if (GS.bCity)
-                B.Say(PS && PS->bWanted ? TEXT("Procurado") : TEXT("Baía da Maré"),W-73,111,26,PS && PS->bWanted ? Alarm : Haze,305,2);
+                B.Say(PS && PS->bWanted ? TEXT("Procurado") : TEXT("Bahia"),W-73,111,26,PS && PS->bWanted ? Alarm : Haze,305,2);
             else B.Say(RoundClock(GS),W-73,108,33,GS.Elapsed()>=FugaRules::Round::Limit-15000 ? Alarm : Paper,196,2);
             // The training simulation keeps the objective on the chart and reserves world markers for pings.
             if (!GS.Block)

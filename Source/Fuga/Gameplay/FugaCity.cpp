@@ -185,7 +185,7 @@ void AFugaGameMode::CityAction(AFugaCharacter* Player,int32 Choice)
         }
         return;
     }
-    if (PS->Profile!=Thief || !GS->bLocked) return;
+    if (!Block || PS->Profile!=Thief || !GS->bLocked) return;
     if (!Choice && Near(Block ? FFugaBlock::Card : Card))
     {
         bCard=true;
