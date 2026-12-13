@@ -312,8 +312,6 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
             switch (RowId)
             {
                 case FugaMenu::Play: return TEXT("PRINCIPAL");
-                case FugaMenu::Gallery: return TEXT("PAVILHÃO");
-                case FugaMenu::Inventory: return TEXT("ARSENAL");
                 case FugaMenu::Outfit: return TEXT("PROVADOR");
                 case FugaMenu::Range: return TEXT("DOCA 07");
                 case FugaMenu::Track: return TEXT("CIRCUITO");
@@ -327,8 +325,6 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
             switch (RowId)
             {
                 case FugaMenu::Play: return TEXT("Perfis, cofre e servidores da Baía aberta");
-                case FugaMenu::Gallery: return TEXT("Veículos da Garagem da Maré, armas e modelos à escala");
-                case FugaMenu::Inventory: return TEXT("Equipamento aprovado, cargas e fichas técnicas");
                 case FugaMenu::Outfit: return TEXT("Provador Bruma · Duarte, Leonor, vestuário e luvas");
                 case FugaMenu::Range: return TEXT("Doca 07 · As sete armas do Estaleiro e três facas");
                 case FugaMenu::Track: return TEXT("Condução arcade, derrapagem e saída em movimento");
