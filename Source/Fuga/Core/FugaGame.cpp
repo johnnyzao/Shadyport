@@ -13,10 +13,13 @@
 #include "FugaShapes.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/BoxComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Engine/GameViewportClient.h"
+#include "InputKeyEventArgs.h"
 #include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
@@ -407,13 +410,62 @@ void AFugaGameMode::BeginPlay()
     if (GS->bCity) SpawnFieldCaches();
     GS->StartSeconds = GS->GetServerWorldTimeSeconds()+(GS->bCity ? 0 : 3);
     UE_LOG(LogTemp,Display,TEXT("FUGA_CITY active=%d"),int32(GS->bCity));
+    const auto& URL=GetWorld()->URL;
+    const int32 Variant=GetNetMode()==NM_Standalone && GS->bCity && URL.HasOption(TEXT("Garagem"))
+        ? FMath::Clamp(FCString::Atoi(URL.GetOption(TEXT("Garagem="),TEXT("1"))),
+                       AFugaCar::FirstGarageCar,AFugaCar::LastGarageCar) : 0;
+    const bool bGarageEast=FCString::Atoi(URL.GetOption(TEXT("Profile="),TEXT("0")))==FugaCity::Police;
     for (int32 Side : {-1,1})
     {
         auto* Car=GetWorld()->SpawnActor<AFugaCar>(FVector(-13500,Side*11500+590,73),FRotator::ZeroRotator);
-        if (Car) {Car->bEast=Side>0; Car->Park();}
+        if (Car)
+        {
+            Car->bEast=Side>0;
+            Car->Park();
+            if (Variant && Car->bEast==bGarageEast && Car->SelectFleetCar(Variant))
+                UE_LOG(LogTemp,Display,TEXT("FUGA_GARAGE city=%d %s"),Variant,Car->FleetName());
+        }
     }
 #if !UE_BUILD_SHIPPING
     const TCHAR* Args=FCommandLine::Get();
+    int32 GarageTest=0;
+    if (Variant && FParse::Value(Args,TEXT("FugaGarageTest="),GarageTest))
+    {
+        struct FGarageRun { int32 Steps=0; FVector Start; bool Mounted=false; };
+        const auto Run=MakeShared<FGarageRun>();
+        FTimerHandle GarageTestTimer;
+        GetWorldTimerManager().SetTimer(GarageTestTimer,FTimerDelegate::CreateWeakLambda(this,[this,Run,GarageTest]()
+        {
+            auto* PC=GetWorld()->GetFirstPlayerController();
+            auto* Player=PC ? Cast<AFugaCharacter>(PC->GetPawn()) : nullptr;
+            if (Player && !Run->Mounted)
+            {
+                Player->ServerUseCar();
+                Run->Mounted=Player->Ride && FString(Player->Ride->FleetName())==AFugaCar::FleetName(GarageTest);
+                if (Run->Mounted)
+                {
+                    Run->Start=Player->Ride->GetActorLocation();
+                    PC->InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                        EKeys::W,IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
+                }
+                else if (Player->Ride) Player->ServerUseCar();
+            }
+            double Moved=0;
+            if (Run->Mounted && Player && Player->Ride)
+            {
+                Moved=FVector::Dist2D(Run->Start,Player->Ride->GetActorLocation());
+            }
+            if (Moved>450 || ++Run->Steps>=70)
+            {
+                if (Run->Mounted && PC)
+                    PC->InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                        EKeys::W,IE_Released,0.f,false,FPlatformTime::Cycles64()));
+                UE_LOG(LogTemp,Display,TEXT("FUGA_GARAGE_TEST %s city=%d mounted=%d moved_cm=%.0f"),
+                    Moved>450 ? TEXT("PASS") : TEXT("FAIL"),GarageTest,int32(Run->Mounted),Moved);
+                FPlatformMisc::RequestExit(false);
+            }
+        }),.10f,true,1.5f);
+    }
     bVaranda=FParse::Param(Args,TEXT("FugaVaranda"));
     bSimulationAllowed=GetNetMode()==NM_Standalone && !bVaranda && !FParse::Param(Args,TEXT("NoBots")) &&
         (FParse::Param(Args,TEXT("FugaTraining")) ||
@@ -427,6 +479,57 @@ void AFugaGameMode::PreLogin(const FString& Options,const FString& Address,const
     Super::PreLogin(Options,Address,UniqueId,ErrorMessage);
     if (const auto* GS=GetGameState<AFugaGameState>(); GS && !GS->bCity && GS->Roster().Humans>=FugaTeams::Capacity)
         ErrorMessage=FugaConnection::Full;
+}
+
+bool AFugaGameMode::AssignGarageVehicle(AFugaPlayerController& PC,int32 Variant,bool bEast)
+{
+    const FVector Extent=AFugaCar::FleetExtent(Variant);
+    const double CentreY=bEast ? 11500. : -11500.;
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(GarageParking),false);
+    auto* World=GetWorld();
+
+    // Try the accessible bays first. A moving car still reserves its home bay.
+    for (double X : {-13500.,-14500.,-12480.})
+        for (double Y : {280.,-280.,-660.,935.,-1010.,-50.})
+        {
+            FVector Spot(X,CentreY+Y,73.);
+            FHitResult Floor;
+            if (!World->LineTraceSingleByChannel(Floor,Spot+FVector(0,0,150),Spot-FVector(0,0,230),
+                    ECC_WorldStatic,Query) || Floor.ImpactNormal.Z<.85 || Floor.ImpactPoint.Z<-1)
+                continue;
+            Spot.Z=Floor.ImpactPoint.Z+73.;
+            bool Reserved=false;
+            for (TActorIterator<AFugaCar> It(World);It;++It)
+            {
+                const auto Delta=It->Home()-Spot;
+                const auto Other=It->FindComponentByClass<UBoxComponent>();
+                if (!Other) continue;
+                const auto Width=Other->GetUnscaledBoxExtent();
+                if (FMath::Abs(Delta.X)<Extent.X+Width.X+55. &&
+                    FMath::Abs(Delta.Y)<Extent.Y+Width.Y+40.)
+                {
+                    Reserved=true;
+                    break;
+                }
+            }
+            if (Reserved || World->OverlapBlockingTestByChannel(Spot,FQuat::Identity,ECC_WorldDynamic,
+                    FCollisionShape::MakeBox(Extent),Query)) continue;
+
+            FActorSpawnParameters Spawn;
+            Spawn.Owner=&PC;
+            Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            auto* Car=World->SpawnActor<AFugaCar>(Spot,FRotator::ZeroRotator,Spawn);
+            if (!Car) return false;
+            Car->bEast=bEast;
+            Car->SetGarageHome(Spot);
+            if (!Car->SelectFleetCar(Variant)) { Car->Destroy(); return false; }
+            Car->Park();
+            PC.GarageVehicle=Car;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_GARAGE network=%d car=%s east=%d bay=%s"),
+                Variant,Car->FleetName(),int32(bEast),*Spot.ToString());
+            return true;
+        }
+    return false;
 }
 
 FString AFugaGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdRepl& UniqueId,const FString& Options,const FString& Portal)
@@ -443,6 +546,18 @@ FString AFugaGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdRep
         PS->Profile=uint8(Job);
         PS->bEast=Job==FugaCity::Police;
         UE_LOG(LogTemp,Display,TEXT("FUGA_CITY profile=%d"),Job);
+        if (!GS->Block && GetNetMode()!=NM_Standalone)
+        {
+            const FString Garage=UGameplayStatics::ParseOption(Options,TEXT("Garagem"));
+            if (!Garage.IsEmpty())
+            {
+                if (Garage.Len()!=1 || Garage[0]<TEXT('1') || Garage[0]>TEXT('4'))
+                    return TEXT("Carro de garagem inválido.");
+                auto* DriverPC=Cast<AFugaPlayerController>(PC);
+                if (!DriverPC || !AssignGarageVehicle(*DriverPC,Garage[0]-TEXT('0'),PS->bEast))
+                    return TEXT("A garagem não tem um lugar livre para este carro.");
+            }
+        }
     }
     else
     {
@@ -452,7 +567,13 @@ FString AFugaGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdRep
         PS->bEast=Seat>=FugaTeams::SideSize;
     }
     const FString Error=Super::InitNewPlayer(PC,UniqueId,Options,FString());
-    if (!Error.IsEmpty()) { PS->Seat=INDEX_NONE; return Error; }
+    if (!Error.IsEmpty())
+    {
+        if (auto* DriverPC=Cast<AFugaPlayerController>(PC); DriverPC && DriverPC->GarageVehicle.IsValid())
+            DriverPC->GarageVehicle->ReleaseGarageOwner();
+        PS->Seat=INDEX_NONE;
+        return Error;
+    }
     FString Alias=UGameplayStatics::ParseOption(Options,TEXT("FugaName")).Left(10);
     for (TCHAR C : Alias)
         if (!FChar::IsAlnum(C) && C!='_' && C!='-') { Alias.Reset(); break; }
@@ -472,7 +593,9 @@ AActor* AFugaGameMode::ChoosePlayerStart_Implementation(AController* Player)
     // whether another runner is already at an entrance. Give each seat its lane.
     constexpr double Lanes[]={0.,-300.,300.};
     static_assert(UE_ARRAY_COUNT(Lanes)==FugaTeams::SideSize);
-    const double HomeY=CenterY+Lanes[FMath::Max(PS->Seat,0)%FugaTeams::SideSize];
+    const auto* DriverPC=Cast<AFugaPlayerController>(Player);
+    const auto* GarageCar=DriverPC ? DriverPC->GarageVehicle.Get() : nullptr;
+    const double HomeY=GarageCar ? GarageCar->Home().Y : CenterY+Lanes[FMath::Max(PS->Seat,0)%FugaTeams::SideSize];
     double BestScore=TNumericLimits<double>::Max();
     for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
     {
@@ -628,6 +751,8 @@ void AFugaGameMode::LeavePlay(AController* Exiting)
 void AFugaGameMode::Logout(AController* Exiting)
 {
     LeavePlay(Exiting);
+    if (auto* DriverPC=Cast<AFugaPlayerController>(Exiting); DriverPC && DriverPC->GarageVehicle.IsValid())
+        DriverPC->GarageVehicle->ReleaseGarageOwner();
     if (auto* PS=Exiting->GetPlayerState<AFugaPlayerState>()) PS->Seat=INDEX_NONE;
     Super::Logout(Exiting);
 }

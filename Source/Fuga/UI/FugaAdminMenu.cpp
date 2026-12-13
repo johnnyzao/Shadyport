@@ -98,6 +98,8 @@ void FFugaAdminMenu::RefreshCatalog()
     // 4. Vehicles (Maré GT drivable + FugaFleet catalog) — automatically reflects every registered vehicle.
     Items.Add({TEXT("Maré GT · Poente"), TEXT("Conduzível · Verde"), {}, Vehicles, DrivableCar, 0});
     Items.Add({TEXT("Maré GT · Nascente"), TEXT("Conduzível · Laranja"), {}, Vehicles, DrivableCar, 1});
+    for (int32 Variant=AFugaCar::FirstGarageCar; Variant<=AFugaCar::LastGarageCar; ++Variant)
+        Items.Add({AFugaCar::FleetName(Variant), TEXT("Conduzível · Garagem"), {}, Vehicles, DrivableCar, Variant+1});
     const auto& Fleet = FugaFleet::Catalog();
     for (int32 I = 0; I < Fleet.Num(); ++I)
     {
@@ -298,7 +300,13 @@ void FFugaAdminMenu::Execute(AFugaPlayerController& PC, AFugaCharacter& Runner, 
         const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 90.f, 0.f);
         if (auto* Car = World->SpawnActor<AFugaCar>(At, Facing))
         {
-            Car->bEast = Entry.Index != 0;
+            Car->bEast = Entry.Index == 1;
+            if (Entry.Index>1 && !Car->SelectFleetCar(Entry.Index-1))
+            {
+                Car->Destroy();
+                Status = TEXT("Não foi possível carregar o carro.");
+                break;
+            }
             Spawned.Add(Car);
             Status = FString::Printf(TEXT("Gerado: %s"), *Entry.Name);
         }

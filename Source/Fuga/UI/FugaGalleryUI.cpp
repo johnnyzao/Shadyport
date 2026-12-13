@@ -216,6 +216,25 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         const auto Dark=Color(12,23,38,.92f);
         Round(X,75,31,3,0,Cyan);
         Text(X+44,65,11,TEXT("BAÍA DA MARÉ     /     PORTUGAL"),Fog,FName("Bold"));
+        if (Player.bGarageMenu)
+        {
+            Text(X-3,92,42,TEXT("Garagem"),White,FName("Black"));
+            Text(X,161,13,TEXT("TROCAR DE CARRO"),Lime,FName("Bold"));
+            for (int32 Variant=AFugaCar::FirstGarageCar;Variant<=AFugaCar::LastGarageCar;++Variant)
+            {
+                const float Y=205+(Variant-AFugaCar::FirstGarageCar)*64;
+                const bool Focus=Player.GarageFocus==Variant,Active=Player.GarageCarIndex==Variant;
+                Round(X,Y,378,54,8,Focus ? Cyan : Dark,Active ? Lime : Dark,Active ? 2 : 0);
+                Text(X+20,Y+12,17,AFugaCar::FleetName(Variant),Focus ? Cobalt : White,FName("Bold"));
+                if (Active) Text(X+302,Y+17,10,TEXT("ATIVO"),Focus ? Cobalt : Lime,FName("Bold"));
+            }
+            Round(X,483,146,40,6,Dark);
+            Text(X+18,491,14,TEXT("Voltar"),White,FName("Bold"));
+            Text(X,552,12,TEXT("A seleção segue contigo para a Baía."),Fog);
+            if (!Player.Status.IsEmpty()) Text(X,582,12,*Player.Status,White);
+            Out.PopClip();
+            return Layer;
+        }
         Text(X-3,92,42,TEXT("A minha base"),White,FName("Black"));
         Text(X,172,13,TEXT("ESCOLHE UM PERFIL"),Fog,FName("Bold"));
         const TCHAR* Descriptions[]={
@@ -260,12 +279,17 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         Round(810,366,394,80,10,Dark,Lime,1.f);
         Text(838,380,16,TEXT("SIMULAÇÃO    /    DOCA 09"),Lime,FName("Bold"));
         Text(838,414,12,TEXT("Carros e personagens em ação"),White);
-        Round(810,462,394,146,10,Dark,Color(255,255,255,.14f),1.f);
-        Text(838,478,12,TEXT("CASA DA MARÉ    /    POENTE"),Cyan,FName("Bold"));
-        Text(838,507,18,*FString::Printf(TEXT("%s   ·   %d/%d espaços"),FugaTrade::ItemName(Player.Home.Pack),
+        const bool GarageFocus=Player.BaseRow==8;
+        Round(810,462,394,65,12,GarageFocus ? Cyan : Dark,Lime,1);
+        Text(838,470,11,TEXT("GARAGEM"),GarageFocus ? Cobalt : Lime,FName("Bold"));
+        Text(838,490,18,AFugaCar::FleetName(Player.GarageCarIndex),GarageFocus ? Cobalt : White,FName("Bold"));
+        Text(1054,495,12,TEXT("Trocar de carro"),GarageFocus ? Cobalt : Fog);
+        Round(810,541,394,107,12,Dark);
+        Text(838,550,12,TEXT("CASA DA MARÉ    /    POENTE"),Lime,FName("Bold"));
+        Text(838,573,18,*FString::Printf(TEXT("%s   ·   %d/%d espaços"),FugaTrade::ItemName(Player.Home.Pack),
             Player.Home.Used(),Player.Home.Capacity()),White,FName("Bold"));
-        Text(838,542,13,Player.Home.Vest ? FugaTrade::ItemName(Player.Home.Vest) : TEXT("Sem colete"),Fog);
-        Text(838,573,12,TEXT("A loja fica em frente à garagem de Poente."),White);
+        Text(838,606,13,Player.Home.Vest ? FugaTrade::ItemName(Player.Home.Vest) : TEXT("Sem colete"),Fog);
+
         Text(X,664,12,Player.Status.IsEmpty() ? TEXT("O cofre fica contigo quando mudas de servidor.") : *Player.Status,White);
         Out.PopClip();
         return Layer;
@@ -590,6 +614,12 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
             Text(48,558,11,TEXT("Dano localizado"),Dim);
         }
         Rect(32,599,230,92,Ink);
+        if (GT)
+        {
+            Rect(408,20,464,67,Ink);
+            Text(424,24,16,GT->FleetName(),White,true);
+            Text(424,52,10,TEXT("0 Maré · 1 Bica · 2 Cais · 3 Trovão · 4 Vértice"),Dim);
+        }
         Text(48,607,33,FString::Printf(TEXT("%03d"),FMath::RoundToInt(T.Velocity)),White,true);
         Text(145,633,12,TEXT("km/h"),Dim,true);
         Rect(49,669,196,5,Dim*.25f);
@@ -875,7 +905,7 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
 FReply UFugaGalleryUI::NativeOnKeyChar(const FGeometry&,const FCharacterEvent& E)
 {
     auto* P=GetOwningPlayer<AFugaGallery>();
-    if (P && P->bBase && P->BaseRow==4)
+    if (P && P->bBase && !P->bGarageMenu && P->BaseRow==4)
     {
         const TCHAR C=E.GetCharacter();
         if (P->Address.Len()<21 && (FChar::IsDigit(C) || C=='.' || C==':')) P->Address.AppendChar(C);
@@ -999,9 +1029,28 @@ FReply UFugaGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointer
     }
     if (P->bBase)
     {
+        if (P->bGarageMenu)
+        {
+            for (int32 Variant=AFugaCar::FirstGarageCar;Variant<=AFugaCar::LastGarageCar;++Variant)
+            {
+                const float Top=205+(Variant-AFugaCar::FirstGarageCar)*64;
+                if (!FugaBruma::In(V,FugaMenu::Left,Top,378,54)) continue;
+                P->GarageFocus=Variant;
+                P->BaseAction(EKeys::Enter);
+                return FReply::Handled();
+            }
+            if (FugaBruma::In(V,FugaMenu::Left,483,146,40)) P->BaseAction(EKeys::Escape);
+            return FReply::Handled();
+        }
+        if (FugaBruma::In(V,810,462,394,65))
+        {
+            P->BaseRow=8;
+            P->BaseAction(EKeys::Enter);
+            return FReply::Handled();
+        }
         if (V.X>=810 && V.X<1204 && V.Y>=366 && V.Y<446)
         {
-            P->bBase=false;
+            P->LeaveGarage();
             P->MenuRow=FugaMenu::Simulation;
             P->Action(EKeys::Enter);
             return FReply::Handled();

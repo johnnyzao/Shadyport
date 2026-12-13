@@ -17,6 +17,7 @@ param(
     [switch]$Range,
     [ValidateRange(1,10)][int]$RangeModel=1,
     [switch]$Track,
+    [ValidateRange(1,4)][int]$FleetCar,
     [switch]$FromSource,
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
@@ -43,6 +44,7 @@ if ($PSBoundParameters.ContainsKey('SimulationProfile') -and !$Simulation) { thr
 if ($Simulation -and ($Action -ne 'Live' -or $Training -or $Inventory -or $Wardrobe -or $Track -or $Range -or $Base -or $CityServer)) { throw 'Use Live -Simulation without another location.' }
 if (($Base -or $CityServer) -and ($Action -ne 'Live' -or $Training -or $Inventory -or $Wardrobe -or $Track -or $Range -or ($Base -and $CityServer))) { throw 'Use Live -Base or Live -CityServer.' }
 if ($Wardrobe -and ($Action -ne 'Live' -or $Training -or $Inventory -or $Track -or $Range)) { throw 'Wardrobe requires Live without another location.' }
+if ($PSBoundParameters.ContainsKey('FleetCar') -and !$Track) { throw 'FleetCar requires Live -Track.' }
 if ($Track -and ($Action -ne 'Live' -or $Range -or $Training -or $Inventory)) { throw 'Track requires Live without Range, Training or Inventory.' }
 if ($Range -and ($Action -ne 'Live' -or $Training -or $Inventory)) { throw 'Range requires Live without Training or Inventory.' }
 if ($Inventory -and ($Action -ne 'Live' -or $Training)) { throw 'Inventory requires Live without Training.' }
@@ -224,7 +226,10 @@ if ($Action -eq 'Live') {
         if (!(Test-Path -LiteralPath (Join-Path $root 'Content/Fuga/Maps/Treino.umap'))) { throw 'Missing Treino.umap' }
         $options+='/Game/Fuga/Maps/Treino'
         if ($Range -and $PSBoundParameters.ContainsKey('RangeModel')) { $options+='?Model='+($RangeModel-1) }
-        if ($Track) { $options+='?Pista' }
+        if ($Track) {
+            $options+='?Pista'
+            if ($FleetCar) { $options+="?Frota=$FleetCar" }
+        }
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         if ($Range -and $RangeModel -ge 8) { $options+=' -ModelContextProtocolPort=18675' }
         elseif ($Range -and $liveDebug) { $options+=' -ModelContextProtocolPort=18375' }

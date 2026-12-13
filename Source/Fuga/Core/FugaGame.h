@@ -182,6 +182,7 @@ private:
     double FlightEnd = 0;
     int32 FlightRevision=-1;
     FVector SafeBag = FVector(1000,0,265);
+    bool AssignGarageVehicle(class AFugaPlayerController& PC,int32 Variant,bool bEast);
     void DropCase(bool bRecover);
     void Publish();
 };

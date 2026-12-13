@@ -189,6 +189,16 @@ void AFugaPlayerController::Probe()
                     }
                 }
             }
+            if (Verb==TEXT("fleet"))
+            {
+                const auto* Runner=CastChecked<AFugaCharacter>(GetPawn());
+                const auto* Car=Runner->Ride.Get();
+                const bool Own=Car && Car->GetOwner()==this;
+                const auto Location=Car ? Car->GetActorLocation() : FVector::ZeroVector;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_RIDE mark=%s own=%d driver=%d speed=%.0f x=%.0f y=%.0f car=%s"),
+                    *Arg,int32(Own),int32(Car && Car->Driver==Runner),Car ? Car->Speed : 0.f,
+                    Location.X,Location.Y,Car ? Car->FleetName() : TEXT("none"));
+            }
             if (Verb==TEXT("walk")) Key(EKeys::W,Arg==TEXT("on"));
         }
         if (Verb==TEXT("use")) Key(EKeys::E,Arg==TEXT("on"));

@@ -51,8 +51,11 @@ public:
     float Gas = 0;
     bool Brake = false;
     double InputTime = 0;
-    FVector Boot() const { return GetActorLocation()-GetActorForwardVector()*183+FVector(0,0,45); }
-    FVector Home() const { return FVector(-13500,(bEast ? 11500 : -11500)+590,73); }
+    FVector Boot() const { return GetActorLocation()-GetActorForwardVector()*BootDistance+FVector(0,0,45); }
+    FVector Home() const { return GarageHome.IsSet() ? GarageHome.GetValue() : FVector(-13500,(bEast ? 11500 : -11500)+590,73); }
+    void SetGarageHome(const FVector& Location) { GarageHome=Location; }
+    void ReleaseGarageOwner();
+    static FVector FleetExtent(int32 Variant);
     void Park();
     void ReleaseDriver(bool bVoluntary);
     // Captured immediately before this frame's driving steps, including after a teleport.
@@ -69,6 +72,11 @@ public:
     void Follow(float Dt,FMinimalViewInfo& View);
     TSharedPtr<struct FFugaTrack> Track;
     int32 Seats() const;
+    bool SelectFleetCar(int32 Variant);
+    const TCHAR* FleetName() const;
+    static const TCHAR* FleetName(int32 Variant);
+    static constexpr int32 FirstGarageCar=1, LastGarageCar=4;
+    FugaDriving::Tune DriveTune() const;
     static AFugaCar* Near(AActor* Player,bool Rear=false);
 private:
     friend struct FFugaTrack;
@@ -128,6 +136,18 @@ private:
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Lid;
     UPROPERTY() TObjectPtr<class UAudioComponent> Motor;
     UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Paint;
+    void MoveFleetParts(float Dt);
+    UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetParts;
+    UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetWheels;
+    UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetDoors;
+    UPROPERTY(ReplicatedUsing=OnRep_FleetVariant) int32 FleetVariant=0;
+    UFUNCTION() void OnRep_FleetVariant();
+    bool ApplyFleetVariant(int32 Variant);
+    bool FleetReady=false;
+    bool bRemoveWhenVacant=false;
+    TOptional<FVector> GarageHome;
+    float FleetSpin=0;
+    double BootDistance=183.;
     float Spin=0;
     int32 Scheme=-1;
     bool bCoasting=false;
