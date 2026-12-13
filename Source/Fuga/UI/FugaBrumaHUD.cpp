@@ -25,7 +25,8 @@ namespace FugaHUDCanvas
                 if (I%12==0 && Opacity>.2f) B.Say(Points[(I/12+8)%8],Pos,82,FMath::Abs(Offset)<39 ? 21 : 16,
                     Paper.CopyWithNewOpacity(FMath::Min(1.f,Opacity*1.6f)),0,1,55);
             }
-            for (int I=0;I<10;++I) B.Box(X-6+I*.6f,38+I,12-I*1.2f,1.3f,Sand);
+            if (!B.BrumaIcon(EBrumaIcon::Compass,X,36,22,false,-45.f-Angle))
+                for (int I=0;I<10;++I) B.Box(X-6+I*.6f,38+I,12-I*1.2f,1.3f,Sand);
         }
 
         void VitalSigns(const FBruma& B,const AFugaCharacter& P,const AFugaGameState& GS,float Bottom,
@@ -134,6 +135,7 @@ namespace FugaHUDCanvas
             }
             if (P.Ride)
             {
+                B.BrumaIcon(EBrumaIcon::Car,W-51,Y-129,22);
                 B.Say(FString::Printf(TEXT("%.0f km/h"),FMath::Abs(P.Ride->Speed)*.036),W-72,Y-129,35,Paper,230,2);
                 B.Say(GS.Cargo==P.Ride ? TEXT("Mala a bordo") : P.Ride->bOpen ? TEXT("Tampa aberta") :
                     P.Ride->Driver!=&P ? TEXT("Passageiro") : TEXT("Maré GT"),W-72,Y-97,19,Sand,268,2);
@@ -141,8 +143,12 @@ namespace FugaHUDCanvas
                 B.Box(W-250,Y-78,178*P.Ride->Integrity*.01f,4,P.Ride->Integrity<=40 ? Alarm : Mint);
             }
             else if (P.HasCase() || PC.bParcel || PC.bCard)
+            {
+                const float LabelY=Y-(Civil ? 4 : 81);
+                if (P.HasCase()) B.BrumaIcon(EBrumaIcon::Luggage,W-51,LabelY,22);
                 B.Say(P.HasCase() ? TEXT("Mala   ·   Convés  2 s") : PC.bParcel ? TEXT("Encomenda") : TEXT("Cartão"),
-                    W-72,Y-(Civil ? 4 : 81),22,Sand,300,2);
+                    W-72,LabelY,22,Sand,300,2);
+            }
         }
     }
 
@@ -208,12 +214,13 @@ namespace FugaHUDCanvas
         {
             DrawChart(B,Map,P,PC,GS,Target,Overlay,true);
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
-            B.Box(267,57,32,4,Sand);
+            if (!B.BrumaIcon(Target.Icon,283,60,24)) B.Box(267,57,32,4,Sand);
             B.Say(Target.Mode,311,60,16,Paper,235,0,160);
             B.Say(Target.Task,266,102,36,Paper,362,0,-18);
             B.Say(FString::Printf(TEXT("%s  ·  %.0f m"),*Target.Detail,FVector::Dist(P.GetActorLocation(),Target.Point)/100),
                 267,142,21,Haze,347);
             B.Say(GS.Block ? FString(TEXT("DOCA 09")) : FString(District(P.GetActorLocation())).ToUpper(),W-73,66,22,Paper,369,2,160);
+            B.BrumaIcon(EBrumaIcon::Lighthouse,W-50,66,23);
             if (GS.Block)
                 B.Say(GS.Block->bPaused ? TEXT("Suspensa") : TEXT("Simulação"),W-73,111,26,Haze,305,2);
             else if (GS.bCity)
@@ -230,9 +237,12 @@ namespace FugaHUDCanvas
                 const float X=FMath::Clamp(float(Q.X),54.f,W-54);
                 float Y=FMath::Clamp(float(Q.Y)-42,225.f,H-276);
                 if (FMath::Abs(X-W*.5f)<70 && FMath::Abs(Y-H*.5f)<108) Y=H*.5f-121;
-                B.Ring(X,Y,17,Night.CopyWithNewOpacity(.7f),4,4);
-                B.Ring(X,Y,17,Sand,2.4f,4);
-                B.Shape(X,Y,4,false,Sand);
+                if (!B.BrumaIcon(Target.Icon,X,Y,27,true))
+                {
+                    B.Ring(X,Y,17,Night.CopyWithNewOpacity(.7f),4,4);
+                    B.Ring(X,Y,17,Sand,2.4f,4);
+                    B.Shape(X,Y,4,false,Sand);
+                }
                 B.Line(X,Y+23,X,Y+40,Sand,1.8f);
                 B.Say(FString::Printf(TEXT("%.0f m"),Delta.Size()/100),X,Y+61,19,Paper,98,1);
             }

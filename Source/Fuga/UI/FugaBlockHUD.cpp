@@ -42,16 +42,18 @@ void FFugaBlock::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController&
         const auto Store=Point(Origin+FFugaBlockShop::Counter);
         B.Shape(Store.X,Store.Y,6,false,Sea);
         B.Label(TEXT("LOJA"),Store.X-18,Store.Y+10,13,Light,55);
-        for (auto Spot : {Card,Vault,Dispatch,Depot,Ferry})
+        for (auto Spot : {Card,Vault,Dispatch,Depot})
         {
             const auto XY=Point(Spot);
             B.Shape(XY.X,XY.Y,5,true,Gold);
         }
+        const auto Dock=Point(Ferry);
+        if (!B.BrumaIcon(EBrumaIcon::Ferry,Dock.X,Dock.Y,22,true)) B.Shape(Dock.X,Dock.Y,5,true,Gold);
         for (auto Car : Cars)
             if (Car.IsValid())
             {
                 const auto XY=Point(Car->GetActorLocation());
-                B.Icon(Motor,XY.X,XY.Y,30);
+                if (!B.BrumaIcon(EBrumaIcon::Car,XY.X,XY.Y,24,true)) B.Icon(Motor,XY.X,XY.Y,30);
             }
         for (auto& Agent : Agents)
             if (auto* Bot=Agent.Pawn.Get(); Bot && Caldeira::CanSee(P,Bot->GetActorLocation()))
@@ -84,6 +86,7 @@ void FFugaBlock::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController&
 
     FVector Goal=Card;
     FString Objective;
+    EBrumaIcon GoalIcon=EBrumaIcon::None;
     if (Job==FugaCity::Police)
     {
         const bool Alert=PC.ReportUntil>GS.GetServerWorldTimeSeconds();
@@ -98,9 +101,15 @@ void FFugaBlock::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController&
     else if (P.HasCase() || (P.Ride && GS.Cargo==P.Ride))
     {
         Goal=Ferry;
+        GoalIcon=EBrumaIcon::Ferry;
         Objective=P.Ride ? TEXT("Retira a mala") : TEXT("Entra no ferry");
     }
-    else if (!GS.bLocked) { Goal=GS.Bag; Objective=TEXT("Recupera a mala"); }
+    else if (!GS.bLocked)
+    {
+        Goal=GS.Bag;
+        GoalIcon=EBrumaIcon::Luggage;
+        Objective=TEXT("Recupera a mala");
+    }
     else if (PC.bCard)
     {
         Goal=Vault;
@@ -108,9 +117,9 @@ void FFugaBlock::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController&
     }
     else Objective=TEXT("Recolhe o cartão");
     const auto Delta=Goal-P.GetActorLocation();
-    const FBruma Overlay{{{B.HUD,B.Canvas,FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)},nullptr}};
+    const FBruma Overlay{{{B.HUD,B.Canvas,FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)},nullptr,B.BrumaAtlas}};
     const FObjective Target{Goal,FString(FugaCity::Name(Job)).ToUpper(),Objective,
-        Goal==Ferry || Goal==Depot ? TEXT("Cais") : TEXT("Banco")};
+        Goal==Ferry || Goal==Depot ? TEXT("Cais") : TEXT("Banco"),GoalIcon};
     DrawBruma(Overlay,nullptr,P,PC,GS,Target);
     if (Shop.Available(P))
     {

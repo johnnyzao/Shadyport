@@ -15,9 +15,28 @@ namespace FugaHUDCanvas
         Luggage, Lighthouse, WestLife, EastLife, Compass, Pointer, Motor, Azulejo,
         Ferry, Mixer, WestMedal, EastMedal, WestPip, EastPip, WhitePip, EmptyPip, SeaPip
     };
+    // Row-major order in the 4 × 2 BrumaIcons texture.
+    enum class EBrumaIcon : uint8 { Luggage, Car, Ferry, Lighthouse, Compass, None };
+
     struct FClay : FBoard
     {
         UTexture2D* Atlas;
+        UTexture2D* BrumaAtlas=nullptr;
+
+        bool BrumaIcon(EBrumaIcon Icon,float X,float Y,float Size,bool bBacked=false,float Angle=0) const
+        {
+            if (!BrumaAtlas || Icon==EBrumaIcon::None || Size<=0) return false;
+            if (bBacked)
+            {
+                const float Plate=Size+4;
+                Panel(X-Plate*.5f,Y-Plate*.5f,Plate,Plate,Paint(0x0C1726,.94f),Plate*.22f);
+            }
+            const int32 Cell=static_cast<int32>(Icon);
+            HUD.DrawTexture(BrumaAtlas,(X-Size*.5f)*Scale,(Y-Size*.5f)*Scale,Size*Scale,Size*Scale,
+                (Cell%4)*.25f,(Cell/4)*.5f,.25f,.5f,FLinearColor::White,BLEND_Translucent,
+                1,false,Angle,FVector2D(.5,.5));
+            return true;
+        }
 
         void Stamp(ReliefTile Tile,float X,float Y,float W,float H,float Angle=0,
             float U=0,float V=0,float UW=128,float VH=128) const

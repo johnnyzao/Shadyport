@@ -66,8 +66,9 @@ try {
         $s=[Math]::Min($Width/1600.0,$Height/900.0)
         $ink=0
         $paper=0
-        for ($v=84;$v -lt 135;$v++) {
-            for ($u=72;$u -lt 225;$u++) {
+        # Sample the district title as well as the secondary line, which now uses Névoa.
+        for ($v=54;$v -lt 135;$v++) {
+            for ($u=72;$u -lt 320;$u++) {
                 $pixel=$frame.GetPixel([int]($Width-$u*$s),[int]($v*$s))
                 if ($pixel.R -lt 98 -and $pixel.G -lt 125) { $ink++ }
                 if ($pixel.R -gt 200 -and $pixel.G -gt 195) { $paper++ }

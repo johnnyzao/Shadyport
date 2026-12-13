@@ -3,7 +3,14 @@ from pathlib import Path
 import unreal as ue
 
 dest = '/Game/Fuga/Art/Barro/HUD'
-for name in (['CartaBruma'] if '-BrumaChart' in ue.SystemLibrary.get_command_line() else ['Barro','Baia']):
+args = ue.SystemLibrary.get_command_line().split()
+if '-BrumaIcons' in args:
+    names = ['BrumaIcons']
+elif '-BrumaChart' in args:
+    names = ['CartaBruma']
+else:
+    names = ['Barro', 'Baia']
+for name in names:
     src = Path(__file__).resolve().parents[1]/'Assets/Interface/HUD'/(name+'.png')
     task = ue.AssetImportTask()
     for key,value in dict(filename=str(src),destination_path=dest,automated=True,save=False,

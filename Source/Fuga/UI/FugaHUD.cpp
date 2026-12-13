@@ -58,6 +58,7 @@ void AFugaHUD::BeginPlay()
     Super::BeginPlay();
     Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/Barro.Barro"));
     Chart=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/CartaBruma.CartaBruma"));
+    BrumaIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/BrumaIcons.BrumaIcons"));
 }
 
 void AFugaHUD::DrawHUD()
@@ -78,7 +79,7 @@ void AFugaHUD::DrawHUD()
     const float X=W*.5f,Y=H*.5f;
     const float CX=Width*.5f,CY=Height*.5f;
     const FLinearColor ReticleShadow(.008f,.016f,.038f,.85f),ReticleLight(.94f,.96f,1);
-    const FClay Board{{*this,*Canvas,Scale},Relief.Get()};
+    const FClay Board{{*this,*Canvas,Scale},Relief.Get(),BrumaIcons.Get()};
     const double Now=P->Clock();
     if (Menu && GS->Block && GS->Block->Shop.Open())
     {
@@ -126,7 +127,7 @@ void AFugaHUD::DrawHUD()
     const bool bTeams=PC->IsInputKeyDown(EKeys::Tab);
     const bool bTransport=bDriving && GS->Cargo==P->Ride;
     if (!Menu) return;
-    const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr}};
+    const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
     const bool bMap=Menu->MapOpen();
 
     const auto DrawNotice=[&](float Top)
@@ -250,6 +251,7 @@ void AFugaHUD::DrawHUD()
         const bool Alert=User->ReportUntil>GS->GetServerWorldTimeSeconds();
         FVector Goal=Vault;
         FString Task,Detail;
+        EBrumaIcon GoalIcon=EBrumaIcon::None;
         if (Job==Police)
         {
             if (Alert) Goal=User->Report;
@@ -265,18 +267,21 @@ void AFugaHUD::DrawHUD()
         else if (bOwn || bTransport)
         {
             Goal=GS->Pier;
+            GoalIcon=EBrumaIcon::Ferry;
             Task=bTransport ? TEXT("Estaciona no cais") : TEXT("Entra no ferry");
             Detail=bTransport ? TEXT("Retira a mala e segue a pé") : TEXT("Cais de descarga");
         }
         else if (User->Goods().Any() && !User->bCard)
         {
             Goal=GS->Pier;
+            GoalIcon=EBrumaIcon::Ferry;
             Task=TEXT("Vende o saque no ferry");
             Detail=TEXT("Convés de carga");
         }
         else if (!GS->bLocked)
         {
             Goal=GS->Courier ? GS->Pier : GS->Bag;
+            GoalIcon=GS->Courier ? EBrumaIcon::Ferry : EBrumaIcon::Luggage;
             Task=GS->Courier ? TEXT("Mala em trânsito") : TEXT("Recupera a mala");
             Detail=GS->Courier ? TEXT("Cais de descarga") : GS->Cargo ? TEXT("Bagageira") : TEXT("Saque");
         }
@@ -292,7 +297,7 @@ void AFugaHUD::DrawHUD()
             Detail=TEXT("Banco da Baía");
         }
         const FVector Delta=Goal-P->GetActorLocation();
-        const FObjective Target{Goal,FString(FugaCity::Name(Job)).ToUpper(),Task,Detail};
+        const FObjective Target{Goal,FString(FugaCity::Name(Job)).ToUpper(),Task,Detail,GoalIcon};
         if (bMap) { DrawChart(Bruma,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
         DrawBruma(Bruma,Chart.Get(),*P,*Menu,*GS,Target);
         FugaTrade::Draw(Board,*User,P,Width,Height);
@@ -366,7 +371,8 @@ void AFugaHUD::DrawHUD()
     const TCHAR* Destination=(bOwn || bTransport) ? TEXT("Ferry") : GS->bLocked ? TEXT("Varanda") :
         GS->Cargo ? TEXT("No carro") : GS->Courier ? (AllyHas ? TEXT("Com a equipa") : TEXT("Com o rival")) :
         GS->bFlying ? TEXT("No ar") : TEXT("No chão");
-    const FObjective Target{Goal,TEXT("ÚLTIMO FERRY"),Task,Destination};
+    const auto GoalIcon=bOwn || bTransport ? EBrumaIcon::Ferry : GS->bLocked ? EBrumaIcon::None : EBrumaIcon::Luggage;
+    const FObjective Target{Goal,TEXT("ÚLTIMO FERRY"),Task,Destination,GoalIcon};
     if (bMap) { DrawChart(Bruma,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
     DrawBruma(Bruma,Chart.Get(),*P,*Menu,*GS,Target);
     if (!P->bShowGuide) return;
@@ -442,6 +448,8 @@ void AFugaHUD::DrawHUD()
     const auto* Nearby=AFugaCar::Near(const_cast<AFugaCharacter*>(P));
     if (!bOwn && Nearby && Nearby->bEast==bEast)
     {
-        Bruma.Say(TEXT("Maré GT por perto"),W*.5f/Bruma.Scale,H/Bruma.Scale-78,20,Paper,222,1);
+        const float LabelX=W*.5f/Bruma.Scale,LabelY=H/Bruma.Scale-78;
+        Bruma.BrumaIcon(EBrumaIcon::Car,LabelX-93,LabelY,21,true);
+        Bruma.Say(TEXT("Maré GT por perto"),LabelX,LabelY,20,Paper,222,1);
     }
 }

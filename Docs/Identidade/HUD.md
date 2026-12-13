@@ -7,12 +7,14 @@
 ## O que preservar
 
 - **A cena em primeiro plano.** Deixar o centro livre para a ação. Usar texto diretamente sobre a imagem, com sombra suave para se ler tanto na garagem como ao sol. Reservar as superfícies maiores para consultas.
-- **Orientação.** Colocar o objetivo e a distância no canto superior esquerdo, a bússola fina ao centro e o lugar no canto superior direito. Mostrar o relógio quando a atividade o justificar. Um losango dourado assinala o destino no espaço da cena.
+- **Orientação.** Colocar o objetivo e a distância no canto superior esquerdo, a bússola ao centro e o farol junto ao nome do lugar no canto superior direito. Mostrar o relógio quando a atividade o justificar. O marcador de destino usa o símbolo da mala ou do ferry conforme o objetivo. Os restantes destinos usam um losango em Ciano Sinal.
 - **Estado do jogador.** Em baixo à esquerda, combinar o valor da vida com uma linha fina. Junto ao equipamento, um traço liga o contador ao objeto. Durante a recarga, o progresso surge no mesmo sítio. Ao transportar a mala, o gesto de entrega passa a ter prioridade.
 - **Letra e cor.** Usar Bricolage Grotesque com a [paleta oficial Sal & Cobalto](Paleta-Sal-Cobalto.md): Branco Sal (`#FFFFFF`) para texto principal, Ciano Sinal (`#4AD8E8`) para orientação e foco, Laranja Alerta (`#FF6B3D`) para vida crítica, Lima Tático (`#B8F25A`) para estado ativo/Poente, Névoa (`#A8BDD0`) para metadados e Cobalto Noite (`#0C1726`) para superfícies. Distinguir o valor principal da legenda pelo tamanho e pelo peso.
 - **Mapa, classificações e definições.** Conservar a cena visível nas margens, com fundo translúcido e uma hierarquia clara de títulos, valores e seleção. Na demonstração, experimentar **M**, **Tab** e **Esc**.
 
 ## Bruma em jogo · Aprovado para a Baía aberta em 12 de dezembro de 2026
+
+Os [ícones Bruma em Sal & Cobalto](Icones.md) são a referência aprovada para a mala, o Maré GT, o ferry, o farol e a bússola. No HUD e na carta, a variante Cobalto usa traço branco e detalhes em ciano. A carta tem uma base cinzenta ligeiramente arrefecida e protege os glifos sobre o mapa com uma placa escura. A variante Sal está guardada para interfaces de fundo claro.
 
 [Varanda no Unreal](Bruma/Unreal.png) · [Rever as capturas nativas](Bruma/EmJogo/index.html#bruma) · [Comparar com o original](Bruma/EmJogo/index.html#original) · [Ver o arsenal](Bruma/EmJogo/index.html#arsenal)
 

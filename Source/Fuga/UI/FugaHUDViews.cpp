@@ -81,6 +81,8 @@ namespace FugaHUDCanvas
 
         void KeyIcon(const FBruma& B,float X,float Y,int Type,FLinearColor C)
         {
+            if (Type==2 && B.BrumaIcon(EBrumaIcon::Car,X,Y,24)) return;
+            if (Type==3 && B.BrumaIcon(EBrumaIcon::Luggage,X,Y,24)) return;
             if (Type==0) Direction(B,X,Y,35,11);
             if (Type==1)
             {
@@ -133,7 +135,7 @@ namespace FugaHUDCanvas
             B.Box(L+W*.86f,T+H*.65f,W*.13f,H*.14f,Paint(0xdacdb6));
             B.Frame(L,T,W,H,Haze);
             const auto A=XY(Target.Point);
-            B.Ring(A.X,A.Y,7,Sand,2,4);
+            if (!B.BrumaIcon(Target.Icon,A.X,A.Y,16,true)) B.Ring(A.X,A.Y,7,Sand,2,4);
             const auto Q=XY(Loc);
             Direction(B,Q.X,Q.Y,90+PC.GetControlRotation().Yaw,9);
             for (const auto& M : Team.Markers)
@@ -170,16 +172,22 @@ namespace FugaHUDCanvas
             SheetTitle(B,L,T-60,State,false);
         }
         B.Box(L-3,T-3,W+6,H+6,Paint(0x081421,.65f));
-        if (Map) B.HUD.DrawTexture(Map,L*B.Scale,T*B.Scale,W*B.Scale,H*B.Scale,U,V,DU,DV,Paper);
+        if (Map)
+        {
+            B.HUD.DrawTexture(Map,L*B.Scale,T*B.Scale,W*B.Scale,H*B.Scale,U,V,DU,DV,Paper);
+            B.Box(L,T,W,H,Night.CopyWithNewOpacity(.24f));
+        }
         B.Frame(L,T,W,H,Paper.CopyWithNewOpacity(.55f),1);
         if (!Mini)
         {
-            const auto Place=[&](float A,float D,float Size,const TCHAR* Caption)
+            const auto Place=[&](float A,float D,float Size,const TCHAR* Caption,EBrumaIcon Icon=EBrumaIcon::None)
             {
-                B.Box(L+A*W-Size/2,T+D*H-15,Size,30,Night.CopyWithNewOpacity(.86f));
-                B.Say(Caption,L+A*W,T+D*H,19,Paper,Size-10,1);
+                const float X=L+A*W,Y=T+D*H;
+                B.Box(X-Size/2,Y-15,Size,30,Night.CopyWithNewOpacity(.90f));
+                const bool HasIcon=B.BrumaIcon(Icon,X-Size*.5f+14,Y,18);
+                B.Say(Caption,X+(HasIcon ? 9 : 0),Y,19,Paper,Size-(HasIcon ? 28 : 10),1);
             };
-            Place(.64f,.06f,71,TEXT("Ferry")); Place(.69f,.27f,96,TEXT("Mercado"));
+            Place(.64f,.06f,90,TEXT("Ferry"),EBrumaIcon::Ferry); Place(.69f,.27f,96,TEXT("Mercado"));
             Place(.37f,.54f,92,TEXT("Câmbio")); Place(.13f,.89f,84,TEXT("Poente")); Place(.87f,.89f,107,TEXT("Nascente"));
             const float A=L+689;
             B.Say(Target.Task,A,T+54,30,Sand,270);
@@ -209,6 +217,8 @@ namespace FugaHUDCanvas
         {
             const auto Q=Point(Pos);
             if (!In(Q)) return;
+            const auto Icon=Kind==2 ? EBrumaIcon::Car : Kind==3 ? EBrumaIcon::Luggage : EBrumaIcon::None;
+            if (B.BrumaIcon(Icon,Q.X,Q.Y,Mini ? 16.f : 24.f,true)) return;
             if (Mini)
             {
                 B.Shape(Q.X,Q.Y,6,Kind==2,Night);
@@ -226,12 +236,16 @@ namespace FugaHUDCanvas
                 if (It->bEast==Player.East()) Symbol(It->GetActorLocation(),2,Paper);
         for (const auto* Ally : Team.Allies)
             if (!Ally->Out()) Symbol(Ally->GetActorLocation(),1,Mint);
-        if (!Mini && !State.bCity && !State.bLocked && !Player.HasCase())
+        if (!Mini && !State.bCity && !State.bLocked && !Player.HasCase() &&
+            (Target.Icon!=EBrumaIcon::Luggage || !B.BrumaAtlas))
             Symbol((State.Cargo || State.Courier) ? State.Beacon : State.Bag,3,Sand);
         const auto Goal=Edge(Point(Target.Point));
-        B.Shape(Goal.X,Goal.Y,Mini ? 8 : 13,true,Night);
-        B.Ring(Goal.X,Goal.Y,Mini ? 6 : 11,Sand,2.5f,4);
-        B.Shape(Goal.X,Goal.Y,2,false,Sand);
+        if (!B.BrumaIcon(Target.Icon,Goal.X,Goal.Y,Mini ? 16.f : 24.f,true))
+        {
+            B.Shape(Goal.X,Goal.Y,Mini ? 8 : 13,true,Night);
+            B.Ring(Goal.X,Goal.Y,Mini ? 6 : 11,Sand,2.5f,4);
+            B.Shape(Goal.X,Goal.Y,2,false,Sand);
+        }
         if (!Player.Out())
         {
             const auto Q=Edge(Point(Loc));

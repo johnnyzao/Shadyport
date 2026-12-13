@@ -19,6 +19,11 @@ O ponto de contacto do FUGA é agora a conversa do líder no BitBuddies. Consult
 - Antes de gerar ou atualizar uma preview, ou de definir ou rever uma direção artística para o FUGA, pede ao utilizador autorização explícita para avançar com o Astra 6.3 (`gpt-6.3-astra`). Aguarda a autorização antes de iniciar esse trabalho e usa obrigatoriamente esse modelo. Se a sessão usar outro modelo, delega o trabalho abrangido ao Astra 6.3 após a autorização. Se o modelo estiver indisponível, comunica o bloqueio e deixa o trabalho pendente.
 - **Sem movimento reduzido nas previews de browser:** nas previews web do FUGA, nunca aplicar `prefers-reduced-motion` automaticamente nem arrancar com movimento reduzido ligado por defeito. Todas as animações, transições e efeitos atmosféricos devem correr completos para refletir a experiência real; se existir controlo `F1`, fica apenas como opção manual.
 
+## Ícones internos · Bruma
+
+- Usa por defeito os [ícones Bruma em Sal & Cobalto](Docs/Identidade/Icones.md). Reutiliza os cinco desenhos aprovados para a mala, o Maré GT, o ferry, o farol e a bússola. A variante **Cobalto** é a principal para o HUD e o mapa. A variante **Sal** destina-se a fundos claros.
+- Para novos ícones internos, segue a mesma linguagem de traço, cantos arredondados e acentos de orientação. Guarda os SVG na família `Assets/Interface/HUD/BrumaIcons/` e verifica a leitura a 16, 24 e 32 px. No mapa mantém proteção escura por trás dos glifos claros.
+
 ## Previews com ações
 
 Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-ações--facetas-03) e usa a [preview aprovada de Facetas 03](Docs/Identidade/Facetas03/index.html#dueto) como modelo interativo no browser. Mantém o visor, a coleção, o painel de ações sincronizadas e os controlos de audição e comparação. Apresenta cinco propostas distintas nas próximas comparações. Para som, oferece Direto, Cinema e três alternativas novas, com a versão anterior à parte. Os contactos iniciais são Ar, Personagem, Parede, Metal, Madeira e Vidro. No manequim do Estaleiro 07, distingue também Cabeça e Corpo. Permite isolar o impacto. Ao acrescentar objetos ou superfícies, atualiza os contactos aplicáveis na preview, nos testes e nos dois ficheiros `AGENTS.md`.
