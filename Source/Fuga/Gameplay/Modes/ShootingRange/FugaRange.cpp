@@ -1058,7 +1058,6 @@ void AFugaGallery::RangePose()
     {
         if (!R.WorldView) R.WorldView=MakeShared<FFugaRangeWorldView>();
         R.WorldView->Pose(*GetWorld(),R,Walk,Look,Progress,float(Swap),bReduced);
-        R.EquipmentAnchor=FFugaReloadView::Anchor(*R.WorldView->Rig.Model.Get(),R.Index);
         return;
     }
     const float Aim=R.Aim;
@@ -1087,6 +1086,5 @@ void AFugaGallery::RangePose()
     R.Hand->SetActorTransform(Rig.ModelInRig.Inverse()*ModelPose);
     Rig.ReloadView.Update(*Rig.Model.Get(),R.Index,Progress,true,bReduced);
     Rig.FrameSleeves(Lens->GetActorTransform(),R.ReloadPose,R.Index);
-    R.EquipmentAnchor=FFugaReloadView::Anchor(*Rig.Model.Get(),R.Index);
 }
 

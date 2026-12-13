@@ -8,6 +8,7 @@
 #include "FugaGame.h"
 #include "FugaSfx.h"
 #include "FugaSlotArt.h"
+#include "FugaAmmoCard.h"
 #include "Engine/World.h"
 
 namespace FugaDockStore
@@ -256,17 +257,18 @@ void FFugaBlockShop::DrawGear(const FugaHUDCanvas::FBruma& B,const AFugaCharacte
     for (int32 I=0;I<Slots.Num();++I)
     {
         const int32 Id=Slots[I];
-        const float X=W-72-106*(FMath::Min(5,Slots.Num()-5*(I/5))-I%5);
-        const float Y=H-140-(Slots.Num()>5 && I<5 ? 90 : 0);
+        const float X=W-26-144*(FMath::Min(5,Slots.Num()-5*(I/5))-I%5);
+        const float Y=H-96-(Slots.Num()>5 && I<5 ? 78 : 0);
         const bool Active=Selected==Id;
         const auto Color=Active ? Sand : Paper;
-        B.Box(X,Y,100,72,Night.CopyWithNewOpacity(Active ? .84f : .65f));
-        if (Active) B.Frame(X,Y,100,72,Sand,2);
-        const float U=X+50,V=Y+26;
+        B.Box(X,Y,138,72,Night.CopyWithNewOpacity(Active ? .84f : .65f));
+        if (Active) B.Frame(X,Y,138,72,Sand,2);
+        const float U=X+69,V=Y+26;
         FugaSlotArt::ItemGlyph(Id<Estaleiro::Count ? Id : -2,
             [&](float A,float D,float E,float F){B.Box(U+A,V+D,E,F,Color);},
             [&](float A,float D,float E,float F,float T){B.Line(U+A,V+D,U+E,V+F,Color,T);},
             [&](float A,float D,float R){B.Shape(U+A,V+D,R,false,Color);});
-        B.Say(FString::Printf(TEXT("%d  %s"),Digit(I),ItemName(Id)),U,Y+55,16,Color,91,1);
+        if (Id<Estaleiro::Count) FFugaAmmoCard::For(P,Id).Draw(B,ItemName(Id),X,Y+72,138,Active,1.25f);
+        else B.Say(ItemName(Id),U,Y+55,16,Color,124,1);
     }
 }

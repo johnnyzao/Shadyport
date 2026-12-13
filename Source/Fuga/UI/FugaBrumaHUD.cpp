@@ -1,5 +1,7 @@
 #include "FugaHUDViews.h"
 #include "FugaSlotArt.h"
+#include "FugaAmmoCard.h"
+#include "FugaAccessories.h"
 #include "FugaGame.h"
 #include "FugaBlock.h"
 #include "FugaCar.h"
@@ -7,6 +9,40 @@
 #include "FugaEstaleiro.h"
 #include "FugaCaldeira.h"
 #include "FugaPings.h"
+
+FFugaAmmoCard FFugaAmmoCard::For(const AFugaCharacter& Player,int32 Design)
+{
+    if (Design<0 || Design>=Estaleiro::Count) return {};
+    // Match play shares one primary pool. Selecting another design caps it to that kit.
+    const bool Compact=Design==1;
+    const auto& Slot=FugaFps::MatchSlot(Compact);
+    const int32 Limit=FugaAccessories::Capacity(Slot.Capacity,FugaAccessories::Kit(Player.AccessorySet,Design));
+    FFugaAmmoCard Card{FMath::Min(Compact ? Player.SpareCharge : Player.Charge,Limit),Limit};
+    if (Design==Player.DesignIndex() && Player.ReloadUntil>0)
+    {
+        const double Left=Player.ReloadUntil-Player.Clock();
+        if (Left>0) Card.Reload=FMath::Clamp(1.f-float(Left/Slot.ReloadSeconds),0.f,1.f);
+    }
+    return Card;
+}
+
+void FFugaAmmoCard::Draw(const FugaHUDCanvas::FClay& Board,const FString& Name,float X,float Bottom,
+    float Width,bool Active,float Scale) const
+{
+    using namespace FugaHUDCanvas;
+    const FBruma B{Board};
+    const bool Wide=Width>=94*Scale;
+    const float Right=X+Width-(Wide ? 6 : 4)*Scale;
+    const float Mid=Bottom-12*Scale;
+    if (Wide) B.Say(Name,X+6*Scale,Mid,12*Scale,Active ? Sand : Paper,Width-62*Scale);
+    B.Say(FString::FromInt(Loaded),Right-25*Scale,Mid,17*Scale,Loaded<=3 ? Alarm : Paper,22*Scale,2);
+    B.Say(FString::Printf(TEXT("/%d"),Capacity),Right,Mid+Scale,12*Scale,Haze,24*Scale,2);
+    if (Active && Reload>=0)
+    {
+        B.Box(X+2,Bottom-4*Scale,Width-4,3*Scale,Night);
+        B.Box(X+2,Bottom-4*Scale,(Width-4)*Reload,3*Scale,Sand);
+    }
+}
 
 namespace FugaHUDCanvas
 {
@@ -29,7 +65,7 @@ namespace FugaHUDCanvas
                 for (int I=0;I<10;++I) B.Box(X-6+I*.6f,38+I,12-I*1.2f,1.3f,Sand);
         }
 
-        void VitalSigns(const FBruma& B,const AFugaCharacter& P,const AFugaGameState& GS,float Bottom,
+        void VitalSigns(const FBruma& B,const AFugaCharacter& P,const AFugaGameState& GS,const AFugaPlayerController& PC,float Bottom,
             FTeamOverlay& Overlay)
         {
             const int HP=FMath::Clamp(P.HP,0,100);
@@ -42,34 +78,80 @@ namespace FugaHUDCanvas
                 const auto* PA=A.GetPlayerState(),*PD=D.GetPlayerState();
                 return (PA ? PA->GetPlayerId() : -1)<(PD ? PD->GetPlayerId() : -1);
             });
+            int Active=P.Out() ? 0 : 1;
             for (int I=0;I<Team.Num();++I)
             {
                 const auto* R=Team[I];
                 const auto* Other=R->GetPlayerState();
-                const float Y=Bottom-84-50*(Team.Num()-1-I);
+                const float Y=Bottom-56-38*(Team.Num()-1-I);
                 const auto Color=I%2 ? Paint(0xf4b6db) : Sea;
                 const float Frac=R->Out() ? 0.f : FMath::Clamp(R->HP*.01f,0.f,1.f);
-                B.Shape(71,Y-1,4,false,Color);
+                if (!R->Out()) ++Active;
+                B.Fade(32,Y-15,356,33,.52f,.18f,true);
+                B.Shape(44,Y-1,4,false,Color);
                 B.Say(R->IsBot() ? FString::Printf(TEXT("Simulado %02d"),R->BotNumber) :
-                    Other ? Other->GetPlayerName() : TEXT("Colega"),86,Y,18,Paper,186);
-                B.Say(R->Out() ? TEXT("Regresso") : FString::FromInt(R->HP),353,Y,17,Haze,74,2);
-                B.Box(67,Y+16,286,3,Paper.CopyWithNewOpacity(.28f));
-                B.Box(67,Y+16,286*Frac,3,Frac<.35f ? Alarm : Color);
+                    Other ? Other->GetPlayerName() : TEXT("Colega"),57,Y,18,Paper,234);
+                B.Say(R->Out() ? TEXT("Regresso") : FString::FromInt(R->HP),380,Y,17,Paper,74,2);
+                B.Box(32,Y+14,356,3,Paper.CopyWithNewOpacity(.28f));
+                B.Box(32,Y+14,356*Frac,3,Frac<.35f ? Alarm : Color);
             }
-            B.Box(67,Bottom-3,24,7,C); B.Box(75.5f,Bottom-11,7,23,C);
-            B.Say(FString::FromInt(HP),108,Bottom-2,55,C,108,0,-18);
+            B.Shape(53,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
+            B.Box(42,Bottom-3,22,6,C); B.Box(50,Bottom-11,6,22,C);
+            B.Say(FString::FromInt(HP),83,Bottom,44,C,84,0,-18);
             const auto* PS=P.GetPlayerState<AFugaPlayerState>();
             const FString Title=GS.bCity && PS ? FString(FugaCity::Name(PS->Profile)).ToUpper() :
                 P.East() ? TEXT("NASCENTE") : TEXT("POENTE");
-            B.Say(Title,226,Bottom-24,15,Paper,148,0,160);
-            const int Dots=GS.bCity ? Team.Num()+1 : 3;
-            for (int I=0;I<Dots;++I)
+            B.Say(Title,178,Bottom-11,16,Paper,185,0,120);
+            B.Box(178,Bottom+9,210,5,Paper.CopyWithNewOpacity(.30f));
+            B.Box(178,Bottom+9,210*HP*.01f,5,C);
+            float X=425;
+            if (!Team.IsEmpty())
             {
-                const bool On=I==0 || (Team.IsValidIndex(I-1) && !Team[I-1]->Out());
-                B.Shape(438-14*I,Bottom-24,3.8f,false,C.CopyWithNewOpacity(On ? 1.f : .32f));
+                B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
+                for (float D : {-6.f,6.f})
+                {
+                    B.Shape(X+D,Bottom-5,4,false,Sand);
+                    B.Panel(X+D-5,Bottom+1,10,7,Sand,3);
+                }
+                B.Say(FString::Printf(TEXT("%d/%d"),Active,Team.Num()+1),X+27,Bottom,18,Paper,54);
+                X+=81;
             }
-            B.Box(226,Bottom-2,216,5,Paper.CopyWithNewOpacity(.30f));
-            B.Box(226,Bottom-2,216*HP*.01f,5,C);
+            if (GS.bCity && !GS.Block)
+            {
+                B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
+                B.Ring(X,Bottom,12,Sea,2);
+                B.Say(TEXT("C"),X,Bottom,17,Sea,0,1);
+                B.Say(FString::Printf(TEXT("%d cr"),PC.Wallet.Credits),X+27,Bottom,18,Paper,85);
+                X+=124;
+                const double Coffee=PC.CoffeeUntil-GS.GetServerWorldTimeSeconds();
+                if (Coffee>0)
+                {
+                    B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
+                    B.Ring(X+8,Bottom,4,Paper,2,10);
+                    B.Panel(X-9,Bottom-5,16,13,Paper,3);
+                    B.Line(X-5,Bottom-8,X-4,Bottom-13,Sea,2);
+                    B.Line(X,Bottom-8,X+1,Bottom-13,Sea,2);
+                    B.Say(FString::Printf(TEXT("+8%% · %.0f s"),Coffee),X,Bottom-35,15,Sea,83,1);
+                    X+=49;
+                }
+            }
+            if (P.ShieldUntil>P.Clock())
+            {
+                B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
+                B.Line(X-9,Bottom-9,X+9,Bottom-9,Sand,2);
+                for (float D : {-9.f,9.f})
+                {
+                    B.Line(X+D,Bottom-9,X+D,Bottom+3,Sand,2);
+                    B.Line(X+D,Bottom+3,X,Bottom+11,Sand,2);
+                }
+                X+=49;
+            }
+            if (PS && PS->bWanted)
+            {
+                B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
+                B.Ring(X,Bottom,16,Alarm);
+                B.Say(TEXT("!"),X,Bottom,24,Alarm,0,1);
+            }
         }
 
         void Equipment(const FBruma& B,const AFugaCharacter& P,const AFugaPlayerController& PC,
@@ -77,36 +159,10 @@ namespace FugaHUDCanvas
         {
             const auto* PS=P.GetPlayerState<AFugaPlayerState>();
             const bool Civil=GS.bCity && PS && PS->Profile==FugaCity::Civil;
-            const double Now=P.Clock();
             const bool Busy=P.Ride || P.HasCase();
             const bool Tool=P.Utility>0 && P.Utility<=Caldeira::Count;
             const bool Special=P.Facet>0 && P.Facet<=Facetas::Count;
-            const bool Reload=P.ReloadUntil>Now;
-            const float X=W-298,Y=H-78;
-            if (!Civil && !Busy && !Tool && !Special && P.Aim<.65f && !FFugaBlockShop::EmptyHands(P))
-            {
-                const auto C=P.Ammo()<=3 ? Alarm : Paper;
-                FVector2D Anchor;
-                const bool Projected=PC.ProjectWorldLocationToScreen(P.EquipmentAnchor(),Anchor,true);
-                Anchor/=B.Scale;
-                const bool InFrame=Projected && Anchor.X>0 && Anchor.X<W && Anchor.Y>0 && Anchor.Y<H;
-                const float Ax=InFrame ? FMath::Clamp(float(Anchor.X)+57,W*.5f+64,W-200) : W-224;
-                const float Ay=InFrame ? FMath::Clamp(float(Anchor.Y)-80,160.f,H-200) : H-210;
-                const float Fraction=Reload ? 1-float(P.ReloadUntil-Now)/float(FugaFps::MatchSlot(P.bCompact).ReloadSeconds) :
-                    float(P.Ammo())/FMath::Max(1,P.Capacity());
-                if (InFrame)
-                {
-                    B.Line(Anchor.X,Anchor.Y,Ax,Ay,Night.CopyWithNewOpacity(.67f),3);
-                    B.Line(Anchor.X,Anchor.Y,Ax,Ay,Paper.CopyWithNewOpacity(.86f),1.6f);
-                    B.Shape(Anchor.X,Anchor.Y,4,false,Sand);
-                }
-                B.Say(FString::Printf(TEXT("%02d"),P.Ammo()),Ax+5,Ay-41,58,C,77,0,-22);
-                B.Say(FString::Printf(TEXT("/ %d"),P.Capacity()),Ax+84,Ay-33,24,Haze);
-                B.Box(Ax,Ay,168,2,Paper.CopyWithNewOpacity(.77f));
-                B.Box(Ax,Ay-1,168*FMath::Clamp(Fraction,0.f,1.f),4,Sand);
-                B.Say(Reload ? TEXT("RECARGA") : P.EquipUntil>Now ? TEXT("TROCA") :
-                    FString(Estaleiro::Designs[P.DesignIndex()].Name).ToUpper(),Ax+6,Ay+23,16,Paper,162,0,160);
-            }
+            const float Y=H-78;
             if (!Civil && GS.Block) GS.Block->Shop.DrawGear(B,P);
             else if (!Civil && !PC.FieldReady())
             {
@@ -114,23 +170,26 @@ namespace FugaHUDCanvas
                 for (int I=0;I<N;++I)
                 {
                     const bool Active=!Busy && (Tool || Special ? I==2 : I==int(P.bCompact));
-                    const float L=X+116*(I+2-N);
+                    const float L=W-(I==0 ? 326 : I==1 ? 176 : 408);
+                    const float Width=I<2 ? 144.f : 76.f, Top=H-100;
                     const int Id=I==0 ? P.PrimaryDesign : I==1 ? 1 : Tool ? -1 : -2;
                     const auto Color=Active ? Sand : Paper.CopyWithNewOpacity(Busy ? .48f : .85f);
-                    B.Box(L,Y-54,110,76,Night.CopyWithNewOpacity(Active ? .62f : .43f));
+                    B.Panel(L,Top,Width,76,Night.CopyWithNewOpacity(Active ? .72f : .55f),5);
                     if (Active)
                     {
-                        B.Frame(L,Y-54,110,76,Sand,1.6f);
-                        B.Box(L,Y-54,110,3,Sand);
+                        B.Frame(L,Top,Width,76,Sand,2);
+                        B.Box(L,Top,32,4,Sand);
                     }
-                    const float U=L+54,V=Y-28;
+                    const float U=L+Width*.5f,V=Top+28;
                     FugaSlotArt::ItemGlyph(Id,
                         [&](float A,float D,float E,float F){B.Box(U+A,V+D,E,F,Color);},
                         [&](float A,float D,float E,float F,float Size){B.Line(U+A,V+D,U+E,V+F,Color,Size);},
                         [&](float A,float D,float R){B.Shape(U+A,V+D,R,false,Color);});
-                    const FString Name=I<2 ? FString::Printf(TEXT("%s  ·  %d"),Estaleiro::Designs[Id].Name,I==0 ? P.Charge : P.SpareCharge) :
-                        Tool ? FString(Caldeira::Label(P.Utility-1)) : FString(Facetas::Designs[P.Facet-1].Name);
-                    B.Say(Name,L+55,Y+4,16,Color,98,1);
+                    if (I<2)
+                        FFugaAmmoCard::For(P,Id).Draw(B,Estaleiro::Designs[Id].Name,L,Top+76,Width,Active,1.3f);
+                    else
+                        B.Say(Tool ? Caldeira::Label(P.Utility-1) : Facetas::Designs[P.Facet-1].Name,
+                            U,Top+60,16,Color,Width-12,1);
                 }
             }
             if (P.Ride)
@@ -144,7 +203,7 @@ namespace FugaHUDCanvas
             }
             else if (P.HasCase() || PC.bParcel || PC.bCard)
             {
-                const float LabelY=Y-(Civil ? 4 : 81);
+                const float LabelY=Y-50;
                 if (P.HasCase()) B.BrumaIcon(EBrumaIcon::Luggage,W-51,LabelY,22);
                 B.Say(P.HasCase() ? TEXT("Mala   ·   Convés  2 s") : PC.bParcel ? TEXT("Encomenda") : TEXT("Cartão"),
                     W-72,LabelY,22,Sand,300,2);
@@ -259,7 +318,7 @@ namespace FugaHUDCanvas
                 B.Line(X,Y+23,X,Y+40,Sand,1.8f);
                 B.Say(FString::Printf(TEXT("%.0f m"),Delta.Size()/100),X,Y+61,19,Paper,98,1);
             }
-            VitalSigns(B,P,GS,H-87,Overlay);
+            VitalSigns(B,P,GS,PC,H-50,Overlay);
         }
         Equipment(B,P,PC,GS,W,H);
         DrawWorldPings(B,P,PC,Overlay);

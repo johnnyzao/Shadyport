@@ -368,13 +368,13 @@ void AFugaHUD::DrawHUD()
         }
         if (World->GetTimeSeconds()<User->MessageUntil)
         {
-            Board.Panel(CX-221,Height-87,442,56,Night.CopyWithNewOpacity(.7f),3);
-            Board.Label(User->CityMessage,CX,Height-59,17,Ivory,408,true,true);
+            Board.Panel(CX-221,Height-150,442,56,Night.CopyWithNewOpacity(.7f),3);
+            Board.Label(User->CityMessage,CX,Height-122,17,Ivory,408,true,true);
         }
         if (User->AdminMode())
         {
-            Board.Panel(22,Height-52,216,32,Night.CopyWithNewOpacity(.78f),4);
-            Board.Label(TEXT("ADMIN  ·  K Inventário"),130,Height-36,14,Mint,200,true,true);
+            Board.Panel(22,Height-115,216,32,Night.CopyWithNewOpacity(.78f),4);
+            Board.Label(TEXT("ADMIN  ·  K Inventário"),130,Height-99,14,Mint,200,true,true);
         }
         return;
     }
@@ -465,10 +465,10 @@ void AFugaHUD::DrawHUD()
         const TCHAR* State=GS->bFlying ? TEXT("No ar") : GS->Cargo ?
             (GS->Cargo->bEast==bEast ? TEXT("Receção da equipa") : TEXT("Interceção rival")) :
             bOwn ? TEXT("Mala pronta a lançar") : TEXT("Mala pronta a recolher");
-        const float GuideX=Margin+236,GuideWidth=WeaponX-GuideX-12;
-        Board.Slab(GuideX,Lower,GuideWidth,68);
-        Board.Text(FString::Printf(TEXT("Varanda · %s"),Trial),GuideX+14,Lower+9,Ivory,.96f,GuideWidth-28);
-        Board.Text(State,GuideX+14,Lower+37,Muted,.91f,GuideWidth-28);
+        const float GuideX=Margin+236,GuideWidth=WeaponX-GuideX-12,GuideY=Lower-78;
+        Board.Slab(GuideX,GuideY,GuideWidth,68);
+        Board.Text(FString::Printf(TEXT("Varanda · %s"),Trial),GuideX+14,GuideY+9,Ivory,.96f,GuideWidth-28);
+        Board.Text(State,GuideX+14,GuideY+37,Muted,.91f,GuideWidth-28);
         return;
     }
 #endif
@@ -476,7 +476,7 @@ void AFugaHUD::DrawHUD()
     if (!bOwn && Nearby && Nearby->bEast==bEast)
     {
         const float LabelX=W*.5f/Bruma.Scale,LabelY=H/Bruma.Scale-78;
-        Bruma.BrumaIcon(EBrumaIcon::Car,LabelX-93,LabelY,21,true);
+        Bruma.BrumaIcon(EBrumaIcon::Car,LabelX-113,LabelY,21,true);
         Bruma.Say(TEXT("Maré GT por perto"),LabelX,LabelY,20,Paper,222,1);
     }
 }

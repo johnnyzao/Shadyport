@@ -689,7 +689,7 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
             FugaKitUI::Draw(Paper,R,HoverPos);
             return Layer;
         }
-        if (!R.Paused) FugaRangeUI::Readout(Paper,R,*P);
+        if (!R.Paused) FugaRangeUI::Readout(Paper,R);
         const bool Facet=R.Facet.Showing();
         Estaleiro::Lens(R.Index,R.ScopeAim(),[&](float A,float B,float C,float D,float W,FLinearColor Color){
             TArray<FVector2f> Points={{640+A,360+B},{640+C,360+D}};

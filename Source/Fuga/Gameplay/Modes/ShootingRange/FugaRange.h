@@ -58,7 +58,6 @@ struct FFugaRange
     }
     TWeakObjectPtr<AActor> Tiles[TileCount];
     TWeakObjectPtr<AActor> Hand, Dummy;
-    FVector EquipmentAnchor=FVector::ZeroVector;
     bool Zones=false;
     int32 HeadHits=0, BodyHits=0, LastZone=0;
     TSharedPtr<struct FFugaRangeHands> Hands;

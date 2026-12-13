@@ -153,12 +153,11 @@ void FugaTrade::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController& 
         const auto Here=Runner->GetActorLocation();
         const auto* PS=Runner->GetPlayerState<AFugaPlayerState>();
         const bool Thief=PS && PS->Profile==FugaCity::Thief;
-        const FString Summary=FString::Printf(TEXT("%s   %d/%d    ·    %d cr"),ItemName(A.Pack),Used,A.Capacity(),A.Credits);
+        const FString Summary=FString::Printf(TEXT("%s   %d/%d"),ItemName(A.Pack),Used,A.Capacity());
         const FBruma Scene{B};
         const float Right=W-73.f*FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)/B.Scale;
         Scene.Say(Summary,Right,124,15,Paper,235,2);
         if (G.Any()) Scene.Say(FString::Printf(TEXT("Por vender   %d cr"),G.Value()),Right,146,15,Sand,234,2);
-        if (User.CoffeeUntil>Now) Scene.Say(FString::Printf(TEXT("Café   +8%%   ·   %.0f s"),User.CoffeeUntil-Now),Right,166,15,Mint,234,2);
         if (Amount(A.Carry,Norteiro))
         {
             const FVector Delta=User.GetWorld()->GetGameState<AFugaGameState>()->Pier-Here;
@@ -174,9 +173,9 @@ void FugaTrade::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController& 
         else if (Thief && FugaCity::AtCounter(Here,FugaCity::Raids[1])) Prompt=TEXT("Assaltar a ourivesaria   /   Relógio   ·   2 espaços");
         if (!Prompt.IsEmpty() && !Notice && Runner->OnFootNow())
         {
-            B.Panel(CX-225,H-86,450,54,Night.CopyWithNewOpacity(.72f),3);
-            B.Label(Prompt,CX,H-59,17,Ivory,413,true,true);
-            if (User.SaleStart>=0) B.Bar(CX-184,H-42,368,4,FMath::Clamp(float(Now-User.SaleStart)/2,0.f,1.f),Mint);
+            B.Panel(CX-225,H-150,450,54,Night.CopyWithNewOpacity(.72f),3);
+            B.Label(Prompt,CX,H-123,17,Ivory,413,true,true);
+            if (User.SaleStart>=0) B.Bar(CX-184,H-106,368,4,FMath::Clamp(float(Now-User.SaleStart)/2,0.f,1.f),Mint);
         }
         return;
     }

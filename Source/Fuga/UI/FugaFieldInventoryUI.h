@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FugaAmmoCard.h"
 
 class UTexture2D;
 namespace FugaHUDCanvas { struct FClay; }
@@ -19,6 +20,7 @@ namespace FugaFieldInventoryUI
         int32 Cell=0;
         UTexture2D* Icon=nullptr;
         bool bMissionCase=false;
+        FFugaAmmoCard Ammo{};
     };
 
     struct FView
@@ -26,6 +28,8 @@ namespace FugaFieldInventoryUI
         EMode Mode=EMode::Closed;
         TArray<FItem> Pack, External, Equipment, Hotbar;
         FString SourceName, SourceDetail, Notice;
+        FItem Unbound;
+        int32 UsedCells=0;
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;
         FIntPoint GrabOffset=FIntPoint::ZeroValue;
         FVector2D Cursor=FVector2D::ZeroVector;

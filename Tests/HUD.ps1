@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [switch]$DebugGame,[switch]$City,
+    [switch]$DebugGame,[switch]$City,[switch]$Reload,
     [Parameter(Mandatory)][string]$CaptureDirectory,
     [int]$Width=1280,[int]$Height=720,
     [string]$EngineRoot=$env:UE_ROOT
@@ -34,9 +34,9 @@ function Wait-HUD([string]$Pattern,[int]$Seconds=20) {
     } until ((Get-Date) -gt $end)
     throw "Timeout waiting for $Pattern"
 }
-function Send-HUD([string]$Command) {
+function Send-HUD([string]$Command,[int]$Delay=650) {
     [System.IO.File]::WriteAllText($probe,$Command)
-    Start-Sleep -Milliseconds 650
+    Start-Sleep -Milliseconds $Delay
 }
 function Save-HUD([string]$Title) {
     Send-HUD "shot $Title"
@@ -57,6 +57,28 @@ try {
     $game=Start-Process -FilePath (Join-Path $EngineRoot "Engine/Binaries/Win64/$exe") -ArgumentList $opts -WorkingDirectory $root -WindowStyle Hidden -PassThru
     if ($City) { Wait-HUD 'FUGA_HUD .*city=1' 150 }
     else { Wait-HUD 'FUGA_TEAM .*bots=5/5 .*ms=[1-9][0-9]{2,}' 150 }
+    if ($Reload) {
+        foreach ($view in 'terceira','primeira') {
+            if ($view -eq 'primeira') { Send-HUD 'bruma perspective' }
+            Save-HUD "normal-$view"
+            Send-HUD 'bruma fire'
+            Wait-HUD 'FUGA_HUD .*ammo=23 '
+            # Allow the 250 ms input probe to consume reload before the screenshot command.
+            Send-HUD 'bruma reload' 500
+            Save-HUD "recarga-$view"
+            Wait-HUD 'FUGA_HUD .*ammo=24 '
+        }
+        Send-HUD 'bruma swap'
+        Wait-HUD 'FUGA_HUD .*ammo=10 design=1 '
+        Send-HUD 'bruma fire'
+        Wait-HUD 'FUGA_HUD .*ammo=9 design=1 '
+        Save-HUD 'brasa-ativa'
+        Send-HUD 'bruma swap'
+        Wait-HUD 'FUGA_HUD .*ammo=24 design=0 '
+        Save-HUD 'brasa-inativa'
+        Write-Output "HUD reload PASS ${Width}x$Height"
+        return
+    }
     Save-HUD 'HUD'
     # The input probe cannot detect Slate silently dropping every glyph on Canvas.
     Add-Type -AssemblyName System.Drawing

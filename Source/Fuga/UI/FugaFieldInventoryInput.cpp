@@ -79,11 +79,33 @@ FugaFieldInventoryUI::FView AFugaPlayerController::FieldView() const
         if (!Item) continue;
         auto Shortcut=Card(*Item);
         Shortcut.Cell=I;
+        if (Runner) Shortcut.Ammo=FFugaAmmoCard::For(*Runner,int32(Item->Kind)-WeaponBase);
         V.Hotbar.Add(MoveTemp(Shortcut));
         if (Runner && !Runner->Utility && Active>=0 && Item->Kind==WeaponBase+Active &&
             !Runner->Ride && !Runner->HasCase()) V.ActiveSlot=I;
     }
-    if (!FieldOpen()) return V;
+    if (!FieldOpen())
+    {
+        // An equipped model can have its shortcut removed or replaced.
+        if (Runner && V.ActiveSlot==INDEX_NONE && !Runner->Utility && !Runner->Ride &&
+            !Runner->HasCase() && Active>=0 && Active<Estaleiro::Count)
+        {
+            for (const auto& Item : FieldEquipment)
+            {
+                if (Item.Kind!=WeaponBase+Active) continue;
+                auto Equipped=Card(Item);
+                Equipped.Ammo=FFugaAmmoCard::For(*Runner,Active);
+                V.Unbound=MoveTemp(Equipped);
+                break;
+            }
+        }
+        for (const auto& Item : FieldPack)
+        {
+            const auto Def=Describe(Item.Kind);
+            if (Item.Id) V.UsedCells+=Def.Width*Def.Height;
+        }
+        return V;
+    }
 
     for (const auto& Item : FieldPack) V.Pack.Add(Card(Item));
     for (const auto& Item : FieldEquipment) V.Equipment.Add(Card(Item));

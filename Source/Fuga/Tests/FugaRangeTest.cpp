@@ -79,6 +79,7 @@ void AFugaGallery::RangeTest(float Dt)
             {
             case 0:
                 Press(Estaleiro::Keys[Index]);
+                if (Index==1) Capture(TEXT("troca-terceira.png"));
                 break;
             case 1:
             {
@@ -151,7 +152,29 @@ void AFugaGallery::RangeTest(float Dt)
         else if (Step==Estaleiro::Count*Stages+6)
         {
             if (R.bThirdPersonVisible || R.Aim>.01f) return Finish(false);
+            Press(Estaleiro::Keys[0]);
+        }
+        else if (Step==Estaleiro::Count*Stages+7)
+        {
+            R.Supply().Loaded=R.Capacity(0)-1;
+            Press(FugaKeys::Get(EFugaAction::Reload));
+            Next=Now+.18;
+        }
+        else if (Step==Estaleiro::Count*Stages+8)
+        {
+            if (R.bThirdPersonVisible || R.ReloadStop<=R.Time) return Finish(false);
+            Capture(TEXT("recarga-primeira.png"));
+        }
+        else if (Step==Estaleiro::Count*Stages+9)
+        {
             Press(FugaKeys::Get(EFugaAction::Perspective));
+            Next=Now+.2;
+        }
+        else if (Step==Estaleiro::Count*Stages+10)
+        {
+            if (!R.bThirdPersonVisible || R.ReloadStop<=R.Time) return Finish(false);
+            Capture(TEXT("recarga-terceira.png"));
+            Next=Now+R.ReloadStop-R.Time+.15;
         }
         else
         {

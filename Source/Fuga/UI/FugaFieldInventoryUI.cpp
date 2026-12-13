@@ -78,8 +78,15 @@ namespace
             FArea Belt;
             if (V.Mode==EMode::Closed)
             {
-                const float W=FMath::Min(485.f,.42f*Width),H=FMath::Min(92.f,.08f*Width);
-                Belt={.976f*Width-W,.965f*Height-H,W,H};
+                // Convert Bruma's outer margins to this canvas.
+                const float Unit=FMath::Min(Width/1600.f,Height/900.f);
+                float Right=Width-32*Unit;
+                for (int32 I=KeyCount-1;I>=0;--I)
+                {
+                    const float Span=I<2 ? 108.f : 58.f;
+                    Keys[I]={Right-Span,Height-24*Unit-58,Span,58};
+                    Right-=Span+Gap;
+                }
             }
             else
             {
@@ -358,21 +365,54 @@ namespace
     void DrawHotbar(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
     {
         const bool Closed=V.Mode==EMode::Closed;
-        if (!Closed) Heading(B,L.Quick,EZone::Hotbar,TEXT("Hotbar"),TEXT("Acesso rápido"),Occupied(V.Hotbar),KeyCount);
-        for (int32 N=0;N<KeyCount;++N)
+        if (Closed)
         {
-            const auto& A=L.Keys[N];
-            const auto* I=AtSlot(V.Hotbar,N);
+            const float X=L.Keys[0].X-32-(V.Unbound.Id ? 108+Gap : 0),Y=L.Keys[0].CY();
+            const auto Signal=Paint(0x4ad8e8);
+            B.Panel(X-25,Y-29,50,58,Paint(0x0c1726,.72f),5);
+            HeadingMark(B,EZone::Pack,X,Y-11,Signal);
+            B.Label(FString::Printf(TEXT("%d/%d"),V.UsedCells,Columns*Rows),X,Y+9,13,White,43,true);
+            B.Panel(X-17,Y+20,34,3,Paint(0xffffff,.25f),1);
+            if (V.UsedCells>0) B.Panel(X-17,Y+20,34.f*V.UsedCells/(Columns*Rows),3,
+                V.UsedCells>=Columns*Rows ? Paint(0xff6b3d) : Signal,1);
+        }
+        else Heading(B,L.Quick,EZone::Hotbar,TEXT("Hotbar"),TEXT("Acesso rápido"),Occupied(V.Hotbar),KeyCount);
+        for (int32 N=Closed && V.Unbound.Id ? -1 : 0;N<KeyCount;++N)
+        {
+            const FArea A=N<0 ? FArea{L.Keys[0].X-108-Gap,L.Keys[0].Y,108,58} : L.Keys[N];
+            const auto* I=N<0 ? &V.Unbound : AtSlot(V.Hotbar,N);
             const bool Active=I && V.ActiveSlot==N;
             const bool Hover=!Closed && !V.Dragged && Over.Zone==EZone::Hotbar && Over.Cell==N;
-            const auto Edge=Closed && Active ? Gold : Hover ? White : Paint(0xc9eded,.23f);
-            const auto Face=Closed && Active ? Paint(0x403624,.97f) : Hover ? Paint(0x2d4550) :
-                Closed ? Paint(0x0b1c22,.78f) : I ? Paint(0x203841,.90f) : Paint(0x071921,.67f);
+            if (Closed)
+            {
+                const auto Tint=Active ? Paint(0x4ad8e8) : Paint(0xffffff,.22f);
+                B.Panel(A.X,A.Y,A.W,A.H,Paint(0x0c1726,I ? .72f : .45f),5);
+                if (I && I->Icon)
+                    B.Panel(A.X+2,A.Y+2,A.W-4,A.H-24,Paint(0xa8bdd0,Active ? .74f : .55f),3);
+                if (Active)
+                {
+                    B.Panel(A.X,A.Y,A.W,2,Tint,1);
+                    B.Panel(A.X,A.Y+A.H-2,A.W,2,Tint,1);
+                    B.Panel(A.X,A.Y,2,A.H,Tint,1);
+                    B.Panel(A.X+A.W-2,A.Y,2,A.H,Tint,1);
+                }
+                if (I)
+                {
+                    Art(B,*I,{A.X+4,A.Y+2,A.W-8,A.H-24});
+                    if (I->Ammo.Capacity) I->Ammo.Draw(B,I->Name,A.X,A.Y+A.H,A.W,Active);
+                    else B.Label(I->Name,A.CX(),A.Y+A.H-11,13,Active ? Tint : White,A.W-8,true);
+                }
+                else B.Panel(A.CX()-6,A.CY()-1,12,2,Tint,1);
+                continue;
+            }
+            const auto Edge=Hover ? White : Paint(0xc9eded,.23f);
+            const auto Face=Hover ? Paint(0x2d4550) : I ? Paint(0x203841,.90f) : Paint(0x071921,.67f);
             Frame(B,A,Edge,Face,Active || Hover ? 2 : 1);
             if (I)
             {
                 Art(B,*I,{A.X+5,A.Y+6,A.W-10,A.H-30});
-                B.Label(I->Name,A.CX(),A.Y+A.H-14,15,White,A.W-7,true);
+                if (I->Ammo.Capacity) I->Ammo.Draw(B,I->Name,A.X,A.Y+A.H,A.W,Active);
+                else B.Label(I->Name,A.CX(),A.Y+A.H-14,15,White,A.W-7,true);
             }
             else Plus(B,A,Hover);
             Badge(B,A.X+5,A.Y+5,N,Active);

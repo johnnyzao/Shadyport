@@ -144,7 +144,7 @@ try {
             throw "Doca did not run at the requested fixed simulation rate of $Fps Hz."
         }
         if ($Perspective) {
-            if ($process.ExitCode -ne 0 -or !($output -match 'FUGA_RANGE_TEST PASS step=42') -or
+            if ($process.ExitCode -ne 0 -or !($output -match 'FUGA_RANGE_TEST PASS step=46') -or
                 @($output -match 'FUGA_RANGE_PERSPECTIVE model=[1-7] direct=1 ads=1 restored=1').Count -ne 7 -or
                 ($output -match 'FUGA_RANGE_TEST FAIL|Fatal error|Ensure condition failed|: Error:')) {
                 throw 'Range perspective test failed.'

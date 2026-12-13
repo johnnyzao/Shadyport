@@ -32,16 +32,18 @@ namespace FugaRangeUI
         for (int32 Id=0;Id<Count;++Id)
         {
             const bool Active=Id==R.Current();
+            const bool Solo=R.Zones && !R.Facet.Showing();
+            if (Solo && !Active) continue;
             const int32 Row=Id/5, Column=Id%5, Columns=FMath::Min(5,Count-Row*5);
-            const float X=1226-88*(Columns-Column),Y=602+Row*83-(Count>5 ? 83 : 0);
+            const float X=Solo ? 1152.f : 1260-108*(Columns-Column),Y=Solo ? 644.f : 644-60*((Count-1)/5-Row);
             const auto C=Active ? Gold : Ivory;
-            D.Box(X,Y,84,60,RGB(0x081421,Active ? .74f : .52f),2);
+            D.Box(X,Y,104,56,RGB(0x081421,Active ? .74f : .52f),2);
             if (Active)
             {
-                D.Line({{X,Y},{X+84,Y},{X+84,Y+60},{X,Y+60},{X,Y}},Gold,1.6f);
-                D.Box(X,Y,84,2,Gold);
+                D.Line({{X,Y},{X+104,Y},{X+104,Y+56},{X,Y+56},{X,Y}},Gold,1.6f);
+                D.Box(X,Y,28,3,Gold);
             }
-            const float U=X+42,V=Y+23;
+            const float U=X+52,V=Y+17;
             constexpr float K=.72f;
             if (!R.Blind)
             {
@@ -49,14 +51,27 @@ namespace FugaRangeUI
                     [&](float A,float B,float W,float H){D.Box(U+K*A,V+K*B,K*W,K*H,C);},
                     [&](float A,float B,float E,float F,float Size){D.Line({{U+K*A,V+K*B},{U+K*E,V+K*F}},C,K*Size);},
                     [&](float A,float B,float Radius){D.Box(U+K*(A-Radius),V+K*(B-Radius),Radius*2*K,Radius*2*K,C,Radius*K);});
-                D.Label(U,Y+46,14,Name(Id),C,78,true);
             }
-            else D.Label(U,Y+30,17,TEXT("•••"),C,70,true);
-            D.Label(U,Y+73,14,FString::FromInt(Digit(Id)),C,30,true,true);
+            else D.Label(U,Y+17,17,TEXT("•••"),C,70,true);
+            if (Id>=Estaleiro::Count)
+            {
+                if (!R.Blind) D.Label(U,Y+43,14,Name(Id),C,95,true);
+                continue;
+            }
+            const auto& Stock=R.Stock[Id];
+            if (!R.Blind) D.Label(X+6,Y+43,12,Name(Id),C,43);
+            D.Label(X+63,Y+43,17,FString::FromInt(Stock.Loaded),Stock.Loaded<3 ? Coral : Ivory,21,true);
+            D.Label(X+76,Y+44,12,FString::Printf(TEXT("/%d"),Stock.Reserve),Fog,25);
+            if (Active && R.ReloadStop>R.ReloadStart && R.ReloadStop>0)
+            {
+                const float Progress=float((R.Time-R.ReloadStart)/(R.ReloadStop-R.ReloadStart));
+                D.Box(X+2,Y+52,100,3,Night);
+                D.Box(X+2,Y+52,100*FMath::Clamp(Progress,0.f,1.f),3,Gold);
+            }
         }
     }
 
-    inline void Readout(const FPaper& D,const FFugaRange& R,const APlayerController& PC)
+    inline void Readout(const FPaper& D,const FFugaRange& R)
     {
         D.Shade(0,0,1280,128,RGB(0x081421,.62f),RGB(0x081421,0));
         D.Shade(0,531,1280,189,RGB(0x081421,0),RGB(0x081421,.63f));
@@ -72,36 +87,7 @@ namespace FugaRangeUI
             D.Label(965+110*J,49,13,Captions[J],Ivory,105,true,true);
             D.Label(965+110*J,82,27,Values[J],J==1 ? Gold : Ivory,104,true,true);
         }
-        // Keep the glove and the falling part clear of the quick selector.
-        if ((!R.Zones || R.Facet.Showing()) && !R.ReloadStop) Carried(D,R);
-        if (!R.Hand.IsValid() || R.Facet.Showing() || R.ScopeAim()>.65f) return;
-        const auto& Supply=R.Supply();
-        FVector2D Tip;
-        int32 W=0,H=0;
-        PC.GetViewportSize(W,H);
-        const bool Visible=W>0 && H>0 && PC.ProjectWorldLocationToScreen(R.EquipmentAnchor,Tip,true)
-            && Tip.X>0 && Tip.X<W && Tip.Y>0 && Tip.Y<H;
-        const float Limit=R.Models.Num()+R.FacetItems.Num()>5 ? 471.f : 527.f;
-        float X=1060,Y=Limit;
-        if (Visible)
-        {
-            const FVector2D Local=(Tip/FVector2D(W,H)*D.G.GetLocalSize()-FVector2D(D.Origin))/D.S;
-            const float U=Local.X,V=Local.Y;
-            X=FMath::Clamp(U+48.f,712.f,1092.f);
-            Y=FMath::Clamp(V-62.f,170.f,Limit);
-            D.Line({{U,V},{X,Y}},Ivory,1.3f);
-            D.Box(U-3,V-3,6,6,Gold,3);
-        }
-        D.Box(X-4,Y-63,147,95,RGB(0x081421,.62f),5);
-        D.Line({{X,Y},{X+137,Y}},Ivory,1.3f);
-        D.Label(X+4,Y-34,45,FString::Printf(TEXT("%02d"),Supply.Loaded),Supply.Loaded<3 ? Coral : Ivory,61,false,true);
-        D.Label(X+70,Y-26,21,FString::Printf(TEXT("/ %02d"),Supply.Reserve),Ivory,80,false,true);
-        const bool Reload=R.ReloadStop>R.ReloadStart && R.ReloadStop>0;
-        const float Fraction=Reload ? float((R.Time-R.ReloadStart)/(R.ReloadStop-R.ReloadStart)) :
-            float(Supply.Loaded)/R.Capacity(R.Index);
-        D.Box(X,Y-1,137*FMath::Clamp(Fraction,0.f,1.f),3,Gold);
-        D.Label(X+4,Y+19,14,Reload ? FString(TEXT("RECARGA")) : R.EquippedAt>R.Time ? FString(TEXT("TROCA")) :
-            R.Blind ? FString() : FString(Name(R.Current())).ToUpper(),Ivory,140,false,true);
+        if (R.Hand.IsValid() || R.Facet.Showing()) Carried(D,R);
     }
 
     inline void Catalogue(const FPaper& Paper,const FFugaRange& R,FVector2D Mouse)

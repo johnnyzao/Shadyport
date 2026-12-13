@@ -15,7 +15,8 @@ from fuga_output import OUTPUT, capture_directory
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BAIA = "/Game/Fuga/Maps/Baia?Profile=0"
+# The boot scenario needs a garage vehicle in the city.
+BAIA = "/Game/Fuga/Maps/Baia?Profile=0?Garagem=1"
 PROBE_LINE = "FUGA_FIELD_PROBE "
 
 

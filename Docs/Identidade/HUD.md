@@ -8,9 +8,17 @@
 
 - **A cena em primeiro plano.** Deixar o centro livre para a ação. Usar texto diretamente sobre a imagem, com sombra suave para se ler tanto na garagem como ao sol. Reservar as superfícies maiores para consultas.
 - **Orientação.** Colocar o objetivo e a distância no canto superior esquerdo, a bússola ao centro e o farol junto ao nome do lugar no canto superior direito. Mostrar o relógio quando a atividade o justificar. O marcador de destino usa o símbolo da mala ou do ferry conforme o objetivo. Os restantes destinos usam um losango em Ciano Sinal.
-- **Estado do jogador.** Em baixo à esquerda, combinar o valor da vida com uma linha fina. Junto ao equipamento, um traço liga o contador ao objeto. Durante a recarga, o progresso surge no mesmo sítio. Ao transportar a mala, o gesto de entrega passa a ter prioridade.
+- **Estado do jogador.** Em baixo à esquerda, combinar o valor da vida com uma linha fina. Cada arma mostra as munições dentro do próprio cartão, em primeira e terceira pessoa. A recarga preenche uma linha ciano na base do cartão ativo. Ao transportar a mala, o gesto de entrega passa a ter prioridade.
 - **Letra e cor.** Usar Bricolage Grotesque com a [paleta oficial Sal & Cobalto](Paleta-Sal-Cobalto.md): Branco Sal (`#FFFFFF`) para texto principal, Ciano Sinal (`#4AD8E8`) para orientação e foco, Laranja Alerta (`#FF6B3D`) para vida crítica, Lima Tático (`#B8F25A`) para estado ativo/Poente, Névoa (`#A8BDD0`) para metadados e Cobalto Noite (`#0C1726`) para superfícies. Distinguir o valor principal da legenda pelo tamanho e pelo peso.
 - **Mapa, classificações e definições.** Conservar a cena visível nas margens, com fundo translúcido e uma hierarquia clara de títulos, valores e seleção. Na demonstração, experimentar **M**, **Tab** e **Esc**.
+
+## Barras inferiores · 13 de dezembro de 2026
+
+À esquerda, cada aliado tem nome, ponto de cor, vida e estado de regresso. A cruz identifica a vida do jogador. O grupo indica quantos estão ativos. O escudo surge durante a proteção de regresso e a exclamação indica que o jogador é procurado. Na Baía, a moeda mostra o saldo e o café indica o bónus de movimento enquanto dura.
+
+À direita, o nome e as munições partilham o rodapé do cartão. Nos espaços compactos, a contagem tem prioridade sobre o nome. Se a arma equipada perder o atalho, o seu cartão continua visível junto à mochila. O inventário de campo apresenta dois espaços largos e três compactos. A mochila mostra as células ocupadas na grelha pessoal de 24 células. A linha junto à zona da cidade continua a indicar a capacidade comercial. Na Doca 07, o segundo número do contador é a reserva. Na Baía, é a capacidade com os acessórios aplicados. A Brasa tem uma contagem própria. Os modelos principais partilham a carga da posição principal, limitada à capacidade de cada modelo.
+
+[Avaliação de funções para o FUGA](HUD-Funcoes.md)
 
 ## Bruma em jogo · Aprovado para a Baía aberta em 12 de dezembro de 2026
 
@@ -20,7 +28,7 @@ Os [ícones Bruma em Sal & Cobalto](Icones.md) são a referência aprovada para 
 
 A [Baía aberta](../BaiaAberta.md) é a referência oficial do HUD. A cidade continua ativa quando alguém entra, sai ou extrai. O perfil e a atividade determinam os objetivos. O minimapa fica no canto superior esquerdo com o objetivo ao lado. Em baixo à esquerda, a vida dos aliados presentes aparece acima da vida do jogador, sem lugares predefinidos. **Tab** mostra a população por perfil. O antigo 3×3 fica reservado a testes de regressão.
 
-O contador mantém o traço junto ao equipamento. A faixa no canto inferior direito mostra os espaços disponíveis na partida com a seleção a dourado. Na Baía aparecem o modelo principal e a Brasa, além da seleção especial em uso. A faixa fica oculta no perfil civil. No campo da Doca 07 aparecem os dez modelos do catálogo de treino em duas filas de cinco. O arsenal do campo continua independente do equipamento da Baía. Na simulação da Doca 09, a faixa segue as escolhas da loja pela ordem dos atalhos. Na galeria, compara [um espaço](Bruma/EmJogo/index.html#primeira), [três escolhas no inventário](Bruma/EmJogo/index.html#inventario) e [dez atalhos](Bruma/EmJogo/index.html#atalhos).
+A faixa no canto inferior direito identifica a seleção a ciano. Os itens sem munições mantêm o seu ícone. No campo da Doca 07 aparecem os dez modelos do catálogo de treino em duas filas de cinco. O arsenal do campo continua independente do equipamento da Baía. Na simulação da Doca 09, a faixa segue as escolhas da loja pela ordem dos atalhos. Na galeria, compara [um espaço](Bruma/EmJogo/index.html#primeira), [três escolhas no inventário](Bruma/EmJogo/index.html#inventario) e [dez atalhos](Bruma/EmJogo/index.html#atalhos).
 
 Quando o jogador perde vida, os quatro bordos do ecrã ficam coral e desvanecem em cerca de 0,65 s. O centro fica livre. O sinal aparece também com dano de granadas e continua visível com movimento reduzido, com menor intensidade.
 

@@ -244,6 +244,9 @@ void AFugaPlayerController::Probe()
         if (Verb==TEXT("bruma") && FParse::Param(FCommandLine::Get(),TEXT("FugaHUDProbe")))
         {
             const auto Tap=[&](FKey K){ Key(K,true); Key(K,false); };
+            if (Arg==TEXT("fire")) Tap(FugaKeys::Get(EFugaAction::Fire));
+            if (Arg==TEXT("reload")) Tap(FugaKeys::Get(EFugaAction::Reload));
+            if (Arg==TEXT("perspective")) Tap(FugaKeys::Get(EFugaAction::Perspective));
             if (Arg.StartsWith(TEXT("aim"))) Tap(EKeys::MiddleMouseButton);
             if (Arg==TEXT("look left")) SetControlRotation(FRotator(-25,-60,0));
             if (Arg==TEXT("look right")) SetControlRotation(FRotator(-15,120,0));
