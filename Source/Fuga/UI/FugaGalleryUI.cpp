@@ -1,8 +1,10 @@
 #include "FugaGallery.h"
+#include "FugaKeys.h"
 #include "FugaPeople.h"
 #include "FugaTrade.h"
 #include "FugaBruma.h"
 #include "FugaMenu.h"
+#include "FugaSettingsPanel.h"
 #include "FugaRange.h"
 #include "FugaRangeUI.h"
 #include "FugaKitUI.h"
@@ -191,9 +193,9 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
     const float MenuMaster=bShowBoot ? EaseOut(.15f,1.05f,RevealT) : 1.f;
 
     // Farol left architectural readability gradient (fades in with the menu UI)
-    if (MenuMaster>.005f || Player.bBase)
+    if (MenuMaster>.005f || Player.bBase || Player.bSettings)
     {
-        const float GA=Player.bBase ? 1.f : MenuMaster;
+        const float GA=Player.bBase || Player.bSettings ? 1.f : MenuMaster;
         FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
             {FVector2f::ZeroVector,Color(8,17,30,.86f*GA)},
             {FVector2f(Origin.X+420*S,0),Color(10,20,34,.56f*GA)},
@@ -203,6 +205,12 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
     }
 
     const float X=FugaMenu::Left;
+    if (Player.bSettings)
+    {
+        Layer=FugaSettingsPanel::Paint({Player.SettingsPanel,Player.Prefs,Player.PingName()},G,Out,Layer);
+        Out.PopClip();
+        return Layer;
+    }
     if (Player.bBase)
     {
         const auto Dark=Color(12,23,38,.92f);
@@ -316,6 +324,7 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
                 case FugaMenu::Range: return TEXT("DOCA 07");
                 case FugaMenu::Track: return TEXT("CIRCUITO");
                 case FugaMenu::Simulation: return TEXT("DOCA 09");
+                case FugaMenu::Settings: return TEXT("AJUSTES");
                 case FugaMenu::Quit: return TEXT("ENCERRAR");
                 default: return TEXT("FUGA");
             }
@@ -324,11 +333,12 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         {
             switch (RowId)
             {
-                case FugaMenu::Play: return TEXT("Perfis, cofre e servidores da Baía aberta");
+                case FugaMenu::Play: return TEXT("Perfis, cofre, servidores e admin");
                 case FugaMenu::Outfit: return TEXT("Provador Bruma · Duarte, Leonor, vestuário e luvas");
                 case FugaMenu::Range: return TEXT("Doca 07 · As sete armas do Estaleiro e três facas");
                 case FugaMenu::Track: return TEXT("Condução arcade, derrapagem e saída em movimento");
                 case FugaMenu::Simulation: return TEXT("Doca 09 · Bots, loja de treino e ensaio completo");
+                case FugaMenu::Settings: return TEXT("Teclas, rato, som e visão");
                 case FugaMenu::Quit: return TEXT("Encerrar sessão do FUGA");
                 default: return TEXT("Baía da Maré · Foz");
             }
@@ -377,111 +387,77 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         Text(X,666.f,10,TEXT("↑ ↓  NAVEGAR      ENTER  CONFIRMAR      F1  REDUZIDO"),Fog.CopyWithNewOpacity(.78f*HintA),FName("Bold"));
     }
 
-    // 3. Approved Pre-loader: Slow backdrop fade-in + Lacre (FU|GA) + Realistic Glass Water Bubble + Lacre Curtain Wipe
+    // 3. Approved 1-to-1 Pre-loader: Slow radial backdrop fade-in + Hexagonal Lacre (FU|GA) + Pixel-Accurate Glass Water Bubble + Lacre Curtain Wipe
     if (bShowBoot && BootT<3.95f)
     {
-        // Curtain wipe from right to left over 3.20s -> 3.92s
         const float WipeP=Smooth(3.20f,3.92f,BootT);
         const float ClipRight=ViewSize.X*(1.f-WipeP);
         if (ClipRight>2.f)
         {
             Out.PushClip(FSlateClippingZone(FSlateRect(0.f,0.f,ClipRight,ViewSize.Y)));
 
-            // Slow filmic fade-in of the live Farol backdrop from 0% -> 100%
+            // Slow filmic radial Cobalto Noite fade-in of the live Farol backdrop from 0% -> 100%
             const float VeilAlpha=FMath::Lerp(1.f,.16f,FMath::Pow(BootP,1.18f));
-            FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
-                ESlateDrawEffect::None,CobaltDeep.CopyWithNewOpacity(VeilAlpha));
+            if (Player.BootVignetteTex)
+            {
+                FSlateBrush VigBrush;
+                VigBrush.SetResourceObject(Player.BootVignetteTex);
+                FSlateDrawElement::MakeBox(Out,++Layer,WholeView,&VigBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(VeilAlpha));
+            }
+            else
+            {
+                FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
+                    ESlateDrawEffect::None,CobaltDeep.CopyWithNewOpacity(VeilAlpha));
+            }
 
             const float CX=640.f, CY=340.f;
 
-            // Phase A: Split FU | GA Lacre (0.04 -> 0.28)
-            const float Crack=Smooth(.04f,.26f,BootP);
-            const float SealA=1.f-Smooth(.16f,.30f,BootP);
-            if (SealA>.01f)
-            {
-                const float Split=Crack*240.f;
-                // Left half FU
-                Round(CX-114.f-Split,CY-54.f,110.f,108.f,6.f,Cobalt.CopyWithNewOpacity(SealA),Cyan.CopyWithNewOpacity(SealA),2.f);
-                Round(CX-6.f-Split,CY-54.f,2.5f,108.f,0,Alert.CopyWithNewOpacity(SealA));
-                Text(CX-88.f-Split,CY-22.f,26,TEXT("FU"),White.CopyWithNewOpacity(SealA),FName("Black"));
-                // Right half GA
-                Round(CX+4.f+Split,CY-54.f,110.f,108.f,6.f,Cobalt.CopyWithNewOpacity(SealA),Cyan.CopyWithNewOpacity(SealA),2.f);
-                Round(CX+4.f+Split,CY-54.f,2.5f,108.f,0,Alert.CopyWithNewOpacity(SealA));
-                Text(CX+26.f+Split,CY-22.f,26,TEXT("GA"),White.CopyWithNewOpacity(SealA),FName("Black"));
-            }
-
-            // Center fracture line glow
+            // Center fracture line glow when the Lacre cracks (0.03 -> 0.22)
             if (BootP>.03f && BootP<.22f)
             {
                 const float F=1.f-FMath::Abs((BootP-.11f)/.09f);
+                Round(CX-44.f,CY-78.f,88.f,156.f,44.f,Cyan.CopyWithNewOpacity(F*.16f));
                 Round(CX-1.5f,CY-68.f,3.f,136.f,1.5f,Cyan.CopyWithNewOpacity(F*.88f));
             }
 
-            // Phase B: Circular Glass Water Bubble with Realistic Rising Atlantic Water + Lookout Icon
+            // Phase A: Pointed Hexagonal FU | GA Lacre halves (1:1 SVG geometry baked into BootSealLeftTex / BootSealRightTex)
+            const float Crack=Smooth(.04f,.26f,BootP);
+            const float SealA=1.f-Smooth(.16f,.30f,BootP);
+            if (SealA>.01f && Player.BootSealLeftTex && Player.BootSealRightTex)
+            {
+                const float Split=Crack*272.f;
+                const float SW=136.f, SH=136.f;
+                FSlateBrush SealLBrush, SealRBrush;
+                SealLBrush.SetResourceObject(Player.BootSealLeftTex);
+                SealRBrush.SetResourceObject(Player.BootSealRightTex);
+                FSlateDrawElement::MakeBox(Out,++Layer,Geo(CX-SW-Split,CY-SH*.5f,SW,SH),&SealLBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(SealA));
+                FSlateDrawElement::MakeBox(Out,++Layer,Geo(CX+Split,CY-SH*.5f,SW,SH),&SealRBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(SealA));
+                Text(CX-SW+66.f-Split,CY-21.f,24,TEXT("FU"),White.CopyWithNewOpacity(SealA),FName("Black"));
+                Text(CX+24.f+Split,CY-21.f,24,TEXT("GA"),White.CopyWithNewOpacity(SealA),FName("Black"));
+            }
+
+            // Phase B: Pixel-accurate 1-to-1 Glass Water Bubble (waves, meniscus, caustics, micro-bubbles, glass reflection, Ciano Sinal ring)
             const float Appear=Smooth(.10f,.28f,BootP);
             const float WaterP=Smooth(.16f,.98f,BootP);
             if (Appear>.01f)
             {
                 const float Spring=Appear<1.f ? Appear+FMath::Sin(Appear*UE_PI)*.04f : 1.f;
-                const float R=98.f*Spring;
                 const float BA=FMath::Min(1.f,Appear*1.2f);
 
-                // Dark translucent glass cavity
-                Round(CX-R,CY-R,R*2.f,R*2.f,R,Color(10,24,38,.90f*BA),White.CopyWithNewOpacity(.22f*BA),1.5f);
-
-                // Layered realistic rising water slices clipped to circle geometry
-                if (WaterP>.002f && R>12.f)
+                if (Player.BootBubbleTex)
                 {
-                    const float BaseY=FMath::Lerp(R+4.f,-R-4.f,WaterP);
-                    const float EdgeDamp=FMath::Sin(WaterP*UE_PI);
-                    const float Amp=2.5f+EdgeDamp*5.f;
-                    const float WT=BootT;
-
-                    // Draw smooth horizontal chord strips inside the circle for realistic gradient water + wave crest
-                    const int32 Steps=36;
-                    TArray<FVector2f> CrestPts;
-                    CrestPts.Reserve(Steps+1);
-                    for (int32 K=0;K<=Steps;++K)
-                    {
-                        const float U=float(K)/float(Steps)*2.f-1.f;
-                        const float LX=U*(R-2.f);
-                        const float MaxY=FMath::Sqrt(FMath::Max(0.f,(R-2.f)*(R-2.f)-LX*LX));
-                        const float Meniscus=-FMath::Pow(FMath::Abs(U),4.f)*4.5f;
-                        const float Wave=BaseY+Meniscus+
-                            FMath::Sin(LX*.034f+WT*2.4f)*Amp+
-                            FMath::Sin(LX*.062f-WT*3.2f)*(Amp*.4f);
-                        const float TopY=FMath::Clamp(Wave,-MaxY,MaxY);
-                        if (TopY<MaxY-1.f)
-                        {
-                            const float StripW=(R*2.f)/float(Steps)+1.2f;
-                            const float ColH=MaxY-TopY;
-                            // Upper teal body + deeper navy base
-                            Round(CX+LX-StripW*.5f,CY+TopY,StripW,ColH,0,Color(30,118,144,.84f*BA));
-                            if (ColH>18.f) Round(CX+LX-StripW*.5f,CY+TopY+ColH*.45f,StripW,ColH*.55f,0,Color(10,44,68,.62f*BA));
-                        }
-                        if (Wave>-MaxY+2.f && Wave<MaxY-2.f) CrestPts.Add(FVector2f(CX+LX,CY+Wave));
-                    }
-                    // Rising micro-bubbles inside submerged water
-                    for (int32 B=0;B<12;++B)
-                    {
-                        const float Phase=float(B)*1.91f;
-                        const float Frac=FMath::Frac(float(B)*.17f-WT*(.16f+(B%3)*.07f)+10.f);
-                        const float BY=FMath::Lerp(BaseY+8.f,R-6.f,Frac);
-                        const float BX=FMath::Sin(Phase+WT*1.8f)*(R*.55f);
-                        if (BY>BaseY+6.f && (BX*BX+BY*BY)<(R-8.f)*(R-8.f))
-                        {
-                            const float BR=1.6f+(B%3)*.6f;
-                            Round(CX+BX-BR,CY+BY-BR,BR*2.f,BR*2.f,BR,Color(220,248,255,.45f*BA));
-                        }
-                    }
-                    // Crisp Branco Sal / Ciano Sinal sunlit meniscus crest
-                    if (CrestPts.Num()>=2) Stroke(0,0,MoveTemp(CrestPts),Cyan.CopyWithNewOpacity(.92f*BA),2.2f);
+                    constexpr float DrawSide=320.f; // Maps 114px internal radius cleanly to ~101px on 1280x720
+                    FSlateBrush BubBrush;
+                    BubBrush.SetResourceObject(Player.BootBubbleTex);
+                    FSlateDrawElement::MakeBox(Out,++Layer,Geo(CX-DrawSide*.5f,CY-DrawSide*.5f,DrawSide,DrawSide),
+                        &BubBrush,ESlateDrawEffect::None,White);
                 }
 
-                // Centered Lookout emblem inside the bubble
-                const float IconR=34.f*Spring;
-                Round(CX-IconR-5.f,CY-IconR-5.f,(IconR+5.f)*2.f,(IconR+5.f)*2.f,IconR+5.f,
-                    CobaltDeep.CopyWithNewOpacity(.84f*BA),White.CopyWithNewOpacity(.28f*BA),1.4f);
+                // Centered circular dark glass medallion + circular Lookout emblem
+                const float IconR=29.f*Spring;
+                const float MedR=38.f*Spring;
+                Round(CX-MedR,CY-MedR,MedR*2.f,MedR*2.f,MedR,
+                    Color(10,24,38,.82f*BA),White.CopyWithNewOpacity(.28f*BA),1.4f);
                 if (Player.LookoutArt)
                 {
                     FSlateBrush IconBrush;
@@ -490,38 +466,12 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
                         &IconBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(BA));
                 }
 
-                // Specular glass highlight arc (upper-left)
-                if (R>22.f)
-                {
-                    TArray<FVector2f> Glint;
-                    for (int32 K=0;K<=10;++K)
-                    {
-                        const float Ang=FMath::Lerp(-UE_PI*.80f,-UE_PI*.44f,float(K)/10.f);
-                        Glint.Add(FVector2f(CX+FMath::Cos(Ang)*(R-9.f),CY+FMath::Sin(Ang)*(R-9.f)));
-                    }
-                    Stroke(0,0,MoveTemp(Glint),White.CopyWithNewOpacity(.34f*BA),3.5f);
-                }
-
-                // Thin Ciano Sinal progress ring around the bubble perimeter
-                if (WaterP>.005f)
-                {
-                    const int32 ArcSegs=FMath::Max(2,FMath::RoundToInt(48.f*WaterP));
-                    TArray<FVector2f> RingPts;
-                    RingPts.Reserve(ArcSegs+1);
-                    for (int32 K=0;K<=ArcSegs;++K)
-                    {
-                        const float Ang=-UE_PI*.5f+(float(K)/48.f)*UE_PI*2.f;
-                        RingPts.Add(FVector2f(CX+FMath::Cos(Ang)*(R+5.f),CY+FMath::Sin(Ang)*(R+5.f)));
-                    }
-                    Stroke(0,0,MoveTemp(RingPts),Cyan.CopyWithNewOpacity(BA),2.4f);
-                }
-
                 // Minimal clean percentage below bubble
                 const FString PctStr=FString::Printf(TEXT("%02d%%"),FMath::RoundToInt(WaterP*100.f));
-                Text(CX-18.f,CY+R+22.f,12,*PctStr,White.CopyWithNewOpacity(.88f*BA),FName("Bold"));
+                Text(CX-17.f,CY+124.f,12,*PctStr,White.CopyWithNewOpacity(.88f*BA),FName("Bold"));
             }
 
-            // Leading golden/cyan edge on the sweeping Lacre curtain wipe
+            // Leading Ciano Sinal edge on the sweeping Lacre curtain wipe
             if (WipeP>.01f && WipeP<.99f)
             {
                 FSlateDrawElement::MakeBox(Out,++Layer,
@@ -711,7 +661,7 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
         }
         if (!R.Paused) FugaRangeUI::Readout(Paper,R,*P);
         const bool Facet=R.Facet.Showing();
-        Estaleiro::Lens(R.Index,R.Aim,[&](float A,float B,float C,float D,float W,FLinearColor Color){
+        Estaleiro::Lens(R.Index,R.ScopeAim(),[&](float A,float B,float C,float D,float W,FLinearColor Color){
             TArray<FVector2f> Points={{640+A,360+B},{640+C,360+D}};
             FSlateDrawElement::MakeLines(Out,++Layer,G.ToPaintGeometry(FVector2f(1280,720),FSlateLayoutTransform(S,FVector2f(Origin))),
                 MoveTemp(Points),ESlateDrawEffect::None,Color,true,W);
@@ -757,6 +707,8 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
             Text(775,290,12,TEXT("1–7    Armas   /   8, 9, 0    Facas"),White);
             Text(775,316,12,FString::Printf(TEXT("%s   /   F4    Visão %.0f°"),Facet ? TEXT("F    Inspecionar") : TEXT("R    Recarga   /   N    Manequim"),R.BaseFov),White);
             Text(775,342,12,TEXT("H    Ocultar nomes   /   B    Silêncio"),White);
+            if (!Facet) Text(775,358,11,FString::Printf(TEXT("%s    Alternar perspetiva"),
+                *FugaKeys::Name(EFugaAction::Perspective)),White);
             Rect(260,489,232,40,FLinearColor(.05f,.08f,.1f));
             Text(276,499,12,R.Moving?TEXT("M    Usar alvos fixos"):TEXT("M    Usar alvos móveis"),Gold,true);
             Rect(501,489,233,40,FLinearColor(.05f,.08f,.1f));
@@ -772,7 +724,7 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
             {
                 Text(775,371,11,R.Blind ? TEXT("COMPARAÇÃO DE SOM") : TEXT("LAMBDA    /    MISTURAS"),Dim,true);
                 Text(775,392,12,TEXT("V    Som Lambda   /   F8    Estudos A e B"),White);
-                Text(775,413,12,TEXT("F9    Ambiente   /   F10    Perspetiva"),White);
+                Text(775,413,12,TEXT("F9    Ambiente   /   F10    Distância do som"),White);
                 Text(775,434,12,R.Muted ? TEXT("Som desligado") : P->RangeStudyLabel(),Mint,true);
                 Text(775,455,11,TEXT("F7    Demonstração   /   L    Som"),Mint,true);
                 const TCHAR* Cases[]={TEXT("Cheio"),TEXT("Parcial"),TEXT("Vazio"),TEXT("Sem reserva")};
@@ -941,6 +893,9 @@ FReply UFugaGalleryUI::NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent& 
 {
     auto* P=GetOwningPlayer<AFugaGallery>();
     if (!P || !P->bShowMouseCursor) return FReply::Unhandled();
+    if (P->bSettings && E.IsRepeat() && (P->SettingsPanel.Keys.bCapture ||
+        (E.GetKey()!=EKeys::Up && E.GetKey()!=EKeys::Down && E.GetKey()!=EKeys::Left && E.GetKey()!=EKeys::Right)))
+        return FReply::Handled();
     if ((P->View!=EGalleryView::Range && P->View!=EGalleryView::Track) || !E.IsRepeat()) P->Action(E.GetKey());
     return FReply::Handled();
 }
@@ -954,6 +909,7 @@ FReply UFugaGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEvent&
         P->Yaw+=E.GetCursorDelta().X*.34;
         P->Pitch=FMath::Clamp(P->Pitch+E.GetCursorDelta().Y*.14,P->bFaceMode?-14.:1.,76.);
     }
+    else if (P && P->bSettings && P->View==EGalleryView::Menu) P->SettingsPoint(HoverPos,false);
     else if (P && !P->bBase && P->View==EGalleryView::Menu)
     {
         const int32 I=GalleryUI::Hit(G,E,P->View);
@@ -969,6 +925,14 @@ FReply UFugaGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEvent&
 FReply UFugaGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<AFugaGallery>();
+    if (P && P->bSettings && P->View==EGalleryView::Menu)
+    {
+        // While a key is being captured any mouse button becomes the new key.
+        if (P->SettingsPanel.Keys.bCapture) P->SettingsAction(E.GetEffectingButton());
+        else if (E.GetEffectingButton()==EKeys::LeftMouseButton)
+            P->SettingsPoint((G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360),true);
+        return FReply::Handled();
+    }
     if (!P || E.GetEffectingButton()!=EKeys::LeftMouseButton) return FReply::Unhandled();
     const FVector2D V=(G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360);
     if(P->View==EGalleryView::Track && P->Track && P->Track->Paused)
@@ -1084,6 +1048,7 @@ FReply UFugaGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointer
 
 FReply UFugaGalleryUI::NativeOnMouseWheel(const FGeometry&,const FPointerEvent& E)
 {
-    if (auto* P=GetOwningPlayer<AFugaGallery>()) P->Action(E.GetWheelDelta()>0 ? EKeys::MouseScrollUp : EKeys::MouseScrollDown);
+    if (auto* P=GetOwningPlayer<AFugaGallery>(); P && !(P->bSettings && P->View==EGalleryView::Menu))
+        P->Action(E.GetWheelDelta()>0 ? EKeys::MouseScrollUp : EKeys::MouseScrollDown);
     return FReply::Handled();
 }

@@ -74,7 +74,7 @@ namespace FugaRangeUI
         }
         // Keep the glove and the falling part clear of the quick selector.
         if ((!R.Zones || R.Facet.Showing()) && !R.ReloadStop) Carried(D,R);
-        if (!R.Hand.IsValid() || R.Facet.Showing() || R.Aim>.65f) return;
+        if (!R.Hand.IsValid() || R.Facet.Showing() || R.ScopeAim()>.65f) return;
         const auto& Supply=R.Supply();
         FVector2D Tip;
         int32 W=0,H=0;

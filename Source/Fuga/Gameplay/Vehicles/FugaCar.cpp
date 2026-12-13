@@ -170,8 +170,8 @@ void AFugaCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_NetQu
     const bool Glazed=Surface==FugaContact::Glass;
     if (Glazed)
         if (auto* Shards=FugaSfx::Load(TEXT("Glass")))
-            UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,.25f+.53f*ImpactStrength);
-    const float Gain=(.16f+.57f*ImpactStrength)*(Glazed ? .53f : 1.f);
+            UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,.27f+.48f*ImpactStrength);
+    const float Gain=(.16f+.36f*ImpactStrength)*(Glazed ? .6f : 1.f);
     if (Track) UGameplayStatics::PlaySound2D(this,CrashSound,Gain);
     else if (const auto* Player=GetWorld()->GetFirstPlayerController())
     {
@@ -379,7 +379,7 @@ void AFugaCar::Tick(float Dt)
     const float Distance=Track ? 0.f : PC && PC->GetPawn() ? FVector::Distance(PC->GetPawn()->GetActorLocation(),GetActorLocation()) : 1e5;
     if (Running() && (Track ? Track->Car.Get()==this && !Track->Paused && !Track->Muted : Driver!=nullptr) && Distance<3200)
     {
-        Motor->SetVolumeMultiplier((.20f+.26f*K)*FMath::Clamp(1-Distance/3200.f,0.f,1.f));
+        Motor->SetVolumeMultiplier((.25f+.27f*K)*FMath::Clamp(1-Distance/3200.f,0.f,1.f));
         Motor->SetPitchMultiplier(.86f+1.55f*K+.34f*FMath::Frac(K*3));
         if (!Motor->IsPlaying()) Motor->Play();
     }
@@ -389,7 +389,7 @@ void AFugaCar::Tick(float Dt)
         const float Scrub=FMath::Max(FMath::Abs(Slip)/30.f,Brake ? K : 0.f);
         if (!Track->Paused && !Track->Muted && !Track->Air && Scrub>.23f && K>.12f)
         {
-            Skid->SetVolumeMultiplier(FMath::Min(.49f,Scrub*.48f));
+            Skid->SetVolumeMultiplier(FMath::Min(.32f,Scrub*.31f));
             Skid->SetPitchMultiplier(.76f+.38f*K);
             if (!Skid->IsPlaying()) Skid->Play();
         }
@@ -429,8 +429,9 @@ void AFugaCharacter::UseCar()
 }
 void AFugaCharacter::ServerUseCar_Implementation()
 {
-    if (Out() || HasCase()) return;
+    if (Out()) return;
     if (Ride) { Dismount(false); return; }
+    if (HasCase()) return;
     auto* Car=AFugaCar::Near(this);
     const auto* Bay=GetWorld()->GetGameState<AFugaGameState>();
     if (!Car || FMath::Abs(Car->Speed)>120 || Car->Seats()>=3 || ((!Bay || !Bay->bCity) && Car->bEast!=East())) return;

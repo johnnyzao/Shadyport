@@ -5,6 +5,9 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "FugaCity.h"
+#include "FugaKeys.h"
+#include "FugaSettings.h"
+#include "FugaSettingsPanel.h"
 #include "FugaGallery.generated.h"
 
 UCLASS()
@@ -77,6 +80,19 @@ private:
     double MenuOpenedAt=0;
     void SetMenuIdleLimit(bool Enable);
     bool bBase=false;
+    // Definições of the main menu: general preferences and the key map.
+    bool bSettings=false;
+    FugaSettingsPanel::FPanel SettingsPanel;
+    FugaSettings::FValues Prefs;
+    int32 PingChoice=0;
+    FString PingName() const;
+    bool SettingsStep(int32 StepRow,int32 Direction);
+    void OpenSettings();
+    void SettingsAction(FKey Key);
+    void SettingsPoint(FVector2D Position,bool bClick);
+#if !UE_BUILD_SHIPPING
+    void SettingsProbe(const FString& Path);
+#endif
     int32 BaseRow=0;
     int32 BaseProfile=0;
     FString Address=TEXT("127.0.0.1:7777");
@@ -100,6 +116,10 @@ private:
     UPROPERTY() TObjectPtr<class UTexture2D> Image;
     UPROPERTY() TObjectPtr<class UTexture2D> MenuArt;
     UPROPERTY() TObjectPtr<class UTexture2D> LookoutArt;
+    UPROPERTY() TObjectPtr<class UTexture2D> BootBubbleTex;
+    UPROPERTY() TObjectPtr<class UTexture2D> BootSealLeftTex;
+    UPROPERTY() TObjectPtr<class UTexture2D> BootSealRightTex;
+    UPROPERTY() TObjectPtr<class UTexture2D> BootVignetteTex;
     UPROPERTY() TObjectPtr<class UTexture2D> ClothingArt;
     UPROPERTY() TObjectPtr<class UTexture2D> Portraits;
     UPROPERTY() TObjectPtr<class UTexture2D> CategoryArt;

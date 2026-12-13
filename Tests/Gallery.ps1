@@ -5,6 +5,7 @@ param(
     [string]$ExportDirectory,
     [string]$CaptureDirectory,
     [switch]$Range,
+    [switch]$Perspective,
     [switch]$Accessories,
     [switch]$Track,
     [switch]$DebugGame,
@@ -17,6 +18,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 if ($Range -and $Track) { throw 'Choose either Range or Track.' }
+if ($Perspective -and (!$Range -or $Accessories -or $WithAudio)) { throw 'Use Perspective with Range only.' }
 if ($Accessories -and (!$Range -or $WithAudio)) { throw 'Use Accessories with Range, without audio capture.' }
 if ($FixedStep -and ((!$Range -and !$Track) -or $WithAudio)) { throw 'FixedStep is a silent Doca simulation. Capture audio in real time.' }
 if ($DebugGame -and $Executable) { throw 'DebugGame uses the project editor.' }
@@ -59,6 +61,7 @@ try {
         $flags+=if ($Track) { ' -ModelContextProtocolPort=18373' } elseif ($Range) { ' -ModelContextProtocolPort=18372' } else { ' -ModelContextProtocolPort=18371' }
     }
     if ($Range) { $flags='/Game/Fuga/Maps/Treino '+$flags.Replace('-GalleryTest','-FugaRangeTest') }
+    if ($Perspective) { $flags+=' -FugaRangePerspective' }
     if ($DebugGame) { $flags+=' -Multiprocess' }
     if ($Accessories) { $flags+=' -FugaKitTest -MultiprocessSaveConfig' }
     if ($DebugGame -and !$Range -and !$Track) {
@@ -124,6 +127,14 @@ try {
         }
         if ($FixedStep -and !($output -match "FUGA_RANGE_TEST PASS .*sampled_fps=$Fps\.00 ")) {
             throw "Doca did not run at the requested fixed simulation rate of $Fps Hz."
+        }
+        if ($Perspective) {
+            if ($process.ExitCode -ne 0 -or !($output -match 'FUGA_RANGE_TEST PASS step=42') -or
+                @($output -match 'FUGA_RANGE_PERSPECTIVE model=[1-7] direct=1 ads=1 restored=1').Count -ne 7 -or
+                ($output -match 'FUGA_RANGE_TEST FAIL|Fatal error|Ensure condition failed|: Error:')) {
+                throw 'Range perspective test failed.'
+            }
+            return
         }
         if ($Accessories) {
             if ($process.ExitCode -ne 0 -or !($output -match 'FUGA_RANGE_TEST PASS step=42') -or

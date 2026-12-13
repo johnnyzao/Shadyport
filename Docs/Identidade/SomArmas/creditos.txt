@@ -1,0 +1,88 @@
+FUGA · ESTALEIRO 07 · POLPA
+Estudo para audição. Não altera os sons da partida.
+Imagens do Estaleiro 07 e da Doca 07, FUGA. Capturas do Unreal Engine 5.9.
+Cada ficheiro contém só uma recarga. As imagens dos dois ciclos a vazio são as mesmas dos ciclos normais.
+O botão Igualar volume compensa a sonoridade integrada de cada proposta segundo BS.1770.
+
+Fivela · natalie, PDSounds.org, domínio público.
+https://commons.wikimedia.org/wiki/File:Buckling_on_seatbelt_clattering.ogg
+Roquete · CapsLok, via Freesound, CC0 1.0.
+https://commons.wikimedia.org/wiki/File:Tools_Ratchet.ogg
+
+Os excertos foram recortados, filtrados, reamostrados e misturados com as fontes listadas abaixo.
+A última versão da recarga anterior foi renderizada à parte com polpa_reload.py.
+
+Gravações de fivela, roquete, tecido e fruta com cinco fontes de foley geradas localmente com Stable Audio 3 Small-SFX Base na RTX 3060 Ti. Os estudos acompanham cada animação. Os WAV são mono a 48 kHz, com 16 bits por amostra.
+Fontes geradas por Stable Audio 3 Small-SFX Base, Stability AI. Modelo sob licença Stability AI Community.
+https://huggingface.co/stabilityai/stable-audio-3-small-sfx-base
+https://github.com/Stability-AI/stable-audio-3
+Os cinco originais em Fontes.zip e os parâmetros em generation.json permitem repetir a montagem.
+Direto · revisão 06. Contactos curtos de caixa e fivela, com textura pontual de Polpa. Sem fundo de luva ou tecido.
+A Duna conserva o encaixe do Direto 04. A saída usa as mesmas gravações (case_a, seat e sucoso), com o toque secundário 16 ms depois do corpo. A Vaga continua intacta.
+Cinema · gaveta e fechos. Polpa · fivela e luva.
+Trinco · fechos de caixa e fivela. Camurça · gestos de luva. Entradas a vazio · fechos adicionais.
+Cortes, filtros, alterações de velocidade e mistura a 48 kHz. A versão anterior não utiliza o gerador.
+
+# Gravações de foley de Lambda
+
+Fontes [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). O gerador usa gravações isoladas de objetos e tecido e combina-as com ressonâncias e reflexões criadas para FUGA.
+
+| WAV incluídos | Autor e página de origem |
+| --- | --- |
+| `clank1.wav`, `lightclunk1.wav`, `lightclunk2.wav`, `rattle1.wav`, `squeakyclick1.wav`, `squeakyclick2.wav`, `mechanical1.wav`, `mechanical2.wav`, `typewriter.wav` | Brian MacIntosh (BMacZero), [Mechanical Sounds](https://opengameart.org/content/mechanical-sounds) |
+| `clink2.wav`, `clink3.wav`, `thud2.wav`, `thud3.wav` | Brian MacIntosh (BMacZero), [Metal Impact Sounds](https://opengameart.org/content/metal-impact-sounds) |
+| `zipper-1.wav` | AntumDeluge, [Zipper](https://opengameart.org/content/zipper) |
+| `cloth.wav` | Iochi Glaucus, [Fabric Rustling](https://opengameart.org/content/fabric-rustling). Excerto de `rustling.ogg` entre 6,90249 e 7,70249 segundos, convertido para WAV mono PCM 16 bits a 44,1 kHz com fades de 12 ms. |
+
+Os restantes WAV foram descarregados das páginas de origem sem conversão. O render converte todas as gravações para 48 kHz antes da mistura.
+
+
+## Gravações de Polpa
+
+Seleção de foley do Micro Pack de Ben Burnes e CaptSubtle. Os ficheiros foram recortados a partir da posição indicada em cada gravação estéreo, convertidos para mono a 48 kHz em PCM16 e recebem um fade curto nas duas pontas. [Origem e licença CC0 1.0](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/LICENSE-NOTES.md)
+
+| Excerto | Posição na gravação (s) | Característica | Gravação de origem |
+| --- | ---: | --- | --- |
+| salpico.wav | 5.021–5.222 | Ataque húmido breve seguido de gotas finas | [Uncomfortable Gooshy Sounds 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Uncomfortable%20Gooshy%20Sounds%202.wav) |
+| esmagado.wav | 4.084–4.474 | Compressão prolongada, muita textura nos médios | [Uncomfortable Gooshy Sounds 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Uncomfortable%20Gooshy%20Sounds%202.wav) |
+| lascas.wav | 5.370–5.632 | Rutura súbita com um segundo estalo miúdo | [Uncomfortable Gooshy Sounds 3.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Uncomfortable%20Gooshy%20Sounds%203.wav) |
+| rasgo.wav | 2.100–2.426 | Picos múltiplos de polpa e fibra a ceder | [Uncomfortable Gooshy Sounds 3.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Uncomfortable%20Gooshy%20Sounds%203.wav) |
+| borbulha.wav | 1.625–1.996 | Compressão ondulada e rutura grave | [Unimaginably Uncomfortable Gooshy Sounds 1.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Unimaginably%20Uncomfortable%20Gooshy%20Sounds%201.wav) |
+| polpa.wav | 6.426–6.740 | Ataque seco curto, cauda densa e rugosa | [Unimaginably Uncomfortable Gooshy Sounds 1.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Unimaginably%20Uncomfortable%20Gooshy%20Sounds%201.wav) |
+| sucoso.wav | 1.412–1.810 | Batida concentrada e pequenos ressaltos líquidos | [Unimaginably Uncomfortable Gooshy Sounds 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Unimaginably%20Uncomfortable%20Gooshy%20Sounds%202.wav) |
+| compressao.wav | 2.224–2.500 | Textura de compressão contínua com pouco espaço entre os picos | [Unimaginably Uncomfortable Gooshy Sounds 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Unimaginably%20Uncomfortable%20Gooshy%20Sounds%202.wav) |
+| esguicho.wav | 1.603–1.854 | Ataque duplo e estreito, com uma cauda curta | [Unimaginably Uncomfortable Gooshy Sounds 3.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Unimaginably%20Uncomfortable%20Gooshy%20Sounds%203.wav) |
+| pasta.wav | 3.688–4.116 | Pico largo, polpa a desfazer-se numa cauda flexível | [Unimaginably Uncomfortable Gooshy Sounds 3.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Unimaginably%20Uncomfortable%20Gooshy%20Sounds%203.wav) |
+| estouro.wav | 3.519–3.862 | Rutura forte seguida de textura húmida média-grave | [Unimaginably Uncomfortable Gooshy Sounds 4.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Unimaginably%20Uncomfortable%20Gooshy%20Sounds%204.wav) |
+| pancada.wav | 0.001–0.266 | Ataque de palma amortecido, ressonância grave e breve | [Slap the Melon 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Slap%20the%20Melon%202.wav) |
+
+
+# Impactos · Gravações CC0
+
+Excertos de Ben Burnes e CaptSubtle, distribuídos pela [coleção Lavender](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/LICENSE-NOTES.md) sob [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Conversão para mono, corte do silêncio inicial, fades e reamostragem a 48 kHz antes da montagem em Assets/Armas/Estaleiro/Audio/Lambda/impactos.py.
+
+| Fonte no estúdio | Gravação original |
+| --- | --- |
+| blade.wav | [Classic Swish 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20Organic%20Wooshes/Classic%20Swish%202.wav) |
+| book.wav | [Softcover Tap 1.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/bb%20-%20Books%20Paper%20Writing%20%28Jan%202021%29/Softcover%20Tap%201.wav) |
+| burst.wav | [Hammer Strike.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Hammer%20Strike.wav) |
+| cut.wav | [Cut Paper 6.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20Paper%20Cutter/Cut%20Paper%206.wav) |
+| drop.wav | [Small Cube - Drop 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/bb%20-%20Rubik%27s%20Cube%20%28Feb%202021%29/Small%20Cube%20-%20Drop%202.wav) |
+| fibre.wav | [Rip and Tear 1.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Rip%20and%20Tear%201.wav) |
+| flick.wav | [Mech Pencil Click 1.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/bb%20-%20Books%20Paper%20Writing%20%28Jan%202021%29/Mech%20Pencil%20Click%201.wav) |
+| paper.wav | [Dry Cut 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20Paper%20Cutter/Dry%20Cut%202.wav) |
+| pocket.wav | [Small Cube - Squeeze 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/bb%20-%20Rubik%27s%20Cube%20%28Feb%202021%29/Small%20Cube%20-%20Squeeze%202.wav) |
+| rattle.wav | [Big Cube - Twist 14.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/bb%20-%20Rubik%27s%20Cube%20%28Feb%202021%29/Big%20Cube%20-%20Twist%2014.wav) |
+| rip.wav | [Rip and Tear 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Rip%20and%20Tear%202.wav) |
+| skin.wav | [Slap the Melon 3.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20CaptSubtle%20-%20Melon/Slap%20the%20Melon%203.wav) |
+| snap.wav | [Lid Snap.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20Paper%20Cutter/Lid%20Snap.wav) |
+| spin.wav | [Riffle Pages 3.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/bb%20-%20Books%20Paper%20Writing%20%28Jan%202021%29/Riffle%20Pages%203.wav) |
+| spine.wav | [Hardcover Tap 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/bb%20-%20Books%20Paper%20Writing%20%28Jan%202021%29/Hardcover%20Tap%202.wav) |
+| thud.wav | [Thunk 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20Organic%20Wooshes/Thunk%202.wav) |
+| tick.wav | [Big Cube - Click 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/bb%20-%20Rubik%27s%20Cube%20%28Feb%202021%29/Big%20Cube%20-%20Click%202.wav) |
+
+
+# Impactos · Tecido
+
+Excertos da biblioteca [40 wet towel club/pound/hit/attack sounds](https://opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds) de qubodup, sob [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). O autor confirma a licença na página de origem e substitui a nota antiga no arquivo. Cada número de pano corresponde ao ficheiro wet_towel_on_body com o mesmo número. Recorte dos primeiros 350 ms a partir do ataque, filtro passa-alto a 55 Hz e fade de saída. PCM16 mono a 48 kHz.
+

@@ -1,0 +1,259 @@
+"""Play the field inventory in the Unreal Baía via player-controller input."""
+
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+import winreg
+
+from fuga_output import OUTPUT, capture_directory
+
+
+ROOT = Path(__file__).resolve().parents[1]
+BAIA = "/Game/Fuga/Maps/Baia?Profile=0"
+PROBE_LINE = "FUGA_FIELD_PROBE "
+
+
+def engine_editor():
+    root = os.environ.get("UE_ROOT")
+    if not root:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\EpicGames\Unreal Engine\5.9") as key:
+            root = winreg.QueryValueEx(key, "InstalledDirectory")[0]
+    return Path(root) / "Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe"
+
+
+class Probe:
+    def __init__(self, process, directory):
+        self.process = process
+        self.command_file = directory / "field.cmd"
+        self.log_file = directory / "field.log"
+        self.sequence = 0
+
+    def tail(self):
+        if not self.log_file.exists():
+            return ""
+        with self.log_file.open("rb") as stream:
+            stream.seek(max(0, self.log_file.stat().st_size - 48000))
+            return stream.read().decode("utf8", errors="replace")
+
+    def send(self, command):
+        pending = self.command_file.with_suffix(".next")
+        pending.write_text(command, encoding="utf8")
+        deadline = time.monotonic() + 2
+        while True:
+            try:
+                pending.replace(self.command_file)
+                return
+            except PermissionError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(.025)
+
+    def run(self, action, timeout=10):
+        self.sequence += 1
+        self.send(f"field {self.sequence} {action}")
+        tag = f"{PROBE_LINE}seq={self.sequence} "
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if self.process.poll() is not None:
+                raise RuntimeError(f"Unreal exited {self.process.returncode} during {action}")
+            line = next((line for line in reversed(self.tail().splitlines()) if tag in line), "")
+            if line:
+                result = {key: int(value) for key, value in re.findall(r"([a-z0-9_]+)=(-?\d+)", line)}
+                if not result["ok"]:
+                    raise AssertionError((action, result))
+                return result
+            time.sleep(.05)
+        raise TimeoutError(action)
+
+    def until(self, condition, message, seconds=4):
+        deadline = time.monotonic() + seconds
+        state = self.run("state")
+        while not condition(state):
+            if time.monotonic() >= deadline:
+                raise AssertionError((message, state))
+            state = self.run("state")
+        return state
+
+    def key(self, key, held):
+        return self.run(f"key {key} {'on' if held else 'off'}")
+
+    def tap(self, key):
+        self.key(key, True)
+        return self.key(key, False)
+
+    def point(self, zone, cell):
+        return self.run(f"point {zone} {cell}")
+
+    def drag(self, old_zone, old_cell, new_zone, new_cell):
+        self.run(f"pointer {old_zone} {old_cell} on")
+        highlighted = self.point(new_zone, new_cell)
+        return highlighted, self.run(f"pointer {new_zone} {new_cell} off")
+
+    def click(self, zone, cell):
+        self.run(f"pointer {zone} {cell} on")
+        return self.run(f"pointer {zone} {cell} off")
+
+    def screenshot(self, folder, name):
+        if not folder:
+            return
+        source = self.command_file.with_suffix(".cmd.png")
+        source.unlink(missing_ok=True)
+        self.send(f"shot {name}")
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            if source.exists() and source.read_bytes()[-8:-4] == b"IEND":
+                shutil.copyfile(source, folder / f"{name}.png")
+                return
+            time.sleep(.05)
+        raise TimeoutError(f"screenshot {name}")
+
+
+def exercise(probe, capture):
+    probe.run("state", timeout=180)
+    probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+    probe.run("road")
+    for key in ("E", "K"):
+        assert probe.tap(key)["view"] == 0, key
+    probe.run("bind O")
+    assert probe.tap("B")["view"] == 0
+    assert probe.tap("O")["view"] == 1
+    assert probe.tap("O")["view"] == 0
+    probe.run("bind B")
+    probe.key("W", True)
+    probe.key("shift", True)
+    probe.until(lambda state: state["w"] and state["shift"] and state["pawn_speed"] > 560, "sprinting")
+    state = probe.tap("B")
+    assert state["view"] == 1 and state["cursor"] and state["w"] and state["shift"], state
+    probe.until(lambda state: state["pawn_speed"] > 560, "sprint while inventory is open")
+    state = probe.tap("Escape")
+    assert state["view"] == 0 and not state["cursor"] and state["w"] and state["shift"], state
+    assert state["pawn_speed"] > 560, state
+    probe.key("W", False)
+    state = probe.key("shift", False)
+    ammo = state["ammo"]
+    assert ammo > 0, state
+    probe.key("left", True)
+    probe.until(lambda state: state["ammo"] < ammo, "first click after inventory fires the weapon")
+    probe.key("left", False)
+    print("PASS / corrida, inventário não modal e clique imediato", flush=True)
+
+    state = probe.tap("B")
+    weapon, old_primary = state["weapon"], state["primary"]
+    assert state["view"] == 1 and weapon > 0 and old_primary > 0, state
+    hover, state = probe.drag("pack", state["weapon_cell"], "equipment", 0)
+    assert hover["dragged"] == weapon and hover["can_drop"], hover
+    assert state["primary"] == weapon and state["design"] == 2, state
+    assert state["pack"] == hover["pack"], state
+    _, state = probe.drag("equipment", 0, "hotbar", 2)
+    assert state["hot3"] == weapon, state
+    probe.screenshot(capture, "Jogador")
+    state = probe.tap("Escape")
+    assert state["view"] == 0 and state["hot3"] == weapon, state
+    print("PASS / troca de arma, atribuição por arrasto e Hotbar fechada", flush=True)
+
+    probe.run("house")
+    assert probe.tap("B")["view"] == 1
+    assert probe.tap("B")["view"] == 0
+    state = probe.tap("E")
+    assert state["view"] == 2 and state["external"] >= 15, state
+    wide, original_cell = state["source_wide"], state["source_cell"]
+    assert wide > 0 and (state["wide_w"], state["wide_h"]) == (2, 1), state
+    fit, pack_count, source_count = state["pack_fit"], state["pack"], state["external"]
+    assert fit >= 0, state
+    probe.screenshot(capture, "Saque")
+    for cell in (23, 0):
+        hover, state = probe.drag("external", original_cell, "pack", cell)
+        assert hover["dragged"] == wide and not hover["can_drop"], hover
+        assert state["source_wide"] == wide and not state["pack_wide"], state
+        assert (state["pack"], state["external"]) == (pack_count, source_count), state
+    hover, state = probe.drag("external", original_cell, "pack", fit)
+    assert hover["dragged"] == wide and hover["can_drop"], hover
+    assert state["pack_wide"] == wide and state["pack_cell"] == fit and not state["source_wide"], state
+    assert (state["pack"], state["external"]) == (pack_count + 1, source_count - 1), state
+    choice = state["dobra"]
+    state = probe.click("external", state["dobra_cell"])
+    assert state["selected"] == choice and choice > 0, state
+    state = probe.click("action", 0)
+    assert (state["pack"], state["external"]) == (pack_count + 2, source_count - 2), state
+    probe.tap("Escape")
+    print("PASS / E abre saque, limites e colisões 2×1, arrasto e ação Recolher", flush=True)
+
+    probe.run("carfront")
+    assert probe.tap("E")["view"] == 0
+    assert not probe.run("car")["boot_open"]
+    assert probe.tap("X")["view"] == 0
+    assert not probe.tap("X")["boot_open"]
+    state = probe.tap("E")
+    assert state["view"] == 3 and state["boot_open"] and not state["ride"], state
+    state = probe.tap("F")
+    assert state["ride"] and state["driver"] and state["view"] == 3, state
+    probe.key("W", True)
+    state = probe.until(lambda state: state["car_speed"] > 100, "car is moving")
+    assert state["view"] == 3 and state["w"] and state["car_speed"] > 100, state
+    from_cell, boot_cell = state["pack_cell"], state["source_fit"]
+    assert state["pack_wide"] == wide and boot_cell >= 0, state
+    hover, state = probe.drag("pack", from_cell, "external", boot_cell)
+    assert hover["can_drop"] and hover["dragged"] == wide, hover
+    assert state["source_wide"] == wide and state["source_cell"] == boot_cell and not state["pack_wide"], state
+    assert state["w"] and state["car_speed"] > 100, state
+    probe.screenshot(capture, "Bagageira")
+    _, state = probe.drag("external", boot_cell, "pack", from_cell)
+    assert state["pack_wide"] == wide and state["pack_cell"] == from_cell and not state["source_wide"], state
+    state = probe.tap("Escape")
+    assert state["view"] == 0 and state["w"] and state["car_speed"] > 100, state
+    probe.key("W", False)
+    state = probe.tap("E")
+    assert state["view"] == 0 and state["ride"], state
+    print("PASS / E só abre na traseira, carga e descarga com o carro em movimento", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--capture", type=capture_directory)
+    parser.add_argument("--editor", type=Path, help="Override the Unreal Editor command-line executable")
+    args = parser.parse_args()
+    editor = (args.editor or engine_editor()).resolve(strict=True)
+    if args.capture:
+        args.capture.mkdir(parents=True, exist_ok=True)
+    OUTPUT.mkdir(exist_ok=True)
+    with socket.socket() as reservation:
+        reservation.bind(("127.0.0.1", 0))
+        probe_port = reservation.getsockname()[1]
+    with tempfile.TemporaryDirectory(prefix="field-inventory-", dir=OUTPUT) as temporary:
+        folder = Path(temporary)
+        command = [
+            str(editor), str(ROOT / "Fuga.uproject"), BAIA, "-game", "-RenderOffscreen",
+            "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended", "-NoSteam",
+            "-multiprocess", "-NoAssetRegistryCacheWrite", "-NoSaveConfig",
+            "-NoAnalytics", "-NoCrashDialog", "-NoLogTimes", "-forcelogflush",
+            "-windowed", "-ResX=1152", "-ResY=720", "-ExecCmds=t.MaxFPS 35",
+            f"-ModelContextProtocolPort={probe_port}", f"-UserDir={folder / 'user'}",
+            f"-abslog={folder / 'field.log'}", f"-FugaBayProbe={folder / 'field.cmd'}", "-FugaFieldTest",
+        ]
+        process = subprocess.Popen(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
+        probe = Probe(process, folder)
+        try:
+            exercise(probe, args.capture)
+        except Exception:
+            log_lines = [line for line in probe.tail().splitlines()
+                         if any(marker in line for marker in (PROBE_LINE, "Error:", "Fatal", "FUGA_CITY"))]
+            print("\n".join(log_lines[-12:]), flush=True)
+            raise
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(15)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(5)
+
+
+if __name__ == "__main__":
+    main()

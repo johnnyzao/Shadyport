@@ -1,4 +1,5 @@
 #include "FugaBlockShop.h"
+#include "FugaKeys.h"
 #include "FugaBlock.h"
 #include "FugaBrumaCanvas.h"
 #include "FugaCity.h"
@@ -128,14 +129,14 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
     const bool Next=Key==EKeys::MouseScrollDown,Back=Key==EKeys::MouseScrollUp;
     if (!Open())
     {
-        if (Key==EKeys::E && Near(*P)) SetView(PC,EView::Shop);
-        else if (Key==EKeys::K) SetView(PC,EView::Inventory);
-        else if (P->Utility) return false; // Z has its own existing selection mode.
+        if (Key==FugaKeys::Get(EFugaAction::Use) && Near(*P)) SetView(PC,EView::Shop);
+        else if (Key==FugaKeys::Get(EFugaAction::Inventory)) SetView(PC,EView::Inventory);
+        else if (P->Utility) return false; // Caldeira handles its own selection.
         else if (Slot!=INDEX_NONE)
         {
             if (Slots.IsValidIndex(Slot)) Select(Slots[Slot],*P);
         }
-        else if (Key==EKeys::Q) Select(Previous,*P);
+        else if (Key==FugaKeys::Get(EFugaAction::Swap)) Select(Previous,*P);
         else if (Next || Back)
         {
             const int32 I=Slots.IndexOfByKey(Selected);
@@ -146,7 +147,8 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
     }
 
     const bool Buying=View==EView::Shop;
-    if (Key==EKeys::Escape || Key==EKeys::E || Key==EKeys::K || (Buying && !Near(*P)))
+    if (Key==EKeys::Escape || Key==FugaKeys::Get(EFugaAction::Use) ||
+        Key==FugaKeys::Get(EFugaAction::Inventory) || (Buying && !Near(*P)))
         SetView(PC,EView::Closed);
     else if (Key==EKeys::Down || Next) Row=(Row+1)%ShopItemCount;
     else if (Key==EKeys::Up || Back) Row=(Row+ShopItemCount-1)%ShopItemCount;

@@ -1,4 +1,5 @@
 #include "FugaTrade.h"
+#include "FugaKeys.h"
 #include "FugaConnection.h"
 #include "FugaGame.h"
 #include "FugaBrumaCanvas.h"
@@ -63,7 +64,11 @@ const TCHAR* FugaTrade::ItemName(int Id)
 
 void AFugaPlayerController::ClientMarket_Implementation()
 {
-    if (!SettingsOpen() && !MapOpen() && bHasBase) TradeMenu(true,false);
+    if (!SettingsOpen() && !MapOpen() && bHasBase)
+    {
+        CloseFieldInventory();
+        TradeMenu(true,false);
+    }
 }
 
 void AFugaPlayerController::TradeMenu(bool Shop,bool Bag)
@@ -83,7 +88,7 @@ void AFugaPlayerController::TradeMenu(bool Shop,bool Bag)
 
 void AFugaPlayerController::TradeInput(FKey Key)
 {
-    if (Key==EKeys::Escape || Key==EKeys::K || Key==EKeys::E)
+    if (Key==EKeys::Escape || Key==FugaKeys::Get(EFugaAction::Inventory) || Key==FugaKeys::Get(EFugaAction::Use))
     {
         TradeMenu(false,false); return;
     }

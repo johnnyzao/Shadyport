@@ -38,13 +38,13 @@ Abre a base com `Tools/Fuga.ps1 Live -Base`. Para criar um servidor independente
 
 ## Simulação local · Doca 09
 
-Para experimentar os sete utilitários com personagens, abre o atalho local **FUGA - Caldeira na Baia** ou escolhe o perfil de ladrão na simulação da Doca 09. A pé e de mãos livres, carrega em **Z** para abrir o inventário. Consulta os [controlos e efeitos da Caldeira](Docs/BaiaAberta.md#caldeira).
+Para experimentar os sete utilitários com personagens, abre o atalho local **FUGA - Caldeira na Baia** ou escolhe o perfil de ladrão na simulação da Doca 09. A pé e de mãos livres, carrega em **U** para abrir o inventário. Consulta os [controlos e efeitos da Caldeira](Docs/BaiaAberta.md#caldeira).
 
 Escolhe **Simulação** no menu ou na base, abre o atalho **FUGA Simulação** ou usa `Tools/Fuga.ps1 Live -Simulation`. Entras como polícia. Há cinco bots, dois carros em rota de colisão e um terceiro estacionado ao teu lado. A atividade começa sozinha. Os resultados só contam até reiniciares o cenário ou saíres.
 
 Logo a seguir ao carro estacionado, à direita, tens a **loja de treino**. Começas de mãos vazias. Aproxima-te a pé como polícia ou ladrão, sem a mala, e carrega em **E**. Compra com o rato ou com as setas e **Enter**. As sete armas e as três facas têm preço e o saldo é ilimitado. As compras ficam só na simulação e desaparecem ao repor o cenário, mudar de perfil ou sair.
 
-Cada compra equipa a peça e ocupa o próximo atalho de **1 a 9** e depois **0**. Para reorganizar, seleciona uma peça comprada na loja e prime outro número ocupado. **Esc** fecha o painel. A roda percorre só as tuas compras e **Q** volta à peça anterior. **K** abre o inventário das compras. **Z** continua a dar acesso aos utilitários.
+Cada compra equipa a peça e ocupa o próximo atalho de **1 a 9** e depois **0**. Para reorganizar, seleciona uma peça comprada na loja e prime outro número ocupado. **Esc** fecha o painel. A roda percorre as tuas compras e **Q** volta à peça anterior. **B** abre o inventário das compras. **U** dá acesso aos utilitários.
 
 | Tecla | Ação |
 | --- | --- |
@@ -61,7 +61,7 @@ Usa **E** junto dos pontos de interação. Como civil podes fazer entregas e den
 
 ## Pacote Windows · Win64 Development 0.4.0
 
-[**Abrir FUGA para Windows**](Builds/FUGA/Windows/Fuga.exe) · [Jogar com amigos](Docs/Equipa.md) · [Estado do projeto](Docs/Orquestracao.md)
+[**Abrir FUGA para Windows**](Builds/FUGA/Windows/Fuga.exe) · [Jogar com amigos](Docs/Equipa.md) · [Roadmap](ROADMAP.md)
 
 Mantém as pastas Engine e Fuga junto ao Fuga.exe. No menu, escolhe **Jogar** para abrir a base e entrar na Baía ou **Mostruário** para ver os modelos. O treino de equipas e os ensaios da varanda usam o mesmo executável.
 
@@ -85,7 +85,7 @@ O [arquivo de marca de 12 de dezembro de 2026](Docs/Identidade/Marca/2026-12-12/
 
 O [guia visual da Baía](Docs/Identidade/Baia-em-jogo.md) orienta o jogo. O menu apresenta o Maré GT em movimento de câmara no Unreal. O HUD mostra o tempo, a equipa e o estado da mala. Na versão de desenvolvimento, mantém **M** para consultar a carta da Baía ou **Tab** para ver as classificações da ronda. No pacote Windows anterior, o mapa e as equipas ainda partilham a tecla **Tab**. Nas partidas, a Baía usa fachadas, toldos, azulejos, árvores, uma torre do relógio e um ferry em barro mate. Poente veste menta e Nascente veste coral. O Maré GT recupera a carroçaria, os vidros e as jantes da versão Impacto. A mala mantém o acabamento em barro mate. O Mostruário mantém os manequins técnicos e os estudos de veículos.
 
-O menu abre com **Jogar** selecionado. Usa o rato ou as setas e Enter. **F1** reduz o movimento e os clarões. Os novos sons assinalam navegação, confirmação, lançamento, receção e ressalto da mala. O ambiente do cais acompanha a ronda. **B** alterna as confirmações em jogo.
+O menu abre com **Jogar** selecionado. Usa o rato ou as setas e Enter. **F1** reduz o movimento e os clarões. Os novos sons assinalam navegação, confirmação, lançamento, receção e ressalto da mala. O ambiente do cais acompanha a ronda. **=** alterna as confirmações em jogo.
 
 Para reimportar a ilustração de `Assets/Interface/Menu`, executa `Tools/import_menu.py` no Python do Unreal. `Tools/fuga_sfx.py` gera os WAV originais em `Assets` e, quando executado no Unreal, também os importa e configura a repetição do ambiente. A fonte do título e a licença estão em `Content/Slate/Fonts`.
 
@@ -277,7 +277,7 @@ python -B Tests/teams.py --executable $app --port 17931
 
 Para validar com som, acrescenta `-WithAudio` a Gallery.ps1 ou Walkthrough.ps1. Para guardar imagens, cria uma subpasta em `output/` na raiz do FUGA e passa o caminho em `-CaptureDirectory` e, no Walkthrough, ativa também `-Render`. O teste de equipas aceita `--pictures` seguido do caminho de uma subpasta em `output/`.
 
-As secções seguintes são registos históricos. A validação da integração está no [registo de trabalho](Docs/Orquestracao.md).
+As secções seguintes são registos históricos.
 
 ### Expansão · validação de 12 de dezembro de 2026
 

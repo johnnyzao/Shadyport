@@ -1,4 +1,5 @@
 #include "FugaRange.h"
+#include "FugaKeys.h"
 #include "FugaAccessories.h"
 #include "FugaEstaleiro.h"
 #include "FugaPracticeScene.h"
@@ -80,6 +81,76 @@ struct FFugaRangeHands
     FugaRangeRig::FRig Rig;
 };
 
+struct FFugaRangeWorldView
+{
+    TWeakObjectPtr<AActor> Actor;
+    TWeakObjectPtr<UStaticMeshComponent> Tag;
+    FugaRangeRig::FRig Rig;
+    int32 Design=INDEX_NONE, Pendant=INDEX_NONE, Kit=INDEX_NONE;
+
+    void Hide()
+    {
+        if (Actor.IsValid()) Actor->SetActorHiddenInGame(true);
+    }
+
+    void Pose(UWorld& World,const FFugaRange& R,const FVector& Walk,const FRotator& Look,
+        float Reload,float Swap,bool bReduced)
+    {
+        if (!Actor.IsValid())
+        {
+            auto* Body=FugaRangeScene::Group(&World);
+            Actor=Body;
+            auto* Skin=NewObject<USkeletalMeshComponent>(Body);
+            Skin->SetupAttachment(Body->GetRootComponent());
+            Skin->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Skin->SetSkeletalMesh(R.Hands->Rig.Arms->GetSkeletalMeshAsset());
+            Skin->RegisterComponent();
+            Skin->SetComponentTickEnabled(false);
+            FugaRunnerAppearance::Apply(*Skin,false,false,false,0);
+            Rig.Arms=Skin;
+
+            auto* Piece=NewObject<UStaticMeshComponent>(Body);
+            Piece->SetupAttachment(Skin,TEXT("HandGrip_R"));
+            Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Piece->RegisterComponent();
+            Rig.Model=Piece;
+            auto* Keyring=NewObject<UStaticMeshComponent>(Body);
+            Keyring->SetupAttachment(Piece);
+            Keyring->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Keyring->RegisterComponent();
+            Tag=Keyring;
+        }
+        Actor->SetActorHiddenInGame(false);
+        Actor->SetActorLocationAndRotation(FVector(Walk.X,Walk.Y,0),FRotator(0,Look.Yaw-90,0));
+        Rig.Arms->SetRelativeScale3D(FVector(1,1,1.-.23*R.Duck));
+        if (Design!=R.Index)
+        {
+            Design=R.Index;
+            Pendant=Kit=INDEX_NONE;
+            Rig.Compact=Design==1;
+            Rig.LastPose=INDEX_NONE;
+            const auto* ViewModel=R.Hands->Rig.Model.Get();
+            Rig.Model->SetStaticMesh(ViewModel->GetStaticMesh());
+            Rig.Model->EmptyOverrideMaterials();
+            for (int32 Slot=0;Slot<ViewModel->GetNumOverrideMaterials();++Slot)
+                Rig.Model->SetMaterial(Slot,ViewModel->GetMaterial(Slot));
+            Estaleiro::AttachModel(Rig.Model.Get(),Design);
+        }
+        if (Pendant!=R.Pendant)
+        {
+            Pendant=R.Pendant;
+            Estaleiro::SetTag(Tag.Get(),Design,Pendant);
+        }
+        if (Kit!=R.ActiveKit())
+        {
+            Kit=R.ActiveKit();
+            FugaAccessories::Apply(Rig.Model.Get(),Design,uint8(Kit),false,false);
+        }
+        Rig.Animate(R.Aim,R.Run*(1-R.Duck),Reload,Swap,bReduced,R.Motion);
+        Rig.ReloadView.Update(*Rig.Model.Get(),Design,Reload,false,bReduced);
+    }
+};
+
 namespace
 {
     USoundWave* StudyWave(const FFugaRange& R,const TCHAR* Cue);
@@ -98,6 +169,8 @@ void AFugaGallery::SetupRange()
     using namespace FugaRangeScene;
     Range=MakeShared<FFugaRange>();
     auto& R=*Range;
+    R.PerspectiveOptions.Load();
+    R.Perspective.Restore(R.PerspectiveOptions.WantsFirstPerson(false));
     R.AccessorySet=FugaAccessories::Load();
     for (int32 I=0;I<Items.Num();++I) if (Items[I].Group==1)
     {
@@ -114,6 +187,7 @@ void AFugaGallery::SetupRange()
         auto* PanelMesh=Shape(Hall,Centre,Size,Color);
         PanelMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
         PanelMesh->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+        PanelMesh->SetCollisionResponseToChannel(ECC_Camera,ECR_Block);
         PanelMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     };
     // A separate light-filled warehouse, with painted lanes and a suspended scoreboard.
@@ -231,7 +305,7 @@ void AFugaGallery::SetupRange()
     Lens->GetCameraComponent()->SetFieldOfView(84);
     Lens->GetCameraComponent()->bEnableFirstPersonScale=true;
     Lens->GetCameraComponent()->FirstPersonScale=.58f;
-    bReduced=GetWorld()->URL.HasOption(TEXT("Comfort"));
+    bReduced=R.PerspectiveOptions.bReducedMotion || GetWorld()->URL.HasOption(TEXT("Comfort"));
     SwitchView(EGalleryView::Range);
     const int32 First=FCString::Atoi(GetWorld()->URL.GetOption(TEXT("Model="),TEXT("0")));
     RangeChoice(R.Models.IsValidIndex(First)?First:0);
@@ -310,6 +384,7 @@ void AFugaGallery::RangeChoice(int32 Index)
     R.Follow=R.Pulse=R.ReloadPose=R.Aim=0;
     R.EquippedAt=bSwap ? R.Time+.28 : R.Time;
     R.StudyAvailable=StudyWave(R,TEXT("Shot1"))!=nullptr;
+    RangePose();
     if (bSwap && !R.Paused)
         R.HandlingSound=RangeCue(this,R,TEXT("Equip"),TEXT("Latch"),.35f,Walk,Look,true);
     UE_LOG(LogTemp,Display,TEXT("FUGA_RANGE model=%d %s"),Index+1,*Items[Selected].Name);
@@ -437,6 +512,8 @@ void AFugaGallery::RangeAction(FKey Key)
 {
     using namespace FugaRangePlay;
     auto& R=*Range;
+    const bool bFireKey=Key==FugaKeys::Get(EFugaAction::Fire);
+    const bool bAimKey=Key==FugaKeys::Get(EFugaAction::Aim);
     if (R.EditingKit)
     {
         if (Key==EKeys::K || Key==EKeys::Escape || Key==EKeys::Tab)
@@ -497,6 +574,11 @@ void AFugaGallery::RangeAction(FKey Key)
             R.NoticeUntil=0;
         }
         SetCursorMode(R.Paused);
+        return;
+    }
+    if (!R.Paused && !R.Facet.Showing() && Key==FugaKeys::Get(EFugaAction::Perspective))
+    {
+        R.bTogglePerspective=!R.bTogglePerspective;
         return;
     }
     for (int32 I=0;I<SlotCount;++I)
@@ -560,10 +642,10 @@ void AFugaGallery::RangeAction(FKey Key)
     if (R.Facet.Showing())
     {
         if (Key==EKeys::Q && R.Hand.IsValid()) RangeChoice(R.Index);
-        if (!R.Paused && (Key==EKeys::F || Key==EKeys::I || Key==EKeys::RightMouseButton || Key==EKeys::LeftMouseButton))
+        if (!R.Paused && (Key==FugaKeys::Get(EFugaAction::Car) || Key==EKeys::I || bAimKey || bFireKey))
         {
-            R.Facet.Play(Key==EKeys::LeftMouseButton ? Facetas::EClip::Left :
-                Key==EKeys::RightMouseButton ? Facetas::EClip::Right : Facetas::EClip::Inspect,R.Time,R.Muted);
+            R.Facet.Play(bFireKey ? Facetas::EClip::Left :
+                bAimKey ? Facetas::EClip::Right : Facetas::EClip::Inspect,R.Time,R.Muted);
             return;
         }
         return;
@@ -606,7 +688,7 @@ void AFugaGallery::RangeAction(FKey Key)
         R.Show(R.Muted ? TEXT("Som desligado") : RangeStudyLabel());
         return;
     }
-    if (Key==EKeys::R) { RangeReload(); return; }
+    if (Key==FugaKeys::Get(EFugaAction::Reload)) { RangeReload(); return; }
     if (Key==EKeys::J && R.Tag.IsValid())
     {
         R.Pendant=(R.Pendant+1)%UE_ARRAY_COUNT(Estaleiro::Tags);
@@ -614,17 +696,17 @@ void AFugaGallery::RangeAction(FKey Key)
         return;
     }
     if (R.Paused) return;
-    if (Key==EKeys::RightMouseButton)
+    if (bAimKey)
     {
         if (R.ReloadStop>0)
         {
             RangeInterrupt();
             R.Show(TEXT("Recarga interrompida"));
         }
-        R.AimDown=true;
+        R.AimDown=!R.PerspectiveOptions.bAimToggle || !R.AimDown;
         return;
     }
-    if (Key!=EKeys::LeftMouseButton || R.TriggerDown) return;
+    if (!bFireKey || R.TriggerDown) return;
     if (R.Facet.Showing() || R.EquippedAt>R.Time || R.Supply().ReadyAt>R.Time) return;
     if (R.ReloadStop>0)
     {
@@ -662,7 +744,7 @@ void AFugaGallery::RangeFire(double At)
     Stock.ReadyAt=At+Pattern.Interval;
     ++R.Attempts;
     const auto& Design=Estaleiro::Designs[R.Index];
-    const bool Precise=R.AimDown || IsInputKeyDown(EKeys::LeftAlt) || IsInputKeyDown(EKeys::LeftControl);
+    const bool Precise=R.AimDown || IsInputKeyDown(FugaKeys::Get(EFugaAction::Slow)) || IsInputKeyDown(FugaKeys::Get(EFugaAction::Crouch));
     const float MoveSpread=Precise && R.Time>=R.SlideEnd ? 0.f : R.MoveSpread;
     R.KickScale=FugaFps::VisualKick(MoveSpread);
     R.Follow=MoveSpread==0 ? 0.f : FMath::Min(1.f,R.Follow+.36f);
@@ -670,7 +752,8 @@ void AFugaGallery::RangeFire(double At)
     const int32 Variation=1+R.Variation++%3;
     RangeCue(this,R,*FString::Printf(TEXT("Shot%d"),Variation),Design.Asset,.76f,Walk,Look,true);
 
-    const FVector Muzzle=R.Hands->Rig.Model->GetComponentTransform().TransformPosition(
+    const auto* Model=R.bThirdPersonVisible ? R.WorldView->Rig.Model.Get() : R.Hands->Rig.Model.Get();
+    const FVector Muzzle=Model->GetComponentTransform().TransformPosition(
         FVector(R.MuzzleLength,0,(R.SightHeight-FugaAccessories::Top(R.Index,R.ActiveKit(),0))*.41));
     auto Trail=[&](const FVector& End)
     {
@@ -795,9 +878,9 @@ void AFugaGallery::RangeTick(float Dt)
             Look.Pitch=FMath::Clamp(Look.Pitch+DY*.135,-27.,29.);
         }
         auto Axis=[this](FKey A,FKey B){return int(IsInputKeyDown(A))-int(IsInputKeyDown(B));};
-        const FVector Move=bDemo ? FVector::ZeroVector : FVector(Axis(EKeys::W,EKeys::S),Axis(EKeys::D,EKeys::A),0);
+        const FVector Move=bDemo ? FVector::ZeroVector : FVector(Axis(FugaKeys::Get(EFugaAction::Forward),FugaKeys::Get(EFugaAction::Backward)),Axis(FugaKeys::Get(EFugaAction::Right),FugaKeys::Get(EFugaAction::Left)),0);
         const FVector Heading=FRotator(0,Look.Yaw,0).RotateVector(Move.GetSafeNormal());
-        const bool Held=!bDemo && IsInputKeyDown(EKeys::LeftControl);
+        const bool Held=!bDemo && IsInputKeyDown(FugaKeys::Get(EFugaAction::Crouch));
         if (Held && !R.DuckHeld && R.Run>.62f && !Move.IsNearlyZero() && R.Time>R.SlideEnd+.65)
         {
             R.SlideEnd=R.Time+.56;
@@ -806,8 +889,8 @@ void AFugaGallery::RangeTick(float Dt)
         R.DuckHeld=Held;
         const bool Sliding=R.Time<R.SlideEnd;
         const bool Ducking=Held || Sliding;
-        const bool Shift=IsInputKeyDown(EKeys::LeftShift);
-        const bool Slow=IsInputKeyDown(EKeys::LeftAlt) || (Shift && R.AimDown);
+        const bool Shift=IsInputKeyDown(FugaKeys::Get(EFugaAction::Run));
+        const bool Slow=IsInputKeyDown(FugaKeys::Get(EFugaAction::Slow)) || (Shift && R.AimDown);
         const bool bRunning=!Move.IsNearlyZero() && Shift && !Slow && !Ducking &&
             !R.AimDown && !R.ReloadStop && !R.TriggerDown && !R.Burst && R.Pulse<=0;
         auto Blend=[Dt](float& Value,float Target,float Rate)
@@ -899,8 +982,14 @@ void AFugaGallery::RangeTick(float Dt)
             R.HoldUntil=0;
         }
     }
-    const float TargetAim=R.AimDown && R.Time>=R.SlideEnd && !R.Paused && !R.ReloadStop && R.Time>=R.EquippedAt ? 1.f : 0.f;
+    const float TargetAim=R.AimDown &&
+        R.Time>=R.SlideEnd && !R.Paused && !R.ReloadStop && R.Time>=R.EquippedAt ? 1.f : 0.f;
     R.Aim=FMath::Lerp(R.Aim,TargetAim,1.f-FMath::Exp(-17.f*Dt));
+    const bool bSightActive=!R.Paused && R.AimDown;
+    if (!R.Paused && R.bTogglePerspective) R.PerspectiveOptions.ToggleView(bSightActive);
+    if (R.Facet.Showing()) R.Perspective.Restore(R.PerspectiveOptions.WantsFirstPerson(false));
+    else R.Perspective.Update(Dt,bReduced,R.PerspectiveOptions.WantsFirstPerson(bSightActive));
+    R.bTogglePerspective=false;
     const float Reload=R.ReloadStop>0 ?
         FMath::Sin(PI*FMath::Clamp(float((R.Time-R.ReloadStart)/(R.ReloadStop-R.ReloadStart)),0.f,1.f)) : 0.f;
     R.ReloadPose=FMath::Lerp(R.ReloadPose,Reload,1.f-FMath::Exp(-23.f*Dt));
@@ -934,8 +1023,14 @@ void AFugaGallery::RangePose()
     const double Tap=bReduced ? 0. : Style.Motion*FMath::Sin(PI*Phase)*(1.9-1.6*Phase);
     const double Swap=FMath::Clamp((R.EquippedAt-R.Time)/.28,0.,1.);
     const double Handling=bReduced ? .66 : 1.;
-    Lens->SetActorLocationAndRotation(Walk,Look);
-    Lens->GetCameraComponent()->SetFieldOfView(R.BaseFov-(Style.Zoom+FugaAccessories::Zoom(R.ActiveKit()))*R.Aim);
+    const float Third=R.Facet.Showing() ? 0.f : R.Perspective.ThirdWeight();
+    FRotator ViewRotation=Look;
+    const FVector ViewLocation=Third>0.f ? FugaPerspective::Place(*GetWorld(),Lens,Walk,Look,Third,R.Aim,bReduced,ViewRotation) : Walk;
+    R.bThirdPersonVisible=FVector::DistSquared(ViewLocation,Walk)>=FMath::Square(85.);
+    Lens->SetActorLocationAndRotation(ViewLocation,ViewRotation);
+    const float ViewZoom=FMath::Lerp(Style.Zoom+FugaAccessories::Zoom(R.ActiveKit()),10.f,Third);
+    Lens->GetCameraComponent()->SetFieldOfView(R.BaseFov-ViewZoom*R.Aim);
+    if (!R.bThirdPersonVisible && R.WorldView) R.WorldView->Hide();
     if (R.Facet.Showing())
     {
         if (!R.Paused && R.Facet.Gesture.Due(R.Time))
@@ -947,7 +1042,16 @@ void AFugaGallery::RangePose()
         R.Facet.Pose(R.Time,R.Motion,R.Settle,R.Run,0.,0.,bReduced,R.BaseFov);
         return;
     }
-    if (Display.IsEmpty()) return;
+    if (!R.Hand.IsValid() || !R.Hands) return;
+    for (AActor* Item:Display) Item->SetActorHiddenInGame(R.bThirdPersonVisible);
+    const float Progress=R.ReloadStop>0 ? FMath::Clamp(float((R.Time-R.ReloadStart)/(R.ReloadStop-R.ReloadStart)),0.f,1.f) : -1.f;
+    if (R.bThirdPersonVisible)
+    {
+        if (!R.WorldView) R.WorldView=MakeShared<FFugaRangeWorldView>();
+        R.WorldView->Pose(*GetWorld(),R,Walk,Look,Progress,float(Swap),bReduced);
+        R.EquipmentAnchor=FFugaReloadView::Anchor(*R.WorldView->Rig.Model.Get(),R.Index);
+        return;
+    }
     const float Aim=R.Aim;
     const double Kick=(Tap+(bReduced?0.:R.Follow*.45))*(1.-Aim*.77)*R.KickScale;
     const double Run=R.Run*Handling;
@@ -968,16 +1072,12 @@ void AFugaGallery::RangePose()
         Height+NorteFrame*7.+Kick*.7-Run*Feel.RunDrop-11.*Swap*Handling+Reload*(10.3-Feel.ReloadDip)-
             Skid*3.2-Low*1.2-Feel.ReadyDrop*Drift+FMath::Abs(Bob)*.42);
     const FTransform ModelPose=FTransform(Rotation,Centre)*Lens->GetActorTransform();
-    if (R.Hand.IsValid() && R.Hands)
-    {
-        const float Progress=R.ReloadStop>0 ? FMath::Clamp(float((R.Time-R.ReloadStart)/(R.ReloadStop-R.ReloadStart)),0.f,1.f) : -1.f;
-        auto& Rig=R.Hands->Rig;
-        Rig.Animate(Aim,R.Run*(1-R.Duck),Progress,float(Swap),bReduced,R.Motion);
-        // Solve the arms from the animated socket, keeping the model and hands in the same frame.
-        R.Hand->SetActorTransform(Rig.ModelInRig.Inverse()*ModelPose);
-        Rig.ReloadView.Update(*Rig.Model.Get(),R.Index,Progress,true,bReduced);
-        Rig.FrameSleeves(Lens->GetActorTransform(),R.ReloadPose,R.Index);
-        R.EquipmentAnchor=FFugaReloadView::Anchor(*Rig.Model.Get(),R.Index);
-    }
+    auto& Rig=R.Hands->Rig;
+    Rig.Animate(Aim,R.Run*(1-R.Duck),Progress,float(Swap),bReduced,R.Motion);
+    // Solve the arms from the animated socket, keeping the model and hands in the same frame.
+    R.Hand->SetActorTransform(Rig.ModelInRig.Inverse()*ModelPose);
+    Rig.ReloadView.Update(*Rig.Model.Get(),R.Index,Progress,true,bReduced);
+    Rig.FrameSleeves(Lens->GetActorTransform(),R.ReloadPose,R.Index);
+    R.EquipmentAnchor=FFugaReloadView::Anchor(*Rig.Model.Get(),R.Index);
 }
 

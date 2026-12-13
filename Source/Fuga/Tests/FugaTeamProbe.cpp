@@ -5,6 +5,7 @@
 #include "FugaCaldeira.h"
 #include "FugaCity.h"
 #include "FugaTrade.h"
+#include "FugaFieldProbe.h"
 #include "Components/StaticMeshComponent.h"
 #include "FugaBlock.h"
 #include "FugaContact.h"
@@ -43,6 +44,7 @@ void AFugaPlayerController::Probe()
         };
         if (GS->bCity)
         {
+            if (Verb==TEXT("field")) FugaFieldProbe::Run(*this,Arg);
             if (Verb==TEXT("panels") && GS->Block && HasAuthority() && World->GetNetMode()==NM_Standalone)
             {
                 auto* GT=GS->Block->Cars[2].Get();
@@ -105,7 +107,7 @@ void AFugaPlayerController::Probe()
                 if (Arg.StartsWith(TEXT("back"))) SetControlRotation(FRotator(-10,180,0));
                 if (Arg.StartsWith(TEXT("low"))) SetControlRotation(FRotator(-82,0,0));
                 if (Arg.StartsWith(TEXT("flat"))) SetControlRotation(FRotator(0,0,0));
-                const FKey Buttons[]={EKeys::Z,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven};
+                const FKey Buttons[]={EKeys::U,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven};
                 if (Arg.IsNumeric() && FCString::Atoi(*Arg)>=0 && FCString::Atoi(*Arg)<8)
                 {
                     const auto K=Buttons[FCString::Atoi(*Arg)];
@@ -147,7 +149,8 @@ void AFugaPlayerController::Probe()
             {
                 const FKey K=Arg.StartsWith(TEXT("report")) ? EKeys::C :
                     Arg.StartsWith(TEXT("enter")) ? EKeys::Enter : Arg.StartsWith(TEXT("down")) ? EKeys::Down :
-                    Arg.StartsWith(TEXT("bag")) ? EKeys::K : Arg.StartsWith(TEXT("store")) ? EKeys::BackSpace :
+                    Arg.StartsWith(TEXT("bag")) ? FugaKeys::Get(EFugaAction::Inventory) :
+                    Arg.StartsWith(TEXT("store")) ? EKeys::BackSpace :
                     Arg.StartsWith(TEXT("drop")) ? EKeys::G : Arg.StartsWith(TEXT("close")) ? EKeys::Escape :
                     Arg.StartsWith(TEXT("left")) ? EKeys::Left : Arg.StartsWith(TEXT("right")) ? EKeys::Right :
                     Arg.StartsWith(TEXT("up")) ? EKeys::Up : Arg.StartsWith(TEXT("home")) ? EKeys::Home : EKeys::E;
@@ -202,7 +205,7 @@ void AFugaPlayerController::Probe()
             if (Arg.StartsWith(TEXT("key"))) Tap(EKeys::Y);
             if (Arg.StartsWith(TEXT("swap"))) Tap(EKeys::Q);
             if (Arg.StartsWith(TEXT("design"))) Tap(EKeys::Three);
-            if (Arg.StartsWith(TEXT("gear"))) Tap(EKeys::Z);
+            if (Arg.StartsWith(TEXT("gear"))) Tap(EKeys::U);
             if (Arg.StartsWith(TEXT("clear"))) Tap(EKeys::Escape);
             if (Arg.StartsWith(TEXT("point")) && MapOpen())
             {
@@ -226,14 +229,14 @@ void AFugaPlayerController::Probe()
             // Drive the real hit regions in the offscreen viewport without moving the system cursor.
             if (auto* View=World->GetGameViewport()->GetGameViewport())
             {
-                using namespace FugaSettings;
+                using namespace FugaSettingsPanel;
                 const FIntPoint Size=View->GetSizeXY();
-                const FLayout Layout(Size.X,Size.Y);
-                const bool Adjust=Arg==TEXT("volume");
-                const float X=Adjust ? FLayout::Minus+20 : FLayout::RowLeft+90;
-                const float Y=Adjust ? FLayout::RowTop(int32(EFugaSetting::Volume))+25 : FLayout::ActionsTop+25;
+                // volume: the − of the volume row; controls: the key panel; back: the volume label.
+                const FVector2D Menu=Arg==TEXT("volume") ? FVector2D(GeneralLeft+StepperLeft,GeneralRowTop(0)+21) :
+                    Arg==TEXT("controls") ? FVector2D(PanelLeft+300,PanelTop+20) : FVector2D(GeneralLeft+90,GeneralRowTop(0)+21);
+                const double Scale=FMath::Min(Size.X/1280.,Size.Y/720.);
                 const FGeometry Geo=View->GetCachedGeometry();
-                const FVector2D Local=FVector2D(Layout.X+X,Layout.Y+Y)*Layout.Scale;
+                const FVector2D Local=(Menu-FVector2D(640,360))*Scale+FVector2D(Size)*.5;
                 const FVector2D Pos=Geo.LocalToAbsolute(Local*Geo.GetLocalSize()/FVector2D(Size));
                 const TSet<FKey> Buttons;
                 View->OnMouseMove(Geo,FPointerEvent(0,Pos,Pos,Buttons,EKeys::Invalid,0,FModifierKeysState()));
@@ -330,7 +333,7 @@ void AFugaPlayerController::Probe()
                     Seen=Member->MarketPack;
             const int32 MeshCount=P->GetComponentsByTag(UStaticMeshComponent::StaticClass(),TEXT("FugaWearPack")).Num();
             UE_LOG(LogTemp,Display,TEXT("TRADE_STATE ready=%d shop=%d bag=%d credits=%d pack=%d vest=%d used=%d cap=%d goods=%d boxes=%d seen=%d meshes=%d out=%d tab=%d row=%d applying=%d"),
-                int32(bHasBase),int32(bShop),int32(bBagMenu),Wallet.Credits,Wallet.Pack,Wallet.Vest,Wallet.Used()+Goods().Load(),
+                int32(bHasBase),int32(bShop),int32(bBagMenu || FieldOpen()),Wallet.Credits,Wallet.Pack,Wallet.Vest,Wallet.Used()+Goods().Load(),
                 Wallet.Capacity(),Goods().Value(),Boxes,Seen,MeshCount,int32(P->Out()),ShopTab,ShopRow,Applying);
         }
         UE_LOG(LogTemp,Display,TEXT("BAY_STATE job=%d players=%d card=%d wanted=%d parcel=%d report=%d seal=%d code=%d solved=%d bag=%d locked=%d out=%d x=%.0f y=%.0f z=%.0f ms=%d"),

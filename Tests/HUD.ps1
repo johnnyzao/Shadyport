@@ -127,8 +127,14 @@ try {
     Send-HUD 'bruma swap'
     Wait-HUD 'FUGA_HUD .*ammo=10 design=1 bind=1'
     Save-HUD 'Troca'
-    Send-HUD 'bruma design'
-    Wait-HUD 'FUGA_HUD .*ammo=24 design=2 bind=1'
+    if ($City) {
+        # The city starts with two occupied hotbar slots. Return from the compact weapon to the primary.
+        Send-HUD 'bruma swap'
+        Wait-HUD 'FUGA_HUD .*ammo=24 design=0 bind=1'
+    } else {
+        Send-HUD 'bruma design'
+        Wait-HUD 'FUGA_HUD .*ammo=24 design=2 bind=1'
+    }
     Save-HUD 'Selecao'
     $dll=Select-String -LiteralPath $log -Pattern 'InternalLoadLibrary.*UnrealEditor-Fuga.*dll' | Select-Object -First 1
     if ($dll) { Write-Output $dll.Line }

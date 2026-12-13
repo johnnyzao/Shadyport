@@ -12,6 +12,16 @@ namespace FugaSfx
 {
     enum ECaseCue : uint8 { Throw, Catch, Bounce };
 
+    // Mix stage applied over the player's volume. The cues keep their relative
+    // balance; the master limiter catches overlapping shots and collisions.
+    inline constexpr float MasterGain=2.f;
+
+    // Sets the device volume from the player's 0-100 setting and installs the
+    // master limiter once per audio device.
+    void ApplyMaster(UWorld* World,int32 Percent);
+    // Applies the stored volume setting when no player has loaded it yet.
+    void ApplyStoredMaster(UWorld* World);
+
     inline bool CanPlay(const UWorld* World)
     {
         return World && World->GetNetMode()!=NM_DedicatedServer && GEngine && GEngine->UseSound()
@@ -30,8 +40,8 @@ namespace FugaSfx
         auto* Cue=Load(bConfirm ? TEXT("SFX_MenuConfirm") : TEXT("SFX_MenuMove"));
         if (!Cue) return;
         if (bTravelling)
-            UGameplayStatics::SpawnSound2D(Owner,Cue,.58f,1.f,0.f,nullptr,true);
+            UGameplayStatics::SpawnSound2D(Owner,Cue,.46f,1.f,0.f,nullptr,true);
         else
-            UGameplayStatics::PlaySound2D(Owner,Cue,bConfirm ? .58f : .45f);
+            UGameplayStatics::PlaySound2D(Owner,Cue,bConfirm ? .46f : .36f);
     }
 }

@@ -15,6 +15,7 @@
 #include "FugaCar.h"
 #include "FugaContact.h"
 #include "EngineUtils.h"
+#include "Components/BoxComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -33,6 +34,219 @@
 // independently checks pickup, delivery and reset against its replicated state.
 namespace FugaWalkthrough
 {
+    static void TickPerspective(AFugaCharacter& Runner,APlayerController& PC,const AFugaGameState& GS)
+    {
+        UWorld* World=Runner.GetWorld();
+        if (GS.Elapsed()<0) return;
+        const double Now=World->GetTimeSeconds();
+        const FVector Start(-14200,-11500,3598);
+        static int32 Step=0;
+        static double Changed=Now;
+        static UBoxComponent* Panel=nullptr;
+        static AFugaCar* Car=nullptr;
+        static int32 AmmoBefore=0;
+        static bool bDone=false;
+        if (bDone) return;
+        const auto Key=[&](FKey K,bool bDown)
+        {
+            PC.InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                K,bDown ? IE_Pressed : IE_Released,bDown ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+        };
+        const auto Next=[&](){ ++Step; Changed=Now; };
+        const auto Finish=[&](bool bPass)
+        {
+            bDone=true;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_TEST %s perspective step=%d age=%.3f"),bPass ? TEXT("PASS") : TEXT("FAIL"),Step,Now-Changed);
+        };
+        if (Now-Changed>4.) return Finish(false);
+        FMinimalViewInfo View;
+        Runner.CalcCamera(0,View);
+        static const FName EyeName(TEXT("Eyes"));
+        const auto* Eyes=FindObjectFast<UCameraComponent>(&Runner,EyeName);
+        if (!Eyes) return Finish(false);
+        const FVector Eye=Eyes->GetComponentLocation();
+        const double Distance=FVector::Dist(View.Location,Eye);
+        const double Age=Now-Changed;
+        const auto Report=[&](const TCHAR* State)
+        {
+            UE_LOG(LogTemp,Display,TEXT("FUGA_PERSPECTIVE %s elapsed_ms=%.0f offset=%.1f"),State,Age*1000.,Distance);
+        };
+        switch (Step)
+        {
+        case 0:
+        {
+            const auto PlaceBox=[&](FVector Centre,FVector Extent)
+            {
+                auto* Fixture=World->SpawnActor<AActor>();
+                auto* Box=NewObject<UBoxComponent>(Fixture);
+                Fixture->SetRootComponent(Box);
+                Box->SetBoxExtent(Extent);
+                Box->SetCollisionProfileName(TEXT("BlockAll"));
+                Box->RegisterComponent();
+                Box->SetWorldLocation(Centre);
+                return Box;
+            };
+            // A clear runway above the map makes the centre-ray and wall
+            // checks independent of parked cars and changing city geometry.
+            PlaceBox(Start-FVector(0,0,118),FVector(2600,900,20));
+            Runner.StartLife(Start,FRotator::ZeroRotator);
+            PC.SetControlRotation(FRotator::ZeroRotator);
+            Panel=PlaceBox(Start+FVector(1000,0,45),FVector(10,110,130));
+            return Next();
+        }
+        case 1:
+            if (Age<.20) return;
+            if (Distance<235 || Runner.GetMesh()->bOwnerNoSee) return Finish(false);
+            Key(EKeys::W,true);
+            Key(EKeys::Z,true);
+            return Next();
+        case 2:
+        {
+            Key(EKeys::Z,false);
+            FHitResult Hit;
+            const FVector End=Eye+PC.GetControlRotation().Vector()*4500.;
+            World->LineTraceSingleByChannel(Hit,Eye,End,ECC_Visibility,
+                FCollisionQueryParams(SCENE_QUERY_STAT(PerspectiveTest),false,&Runner));
+            const double Centre=FVector::DotProduct((Hit.ImpactPoint-View.Location).GetSafeNormal(),View.Rotation.Vector());
+            if (Hit.GetComponent()!=Panel || Centre<.99999)
+            {
+                UE_LOG(LogTemp,Display,TEXT("FUGA_PERSPECTIVE centre=%.8f hit=%s eye=%s rot=%s"),
+                    Centre,*GetNameSafe(Hit.GetComponent()),*Eye.ToString(),*View.Rotation.ToString());
+                return Finish(false);
+            }
+            if (Distance>.5) return;
+            if (Age<.11 || Age>.21 || !Runner.GetMesh()->bOwnerNoSee || Runner.GetVelocity().X<1) return Finish(false);
+            Report(TEXT("manual-first"));
+            Key(EKeys::W,false);
+            Key(EKeys::Z,true);
+            return Next();
+        }
+        case 3:
+            Key(EKeys::Z,false);
+            if (Distance<267) return;
+            if (Age<.07 || Age>.16) return Finish(false);
+            Report(TEXT("manual-third"));
+            // Put a collision surface just behind the pawn's eye.
+            Panel->SetWorldLocation(Eye-FVector(65,0,0));
+            return Next();
+        case 4:
+            if (Distance>.5 || !Runner.GetMesh()->bOwnerNoSee) return Finish(false);
+            Report(TEXT("wall"));
+            Panel->DestroyComponent();
+            Runner.PerspectiveOptions.Mode=FugaSettings::EPerspectiveMode::Automatic;
+            AmmoBefore=Runner.Ammo();
+            Key(EKeys::LeftMouseButton,true);
+            return Next();
+        case 5:
+            if (Age<.25) return;
+            if (Runner.Ammo()>=AmmoBefore || Distance<235 || Runner.Aim>.01f ||
+                !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
+            Report(TEXT("fire-third-no-zoom"));
+            Key(EKeys::LeftMouseButton,false);
+            Key(EKeys::RightMouseButton,true);
+            return Next();
+        case 6:
+            if (Age<.35) return;
+            if (Distance>.5 || !Runner.ShowsFirstPerson() || Runner.Aim<.98f || View.FOV>=Runner.BaseFov-5.f)
+                return Finish(false);
+            Report(TEXT("aim-held-first"));
+            Key(EKeys::RightMouseButton,false);
+            return Next();
+        case 7:
+            if (Age<.4) return;
+            if (Distance<235 || Runner.Aim>.01f || !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
+            Report(TEXT("aim-release-third"));
+            Car=World->SpawnActor<AFugaCar>(Runner.GetActorLocation()+FVector(0,220,-32),FRotator::ZeroRotator);
+            if (!Car) return Finish(false);
+            Car->bEast=Runner.East();
+            Key(EKeys::RightMouseButton,true);
+            return Next();
+        case 8:
+            if (Distance>240 || Distance<1) return;
+            Key(EKeys::F,true);
+            return Next();
+        case 9:
+            Key(EKeys::F,false);
+            if (Runner.Ride!=Car || Car->Driver!=&Runner || Distance<400) return Finish(false);
+            Report(TEXT("driver"));
+            Key(EKeys::RightMouseButton,false);
+            Key(EKeys::Z,true);
+            Key(EKeys::W,true);
+            return Next();
+        case 10:
+            Key(EKeys::Z,false);
+            if (Car->Speed<450.) return;
+            Key(EKeys::F,true);
+            return Next();
+        case 11:
+            Key(EKeys::F,false);
+            Key(EKeys::W,false);
+            if (Runner.Ride || Distance<170) return Finish(false);
+            Report(TEXT("moving-exit-third"));
+            Key(EKeys::F1,true);
+            Key(EKeys::Z,true);
+            return Next();
+        case 12:
+            Key(EKeys::F1,false);
+            Key(EKeys::Z,false);
+            if (Distance>.5) return;
+            if (Age>.12 || !Runner.bComfort) return Finish(false);
+            Report(TEXT("reduced-first"));
+            Car->Speed=0;
+            Car->SetActorLocation(Runner.GetActorLocation()+FVector(0,220,-32),false,nullptr,ETeleportType::TeleportPhysics);
+            {
+                FActorSpawnParameters Params;
+                Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                auto* Driver=World->SpawnActor<AFugaCharacter>(
+                    Car->GetActorLocation(),Car->GetActorRotation(),Params);
+                if (!Driver) return Finish(false);
+                Driver->Ride=Car;
+                Car->Driver=Driver;
+            }
+            Key(EKeys::F,true);
+            return Next();
+        case 13:
+            Key(EKeys::F,false);
+            if (Runner.Ride!=Car || Car->Driver==&Runner || Distance<400) return Finish(false);
+            Report(TEXT("passenger"));
+            return Next();
+        case 14:
+            Key(EKeys::F,true);
+            return Next();
+        case 15:
+            Key(EKeys::F,false);
+            if (Runner.Ride || Distance>.5 || !Runner.ShowsFirstPerson()) return Finish(false);
+            Report(TEXT("passenger-exit-first"));
+            Runner.PerspectiveOptions.bAimToggle=true;
+            Key(EKeys::Z,true);
+            return Next();
+        case 16:
+            Key(EKeys::Z,false);
+            if (Age<.15) return;
+            if (Distance<235) return Finish(false);
+            Runner.PerspectiveOptions.Mode=FugaSettings::EPerspectiveMode::Automatic;
+            Key(EKeys::RightMouseButton,true);
+            return Next();
+        case 17:
+            if (Age<.35) return;
+            if (Distance>.5 || Runner.Aim<.98f) return Finish(false);
+            Key(EKeys::RightMouseButton,false);
+            return Next();
+        case 18:
+            if (Age<.25) return;
+            if (Distance>.5 || Runner.Aim<.98f) return Finish(false);
+            Report(TEXT("toggle-keeps-aim"));
+            Key(EKeys::RightMouseButton,true);
+            return Next();
+        case 19:
+            Key(EKeys::RightMouseButton,false);
+            if (Age<.4) return;
+            if (Distance<235 || Runner.Aim>.01f || !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
+            Report(TEXT("toggle-second-press-third"));
+            return Finish(true);
+        }
+    }
+
     static void TickHandling(AFugaCharacter& Runner,APlayerController& PC,const AFugaGameState& GS)
     {
         UWorld* World=Runner.GetWorld();
@@ -104,11 +318,12 @@ namespace FugaWalkthrough
             Runner.StartLife(FVector(-14200,-11500,105),FRotator::ZeroRotator);
             PC.SetControlRotation(FRotator::ZeroRotator);
             if (Runner.bComfort) Key(EKeys::F1,true);
-            Key(Estaleiro::Keys[Model],true);
+            // Keys 1/2/3 are rifle, pistol and knife slots; Salina has no direct key.
+            if (Model==2) Runner.SelectDesign(2); else Key(Estaleiro::Keys[Model],true);
             return Next();
         case 1:
             Key(EKeys::F1,false);
-            Key(Estaleiro::Keys[Model],false);
+            if (Model!=2) Key(Estaleiro::Keys[Model],false);
             if (Age<.8 || Runner.DesignIndex()!=Model || Runner.bComfort || !Movement->IsMovingOnGround()) return;
             return Next();
         case 2:
@@ -238,6 +453,10 @@ namespace FugaWalkthrough
         const auto* GS = World->GetGameState<AFugaGameState>();
         const auto* PS = Runner.GetPlayerState<AFugaPlayerState>();
         if (!GS || !PC || !PS || !World->GetGameViewport()) return;
+        if (FParse::Param(FCommandLine::Get(),TEXT("FugaPerspectiveTest")))
+            return TickPerspective(Runner,*PC,*GS);
+        const bool bSettingsTest=FParse::Param(FCommandLine::Get(),TEXT("FugaSettings"));
+        if (!bSettingsTest) Runner.PerspectiveOptions.Mode=FugaSettings::EPerspectiveMode::Third;
         if (FParse::Param(FCommandLine::Get(),TEXT("FugaHandlingTest")))
             return TickHandling(Runner,*PC,*GS);
 
@@ -273,7 +492,7 @@ namespace FugaWalkthrough
         const bool bCoast=FParse::Param(FCommandLine::Get(),TEXT("FugaCoast"));
         if (Now - Start < 2 && !(bCoast && World->GetNetMode()==NM_Client)) return;
         const bool bObserver = World->GetNetMode()==NM_ListenServer;
-        if (FParse::Param(FCommandLine::Get(),TEXT("FugaSettings")))
+        if (bSettingsTest)
         {
             using namespace FugaSettings;
             auto* Controller=CastChecked<AFugaPlayerController>(PC);
@@ -287,7 +506,7 @@ namespace FugaWalkthrough
             const auto Advance=[&](){ Changed=Now; ++Step; };
             const auto Photo=[&](const TCHAR* Name){
                 if (FParse::Param(FCommandLine::Get(),TEXT("FugaCapture")))
-                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,false,false);
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,true,false);
             };
             if (Step && Now-Changed>4) return Finish(false);
             switch (Step)
@@ -298,7 +517,7 @@ namespace FugaWalkthrough
                 Advance();
                 break;
             case 1:
-                if (Runner.Aim<.6f) break;
+                if (Runner.GetCharacterMovement()->MaxWalkSpeed!=FugaFps::Pace(2)) break;
                 Centre=P;
                 Ammo=Runner.Ammo();
                 Elapsed=GS->Elapsed();
@@ -307,11 +526,18 @@ namespace FugaWalkthrough
                 Key(EKeys::W,IE_Pressed);
                 Key(EKeys::LeftMouseButton,IE_Pressed);
                 Tap(EKeys::F2);
-                Tap(EKeys::Enter);
+                // Shared panel order: volume, mouse, field of view, motion, sound, perspective, aim mode.
+                Tap(EKeys::Left); Tap(EKeys::Left); Tap(EKeys::Left); Tap(EKeys::Left);
                 Tap(EKeys::Down); Tap(EKeys::Right);
                 Tap(EKeys::Down); Tap(EKeys::Right);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
-                Tap(EKeys::Down); Tap(EKeys::Left); Tap(EKeys::Left); Tap(EKeys::Left); Tap(EKeys::Left);
+                Tap(EKeys::Down); Tap(EKeys::Enter);
+                Tap(EKeys::Down); Tap(EKeys::Enter);
+                if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First) return Finish(false);
+                Tap(EKeys::Right);
+                if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::Third) return Finish(false);
+                Tap(EKeys::Left);
+                Tap(EKeys::Down); Tap(EKeys::Enter);
                 Advance();
                 break;
             case 2:
@@ -322,7 +548,8 @@ namespace FugaWalkthrough
                     int32(Runner.bConfirmSound),Runner.MasterVolume,GS->Elapsed()-Elapsed,int32(PC->IsInputKeyDown(EKeys::W)),int32(PC->IsInputKeyDown(EKeys::LeftMouseButton)));
                 if (FVector::Dist2D(Centre,P)>10 || Runner.Ammo()!=Ammo || Runner.Aim>.05f ||
                     !Runner.bComfort || Runner.BaseFov!=98 || !FMath::IsNearlyEqual(Runner.Sensitivity,.13f,.00001f) ||
-                    Runner.bConfirmSound || Runner.MasterVolume!=80 || GS->Elapsed()<Elapsed+500 ||
+                    Runner.bConfirmSound || Runner.MasterVolume!=80 || Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First ||
+                    !Runner.PerspectiveOptions.bAimToggle || GS->Elapsed()<Elapsed+500 ||
                     PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::LeftMouseButton))
                     return Finish(false);
                 FConfigFile Saved;
@@ -330,14 +557,16 @@ namespace FugaWalkthrough
                 // to verify persistence independently of the in-memory GConfig cache.
                 const FString Filename=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
                 Saved.Read(Filename);
-                bool bMotion=false,bConfirmation=true;
+                bool bMotion=false,bConfirmation=true,bToggle=false;
                 float SavedFov=0,SavedSensitivity=0;
-                int32 SavedVolume=0;
+                int32 SavedVolume=0,SavedMode=INDEX_NONE;
                 if (!Saved.GetBool(Section,Motion,bMotion) || !bMotion ||
                     !Saved.GetFloat(Section,Fov,SavedFov) || SavedFov!=98 ||
                     !Saved.GetFloat(Section,Sensitivity,SavedSensitivity) || !FMath::IsNearlyEqual(SavedSensitivity,.13f,.00001f) ||
                     !Saved.GetBool(Section,Confirmation,bConfirmation) || bConfirmation ||
-                    !Saved.GetInt(Section,Volume,SavedVolume) || SavedVolume!=80)
+                    !Saved.GetInt(Section,Volume,SavedVolume) || SavedVolume!=80 ||
+                    !Saved.GetInt(Section,PerspectiveKey,SavedMode) || SavedMode!=int32(EPerspectiveMode::First) ||
+                    !Saved.GetBool(Section,AimToggle,bToggle) || !bToggle)
                     return Finish(false);
                 UE_LOG(LogTemp,Display,TEXT("FUGA_SETTINGS input bloqueado, ronda ativa e preferências gravadas"));
                 Photo(TEXT("Definicoes.png"));
@@ -345,18 +574,31 @@ namespace FugaWalkthrough
                 break;
             }
             case 3:
+            {
                 if (Now-Changed<.4) break;
-                Tap(EKeys::Down);
-                Tap(EKeys::Enter);
+                Tap(EKeys::Tab);
                 if (!Controller->ControlsOpen()) return Finish(false);
+                for (int32 I=0;I<int32(EFugaAction::Perspective);++I) Tap(EKeys::Down);
+                if (Controller->Keys().Action()!=EFugaAction::Perspective) return Finish(false);
+                Tap(EKeys::Enter);
+                Tap(EKeys::M);
+                if (!Controller->Keys().bWarning || !Controller->CapturingKey()) return Finish(false);
+                Tap(EKeys::O);
+                if (Controller->CapturingKey() || FugaKeys::Get(EFugaAction::Perspective)!=EKeys::O) return Finish(false);
+                FPerspectiveOptions SavedPerspective;
+                SavedPerspective.Load();
+                FugaKeys::Load();
+                if (SavedPerspective.Mode!=EPerspectiveMode::First ||
+                    !SavedPerspective.bAimToggle || FugaKeys::Get(EFugaAction::Perspective)!=EKeys::O)
+                    return Finish(false);
                 Photo(TEXT("Controlos.png"));
                 Advance();
                 break;
+            }
             case 4:
                 if (Now-Changed<.4) break;
+                // From the key list, Esc returns straight to the match.
                 Tap(EKeys::Escape);
-                if (!Controller->SettingsOpen() || Controller->ControlsOpen()) return Finish(false);
-                Tap(EKeys::Right); Tap(EKeys::Enter);
                 if (Controller->SettingsOpen()) return Finish(false);
                 Key(EKeys::W,IE_Repeat);
                 Key(EKeys::LeftMouseButton,IE_Repeat);
@@ -1046,12 +1288,13 @@ namespace FugaWalkthrough
                 if (!Sent)
                 {
                     if (Now-Changed<.55 || (bObserver && (Facets ? Other->Facet-1 : Other->DesignIndex())!=Index)) return;
-                    Key(Facets ? Facetas::Keys[Index] : Estaleiro::Keys[Index],true);
+                    if (!Facets && Index==2) Runner.SelectDesign(2);
+                    else Key(Facets ? Facetas::Keys[Index] : Estaleiro::Keys[Index],true);
                     Sent=true;
                     Changed=Now;
                     return;
                 }
-                Key(Facets ? Facetas::Keys[Index] : Estaleiro::Keys[Index],false);
+                if (Facets || Index!=2) Key(Facets ? Facetas::Keys[Index] : Estaleiro::Keys[Index],false);
                 if (Now-Changed<.80) return;
                 if (Facets ? (Runner.Facet!=Index+1 || Other->Facet!=Index+1) :
                     (Runner.DesignIndex()!=Index || Other->DesignIndex()!=Index)) return;
@@ -1193,13 +1436,13 @@ namespace FugaWalkthrough
             case 10:
                 if (Now-Changed>.25)
                 {
-                    Key(EKeys::One,true);
+                    // Key 1 is the rifle slot and would keep Falésia, so Vaga is selected directly.
+                    Runner.SelectDesign(0);
                     Changed=Now; ++Step;
                 }
                 break;
             case 11:
                 if(Now-Changed<.8) break;
-                Key(EKeys::One,false);
                 if(Runner.DesignIndex()!=0) return Finish(false);
                 Photo(TEXT("VagaRest.png"));
                 break;

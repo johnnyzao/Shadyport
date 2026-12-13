@@ -2,6 +2,8 @@
 #include "CoreMinimal.h"
 #include "FugaFacetas.h"
 #include "FugaFpsRules.h"
+#include "FugaPerspective.h"
+#include "FugaSettings.h"
 
 namespace FugaRangePlay
 {
@@ -60,10 +62,15 @@ struct FFugaRange
     bool Zones=false;
     int32 HeadHits=0, BodyHits=0, LastZone=0;
     TSharedPtr<struct FFugaRangeHands> Hands;
+    TSharedPtr<struct FFugaRangeWorldView> WorldView;
+    FugaPerspective::FState Perspective;
+    FugaSettings::FPerspectiveOptions PerspectiveOptions;
+    bool bTogglePerspective=false, bThirdPersonVisible=false;
     TWeakObjectPtr<class UStaticMeshComponent> Tag;
     FFugaRangeTrail Trails[8];
     int32 TrailCursor=0, Sequence=0;
     float Aim=0, Run=0, BaseFov=84.f;
+    float ScopeAim() const { return bThirdPersonVisible ? 0.f : Aim; }
     float SightHeight=0, MuzzleLength=0, Settle=0;
     int32 Pendant=0;
     uint64 AccessorySet=0;

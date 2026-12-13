@@ -13,13 +13,23 @@ Na base, escolhe um perfil e entra num servidor pelo IPv4 e pela porta. Podes ta
 | Perfil | O que fazes | Quando recebes |
 | --- | --- | --- |
 | Ladrão | Entra no Banco da Baía, no edifício do Câmbio. Usa **E** no balcão amarelo para obter o cartão. Junto ao cofre usa **E** para destruir o lacre e **E** para ligar o descodificador. Lê a sequência da direita para a esquerda e usa as setas correspondentes. Um erro reinicia a sequência. | Transporta a mala até ao cais de descarga, atravessa a passadeira a pé e fica dois segundos dentro da faixa verde do ferry. A extração vale 1 200 créditos. |
-| Ladrão nas lojas | Usa **E** na retrosaria ou na ourivesaria. Consulta a carga com **K**. | Recebes 450 por seda e 950 por relógio após dois segundos de venda no ferry. A mala do banco pode viajar contigo. |
+| Ladrão nas lojas | Usa **E** na retrosaria ou na ourivesaria. Consulta a carga com **B**. | Recebes 450 por seda e 950 por relógio após dois segundos de venda no ferry. A mala do banco pode viajar contigo. |
 | Polícia | Patrulha o banco e as lojas, investiga as últimas posições denunciadas e usa **E** junto de um suspeito visível a pé, até 2,1 m. A detenção só apreende o saque da visita. | Cada detenção vale 450 créditos. Não é preciso haver uma denúncia para deter um procurado. |
 | Civil | Usa **E** no balcão verde do banco para aceitar a encomenda e outra vez no posto verde do cais para a entregar. Usa **C** para denunciar um suspeito visível a pé até 25 m. A polícia recebe uma posição fixa durante 30 segundos. | A entrega vale 300 créditos. O trabalho continua disponível mesmo sem crime ou polícia na cidade. |
 
-O cartão roubado torna o ladrão procurado. Um ladrão que recolhe uma mala abandonada também fica procurado. A polícia pode vigiar o cais sem conhecer a posição atual do ladrão. A carga pode viajar na bagageira. Tira-a antes de entrares no ferry. **F** entra ou sai do carro, **X** abre a bagageira, **E** guarda ou retira a mala e **G** larga-a.
+O cartão roubado torna o ladrão procurado. Um ladrão que recolhe uma mala abandonada também fica procurado. A polícia pode vigiar o cais sem conhecer a posição atual do ladrão. A carga pode viajar na bagageira. Tira-a antes de entrares no ferry. **F** entra ou sai do carro, **X** move a tampa e **G** larga a mala. Para a guardar ou retirar, usa **E** na traseira do carro e transfere-a entre a mochila e a bagageira.
 
 A saída principal é a bordo do ferry. Estar na margem, na passadeira, em cima do teto ou dentro de um veículo não conta. Sair da zona antes dos dois segundos interrompe o embarque. A ponte pode existir na paisagem e na circulação da cidade. Atravessá-la nunca deposita o saque.
+
+## Transferir inventário durante a visita
+
+**B** abre a mochila, o equipamento e a Hotbar. Usa **Interagir** (**E** por defeito) junto de uma casa, armário, caixa, cofre aberto ou carga largada por outro jogador para consultar o saque. Para abrir a bagageira, usa a mesma interação a pé junto à traseira do Maré GT parado. Podes depois entrar e conduzir com o painel aberto. O rato fica disponível para escolher e arrastar, e **Esc** fecha o painel. As teclas de **Inventário pessoal** e **Interagir** são editáveis em **Definições → Controlos**.
+
+A mochila e as origens têm 24 células cada. As peças ocupam uma área contínua. Um Calafate ocupa duas células lado a lado e a mala do banco ocupa quatro em quadrado. Se preferires, seleciona um objeto e usa a ação de transferência para encontrar espaço automaticamente. A Hotbar no canto inferior direito mostra os cinco atalhos escolhidos. Arrasta um objeto para atribuir o número e usa o botão direito sobre um atalho para o libertar. O atalho acompanha a peça enquanto a transportas.
+
+O mapa tem recipientes com conteúdo próprio e a bagageira guarda os objetos que lhe forem carregados. A mala do banco continua a ser a mesma peça física do assalto. A cidade valida alcance, espaço e posse. A venda de seda e relógios mantém os valores da economia da Baía. O saque solto e o conteúdo de uma bagageira pertencem à visita em curso.
+
+**Integração de 13 de dezembro de 2026.** A primeira proposta de cada grupo aprovada pelo jogador entrou na Baía como Cais, Janelas e Doca. A prova `python -B Tests/field_inventory.py` confirmou em Unreal 5.9 a corrida com o menu aberto, o disparo após fechar, a mudança de arma, a Hotbar, os 16 artigos da casa, a rejeição de limites e colisões e as transferências com o carro a andar. Durante a integração também passaram `Tests/check.ps1` e a regressão da Baía com três jogadores.
 
 ## Executar em desenvolvimento
 
@@ -29,7 +39,7 @@ Para jogar em LAN com anfitrião, inicia `UnrealEditor-Win64-DebugGame.exe` com 
 
 ## Limites atuais e testes
 
-Esta primeira implementação tem um banco com uma mala partilhada, um lacre destrutível, um trabalho civil e um ferry atracado. O lacre fecha ao fim de 90 segundos sem abertura. A mala abandonada volta ao banco após 120 segundos. O limite configurado de 24 ligações é provisório. Os valores de pagamento e os tempos são parâmetros de ensaio. A base atual é a interface privada da garagem com cofre local em `Saved/SaveGames/Base-v1.txt`. A cidade valida as ações. A gravação é local e editável, sem contas nem economia online protegida. Ficam por desenvolver uma base mobilável, armazenamento de objetos individuais, outros alvos e trabalhos, destruição extensa e animação de partida do ferry.
+O banco tem uma mala partilhada, um lacre destrutível, um trabalho civil e um ferry atracado. O lacre fecha ao fim de 90 segundos sem abertura. A mala abandonada volta ao banco após 120 segundos. O limite configurado de 24 ligações é provisório. Os valores de pagamento e os tempos são parâmetros de ensaio. A base atual é a interface privada da garagem com cofre local em `Saved/SaveGames/Base-v1.txt`. A cidade valida as ações. A gravação é local e editável, sem contas nem economia online protegida. Ficam por desenvolver uma base mobilável, armazenamento persistente de objetos individuais, outros alvos e trabalhos, destruição extensa e animação de partida do ferry.
 
 **Hipótese de jogo.** Um civil que vai entregar uma encomenda pode ver o roubo do cartão, avisar a polícia e ainda assim ganhar o salário. Se o civil precisar de um crime para trabalhar, se o agente puder seguir o ladrão através de paredes ou se o embarque de um jogador reiniciar o trabalho dos outros, a experiência falha.
 
@@ -39,7 +49,7 @@ Esta primeira implementação tem um banco com uma mala partilhada, um lacre des
 
 O atalho [FUGA - Caldeira na Baia](Organizacao-FUGA.md#atalhos-técnicos) abre a Doca 09 como ladrão no projeto principal. O [Campo de Treino](Organizacao-FUGA.md#atalhos-técnicos) abre a Doca 07, dedicada ao Arsenal. A [sala Caldeira](Organizacao-FUGA.md#atalhos-técnicos) preserva o estudo original para comparar os modelos e os efeitos.
 
-Na Baía ou na Doca 09, a pé e de mãos livres, **Z** abre a seleção de utilitários. Usa **1–7** ou a roda para escolher, o botão esquerdo para lançar e o direito, **Q** ou **Z** para guardar. Cada peça tem o seu próprio tempo de recuperação. Depois do lançamento, a personagem volta ao equipamento do Estaleiro. O perfil civil mantém o trabalho e as denúncias.
+Na Baía ou na Doca 09, a pé e de mãos livres, **U** abre a seleção de utilitários. Usa **1–7** ou a roda para escolher, o botão esquerdo para lançar e o direito, **Q** ou **U** para guardar. Cada peça tem o seu próprio tempo de recuperação. Depois do lançamento, a personagem volta ao equipamento do Estaleiro. O perfil civil mantém o trabalho e as denúncias.
 
 | Tecla | Peça | Efeito na partida |
 | --- | --- | --- |

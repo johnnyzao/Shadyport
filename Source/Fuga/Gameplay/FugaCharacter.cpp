@@ -7,6 +7,7 @@
 #include "FugaCar.h"
 #include "FugaContact.h"
 #include "FugaConnection.h"
+#include "FugaKeys.h"
 #include "FugaSettings.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -117,10 +118,12 @@ void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         });
 #endif
     if (OnFoot) Local->RemoveMappingContext(OnFoot);
+    Enhanced->ClearActionBindings();
     OnFoot = NewObject<UInputMappingContext>(this);
     using Fn = void (AFugaCharacter::*)();
-    auto Bind = [&](FKey Key, Fn Press, Fn Release=nullptr, bool bContinuous=false)
+    auto Bind = [&](FKey Key, Fn Press, Fn Release=nullptr, bool bContinuous=false, Fn Cancel=nullptr)
     {
+        if (!Key.IsValid()) return;
         auto* Action = NewObject<UInputAction>(OnFoot);
         Action->ValueType = EInputActionValueType::Boolean;
         OnFoot->MapKey(Action, Key);
@@ -128,30 +131,38 @@ void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         if (Release)
         {
             Enhanced->BindAction(Action,ETriggerEvent::Completed,this,Release);
-            Enhanced->BindAction(Action,ETriggerEvent::Canceled,this,Release);
+            Enhanced->BindAction(Action,ETriggerEvent::Canceled,this,Cancel ? Cancel : Release);
         }
     };
-    Bind(EKeys::W,&AFugaCharacter::Forward,nullptr,true);
-    Bind(EKeys::S,&AFugaCharacter::Backward,nullptr,true);
-    Bind(EKeys::A,&AFugaCharacter::Left,nullptr,true);
-    Bind(EKeys::D,&AFugaCharacter::Right,nullptr,true);
-    Bind(EKeys::SpaceBar,&AFugaCharacter::Jump,&AFugaCharacter::StopJumping);
-    Bind(EKeys::LeftShift,&AFugaCharacter::Run,&AFugaCharacter::Walk);
-    Bind(EKeys::LeftControl,&AFugaCharacter::Duck,&AFugaCharacter::Stand);
-    Bind(EKeys::LeftMouseButton,&AFugaCharacter::StartFire,&AFugaCharacter::StopFire);
-    Bind(EKeys::RightMouseButton,&AFugaCharacter::StartAim,&AFugaCharacter::EndAim);
-    Bind(EKeys::E,&AFugaCharacter::TryPickup,&AFugaCharacter::ReleaseUse);
-    Bind(EKeys::F,&AFugaCharacter::UseCar);
-    Bind(EKeys::X,&AFugaCharacter::Hatch);
-    Bind(EKeys::V,&AFugaCharacter::Pass);
-    Bind(EKeys::P,&AFugaCharacter::PracticeMode);
-    Bind(EKeys::G,&AFugaCharacter::LeaveCase);
-    Bind(EKeys::R,&AFugaCharacter::Reload);
-    Bind(EKeys::Q,&AFugaCharacter::Swap);
-    Bind(EKeys::T,&AFugaCharacter::ResetPractice);
-    Bind(EKeys::H,&AFugaCharacter::ToggleGuide);
-    Bind(EKeys::B,&AFugaCharacter::ToggleSound);
+    using A=EFugaAction;
+    Bind(FugaKeys::Get(A::Forward),&AFugaCharacter::Forward,nullptr,true);
+    Bind(FugaKeys::Get(A::Backward),&AFugaCharacter::Backward,nullptr,true);
+    Bind(FugaKeys::Get(A::Left),&AFugaCharacter::Left,nullptr,true);
+    Bind(FugaKeys::Get(A::Right),&AFugaCharacter::Right,nullptr,true);
+    Bind(FugaKeys::Get(A::Jump),&AFugaCharacter::Jump,&AFugaCharacter::StopJumping);
+    Bind(FugaKeys::Get(A::Run),&AFugaCharacter::Run,&AFugaCharacter::Walk);
+    Bind(FugaKeys::Get(A::Crouch),&AFugaCharacter::Duck,&AFugaCharacter::Stand);
+    Bind(FugaKeys::Get(A::Fire),&AFugaCharacter::StartFire,&AFugaCharacter::StopFire);
+    Bind(FugaKeys::Get(A::Aim),&AFugaCharacter::StartAim,&AFugaCharacter::ReleaseAim,false,&AFugaCharacter::EndAim);
+    Bind(FugaKeys::Get(A::Use),&AFugaCharacter::TryPickup,&AFugaCharacter::ReleaseUse);
+    Bind(FugaKeys::Get(A::Car),&AFugaCharacter::UseCar);
+    Bind(FugaKeys::Get(A::Hatch),&AFugaCharacter::Hatch);
+    Bind(FugaKeys::Get(A::Pass),&AFugaCharacter::Pass);
+    Bind(FugaKeys::Get(A::Practice),&AFugaCharacter::PracticeMode);
+    Bind(FugaKeys::Get(A::Drop),&AFugaCharacter::LeaveCase);
+    Bind(FugaKeys::Get(A::Reload),&AFugaCharacter::Reload);
+    Bind(FugaKeys::Get(A::Swap),&AFugaCharacter::Swap);
+    Bind(FugaKeys::Get(A::Garage),&AFugaCharacter::ResetPractice);
+    Bind(FugaKeys::Get(A::Guide),&AFugaCharacter::ToggleGuide);
+    Bind(FugaKeys::Get(A::Sound),&AFugaCharacter::ToggleSound);
+    KeyRevision=FugaKeys::Revision();
     Local->AddMappingContext(OnFoot,0);
+}
+
+void AFugaCharacter::RebindKeys()
+{
+    if (InputComponent && IsLocallyControlled() && !IsBot()) SetupPlayerInputComponent(InputComponent);
+    KeyRevision=FugaKeys::Revision();
 }
 
 void AFugaCharacter::Forward(){ AddMovementInput(GetActorForwardVector()); }
@@ -197,10 +208,12 @@ float AFugaCharacter::MovementSpread() const
 }
 void AFugaCharacter::StartFire()
 {
+    if (const auto* PC=Cast<AFugaPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FFugaBlockShop::EmptyHands(*this)) return;
     if (Utility) { ServerCast(Utility); return; }
     if (Facet) { FacetInput(Facetas::EClip::Left); return; }
-    if (bFiring || ReloadUntil || Clock()<EquipUntil || !OnFootNow() || HasCase()) return;
+    if (!OnFootNow() || HasCase()) return;
+    if (bFiring || ReloadUntil || Clock()<EquipUntil) return;
     bFiring=true;
     PressModel=DesignIndex();
     bPressPending=Clock()>=NextAttempt && !BurstLeft;
@@ -208,11 +221,16 @@ void AFugaCharacter::StartFire()
 void AFugaCharacter::StopFire(){ bFiring=false; }
 void AFugaCharacter::StartAim()
 {
+    if (const auto* PC=Cast<AFugaPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FFugaBlockShop::EmptyHands(*this)) return;
     if (Utility) { ServerUtility(0); return; }
     if (Facet) { FacetInput(Facetas::EClip::Right); return; }
-    bAiming=OnFootNow() && !HasCase();
+    bAiming=OnFootNow() && !HasCase() && (!PerspectiveOptions.bAimToggle || !bAiming);
     UpdatePace();
+}
+void AFugaCharacter::ReleaseAim()
+{
+    if (!PerspectiveOptions.bAimToggle) EndAim();
 }
 void AFugaCharacter::EndAim(){ if (bAiming) { bAiming=false; UpdatePace(); } }
 void AFugaCharacter::ToggleGuide(){ bShowGuide=!bShowGuide; }
@@ -230,6 +248,13 @@ void AFugaCharacter::SuspendMatchInput()
     Walk();
     ReleaseUse();
     if (Ride && Ride->Driver==this) ServerDrive(0,0,false);
+}
+void AFugaCharacter::SuspendFieldPointer()
+{
+    StopFire();
+    bPressPending=false;
+    BurstLeft=0;
+    EndAim();
 }
 void AFugaCharacter::TryPickup()
 {
@@ -263,6 +288,7 @@ bool AFugaCharacter::HasCase() const
 void AFugaCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (KeyRevision!=FugaKeys::Revision() && IsLocallyControlled() && !IsBot()) RebindKeys();
     if (HasAuthority() && GetActorLocation().Z < -180 && !Out())
         if (auto* GM=GetWorld()->GetAuthGameMode<AFugaGameMode>()) GM->ResetRunner(this);
     UpdateState(DeltaSeconds);
@@ -295,6 +321,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
 #endif
     if (!OnFootNow())
     {
+        Perspective.Restore(PerspectiveOptions.WantsFirstPerson(false));
         bPressPending=false;
         BurstLeft=ServerBurstLeft=0;
         return;
@@ -330,7 +357,8 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     if (Shop && !Utility && !HasCase() && Shop->Selected!=INDEX_NONE &&
         Shop->Selected!=(Facet ? Estaleiro::Count+Facet-1 : DesignIndex()))
         ServerDesign(uint8(Shop->Selected));
-    if (PC && !PC->SettingsOpen() && !PC->Trading() && !PC->MapOpen() && !(Shop && Shop->Open()))
+    const bool bCanLook=PC && !PC->SettingsOpen() && !PC->Trading() && !PC->MapOpen() && !PC->FieldOpen() && !(Shop && Shop->Open());
+    if (bCanLook)
     {
         float X=0,Y=0;
         if (PC->WasInputKeyJustPressed(EKeys::F1)) AdjustMatchSetting(EFugaSetting::Motion,1);
@@ -338,11 +366,17 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         if (PC->WasInputKeyJustPressed(EKeys::F3)) AdjustMatchSetting(EFugaSetting::Sensitivity,1);
         if (PC->WasInputKeyJustPressed(EKeys::F4)) AdjustMatchSetting(EFugaSetting::Fov,BaseFov>=110 ? -7 : 1);
         UtilityInput();
-        if (!Shop)
+        if (!Shop && !PC->FieldReady())
         {
+            // Fixed slots: 1 rifle (last primary chosen), 2 pistol, 3 knife. 4–7 pick a rifle model directly.
             if (!Utility)
-                for(int32 I=0;I<Estaleiro::Count;++I)
+            {
+                if (PC->WasInputKeyJustPressed(EKeys::One)) ServerDesign(PrimaryDesign);
+                else if (PC->WasInputKeyJustPressed(EKeys::Two)) ServerDesign(1);
+                else if (PC->WasInputKeyJustPressed(EKeys::Three) && !Facet) ServerDesign(uint8(Estaleiro::Count));
+                for(int32 I=3;I<Estaleiro::Count;++I)
                     if (PC->WasInputKeyJustPressed(Estaleiro::Keys[I])) ServerDesign(uint8(I));
+            }
             for(int32 I=0;I<Facetas::Count;++I)
                 if (PC->WasInputKeyJustPressed(Facetas::Keys[I])) ServerDesign(uint8(Estaleiro::Count+I));
         }
@@ -356,8 +390,16 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     }
     else Sway=FMath::FInterpTo(Sway,0.f,DeltaSeconds,12);
     const auto* Identity=GetPlayerState<AFugaPlayerState>();
-    if (Utility || Facet || HasCase() || (Identity && Identity->Profile==FugaCity::Civil)) { StopFire(); EndAim(); }
-    bSlowHeld=PC && !PC->SettingsOpen() && PC->IsInputKeyDown(EKeys::LeftAlt);
+    if (Utility || Facet || HasCase() || (Identity && Identity->Profile==FugaCity::Civil))
+    {
+        StopFire();
+        EndAim();
+    }
+    const bool bSightActive=bCanLook && bAiming;
+    if (bCanLook && PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Perspective)))
+        PerspectiveOptions.ToggleView(bSightActive);
+    Perspective.Update(DeltaSeconds,bComfort,PerspectiveOptions.WantsFirstPerson(bSightActive));
+    bSlowHeld=PC && !PC->SettingsOpen() && PC->IsInputKeyDown(FugaKeys::Get(EFugaAction::Slow));
     UpdatePace();
     MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
     Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);
@@ -365,7 +407,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     if (PressModel!=DesignIndex() || Utility || Facet || HasCase() || ReloadUntil || Now<EquipUntil ||
         (Identity && Identity->Profile==FugaCity::Civil) || (PC && PC->SettingsOpen()))
     {
-        StopFire();
+        bFiring=false;
         bPressPending=false;
         BurstLeft=0;
     }
@@ -468,6 +510,6 @@ void AFugaCharacter::ClientFeedback_Implementation(bool bCleared)
     }
     MarkerSeconds=bCleared ? .25f : .14f;
     USoundBase* Cue=bCleared ? Chime.Get() : Ping.Get();
-    if (bConfirmSound && Cue) UGameplayStatics::PlaySound2D(this,Cue,.94f,
+    if (bConfirmSound && Cue) UGameplayStatics::PlaySound2D(this,Cue,.35f,
         bCleared ? 1.f+.045f*FMath::Min(Chain-1,5) : 1.f);
 }

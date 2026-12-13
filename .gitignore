@@ -10,6 +10,7 @@ Builds/
 Build/Windows/FileOpenOrder/
 .artifacts/
 /output/
+/.runtime/audio/
 __pycache__/
 *.pyc
 

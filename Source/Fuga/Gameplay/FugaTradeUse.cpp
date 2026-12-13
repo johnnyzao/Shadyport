@@ -29,6 +29,11 @@ namespace
 void AFugaPlayerController::FinishOrder(int32 Id,bool Store)
 {
     using namespace FugaTrade;
+    if (!Store && !Wear(Id) && !FieldFitsTradeItem(uint8(Id)))
+    {
+        CityNotice(TEXT("Sem espaço na mochila"));
+        return;
+    }
     const auto Result=Order(Wallet,Id,Goods().Load(),Store);
     if (Result!=Ok) { CityNotice(Refusal(Result)); return; }
     if (auto* PS=GetPlayerState<AFugaPlayerState>())
@@ -52,7 +57,11 @@ void AFugaPlayerController::ServerTrade_Implementation(int32 Id,bool Store,bool 
     NextTrade=Now+.15;
     if (Use)
     {
-        if (!Store && Amount(Wallet.Carry,Id)) StartUse(*P,Id);
+        if (!Store && Amount(Wallet.Carry,Id))
+        {
+            FieldApplying=0;
+            StartUse(*P,Id);
+        }
         return;
     }
     if (!FugaCity::AtCounter(P->GetActorLocation(),FugaCity::Market)) return;
@@ -132,7 +141,7 @@ void AFugaPlayerController::TradeTick(AFugaCharacter* Runner)
         (Applying==Estiva && (!Car || Car->GetDistanceTo(Runner)>360 || Car->Integrity==0 ||
             Car->Integrity>=100 || FMath::Abs(Car->Speed)>5)))
     {
-        Applying=0;
+        Applying=FieldApplying=0;
         CityNotice(TEXT("Interrompido   /   Artigo e saldo mantidos"));
         return;
     }
@@ -141,9 +150,16 @@ void AFugaPlayerController::TradeTick(AFugaCharacter* Runner)
     const int32 Id=Applying;
     Applying=0;
     if (Wear(Id)) { FinishOrder(Id,false); return; }
-    if (!Amount(Wallet.Carry,Id)) return;
+    const auto* FieldItem=FieldPack.FindByPredicate([this](const FFugaFieldItem& Item){return Item.Id==FieldApplying;});
+    const bool bFieldSupply=FieldItem && !FieldItem->bPersonal;
+    if (bFieldSupply ? FieldItem->Kind!=Id : !Amount(Wallet.Carry,Id))
+    {
+        FieldApplying=0;
+        return;
+    }
     if ((Id==Dobra || Id==Conserva || Id==Posto) && Runner->HP>=100)
     {
+        FieldApplying=0;
         CityNotice(TEXT("Vida completa   /   Artigo guardado")); return;
     }
     switch (Id)
@@ -156,7 +172,18 @@ void AFugaPlayerController::TradeTick(AFugaCharacter* Runner)
     case Estiva: if (!RepairTarget->RepairInPlace()) return; break;
     default: return;
     }
+    if (bFieldSupply)
+    {
+        if (ConsumeFieldSupply(Id)) CityNotice(FString::Printf(TEXT("%s   /   Concluído"),ItemName(Id)));
+        return;
+    }
     Wallet.Carry-=Unit(Id);
+    if (FieldApplying)
+    {
+        for (int32& Key : FieldShortcuts) if (Key==FieldApplying) Key=0;
+        FieldPack.RemoveAll([this](const FFugaFieldItem& Item){return Item.Id==FieldApplying;});
+        FieldApplying=0;
+    }
     CityNotice(FString::Printf(TEXT("%s   /   Concluído"),ItemName(Id)));
     ClientStatement(Wallet.Encode(),-2,0);
 }

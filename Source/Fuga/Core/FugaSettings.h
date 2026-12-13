@@ -1,10 +1,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FugaKeys.h"
 
 enum class EFugaSetting : uint8
 {
-    Motion, Fov, Sensitivity, Confirmation, Volume, Controls, Return, ExitMenu, Count
+    Motion, Fov, Sensitivity, Confirmation, Volume, Perspective, AimBehavior, Count
 };
 
 namespace FugaSettings
@@ -15,45 +16,43 @@ namespace FugaSettings
     inline constexpr TCHAR Sensitivity[]=TEXT("MouseSensitivity");
     inline constexpr TCHAR Confirmation[]=TEXT("ConfirmationSound");
     inline constexpr TCHAR Volume[]=TEXT("MasterVolume");
+    inline constexpr TCHAR PerspectiveKey[]=TEXT("PerspectiveMode");
+    inline constexpr TCHAR AimToggle[]=TEXT("ToggleAim");
     inline constexpr int32 Count=int32(EFugaSetting::Count);
 
-    struct FLayout
+    enum class EPerspectiveMode : uint8 { Automatic, First, Third };
+    inline constexpr int32 PerspectiveModeCount=3;
+
+    // The same preferences as the match, edited from the main menu.
+    struct FValues
     {
-        static constexpr float Width=696.f,Height=550.f;
-        static constexpr float RowLeft=28.f,RowWidth=640.f,FirstRow=122.f,RowStep=61.f,RowHeight=53.f;
-        static constexpr float Minus=459.f,Plus=605.f,ButtonWidth=43.f;
-        static constexpr float ActionsTop=438.f,ActionHeight=51.f,ActionWidth=204.f,ActionGap=14.f;
-        float Scale;
-        float X,Y;
+        bool bReducedMotion=false;
+        float Fov=94.f;
+        float Sensitivity=.12f;
+        bool bConfirm=true;
+        int32 Volume=100;
+        EPerspectiveMode PerspectiveMode=EPerspectiveMode::Automatic;
+        bool bAimToggle=false;
+        void Load();
+        bool Step(EFugaSetting Setting,int32 Direction,class UWorld* World);
+        FString Text(EFugaSetting Setting) const;
+        bool Enabled(EFugaSetting Setting) const;
+        bool AtLimit(EFugaSetting Setting,int32 Direction) const;
+        static const TCHAR* Label(EFugaSetting Setting);
+    };
 
-        FLayout(float W,float H) :
-            Scale(FMath::Min(W/1152.f,H/684.f)),
-            X((W/Scale-Width)*.5f),
-            Y((H/Scale-Height)*.5f)
-        {}
+    // Mouse button used for pings: 0 wheel click, 1 and 2 the side buttons.
+    const TCHAR* PingName(int32 Choice);
+    int32 LoadPing();
+    void SavePing(int32 Choice);
 
-        static float RowTop(int32 Row) { return FirstRow+RowStep*Row; }
-        static float ActionLeft(int32 Slot) { return RowLeft+Slot*(ActionWidth+ActionGap); }
-        static bool IsToggle(EFugaSetting Setting)
-        {
-            return Setting==EFugaSetting::Motion || Setting==EFugaSetting::Confirmation;
-        }
-
-        int32 HitRow(float MouseX,float MouseY) const
-        {
-            if (MouseX<RowLeft || MouseX>=RowLeft+RowWidth) return INDEX_NONE;
-            if (MouseY>=ActionsTop && MouseY<ActionsTop+ActionHeight)
-            {
-                if (MouseX<ActionLeft(0)+ActionWidth) return int32(EFugaSetting::Controls);
-                if (MouseX>=ActionLeft(1) && MouseX<ActionLeft(1)+ActionWidth) return int32(EFugaSetting::Return);
-                if (MouseX>=ActionLeft(2)) return int32(EFugaSetting::ExitMenu);
-            }
-            for (int32 Row=0;Row<int32(EFugaSetting::Controls);++Row)
-            {
-                const float Top=RowTop(Row);
-                if (MouseY>=Top && MouseY<Top+RowHeight) return Row;
-            }
-            return INDEX_NONE;
-        }
+    struct FPerspectiveOptions
+    {
+        EPerspectiveMode Mode=EPerspectiveMode::Automatic;
+        bool bReducedMotion=false;
+        bool bAimToggle=false;
+        void Load();
+        bool WantsFirstPerson(bool bAiming) const;
+        void ToggleView(bool bAiming);
     };
 }

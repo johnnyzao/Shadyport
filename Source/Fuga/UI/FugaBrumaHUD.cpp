@@ -108,7 +108,7 @@ namespace FugaHUDCanvas
                     FString(Estaleiro::Designs[P.DesignIndex()].Name).ToUpper(),Ax+6,Ay+23,16,Paper,162,0,160);
             }
             if (!Civil && GS.Block) GS.Block->Shop.DrawGear(B,P);
-            else if (!Civil)
+            else if (!Civil && !PC.FieldReady())
             {
                 const int N=Special || Tool ? 3 : 2;
                 for (int I=0;I<N;++I)
@@ -206,6 +206,19 @@ namespace FugaHUDCanvas
         const AFugaPlayerController& PC,const AFugaGameState& GS,const FObjective& Target)
     {
         const float W=B.Canvas.SizeX/B.Scale,H=B.Canvas.SizeY/B.Scale;
+        if (PC.FieldOpen())
+        {
+            CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
+            const bool HasDistrictIcon=B.BrumaIcon(EBrumaIcon::Lighthouse,46,47,20);
+            B.Say(FString(District(P.GetActorLocation())).ToUpper(),HasDistrictIcon ? 63 : 46,47,19,Paper,310,0,120);
+            if (P.Ride)
+            {
+                B.BrumaIcon(EBrumaIcon::Car,W-27,47,20);
+                B.Say(FString::Printf(TEXT("%.0f km/h"),FMath::Abs(P.Ride->Speed)*.036),W-46,47,25,Sand,210,2);
+            }
+            B.Say(FString::Printf(TEXT("+ %d"),P.HP),45,H-62,32,Paper,142);
+            return;
+        }
         B.Fade(0,0,W,215,.59f,0); B.Fade(0,H-250,W,250,0,.68f);
         const auto* PS=P.GetPlayerState<AFugaPlayerState>();
         const bool ShowGuide=P.bShowGuide || GS.bCity;

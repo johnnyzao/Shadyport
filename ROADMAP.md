@@ -1,34 +1,18 @@
 # FUGA · Roadmap
 
-## Pendências sem data prevista
-
-### Gilo · Escolher os sons de cabeça e corpo
-
-**Polpa aprovada** · 13 de dezembro de 2026 · [Abrir a galeria HTML de Impactos 02](Docs/Identidade/Impactos02/index.html#vaga)
-
-Na partida e no conjunto predefinido da Doca 07, os impactos de cabeça e corpo usam a Polpa aprovada. Os disparos e os contactos de parede, metal, vidro e madeira usam o Estalo da galeria. A recarga usa gravações mecânicas com a textura da Polpa, uma por arma e duas tomadas adicionais para o arranque a vazio da Salina e da Basalto.
-
-- [x] **Cabeça** · Polpa, duas tomadas.
-- [x] **Corpo** · Polpa, duas tomadas.
-
-Escolhe **Cabeça** ou **Corpo** e usa **Comparar 5**. Liga **Isolar impacto** para ouvir só o acerto. As propostas anteriores foram descartadas. O botão **Anterior** serve apenas de referência.
-
-**Abrir por arma** · [Vaga](Docs/Identidade/Impactos02/index.html#vaga) · [Brasa](Docs/Identidade/Impactos02/index.html#brasa) · [Salina](Docs/Identidade/Impactos02/index.html#salina) · [Falésia](Docs/Identidade/Impactos02/index.html#falesia) · [Duna](Docs/Identidade/Impactos02/index.html#duna) · [Norte](Docs/Identidade/Impactos02/index.html#norte) · [Basalto](Docs/Identidade/Impactos02/index.html#basalto)
-
-[Ouvir só a cabeça · 5 s](Docs/Identidade/Impactos02/Impactos-Cabeca-5s.wav) · [Ouvir só o corpo · 5 s](Docs/Identidade/Impactos02/Impactos-Corpo-5s.wav) · [Ouvir os cinco pares com a Vaga · 25 s](Docs/Identidade/Impactos02/Impactos-25s.wav)
+## Identidade validada
 
 ### Alternar entre primeira e terceira pessoa
 
-**Por implementar** · Registado em 12 de dezembro de 2026 · [Decisão de identidade e critérios de aceitação](Docs/Identidade/Camera.md)
+**Comportamento aprovado** · 13 de dezembro de 2026 · [Controlos e critérios de aceitação](Docs/Identidade/Camera.md)
 
-O jogador deve poder passar da visão ampla da rua para a vista pela mira e recuperar a visão lateral rapidamente, sem perder a orientação.
+O jogador deve poder trocar entre a visão ampla da rua e a primeira pessoa sem perder a orientação.
 
-- [ ] Permitir a troca manual nos dois sentidos a pé, com uma tecla reatribuível. A escolha manual tem prioridade mesmo a meio da transição.
-- [ ] Por defeito, entrar em primeira pessoa ao apontar ou disparar. Voltar à vista escolhida quando ambos os comandos forem libertados, sem oscilar entre disparos.
-- [ ] Distinguir as duas ações. Apontar enquadra a mira do modelo escolhido. Disparar sem apontar muda a perspetiva sem forçar a ampliação.
-- [ ] Permitir desligar a troca automática nas definições para jogar em terceira pessoa com vista sobre o ombro ao apontar.
-- [ ] Manter condutor e passageiros sempre em terceira pessoa. Ao sair do veículo, recuperar a vista escolhida a pé.
-- [ ] Suavizar a transição sem atrasar os comandos nem desviar o centro da vista. Adaptar o movimento ao modo de movimento reduzido.
-- [ ] Validar no Unreal os cenários do guia de câmara, incluindo paredes, os sete modelos da Doca 07, entrada e saída do carro e testes a 30, 60 e 120 FPS.
+- [x] Permitir a troca manual nos dois sentidos a pé, com uma tecla reatribuível. A escolha manual tem prioridade mesmo a meio da transição.
+- [x] **Automática** por defeito. Apontar entra em primeira pessoa e sair da mira volta à terceira. Disparar sozinho conserva a vista e o campo de visão.
+- [x] **Primeira** e **Terceira** mantêm a perspetiva escolhida ao apontar. Preservar **Segurar** e **Alternar** em **Modo de mira**.
+- [x] Manter condutor e passageiros sempre em terceira pessoa. Ao sair do veículo, recuperar a vista escolhida a pé.
+- [x] Suavizar a transição sem atrasar os comandos nem desviar o centro da vista. Adaptar o movimento ao modo de movimento reduzido.
+- [x] Validar as sete miras na Doca 07. Na Baía, testar o enquadramento junto a uma parede e a entrada e saída do condutor e do passageiro a 30, 60 e 120 FPS.
 
 **Valores a experimentar** — tecla **Z**, **150 ms** para entrar em primeira pessoa e **100 ms** para voltar à terceira.

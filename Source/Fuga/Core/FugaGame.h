@@ -12,6 +12,9 @@
 #include "FugaFacetas.h"
 #include "FugaPings.h"
 #include "FugaReloadView.h"
+#include "FugaPerspective.h"
+#include "FugaSettings.h"
+#include "FugaKeys.h"
 #include "FugaGame.generated.h"
 
 class UAudioComponent;
@@ -21,7 +24,6 @@ class USoundBase;
 class UStaticMeshComponent;
 class AFugaCharacter;
 class AFugaCar;
-enum class EFugaSetting : uint8;
 struct FFugaLightTrail
 {
     FVector Start, End;
@@ -135,6 +137,9 @@ public:
     void CityAction(AFugaCharacter* Player, int32 Choice);
     void CityTick(float Dt);
     bool TradeAction(AFugaCharacter* Player,bool Drop);
+    int32 AllocateFieldItem() { return NextFieldItem++; }
+    void SpawnFieldCaches();
+    int32 NextFieldItem=1;
     void TradeStep();
     double RefillAt[2]{};
     void ResetBank();
@@ -208,6 +213,9 @@ public:
     // 0 retains the Estaleiro loadout. 1..3 displays a cosmetic Facetas model.
     UPROPERTY(Replicated) uint8 Facet = 0;
     int32 DesignIndex() const { return bCompact ? 1 : PrimaryDesign; }
+    // Picks a model through the server rules. Keys 1/2/3 are slots, so tests and menus choose models here.
+    void SelectDesign(uint8 Choice) { ServerDesign(Choice); }
+    void SuspendFieldPointer();
     UPROPERTY(Replicated) int32 Charge = 24;
     UPROPERTY(Replicated) int32 SpareCharge = 10;
     UPROPERTY(Replicated) double ReloadUntil = 0;
@@ -224,11 +232,16 @@ public:
     float Sensitivity = .12f;
     float BaseFov = 94;
     bool bComfort = false;
+    FugaSettings::FPerspectiveOptions PerspectiveOptions;
+    bool ShowsFirstPerson() const { return bShowingFirstPerson; }
     int32 MasterVolume = 100;
     bool AdjustMatchSetting(EFugaSetting Setting,int32 Direction);
     void SuspendMatchInput();
+    void RebindKeys();
+    uint32 KeyRevision = 0;
     void RefreshPractice();
     virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
+    virtual FRotator GetBaseAimRotation() const override;
     UPROPERTY(Replicated) int32 BotNumber = 0;
     UPROPERTY(Replicated) bool bBotEast = false;
     UPROPERTY(Replicated) int32 HP = 100;
@@ -289,6 +302,9 @@ public:
     void Hatch(){ServerHatch();}
 private:
     void LoadMatchSettings();
+    FugaPerspective::FState Perspective;
+    bool bShowingFirstPerson=false;
+    void SetPerspectiveVisibility(bool bFirstPerson);
     friend bool FugaPings::Aim(AFugaCharacter& Player, const APlayerController& Controller);
     friend bool FugaPings::Mark(AFugaCharacter& Player, const FVector& WorldPoint);
     friend TArray<FugaPings::FMarker> FugaPings::Active(const AFugaCharacter& Player);
@@ -405,6 +421,7 @@ private:
     void StartFire();
     void StopFire();
     void StartAim();
+    void ReleaseAim();
     void EndAim();
     void ToggleGuide();
     void ToggleSound();
@@ -428,5 +445,4 @@ private:
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Relief;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Chart;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaIcons;
-    void DrawSettings(const AFugaCharacter& Player,const class AFugaPlayerController& PC);
 };

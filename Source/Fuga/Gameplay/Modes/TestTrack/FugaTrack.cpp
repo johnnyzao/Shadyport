@@ -1,4 +1,5 @@
 #include "FugaTrack.h"
+#include "FugaKeys.h"
 #include "FugaGallery.h"
 #include "FugaCar.h"
 #include "FugaContact.h"
@@ -161,7 +162,7 @@ void FFugaTrack::DamageSample()
     C.RegisterPulse(Address);
     FugaContact::Show(C.GetWorld(),Hit.ImpactPoint,Hit.ImpactNormal,Kind,Reduced,false);
     if (!Muted && FugaSfx::CanPlay(C.GetWorld()))
-        if (auto* S=FugaSfx::Load(TEXT("Metal"))) UGameplayStatics::PlaySound2D(&C,S,.28f);
+        if (auto* S=FugaSfx::Load(TEXT("Metal"))) UGameplayStatics::PlaySound2D(&C,S,.4f);
 }
 
 void FFugaTrack::StepPartner(float H)
@@ -248,7 +249,7 @@ void FFugaTrack::Step(float Dt)
             if (To.Z<=Floor)
             {
                 ++Landings;
-                Cue(C.LandingSound,FMath::Clamp(-Vertical/1250.f,.2f,1.f));
+                Cue(C.LandingSound,FMath::Clamp(-Vertical/1000.f,.32f,1.f));
                 Air=false;
             }
         }
@@ -277,8 +278,7 @@ void AFugaGallery::SetupTrack()
         GConfig->GetInt(FugaSettings::Section,FugaSettings::Volume,Volume,GGameUserSettingsIni);
         GConfig->GetBool(FugaSettings::Section,FugaSettings::Motion,bReduced,GGameUserSettingsIni);
     }
-    if (auto Device=GetWorld()->GetAudioDevice(); Device.IsValid())
-        Device->SetTransientPrimaryVolume(FMath::Clamp(Volume,0,100)*.01f);
+    FugaSfx::ApplyMaster(GetWorld(),Volume);
     bReduced|=GetWorld()->URL.HasOption(TEXT("Comfort"));
     T.Build(GetWorld());
     FugaContact::Prepare(GetWorld());
@@ -317,10 +317,10 @@ void AFugaGallery::TrackTick(float Dt)
     auto& C=*T.Car.Get();
     T.Reduced=bReduced;
     auto Axis=[this](FKey A,FKey B){return int(IsInputKeyDown(A))-int(IsInputKeyDown(B));};
-    C.Gas=T.Lane==7 ? 0 : Axis(EKeys::W,EKeys::S);
-    if (!T.Paused && T.Lane==7 && IsInputKeyDown(EKeys::SpaceBar)) T.DamageSample();
-    C.Turn=Axis(EKeys::D,EKeys::A);
-    C.Brake=IsInputKeyDown(EKeys::SpaceBar);
+    C.Gas=T.Lane==7 ? 0 : Axis(FugaKeys::Get(EFugaAction::Forward),FugaKeys::Get(EFugaAction::Backward));
+    if (!T.Paused && T.Lane==7 && IsInputKeyDown(FugaKeys::Get(EFugaAction::Jump))) T.DamageSample();
+    C.Turn=Axis(FugaKeys::Get(EFugaAction::Right),FugaKeys::Get(EFugaAction::Left));
+    C.Brake=IsInputKeyDown(FugaKeys::Get(EFugaAction::Jump));
     const bool Manoeuvring=C.Gas<0 || C.Turn!=0 || C.Brake;
     const float Speed=FMath::Abs(C.Speed);
     FMinimalViewInfo Camera;

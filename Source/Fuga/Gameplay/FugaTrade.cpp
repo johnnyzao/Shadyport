@@ -106,6 +106,7 @@ void AFugaPlayerController::CityReward(uint8 Job,int32 Sale,bool Bank)
 void AFugaPlayerController::LoseGoods(AFugaCharacter* Runner,bool Drop)
 {
     if (!HasAuthority()) return;
+    ClearFieldLoot(Runner,Drop);
     if (Drop && Goods().Any() && Runner && !Runner->Ride)
     {
         FVector Point=Runner->GetActorLocation();
@@ -196,11 +197,12 @@ void AFugaGameMode::TradeStep()
         }
         if (!It->bHasBase) continue;
         It->TradeTick(Runner);
+        It->FieldTick(*Runner);
         const FVector Here=Runner->GetActorLocation();
         // Goods alone can be sold at the side desk or in the main extraction strip.
         // The bank case always uses the existing central boarding rule.
         const bool Desk=FVector::DistSquared(Here,FugaCity::Exchange)<FMath::Square(135.);
-        if (!It->Goods().Any() || Holder.Get()==Runner || !Runner->OnFootNow() ||
+        if (It->Goods().Value()+It->FieldLootValue()<=0 || Holder.Get()==Runner || !Runner->OnFootNow() ||
             !Runner->GetCharacterMovement()->IsMovingOnGround() || (!Desk && !FugaPort::Aboard(Here)))
         {
             It->SaleStart=-1;
@@ -209,7 +211,7 @@ void AFugaGameMode::TradeStep()
         const double Now=GS->GetServerWorldTimeSeconds();
         if (It->SaleStart<0) It->SaleStart=Now;
         if ((Now-It->SaleStart)*1000<FugaRules::Round::Hold) continue;
-        const int32 Sale=It->Goods().Value();
+        const int32 Sale=It->Goods().Value()+It->FieldLootValue();
         ClearJob(Runner);
         if (GetNetMode()==NM_ListenServer && It->IsLocalController()) ResetRunner(Runner);
         It->CityReward(FugaCity::Thief,Sale);

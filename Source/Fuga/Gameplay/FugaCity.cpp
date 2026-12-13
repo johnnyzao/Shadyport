@@ -25,6 +25,13 @@ void AFugaPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
     DOREPLIFETIME(AFugaPlayerController,Decoded);
     DOREPLIFETIME(AFugaPlayerController,Report);
     DOREPLIFETIME(AFugaPlayerController,ReportUntil);
+    DOREPLIFETIME(AFugaPlayerController,bFieldReady);
+    DOREPLIFETIME(AFugaPlayerController,FieldPack);
+    DOREPLIFETIME(AFugaPlayerController,FieldEquipment);
+    DOREPLIFETIME(AFugaPlayerController,FieldShortcuts);
+    DOREPLIFETIME(AFugaPlayerController,FieldExternal);
+    DOREPLIFETIME(AFugaPlayerController,FieldTitle);
+    DOREPLIFETIME(AFugaPlayerController,FieldSubtitle);
 }
 
 void AFugaPlayerController::CityNotice_Implementation(const FString& Message)
@@ -212,6 +219,12 @@ void AFugaGameMode::CityAction(AFugaCharacter* Player,int32 Choice)
         return;
     }
     if (++Decoded<3) return;
+    if (!Block && !PC->FieldFitsCase())
+    {
+        Decoded=2;
+        Notify(TEXT("Liberta uma área de dois por dois para a mala"));
+        return;
+    }
     if (!Rules.Pickup(PS->GetPlayerId(),Rules.Revision,GS->Elapsed())) return;
     Holder=Player;
     Cipher=Decoded=0;
@@ -251,7 +264,7 @@ void AFugaGameMode::CityTick(float Dt)
     if (Rules.Started<0) { Rules.Started=GS->Elapsed(); Publish(); return; }
     if (GS->Elapsed()-Rules.Started<FugaRules::Round::Hold) return;
     auto* PC=Cast<AFugaPlayerController>(Runner->GetController());
-    const int32 Sale=PC ? PC->Goods().Value() : 0;
+    const int32 Sale=PC ? PC->Goods().Value()+PC->FieldLootValue() : 0;
     if (!GS->Block && (!PC || !PC->bHasBase)) return;
     ClearJob(Runner);
     ResetBank();

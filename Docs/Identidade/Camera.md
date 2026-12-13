@@ -1,30 +1,45 @@
 # FUGA · Duas perspetivas a pé
 
-**Decisão de identidade · 12 de dezembro de 2026 · Por implementar**
+**Identidade aprovada · 13 de dezembro de 2026**
 
 A pé, podes jogar em primeira ou em terceira pessoa e mudar a qualquer momento. A terceira dá-te visão periférica para acompanhar a rua e os colegas. A primeira deixa-te olhar pela mira sem perderes de vista o ponto que escolheste. Dentro de um veículo, todos os lugares usam exclusivamente a terceira pessoa.
 
 ## Como se joga
 
-Imagina que atravessas o mercado em terceira pessoa. Manténs o botão direito e a câmara aproxima-se até veres pela mira. Disparas, largas o botão esquerdo e continuas a olhar pela mira enquanto segurares o direito. Assim que o soltas, voltas a ver a rua à tua volta. Se disparares sem apontar primeiro, o próprio disparo inicia a passagem para primeira pessoa.
+Em **Definições → Perspetiva**, escolhe entre três vistas:
 
-- **A pé.** Uma tecla alterna a vista que usas normalmente. Se escolheres primeira pessoa, continuas nela quando acabares de disparar. Podes voltar à terceira com um toque, sem abrir o menu.
-- **Troca automática.** Por defeito, tanto apontar como disparar ativam a primeira pessoa. A câmara mantém-se lá enquanto qualquer dos dois comandos estiver premido. Só regressa à vista anterior quando largares ambos. Vários disparos seguidos não devem fazer a câmara oscilar.
-- **Miras.** O botão direito enquadra a mira do modelo escolhido, mesmo que já estejas em primeira pessoa. Disparar por si só muda a perspetiva sem forçar a ampliação. A mira serve para distinguir melhor um objeto ao longe, à custa de alguma visão lateral.
-- **No carro.** Ao entrar, cancela-se qualquer aproximação, mesmo a meio da transição. O condutor e os passageiros ficam com vista exterior. A tecla de troca não altera a preferência guardada. Ao sair, recuperas a vista que escolheste a pé.
+- **Automática (predefinida).** Em jogo normal ficas em terceira pessoa. O botão direito entra em primeira pessoa pela mira do modelo. Quando sais da mira, voltas à terceira. Podes disparar só com o botão esquerdo, mantendo a terceira pessoa e o campo de visão normal.
+- **Primeira (1.ª).** Jogas em primeira pessoa e, ao apontar, enquadras a mira do modelo.
+- **Terceira (3.ª).** Jogas em terceira pessoa e, ao apontar, a câmara aproxima-se sobre o ombro.
 
-## Proposta para experimentar no Unreal
+Em **Modo de mira**, **Segurar** mantém a mira ativa enquanto carregas no botão direito. É o modo predefinido. Com **Alternar**, um toque ativa a mira e o seguinte desativa-a. O disparo, por si só, mantém a perspetiva e o campo de visão atuais nos três modos.
 
-Em **Definições → Controlos**, propor **Z** como tecla reatribuível para **Alternar perspetiva**. Em **Definições → Câmara**, propor **Primeira pessoa ao apontar ou disparar** ligada por defeito. Se a desligares, podes jogar e disparar em terceira pessoa. Nesse caso, o botão direito aproxima a vista sobre o ombro e a tecla continua a permitir a troca imediata.
+No carro, o condutor e os passageiros usam a vista exterior. Entrar cancela a mira, mesmo a meio da transição, e sair recupera a perspetiva escolhida a pé.
 
-Dar prioridade à escolha manual. Se pedires terceira pessoa durante a troca automática, a câmara inverte o percurso no ponto em que vai. Só volta a entrar automaticamente em primeira pessoa depois de largares ambos os botões e iniciares uma nova ação.
+## Controlos no Unreal
 
-Experimentar **150 ms para entrar** e **100 ms para voltar**. Suavizar o início e o fim do movimento sem atrasar os comandos. Preservar o ponto no centro do ecrã e aceitar movimento do rato em todo o percurso. Com movimento reduzido, encurtar o percurso e eliminar o balanço. A tecla e os tempos ficam sujeitos a teste.
+A escolha de perspetiva aplica-se à Baía e às armas da Doca 07. A inspeção das Facetas na Doca 07 conserva a sua vista de apresentação. **Z**, por defeito, alterna diretamente entre as duas vistas fixas e guarda a escolha. Podes reatribuir o atalho em **Teclas** e voltar a **Automática** em **Perspetiva**.
+
+Se pedires a outra vista durante uma troca, a câmara inverte o percurso no ponto em que vai.
+
+O percurso completo dura **150 ms para entrar** e **100 ms para voltar**. O rato continua ativo durante a troca. O movimento reduzido encurta o percurso e a transição, que dura **50 ms** em qualquer direção.
 
 ## Critérios de aceitação
 
 1. Na Baía, manter uma janela ao centro enquanto se corre e se troca de vista nos dois sentidos. Repetir junto a uma parede, sem atravessar a fachada nem ver o interior da personagem.
-2. Na Doca 07, comparar disparo direto, mira mantida e vários toques rápidos. Confirmar que o primeiro comando tem efeito imediato, que a vista não oscila e que a mira fica centrada nos sete modelos.
-3. Inverter a transição a meio com a tecla. Repetir com a troca automática desligada e confirmar que é possível ficar em terceira pessoa durante toda a ação.
+2. Na Doca 07, verificar que o botão esquerdo sozinho dispara em terceira pessoa com o campo de visão normal. Confirmar a entrada pela mira ao premir o botão direito e o regresso à vista de jogo ao largá-lo nos sete modelos.
+3. Experimentar **Alternar** com dois toques em **Automática**. Confirmar que **Primeira** conserva a vista ao terminar a mira e que **Terceira** continua sobre o ombro ao apontar. Alternar entre as duas com o atalho e recuperar **Automática** nas Definições.
 4. Entrar no carro a partir de cada vista e a meio da troca. Verificar condutor e passageiros, incluindo a saída em andamento e a recuperação da vista a pé.
 5. Repetir com movimento reduzido e a 30, 60 e 120 FPS. Medir a duração nos dois sentidos e avaliar com o jogador se consegue recuperar a visão lateral sem perder a orientação.
+
+## Ensaios no Unreal 5.9
+
+O ensaio na Baía verificou a troca em movimento, o centro da vista, o recuo junto a uma parede, a inversão durante a mira, a saída do condutor em andamento e a vista do passageiro ao entrar e sair. As cadências da tabela são passos fixos de simulação. A medição vai do comando à primeira amostra da vista estabilizada.
+
+| Simulação | Entrar em primeira | Voltar à terceira | Entrar com movimento reduzido |
+| --- | ---: | ---: | ---: |
+| 30 FPS | 200 ms | 133 ms | 100 ms |
+| 60 FPS | 167 ms | 117 ms | 67 ms |
+| 120 FPS | 158 ms | 108 ms | 58 ms |
+
+Para repetir no projeto, usa `Tests/Walkthrough.ps1 -Scenario PerspectiveTest` na Baía e `Tests/Gallery.ps1 -Range -Perspective` na Doca 07. Os ensaios a 60 FPS passaram nos sete modelos, nas vistas fixas e na troca por **Z**. O ensaio `Tests/Walkthrough.ps1 -Scenario Settings` confirmou a seleção dos três modos e a gravação da preferência.

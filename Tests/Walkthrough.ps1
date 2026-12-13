@@ -9,7 +9,7 @@ param(
     [switch]$WithAudio,
     [switch]$RemoteMotion,
     [switch]$Accessories,
-    [ValidateSet('Round','Duel','City','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','Coast','Contacts','HandlingTest')][string]$Scenario='Round',
+    [ValidateSet('Round','Duel','City','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','Coast','Contacts','HandlingTest','PerspectiveTest')][string]$Scenario='Round',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Executable,
     [int]$Port=17847,
@@ -20,7 +20,7 @@ $ErrorActionPreference='Stop'
 if ($RemoteMotion -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest' -or !$CaptureDirectory)) {
     throw 'RemoteMotion requires ViewTest -Pair -Render -CaptureDirectory.'
 }
-if ($Scenario -eq 'HandlingTest' -and $Pair) { throw 'HandlingTest uses a standalone runner.' }
+if ($Scenario -in 'HandlingTest','PerspectiveTest' -and $Pair) { throw "$Scenario uses a standalone runner." }
 if ($Accessories -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest')) { throw 'Accessories requires ViewTest -Pair -Render.' }
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Fuga.uproject'
@@ -56,6 +56,8 @@ function Start-FugaTest([string]$Role,[string]$Travel) {
         $flags+=' -FugaAtelier'
     }
     if ($Scenario -ne 'Round') { $flags+=" -Fuga$Scenario" }
+    if ($Scenario -eq 'Settings') { $flags+=' -FugaKeys' }
+    if ($Scenario -eq 'PerspectiveTest') { $flags+=" -UseFixedTimeStep -FPS=$Fps" }
     if ($RemoteMotion) { $flags+=' -FugaRemoteMotion' }
     if ($Accessories) {
         # Distinct local preferences. A remote mesh must use the other player's selection.
@@ -99,8 +101,8 @@ function Read-FugaResult([string]$Role) {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'FUGA_TEST|FUGA_VIEW|Set new viewmode|missing usage flag|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
-    if ($Scenario -in 'Varanda','Coast','Contacts','HandlingTest') {
-        return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'FUGA_TEST|FUGA_CHECK|FUGA_TRIAL|FUGA_CONTACT|FUGA_HANDLING|Fatal error|Assertion failed|Error:' |
+    if ($Scenario -in 'Varanda','Coast','Contacts','HandlingTest','PerspectiveTest') {
+        return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'FUGA_TEST|FUGA_CHECK|FUGA_TRIAL|FUGA_CONTACT|FUGA_HANDLING|FUGA_PERSPECTIVE|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
     return (Get-Content -LiteralPath $log -Tail 160 -Encoding utf8) -join "`n"
@@ -132,7 +134,7 @@ try {
                 throw "$role failed"
             } elseif ($recent -match 'FUGA_TEST PASS.*') {
                 Write-Output "$role $($Matches[0])"
-                $recent -split "`n" | Select-String 'FUGA_TRIAL|FUGA_CONTACT|FUGA_CHECK|FUGA_VIEW|FUGA_SETTINGS|FUGA_HANDLING' | ForEach-Object { Write-Output "$role $_" }
+                $recent -split "`n" | Select-String 'FUGA_TRIAL|FUGA_CONTACT|FUGA_CHECK|FUGA_VIEW|FUGA_SETTINGS|FUGA_HANDLING|FUGA_PERSPECTIVE' | ForEach-Object { Write-Output "$role $_" }
                 $passed[$role]=$true
             } elseif ($sessions[$role].HasExited) {
                 throw "$role failed"
@@ -217,7 +219,7 @@ try {
     }
 } catch {
     foreach ($role in $sessions.Keys) {
-        (Read-FugaResult $role) -split "`n" | Select-String 'FUGA_TRIAL|FUGA_CONTACT|FUGA_CHECK|FUGA_TEST|FUGA_VIEW|FUGA_FALL|FUGA_SETTINGS|Error:|Fatal|Failed to load|Warning:' | Select-Object -Last 32 | ForEach-Object { Write-Output "$role $_" }
+        (Read-FugaResult $role) -split "`n" | Select-String 'FUGA_TRIAL|FUGA_CONTACT|FUGA_CHECK|FUGA_TEST|FUGA_VIEW|FUGA_FALL|FUGA_SETTINGS|FUGA_PERSPECTIVE|Error:|Fatal|Failed to load|Warning:' | Select-Object -Last 32 | ForEach-Object { Write-Output "$role $_" }
     }
     throw
 } finally {

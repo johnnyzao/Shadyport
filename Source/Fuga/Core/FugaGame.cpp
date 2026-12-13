@@ -161,7 +161,7 @@ void AFugaGameState::BeginPlay()
             CaseSounds.Add(FugaSfx::Load(Name));
         if (auto* Waves=FugaSfx::Load(TEXT("SFX_Harbour")))
         {
-            HarbourAudio=UGameplayStatics::SpawnSound2D(this,Waves,.025f);
+            HarbourAudio=UGameplayStatics::SpawnSound2D(this,Waves,.045f);
             if (HarbourAudio)
             {
                 GetWorldTimerManager().SetTimer(HarbourTimer,FTimerDelegate::CreateWeakLambda(this,[this](){
@@ -171,7 +171,7 @@ void AFugaGameState::BeginPlay()
                     FRotator Rotation;
                     PC->GetPlayerViewPoint(Listener,Rotation);
                     const float Near=FMath::Clamp(1.f-float(FVector::Dist2D(Listener,Pier))/12000.f,0.f,1.f);
-                    HarbourAudio->SetVolumeMultiplier(FMath::Lerp(.025f,.14f,Near));
+                    HarbourAudio->SetVolumeMultiplier(FMath::Lerp(.045f,.22f,Near));
                 }),.5f,true);
             }
         }
@@ -404,6 +404,7 @@ void AFugaGameMode::BeginPlay()
     }
     GS->Bag = CaseStart;
     if (GS->bCity) GS->Pier=FugaPort::Destination();
+    if (GS->bCity) SpawnFieldCaches();
     GS->StartSeconds = GS->GetServerWorldTimeSeconds()+(GS->bCity ? 0 : 3);
     UE_LOG(LogTemp,Display,TEXT("FUGA_CITY active=%d"),int32(GS->bCity));
     for (int32 Side : {-1,1})
@@ -564,6 +565,12 @@ void AFugaGameMode::Interact(AFugaCharacter* Player,int32 ExpectedRevision,bool 
     FCollisionQueryParams Params(SCENE_QUERY_STAT(BagPickup),false,Player);
     if (!GS->Cargo && GetWorld()->LineTraceTestByChannel(Player->GetPawnViewLocation(),GS->Bag,ECC_Visibility,Params))
         return;
+    if (GS->bCity && !GS->Block)
+        if (auto* PC=Cast<AFugaPlayerController>(Player->GetController()); PC && !PC->FieldFitsCase())
+        {
+            PC->CityNotice(TEXT("Liberta uma área de dois por dois para a mala"));
+            return;
+        }
     if (GS->bLocked || GS->Cargo)
     {
         if (!Player->UseStart)

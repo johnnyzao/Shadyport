@@ -1,4 +1,5 @@
 #include "FugaBlock.h"
+#include "FugaKeys.h"
 #include "FugaCaldeira.h"
 #include "EngineUtils.h"
 #include "FugaGame.h"
@@ -294,7 +295,7 @@ bool FFugaBlock::Input(AFugaPlayerController& PC,const FKey& Key)
         }
         if (Nearest) GM->Eliminate(Nearest);
     }
-    else if (Key==EKeys::P)
+    else if (Key==FugaKeys::Get(EFugaAction::Practice))
     {
         bPaused=!bPaused;
         if (bPaused)

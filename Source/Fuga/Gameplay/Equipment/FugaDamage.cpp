@@ -260,10 +260,10 @@ void AFugaCar::WreckBurst_Implementation()
     const float DistanceGain=Track ? .84f : PC && PC->GetPawn() ?
         FMath::Clamp(1.f-float(FVector::Distance(PC->GetPawn()->GetActorLocation(),Centre))/6000.f,0.f,1.f) : 0.f;
     // A frontal collision mixes two chassis transients and two bursts.
-    const float Gain=DistanceGain*(ImpactAge<.32f ? .46f : .91f);
+    const float Gain=DistanceGain*(ImpactAge<.32f ? .62f : 1.f);
     if (Gain>0)
     {
-        if (CrashSound) UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Centre,Gain*.78f,.59f);
+        if (CrashSound) UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Centre,Gain*.4f,.59f);
         if (WreckSound) UGameplayStatics::PlaySoundAtLocation(this,WreckSound,Centre,Gain,.68f);
     }
 }

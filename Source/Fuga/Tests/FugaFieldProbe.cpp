@@ -1,0 +1,219 @@
+#include "FugaFieldProbe.h"
+
+#if !UE_BUILD_SHIPPING
+#include "FugaCar.h"
+#include "FugaConnection.h"
+#include "FugaEstaleiro.h"
+#include "FugaFieldCache.h"
+#include "FugaFieldInventoryUI.h"
+#include "FugaGame.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "InputKeyEventArgs.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Slate/SceneViewport.h"
+
+namespace
+{
+    using namespace FugaFieldInventoryUI;
+    using FugaFieldGrid::Columns;
+    using FugaFieldGrid::Rows;
+    using FugaFieldGrid::Capacity;
+
+    void SendKey(AFugaPlayerController& PC,FViewport& Viewport,const FKey& Key,bool Down)
+    {
+        PC.InputKey(FInputKeyEventArgs(&Viewport,FInputDeviceId::CreateFromInternalId(0),Key,
+            Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+    }
+
+    FKey KeyByName(const FString& Name)
+    {
+        if (Name==TEXT("left")) return EKeys::LeftMouseButton;
+        if (Name==TEXT("right")) return EKeys::RightMouseButton;
+        if (Name==TEXT("shift")) return EKeys::LeftShift;
+        return FKey(FName(*Name));
+    }
+
+    EZone ZoneByName(const FString& Name)
+    {
+        if (Name==TEXT("pack")) return EZone::Pack;
+        if (Name==TEXT("external")) return EZone::External;
+        if (Name==TEXT("equipment")) return EZone::Equipment;
+        if (Name==TEXT("hotbar")) return EZone::Hotbar;
+        if (Name==TEXT("action")) return EZone::Action;
+        return EZone::None;
+    }
+
+    // Locate the target using the same hit-testing as the game, including cells covered by a large item.
+    bool PointAt(AFugaPlayerController& PC,EZone Zone,int32 Cell)
+    {
+        int32 Width=0,Height=0;
+        PC.GetViewportSize(Width,Height);
+        const float Scale=FMath::Min(Width/1152.f,Height/684.f);
+        if (Scale<=0.f || Zone==EZone::None) return false;
+        const FView View=PC.FieldView();
+        const auto Match=[&](FVector2D Pt)
+        {
+            const FHit Result=Hit(View,Width/Scale,Height/Scale,Pt/Scale);
+            return Result.Zone==Zone && Result.Cell==Cell;
+        };
+        FIntPoint First(-1,-1),Last(-1,-1);
+        for (int32 Y=4;Y<Height;Y+=8)
+            for (int32 X=4;X<Width;X+=8)
+                if (Match({double(X),double(Y)}))
+                {
+                    if (First.X<0) First={X,Y};
+                    Last={X,Y};
+                }
+        if (First.X<0) return false;
+        const FIntPoint Centre=(First+Last)/2;
+        auto* Client=PC.GetWorld()->GetGameViewport();
+        auto* Viewport=Client ? Client->GetGameViewport() : nullptr;
+        if (!Viewport) return false;
+        const FGeometry Geometry=Viewport->GetCachedGeometry();
+        const FVector2D Local=FVector2D(Centre)*Geometry.GetLocalSize()/FVector2D(Width,Height);
+        const FVector2D Position=Geometry.LocalToAbsolute(Local);
+        const TSet<FKey> Buttons;
+        Viewport->OnMouseMove(Geometry,FPointerEvent(0,Position,Position,Buttons,EKeys::Invalid,0,FModifierKeysState()));
+        FVector2D Actual;
+        return PC.GetMousePosition(Actual.X,Actual.Y) && Match(Actual);
+    }
+
+    bool PlaceAtHouse(AFugaPlayerController& PC,AFugaCharacter& Runner)
+    {
+        if (Runner.Ride || PC.FieldOpen()) return false;
+        auto* World=Runner.GetWorld();
+        for (TActorIterator<AFugaFieldCache> It(World);It;++It)
+        {
+            if (It->Kind!=AFugaFieldCache::House) continue;
+            const FVector House=It->GetActorLocation();
+            for (const FVector Offset : {FVector(-130,0,0),FVector(0,130,0),FVector(0,-130,0),FVector(130,0,0)})
+            {
+                const FVector At=House+Offset;
+                FCollisionQueryParams Query(SCENE_QUERY_STAT(FieldProbeFloor),false,&Runner);
+                FHitResult Floor;
+                if (!World->LineTraceSingleByChannel(Floor,At+FVector(0,0,90),At-FVector(0,0,200),
+                    ECC_WorldStatic,Query) || Floor.ImpactNormal.Z<.8) continue;
+                Runner.StartLife(Floor.ImpactPoint+FVector(0,0,98),(House-At).Rotation());
+                if (It->CanReach(Runner)) return true;
+            }
+        }
+        return false;
+    }
+
+    bool PlaceCar(AFugaPlayerController& PC,AFugaCharacter& Runner,bool bAtBoot)
+    {
+        if (Runner.Ride || PC.FieldOpen()) return false;
+        for (TActorIterator<AFugaCar> It(Runner.GetWorld());It;++It)
+        {
+            if (It->Driver || !It->Running()) continue;
+            It->Park();
+            // Outer road beyond the blocks. Leave room for both moves at full throttle.
+            It->SetActorLocationAndRotation(FVector(11000,21400,73),FRotator(0,180,0));
+            It->ResetMotion();
+            Runner.StartLife(FVector(bAtBoot ? 11185 : 10815,21230,100),FRotator(0,180,0));
+            return AFugaCar::Near(&Runner)==*It;
+        }
+        return false;
+    }
+
+    const FItem* Named(const TArray<FItem>& Items,const TCHAR* Name)
+    {
+        return Items.FindByPredicate([Name](const FItem& Item){return Item.Name==Name;});
+    }
+
+    int32 Id(const FItem* Item) { return Item ? Item->Id : 0; }
+    int32 At(const FItem* Item) { return Item ? Item->Cell : INDEX_NONE; }
+
+    int32 FreePair(const TArray<FItem>& Items)
+    {
+        bool Occupied[Capacity]={};
+        for (const FItem& Item : Items)
+            for (int32 Y=Item.Cell/Columns;Y<FMath::Min(Rows,Item.Cell/Columns+Item.Height);++Y)
+                for (int32 X=Item.Cell%Columns;X<FMath::Min(Columns,Item.Cell%Columns+Item.Width);++X)
+                    Occupied[Y*Columns+X]=true;
+        for (int32 Cell=0;Cell<Capacity;++Cell)
+            if (Cell%Columns<Columns-1 && !Occupied[Cell] && !Occupied[Cell+1]) return Cell;
+        return INDEX_NONE;
+    }
+
+    void State(AFugaPlayerController& PC,AFugaCharacter& Runner,int32 Seq,bool bOk)
+    {
+        const FView View=PC.FieldView();
+        const FItem* Candidate=Named(View.Pack,Estaleiro::Designs[2].Name);
+        const FItem* Primary=View.Equipment.FindByPredicate([](const FItem& Item){return Item.Cell==0;});
+        const FItem* Hot3=View.Hotbar.FindByPredicate([](const FItem& Item){return Item.Cell==2;});
+        const FItem* PackWide=Named(View.Pack,TEXT("Calafate"));
+        const FItem* ExternalWide=Named(View.External,TEXT("Calafate"));
+        const FItem* Dobra=Named(View.External,TEXT("Dobra"));
+        const auto* Wide=PackWide ? PackWide : ExternalWide;
+        const auto* Boot=PC.FieldNearbyBoot(Runner);
+        UE_LOG(LogTemp,Display,TEXT("FUGA_FIELD_PROBE seq=%d ok=%d ready=%d view=%d cursor=%d ")
+            TEXT("w=%d shift=%d pawn_speed=%d ride=%d car_speed=%d driver=%d boot_open=%d ammo=%d design=%d ")
+            TEXT("pack=%d external=%d weapon=%d weapon_cell=%d primary=%d hot3=%d selected=%d dragged=%d can_drop=%d ")
+            TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
+            TEXT("pack_fit=%d source_fit=%d dobra=%d dobra_cell=%d"),
+            Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
+            int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
+            FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.Ride!=nullptr),
+            Runner.Ride ? FMath::RoundToInt(Runner.Ride->Speed) : 0,int32(Runner.Ride && Runner.Ride->Driver==&Runner),
+            int32(Boot && Boot->bOpen),Runner.Ammo(),int32(Runner.DesignIndex()),
+            View.Pack.Num(),View.External.Num(),Id(Candidate),At(Candidate),Id(Primary),Id(Hot3),View.Selected,
+            View.Dragged,int32(View.bCanDrop),Id(PackWide),At(PackWide),Id(ExternalWide),At(ExternalWide),
+            Wide ? int32(Wide->Width) : 0,Wide ? int32(Wide->Height) : 0,
+            FreePair(View.Pack),FreePair(View.External),Id(Dobra),At(Dobra));
+    }
+}
+
+void FugaFieldProbe::Run(AFugaPlayerController& Controller,const FString& Command)
+{
+    auto* World=Controller.GetWorld();
+    if (!World || !Controller.HasAuthority() || World->GetNetMode()!=NM_Standalone ||
+        !FParse::Param(FCommandLine::Get(),TEXT("FugaFieldTest"))) return;
+    auto* Runner=Cast<AFugaCharacter>(Controller.GetPawn());
+    auto* Client=World->GetGameViewport();
+    if (!Runner || !Client || !Client->Viewport) return;
+    TArray<FString> Parts;
+    Command.ParseIntoArrayWS(Parts);
+    if (Parts.Num()<2) return;
+
+    const FString& Verb=Parts[1];
+    bool bOk=false;
+    if (Verb==TEXT("state") && Parts.Num()==2) bOk=true;
+    else if (Verb==TEXT("road") && Parts.Num()==2 && !Runner->Ride && !Controller.FieldOpen())
+    {
+        Runner->StartLife(FVector(13500,0,100),FRotator(0,180,0));
+        bOk=true;
+    }
+    else if (Verb==TEXT("house") && Parts.Num()==2) bOk=PlaceAtHouse(Controller,*Runner);
+    else if ((Verb==TEXT("car") || Verb==TEXT("carfront")) && Parts.Num()==2)
+        bOk=PlaceCar(Controller,*Runner,Verb==TEXT("car"));
+    else if (Verb==TEXT("bind") && Parts.Num()==3)
+    {
+        FugaKeys::FEditor Editor;
+        Editor.Row=int32(EFugaAction::Inventory);
+        Editor.Begin();
+        const FKey Key=KeyByName(Parts[2]);
+        bOk=Editor.Capture(Key) && !Editor.bWarning && FugaKeys::Get(EFugaAction::Inventory)==Key;
+    }
+    else if (Verb==TEXT("point") && Parts.Num()==4)
+        bOk=PointAt(Controller,ZoneByName(Parts[2]),FCString::Atoi(*Parts[3]));
+    else if (Verb==TEXT("pointer") && Parts.Num()==5)
+    {
+        bOk=PointAt(Controller,ZoneByName(Parts[2]),FCString::Atoi(*Parts[3]));
+        if (bOk) SendKey(Controller,*Client->Viewport,EKeys::LeftMouseButton,Parts[4]==TEXT("on"));
+    }
+    else if (Verb==TEXT("key") && Parts.Num()==4)
+    {
+        const FKey Key=KeyByName(Parts[2]);
+        if (Key.IsValid() && (Parts[3]==TEXT("on") || Parts[3]==TEXT("off")))
+        {
+            SendKey(Controller,*Client->Viewport,Key,Parts[3]==TEXT("on"));
+            bOk=true;
+        }
+    }
+    State(Controller,*Runner,FCString::Atoi(*Parts[0]),bOk);
+}
+#endif

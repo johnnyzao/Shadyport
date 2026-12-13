@@ -1,4 +1,5 @@
 #include "FugaCaldeira.h"
+#include "FugaKeys.h"
 #include "FugaGame.h"
 #include "FugaCity.h"
 #include "FugaBlock.h"
@@ -112,7 +113,7 @@ void AFugaCharacter::UtilityInput()
     PrepareKit();
     auto* PC=Cast<APlayerController>(Controller);
     if (!PC || !Eligible(*this)) return;
-    if (PC->WasInputKeyJustPressed(EKeys::Z))
+    if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Caldeira)))
     {
         StopFire(); EndAim();
         ServerUtility(Utility ? 0 : LastUtility);

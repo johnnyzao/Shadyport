@@ -1,4 +1,5 @@
 #include "FugaGame.h"
+#include "FugaConnection.h"
 #include "FugaBlockShop.h"
 #include "FugaAccessories.h"
 #include "FugaCaldeira.h"
@@ -94,6 +95,8 @@ void AFugaCharacter::ServerSwap_Implementation()
     if (Utility) { ServerUtility_Implementation(0); return; }
     if (FFugaBlockShop::For(*this)) return;
     if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
+    if (const auto* PC=Cast<AFugaPlayerController>(GetController()); PC && PC->FieldReady() &&
+        !PC->FieldOwnsDesign(Facet || bCompact ? PrimaryDesign : 1)) return;
     if (Facet) Facet=0;
     else bCompact=!bCompact;
     EquipUntil=Clock()+.47;
@@ -101,6 +104,7 @@ void AFugaCharacter::ServerSwap_Implementation()
 }
 void AFugaCharacter::ServerDesign_Implementation(uint8 Choice)
 {
+    if (const auto* PC=Cast<AFugaPlayerController>(GetController()); PC && !PC->FieldOwnsDesign(Choice)) return;
     if (const auto* S=FFugaBlockShop::For(*this); S && !S->Slots.Contains(Choice)) return;
     if (Utility) return;
     if (Choice>=Estaleiro::Count+Facetas::Count || !OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
@@ -244,7 +248,8 @@ void AFugaCharacter::UpdateRig(float Dt)
     const double Now=Clock();
     const float Speed=GetVelocity().Size2D();
     const bool bSliding=Sliding();
-    const bool Running=(Local ? Speed>620 : Speed>85) && !bAiming && !bFiring && !bSliding;
+    const bool bLocalShoulder=Local && !bShowingFirstPerson;
+    const bool Running=!bSliding && (bLocalShoulder ? Speed>85 : (Local ? Speed>620 : Speed>85) && !bAiming && !bFiring);
     const bool InCollection=Facet && !Carry;
     const bool Releasing=!Utility && !Carry && !Facet && Now>=ThrowAt && Now-ThrowAt<.19;
     const int32 Model=InCollection || Utility || Releasing || bCompact ? 1 : 0;
@@ -335,10 +340,10 @@ void AFugaCharacter::UpdateRig(float Dt)
     {
         const float State=bGun && Action==2 ? Phase : -1.f;
         if (Local) ViewReload.Update(*Prop,Design,State,true,bComfort);
-        else WorldReload.Update(*OuterProp,Design,State,false,false);
+        WorldReload.Update(*OuterProp,Design,State,false,Local && bComfort);
     }
-    if (InCollection && !Local && GetNetMode()!=NM_DedicatedServer)
-        Facetas::Outside(OuterProp,Facet-1,FacetEvent,Now);
+    if (InCollection && GetNetMode()!=NM_DedicatedServer)
+        Facetas::Outside(OuterProp,Facet-1,Local ? FacetView.Gesture : FacetEvent,Now);
     if (!Local) return;
     if (InCollection)
     {
@@ -490,7 +495,7 @@ void AFugaCharacter::RunnerImpact_Implementation(FVector_NetQuantize10 Point,boo
     const auto* PC=GetWorld()->GetFirstPlayerController();
     const auto* Listener=PC ? PC->GetPawnOrSpectator() : nullptr;
     if (!Listener) return;
-    const float Gain=.75f*FMath::Clamp(1.f-float(FVector::Distance(Listener->GetActorLocation(),Point))/5000.f,0.f,1.f);
+    const float Gain=1.f*FMath::Clamp(1.f-float(FVector::Distance(Listener->GetActorLocation(),Point))/5000.f,0.f,1.f);
     if (Gain>0.f) UGameplayStatics::PlaySoundAtLocation(this,PolpaImpacts[Slot],Point,Gain);
 }
 
@@ -512,7 +517,7 @@ void AFugaCharacter::EmitPulse()
     const float Gain=FugaAccessories::Gain(ActiveKit());
     if (auto* Cue=EstaloTake(EstaloShots,Index))
     {
-        UGameplayStatics::PlaySound2D(this,Cue,.76f*Gain);
+        UGameplayStatics::PlaySound2D(this,Cue,1.9f*Gain);
         return;
     }
     USoundBase* Cue=ModelSounds[Index];
@@ -529,7 +534,7 @@ void AFugaCharacter::EmitPulse()
             if (IsLocallyControlled()) UGameplayStatics::PlaySound2D(this,Cue,.09f*Room*Gain,.86f);
         }),.067f,false);
     }
-    UGameplayStatics::PlaySound2D(this,Cue,.76f*Gain,FMath::FRandRange(.974f,1.026f));
+    UGameplayStatics::PlaySound2D(this,Cue,.9f*Gain,FMath::FRandRange(.974f,1.026f));
 }
 
 void AFugaCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuantize>& EndPoints)
@@ -557,7 +562,7 @@ void AFugaCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuantize
     const float Distance=FVector::Distance(Listener->GetActorLocation(),GetActorLocation());
     if (Distance>4900) return;
     const int32 Index=DesignIndex();
-    const float Gain=.40f*FugaAccessories::Gain(ActiveKit())*(1-Distance/5000);
+    const float Gain=1.f*FugaAccessories::Gain(ActiveKit())*(1-Distance/5000);
     if (auto* Cue=EstaloTake(EstaloShots,Index))
         UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation(),Gain);
     else if (ModelSounds.IsValidIndex(Index) && ModelSounds[Index])
@@ -573,7 +578,7 @@ void AFugaCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_N
     FugaContact::Show(GetWorld(),Point,Normal,Surface,Viewer->bComfort,bFixed);
     if (!IsLocallyControlled()) return;
     if (auto* Cue=EstaloTake(EstaloSurfaces,Surface))
-        UGameplayStatics::PlaySound2D(this,Cue,.42f);
+        UGameplayStatics::PlaySound2D(this,Cue,1.6f);
     else if (Surfaces[Surface])
-        UGameplayStatics::PlaySound2D(this,Surfaces[Surface],.42f,FMath::FRandRange(.92f,1.08f));
+        UGameplayStatics::PlaySound2D(this,Surfaces[Surface],1.2f,FMath::FRandRange(.92f,1.08f));
 }

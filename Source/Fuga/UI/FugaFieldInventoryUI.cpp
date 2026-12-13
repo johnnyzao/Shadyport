@@ -1,0 +1,477 @@
+#include "FugaFieldInventoryUI.h"
+#include "FugaHUDClay.h"
+
+namespace FugaFieldInventoryUI
+{
+namespace
+{
+    using FugaHUDCanvas::EBrumaIcon;
+    using FugaHUDCanvas::FClay;
+    using FugaHUDCanvas::Paint;
+
+    constexpr int32 Columns=6, Rows=4, KeyCount=5;
+    constexpr float Gap=5.f, Padding=12.f, Header=46.f;
+    const auto White=Paint(0xfffdf8), Gold=Paint(0xffdb83), Teal=Paint(0xb4edec), Pale=Paint(0xd4e4e6);
+    const auto Deep=Paint(0x10252d,.93f);
+    const FLinearColor Tints[]={Paint(0xbac9cf),Paint(0x85dcac),Paint(0x80c8ff),Paint(0xdcacff),Paint(0xffcd62)};
+    const TCHAR* const Levels[]={TEXT("Comum"),TEXT("Pouco comum"),TEXT("Raro"),TEXT("Épico"),TEXT("Lendário")};
+
+    struct FArea
+    {
+        float X=0,Y=0,W=0,H=0;
+        float CX() const { return X+.5f*W; }
+        float CY() const { return Y+.5f*H; }
+        bool Contains(FVector2D P) const { return P.X>=X && P.Y>=Y && P.X<X+W && P.Y<Y+H; }
+        FArea Inside() const { return {X+Padding,Y+Header,W-2*Padding,H-Header-Padding}; }
+    };
+
+    const FItem* Find(const TArray<FItem>& Items,int32 Id)
+    {
+        return Id ? Items.FindByPredicate([Id](const FItem& I){return I.Id==Id;}) : nullptr;
+    }
+
+    const FItem* Visible(const FView& V,int32 Id)
+    {
+        if (const auto* Item=Find(V.Pack,Id)) return Item;
+        if (V.Mode!=EMode::Player) return Find(V.External,Id);
+        if (const auto* Item=Find(V.Equipment,Id)) return Item;
+        return Find(V.Hotbar,Id);
+    }
+
+    const FItem* AtSlot(const TArray<FItem>& Items,int32 Index)
+    {
+        return Items.FindByPredicate([Index](const FItem& I){return I.Id && I.Cell==Index;});
+    }
+
+    const FItem* AtCell(const TArray<FItem>& Items,int32 Index)
+    {
+        return Items.FindByPredicate([Index](const FItem& I)
+        {
+            const int32 X=Index%Columns-I.Cell%Columns, Y=Index/Columns-I.Cell/Columns;
+            return I.Id && X>=0 && X<I.Width && Y>=0 && Y<I.Height;
+        });
+    }
+
+    // Adjacent cells share half the gutter. A large item has no dead seams between cells.
+    int32 CellUnder(const FArea& Area,FVector2D Point)
+    {
+        if (!Area.Contains(Point)) return INDEX_NONE;
+        const int32 X=int32((Point.X-Area.X+.5f*Gap)*Columns/(Area.W+Gap));
+        const int32 Y=int32((Point.Y-Area.Y+.5f*Gap)*Rows/(Area.H+Gap));
+        return X+Y*Columns;
+    }
+
+    FArea CellArea(const FArea& Area,int32 Index,int32 W=1,int32 H=1)
+    {
+        const float DX=(Area.W+Gap)/Columns,DY=(Area.H+Gap)/Rows;
+        return {Area.X+(Index%Columns)*DX,Area.Y+(Index/Columns)*DY,DX*W-Gap,DY*H-Gap};
+    }
+
+    struct FLayout
+    {
+        FArea Pack,External,Equipment,Quick,Mounts[3],Keys[KeyCount],Detail,Actions[2];
+        FString Labels[2];
+
+        FLayout(const FView& V,float Width,float Height)
+        {
+            const bool Personal=V.Mode==EMode::Player;
+            FArea Belt;
+            if (V.Mode==EMode::Closed)
+            {
+                const float W=FMath::Min(485.f,.42f*Width),H=FMath::Min(92.f,.08f*Width);
+                Belt={.976f*Width-W,.965f*Height-H,W,H};
+            }
+            else
+            {
+                const float W=FMath::Min(1450.f,.954f*Width),H=FMath::Min(610.f,.75f*Height);
+                const float X=(Width-W)*.5f,Y=(Height-H)*.5f-.025f*Height;
+                const float RightW=W*(Personal ? .49f : .45f);
+                Pack={X+W-RightW,Y,RightW,H};
+                if (Personal)
+                {
+                    Equipment={X,Y,.4f*W,.65f*H-6};
+                    Quick={X,Y+.65f*H+6,.4f*W,.35f*H-6};
+                    Belt=Quick.Inside();
+                    const auto A=Equipment.Inside();
+                    const float ArmW=(A.W-Gap)*2/3,ArmH=(A.H-Gap)*.5f;
+                    Mounts[0]={A.X,A.Y,ArmW,ArmH};
+                    Mounts[1]={A.X,A.Y+ArmH+Gap,ArmW,ArmH};
+                    Mounts[2]={A.X+ArmW+Gap,A.Y,A.W-Gap-ArmW,A.H};
+                }
+                else External={X,Y,RightW,H};
+
+                if (const auto* Chosen=Visible(V,V.Selected))
+                {
+                    Labels[0]=V.PrimaryAction;
+                    Labels[1]=V.SecondaryAction;
+                    if (Labels[0].IsEmpty() && Labels[1].IsEmpty())
+                    {
+                        const bool InPack=Find(V.Pack,Chosen->Id)!=nullptr;
+                        if (Personal)
+                        {
+                            if (!InPack) Labels[0]=TEXT("Guardar");
+                            else if (V.bSelectedEquippable) Labels[0]=TEXT("Equipar");
+                            Labels[1]=V.bSelectedBound ? TEXT("Retirar atalho") : TEXT("Criar atalho");
+                        }
+                        else if (V.Mode==EMode::Loot) Labels[0]=InPack ? TEXT("Devolver") : TEXT("Recolher");
+                        else Labels[0]=InPack ? TEXT("Carregar") : TEXT("Retirar");
+                    }
+                }
+                float Total=338;
+                for (int32 I=0;I<2;++I)
+                {
+                    if (Labels[I].IsEmpty()) continue;
+                    Actions[I]={Total,Y+H+25,I ? 137.f : 113.f,44};
+                    Total+=Actions[I].W+8;
+                }
+                Detail={(Width-Total)*.5f,Y+H+14,Total,66};
+                for (auto& A:Actions) A.X+=Detail.X;
+            }
+            if (Belt.W>0)
+            {
+                const float Step=(Belt.W+Gap)/KeyCount;
+                for (int32 I=0;I<KeyCount;++I) Keys[I]={Belt.X+I*Step,Belt.Y,Step-Gap,Belt.H};
+            }
+        }
+
+        FHit Locate(const FView& V,FVector2D Point) const
+        {
+            for (int32 I=0;I<KeyCount;++I)
+                if (Keys[I].Contains(Point))
+                {
+                    const auto* P=AtSlot(V.Hotbar,I);
+                    return {EZone::Hotbar,I,P ? P->Id : 0};
+                }
+            if (V.Mode==EMode::Closed) return {};
+            for (int32 I=0;I<2;++I)
+                if (Actions[I].Contains(Point)) return {EZone::Action,I,V.Selected};
+            if (V.Mode==EMode::Player)
+            {
+                for (int32 I=0;I<3;++I)
+                    if (Mounts[I].Contains(Point))
+                    {
+                        const auto* P=AtSlot(V.Equipment,I);
+                        return {EZone::Equipment,I,P ? P->Id : 0};
+                    }
+            }
+            const bool InPack=Pack.Contains(Point);
+            if (!InPack && !External.Contains(Point)) return {};
+            const int32 Index=CellUnder((InPack ? Pack : External).Inside(),Point);
+            if (Index==INDEX_NONE) return {};
+            const auto* P=AtCell(InPack ? V.Pack : V.External,Index);
+            return {InPack ? EZone::Pack : EZone::External,Index,P ? P->Id : 0};
+        }
+    };
+
+    void Fill(const FClay& B,const FArea& A,FLinearColor C,float Radius=7)
+    {
+        B.Panel(A.X,A.Y,A.W,A.H,C,Radius);
+    }
+
+    void Frame(const FClay& B,const FArea& A,FLinearColor Edge,FLinearColor Face,float Thickness=1,float Radius=7)
+    {
+        Fill(B,A,Edge,Radius);
+        B.Panel(A.X+Thickness,A.Y+Thickness,A.W-2*Thickness,A.H-2*Thickness,Face,Radius-Thickness);
+    }
+
+    int32 Rank(const FItem& I) { return FMath::Min(int32(I.Rarity),4); }
+    FString Size(const FItem& I) { return FString::Printf(TEXT("%d×%d"),int32(I.Width),int32(I.Height)); }
+
+    void Art(const FClay& B,const FItem& I,const FArea& A)
+    {
+        if (I.bMissionCase && B.BrumaIcon(EBrumaIcon::Luggage,A.CX(),A.CY(),FMath::Min(A.W,A.H))) return;
+        if (I.Icon && I.Icon->GetSizeX()>0 && I.Icon->GetSizeY()>0)
+        {
+            const float Scale=FMath::Min(A.W/I.Icon->GetSizeX(),A.H/I.Icon->GetSizeY());
+            const float W=Scale*I.Icon->GetSizeX(),H=Scale*I.Icon->GetSizeY();
+            B.HUD.DrawTexture(I.Icon,(A.CX()-W*.5f)*B.Scale,(A.CY()-H*.5f)*B.Scale,
+                W*B.Scale,H*B.Scale,0,0,1,1,FLinearColor::White,BLEND_Translucent);
+            return;
+        }
+
+        // Stable fallback for an item whose texture is not available yet.
+        const float R=FMath::Min(A.W,A.H)*.31f;
+        const auto Tint=Tints[Rank(I)];
+        B.Shape(A.CX(),A.CY(),R,true,Tint.CopyWithNewOpacity(.24f));
+        B.Label(I.Name.Left(2).ToUpper(),A.CX(),A.CY(),FMath::Min(25.f,R),Tint,A.W*.8f,true);
+    }
+
+    void Badge(const FClay& B,float X,float Y,int32 Key,bool Active=false)
+    {
+        B.Panel(X,Y,19,18,Active ? White : Gold,4);
+        B.Label(FString::FromInt(Key+1),X+9.5f,Y+9,13,Deep,17,true);
+    }
+
+    void Plus(const FClay& B,const FArea& A,bool Hover)
+    {
+        const auto Color=Hover ? Gold : Paint(0xb4dce0,.4f);
+        B.Line(A.CX()-4,A.CY(),A.CX()+4,A.CY(),Color,1.6f);
+        B.Line(A.CX(),A.CY()-4,A.CX(),A.CY()+4,Color,1.6f);
+    }
+
+
+    void HeadingMark(const FClay& B,EZone Zone,float X,float Y,FLinearColor C)
+    {
+        const auto Stroke=[&](float X1,float Y1,float X2,float Y2)
+        {
+            B.Line(X+X1,Y+Y1,X+X2,Y+Y2,C,1.8f);
+        };
+        if (Zone==EZone::Hotbar)
+        {
+            Stroke(2,-10,-7,2); Stroke(-7,2,0,2); Stroke(0,2,-1,10);
+            Stroke(-1,10,8,-2); Stroke(8,-2,1,-2); Stroke(1,-2,2,-10);
+        }
+        else if (Zone==EZone::Equipment)
+        {
+            for (float D : {-1.f,1.f})
+            {
+                Stroke(0,-5,4*D,-9); Stroke(4*D,-9,8*D,-9); Stroke(8*D,-9,10*D,-3);
+                Stroke(10*D,-3,7*D,-1); Stroke(7*D,-1,7*D,9);
+            }
+            Stroke(-7,9,7,9); Stroke(-4,1,4,1); Stroke(-4,5,4,5);
+        }
+        else
+        {
+            const bool Pack=Zone==EZone::Pack;
+            Frame(B,{X-8,Y-6,16,15},C,Deep,1.6f,Pack ? 5 : 2);
+            if (Pack)
+            {
+                Stroke(-3,-6,-3,-9); Stroke(-3,-9,3,-9); Stroke(3,-9,3,-6);
+                Stroke(-4,2,4,2); Stroke(-3,5,3,5);
+            }
+            else
+            {
+                Stroke(-10,-8,10,-8); Stroke(-8,-4,8,-4); Stroke(-3,0,3,0);
+            }
+        }
+    }
+
+    void Heading(const FClay& B,const FArea& A,EZone Zone,const FString& Title,
+        const FString& Caption,int32 Used,int32 Capacity,EBrumaIcon Icon=EBrumaIcon::None)
+    {
+        const auto Accent=Zone==EZone::Pack || Zone==EZone::Hotbar ? Gold : Teal;
+        Frame(B,A,Paint(0xb1d5de,.31f),Paint(0x0d222b,.91f),1,12);
+        const float Y=A.Y+Header*.5f;
+        if (!B.BrumaIcon(Icon,A.X+23,Y,22)) HeadingMark(B,Zone,A.X+23,Y,Accent);
+        const float Room=A.W-137;
+        const float TitleWidth=FMath::Min(Room*.65f,FMath::Max(67.f,Title.Len()*13.f));
+        B.Label(Title,A.X+42,Y,24,White,TitleWidth);
+        B.Label(Caption,A.X+52+TitleWidth,Y+1,15,Pale,Room-TitleWidth);
+        B.Label(FString::Printf(TEXT("%d / %d"),Used,Capacity),A.X+A.W-44,Y,17,Accent,73,true);
+    }
+
+    void DrawCard(const FClay& B,const FView& V,const FArea& A,const FItem& I,bool Hover,bool Mounted)
+    {
+        const auto Tint=Tints[Rank(I)];
+        const bool Chosen=V.Selected==I.Id;
+        const auto Edge=Chosen ? Gold : Hover ? White : Paint(0xc9eded,.20f);
+        const auto Face=Chosen ? Paint(0x4c4330) : Hover ? Paint(0x334a54) :
+            Rank(I)==4 ? Paint(0x483e2c,.93f) : Paint(0x203841,.88f);
+        Frame(B,A,Edge,Face,Chosen || Hover ? 2 : 1);
+        if (!Chosen)
+            B.Line(A.X+4,A.Y+A.H-1.4f,A.X+A.W-4,A.Y+A.H-1.4f,Tint,2);
+        const float Top=Mounted ? 14.f : 3.f;
+        Art(B,I,{A.X+4,A.Y+Top,A.W-8,A.H-Top-23});
+        const float Mid=Mounted ? A.X+A.W-6 : A.CX();
+        if (Mounted)
+            B.Label(I.Name,Mid-A.W*.35f,A.Y+A.H-15,16,White,A.W*.67f,true);
+        else
+            B.Label(I.Name,Mid,A.Y+A.H-14,15,White,A.W-6,true);
+
+        if (!Mounted && (I.Width>1 || I.Height>1))
+        {
+            B.Panel(A.X+A.W-37,A.Y+5,32,17,Paint(0x021822,.86f),4);
+            B.Label(Size(I),A.X+A.W-21,A.Y+13.5f,12,Tint,29,true);
+        }
+        if (const auto* Key=Find(V.Hotbar,I.Id))
+            Badge(B,Mounted ? A.X+A.W-24 : A.X+5,A.Y+5,Key->Cell);
+        if (V.Dragged==I.Id) Fill(B,A,Paint(0x06161c,.58f));
+    }
+
+    void DrawGrid(const FClay& B,const FView& V,const FArea& A,EZone Zone,const FHit& Over)
+    {
+        const bool Personal=Zone==EZone::Pack;
+        const auto& Items=Personal ? V.Pack : V.External;
+        int32 Used=0,Count=0;
+        for (const auto& I:Items)
+        {
+            if (!I.Id) continue;
+            Used+=I.Width*I.Height;
+            ++Count;
+        }
+        FString Title=Personal ? TEXT("Mochila") : V.SourceName;
+        if (Title.IsEmpty()) Title=V.Mode==EMode::Vehicle ? TEXT("Bagageira") : TEXT("Saque");
+        FString Caption=TEXT("Contigo");
+        if (!Personal)
+        {
+            Caption=V.SourceDetail;
+            if (!Caption.IsEmpty()) Caption+=TEXT(" · ");
+            Caption+=FString::Printf(TEXT("%d %s"),Count,Count==1 ? TEXT("item") : TEXT("itens"));
+        }
+        const auto Icon=!Personal && V.Mode==EMode::Vehicle ? EBrumaIcon::Car : EBrumaIcon::None;
+        Heading(B,A,Zone,Title,Caption,Used,Columns*Rows,Icon);
+        const auto Area=A.Inside();
+        for (int32 N=0;N<Columns*Rows;++N)
+        {
+            const auto* I=AtCell(Items,N);
+            const bool Hover=!V.Dragged && Over.Zone==Zone && Over.Cell==N;
+            if (!I)
+            {
+                const auto R=CellArea(Area,N);
+                Frame(B,R,Hover ? White : Paint(0xc9eded,.13f),Paint(0x081b23,Hover ? .95f : .68f));
+                Plus(B,R,Hover);
+            }
+            else if (N==I->Cell)
+            {
+                const int32 W=FMath::Clamp(int32(I->Width),1,Columns-N%Columns);
+                const int32 H=FMath::Clamp(int32(I->Height),1,Rows-N/Columns);
+                DrawCard(B,V,CellArea(Area,N,W,H),*I,!V.Dragged && Over.Zone==Zone && Over.Id==I->Id,false);
+            }
+        }
+    }
+
+    int32 Occupied(const TArray<FItem>& Items)
+    {
+        int32 Count=0;
+        for (const auto& I:Items) if (I.Id) ++Count;
+        return Count;
+    }
+
+    void DrawEquipment(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
+    {
+        Heading(B,L.Equipment,EZone::Equipment,TEXT("Equipamento"),TEXT("Armas e colete"),Occupied(V.Equipment),3);
+        static const TCHAR* const MountNames[]={TEXT("PRINCIPAL"),TEXT("SECUNDÁRIA"),TEXT("COLETE")};
+        for (int32 N=0;N<3;++N)
+        {
+            const auto& A=L.Mounts[N];
+            const bool Hover=!V.Dragged && Over.Zone==EZone::Equipment && Over.Cell==N;
+            if (const auto* I=AtSlot(V.Equipment,N)) DrawCard(B,V,A,*I,Hover,true);
+            else
+            {
+                Frame(B,A,Hover ? White : Paint(0xc9eded,.2f),Paint(0x0b1c22,.94f));
+                Plus(B,A,Hover);
+            }
+            B.Label(MountNames[N],A.X+10,A.Y+14,12,Pale,A.W-40);
+        }
+    }
+
+    void DrawHotbar(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
+    {
+        const bool Closed=V.Mode==EMode::Closed;
+        if (!Closed) Heading(B,L.Quick,EZone::Hotbar,TEXT("Hotbar"),TEXT("Acesso rápido"),Occupied(V.Hotbar),KeyCount);
+        for (int32 N=0;N<KeyCount;++N)
+        {
+            const auto& A=L.Keys[N];
+            const auto* I=AtSlot(V.Hotbar,N);
+            const bool Active=I && V.ActiveSlot==N;
+            const bool Hover=!Closed && !V.Dragged && Over.Zone==EZone::Hotbar && Over.Cell==N;
+            const auto Edge=Closed && Active ? Gold : Hover ? White : Paint(0xc9eded,.23f);
+            const auto Face=Closed && Active ? Paint(0x403624,.97f) : Hover ? Paint(0x2d4550) :
+                Closed ? Paint(0x0b1c22,.78f) : I ? Paint(0x203841,.90f) : Paint(0x071921,.67f);
+            Frame(B,A,Edge,Face,Active || Hover ? 2 : 1);
+            if (I)
+            {
+                Art(B,*I,{A.X+5,A.Y+6,A.W-10,A.H-30});
+                B.Label(I->Name,A.CX(),A.Y+A.H-14,15,White,A.W-7,true);
+            }
+            else Plus(B,A,Hover);
+            Badge(B,A.X+5,A.Y+5,N,Active);
+        }
+    }
+
+
+    void DrawDetail(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
+    {
+        const auto& A=L.Detail;
+        Frame(B,A,Paint(0xb1d5de,.31f),Deep,1,10);
+        const int32 Inspect=V.Dragged ? V.Dragged : Over.Id ? Over.Id : V.Selected;
+        if (const auto* I=Visible(V,Inspect))
+        {
+            Art(B,*I,{A.X+8,A.Y+5,64,A.H-10});
+            const FString Title=I->Detail.IsEmpty() || I->Name==I->Detail ? I->Name : I->Name+TEXT("  ·  ")+I->Detail;
+            B.Label(Title,A.X+80,A.CY()-11,17,White,248);
+            const FString Info=FString::Printf(TEXT("%s  ·  %s  ·  %d cr"),Levels[Rank(*I)],*Size(*I),I->Value);
+            B.Label(Info,A.X+80,A.CY()+11,15,Tints[Rank(*I)],248);
+        }
+        else B.Label(TEXT("Seleciona um objeto"),A.CX(),A.CY(),17,Pale,A.W-24,true);
+
+        // Only the selection owns actions. Hovering another item previews its details.
+        if (Inspect!=V.Selected || V.Dragged) return;
+        for (int32 N=0;N<2;++N)
+        {
+            if (L.Labels[N].IsEmpty()) continue;
+            const auto& Button=L.Actions[N];
+            const bool Hover=Over.Zone==EZone::Action && Over.Cell==N;
+            const bool Primary=N==0 || L.Labels[0].IsEmpty();
+            Fill(B,Button,Hover ? White : Primary ? Gold : Paint(0x304650),6);
+            B.Label(L.Labels[N],Button.CX(),Button.CY(),16,Primary || Hover ? Deep : White,Button.W-12,true);
+        }
+    }
+
+    void Highlight(const FClay& B,const FArea& A,FLinearColor Color)
+    {
+        Fill(B,A,Color.CopyWithNewOpacity(.24f));
+        B.Line(A.X+3,A.Y+1,A.X+A.W-3,A.Y+1,Color,2);
+        B.Line(A.X+3,A.Y+A.H-1,A.X+A.W-3,A.Y+A.H-1,Color,2);
+        B.Line(A.X+1,A.Y+3,A.X+1,A.Y+A.H-3,Color,2);
+        B.Line(A.X+A.W-1,A.Y+3,A.X+A.W-1,A.Y+A.H-3,Color,2);
+    }
+
+    void DrawDrag(const FClay& B,const FView& V,const FLayout& L,const FHit& Over,float Width,float Height)
+    {
+        const auto* I=Visible(V,V.Dragged);
+        if (!I) return;
+        const auto Color=V.bCanDrop ? Paint(0x89ffca) : Paint(0xff8a72);
+        if (Over.Zone==EZone::Hotbar) Highlight(B,L.Keys[Over.Cell],Color);
+        else if (Over.Zone==EZone::Equipment) Highlight(B,L.Mounts[Over.Cell],Color);
+        else if (Over.Zone==EZone::Pack || Over.Zone==EZone::External)
+        {
+            const auto Area=(Over.Zone==EZone::Pack ? L.Pack : L.External).Inside();
+            const int32 Left=Over.Cell%Columns-V.GrabOffset.X,Top=Over.Cell/Columns-V.GrabOffset.Y;
+            for (int32 Y=FMath::Max(0,Top);Y<FMath::Min(Rows,Top+I->Height);++Y)
+                for (int32 X=FMath::Max(0,Left);X<FMath::Min(Columns,Left+I->Width);++X)
+                    Highlight(B,CellArea(Area,Y*Columns+X),Color);
+        }
+
+        const float MouseX=float(V.Cursor.X),MouseY=float(V.Cursor.Y);
+        const float X=FMath::Clamp(MouseX+194>Width ? MouseX-190 : MouseX+12,4.f,Width-182);
+        const float Y=FMath::Clamp(MouseY<65 ? MouseY+12 : MouseY-62,4.f,Height-54);
+        Frame(B,{X,Y,178,50},Color,Deep,1.5f);
+        Art(B,*I,{X+5,Y+4,55,42});
+        B.Label(I->Name,X+65,Y+15,16,White,107);
+        B.Label(Size(*I),X+65,Y+35,14,Color,107);
+    }
+}
+
+FHit Hit(const FView& View,float Width,float Height,FVector2D Position)
+{
+    if (Width<=0 || Height<=0) return {};
+    return FLayout(View,Width,Height).Locate(View,Position);
+}
+
+void Draw(const FugaHUDCanvas::FClay& Board,const FView& View,float Width,float Height)
+{
+    if (Width<=0 || Height<=0) return;
+    const FLayout Layout(View,Width,Height);
+    const FHit Over=Layout.Locate(View,View.Cursor);
+    if (View.Mode==EMode::Closed || View.Mode==EMode::Player)
+        DrawHotbar(Board,View,Layout,Over);
+    if (View.Mode!=EMode::Closed)
+    {
+        DrawGrid(Board,View,Layout.Pack,EZone::Pack,Over);
+        if (View.Mode==EMode::Player) DrawEquipment(Board,View,Layout,Over);
+        else DrawGrid(Board,View,Layout.External,EZone::External,Over);
+        DrawDetail(Board,View,Layout,Over);
+        if (View.Dragged) DrawDrag(Board,View,Layout,Over,Width,Height);
+    }
+    if (!View.Notice.IsEmpty())
+    {
+        const bool Closed=View.Mode==EMode::Closed;
+        const float X=Closed ? Layout.Keys[KeyCount/2].CX() : Width*.5f;
+        const float Y=(Closed ? Layout.Keys[0].Y : Layout.Pack.Y)-41;
+        Frame(Board,{X-182,Y,364,34},Paint(0x93d4b8,.75f),Deep,1,6);
+        Board.Label(View.Notice,X,Y+17,16,White,344,true);
+    }
+}
+}
+

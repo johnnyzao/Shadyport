@@ -2,6 +2,8 @@
 #include "FugaCaldeira.h"
 #include "FugaCity.h"
 #include "FugaTrade.h"
+#include "FugaFieldInventoryUI.h"
+#include "FugaFieldCache.h"
 #include "FugaBlock.h"
 #include "FugaEstaleiro.h"
 #include "FugaCar.h"
@@ -121,7 +123,8 @@ void AFugaHUD::DrawHUD()
         Board.Label(Hot?TEXT("A arder"):TEXT("Gás"),CX,Height-134,17,Tint,120,true,true);
     }
     DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt,P->bComfort);
-    if (bMenu) DrawSettings(*P,*Menu);
+    if (bOccluded && !bMenu && Menu && Menu->FieldOpen())
+        FugaFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
     if (bOccluded || bMenu) return;
     const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr,bEast=P->East();
     const bool bTeams=PC->IsInputKeyDown(EKeys::Tab);
@@ -144,7 +147,7 @@ void AFugaHUD::DrawHUD()
         Board.Text(Link->Notice,CX,Top+7,Coral,1.17f,565,true);
         Board.Text(TEXT("Sai do jogo e volta a ligar com Join."),CX,Top+37,Ivory,.94f,565,true);
     };
-    if (!GS->Block && bTeams && !Menu->Trading() && !bMap)
+    if (!GS->Block && bTeams && !Menu->Trading() && !Menu->FieldOpen() && !bMap)
     {
         DrawRanking(Bruma,*P,*Menu,*GS);
         DrawNotice(14);
@@ -191,11 +194,11 @@ void AFugaHUD::DrawHUD()
         }
     }
     const auto* LocalProfile=P->GetPlayerState<AFugaPlayerState>();
-    if (!bMap && !bOwn && !bDriving && !FFugaBlockShop::EmptyHands(*P) &&
+    if (!bMap && !Menu->FieldOpen() && !bOwn && !bDriving && !FFugaBlockShop::EmptyHands(*P) &&
         !(GS->bCity && LocalProfile && LocalProfile->Profile==FugaCity::Civil))
     {
         // Keep the centre clear when looking through the sight.
-        if (P->Aim>.8f)
+        if (P->ShowsFirstPerson() && P->Aim>.8f)
         {
             Estaleiro::Lens(P->DesignIndex(),P->Aim,[&](float A,float B,float C,float D,float W,FLinearColor Color){
                 DrawLine(X+A*Scale,Y+B*Scale,X+C*Scale,Y+D*Scale,Color,W*Scale);
@@ -271,7 +274,7 @@ void AFugaHUD::DrawHUD()
             Task=bTransport ? TEXT("Estaciona no cais") : TEXT("Entra no ferry");
             Detail=bTransport ? TEXT("Retira a mala e segue a pé") : TEXT("Cais de descarga");
         }
-        else if (User->Goods().Any() && !User->bCard)
+        else if (User->Goods().Value()+User->FieldLootValue()>0 && !User->bCard)
         {
             Goal=GS->Pier;
             GoalIcon=EBrumaIcon::Ferry;
@@ -300,7 +303,17 @@ void AFugaHUD::DrawHUD()
         const FObjective Target{Goal,FString(FugaCity::Name(Job)).ToUpper(),Task,Detail,GoalIcon};
         if (bMap) { DrawChart(Bruma,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
         DrawBruma(Bruma,Chart.Get(),*P,*Menu,*GS,Target);
-        FugaTrade::Draw(Board,*User,P,Width,Height);
+        if (!User->FieldOpen()) FugaTrade::Draw(Board,*User,P,Width,Height);
+        if (User->FieldReady())
+        {
+            FugaFieldInventoryUI::Draw(Board,User->FieldView(),Width,Height);
+            if (User->FieldOpen()) return;
+            if (const auto* Cache=AFugaFieldCache::Nearby(*P))
+                Board.Label(FString::Printf(TEXT("Abrir %s"),AFugaFieldCache::Label(
+                    static_cast<AFugaFieldCache::EKind>(Cache->Kind))),CX,CY+64,17,Ivory,230,true,true);
+            else if (User->FieldNearbyBoot(*P))
+                Board.Label(TEXT("Abrir bagageira"),CX,CY+64,17,Ivory,230,true,true);
+        }
         if (Job!=Thief)
         {
             for (TActorIterator<AFugaCharacter> It(World);It;++It)

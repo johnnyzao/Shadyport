@@ -1,6 +1,6 @@
 # FUGA
 
-O ponto de contacto do FUGA é agora a conversa do líder no BitBuddies. Consulta [Docs/Orquestracao.md](Docs/Orquestracao.md) para recuperar decisões, entregas e dependências. Confirma o estado atual antes de retomar trabalho e dá precedência às instruções mais recentes do utilizador.
+O ponto de contacto do FUGA é a conversa do líder no BitBuddies. Consulta a conversa e a documentação da área para recuperar decisões, entregas e dependências. Confirma o estado atual antes de retomar trabalho e dá precedência às instruções mais recentes do utilizador.
 
 - O orquestrador recebe pedidos e responde a dúvidas, mudanças de prioridade e pedidos de estado durante a execução. Mantém a conversa disponível, delega trabalho independente em segundo plano e reúne os resultados aqui. Evita pedir ao utilizador que transporte mensagens entre agentes.
 - Para tarefas pequenas, trabalha diretamente. Para tarefas independentes, escolhe especialistas por necessidade, normalmente um e no máximo dois em simultâneo. Define o objetivo, os ficheiros de cada um, os testes e a entrega. Os agentes devolvem resultados e riscos ao orquestrador e não delegam de novo.
@@ -16,7 +16,9 @@ O ponto de contacto do FUGA é agora a conversa do líder no BitBuddies. Consult
 
 ## Previews e direção artística
 
+- **Previews só para PC.** Cria e valida as previews no Chrome de desktop, com rato e teclado. Dispensa layouts, modos, emulação e testes para telemóvel. Testa o som quando fizer parte da preview.
 - Antes de gerar ou atualizar uma preview, ou de definir ou rever uma direção artística para o FUGA, pede ao utilizador autorização explícita para avançar com o Astra 6.3 (`gpt-6.3-astra`). Aguarda a autorização antes de iniciar esse trabalho e usa obrigatoriamente esse modelo. Se a sessão usar outro modelo, delega o trabalho abrangido ao Astra 6.3 após a autorização. Se o modelo estiver indisponível, comunica o bloqueio e deixa o trabalho pendente.
+- Usa obrigatoriamente o Astra 6.3 (`gpt-6.3-astra`) para criar ou rever sons do FUGA. A regra inclui foley, geração, seleção de tomadas, edição e mistura para o jogo e para estudos de áudio. Se a sessão usar outro modelo, delega o trabalho sonoro ao Astra 6.3.
 - **Sem movimento reduzido nas previews de browser:** nas previews web do FUGA, nunca aplicar `prefers-reduced-motion` automaticamente nem arrancar com movimento reduzido ligado por defeito. Todas as animações, transições e efeitos atmosféricos devem correr completos para refletir a experiência real; se existir controlo `F1`, fica apenas como opção manual.
 
 ## Ícones internos · Bruma
@@ -31,6 +33,12 @@ Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-aç
 ## Direção do jogo · 12 de dezembro de 2026
 
 A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. Um assalto termina a bordo do ferry pelo cais de descarga. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. O antigo 3×3 é apenas treino e regressão. Abre o menu com `Tools/Fuga.ps1 Live -Menu` ou o atalho **Jogar FUGA**. Usa `Tools/Fuga.ps1 Live -Base` para entrar diretamente na base.
+
+## Identidade obrigatória da câmara
+
+- Preserva a [regra aprovada da câmara](Docs/Identidade/Camera.md) em todas as funcionalidades novas. A pé, **Z** por defeito, reatribuível em **Teclas**, alterna entre as vistas fixas de primeira e terceira pessoa. Mantém disponíveis em **Definições** as três escolhas de **Perspetiva**, **Automática**, **Primeira** e **Terceira**.
+- **Automática** é a predefinição do FUGA. Fora da mira, a câmara fica em terceira pessoa. Ao apontar com o botão direito, passa para primeira pessoa pela mira e regressa à terceira ao sair da mira. O botão esquerdo, sozinho, dispara com a vista e o campo de visão atuais. Preserva **Segurar** como modo de mira predefinido e **Alternar** como opção.
+- **Primeira** mantém a primeira pessoa e a mira do modelo. **Terceira** mantém a terceira pessoa, com aproximação sobre o ombro ao apontar. Os veículos usam a vista exterior para todos os lugares e recuperam a perspetiva escolhida ao sair. Ao alterar a câmara, mira, controlos, HUD de mira, veículos ou Definições, verifica a parte afetada destes comportamentos no Unreal, incluindo o ensaio de perspetiva da Baía ou da Doca 07 conforme o contexto.
 
 ## Inventário de Administrador e nomes de pastas
 
@@ -47,12 +55,12 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 
 - Trabalha na raiz de FUGA. Core, Equipa e Mostruário estão integrados. As duas cópias isoladas foram retiradas a pedido do utilizador. Consulta o [arquivo histórico](Docs/Historico/FUGA-Core-Equipa.zip) se precisares dos relatórios.
 - Segue o [guia visual C2 · Barro mate](Docs/Identidade/Baia-em-jogo.md), a [paleta oficial Sal & Cobalto](Docs/Identidade/Paleta-Sal-Cobalto.md) e, para o HUD, a [referência aprovada 05 · Bruma](Docs/Identidade/HUD.md). Testa alterações em desenvolvimento com `Tools/Fuga.ps1 Play -FromSource` ou o modo relevante.
-- Coordena um único empacotamento com `Tools/Fuga.ps1 Package` em `Builds/FUGA/Windows` por entrega conjunta. Valida o pacote comum com `Tools/Fuga.ps1 Test -Suite All` e regista os resultados e limites em [Orquestração](Docs/Orquestracao.md).
+- Coordena um único empacotamento com `Tools/Fuga.ps1 Package` em `Builds/FUGA/Windows` por entrega conjunta. Valida o pacote comum com `Tools/Fuga.ps1 Test -Suite All` e regista os resultados e limites na conversa de entrega.
 
 ## Ficheiros GLB e Blender
 
 - Usa sempre o [MCP do Blender Lab](https://www.blender.org/lab/mcp-server/) para criar, alterar ou exportar ficheiros `.glb` ou `.blend` para o FUGA. A regra inclui o jogo oficial, ficheiros de apoio, estudos, protótipos e previews, mesmo que sejam temporários ou fiquem fora da raiz do projeto.
-- Antes de gerar ficheiros, confirma a ligação ao servidor MCP `blender` com uma leitura da cena. Para trabalhar sem abrir a interface, segue as [instruções de ligação](Docs/Orquestracao.md#blender-mcp). Se a ligação falhar, tenta restabelecê-la. Se o problema persistir, comunica o bloqueio e deixa a geração pendente. Não contornes o MCP com scripts ou exportações diretas.
+- Antes de gerar ficheiros, confirma a ligação ao servidor MCP `blender` com uma leitura da cena. Para trabalhar sem abrir a interface, segue as [instruções de ligação](Docs/Organizacao-FUGA.md#blender-mcp). Se a ligação falhar, tenta restabelecê-la. Se o problema persistir, comunica o bloqueio e deixa a geração pendente. Não contornes o MCP com scripts ou exportações diretas.
 
 ## Estúdio FUGA
 
@@ -60,7 +68,7 @@ O jogador dirige a visão criativa e aprova os estudos que mudam a identidade do
 
 ### Como arrancar um trabalho
 
-1. Consultar a versão entregue, as decisões e as pendências em [Orquestração](Docs/Orquestracao.md). Distinguir um pedido de estudo de um pedido de implementação.
+1. Consultar a conversa do FUGA e a documentação da área para confirmar a versão entregue, as decisões e as pendências. Distinguir um pedido de estudo de um pedido de implementação.
 2. Produção descreve a experiência que o jogador deve conseguir ter, o responsável principal, as dependências, os ficheiros, o teste de aceitação e os limites. Escolher a menor fatia que se possa experimentar no Unreal.
 3. Ativar apenas os especialistas necessários. Em regra um, no máximo dois em simultâneo. Trabalhos pequenos e dependentes ficam com o orquestrador. As responsabilidades são estáveis, os agentes são temporários e não subdelegam. Um único responsável pode acumular áreas.
 4. Num pedido transversal, combinar primeiro as interfaces entre departamentos. Por exemplo, Veículos define o estado da saída em movimento, Animação trata da transição e QA verifica em solo e em rede que o condutor fica a pé e o carro continua livre.
@@ -85,4 +93,4 @@ O jogador dirige a visão criativa e aprova os estudos que mudam a identidade do
 
 Usar os estados **Pedido → Em produção → Em revisão → Validado → Entregue**. Uma falha reproduzível volta ao responsável com passos, resultado esperado e observado. Uma aprovação artística depende do jogador. Um teste técnico só confirma o que mediu. Identificar sempre os estudos que ainda não entram na partida.
 
-Um dono por ficheiro de cada vez. Uma raiz, uma fila de compilação e um pacote Windows. Os agentes não publicam versões próprias. Produção valida o mesmo executável que promove, regista o hash e os testes em Orquestração e preserva as sessões abertas. Para revisão visual, usar o jogo nativo ou capturas do Unreal. O navegador pode apresentar as capturas sem recriar a cena.
+Um dono por ficheiro de cada vez. Uma raiz, uma fila de compilação e um pacote Windows. Os agentes não publicam versões próprias. Produção valida o mesmo executável que promove, regista o hash e os testes na conversa de entrega e preserva as sessões abertas. Para revisão visual, usar o jogo nativo ou capturas do Unreal. O navegador pode apresentar as capturas sem recriar a cena.

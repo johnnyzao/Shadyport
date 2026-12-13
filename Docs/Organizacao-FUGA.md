@@ -68,6 +68,14 @@ No VS Code, a vista de ficheiros omite pastas geradas. `Binaries` guarda módulo
 
 Para verificar a organização, executa `python -B Tests/test_layout.py` e `.\Tests\FugaLaunch.ps1`. O segundo comando simula arranques e valida o atalho sem abrir o motor. Para testar no Unreal, compila e executa `.\Tests\Gallery.ps1` com a configuração em uso.
 
+### Blender MCP
+
+Na raiz do FUGA, confirma o servidor com `codex mcp get blender`. A configuração local está em `.codex/config.toml`. Se a sessão não apresentar as ferramentas, liga um cliente MCP por `stdio` com o comando e o ambiente dessa configuração.
+
+Para trabalhar sem interface, usa `get_blendfile_summary_datablocks_for_cli` e depois `execute_blender_code_for_cli`. Passa em `blend_file` o caminho absoluto do original ou, para um trabalho novo, de `%LOCALAPPDATA%\Programs\FUGA\BlenderMCP\Vazio.blend`. Expande a variável antes da chamada e guarda o resultado noutro ficheiro.
+
+Neste PC, a instalação portátil usa Blender 5.2.5 LTS e o [servidor do Blender Lab](https://projects.blender.org/lab/blender_mcp) na revisão `dbbf836ad4`. A cópia local de `blender_cli.py` lança o Blender com `stdin=subprocess.DEVNULL` para evitar o bloqueio da entrada do MCP no Windows. Volta a testar a leitura e a exportação depois de atualizar o servidor.
+
 ## Entregas Windows
 
 Mantém uma versão validada em `Builds/FUGA/Windows` e o ZIP com a soma SHA-256 em `Builds/FUGA`. O lançador e o binário interno pertencem à mesma instalação. Os executáveis, preferências e atalhos locais ficam fora do Git. As referências visuais aprovadas ficam em [Docs/Identidade](Identidade/).

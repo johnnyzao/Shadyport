@@ -32,7 +32,7 @@ namespace Facetas
             auto* PC=Owner->GetWorld()->GetFirstPlayerController();
             if (!PC || !PC->GetPawn()) return 0.f;
             const double Distance=FVector::Distance(PC->GetPawn()->GetActorLocation(),At);
-            return .59f*float(1.-FMath::SmoothStep(85.,1490.,Distance));
+            return .72f*float(1.-FMath::SmoothStep(85.,1490.,Distance));
         }
     }
 

@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "FugaCar.h"
 #include "FugaConnection.h"
+#include "FugaKeys.h"
 #include "FugaRunnerAppearance.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -59,7 +60,7 @@ void AFugaCharacter::ConfirmOpponent_Implementation(bool bDown)
     bLastCleared=bDown;
     MarkerSeconds=bDown ? .32f : .155f;
     if (bDown) ConfirmAt=Clock();
-    if (bConfirmSound) UGameplayStatics::PlaySound2D(this,bDown ? Chime.Get() : Ping.Get(),.93f,bDown ? .84f : 1.05f);
+    if (bConfirmSound) UGameplayStatics::PlaySound2D(this,bDown ? Chime.Get() : Ping.Get(),.35f,bDown ? .84f : 1.05f);
 }
 void AFugaGameMode::Eliminate(AFugaCharacter* Victim)
 {
@@ -88,6 +89,9 @@ void AFugaCharacter::StartLife(FVector Where,FRotator Facing)
     UseStart=ReturnAt=0;
     HP=100;
     ShieldUntil=Clock()+2.5;
+    // Every life starts on slot 1, the rifle. Slot 2 is the pistol and slot 3 the knife.
+    bCompact=false;
+    Facet=0;
     RefreshPractice();
     UnCrouch();
     SetActorLocationAndRotation(Where,Facing,false,nullptr,ETeleportType::TeleportPhysics);
@@ -168,8 +172,11 @@ void AFugaCharacter::UpdateState(float Dt)
         {
             SendAt=Now+.03;
             if (auto* PC=Cast<AFugaPlayerController>(Controller); PC && !PC->SettingsOpen())
-                ServerDrive(int(PC->IsInputKeyDown(EKeys::W))-int(PC->IsInputKeyDown(EKeys::S)),
-                    int(PC->IsInputKeyDown(EKeys::D))-int(PC->IsInputKeyDown(EKeys::A)),PC->IsInputKeyDown(EKeys::SpaceBar));
+            {
+                const auto Down=[PC](EFugaAction Action){ return PC->IsInputKeyDown(FugaKeys::Get(Action)); };
+                ServerDrive(int(Down(EFugaAction::Forward))-int(Down(EFugaAction::Backward)),
+                    int(Down(EFugaAction::Right))-int(Down(EFugaAction::Left)),Down(EFugaAction::Jump));
+            }
         }
     }
     if (!OnFootNow()) return;
@@ -180,11 +187,35 @@ void AFugaCharacter::UpdateState(float Dt)
     BodyMesh->SetRelativeRotation(FRotator(Weight*Local.Y*13,-90,Weight*Local.X*12));
     if (IsBot() && HasAuthority() && !GS->Outcome && GS->Elapsed()>=0) Think(Dt);
 }
+FRotator AFugaCharacter::GetBaseAimRotation() const
+{
+    // Aim follows the controlled eye ray. The shoulder camera rotates back
+    // towards that ray and must never feed its own angle into gameplay.
+    return Controller && !InFreeCam() ? Controller->GetControlRotation() : Super::GetBaseAimRotation();
+}
+
 void AFugaCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
 {
     Super::CalcCamera(Dt,View);
-    if (Ride) {Ride->Follow(Dt,View); return;}
-    if (!Out()) return;
+    if (Ride)
+    {
+        bShowingFirstPerson=false;
+        Ride->Follow(Dt,View);
+        return;
+    }
+    if (!Out())
+    {
+        if (!IsLocallyControlled()) return;
+        const float Third=Perspective.ThirdWeight();
+        const FVector Eye=View.Location;
+        const FRotator Look=GetBaseAimRotation();
+        View.Location=FugaPerspective::Place(*GetWorld(),this,Eye,Look,Third,Aim,bComfort,View.Rotation);
+        SetPerspectiveVisibility(FVector::DistSquared(View.Location,Eye)<FMath::Square(88.));
+        if (!bShowingFirstPerson)
+            View.FOV=FMath::Lerp(View.FOV,BaseFov-7.f*Aim,Third);
+        return;
+    }
+    bShowingFirstPerson=false;
     const FVector Anchor=GetActorLocation();
     const FVector Wanted=Anchor-GetActorForwardVector()*300+FVector(0,0,180);
     FHitResult Hit;
@@ -192,4 +223,22 @@ void AFugaCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
         FCollisionQueryParams(SCENE_QUERY_STAT(DownView),false,this)) ? Hit.Location+Hit.Normal*12 : Wanted;
     View.Rotation=(Anchor-View.Location-FVector(0,0,39)).Rotation();
     View.FOV=90;
+}
+
+namespace
+{
+    void SetOwnerHidden(USceneComponent& Root,bool bHidden)
+    {
+        if (auto* Part=Cast<UPrimitiveComponent>(&Root); Part && Part->bOwnerNoSee!=bHidden)
+            Part->SetOwnerNoSee(bHidden);
+        for (USceneComponent* Child : Root.GetAttachChildren())
+            if (Child) SetOwnerHidden(*Child,bHidden);
+    }
+}
+
+void AFugaCharacter::SetPerspectiveVisibility(bool bFirstPerson)
+{
+    bShowingFirstPerson=bFirstPerson;
+    SetOwnerHidden(*GetMesh(),bFirstPerson);
+    SetOwnerHidden(*Eyes,!bFirstPerson);
 }

@@ -13,7 +13,7 @@ A visita começa com o equipamento do teu cofre. Um jogador novo tem dois bolsos
 1. Na base, entra na Baía como ladrão. A mala do banco vale 1 200 créditos. Também podes juntar saldo com os assaltos menores, as detenções ou as entregas.
 2. Embarca a pé com o saque. Na faixa central, dois segundos completos vendem a mala e a mercadoria em conjunto. Só a mercadoria das lojas também pode ser vendida ao balcão lateral do convés, à direita de quem embarca. O cais não paga. O anfitrião de uma sessão partilhada fica na cidade e o cliente regressa à base.
 3. Na próxima visita encontra a **Casa da Maré** em frente à garagem de Poente. Aproxima-te do balcão verde e usa **E**. Escolhe a Bica e confirma a compra. O saldo desce 1 200 créditos e os dois espaços passam a quatro. A mochila acompanha a personagem.
-4. Consulta a carga com **K**. Podes usar artigos de consumo. Na loja, **← →** alternam as categorias, **↑ ↓** escolhem a peça e **Enter** confirma. **Backspace** guarda um artigo na reserva ou desequipa a peça. **Esc** fecha. Podes também clicar no artigo e na ação.
+4. Consulta a carga com **B**. Podes usar artigos de consumo. Na loja, **← →** alternam as categorias, **↑ ↓** escolhem a peça e **Enter** confirma. **Backspace** guarda um artigo na reserva ou desequipa a peça. **Esc** fecha. Podes também clicar no artigo e na ação.
 
 ## Saque e venda
 

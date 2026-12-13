@@ -3,6 +3,7 @@
 #include "Engine/NetSerialization.h"
 #include "GameFramework/Actor.h"
 #include "FugaDriving.h"
+#include "FugaFieldGrid.h"
 #include "FugaCar.generated.h"
 class AFugaCharacter;
 
@@ -38,6 +39,8 @@ public:
     UPROPERTY(Replicated) bool bBurnt=false;
     virtual float TakeDamage(float DamageAmount,const FDamageEvent& Event,AController* EventInstigator,AActor* DamageCauser) override;
     bool Running() const { return Integrity>FugaDriving::DisabledAt; }
+    // Stock stays on the server. An authorized open view receives a private copy.
+    TArray<FFugaFieldItem> FieldStock;
     // Replicated surface anchors are independent of structural deformation.
     UPROPERTY(ReplicatedUsing=OnRep_Pits) TArray<uint64> Pits;
     bool PanelContact(const FVector& Start,const FVector& End,FHitResult& Hit,uint64& Anchor,uint8& Kind);
