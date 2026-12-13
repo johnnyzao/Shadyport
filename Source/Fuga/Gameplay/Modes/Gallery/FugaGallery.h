@@ -129,6 +129,8 @@ private:
     UPROPERTY() TObjectPtr<class UTexture2D> ClothingArt;
     UPROPERTY() TObjectPtr<class UTexture2D> Portraits;
     UPROPERTY() TObjectPtr<class UTexture2D> CategoryArt;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> MareSheet;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaPoints;
     TSharedPtr<struct FFugaRange> Range;
     TSharedPtr<struct FFugaTrack> Track;
     void SetupTrack();

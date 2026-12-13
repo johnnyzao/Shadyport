@@ -244,6 +244,16 @@ void AFugaHUD::DrawHUD()
     if (!bMap && !Menu->FieldOpen())
     {
         const float Unit=FMath::Min(W/960.f,H/540.f);
+        P->Feedback.Badge(Now,P->bComfort,[&](UTexture2D* Sheet,int32 Frame,const FString& Title,float Alpha)
+        {
+            DrawTexture(Sheet,X-64*Unit,Y+38*Unit,128*Unit,128*Unit,
+                (Frame%8)*.125f,(Frame/8)*.125f,.125f,.125f,
+                FLinearColor(1,1,1,P->bComfort ? Alpha : 1.f));
+            if (Title.IsEmpty()) return;
+            const float K=Unit/Scale;
+            Board.Label(Title,CX,CY+154*K,14*K,FLinearColor(0,0,0,Alpha),300*K,true,true);
+            Board.Label(Title,CX,CY+152*K,14*K,Ivory.CopyWithNewOpacity(Alpha),300*K,true,true);
+        });
         P->Feedback.Draw(Now,P->bComfort,[&](bool Mare,int32 Tile,float DX,float DY,float Side,float Alpha)
         {
             UTexture2D* Sheet=Mare ? MareSheet.Get() : BrumaPoints.Get();

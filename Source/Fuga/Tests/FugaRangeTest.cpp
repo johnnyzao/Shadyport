@@ -17,6 +17,7 @@
 #include "GameFramework/Character.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/FileHelper.h"
@@ -197,6 +198,60 @@ void AFugaGallery::RangeTest(float Dt)
         return Finish(BakeFugaReloadMeshes());
     }
 #endif
+    if (FParse::Param(FCommandLine::Get(),TEXT("FugaSeriesTest")))
+    {
+        if (!Step)
+        {
+            FParse::Value(FCommandLine::Get(),TEXT("GalleryShots="),Folder);
+            // Confirmations in a match also include eliminations without a head hit.
+            FFugaHitFeedback Check;
+            Check.Show(1,10,false,true);
+            Check.Show(4,10,true,false);
+            if (Check.Count!=1 || Check.EliminationAt!=1) return Finish(false);
+            Check.Show(6,10,false,true);
+            if (Check.Count!=2) return Finish(false);
+            Check.Show(11.01,10,false,true);
+            if (Check.Count!=1) return Finish(false);
+            Check.Reset();
+            if (Check.Count || Check.Sheet()) return Finish(false);
+            if (!R.Zones) Press(EKeys::N);
+            Scenario(0);
+            Walk.X=244.;
+            RangePose();
+        }
+        else if (Step<=16)
+        {
+            const int32 Count=(Step+1)/2;
+            const int32 Level=FMath::Min(Count,6);
+            if (Step%2)
+            {
+                Press(EKeys::LeftMouseButton);
+                if (R.Feedback.Count!=Count || R.Feedback.Level()!=Level || !R.Feedback.Sheet())
+                    return Finish(false);
+                Next=Now+.31;
+            }
+            else
+            {
+                const FString Expected=FString::Printf(TEXT("Series13_%d"),Level);
+                const FString Cue=Count==1 && FParse::Param(FCommandLine::Get(),TEXT("FugaFirstKill"))
+                    ? TEXT("Series13_First") : Expected;
+                const auto* Voice=R.Feedback.Voice.Get();
+                if (R.Feedback.Sheet()->GetName()!=Expected || !Voice || !Voice->IsPlaying() ||
+                    !Voice->Sound || Voice->Sound->GetName()!=Cue) return Finish(false);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_SERIES %d %s %s"),Count,*Cue,*R.Feedback.Caption());
+                if (Count==1 || Count==3 || Count==6 || Count==8)
+                    Capture(FString::Printf(TEXT("Series%d.png"),Count));
+                Next=Now+1.75;
+            }
+        }
+        else
+        {
+            RangeReset();
+            return Finish(!R.Feedback.Count && !R.Feedback.Sheet());
+        }
+        ++Step;
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("FugaEcosReel")))
     {
         // One deterministic pass per contact. Camera and starting stock are fixtures.

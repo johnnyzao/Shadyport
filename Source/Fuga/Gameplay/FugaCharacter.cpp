@@ -113,6 +113,7 @@ void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Super::SetupPlayerInputComponent(Input);
     auto* PC = Cast<APlayerController>(GetController());
     if (!PC || !PC->GetLocalPlayer()) return;
+    Feedback.Prepare();
     auto* Local = PC->GetLocalPlayer()->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
     auto* Enhanced = CastChecked<UEnhancedInputComponent>(Input);
     if (!Local) return;

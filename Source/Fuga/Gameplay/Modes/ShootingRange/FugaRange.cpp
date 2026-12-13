@@ -20,6 +20,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Misc/Paths.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
@@ -167,7 +168,10 @@ void AFugaGallery::EnterRange(int32 Choice)
 void AFugaGallery::SetupRange()
 {
     using namespace FugaRangeScene;
+    MareSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/Mare12.Mare12"));
+    BrumaPoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/BrumaPoints.BrumaPoints"));
     Range=MakeShared<FFugaRange>();
+    Range->Feedback.Prepare();
     auto& R=*Range;
     R.PerspectiveOptions.Load();
     R.Perspective.Restore(R.PerspectiveOptions.WantsFirstPerson(false));
@@ -833,7 +837,8 @@ void AFugaGallery::RangeFire(double At)
     if (Zone)
     {
         if (Zone==1) ++R.HeadHits; else ++R.BodyHits;
-        R.Show(Zone==1 ? TEXT("Cabeça") : TEXT("Corpo"));
+        // The practice dummy has zones and no health. Use the approved demonstration values.
+        R.Feedback.Show(R.Time,Zone==1 ? 48 : 24,Zone==1,Zone==1);
     }
     if (!R.Muted && !R.Blind && R.ReplayStep==INDEX_NONE)
     {
@@ -843,6 +848,20 @@ void AFugaGallery::RangeFire(double At)
             const FString Key=R.SoundSet==0 && !R.Study ?
                 FString(FugaWeaponAudio::PolpaImpacts[Zone==1][(R.Hits-1)%2]) :
                 LambdaCue(R,Zone==1 ? TEXT("head") : TEXT("body"),R.Hits-1);
+            if (Zone==1 && !R.Study)
+            {
+                const double AtHit=R.Feedback.EliminationAt;
+                const int32 Number=R.HeadHits;
+                const TWeakPtr<FFugaRange> Session=Range;
+                FTimerHandle PendingVoice;
+                GetWorldTimerManager().SetTimer(PendingVoice,FTimerDelegate::CreateWeakLambda(this,[this,Session,AtHit,Number]()
+                {
+                    if (Range && Session.Pin()==Range && !Range->Muted && !Range->Blind && !Range->Study &&
+                        Range->Zones && !Range->Paused && !Range->Facet.Showing() &&
+                        Range->Feedback.EliminationAt==AtHit && Range->HeadHits==Number)
+                        Range->Feedback.Announce(this,Number==1);
+                }),.134f,false);
+            }
             FTimerHandle PendingImpact;
             GetWorldTimerManager().SetTimer(PendingImpact,FTimerDelegate::CreateWeakLambda(this,[this,Key]()
             {

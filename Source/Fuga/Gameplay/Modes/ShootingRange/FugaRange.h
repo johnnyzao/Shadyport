@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "FugaHitFeedback.h"
 #include "FugaFacetas.h"
 #include "FugaFpsRules.h"
 #include "FugaPerspective.h"
@@ -58,6 +59,7 @@ struct FFugaRange
     }
     TWeakObjectPtr<AActor> Tiles[TileCount];
     TWeakObjectPtr<AActor> Hand, Dummy;
+    FFugaHitFeedback Feedback;
     bool Zones=false;
     int32 HeadHits=0, BodyHits=0, LastZone=0;
     TSharedPtr<struct FFugaRangeHands> Hands;
@@ -105,6 +107,7 @@ struct FFugaRange
     const FugaRangePlay::FProfile& Profile() const { return FugaRangePlay::Profiles[Index]; }
     void ResetScore()
     {
+        Feedback.Reset();
         Hits=Attempts=Chain=Best=Plates=HeadHits=BodyHits=LastZone=0;
         Motion=Pulse=Flash=Follow=0;
         for (auto& Timer:Down) Timer=0;

@@ -697,27 +697,24 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
             FSlateDrawElement::MakeLines(Out,++Layer,G.ToPaintGeometry(FVector2f(1280,720),FSlateLayoutTransform(S,FVector2f(Origin))),
                 MoveTemp(Points),ESlateDrawEffect::None,Color,true,W);
         });
-        const bool Mark=R.Zones && R.Flash>0 && R.LastZone && !Facet;
-        const auto CursorColor=R.Flash>0 ? (Mark && R.LastZone==2 ? Mint : Gold) : White;
-        if (Mark && !R.Paused)
+        if (R.Zones && !Facet && !R.Paused)
         {
-            const float Life=R.Flash/.19f;
-            const float Inner=P->bReduced ? 11.f : 9.f+10.f*(1.f-Life);
-            const float Outer=Inner+(R.LastZone==1 ? 11.f : 7.f);
-            const auto Shade=CursorColor.CopyWithNewOpacity(FMath::Min(1.f,Life*2.7f));
-            for (float SX:{-1.f,1.f}) for (float SY:{-1.f,1.f})
+            constexpr float Unit=1280.f/960.f;
+            R.Feedback.Badge(R.Time,P->bReduced,[&](UTexture2D* Sheet,int32 Frame,const FString& Title,float Alpha)
             {
-                const FVector2f A(640+SX*Inner,360+SY*Inner), B(640+SX*Outer,360+SY*Outer);
-                Paper.Line({A,B},Ink.CopyWithNewOpacity(.65f*Life),5.f);
-                Paper.Line({A,B},Shade,2.7f);
-            }
-            if (R.LastZone==1)
+                Paper.Sprite(Sheet,Frame,8,416*Unit,308*Unit,128*Unit,128*Unit,
+                    FLinearColor(1,1,1,P->bReduced ? Alpha : 1.f));
+                Paper.Label(640,422*Unit,14*Unit,Title,White.CopyWithNewOpacity(Alpha),400,true,true);
+            });
+            R.Feedback.Draw(R.Time,P->bReduced,[&](bool Mare,int32 Tile,float X,float Y,float Side,float Alpha)
             {
-                const float Top=360-Outer-9;
-                Paper.Line({{631,Top},{635,Top+4},{640,Top-2},{645,Top+4},{649,Top}},Shade,2.3f);
-            }
+                Paper.Sprite(Mare ? P->MareSheet.Get() : P->BrumaPoints.Get(),Tile,8,
+                    640+(X-Side*.5f)*Unit,360+(Y-Side*.5f)*Unit,Side*Unit,Side*Unit,FLinearColor(1,1,1,Alpha));
+            });
         }
-        const float Gap=(R.Flash>0?9.f:5.f)+(P->bReduced?0.f:R.Pulse*27.f*R.KickScale);
+        const bool PlateFlash=!R.Zones && R.Flash>0;
+        const auto CursorColor=PlateFlash ? Gold : White;
+        const float Gap=(PlateFlash?9.f:5.f)+(P->bReduced?0.f:R.Pulse*27.f*R.KickScale);
         Rect(638,358,4,4,Ink);
         Rect(639,359,2,2,CursorColor);
         if (!Facet) for(float Side:{-1.f,1.f})

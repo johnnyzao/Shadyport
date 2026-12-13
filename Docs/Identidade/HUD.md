@@ -20,6 +20,18 @@
 
 [Avaliação de funções para o FUGA](HUD-Funcoes.md)
 
+## Acertos Bruma e eliminações · Séries 13
+
+As partículas e o halo de Acertos 03 rodeiam a mira num diâmetro de referência de 6° a 84° de campo horizontal. Seis pontos quentes assinalam a cabeça e quatro frios o corpo. Os algarismos Ubuntu mostram a vida retirada na partida. Na Doca 07, **N** ativa o manequim e os exemplos de 48 e 24.
+
+Cada eliminação confirmada pelo servidor conta uma vez para o jogador que a conseguiu. A série recomeça ao renascer ou quando passam mais de cinco segundos entre eliminações. Um acerto sem eliminação não prolonga a janela. A Doca 07 simula uma eliminação por contacto na cabeça e reinicia a série ao repor o treino.
+
+A voz e a caveira avançam por **Elimination → Double Kill → Multi Kill → Ultra Kill → Fantastic → Unbelievable**. Da sexta em diante repetem-se a mesma gravação e animação, enquanto o contador continua a subir. A voz anterior desvanece-se em 25 ms quando começa outra. A pausa de 75 ms afeta apenas a animação. O movimento reduzido fixa a caveira, retira as partículas de acerto e fixa os algarismos.
+
+No Unreal, abre o mapa de treino com `-game -FugaRangeTest -FugaSeriesTest` e som ativo para verificar oito eliminações. A opção `-FugaFirstKill` troca apenas a abertura do treino por «First Kill».
+
+[Originais e reprodução](../../Assets/Interface/HUD/Series13/Creditos.txt) · [Animação comum ao HUD e à Doca 07](../../Source/Fuga/UI/FugaHitFeedback.h)
+
 ## Bruma em jogo · Aprovado para a Baía aberta em 12 de dezembro de 2026
 
 Os [ícones Bruma em Sal & Cobalto](Icones.md) são a referência aprovada para a mala, o Maré GT, o ferry, o farol e a bússola. No HUD e na carta, a variante Cobalto usa traço branco e detalhes em ciano. A carta tem uma base cinzenta ligeiramente arrefecida e protege os glifos sobre o mapa com uma placa escura. A variante Sal está guardada para interfaces de fundo claro.

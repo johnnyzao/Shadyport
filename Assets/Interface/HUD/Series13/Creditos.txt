@@ -1,0 +1,49 @@
+FUGA · Séries 13 · HUD e locução
+
+CONTEÚDO APROVADO
+1 Elimination, 2 Double Kill, 3 Multi Kill, 4 Ultra Kill, 5 Fantastic, 6 Unbelievable.
+A sexta animação e a sexta fala repetem-se nas contagens seguintes. Só o contador muda.
+A abertura opcional First Kill usa a primeira animação. Os atlas não incluem texto.
+Os WAV Series13_1 a Series13_6 e Series13_First são as misturas Direto aprovadas, em PCM mono de 16 bits a 48 kHz. A gravação anterior de Elimination continua na família Mare12.
+
+DESENHO E ANIMAÇÃO
+Direção e animação de Codex com Astra 6.3 para FUGA. Source/mare.js e Source/series.js preservam o desenho procedural aprovado na galeria Séries 13.
+Cada PNG mede 2048 × 2048. A grelha tem 8 × 8 células RGBA de 256 px. Lê as células por linha da esquerda para a direita. Os índices 0 a 44 correspondem a 60 imagens por segundo de animação útil. O índice 44 termina a saída em transparência total. As restantes células ficam vazias.
+O tempo de cada imagem é o índice dividido por 60. No jogo, desconta primeiro a pausa visual de 75 ms que começa aos 74 ms de relógio real. Divide o resultado por 1 + 0,092 × (nível − 1), com o nível limitado a 6. A voz continua durante a pausa.
+A referência Doca 07 a 960 × 540 usa uma célula completa de 128 × 128 px com centro em (480, 372), 102 px abaixo da mira. A legenda a partir do segundo nível tem linha de base em (480, 427,5).
+
+REPRODUÇÃO
+Na raiz do projeto, node Tools/Series13/render.cjs gera os seis atlas com Google Chrome de desktop e playwright-core resolúvel pelo Node. Versões usadas na exportação — Node 24.22.2 e playwright-core 1.66.0. O script verifica a margem transparente de cada célula e o fim da animação.
+Usa python Tools/Series13/mix.py --check para comparar os sete WAV com a edição das tomadas de Source/Takes. Sem --check, o script grava os WAV. Podes indicar uma seleção como python Tools/Series13/mix.py first 2 3. Ambiente usado — Python 3.13.15, NumPy 2.4.4, SciPy 1.18.1 e praat-parselmouth 0.4.7.
+Para importar no projeto com o Unreal Engine 5.9, executa este comando em PowerShell na raiz de FUGA.
+& "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/Fuga.uproject" -run=pythonscript "-script=$pwd/Tools/Series13/import_series.py" -unattended -nop4 -nosplash
+O importador atualiza as seis texturas em /Game/Fuga/Art/Barro/HUD e as sete vozes em /Game/Fuga/Audio. As texturas usam o grupo UI sem mipmaps e as vozes usam PCM com carregamento direto.
+
+ORIGEM DAS VOZES
+A gravação de Linda Johnson, de uma leitura para LibriVox, corresponde ao excerto 4,717–5,363 s de LJ041-0179.
+Referência vocal de Keith Ito e Linda Johnson, The LJ Speech Dataset, 2017.
+O conjunto identifica as gravações como domínio público nos EUA. O uso da referência não implica participação da leitora no projeto nem apoio ao jogo.
+https://keithito.com/LJ-Speech-Dataset/
+https://huggingface.co/datasets/flexthink/ljspeech/blob/7367bcc33648be329bbef057cc97d0b83cadee11/wavs/LJ041-0179.wav
+
+FALAS SINTÉTICAS
+Elimination, Double Kill, Multi Kill, Ultra Kill, Fantastic, Unbelievable e a abertura opcional First Kill são interpretações sintéticas de frases inteiras.
+A síntese local usou Qwen3-TTS-12Hz-0.6B-Base com referências de áudio e texto da leitura LJ041-0179.
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base
+Direção, seleção e edição de som de Codex com Astra 6.3 para FUGA.
+
+TOMAS SELECIONADAS
+A pasta Source/Takes inclui as sete tomadas integrais selecionadas antes da edição, em PCM mono a 24 kHz.
+1 usa a mesma referência de Double Kill, LJ041-0179 de 4,34 a 7,77 s, com saturação suave. A nova tomada «Elimination!» foi escolhida entre doze interpretações. A curva de entoação realça a sílaba «na» e desce no fim da palavra para preparar Double Kill.
+first, 3, 4 e 5 usam a referência LJ041-0179 de 0 a 4,27 s. Frases «First KILL!», «Multi KILL!», «Ultra KILL!» e «Fantastic!!».
+2 e 6 usam a referência LJ041-0179 de 4,34 a 7,77 s, com saturação suave. Frases «Double KILL!» e «UNBELIEVABLE!».
+
+EDIÇÃO
+As inflexões das vogais, o ataque das consoantes e o ritmo de cada frase acentuam a progressão de Elimination até Unbelievable. A energia média do trecho de voz é nivelada no final. Direto mantém uma única voz com afinação suavizada, compressão leve e um ambiente difuso muito curto.
+As referências de atuação foram escutadas e medidas apenas para estudar ritmo, ataques, ênfase e duração. Nenhum anúncio do Combat Arms foi usado na síntese ou integrado no áudio entregue.
+https://instantsbutton.com/sound/ca-first-kill
+https://instantsbutton.com/sound/ca-double-kill
+https://instantsbutton.com/sound/ca-multi-kill
+https://instantsbutton.com/sound/ca-ultra-kill
+https://instantsbutton.com/sound/ca-fantastic
+https://instantsbutton.com/sound/ca-unbelievable

@@ -9,23 +9,33 @@ struct FFugaHitFeedback
     int32 Damage=0;
     bool Head=false, Alternate=false;
 
-    void Show(double Now,int32 Amount,bool HeadHit,bool Eliminated)
+    static constexpr int32 Levels=6;
+    static constexpr double Window=5.;
+    int32 Count=0;
+    TSharedPtr<struct FFugaSeriesMedia> Media;
+    TWeakObjectPtr<class UAudioComponent> Voice;
+
+    int32 Level() const { return FMath::Min(Count,Levels); }
+    void Prepare();
+    void Reset();
+    void Show(double Now,int32 Amount,bool HeadHit,bool Eliminated);
+    void Announce(const UObject* Owner,bool Opening=false);
+    class UTexture2D* Sheet() const;
+    FString Caption() const;
+    static float Held(float Age) { return Age-FMath::Clamp(Age-.074f,0.f,.075f); }
+
+    // Centre at (480,372) in the 960 x 540 HUD. The atlas already includes the fade.
+    void Badge(double Now,bool Reduced,TFunctionRef<void(UTexture2D*,int32,const FString&,float)> Paint) const
     {
-        HitAt=Now;
-        Damage=Amount;
-        Head=HeadHit;
-        Alternate=!Alternate;
-        if (Head && Eliminated) EliminationAt=Now;
+        if (!Count) return;
+        const float T=Held(float(Now-EliminationAt))/(1.f+.092f*(Level()-1));
+        if (T<0 || T>=.73f || !Sheet()) return;
+        const float Alpha=FMath::SmoothStep(0.f,.071f,T)*(1-FMath::SmoothStep(.495f,.73f,T));
+        Paint(Sheet(),Reduced ? 13 : FMath::FloorToInt(T*60),Caption(),Alpha);
     }
 
-    // Both HUDs draw the same 8 x 8 sheets in 960 x 540 reference coordinates.
     void Draw(double Now,bool Reduced,TFunctionRef<void(bool,int32,float,float,float,float)> Tile) const
     {
-        auto Held=[](float Age){ return Age-FMath::Clamp(Age-.074f,0.f,.075f); };
-        const float Skull=Held(float(Now-EliminationAt));
-        if (Skull>=0 && Skull<.73f)
-            Tile(true,FMath::FloorToInt(Skull*60),0,102,96,1);
-
         const float Age=float(Now-HitAt);
         const float T=Head && HitAt==EliminationAt ? Held(Age) : Age;
         if (Damage<=0 || T<0 || T>=.62f) return;

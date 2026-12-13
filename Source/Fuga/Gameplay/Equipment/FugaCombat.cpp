@@ -85,11 +85,14 @@ void AFugaCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 void AFugaCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage)
 {
     Feedback.Show(Clock(),Damage,bHead,bDown);
-    if (!bDown || !bHead || !bConfirmSound || !FugaSfx::CanPlay(GetWorld())) return;
+    if (!bDown || !bConfirmSound || !FugaSfx::CanPlay(GetWorld())) return;
+    const double At=Feedback.EliminationAt;
+    const int32 Count=Feedback.Count;
     FTimerHandle PendingVoice;
-    GetWorldTimerManager().SetTimer(PendingVoice,FTimerDelegate::CreateWeakLambda(this,[this]()
+    GetWorldTimerManager().SetTimer(PendingVoice,FTimerDelegate::CreateWeakLambda(this,[this,At,Count]()
     {
-        if (bConfirmSound && IsLocallyControlled()) FugaSfx::PlayElimination(this);
+        if (Feedback.EliminationAt==At && Feedback.Count==Count && bConfirmSound && IsLocallyControlled())
+            Feedback.Announce(this);
     }),.078f,false);
 }
 void AFugaGameMode::Eliminate(AFugaCharacter* Victim)
@@ -106,7 +109,7 @@ void AFugaGameMode::Eliminate(AFugaCharacter* Victim)
 }
 void AFugaCharacter::ResetView_Implementation(FVector Place)
 {
-    Feedback={};
+    Feedback.Reset();
     NextAttempt=0;
     ResetLowMove();
     StopFire();
