@@ -24,7 +24,7 @@ namespace
 
     UTexture2D* Icon(uint8 Kind)
     {
-        if (!(Kind>=1 && Kind<=18) && Kind!=32 && Kind!=33 && Kind!=37 && Kind!=Silk && Kind!=Watch && Kind!=Case)
+        if (!FugaTrade::Valid(Kind) && Kind!=32 && Kind!=33 && Kind!=37 && Kind!=Silk && Kind!=Watch && Kind!=Case)
             return nullptr;
         static TMap<uint8,TWeakObjectPtr<UTexture2D>> Textures;
         auto& Entry=Textures.FindOrAdd(Kind);

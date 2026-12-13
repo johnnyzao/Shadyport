@@ -65,6 +65,46 @@ namespace FugaHUDCanvas
                 for (int I=0;I<10;++I) B.Box(X-6+I*.6f,38+I,12-I*1.2f,1.3f,Sand);
         }
 
+        void PlateCapsules(const FBruma& B,const AFugaCharacter& P,const AFugaGameState& GS,
+            const AFugaPlayerController& PC,float X,float Y,float Width)
+        {
+            auto& View=P.LocalPlateDisplay;
+            const double Now=GS.GetServerWorldTimeSeconds();
+            View.Update(P.PlateVest,P.Armor,Now,PC.Applying==FugaTrade::Plate ? PC.ApplyEnd : 0.);
+            const int Slots=FugaRules::VestPlates(P.PlateVest);
+            if (!Slots || P.Out()) return;
+            const float Segment=(Width-4.f*(Slots-1))/Slots;
+            const float Age=FMath::Clamp(float((Now-View.Broken)/FugaRules::FractureSeconds),0.f,1.f);
+            for (int I=0;I<Slots;++I)
+            {
+                const float Left=X+I*(Segment+4);
+                const float Fill=Segment*FugaRules::PlateFill(View.Visible,I,Slots);
+                const float Trail=Segment*FugaRules::PlateFill(View.Trail,I,Slots);
+                B.Panel(Left,Y,Segment,7,Paint(0x0c2032),3.5f);
+                if (Trail>Fill)
+                {
+                    B.Panel(Left,Y,Trail,7,Paint(0xff3547),3.5f);
+                    // Keep the fissures inside the lost portion, including on partial hits.
+                    const float Span=Trail-Fill-8;
+                    if (Span>4)
+                    {
+                        const int Cracks=FMath::Clamp(FMath::CeilToInt(Span/13),1,8);
+                        for (int J=0;J<Cracks;++J)
+                        {
+                            const float At=Left+Fill+4+Span*(J+.35f+.24f*Age)/Cracks;
+                            const float D=(J%2 ? -1.f : 1.f)*FMath::Min(2.f,Span*.2f);
+                            B.Line(At,Y+.6f,At-D,Y+3.4f,Night,1.3f);
+                            B.Line(At-D,Y+3.4f,At+D,Y+6.4f,Night,1.3f);
+                            B.Line(At+.9f,Y+1,At-D+.9f,Y+3.4f,Paint(0xffd0ac,1-Age),.9f);
+                            B.Box(At+D*Age,Y+2+Age*(J%2 ? 2 : -1),1.6f,1.4f,Paper.CopyWithNewOpacity(1-Age));
+                        }
+                    }
+                }
+                B.Panel(Left,Y,Fill,7,Sand,3.5f);
+                if (Fill>4) B.Panel(Left+2,Y+2,Fill-4,3,Paint(0xf1ffff),1.5f);
+            }
+        }
+
         void VitalSigns(const FBruma& B,const AFugaCharacter& P,const AFugaGameState& GS,const AFugaPlayerController& PC,float Bottom,
             FTeamOverlay& Overlay)
         {
@@ -101,9 +141,12 @@ namespace FugaHUDCanvas
             const auto* PS=P.GetPlayerState<AFugaPlayerState>();
             const FString Title=GS.bCity && PS ? FString(FugaCity::Name(PS->Profile)).ToUpper() :
                 P.East() ? TEXT("NASCENTE") : TEXT("POENTE");
-            B.Say(Title,178,Bottom-11,16,Paper,185,0,120);
-            B.Box(178,Bottom+9,210,5,Paper.CopyWithNewOpacity(.30f));
-            B.Box(178,Bottom+9,210*HP*.01f,5,C);
+            const int Slots=FugaRules::VestPlates(P.PlateVest);
+            B.Say(Title,178,Bottom-(Slots ? 16 : 11),16,Paper,185,0,120);
+            constexpr float Width=210.f;
+            PlateCapsules(B,P,GS,PC,178,Bottom-2,Width);
+            B.Box(178,Bottom+9,Width,5,Paper.CopyWithNewOpacity(.30f));
+            B.Box(178,Bottom+9,Width*HP*.01f,5,C);
             float X=425;
             if (!Team.IsEmpty())
             {
@@ -275,6 +318,7 @@ namespace FugaHUDCanvas
                 B.BrumaIcon(EBrumaIcon::Car,W-27,47,20);
                 B.Say(FString::Printf(TEXT("%.0f km/h"),FMath::Abs(P.Ride->Speed)*.036),W-46,47,25,Sand,210,2);
             }
+            PlateCapsules(B,P,GS,PC,45,H-94,142);
             B.Say(FString::Printf(TEXT("+ %d"),P.HP),45,H-62,32,Paper,142);
             return;
         }

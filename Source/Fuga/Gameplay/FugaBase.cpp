@@ -58,7 +58,7 @@ bool FugaCity::FBase::Decode(const FString& Data)
     int32* Fields[]={&Next.Credits,&Next.Hauls,&Next.Arrests,&Next.Deliveries,&Next.Owned,&Next.Pack,&Next.Vest};
     for (int32 I=0;I<Values.Num();++I)
     {
-        if (Values[I].IsEmpty() || Values[I].Len()>10) return false;
+        if (Values[I].IsEmpty() || Values[I].Len()>(I<7 ? 10 : 11)) return false;
         for (const TCHAR C : Values[I]) if (C<'0' || C>'9') return false;
         const int64 V=FCString::Atoi64(*Values[I]);
         if (I<7)
@@ -66,8 +66,7 @@ bool FugaCity::FBase::Decode(const FString& Data)
             if (V>FugaTrade::Limit) return false;
             *Fields[I]=int32(V);
         }
-        else if (V<=MAX_uint32) (I==7 ? Next.Carry : Next.Reserve)=uint32(V);
-        else return false;
+        else (I==7 ? Next.Carry : Next.Reserve)=uint64(V);
     }
     if (!Next.Check()) return false;
     *this=Next;
@@ -78,7 +77,8 @@ FString FugaCity::FBase::Encode() const
 {
     FString Data=FString::Printf(TEXT("%d,%d,%d,%d"),Credits,Hauls,Arrests,Deliveries);
     if (Owned || Carry || Reserve)
-        Data+=FString::Printf(TEXT(",%d,%d,%d,%u,%u"),Owned,Pack,Vest,Carry,Reserve);
+        Data+=FString::Printf(TEXT(",%d,%d,%d,%llu,%llu"),Owned,Pack,Vest,
+            static_cast<unsigned long long>(Carry),static_cast<unsigned long long>(Reserve));
     return Data;
 }
 

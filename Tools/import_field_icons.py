@@ -7,6 +7,8 @@ import unreal as ue
 source = Path(__file__).resolve().parents[1] / 'Assets/Interface/Inventario'
 destination = '/Game/Fuga/Art/Barro/HUD/Inventario'
 icons = sorted(source.glob('T_Field_*.png'), key=lambda icon: int(icon.stem.rsplit('_', 1)[1]))
+if 'only_icon' in globals():
+    icons = [icon for icon in icons if icon.stem == only_icon]
 assert icons, f'No field inventory icons in {source}'
 
 tasks = []

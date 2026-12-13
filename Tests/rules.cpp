@@ -74,6 +74,21 @@ extern "C" int RunTests()
         const int Held=K.Credits;
         CHECK(Order(K,Estiva,1)==Ok && K.Credits==Held);
         CHECK(!Walk(Lota) && !Walk(Dobra) && Walk(Vigia) && Walk(Ribeira));
+        Kit PlateStock;
+        PlateStock.Owned=1<<Bica;
+        PlateStock.Pack=Bica;
+        PlateStock.Credits=5*Price[Plate];
+        for (int I=0;I<4;++I) CHECK(Order(PlateStock,Plate,0)==Ok);
+        CHECK(Amount(PlateStock.Carry,Plate)==4 && PlateStock.Check());
+        CHECK(Order(PlateStock,Plate,0)==Full && PlateStock.Credits==Price[Plate]);
+        CHECK(Order(PlateStock,Lota,0)==Poor);
+        PlateStock.Credits=Price[Lota]+Price[Plate];
+        CHECK(Order(PlateStock,Lota,0)==Ok && Order(PlateStock,Plate,0)==Ok);
+        CHECK(Order(PlateStock,Lota,0,true)==Full && PlateStock.Vest==Lota);
+        PlateStock.Reserve=Unit(Plate);
+        CHECK(PlateStock.Check() && Amount(PlateStock.Reserve,Plate)==1);
+        PlateStock.Carry|=uint64_t(1)<<StockBits;
+        CHECK(!PlateStock.Check());
         const Goods Sale{1,1};
         CHECK(Sale.Load()==3 && Sale.Value()==1400);
         K.Pack=6;
@@ -473,6 +488,57 @@ extern "C" int RunTests()
     CHECK(AfterHit(0,false,false,35)==0);
     CHECK(AfterHit(100,false,false,Designs[3].At(HitZone::Head))==0);
     CHECK(FacetDamage(false)==35 && FacetDamage(true)==65);
+    CHECK(VestPlates(6)==4 && VestPlates(7)==4 && VestPlates(8)==3 && VestPlates(9)==2 && VestPlates(10)==1);
+    CHECK(VestPlates(0)==0 && ApplyPlate(0,0)==0);
+    for (int Vest=6;Vest<=10;++Vest)
+    {
+        const int Slots=VestPlates(Vest);
+        int Value=0;
+        for (int Used=0;Used<=Slots;++Used)
+        {
+            for (int Slot=0;Slot<Slots;++Slot)
+                CHECK(PlateFill(float(Value),Slot,Slots)==(Slot<Used ? 1.f : 0.f));
+            Value=ApplyPlate(Value,Vest);
+        }
+        CHECK(Value==100);
+    }
+    CHECK(PlateFill(50,1,3)==.5f && PlateFill(50,0,1)==.5f);
+    {
+        PlateDisplay View;
+        View.Update(8,60,10,12);
+        CHECK(View.Visible==60);
+        View.Update(8,60,11,12);
+        CHECK(View.Visible==63.5f && View.Last==60);
+        View.Update(8,60,11.1,0);
+        CHECK(View.Visible==60);
+        View.Update(8,60,14,14);
+        CHECK(View.Visible==67);
+        View.Update(8,67,14,14);
+        CHECK(View.Visible==67);
+        View.Update(8,47,15,0);
+        CHECK(View.Visible==47 && View.Trail==67);
+        View.Update(8,47,15.3,0);
+        CHECK(View.Trail==57);
+        View.Update(8,47,15.61,0);
+        CHECK(View.Trail==47);
+        View.Update(10,0,16,0);
+        CHECK(View.Trail==0 && View.Visible==0);
+    }
+    int Armor=0;
+    for (int I=0;I<4;++I) { Armor=ApplyPlate(Armor,6); CHECK(PlateCount(Armor,6)==I+1); }
+    CHECK(Armor==100 && ApplyPlate(Armor,6)==100);
+    Armor=ApplyPlate(0,8); CHECK(Armor==33 && PlateCount(Armor,8)==1);
+    Armor=ApplyPlate(Armor,8); CHECK(Armor==67 && PlateCount(Armor,8)==2);
+    Armor=ApplyPlate(Armor,8); CHECK(Armor==100 && PlateCount(Armor,8)==3);
+    Protection Protected{100,33};
+    Protected=ApplyDamage(Protected,false,false,40);
+    CHECK(Protected.HP==93 && Protected.Armor==0);
+    Protected=ApplyDamage({100,100},false,false,100);
+    CHECK(Protected.HP==100 && Protected.Armor==0);
+    Protected=ApplyDamage({100,100},false,true,40);
+    CHECK(Protected.HP==100 && Protected.Armor==100);
+    Protected=ApplyDamage({100,100},false,false,200);
+    CHECK(Protected.HP==0 && Protected.Armor==0);
     Round interrupted;
     CHECK(interrupted.Pickup(12,0,50));
     interrupted.Advance(100,true,false);

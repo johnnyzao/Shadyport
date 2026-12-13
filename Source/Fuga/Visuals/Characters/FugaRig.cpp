@@ -76,6 +76,8 @@ void AFugaCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
     DOREPLIFETIME(AFugaCharacter,BotNumber);
     DOREPLIFETIME(AFugaCharacter,bBotEast);
     DOREPLIFETIME(AFugaCharacter,HP);
+    DOREPLIFETIME(AFugaCharacter,Armor);
+    DOREPLIFETIME(AFugaCharacter,PlateVest);
     DOREPLIFETIME(AFugaCharacter,KOs);
     DOREPLIFETIME(AFugaCharacter,ReturnAt);
     DOREPLIFETIME(AFugaCharacter,ShieldUntil);

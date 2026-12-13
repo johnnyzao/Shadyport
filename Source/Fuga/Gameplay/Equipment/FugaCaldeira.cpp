@@ -174,8 +174,10 @@ void AFugaCharacter::ResetUtilities()
 void AFugaCharacter::UtilityDamage(int32 Amount,AFugaCharacter* Source,FVector Origin)
 {
     if (!HasAuthority() || Amount<=0 || !OnFootNow() || ShieldUntil>Clock() || Civilian(*this)) return;
-    const int32 Before=HP;
-    HP=FMath::Max(0,HP-Amount);
+    const FugaRules::Protection Before{HP,Armor};
+    const FugaRules::Protection After=FugaRules::ApplyDamage(Before,false,false,Amount);
+    HP=After.HP;
+    Armor=After.Armor;
     HealAt=Clock()+4;
     UseStart=0;
     React((GetActorLocation()-Origin).GetSafeNormal());
@@ -184,7 +186,7 @@ void AFugaCharacter::UtilityDamage(int32 Amount,AFugaCharacter* Source,FVector O
         if (Source && Source!=this) ++Source->KOs;
         GetWorld()->GetAuthGameMode<AFugaGameMode>()->Eliminate(this);
     }
-    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!HP,false,Before-HP);
+    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!HP,false,Before.HP+Before.Armor-HP-Armor);
     ForceNetUpdate();
 }
 

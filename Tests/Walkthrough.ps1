@@ -22,8 +22,8 @@ if ($RemoteMotion -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest' -or !$C
     throw 'RemoteMotion requires ViewTest -Pair -Render -CaptureDirectory.'
 }
 if ($Scenario -in 'FleetNet','FleetChain' -and (!$Pair -or !$Render)) { throw 'Fleet tests require -Pair -Render for body mesh comparison.' }
-if ($ClientLocomotion -and (!$Pair -or $Scenario -ne 'LocomotionTest')) { throw 'ClientLocomotion requires LocomotionTest -Pair.' }
 if ($Scenario -in 'HandlingTest','PerspectiveTest' -and $Pair) { throw "$Scenario uses a standalone runner." }
+if ($ClientLocomotion -and (!$Pair -or $Scenario -ne 'LocomotionTest')) { throw 'ClientLocomotion requires LocomotionTest -Pair.' }
 if ($Accessories -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest')) { throw 'Accessories requires ViewTest -Pair -Render.' }
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Fuga.uproject'
@@ -60,10 +60,10 @@ function Start-FugaTest([string]$Role,[string]$Travel) {
     }
     if ($Scenario -ne 'Round') { $flags+=" -Fuga$Scenario" }
     if ($Scenario -eq 'FleetChain') { $flags+=' -FugaFleetNet' }
-    if ($Scenario -eq 'Settings') { $flags+=' -FugaKeys' }
     if ($Scenario -eq 'DriftExit') { $flags+=" -FugaDrift" }
-    if ($ClientLocomotion) { $flags+=' -FugaClientLocomotion' }
+    if ($Scenario -eq 'Settings') { $flags+=' -FugaKeys' }
     if ($Scenario -eq 'PerspectiveTest' -or ($Scenario -eq 'LocomotionTest' -and !$Pair)) { $flags+=" -UseFixedTimeStep -FPS=$Fps" }
+    if ($ClientLocomotion) { $flags+=' -FugaClientLocomotion' }
     if ($RemoteMotion) { $flags+=' -FugaRemoteMotion' }
     if ($Accessories) {
         # Distinct local preferences. A remote mesh must use the other player's selection.

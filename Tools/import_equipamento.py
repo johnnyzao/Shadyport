@@ -1,4 +1,4 @@
-"""Import Equipment 03 backpack FBX and palette with -ExecutePythonScript."""
+"""Import backpacks or set FUGA_EQUIPAMENTO=Carvao for the approved plate and icon."""
 
 import json
 import os
@@ -30,10 +30,16 @@ u.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.F
 clay = assets.load_asset("/Game/Fuga/Art/Palette/M_Clay")
 assert clay, "M_Clay"
 
-with zipfile.ZipFile(kit) as source:
-    colors = json.loads(source.read("malhas/paleta.json"))
-    for source_name, name in packs.items():
-        (staging / f"SM_{name}.fbx").write_bytes(source.read(f"malhas/SM_{source_name}.fbx"))
+plate = os.environ.get("FUGA_EQUIPAMENTO") == "Carvao"
+if plate:
+    staging = project / "Assets/Equipamento/Carvao"
+    colors = json.loads((staging / "paleta.json").read_text())
+    destination += "/Carvao"
+else:
+    with zipfile.ZipFile(kit) as source:
+        colors = json.loads(source.read("malhas/paleta.json"))
+        for source_name, name in packs.items():
+            (staging / f"SM_{name}.fbx").write_bytes(source.read(f"malhas/SM_{source_name}.fbx"))
 
 
 def properties(obj, **values):
@@ -120,6 +126,11 @@ def import_pack(name):
     u.log(f"FUGA_EQUIPAMENTO {asset_name} bounds={bounds.min}..{bounds.max} materials={len(slots)} triangles={counts}")
 
 
-for pack in packs.values():
-    import_pack(pack)
+if plate:
+    import_pack("Carvao")
+    import runpy
+    runpy.run_path(str(project / "Tools/import_field_icons.py"), init_globals={"only_icon": "T_Field_19"})
+else:
+    for pack in packs.values():
+        import_pack(pack)
 u.log("FUGA_EQUIPAMENTO_IMPORT_DONE")

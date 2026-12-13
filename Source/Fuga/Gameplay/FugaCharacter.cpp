@@ -1,4 +1,20 @@
 #include "FugaGame.h"
+
+void AFugaCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
+{
+    PlateVest=Vest;
+    if (bResetArmor || !FugaRules::VestPlates(PlateVest)) Armor=0;
+    Armor=FMath::Clamp(Armor,0,FugaRules::PlateCapacity(PlateVest));
+    ForceNetUpdate();
+}
+
+bool AFugaCharacter::ApplyArmorPlate()
+{
+    if (!HasAuthority() || !FugaRules::VestPlates(PlateVest) || Armor>=FugaRules::PlateCapacity(PlateVest)) return false;
+    Armor=FugaRules::ApplyPlate(Armor,PlateVest);
+    ForceNetUpdate();
+    return true;
+}
 #if !UE_BUILD_SHIPPING
 #include "FugaDamageNet.h"
 #endif

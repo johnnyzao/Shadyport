@@ -45,7 +45,26 @@ Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os resta
 | --- | --- |
 | Coletes | Lota 4 000 · Barra 7 500 · Turno 10 000 · Vigia 15 000 · Ribeira 40 000 |
 | Utilitários | Escuta 2 700 · Norteiro 12 000 · Estiva 750 |
-| Consumíveis | Fonte 50 · Dobra 75 · Conserva 125 · Posto 9 350 · Meia-noite 180 |
+| Consumíveis | Fonte 50 · Dobra 75 · Conserva 125 · Posto 9 350 · Meia-noite 180 · Placa 180 |
+
+### Proteção dos coletes
+
+Todos os coletes dão até 100 pontos de proteção, separados da vida. A raridade determina quantas aplicações precisas de completar para encher um colete vazio. A mesma placa serve em todos os modelos e ocupa um espaço de carga.
+
+| Raridade | Colete | Placas | Custo para encher |
+| --- | --- | ---: | ---: |
+| Comum | Lota e Barra | 4 | 720 |
+| Raro | Turno | 3 | 540 |
+| Épico | Vigia | 2 | 360 |
+| Lendário | Ribeira | 1 | 180 |
+
+Na Casa da Maré, equipa o colete e compra placas em **Consumíveis**. Abre o inventário com **B**, seleciona uma placa e usa-a. Fica parado durante os dois segundos de aplicação, mesmo com a Mareta cheia. Se tiveres pouco espaço, podes comprar e aplicar uma de cada vez.
+
+Cada aplicação completa o próximo segmento. O Turno passa por 33, 67 e 100 pontos. Se tiveres 60 pontos, a próxima placa leva-te aos 67. O dano consome primeiro a proteção e o excesso desconta na vida. Se a aplicação for interrompida ou o colete já estiver cheio, conservas a placa. Ao renascer ou trocar de colete, recomeças sem proteção.
+
+O preço de 180 créditos é um valor inicial de teste. A [Carvão](../Assets/Equipamento/Carvao/SM_Carvao.fbx) é o único modelo aprovado para o artigo **Placa balística**. A inscrição Porto lê-se «NO PORTO / FAZEMOS DAS TRIPAS / CORAÇÃO». Todas as raridades usam o mesmo artigo, ícone e modelo.
+
+O HUD Cápsula mostra a proteção acima da vida, com a mesma largura. Cada colete divide a barra no número de segmentos indicado na tabela. O preenchimento ciano avança durante dois segundos. A proteção só entra em vigor quando o servidor confirma a aplicação. O dano desconta de imediato e a zona perdida mostra uma fratura vermelha durante 0,6 segundos.
 
 O equipamento fica associado ao jogador. Os artigos de uso único saem da carga quando o uso termina com sucesso. Para vestir coletes abaixo de épico ou usar as curas atuais, fica parado. Ao vestir Vigia ou Ribeira podes andar junto ao balcão. A regra depende da peça que estás a aplicar. Depois de consumir a Conserva podes continuar a andar. As regras gerais de regeneração do jogo mantêm-se. O café dá mais 8% de velocidade a correr durante 15 segundos. O Norteiro indica o ferry e a Estiva repara um carro danificado e parado, antes do regresso à garagem.
 
@@ -83,4 +102,5 @@ python -B Tests/economia_solo.py --capture output/economia/solo
 python -B Tests/economia.py --port 18842 --capture output/economia/rede
 python -B Tests/mochilas.py --port 18843 --capture output/economia/modelos
 python -B Tests/baia_aberta.py --port 18844
+python -B Tests/placas_rede.py --port 18845
 ```

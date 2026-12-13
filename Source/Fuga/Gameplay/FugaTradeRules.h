@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 // Plain C++ so the rules are exercised by the native rules suite as well as Unreal.
 namespace FugaTrade
 {
@@ -7,22 +9,25 @@ namespace FugaTrade
     {
         Empty, Bica, Vazante, Giro, Mareta, Calafate,
         Lota, Barra, Turno, Vigia, Ribeira, Escuta, Norteiro,
-        Estiva, Fonte, Dobra, Conserva, Posto, Cafe, Count
+        Estiva, Fonte, Dobra, Conserva, Posto, Cafe, Plate, Count
     };
     constexpr int Price[Count]={0,1200,5000,9000,15000,40000,4000,7500,10000,15000,40000,
-                                2700,12000,750,50,75,125,350,180};
+                                2700,12000,750,50,75,125,350,180,180};
     constexpr int Cells[]={2,4,5,6,8,5};
-    constexpr int Size[]={1,1,3,1,1,1,3,2};
+    constexpr int Size[]={1,1,3,1,1,1,3,2,1};
     constexpr int Limit=2000000000;
     constexpr int MaxLoad=9;
+    // Four bits per supply. Plate is the first slot above the old 32-bit stock.
+    constexpr int StockBits=4*(Count-Escuta);
+    static_assert(StockBits<64);
     constexpr bool Wear(int Id) { return Id>=Bica && Id<=Ribeira; }
     constexpr bool Valid(int Id) { return Id>=Bica && Id<Count; }
     constexpr bool Walk(int Id) { return Id==Vigia || Id==Ribeira; }
-    constexpr int Amount(unsigned Stock,int Id)
+    constexpr int Amount(uint64_t Stock,int Id)
     {
         return Id>=Escuta && Id<Count ? int((Stock>>((Id-Escuta)*4))&15u) : 0;
     }
-    constexpr unsigned Unit(int Id) { return 1u<<((Id-Escuta)*4); }
+    constexpr uint64_t Unit(int Id) { return uint64_t(1)<<((Id-Escuta)*4); }
     // A unit is an actual article. Only these two trade goods can leave a player.
     struct Goods
     {
@@ -34,7 +39,7 @@ namespace FugaTrade
     struct Kit
     {
         int Credits=0,Owned=0,Pack=0,Vest=0;
-        unsigned Carry=0,Reserve=0;
+        uint64_t Carry=0,Reserve=0;
         constexpr bool Has(int Id) const { return Wear(Id) && (Owned & (1<<Id)); }
         constexpr int Capacity() const { return Cells[Pack]+int(Vest==Lota); }
         constexpr int Used() const
@@ -45,7 +50,7 @@ namespace FugaTrade
         }
         constexpr bool Check() const
         {
-            if (Credits<0 || Credits>Limit || (Owned & ~2046)!=0 ||
+            if (((Carry|Reserve)>>StockBits)!=0 || Credits<0 || Credits>Limit || (Owned & ~2046)!=0 ||
                 (Pack && (Pack<1 || Pack>Calafate || !Has(Pack))) ||
                 (Vest && (Vest<Lota || Vest>Ribeira || !Has(Vest)))) return false;
             for (int I=Escuta;I<Count;++I)

@@ -173,6 +173,11 @@ void AFugaPlayerController::Probe()
                         if (Arg.StartsWith(TEXT("silk"))) It->StartLife(FugaCity::Raids[0]-FVector(145,0,-12),FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("watch"))) It->StartLife(FugaCity::Raids[1]-FVector(145,0,-12),FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("exchange"))) It->StartLife(FugaCity::Exchange,FRotator::ZeroRotator);
+                        if (Arg==TEXT("platehit") && FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
+                        {
+                            It->Armor=FMath::Max(0,It->Armor-20);
+                            It->ForceNetUpdate();
+                        }
                         if (Arg.StartsWith(TEXT("fall"))) World->GetAuthGameMode<AFugaGameMode>()->Eliminate(*It);
                     }
                     if (Member->Profile==FugaCity::Police && Arg.StartsWith(TEXT("arrest")))
@@ -381,9 +386,10 @@ void AFugaPlayerController::Probe()
                 if (auto* Member=It->GetPlayerState<AFugaPlayerState>(); Member && Member->Profile==FugaCity::Thief)
                     Seen=Member->MarketPack;
             const int32 MeshCount=P->GetComponentsByTag(UStaticMeshComponent::StaticClass(),TEXT("FugaWearPack")).Num();
-            UE_LOG(LogTemp,Display,TEXT("TRADE_STATE ready=%d shop=%d bag=%d credits=%d pack=%d vest=%d used=%d cap=%d goods=%d boxes=%d seen=%d meshes=%d out=%d tab=%d row=%d applying=%d"),
+            UE_LOG(LogTemp,Display,TEXT("TRADE_STATE ready=%d shop=%d bag=%d credits=%d pack=%d vest=%d used=%d cap=%d goods=%d boxes=%d seen=%d meshes=%d out=%d tab=%d row=%d applying=%d armor=%d plates=%d/%d"),
                 int32(bHasBase),int32(bShop),int32(bBagMenu || FieldOpen()),Wallet.Credits,Wallet.Pack,Wallet.Vest,Wallet.Used()+Goods().Load(),
-                Wallet.Capacity(),Goods().Value(),Boxes,Seen,MeshCount,int32(P->Out()),ShopTab,ShopRow,Applying);
+                Wallet.Capacity(),Goods().Value(),Boxes,Seen,MeshCount,int32(P->Out()),ShopTab,ShopRow,Applying,
+                P->Armor,P->Plates(),FugaRules::VestPlates(P->PlateVest));
         }
         UE_LOG(LogTemp,Display,TEXT("BAY_STATE job=%d players=%d card=%d wanted=%d parcel=%d report=%d seal=%d code=%d solved=%d bag=%d locked=%d out=%d x=%.0f y=%.0f z=%.0f ms=%d"),
             int32(PS->Profile),GS->PlayerArray.Num(),int32(bCard),int32(PS->bWanted),int32(bParcel),

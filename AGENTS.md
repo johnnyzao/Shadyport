@@ -64,8 +64,7 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 
 ## Ficheiros GLB e Blender
 
-- Usa sempre o [MCP do Blender Lab](https://www.blender.org/lab/mcp-server/) para criar, alterar ou exportar ficheiros `.glb` ou `.blend` para o FUGA. A regra inclui o jogo oficial, ficheiros de apoio, estudos, protótipos e previews, mesmo que sejam temporários ou fiquem fora da raiz do projeto.
-- Antes de gerar ficheiros, confirma a ligação ao servidor MCP `blender` com uma leitura da cena. Para trabalhar sem abrir a interface, segue as [instruções de ligação](Docs/Organizacao-FUGA.md#blender-mcp). Se a ligação falhar, tenta restabelecê-la. Se o problema persistir, comunica o bloqueio e deixa a geração pendente. Não contornes o MCP com scripts ou exportações diretas.
+- Podes usar qualquer MCP do Blender para criar, alterar ou exportar ficheiros `.glb` ou `.blend`, incluindo o [MCP do Blender Lab](https://www.blender.org/lab/mcp-server/) e o [blender-mcp](https://github.com/ahujasid/blender-mcp) da comunidade. Também podes usar outros MCP e ferramentas. As [instruções de ligação](Docs/Organizacao-FUGA.md#blender-mcp) ajudam a trabalhar sem abrir a interface.
 
 ## Estúdio FUGA
 

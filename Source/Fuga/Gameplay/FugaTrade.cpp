@@ -60,6 +60,7 @@ void AFugaPlayerController::ServerEnterCity_Implementation(const FString& Data)
     if (!GS || !GS->bCity || GS->Block || !bAskedForBase || bHasBase || !Wallet.Decode(Data)) return;
     bHasBase=true;
     if (auto* PS=GetPlayerState<AFugaPlayerState>()) PS->MarketPack=uint8(Wallet.Pack);
+    if (auto* Runner=Cast<AFugaCharacter>(GetPawn())) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
     ClientStatement(Wallet.Encode(),-1,0);
 }
 

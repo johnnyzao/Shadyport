@@ -60,21 +60,23 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Po
             if (Zone==FugaRules::HitZone::Head && !Head) { Head=true; Point=Contact; }
         }
     }
-    const int32 Updated=FugaRules::AfterHit(Other->HP,East()==Other->East(),Other->ShieldUntil>Clock(),Total);
-    if (Updated==Other->HP) return;
+    const FugaRules::Protection Before{Other->HP,Other->Armor};
+    const FugaRules::Protection After=FugaRules::ApplyDamage(Before,East()==Other->East(),Other->ShieldUntil>Clock(),Total);
+    if (After.HP==Before.HP && After.Armor==Before.Armor) return;
     if (!Facet) RunnerImpact(FVector_NetQuantize10(Point),Head,uint8(FMath::RandRange(0,1)));
-    const int32 Damage=Other->HP-Updated;
-    Other->HP=Updated;
+    const int32 Damage=Before.HP+Before.Armor-After.HP-After.Armor;
+    Other->HP=After.HP;
+    Other->Armor=After.Armor;
     Other->HealAt=Clock()+4;
     Other->UseStart=0;
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
-    if (!Updated)
+    if (!After.HP)
     {
         ++KOs;
         GetWorld()->GetAuthGameMode<AFugaGameMode>()->Eliminate(Other);
     }
     Other->ForceNetUpdate();
-    if (!IsBot()) ConfirmOpponent(Updated==0,Head,Damage);
+    if (!IsBot()) ConfirmOpponent(After.HP==0,Head,Damage);
 }
 void AFugaCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 {
@@ -123,6 +125,7 @@ void AFugaCharacter::StartLife(FVector Where,FRotator Facing)
     GetCharacterMovement()->StopMovementImmediately();
     UseStart=ReturnAt=0;
     HP=100;
+    Armor=0;
     ShieldUntil=Clock()+2.5;
     // Every life starts on slot 1, the rifle. Slot 2 is the pistol and slot 3 the knife.
     bCompact=false;

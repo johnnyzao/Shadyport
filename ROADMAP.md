@@ -6,6 +6,18 @@
   - **Direção visual** · [Nico](Docs/Estudos/Figuras-urbanas/referencias/Nico.png) · [Íris](Docs/Estudos/Figuras-urbanas/referencias/Iris.png) · [Nilo](Docs/Estudos/Figuras-urbanas/referencias/Nilo.png) · [Terceira pessoa](Docs/Estudos/Figuras-urbanas/referencias/Terceira-pessoa.png) · [Transporte](Docs/Estudos/Figuras-urbanas/referencias/Iris-carga.png)
   - **Estado real** · [Nilo em Blender](Docs/Estudos/Figuras-urbanas/Nilo-Marcha.blend) · [Marcha a 360°](Docs/Estudos/Figuras-urbanas/Nilo-360.mp4) · [ZIP com os 13 ficheiros](Docs/Estudos/Figuras-urbanas/Figuras-urbanas-01.zip)
 
+## Por fazer · 13 de dezembro de 2026
+
+- [ ] **Unbelievable ×∞.** Quando o contador chegar a ×9, substituir o número por ∞. Manter **Unbelievable ×∞** no HUD e repetir «Unbelievable» a cada nova eliminação até a sequência terminar.
+- [ ] **Tempo entre eliminações.** Testar limites de tempo por etapa, contados desde a última eliminação. Experimentar até 5 s da primeira para a segunda e até 10 s da segunda para a terceira. Se o prazo expirar, a próxima eliminação inicia uma nova sequência. Afinar estes valores e os das etapas seguintes em partida.
+- [ ] **Recarga em terceira pessoa.** Mover os indicadores de munição que aparecem durante a recarga para a parte inferior do HUD. Devem ficar fixos no ecrã, sem acompanhar a arma nem tapar o centro da vista.
+- [ ] **Qualidade das personagens.** Melhorar as poses, as animações e as transições entre movimentos. Avaliar a geometria depois de rever as animações e mantê-la se já funcionar bem.
+- [ ] **Animar a colocação da placa Carvão no colete.** Em primeira e terceira pessoa, mostrar a personagem a pegar na placa e a inseri-la no colete. Sincronizar o gesto com os dois segundos de preenchimento da barra Cápsula. A placa deve ficar encaixada no instante em que o segmento fica cheio. Se a aplicação for interrompida, cancelar o gesto e o preenchimento sem consumir a placa.
+- [ ] **Integrar e validar o conjunto depois de concluir as duas animações.** Ligar as animações à [mecânica dos coletes](Docs/Economia.md#proteção-dos-coletes), à Carvão com a inscrição Porto e ao HUD Cápsula já implementados. Testar no Unreal em solo e em rede, incluindo a perspetiva de outro jogador, a troca de câmara a meio do gesto e a interrupção por dano. Confirmar que a mesma placa enche um segmento por aplicação e que todos os coletes chegam a 100 de proteção com 4, 3, 2 ou 1 placas, conforme a raridade.
+- [ ] **Animações da faca.** Corrigir a posição das mãos e dos braços para que a personagem segure a faca em vez de assumir a pose de uma arma de fogo. Verificar em primeira e terceira pessoa.
+- [ ] **Dano por zona de impacto.** Criar uma tabela com o dano de cada acerto na cabeça, no tronco, nos braços e nas pernas. Definir os valores de jogo e confirmar que os danos aplicados correspondem à tabela.
+- [ ] **Condução e colisões por tipo de veículo.** Diferenciar a aceleração, a velocidade máxima, a distância de travagem e a resposta em curva de acordo com a massa e o tipo de carro. Ajustar os danos em colisões para que, em impactos comparáveis, os veículos mais pesados sofram menos danos.
+
 ## Identidade validada
 
 ### Alternar entre primeira e terceira pessoa

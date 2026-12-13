@@ -252,6 +252,38 @@ void AFugaGallery::RangeTest(float Dt)
         ++Step;
         return;
     }
+    if (FParse::Param(FCommandLine::Get(),TEXT("FugaMareTest")))
+    {
+        if (!Step)
+        {
+            FParse::Value(FCommandLine::Get(),TEXT("GalleryShots="),Folder);
+            if (!MareSheet || !BrumaPoints || !FugaSfx::Load(TEXT("Elimination"))) return Finish(false);
+            if (!R.Zones) Press(EKeys::N);
+            Scenario(0);
+            Walk.X=244.;
+            RangePose();
+        }
+        else if (Step==1 || Step==5)
+        {
+            const bool Head=Step==1;
+            Press(EKeys::LeftMouseButton);
+            if (R.Feedback.HitAt!=R.Time || R.Feedback.Head!=Head ||
+                R.Feedback.Damage!=(Head ? 48 : 24) || (R.Feedback.EliminationAt==R.Time)!=Head)
+                return Finish(false);
+            Next=Now+.06;
+        }
+        else if (Step==2) { Capture(TEXT("head.png")); Next=Now+.31; }
+        else if (Step==3) { Capture(TEXT("drain.png")); Next=Now+1.1; }
+        else if (Step==4)
+        {
+            Look=(FVector(470,0,125)-Walk).Rotation();
+            RangePose();
+        }
+        else if (Step==6) Capture(TEXT("body.png"));
+        else return Finish(R.HeadHits==1 && R.BodyHits==1);
+        ++Step;
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("FugaEcosReel")))
     {
         // One deterministic pass per contact. Camera and starting stock are fixtures.

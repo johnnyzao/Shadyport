@@ -253,6 +253,9 @@ public:
     UPROPERTY(Replicated) int32 BotNumber = 0;
     UPROPERTY(Replicated) bool bBotEast = false;
     UPROPERTY(Replicated) int32 HP = 100;
+    UPROPERTY(Replicated) int32 Armor = 0;
+    mutable FugaRules::PlateDisplay LocalPlateDisplay;
+    UPROPERTY(Replicated) uint8 PlateVest = 0;
     UPROPERTY(Replicated) int32 KOs = 0;
     UPROPERTY(Replicated) double ReturnAt = 0;
     UPROPERTY(Replicated) double ShieldUntil = 0;
@@ -262,6 +265,9 @@ public:
     bool Out() const { return ReturnAt>0; }
     bool OnFootNow() const { return !Out() && !Ride; }
     bool IsBot() const {return BotNumber!=0;}
+    int32 Plates() const { return FugaRules::PlateCount(Armor,PlateVest); }
+    void SetPlateVest(uint8 Vest,bool bResetArmor);
+    bool ApplyArmorPlate();
     FFugaHitFeedback Feedback;
     double HurtAt = -10;
     double ReactAt = -10;

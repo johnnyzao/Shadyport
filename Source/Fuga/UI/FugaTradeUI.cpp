@@ -8,22 +8,23 @@
 
 namespace
 {
-    constexpr int32 First[]={1,6,11,14,19};
+    constexpr int32 First[]={1,6,11,14,20};
     const TCHAR* const Tabs[]={TEXT("Mochilas"),TEXT("Coletes"),TEXT("Utilitários"),TEXT("Consumíveis")};
     const TCHAR* const Info[]={
         TEXT("Dois bolsos disponíveis."),TEXT("4 espaços · Primeira Dobra em 1,5 s"),
         TEXT("5 espaços · Saco estanque"),TEXT("6 espaços · Bolsa de estafeta"),
         TEXT("8 espaços · Acima de 6, usar demora mais 0,5 s"),
         TEXT("5 espaços · A primeira Estiva só ocupa 1"),
-        TEXT("Um bolso extra de carga"),TEXT("Flutuação ainda indisponível"),
-        TEXT("As duas primeiras Dobras em 1,5 s"),TEXT("Proteção rodoviária em estudo"),
+        TEXT("Comum · proteção máxima em 4 placas"),TEXT("Comum · proteção máxima em 4 placas"),
+        TEXT("Raro · proteção máxima em 3 placas"),TEXT("Épico · proteção máxima em 2 placas"),
+        TEXT("Lendário · proteção máxima numa placa"),
         TEXT("Sinal de grupo ainda indisponível"),TEXT("Voz de grupo ainda indisponível"),
         TEXT("Indica o rumo ao ferry fora do mapa"),TEXT("Repara um carro parado em 6 s"),
         TEXT("Reduz a espera entre cafés em 15 s"),TEXT("Recupera 15 de vida em 2 s"),
         TEXT("Recupera 30 de vida ao longo de 12 s"),TEXT("Recupera a vida toda em 5 s"),
-        TEXT("Mais 8% de velocidade a correr durante 15 s")
+        TEXT("Mais 8% de velocidade a correr durante 15 s"),TEXT("Uma placa para qualquer colete")
     };
-    constexpr int32 Rarity[]={0,0,1,2,3,4,0,1,2,3,4,2,4,3,0,0,1,2,3};
+    constexpr int32 Rarity[]={0,0,1,2,3,4,0,0,2,3,4,2,4,3,0,0,1,2,3,0};
     const TCHAR* const Levels[]={TEXT("Comum"),TEXT("Pouco comum"),TEXT("Raro"),TEXT("Épico"),TEXT("Lendário")};
     TArray<int32,TInlineAllocator<8>> Rows(const AFugaPlayerController& User)
     {
@@ -57,7 +58,7 @@ const TCHAR* FugaTrade::ItemName(int Id)
         TEXT("Bolsos"),TEXT("Bica"),TEXT("Vazante"),TEXT("Giro"),TEXT("Mareta"),TEXT("Calafate"),
         TEXT("Lota"),TEXT("Barra"),TEXT("Turno"),TEXT("Vigia"),TEXT("Ribeira"),
         TEXT("Escuta"),TEXT("Norteiro"),TEXT("Estiva"),TEXT("Fonte"),TEXT("Dobra"),
-        TEXT("Conserva"),TEXT("Posto 9"),TEXT("Meia-noite")
+        TEXT("Conserva"),TEXT("Posto 9"),TEXT("Meia-noite"),TEXT("Placa balística")
     };
     return Names[Valid(Id) ? Id : 0];
 }
@@ -119,9 +120,9 @@ void AFugaPlayerController::TradeInput(FKey Key)
         {
             ShopTab=FMath::Clamp(int32((X-32)/196),0,3); ShopRow=0; return;
         }
-        if (X>=32 && X<475 && Y>=155 && Y<155+N*(bShop ? 57 : 38))
+        if (X>=32 && X<475 && Y>=155 && Y<155+N*(bShop ? 47 : 38))
         {
-            ShopRow=int32((Y-155)/(bShop ? 57 : 38)); return;
+            ShopRow=int32((Y-155)/(bShop ? 47 : 38)); return;
         }
         if (Y<464 || Y>516) return;
         if (X>=535 && X<818) Key=EKeys::Enter;
@@ -206,7 +207,7 @@ void FugaTrade::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController& 
     }
     for (int I=0;I<Items.Num();++I)
     {
-        const int J=Items[I],Step=Shop ? 57 : 38;
+        const int J=Items[I],Step=Shop ? 47 : 38;
         const float Top=Y+155+I*Step;
         const bool Current=I==User.ShopRow;
         if (Current) B.Panel(X+32,Top,442,Step-4,Paint(0x2F5160),10);
@@ -254,7 +255,7 @@ void FugaTrade::DrawMap(const FugaHUDCanvas::FClay& B,const AFugaPlayerControlle
     for (int I=0;I<4;++I)
     {
         const auto& At=Places[I];
-        const float X=L+655*(At.Y+24000)/48000.f,Y=T+655*(19000-At.X)/48000.f;
+        const float X=L+655*(At.Y+27000)/150000.f,Y=T+655*(35100-At.X)/150000.f;
         const auto Tint=I==0 ? Mint : I==3 ? Yellow : Coral;
         B.Line(X,Y,X+19,Y-14,Tint,2);
         B.Panel(X+12,Y-29,23,23,Tint,7);

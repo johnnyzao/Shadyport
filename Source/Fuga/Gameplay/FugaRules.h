@@ -81,6 +81,86 @@ namespace FugaRules
         return damage<hp ? hp-damage : 0;
     }
 
+    constexpr int VestPlates(int vest)
+    {
+        // Wallet vest IDs from FugaTradeRules. Lota and Barra are both common.
+        return vest==6 || vest==7 ? 4 : vest==8 ? 3 : vest==9 ? 2 : vest==10 ? 1 : 0;
+    }
+
+    constexpr int PlateCapacity(int vest) { return VestPlates(vest) ? 100 : 0; }
+    constexpr int PlateBoundary(int segment,int slots)
+    {
+        return slots>0 ? (100*segment+slots/2)/slots : 0;
+    }
+
+    constexpr float PlateFill(float armor,int slot,int slots)
+    {
+        const int start=PlateBoundary(slot,slots), end=PlateBoundary(slot+1,slots);
+        return armor<=start ? 0.f : armor>=end ? 1.f : float(armor-start)/float(end-start);
+    }
+    constexpr int PlateCount(int armor,int vest)
+    {
+        const int Capacity=VestPlates(vest);
+        if (Capacity<=0 || armor<=0) return 0;
+        int Count=0;
+        for (int I=1;I<=Capacity;++I)
+            if (armor>=PlateBoundary(I,Capacity)) ++Count;
+        return Count;
+    }
+
+    struct Protection { int HP=100; int Armor=0; };
+
+    constexpr Protection ApplyDamage(Protection State,bool friendly,bool protectedNow,int damage)
+    {
+        if (State.HP<=0 || friendly || protectedNow || damage<=0) return State;
+        const int Absorbed=damage<State.Armor ? damage : State.Armor;
+        State.Armor-=Absorbed;
+        State.HP=AfterHit(State.HP,false,false,damage-Absorbed);
+        return State;
+    }
+
+    constexpr int ApplyPlate(int armor,int vest)
+    {
+        const int Maximum=PlateCapacity(vest);
+        const int Capacity=VestPlates(vest);
+        if (armor>=Maximum || Maximum==0) return armor;
+        const int Count=PlateCount(armor,vest);
+        return PlateBoundary(Count+1,Capacity);
+    }
+
+    constexpr double PlateSeconds=2.0;
+    constexpr double FractureSeconds=.6;
+
+    // Local presentation only. Never grant protection until the server confirms the plate.
+    struct PlateDisplay
+    {
+        int Vest=0, Last=0, LostFrom=0, Start=0;
+        double Broken=-1, End=0;
+        float Visible=0, Trail=0;
+
+        void Update(int vest,int armor,double now,double applyingUntil)
+        {
+            if (Vest!=vest || !vest)
+            {
+                *this={};
+                Vest=vest;
+                Last=armor;
+            }
+            if (armor<Last) { LostFrom=Last; Broken=now; }
+            if (armor>Last) Broken=-1;
+            if (applyingUntil!=End) { Start=armor; End=applyingUntil; }
+            Last=armor;
+            Visible=Trail=float(armor);
+            if (Broken>=0 && now>=Broken && now-Broken<FractureSeconds)
+                Trail+=float((LostFrom-armor)*(1.-(now-Broken)/FractureSeconds));
+            if (End>0 && Start==armor && now>End-PlateSeconds)
+            {
+                const double progress=now>=End ? 1. : 1.-(End-now)/PlateSeconds;
+                Visible+=float((ApplyPlate(armor,vest)-armor)*progress);
+            }
+        }
+    };
+
     struct Round
     {
         static constexpr int Limit = 180000;

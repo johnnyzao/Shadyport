@@ -787,11 +787,7 @@ void AFugaGallery::RangeFire(double At)
         if (R.Zones && Blocked && Backdrop.GetActor()==R.Dummy.Get())
         {
             Trail(Contact);
-            if (!Zone)
-            {
-                Zone=Backdrop.GetComponent()->ComponentHasTag(TEXT("Crown")) ? 1 : 2;
-                FugaContact::Show(GetWorld(),Contact,Backdrop.ImpactNormal,FugaContact::Metal,bReduced,false);
-            }
+            if (!Zone) Zone=Backdrop.GetComponent()->ComponentHasTag(TEXT("Crown")) ? 1 : 2;
             Scored=true;
             continue;
         }

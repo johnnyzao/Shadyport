@@ -139,6 +139,21 @@ void AFugaPlayerController::BeginField(AFugaCharacter& Runner)
     ForceNetUpdate();
 }
 
+void AFugaPlayerController::UpdateMarketVest(AFugaCharacter& Runner,uint8 Vest,bool bResetArmor)
+{
+    if (Vest && (Vest<FugaTrade::Lota || Vest>FugaTrade::Ribeira)) return;
+    Wallet.Vest=Vest;
+    Runner.SetPlateVest(Vest,bResetArmor);
+    if (!bFieldReady) return;
+    FieldEquipment.RemoveAll([](const FFugaFieldItem& Item){ return IsVest(Item.Kind); });
+    if (Vest)
+    {
+        FieldPack.RemoveAll([Vest](const FFugaFieldItem& Item){ return Item.bPersonal && Item.Kind==Vest; });
+        if (auto* Game=GetWorld()->GetAuthGameMode<AFugaGameMode>())
+            FieldEquipment.Add({Game->AllocateFieldItem(),Vest,2,true});
+    }
+}
+
 void AFugaPlayerController::SyncFieldPack(AFugaCharacter& Runner)
 {
     auto* Game=GetWorld()->GetAuthGameMode<AFugaGameMode>();
@@ -333,6 +348,9 @@ void AFugaPlayerController::ClearFieldLoot(AFugaCharacter* Runner,bool bDrop)
     }
     for (int32& Key : FieldShortcuts) if (Find(Loss,Key)) Key=0;
     FieldPack.RemoveAll([](const FFugaFieldItem& Item){ return !Item.bPersonal; });
+    if (Runner && FieldEquipment.ContainsByPredicate([](const FFugaFieldItem& Item)
+        { return !Item.bPersonal && IsVest(Item.Kind); }))
+        Runner->SetPlateVest(0,true);
     FieldEquipment.RemoveAll([](const FFugaFieldItem& Item){ return !Item.bPersonal; });
     FieldApplying=0;
     if (Runner) FieldDefaultWeapon(*Runner);
@@ -404,6 +422,19 @@ void AFugaPlayerController::ServerFieldMove_Implementation(int32 Request,int32 I
         return;
     }
 
+    if (IsVest(Item.Kind) && Source!=Destination &&
+        (Source==&FieldEquipment || Destination==&FieldEquipment))
+    {
+        if (Applying) { CityNotice(TEXT("Termina a aplicação antes de trocar de colete")); return; }
+        auto Next=Wallet;
+        Next.Vest=Destination==&FieldEquipment && Item.bPersonal ? Item.Kind : 0;
+        if (Next.Used()+Goods().Load()>Next.Capacity())
+        {
+            CityNotice(TEXT("Liberta espaço na carga antes de tirares o Lota"));
+            return;
+        }
+    }
+
     if (Zone==EZone::Equipment)
     {
         if (Cell==INDEX_NONE)
@@ -447,6 +478,16 @@ void AFugaPlayerController::ServerFieldMove_Implementation(int32 Request,int32 I
             Remove(*Source,Item.Id);
             Item.Cell=uint8(Cell);
             FieldEquipment.Add(Item);
+        }
+        if (IsVest(Item.Kind))
+        {
+            if (Item.bPersonal) UpdateMarketVest(*Runner,Item.Kind,true);
+            else
+            {
+                Wallet.Vest=0;
+                Runner->SetPlateVest(Item.Kind,true);
+            }
+            ClientStatement(Wallet.Encode(),-2,0);
         }
         if (IsWeapon(Item.Kind)) Runner->SelectDesign(Item.Kind-WeaponBase);
         ForceNetUpdate();
@@ -513,6 +554,16 @@ void AFugaPlayerController::ServerFieldMove_Implementation(int32 Request,int32 I
         if (Source==External && (Item.Kind==Silk || Item.Kind==Watch))
             if (auto* Identity=Runner->GetPlayerState<AFugaPlayerState>(); Identity && Identity->Profile==FugaCity::Thief)
                 Identity->bWanted=true;
+    }
+    if (Source==&FieldEquipment && IsVest(Item.Kind))
+    {
+        if (Item.bPersonal) UpdateMarketVest(*Runner,0,true);
+        else
+        {
+            Wallet.Vest=0;
+            Runner->SetPlateVest(0,true);
+        }
+        ClientStatement(Wallet.Encode(),-2,0);
     }
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
     FieldDefaultWeapon(*Runner);

@@ -69,7 +69,7 @@ public:
     UPROPERTY(Replicated) double ApplyEnd=0;
     UPROPERTY(Replicated) double CoffeeUntil=0;
     double CoffeeReady=0, NextTrade=0, NextHeal=0;
-    int32 Bandages=0, Meals=0, HealthAtUse=0;
+    int32 Bandages=0, Meals=0, HealthAtUse=0,ArmorAtUse=0;
     bool bWaterUsed=false;
     TWeakObjectPtr<class AFugaCar> RepairTarget;
     int32 ShopTab=0, ShopRow=0;
@@ -99,6 +99,7 @@ public:
     void TradeMenu(bool Shop,bool Bag);
     void TradeInput(FKey Key);
     void FinishOrder(int32 Id,bool Store);
+    void UpdateMarketVest(AFugaCharacter& Runner,uint8 Vest,bool bResetArmor);
     void StartUse(AFugaCharacter& Runner,int32 Id);
     UFUNCTION(Client,Reliable) void ClientAskBase();
     UFUNCTION(Server,Reliable) void ServerEnterCity(const FString& Data);

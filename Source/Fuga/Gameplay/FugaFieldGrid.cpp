@@ -22,7 +22,7 @@ namespace
         {TEXT("Mochila de lona"),3,2,2},
         {TEXT("Mala de ferramentas"),4,2,1},
         {TEXT("Colete de trabalho"),0,2,2},
-        {TEXT("Colete de flutuação"),1,2,2},
+        {TEXT("Colete de flutuação"),0,2,2},
         {TEXT("Colete de carga"),2,2,2},
         {TEXT("Colete de proteção"),3,2,2},
         {TEXT("Colete de regata"),4,2,2},
@@ -33,7 +33,8 @@ namespace
         {TEXT("Ligadura"),0,1,1},
         {TEXT("Sardinhas"),1,1,1},
         {TEXT("Kit médico"),2,2,1},
-        {TEXT("Termo de café"),3,1,2}
+        {TEXT("Termo de café"),3,1,2},
+        {TEXT("Placa balística"),0,1,1}
     };
     static_assert(UE_ARRAY_COUNT(TradeTraits)==FugaTrade::Count);
     static_assert(FugaTrade::Count<=FugaFieldGrid::WeaponBase);

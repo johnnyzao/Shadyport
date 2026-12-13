@@ -91,7 +91,8 @@ void FFugaAdminMenu::RefreshCatalog()
             Id <= FugaTrade::Ribeira ? TEXT("Colete") :
             Id <= FugaTrade::Norteiro ? TEXT("Utilitário") : TEXT("Consumível");
         Items.Add({FugaTrade::ItemName(Id), FString::Printf(TEXT("%s · %d cr"), KindLabel, FugaTrade::Price[Id]),
-            {}, Gear, TradeItem, Id});
+            Id == FugaTrade::Plate ? TEXT("/Game/Fuga/Equipamento/Carvao/SM_Carvao.SM_Carvao") : TEXT(""),
+            Gear, TradeItem, Id});
     }
 
     // 4. Vehicles. The playable catalogue also feeds the garage.
@@ -117,6 +118,7 @@ void FFugaAdminMenu::RefreshCatalog()
         const FString Type = Asset.AssetClassPath.GetAssetName().ToString();
         if (Type != TEXT("StaticMesh") && Type != TEXT("SkeletalMesh")) continue;
         const FString Pkg = Asset.PackageName.ToString();
+        if (Pkg == TEXT("/Game/Fuga/Equipamento/Carvao/SM_Carvao")) continue;
         if (Pkg.StartsWith(TEXT("/Game/Fuga/Estaleiro/")) || Pkg.StartsWith(TEXT("/Game/Fuga/Facetas/"))) continue;
         FString Nice = Asset.AssetName.ToString();
         Nice.RemoveFromStart(TEXT("SM_"));
@@ -260,12 +262,21 @@ void FFugaAdminMenu::Execute(AFugaPlayerController& PC, AFugaCharacter& Runner, 
 
     case TradeItem:
     {
+        if (bForceWorldSpawn && Entry.Index == FugaTrade::Plate)
+        {
+            SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
+            break;
+        }
         auto& Kit = PC.Wallet;
         if (FugaTrade::Wear(Entry.Index))
         {
             Kit.Owned |= 1 << Entry.Index;
             if (Entry.Index <= FugaTrade::Calafate) Kit.Pack = Entry.Index;
-            else Kit.Vest = Entry.Index;
+            else
+            {
+                Kit.Vest = Entry.Index;
+                PC.UpdateMarketVest(Runner,uint8(Kit.Vest),true);
+            }
             if (auto* PS = Runner.GetPlayerState<AFugaPlayerState>()) PS->MarketPack = uint8(Kit.Pack);
             Status = FString::Printf(TEXT("Equipado: %s"), *Entry.Name);
         }
@@ -499,7 +510,7 @@ void FFugaAdminMenu::Draw(const FugaHUDCanvas::FClay& Board, const AFugaPlayerCo
     }
 
     const FString Foot = Status.IsEmpty()
-        ? TEXT("Enter / Clique: equipar ou gerar   ·   Espaço (armas): gerar 3D   ·   K / Esc: fechar")
+        ? TEXT("Enter / Clique: equipar ou gerar   ·   Espaço (armas e placa): gerar 3D   ·   K / Esc: fechar")
         : Status;
     B.Say(Foot, X + 32.f, Y + 506.f, 14.f, Status.IsEmpty() ? Haze : Mint, 876.f);
 

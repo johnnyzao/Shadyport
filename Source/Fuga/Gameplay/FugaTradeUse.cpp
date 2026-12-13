@@ -41,6 +41,8 @@ void AFugaPlayerController::FinishOrder(int32 Id,bool Store)
         PS->MarketPack=uint8(Wallet.Pack);
         PS->ForceNetUpdate();
     }
+    if (Id>=Lota && Id<=Ribeira)
+        if (auto* Runner=Cast<AFugaCharacter>(GetPawn())) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
     CityNotice(FString::Printf(TEXT("%s   /   %s"),ItemName(Id),Store ? TEXT("Guardado na loja") :
         Wear(Id) ? TEXT("Equipado") : TEXT("Adicionado à carga")));
     ClientStatement(Wallet.Encode(),-2,0);
@@ -97,6 +99,12 @@ void AFugaPlayerController::StartUse(AFugaCharacter& Runner,int32 Id)
     {
         CityNotice(TEXT("Usa o cantil uma vez entre cafés")); return;
     }
+    if (Id==Plate && (!FugaRules::VestPlates(Runner.PlateVest) ||
+        Runner.Armor>=FugaRules::PlateCapacity(Runner.PlateVest)))
+    {
+        CityNotice(!FugaRules::VestPlates(Runner.PlateVest) ? TEXT("Veste primeiro um colete") : TEXT("Proteção completa"));
+        return;
+    }
     if (Id==Estiva)
     {
         double Best=360.;
@@ -110,13 +118,14 @@ void AFugaPlayerController::StartUse(AFugaCharacter& Runner,int32 Id)
         if (!RepairTarget.IsValid()) { CityNotice(TEXT("Aproxima-te de um carro danificado e parado")); return; }
     }
     const bool Quick=Id==Dobra && ((Wallet.Pack==Bica && !Bandages) || (Wallet.Vest==Turno && Bandages<2));
-    double Seconds=Id==Estiva ? 6. : Id==Posto ? 5. : Id==Dobra && Quick ? 1.5 :
+    double Seconds=Id==Estiva ? 6. : Id==Posto ? 5. : Id==Plate ? FugaRules::PlateSeconds : Id==Dobra && Quick ? 1.5 :
         Id==Cafe || Id==Fonte ? 1. : 2.;
-    if (!Wear(Id) && Wallet.Pack==Mareta && Wallet.Used()+Goods().Load()>6 &&
+    if (Id!=Plate && !Wear(Id) && Wallet.Pack==Mareta && Wallet.Used()+Goods().Load()>6 &&
         !(Id==Dobra && Wallet.Vest==Turno && Quick)) Seconds+=.5;
     Applying=Id;
     ApplyEnd=Now+Seconds;
     HealthAtUse=Runner.HP;
+    ArmorAtUse=Runner.Armor;
 }
 
 void AFugaPlayerController::TradeTick(AFugaCharacter* Runner)
@@ -136,7 +145,7 @@ void AFugaPlayerController::TradeTick(AFugaCharacter* Runner)
     }
     if (!Applying) return;
     const auto* Car=RepairTarget.Get();
-    if (!PaceAllowed(*Runner,Applying) || Runner->HP<HealthAtUse ||
+    if (!PaceAllowed(*Runner,Applying) || Runner->HP<HealthAtUse || Runner->Armor<ArmorAtUse ||
         (Wear(Applying) && !FugaCity::AtCounter(Runner->GetActorLocation(),FugaCity::Market)) ||
         (Applying==Estiva && (!Car || Car->GetDistanceTo(Runner)>360 || Car->Integrity==0 ||
             Car->Integrity>=100 || FMath::Abs(Car->Speed)>5)))
@@ -146,6 +155,7 @@ void AFugaPlayerController::TradeTick(AFugaCharacter* Runner)
         return;
     }
     HealthAtUse=Runner->HP;
+    ArmorAtUse=Runner->Armor;
     if (Now<ApplyEnd) return;
     const int32 Id=Applying;
     Applying=0;
@@ -168,6 +178,7 @@ void AFugaPlayerController::TradeTick(AFugaCharacter* Runner)
     case Posto: Runner->HP=100; break;
     case Conserva: Meals=6; NextHeal=Now+2; break;
     case Cafe: CoffeeUntil=Now+15.; CoffeeReady=Now+60.; bWaterUsed=false; break;
+    case Plate: if (!Runner->ApplyArmorPlate()) { FieldApplying=0; return; } break;
     case Fonte: CoffeeReady-=15.; bWaterUsed=true; break;
     case Estiva: if (!RepairTarget->RepairInPlace()) return; break;
     default: return;
