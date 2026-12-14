@@ -8,38 +8,22 @@ namespace FugaSettingsPanel
 {
     namespace
     {
+        constexpr float BackWidth=128,BackHeight=56,BackTop=30;
+        constexpr float BackLeft=GeneralLeft+GeneralWidth-BackWidth;
         constexpr float PerspectiveChoiceStep=100,PerspectiveChoiceWidth=94;
         struct FSection
         {
             const TCHAR* Name;
-            const TCHAR* Description;
             int32 Rows[8]={-1,-1,-1,-1,-1,-1,-1,-1};
         };
         constexpr FSection Sections[]={
-            {TEXT("Geral"),TEXT("Acesso rápido às funcionalidades de jogo"),{3,4,6,-1,-1,-1,-1,-1}},
-            {TEXT("Gráficos"),TEXT("Câmara e conforto visual"),{2,5,3,-1,-1,-1,-1,-1}},
-            {TEXT("Controlos"),TEXT("Rato e pontaria"),{1,6,PingRow,-1,-1,-1,-1,-1}},
-            {TEXT("Áudio"),TEXT("Volume e avisos sonoros"),{0,7,8,9,10,11,12,4}},
-            {TEXT("Teclas"),TEXT(""),{-1,-1,-1,-1,-1,-1,-1,-1}}
+            {TEXT("Geral"),{3,4,6,-1,-1,-1,-1,-1}},
+            {TEXT("Gráficos"),{2,5,3,-1,-1,-1,-1,-1}},
+            {TEXT("Controlos"),{1,6,PingRow,-1,-1,-1,-1,-1}},
+            {TEXT("Áudio"),{0,7,8,9,10,11,12,4}},
+            {TEXT("Teclas"),{-1,-1,-1,-1,-1,-1,-1,-1}}
         };
         static_assert(UE_ARRAY_COUNT(Sections)==int32(EPage::Count));
-        constexpr const TCHAR* Help[]={
-            TEXT("Ajusta o volume de todos os sons do jogo."),
-            TEXT("Aumenta o valor para virar a câmara com menos movimento do rato."),
-            TEXT("Um ângulo maior mostra mais do cenário à tua volta."),
-            TEXT("Suaviza o movimento da câmara durante a deslocação."),
-            TEXT("Ouve um sinal sonoro ao confirmar ações."),
-            TEXT("Em automático, a câmara passa para a primeira pessoa ao apontar."),
-            TEXT("Alternar mantém a mira ativa até voltares a premir o botão."),
-            TEXT("Água, ondas e ambiente do porto."),
-            TEXT("Disparos, recargas e manuseamento."),
-            TEXT("Acertos em personagens e superfícies."),
-            TEXT("Voz dos anúncios de eliminação."),
-            TEXT("Movimento, veículos e outros efeitos."),
-            TEXT("Navegação e avisos dos menus."),
-            TEXT("Escolhe o botão do rato que marca um ponto para a equipa.")
-        };
-        static_assert(UE_ARRAY_COUNT(Help)==GeneralCount);
         bool IsPerspective(int32 Row)
         {
             return Row>=0 && Row<SettingCount && General[Row]==EFugaSetting::Perspective;
@@ -136,7 +120,7 @@ namespace FugaSettingsPanel
         };
         if (bClick)
         {
-            if (Hit(80,30,128,56)) return EResult::Back;
+            if (Hit(BackLeft,BackTop,BackWidth,BackHeight)) return EResult::Back;
             for (int32 I=0;I<int32(EPage::Count);++I)
                 if (Hit(TabLeft(EPage(I)),TabTop,TabWidth,TabHeight))
                 {
@@ -237,36 +221,46 @@ namespace FugaSettingsPanel
         const float X=GeneralLeft;
         const bool bMatch=Panel.Context==EContext::Match;
         const FName Bold("Bold");
-        Round(54,16,1172,688,16,Color(8,17,30,.94f));
-        Round(80,30,128,56,7,Dark,Line,1);
-        Text(96,47,13,TEXT("‹   Voltar"),White,Bold);
-        Text(234,30,32,TEXT("Definições"),White,FName("Black"));
-        Text(935,48,12,View.Status.IsEmpty() ? FString(TEXT("FUGA    /    PREFERÊNCIAS")) : View.Status,Cyan,Bold);
+        const auto PageArea=G.ToPaintGeometry(ViewSize,FSlateLayoutTransform());
+        FSlateDrawElement::MakeGradient(Out,++Layer,PageArea,{
+            {FVector2f::ZeroVector,Color(8,17,30,.46f)},
+            {FVector2f(ViewSize.X*.54f,0),Color(8,17,30,.65f)},
+            {FVector2f(ViewSize.X,0),Color(8,17,30,.83f)}
+        },Orient_Vertical);
+        Text(X,21,40,TEXT("DEFINIÇÕES"),White,FName("Black"));
+        Text(BackLeft-156,48,12,View.Status,Fog,Bold);
+        const auto BackTint=Panel.Keys.bCapture ? Fog.CopyWithNewOpacity(.45f) : Cyan;
+        FSlateDrawElement::MakeLines(Out,++Layer,Geo(BackLeft,BackTop,BackWidth,BackHeight),
+            {FVector2f(22,20),FVector2f(14,28),FVector2f(22,36)},ESlateDrawEffect::None,BackTint,true,2.5f);
+        Text(BackLeft+37,BackTop+15,15,TEXT("VOLTAR"),Panel.Keys.bCapture ? BackTint : White,Bold);
+        Round(X,TabTop+TabHeight,GeneralWidth,1,0,Line);
         for (int32 I=0;I<int32(EPage::Count);++I)
         {
             const float L=TabLeft(EPage(I));
             const bool Active=Panel.Page==EPage(I);
-            Round(L,TabTop,TabWidth-4,TabHeight,5,Active ? Cyan : Color(27,43,61));
-            Text(L+18,TabTop+13,11,FString::Printf(TEXT("0%d"),I+1),Active ? Cobalt : Fog);
-            Text(L+53,TabTop+10,16,Sections[I].Name,Active ? Cobalt : White,Bold);
+            if (Active) Round(L,TabTop+TabHeight-2,TabWidth-24,3,0,Cyan);
+            Text(L,TabTop+7,17,FString(Sections[I].Name).ToUpper(),Active ? Cyan : White,Bold);
         }
         if (!Panel.OnKeys())
         {
             const auto& Section=Sections[int32(Panel.Page)];
-            Text(X,181,14,Section.Description,Fog,Bold);
             for (int32 Index=0;Index<Panel.Count();++Index)
             {
                 const int32 Row=Section.Rows[Index];
                 const bool Audio=Panel.Page==EPage::Audio;
                 const float Top=Audio ? GeneralTop+Index*40.f : GeneralRowTop(Index),Y=Top+(Audio ? -2.f : 26.f);
                 const bool Focus=Panel.Row==Index;
-                Round(X,Top,GeneralWidth,Audio ? 38.f : GeneralHeight,8,Focus ? Color(23,54,71) : Dark,Focus ? Cyan : Line,1.f);
-                if (Focus) Round(X,Top+(Audio ? 6 : 19),4,Audio ? 26 : 56,2,Cyan);
-                const auto Ink=White;
-                Text(X+(Audio ? 310 : 28),Top+(Audio ? 10 : 51),13,Help[Row],Fog);
+                const float Height=Audio ? 38.f : GeneralHeight;
+                Round(X,Top+Height-1,GeneralWidth,1,0,Line);
+                if (Focus)
+                {
+                    Round(X,Top,GeneralWidth,Height,0,Color(74,216,232,.09f));
+                    Round(X,Top+6,3,Height-12,0,Cyan);
+                }
+                const auto Ink=Focus ? Cyan : White;
                 const bool bPing=Row==PingRow;
                 const EFugaSetting Setting=bPing ? EFugaSetting::Count : General[Row];
-                Text(X+28,Audio ? Top+7 : Y-10,Audio ? 15 : 17,bPing ? TEXT("Botão de ping") : FugaSettings::FValues::Label(Setting),Ink,FName("Bold"));
+                Text(X+28,Audio ? Top+7 : Y+6,Audio ? 15 : 17,bPing ? TEXT("Botão de ping") : FugaSettings::FValues::Label(Setting),Ink,FName("Bold"));
                 if (Setting==EFugaSetting::Perspective)
                 {
                     constexpr const TCHAR* Choices[]={TEXT("Auto"),TEXT("1.ª"),TEXT("3.ª")};
@@ -284,16 +278,15 @@ namespace FugaSettingsPanel
                 if (IsToggle(Row))
                 {
                     const bool On=Setting==EFugaSetting::AimBehavior ? Prefs.bAimToggle : Prefs.Enabled(Setting);
-                    Text(X+StepperLeft+46,Y+8,15,Prefs.Text(Setting),On ? Lime : Fog,Bold);
+                    Text(X+StepperLeft+46,Y+8,15,Prefs.Text(Setting),On ? Cyan : Fog,Bold);
                     const float CX=X+StepperRight-36;
-                    Round(CX-32,Y+5,64,32,16,On ? Lime : Fog);
+                    Round(CX-32,Y+5,64,32,16,On ? Cyan : Fog);
                     Round(CX+(On ? 4 : -28),Y+9,24,24,12,Cobalt);
                     continue;
                 }
                 const auto Stepper=[&](float Left,const TCHAR* Sign,bool bLimit)
                 {
                     const auto Tint=bLimit ? Ink.CopyWithNewOpacity(.3f) : Ink;
-                    Round(X+Left,Y+6,StepperButton,30,4,FLinearColor::Transparent,Tint,1.f);
                     Text(X+Left+13,Y+7,16,Sign,Tint,FName("Bold"));
                 };
                 const FString Value=bPing ? View.PingName : Prefs.Text(Setting);
@@ -301,7 +294,6 @@ namespace FugaSettingsPanel
                 Text(X+StepperCentre-(bPing ? 3.4f : 4.f)*Value.Len()-2,Y+11,bPing ? 12 : 14,Value,Cyan,FName("Bold"));
                 Stepper(StepperRight-StepperButton+6,bPing ? TEXT("›") : TEXT("+"),!bPing && Prefs.AtLimit(Setting,1));
             }
-            Text(X,555,12,TEXT("As alterações são guardadas automaticamente neste PC."),Fog);
             if (bMatch)
             {
                 const bool Focus=Panel.ExitSelected();
@@ -321,14 +313,12 @@ namespace FugaSettingsPanel
                 const float KL=KeyLeft(Index),KT=KeyRowTop(Index);
                 const bool Focus=Keys.Row==Index;
                 const bool Capturing=Focus && Keys.bCapture;
-                if (Focus) Round(KL,KT,KeyWidth,KeyHeight,4,Capturing ? (Keys.bWarning ? Alert : Lime) : Cyan);
+                if (Focus) Round(KL,KT,KeyWidth,KeyHeight,0,Capturing ? (Keys.bWarning ? Alert : Lime) : Cyan);
                 const auto Ink=Focus ? Cobalt : White;
                 Text(KL+10,KT+5,11,FugaKeys::Label(Action),Ink.CopyWithNewOpacity(Focus ? 1.f : .86f),FName("Bold"));
                 const bool Changed=FugaKeys::Get(Action)!=FugaKeys::Default(Action);
                 const FString Name=Capturing ? FString(TEXT("Prime…")) : FugaKeys::Name(Action);
                 const float ChipW=96.f,ChipX=KL+KeyWidth-ChipW-4;
-                Round(ChipX,KT+3,ChipW,KeyHeight-6,4,Focus ? Color(12,23,38,.18f) : Color(255,255,255,.05f),
-                    Focus ? Cobalt : Changed ? Lime : Color(255,255,255,.22f),1.f);
                 Text(ChipX+ChipW*.5f-3.6f*FMath::Min(Name.Len(),12),KT+5,11,Name,Focus ? Cobalt : Changed ? Lime : White,FName("Bold"));
             }
             const float FixedTop=KeyRowTop(FugaKeys::Count-1)+KeyStep+1;
@@ -345,7 +335,7 @@ namespace FugaSettingsPanel
             {
                 const float L=KeyLeft(Slot ? FugaKeys::SecondGroup : 0);
                 const bool Focus=Keys.Row==FugaKeys::Count+Slot;
-                Round(L,ExtraTop,KeyWidth,ExtraHeight,6,Focus ? Cyan : Dark,Slot==0 && !bDefault && !Focus ? Lime : Line,1.f);
+                Round(L,ExtraTop,KeyWidth,ExtraHeight,0,Focus ? Cyan : Dark,Slot==0 && !bDefault && !Focus ? Lime : Line,1.f);
                 Text(L+20,ExtraTop+9,13,Extras[Slot],Focus ? Cobalt : Slot==0 && !bDefault ? Lime : White,FName("Bold"));
             }
             const FString Notice=!Keys.Notice.IsEmpty() ? Keys.Notice :

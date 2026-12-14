@@ -92,7 +92,6 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
     const auto Cobalt=Color(12,23,38);
     const auto CobaltDeep=Color(6,13,24);
     const auto Cyan=Color(74,216,232);
-    const auto Alert=Color(255,107,61);
     const auto Lime=Color(184,242,90);
     const auto White=Color(255,255,255);
     const auto Fog=Color(168,189,208);
@@ -321,14 +320,7 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
             Text(CX+72.f+ShiftX*.4f,CY+22.f,9,TEXT("NE"),Fog.CopyWithNewOpacity(.8f*CompA),FName("Bold"));
         }
 
-        // Brand block: kicker + dual Sal & Cobalto bars + FUGA wordmark + tagline
-        Round(X,68.f+BrandY,22.f,2.f,0,Cyan.CopyWithNewOpacity(BrandA));
-        Text(X+32.f,61.f+BrandY,10,TEXT("BAHIA   ·   CIDADE DE LOOT"),White.CopyWithNewOpacity(.92f*BrandA),FName("Bold"));
-        Round(X,96.f+BrandY,7.f,44.f,1.f,Cyan.CopyWithNewOpacity(BrandA));
-        Round(X+11.f,96.f+BrandY,7.f,44.f,1.f,Alert.CopyWithNewOpacity(BrandA));
-        Text(X+28.f,80.f+BrandY,58,TEXT("FUGA"),White.CopyWithNewOpacity(BrandA),FName("Black"));
-        BrumaText(X,160.f+BrandY,13,TEXT("Porto, Gaia e Marina. Explora a cidade e recolhe o saque."),
-            Fog.CopyWithNewOpacity(.86f*BrandA));
+        Text(X,94.f+BrandY,58,TEXT("FUGA"),White.CopyWithNewOpacity(BrandA),FName("Black"));
 
         // Left vertical rail line + sliding Ciano Sinal active indicator
         const float RailA=bShowBoot ? EaseOut(.40f,1.48f,RevealT) : 1.f;
@@ -338,36 +330,6 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
 
         const auto& ActiveRow=FugaMenu::Rows[FMath::Clamp(Player.MenuRow,0,FugaMenu::Count-1)];
         Round(X-1.f,ActiveRow.Y+8.f,3.f,FMath::Max(22.f,ActiveRow.Height-16.f),1.5f,Cyan.CopyWithNewOpacity(RailA));
-
-        const auto RowTag=[](int32 RowId)->const TCHAR*
-        {
-            switch (RowId)
-            {
-                case FugaMenu::Play: return TEXT("PRINCIPAL");
-                case FugaMenu::Outfit: return TEXT("PROVADOR");
-                case FugaMenu::Range: return TEXT("DOCA 07");
-                case FugaMenu::Track: return TEXT("CIRCUITO");
-                case FugaMenu::Simulation: return TEXT("DOCA 09");
-                case FugaMenu::Settings: return TEXT("AJUSTES");
-                case FugaMenu::Quit: return TEXT("ENCERRAR");
-                default: return TEXT("FUGA");
-            }
-        };
-        const auto RowSub=[](int32 RowId)->const TCHAR*
-        {
-            switch (RowId)
-            {
-                case FugaMenu::Play: return TEXT("Entrada aleatória · Porto, Gaia e Marina");
-                case FugaMenu::Base: return TEXT("Perfis, garagem, servidores e admin");
-                case FugaMenu::Outfit: return TEXT("Provador Bruma · Duarte, Leonor, vestuário e luvas");
-                case FugaMenu::Range: return TEXT("Doca 07 · As sete armas do Estaleiro e três facas");
-                case FugaMenu::Track: return TEXT("Condução arcade, derrapagem e saída em movimento");
-                case FugaMenu::Simulation: return TEXT("Doca 09 · Bots, loja de treino e ensaio completo");
-                case FugaMenu::Settings: return TEXT("Teclas, rato, som e visão");
-                case FugaMenu::Quit: return TEXT("Encerrar sessão do FUGA");
-                default: return TEXT("Baía da Maré · Foz");
-            }
-        };
 
         for (int32 I=0;I<FugaMenu::Count;++I)
         {
@@ -382,29 +344,6 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
             const float FontPx=(I==FugaMenu::Play) ? 23.f : (I==FugaMenu::Quit ? 15.f : 18.f);
             const FLinearColor LabelTint=Active ? (I==FugaMenu::Play ? Cyan : White) : White.CopyWithNewOpacity(.70f);
             BrumaText(TextX,ItemY+(I==FugaMenu::Play ? 12.f : 7.f),FontPx,Row.Label,LabelTint.CopyWithNewOpacity(LabelTint.A*ItemA));
-            if (Active)
-            {
-                Text(X+Row.Width-86.f,ItemY+(I==FugaMenu::Play ? 22.f : 13.f),9,RowTag(I),Cyan.CopyWithNewOpacity(.92f*ItemA),FName("Bold"));
-            }
-        }
-
-        // Right-side Foz status & contextual detail card
-        const float RightA=bShowBoot ? EaseOut(.58f,1.62f,RevealT) : 1.f;
-        if (RightA>.005f)
-        {
-            const float RY=(1.f-RightA)*10.f;
-            Text(1048.f,62.f+RY,10,TEXT("FOZ   ·   MARÉ ALTA"),White.CopyWithNewOpacity(.90f*RightA),FName("Bold"));
-            BrumaText(1126.f,82.f+RY,21,TEXT("18 ms"),Cyan.CopyWithNewOpacity(RightA));
-            Round(1018.f,118.f+RY,7.f,7.f,3.5f,Lime.CopyWithNewOpacity(RightA));
-            Text(1033.f,114.f+RY,9,TEXT("BAHIA  ·  SOL DA FOZ"),Fog.CopyWithNewOpacity(.9f*RightA),FName("Bold"));
-
-            const int32 SafeRow=FMath::Clamp(Player.MenuRow,0,FugaMenu::Count-1);
-            const float CardX=872.f, CardY=542.f+RY, CardW=332.f, CardH=96.f;
-            Round(CardX,CardY,CardW,CardH,6.f,Cobalt.CopyWithNewOpacity(.76f*RightA),Color(255,255,255,.12f*RightA),1.f);
-            Round(CardX+CardW-3.f,CardY,3.f,CardH,0,Cyan.CopyWithNewOpacity(RightA));
-            Text(CardX+18.f,CardY+14.f,9,RowTag(SafeRow),Cyan.CopyWithNewOpacity(RightA),FName("Bold"));
-            BrumaText(CardX+18.f,CardY+30.f,17,FugaMenu::Rows[SafeRow].Label,White.CopyWithNewOpacity(RightA));
-            BrumaText(CardX+18.f,CardY+57.f,11,RowSub(SafeRow),Fog.CopyWithNewOpacity(.9f*RightA),false);
         }
 
         // Bottom subtle key hints
