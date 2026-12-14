@@ -8,6 +8,8 @@
 #include "Misc/Parse.h"
 #include "Sound/SoundWave.h"
 
+enum class EFugaSetting : uint8;
+
 namespace FugaSfx
 {
     enum ECaseCue : uint8 { Throw, Catch, Bounce };
@@ -28,10 +30,16 @@ namespace FugaSfx
             && !FParse::Param(FCommandLine::Get(),TEXT("NoSound"));
     }
 
+    void Route(USoundBase* Sound);
+    int32 CategoryVolume(EFugaSetting Setting);
+    bool StepCategory(EFugaSetting Setting,int32 Direction);
+
     inline USoundWave* Load(const TCHAR* Name)
     {
         const FString Path=FString::Printf(TEXT("/Game/Fuga/Audio/%s.%s"),Name,Name);
-        return LoadObject<USoundWave>(nullptr,*Path,nullptr,LOAD_NoWarn);
+        auto* Wave=LoadObject<USoundWave>(nullptr,*Path,nullptr,LOAD_NoWarn);
+        Route(Wave);
+        return Wave;
     }
 
     inline void MenuCue(const UObject* Owner,bool bConfirm,bool bTravelling=false)

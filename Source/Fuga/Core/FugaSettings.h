@@ -5,7 +5,8 @@
 
 enum class EFugaSetting : uint8
 {
-    Motion, Fov, Sensitivity, Confirmation, Volume, Perspective, AimBehavior, Count
+    Motion, Fov, Sensitivity, Confirmation, Volume, Perspective, AimBehavior,
+    Environment, Weapons, Impacts, Eliminations, Effects, Interface, Count
 };
 
 namespace FugaSettings

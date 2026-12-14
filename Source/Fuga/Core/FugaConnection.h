@@ -113,7 +113,7 @@ public:
     TSharedPtr<struct FFugaAdminMenu> Admin;
     FKey PingButton() const;
     const TCHAR* PingButtonName() const;
-    bool ControlsOpen() const { return SettingsPanel.bKeyPane; }
+    bool ControlsOpen() const { return SettingsPanel.OnKeys(); }
     bool CapturingKey() const { return SettingsPanel.Keys.bCapture; }
     const FugaKeys::FEditor& Keys() const { return SettingsPanel.Keys; }
     int32 SettingsSelection() const { return SettingsPanel.Row; }

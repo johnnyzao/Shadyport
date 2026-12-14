@@ -110,6 +110,12 @@ const TCHAR* FugaSettings::FValues::Label(EFugaSetting Setting)
     case EFugaSetting::Sensitivity: return TEXT("Sensibilidade do rato");
     case EFugaSetting::Confirmation: return TEXT("Som de confirmação");
     case EFugaSetting::Volume: return TEXT("Volume geral");
+    case EFugaSetting::Environment: return TEXT("Ambiente");
+    case EFugaSetting::Weapons: return TEXT("Armas");
+    case EFugaSetting::Impacts: return TEXT("Impactos");
+    case EFugaSetting::Eliminations: return TEXT("Eliminações");
+    case EFugaSetting::Effects: return TEXT("Outros efeitos");
+    case EFugaSetting::Interface: return TEXT("Interface");
     case EFugaSetting::Perspective: return TEXT("Perspetiva");
     case EFugaSetting::AimBehavior: return TEXT("Modo de mira");
     default: return TEXT("");
@@ -123,6 +129,8 @@ bool FugaSettings::FValues::Enabled(EFugaSetting Setting) const
 
 FString FugaSettings::FValues::Text(EFugaSetting Setting) const
 {
+    if (Setting>=EFugaSetting::Environment && Setting<EFugaSetting::Count)
+        return FString::Printf(TEXT("%d%%"),FugaSfx::CategoryVolume(Setting));
     switch (Setting)
     {
     case EFugaSetting::Fov: return FString::Printf(TEXT("%.0f°"),Fov);
@@ -138,6 +146,8 @@ FString FugaSettings::FValues::Text(EFugaSetting Setting) const
 
 bool FugaSettings::FValues::AtLimit(EFugaSetting Setting,int32 Direction) const
 {
+    if (Setting>=EFugaSetting::Environment && Setting<EFugaSetting::Count)
+        return FugaSfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
     switch (Setting)
     {
     case EFugaSetting::Fov: return Direction<0 ? Fov<=82.f : Fov>=110.f;
@@ -149,6 +159,7 @@ bool FugaSettings::FValues::AtLimit(EFugaSetting Setting,int32 Direction) const
 
 bool FugaSettings::FValues::Step(EFugaSetting Setting,int32 Direction,UWorld* World)
 {
+    if (Setting>=EFugaSetting::Environment) return FugaSfx::StepCategory(Setting,Direction);
     const TCHAR* Name=nullptr;
     FString Value;
     switch (Setting)
@@ -254,6 +265,7 @@ bool AFugaCharacter::AdjustMatchSetting(EFugaSetting Setting,int32 Direction)
 {
     using namespace FugaSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
+    if (Setting>=EFugaSetting::Environment) return FugaSfx::StepCategory(Setting,Direction);
     const TCHAR* Name=nullptr;
     FString Value;
     switch (Setting)

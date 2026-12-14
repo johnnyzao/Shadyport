@@ -1,4 +1,5 @@
 #include "FugaGallery.h"
+#include "FugaSfx.h"
 #include "FugaGame.h"
 #include "FugaLook.h"
 #include "FugaPeople.h"
@@ -179,6 +180,7 @@ void AFugaGallery::Cue(bool bFx)
     if (IsValid(Sound) && Sound->IsPlaying()) { Sound->Stop(); Status.Reset(); return; }
     const FString Path=T.Kind==EExhibit::Sound ? T.Path : TEXT("/Game/Fuga/Audio/")+T.Audio;
     auto* Wave=LoadObject<USoundBase>(nullptr,*Path);
+    FugaSfx::Route(Wave);
     Sound=Wave ? UGameplayStatics::SpawnSound2D(this,Wave,.55f) : nullptr;
     Status=Sound ? FString() : TEXT("Áudio indisponível");
 }

@@ -8,30 +8,31 @@ class FSlateWindowElementList;
 struct FGeometry;
 
 // The Definições screen shared by the main menu and the match (Esc).
-// Sal & Cobalto layout in the 1280 × 720 menu space: general preferences on the
-// left, the editable key map on the right.
 namespace FugaSettingsPanel
 {
     enum class EContext : uint8 { Menu, Match };
     enum class EResult : uint8 { None, Moved, Changed, Back, ExitToMenu };
 
-    inline constexpr int32 SettingCount=7;
+    inline constexpr int32 SettingCount=FugaSettings::Count;
     inline constexpr EFugaSetting General[SettingCount]={
         EFugaSetting::Volume,EFugaSetting::Sensitivity,EFugaSetting::Fov,
-        EFugaSetting::Motion,EFugaSetting::Confirmation,EFugaSetting::Perspective,EFugaSetting::AimBehavior
+        EFugaSetting::Motion,EFugaSetting::Confirmation,EFugaSetting::Perspective,EFugaSetting::AimBehavior,
+        EFugaSetting::Environment,EFugaSetting::Weapons,EFugaSetting::Impacts,
+        EFugaSetting::Eliminations,EFugaSetting::Effects,EFugaSetting::Interface
     };
     inline constexpr int32 PingRow=SettingCount;
     inline constexpr int32 GeneralCount=SettingCount+1;
     inline constexpr int32 KeyExtras=2;
 
-    inline constexpr float GeneralLeft=76.f,GeneralTop=205.f,GeneralStep=48.f,GeneralHeight=42.f,GeneralWidth=474.f;
-    inline constexpr float StepperLeft=300.f,StepperCentre=372.f,StepperRight=444.f,StepperButton=40.f;
-    inline constexpr float ExitTop=604.f,ExitHeight=40.f;
-    inline constexpr float PanelLeft=600.f,PanelTop=80.f,PanelWidth=604.f,PanelHeight=560.f;
-    inline constexpr float KeyTop=136.f,KeyStep=30.f,KeyHeight=26.f,KeyWidth=280.f;
-    inline constexpr float ExtraTop=560.f,ExtraHeight=38.f;
-
-    inline float KeyLeft(int32 Index) { return Index<FugaKeys::SecondGroup ? 624.f : 912.f; }
+    enum class EPage : uint8 { General, Graphics, Controls, Audio, Keys, Count };
+    inline constexpr float TabTop=118,TabWidth=224,TabHeight=46;
+    inline float TabLeft(EPage Page) { return 80.f+TabWidth*int32(Page); }
+    inline constexpr float GeneralLeft=80,GeneralTop=226,GeneralStep=104,GeneralHeight=94,GeneralWidth=1120;
+    inline constexpr float StepperLeft=798,StepperCentre=940,StepperRight=1080,StepperButton=46;
+    inline constexpr float ExitTop=609,ExitHeight=44;
+    inline constexpr float KeyTop=196,KeyStep=27,KeyHeight=25,KeyWidth=548;
+    inline constexpr float ExtraTop=586,ExtraHeight=38;
+    inline float KeyLeft(int32 Index) { return Index<FugaKeys::SecondGroup ? 80.f : 652.f; }
     inline float KeyRowTop(int32 Index)
     {
         return KeyTop+KeyStep*(Index<FugaKeys::SecondGroup ? Index : Index-FugaKeys::SecondGroup);
@@ -49,7 +50,10 @@ namespace FugaSettingsPanel
     struct FPanel
     {
         EContext Context=EContext::Menu;
-        bool bKeyPane=false;
+        EPage Page=EPage::General;
+        bool OnKeys() const { return Page==EPage::Keys; }
+        void Select(EPage InPage);
+        int32 Count() const;
         int32 Row=0;
         FugaKeys::FEditor Keys;
 
@@ -57,8 +61,7 @@ namespace FugaSettingsPanel
         using FStep=TFunctionRef<bool(int32 Row,int32 Direction)>;
 
         void Open(EContext InContext);
-        int32 LeftCount() const { return GeneralCount+(Context==EContext::Match ? 1 : 0); }
-        bool ExitSelected() const { return !bKeyPane && Row==GeneralCount; }
+        bool ExitSelected() const { return !OnKeys() && Row==Count(); }
         EResult Input(const FKey& Key,bool bRepeat,const FugaSettings::FValues& Prefs,FStep Step);
         EResult Point(FVector2D Position,bool bClick,const FugaSettings::FValues& Prefs,FStep Step);
     };

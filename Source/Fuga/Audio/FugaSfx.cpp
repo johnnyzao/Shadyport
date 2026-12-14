@@ -4,6 +4,9 @@
 #include "AudioMixerDevice.h"
 #include "AudioMixerSubmix.h"
 #include "FugaSettings.h"
+#include "AudioThread.h"
+#include "Sound/SoundClass.h"
+#include "UObject/StrongObjectPtr.h"
 #include "Misc/ConfigCacheIni.h"
 #include "SubmixEffects/AudioMixerSubmixEffectDynamicsProcessor.h"
 #if !UE_BUILD_SHIPPING
@@ -38,8 +41,8 @@ namespace FugaSfx
             Glue.PeakMode=ESubmixEffectDynamicsPeakMode::Peak;
             Glue.LinkMode=ESubmixEffectDynamicsChannelLinkMode::Peak;
             Glue.InputGainDb=6.f;
-            Glue.ThresholdDb=-17.f;
             Glue.Ratio=3.f;
+            Glue.ThresholdDb=-17.f;
             Glue.KneeBandwidthDb=6.f;
             Glue.LookAheadMsec=3.f;
             Glue.AttackTimeMsec=4.f;
@@ -121,6 +124,85 @@ namespace FugaSfx
 #endif
     }
 
+    namespace
+    {
+        using E=EFugaSetting;
+        struct FChannel { const TCHAR* Key; int32 Default; float Trim; };
+        constexpr FChannel Channels[]={
+            {TEXT("EnvironmentVolume"),25,.5f}, {TEXT("WeaponsVolume"),100,1.f},
+            {TEXT("ImpactsVolume"),100,1.f}, {TEXT("EliminationsVolume"),100,1.f},
+            {TEXT("EffectsVolume"),100,1.f}, {TEXT("InterfaceVolume"),75,1.f}
+        };
+        constexpr int32 Index(E Setting) { return int32(Setting)-int32(E::Environment); }
+        static_assert(Index(E::Count)==UE_ARRAY_COUNT(Channels));
+
+        E Category(const FString& Name,bool Facet)
+        {
+            if (Name==TEXT("SFX_Harbour")) return E::Environment;
+            if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
+            if (Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime")) return E::Interface;
+            for (const TCHAR* Material : {TEXT("Wall"),TEXT("Stone"),TEXT("Wood"),TEXT("Glass"),TEXT("Metal"),TEXT("Body"),TEXT("Head")})
+                if (Name.StartsWith(Material) || Name.Contains(FString(TEXT("_"))+Material+TEXT("_"))) return E::Impacts;
+            if (Facet || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Polpa")) ||
+                Name.StartsWith(TEXT("Ecos")) || Name.StartsWith(TEXT("Estaleiro_"))) return E::Weapons;
+            for (const TCHAR* Cue : {TEXT("Basalto"),TEXT("Brasa"),TEXT("Duna"),TEXT("Falesia"),
+                TEXT("Norte"),TEXT("Salina"),TEXT("Vaga"),TEXT("Latch")})
+                if (Name==Cue) return E::Weapons;
+            return E::Effects;
+        }
+
+        USoundClass* ChannelClass(E Setting)
+        {
+            static TStrongObjectPtr<USoundClass> Classes[UE_ARRAY_COUNT(Channels)];
+            auto& Class=Classes[Index(Setting)];
+            if (!Class.IsValid())
+            {
+                Class.Reset(NewObject<USoundClass>(GetTransientPackage(),NAME_None,RF_Transient));
+                Class->Properties.Volume=CategoryVolume(Setting)*.01f*Channels[Index(Setting)].Trim;
+                // Transient classes do not run USoundClass::PostLoad.
+                if (auto* Manager=GEngine ? GEngine->GetAudioDeviceManager() : nullptr)
+                    Manager->RegisterSoundClass(Class.Get());
+                UE_LOG(LogTemp,Display,TEXT("FUGA_AUDIO %s gain=%.4f"),Channels[Index(Setting)].Key,Class->Properties.Volume);
+            }
+            return Class.Get();
+        }
+    }
+
+    int32 CategoryVolume(E Setting)
+    {
+        if (Setting<E::Environment || Setting>=E::Count) return 0;
+        const auto& Channel=Channels[Index(Setting)];
+        int32 Level=Channel.Default;
+        if (GConfig && !GGameUserSettingsIni.IsEmpty())
+            GConfig->GetInt(FugaSettings::Section,Channel.Key,Level,GGameUserSettingsIni);
+        return FMath::Clamp(Level,0,100);
+    }
+
+    bool StepCategory(E Setting,int32 Direction)
+    {
+        if (Setting<E::Environment || Setting>=E::Count || !GConfig || GGameUserSettingsIni.IsEmpty()) return false;
+        const int32 Current=CategoryVolume(Setting);
+        const int32 Next=FMath::Clamp(Current+Direction*5,0,100);
+        if (Current==Next) return false;
+        const auto& Channel=Channels[Index(Setting)];
+        GConfig->SetInt(FugaSettings::Section,Channel.Key,Next,GGameUserSettingsIni);
+        GConfig->Flush(false,GGameUserSettingsIni);
+        USoundClass* Class=ChannelClass(Setting);
+        FAudioThread::RunCommandOnAudioThread([Class,Gain=Next*.01f*Channel.Trim](){ Class->Properties.Volume=Gain; });
+        return true;
+    }
+
+    void Route(USoundBase* Sound)
+    {
+        if (!Sound || !IsInGameThread() || IsRunningDedicatedServer()) return;
+        const E Setting=Category(Sound->GetName(),Sound->GetPathName().StartsWith(TEXT("/Game/Fuga/Facetas/")));
+        auto* Class=ChannelClass(Setting);
+        if (Sound->SoundClassObject==Class) return;
+        Sound->SoundClassObject=Class;
+        if (Setting==E::Environment || Sound->IsLooping())
+            Sound->VirtualizationMode=EVirtualizationMode::PlayWhenSilent;
+    }
+
     void ApplyMaster(UWorld* World,int32 Percent)
     {
         if (!CanPlay(World)) return;
@@ -130,7 +212,7 @@ namespace FugaSfx
         Device->SetTransientPrimaryVolume(MasterGain);
         InstallLimiter(World,*Device,Main);
         Main.SetSubmixOutputVolume(World,FMath::Clamp(Percent,0,100)*.01f);
-        UE_LOG(LogTemp,Display,TEXT("FUGA_AUDIO master=%d%% chain=%d"),Percent,Main.SubmixEffectChain.Num());
+        UE_LOG(LogTemp,Display,TEXT("FUGA_AUDIO master=%d%% chain=%d mix=categories"),Percent,Main.SubmixEffectChain.Num());
     }
 
     void ApplyStoredMaster(UWorld* World)
@@ -149,7 +231,8 @@ namespace FugaSfx
             auto Device=World->GetAudioDevice();
             if (!Device.IsValid()) return;
             bProbed=true;
-            const bool bSuite=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeSuite"));
+            const bool bCombat=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeCombat"));
+            const bool bSuite=!bCombat && FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeSuite"));
             if (FParse::Value(FCommandLine::Get(),TEXT("FugaAudioProbeVolume="),Percent)) ApplyMaster(World,Percent);
             UE_LOG(LogTemp,Display,TEXT("FUGA_AUDIO_PROBE start master=%d%% gain=%.2f"),Percent,MasterGain);
             auto Capture=MakeShared<FMasterProbe,ESPMode::ThreadSafe>();
@@ -165,13 +248,24 @@ namespace FugaSfx
             if (bSuite) Play(.4f,TEXT("SFX_MenuMove"),.36f);
             Play(bSuite ? 1.f : .4f,TEXT("Lambda0_shot0_0"),1.05f);
             if (bSuite) Play(2.4f,TEXT("SFX_Harbour"),.1f);
+            if (bCombat)
+            {
+                Play(1.7f,TEXT("Lambda0_wall_0"),.55f);
+                Play(2.7f,TEXT("Polpa_body_0"),.83f);
+                Play(3.7f,TEXT("Polpa_head_0"),.83f);
+                Play(4.7f,TEXT("Series13_1"),.59f);
+                Play(6.7f,TEXT("Polpa_reload0"),.75f);
+                Play(9.7f,TEXT("Lambda0_shot0_0"),1.05f);
+                Play(9.756f,TEXT("Polpa_head_0"),.83f);
+                Play(9.834f,TEXT("Series13_1"),.59f);
+            }
             FTimerHandle Stop;
             World->GetTimerManager().SetTimer(Stop,FTimerDelegate::CreateWeakLambda(World,[Device,Capture,Probe]() mutable
             {
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bSuite ? 3.8f : 1.8f,false);
+            }),bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }

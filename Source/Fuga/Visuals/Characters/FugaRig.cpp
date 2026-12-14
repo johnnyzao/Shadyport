@@ -159,7 +159,7 @@ void AFugaCharacter::LoadRig()
 {
     auto Sound=[](const TCHAR* Name)
     {
-        return LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Fuga/Audio/%s.%s"),Name,Name));
+        return FugaSfx::Load(Name);
     };
     for (const auto& Style:Estaleiro::Designs)
     {

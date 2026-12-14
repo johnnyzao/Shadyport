@@ -168,6 +168,7 @@ void AFugaGallery::EnterRange(int32 Choice)
 void AFugaGallery::SetupRange()
 {
     using namespace FugaRangeScene;
+    FugaSfx::ApplyStoredMaster(GetWorld());
     MareSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/Mare12.Mare12"));
     BrumaPoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/BrumaPoints.BrumaPoints"));
     Range=MakeShared<FFugaRange>();

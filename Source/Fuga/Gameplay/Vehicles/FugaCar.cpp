@@ -74,7 +74,7 @@ void AFugaCar::BeginPlay()
     Lid=Part(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube")),FVector(-175,0,82));
     Lid->SetRelativeScale3D(FVector(.53,1.28,.045));
     Lid->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Fuga/Art/Palette/M_rubber")));
-    Motor->SetSound(LoadObject<USoundWave>(nullptr,TEXT("/Game/Fuga/Audio/EngineLoop")));
+    Motor->SetSound(FugaSfx::Load(TEXT("EngineLoop")));
     if (GetNetMode()!=NM_DedicatedServer) CrashSound=FugaSfx::Load(TEXT("GT_Crash"));
     if (GetNetMode()!=NM_DedicatedServer) WreckSound=FugaSfx::Load(TEXT("GT_Landing"));
     Smooth=GetActorLocation();

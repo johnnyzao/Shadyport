@@ -534,18 +534,19 @@ namespace FugaWalkthrough
                 Key(EKeys::W,IE_Pressed);
                 Key(EKeys::LeftMouseButton,IE_Pressed);
                 Tap(EKeys::F2);
-                // Shared panel order: volume, mouse, field of view, motion, sound, perspective, aim mode.
-                Tap(EKeys::Left); Tap(EKeys::Left); Tap(EKeys::Left); Tap(EKeys::Left);
-                Tap(EKeys::Down); Tap(EKeys::Right);
-                Tap(EKeys::Down); Tap(EKeys::Right);
+                // General toggles, then camera, mouse and audio in their own tabs.
+                Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
+                Tap(EKeys::Tab); Tap(EKeys::Right);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First) return Finish(false);
                 Tap(EKeys::Right);
                 if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::Third) return Finish(false);
                 Tap(EKeys::Left);
-                Tap(EKeys::Down); Tap(EKeys::Enter);
+                Tap(EKeys::Tab); Tap(EKeys::Right);
+                Tap(EKeys::Tab);
+                for (int32 I=0;I<4;++I) Tap(EKeys::Left);
                 Advance();
                 break;
             case 2:

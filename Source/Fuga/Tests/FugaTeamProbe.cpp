@@ -285,9 +285,9 @@ void AFugaPlayerController::Probe()
             {
                 using namespace FugaSettingsPanel;
                 const FIntPoint Size=View->GetSizeXY();
-                // volume: the − of the volume row; controls: the key panel; back: the volume label.
-                const FVector2D Menu=Arg==TEXT("volume") ? FVector2D(GeneralLeft+StepperLeft,GeneralRowTop(0)+21) :
-                    Arg==TEXT("controls") ? FVector2D(PanelLeft+300,PanelTop+20) : FVector2D(GeneralLeft+90,GeneralRowTop(0)+21);
+                if (Arg==TEXT("volume")) SettingsPanel.Select(EPage::Audio);
+                const FVector2D Menu=Arg==TEXT("volume") ? FVector2D(GeneralLeft+StepperLeft,GeneralRowTop(0)+19) :
+                    FVector2D(TabLeft(Arg==TEXT("controls") ? EPage::Keys : EPage::General)+60,TabTop+20);
                 const double Scale=FMath::Min(Size.X/1280.,Size.Y/720.);
                 const FGeometry Geo=View->GetCachedGeometry();
                 const FVector2D Local=(Menu-FVector2D(640,360))*Scale+FVector2D(Size)*.5;
