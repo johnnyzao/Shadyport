@@ -88,15 +88,6 @@ void AFugaCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 
     Feedback.Show(Clock(),Damage,bHead,bDown);
     if (!bConfirmSound || !IsLocallyControlled() || !FugaSfx::CanPlay(GetWorld())) return;
     if (Damage>0) FugaSfx::PlayHitConfirmation(this,bHead);
-    if (!bDown) return;
-    const double At=Feedback.EliminationAt;
-    const int32 Count=Feedback.Count;
-    FTimerHandle PendingVoice;
-    GetWorldTimerManager().SetTimer(PendingVoice,FTimerDelegate::CreateWeakLambda(this,[this,At,Count]()
-    {
-        if (Feedback.EliminationAt==At && Feedback.Count==Count && bConfirmSound && IsLocallyControlled())
-            Feedback.Announce(this);
-    }),.078f,false);
 }
 void AFugaGameMode::Eliminate(AFugaCharacter* Victim)
 {
