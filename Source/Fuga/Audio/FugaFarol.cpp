@@ -39,10 +39,12 @@ void UFugaFarol::NotifyActiveSoundCreated(FActiveSound& Sound)
         Voice={-1.f,5.04f,0.,true};
     else if (Name.StartsWith(TEXT("Lambda0_shot")) || Name.StartsWith(TEXT("Polpa_reload")))
         Voice={-1.f,7.92f};
-    else if (Name.StartsWith(TEXT("Step")) || Name.StartsWith(TEXT("Hard")) || Name==TEXT("Slide"))
+    else if (Name.StartsWith(TEXT("Step")) || Name.StartsWith(TEXT("Hard")) || Name==TEXT("Slide") ||
+        Name.StartsWith(TEXT("M12_Walk_")) || Name.StartsWith(TEXT("M12_Run_")) ||
+        Name.StartsWith(TEXT("M12_Crouch_")) || Name.StartsWith(TEXT("M12_Slide_")))
         Voice.TrimDb=1.f;
     else if (Path.Contains(TEXT("/Laura1/")) || Name==TEXT("Series13_First")) Hold=1.050f;
-    else if (Name==TEXT("Equip") || Name==TEXT("Hurt") || Path.Contains(TEXT("/Recorte09/"))) Hold=.380f;
+    else if (Name==TEXT("Equip") || Name.StartsWith(TEXT("M12_Equip_")) || Name==TEXT("Hurt") || Path.Contains(TEXT("/Recorte09/"))) Hold=.380f;
     else if (Name==TEXT("Direto11_body_01") || Name==TEXT("Cinema10_head_01") ||
         Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Purchase") || Name==TEXT("Ping") || Name==TEXT("Chime"))
         Hold=.105f;

@@ -151,7 +151,7 @@ namespace FugaSfx
             if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime")) return E::Interface;
             for (const TCHAR* Material : {TEXT("Wall"),TEXT("Stone"),TEXT("Wood"),TEXT("Glass"),TEXT("Metal"),TEXT("Body"),TEXT("Head")})
                 if (Name.StartsWith(Material) || Name.Contains(FString(TEXT("_"))+Material+TEXT("_"))) return E::Impacts;
-            if (Facet || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Polpa")) ||
+            if (Facet || Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Polpa")) ||
                 Name.StartsWith(TEXT("Ecos")) || Name.StartsWith(TEXT("Estaleiro_"))) return E::Weapons;
             for (const TCHAR* Cue : {TEXT("Basalto"),TEXT("Brasa"),TEXT("Duna"),TEXT("Falesia"),
                 TEXT("Norte"),TEXT("Salina"),TEXT("Vaga"),TEXT("Latch"),TEXT("Equip")})
@@ -330,7 +330,21 @@ namespace FugaSfx
             const bool bConsume=FParse::Param(FCommandLine::Get(),TEXT("FugaRecorteTest"));
             const bool bMaterials=FParse::Param(FCommandLine::Get(),TEXT("FugaMaterialsProbe"));
             const bool bFarol=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeFarol"));
-            if (bFarol)
+            const bool bMovement=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeMovement"));
+            if (bMovement)
+            {
+                auto Feet=MakeShared<FFugaFootAudio>();
+                for (int32 I=0;I<FFugaFootAudio::Count*2;++I)
+                {
+                    FTimerHandle Timer;
+                    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,Feet,I]()
+                    {
+                        Feet->OnSand=I>=FFugaFootAudio::Count;
+                        Feet->Play(World,FFugaFootAudio::ECue(I%FFugaFootAudio::Count));
+                    }),1.f+.72f*I,false);
+                }
+            }
+            else if (bFarol)
             {
                 // A steady bed with isolated triggers, then the approved overlap.
                 Play(.1f,TEXT("EngineLoop"),.25f);
@@ -483,7 +497,7 @@ namespace FugaSfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bFarol ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bMovement ? 14.5f : bFarol ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }

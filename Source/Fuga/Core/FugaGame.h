@@ -385,9 +385,7 @@ private:
     double AudioUseStart=-1.;
     int32 AudioUseGroup=INDEX_NONE;
     int32 LastConsumeTake[8]={};
-    UPROPERTY() TObjectPtr<USoundBase> EquipCue;
     UPROPERTY() TObjectPtr<USoundBase> HurtCue;
-    UPROPERTY() TObjectPtr<USoundBase> Skid;
     UPROPERTY() TObjectPtr<USoundBase> Ping;
     UPROPERTY() TObjectPtr<USoundBase> Chime;
     double NextAttempt = 0;

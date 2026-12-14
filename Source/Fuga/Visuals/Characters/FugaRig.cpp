@@ -175,8 +175,6 @@ void AFugaCharacter::LoadRig()
         ModelSounds.Add(Sound(Style.Asset));
     }
     Click=Sound(TEXT("Latch"));
-    Skid=Sound(TEXT("Slide"));
-    EquipCue=Sound(TEXT("Equip"));
     HurtCue=Sound(TEXT("Hurt"));
     Ping=Sound(TEXT("Ping"));
     Chime=Sound(TEXT("Chime"));
@@ -247,6 +245,8 @@ void AFugaCharacter::UpdateRig(float Dt)
         {
             FugaWearPack::Apply(this,Identity->MarketPack);
             VisiblePack=Identity->MarketPack;
+            if (Local && VisiblePack && FootAudio.Started)
+                FootAudio.Play(this,FFugaFootAudio::Pack);
         }
         // The camera uses its own arms. The world mesh already includes the entire outfit.
         if (Local)
@@ -337,8 +337,8 @@ void AFugaCharacter::UpdateRig(float Dt)
         OuterProp->SetVisibility(!Carry,true);
         if (Local && bGun && Action==2)
             PlayReloadAudio(Design,Phase,ActionSeconds);
-        else if (Local && !Carry && !Facet && Action==3 && EquipCue)
-            UGameplayStatics::PlaySound2D(this,EquipCue,.68f);
+        else if (Local && !Carry && !Facet && Action==3)
+            FootAudio.Play(this,FFugaFootAudio::Equip);
         for (auto* Part : {Arms.Get(),GetMesh()})
         {
             if (Part==Arms && (!Local || InCollection)) continue;

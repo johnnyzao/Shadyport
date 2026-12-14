@@ -5,39 +5,74 @@
 
 struct FFugaFootSamples
 {
-    TArray<TStrongObjectPtr<USoundWave>> Waves;
+    TStrongObjectPtr<USoundWave> Waves[FFugaFootAudio::Count][2][4];
     FFugaFootSamples()
     {
-        for (const TCHAR* Name : {TEXT("Step1"),TEXT("Step2"),TEXT("Step3"),TEXT("Step4"),TEXT("Jump"),TEXT("Land"),
-            TEXT("Hard1"),TEXT("Hard2"),TEXT("Hard3"),TEXT("Hard4")})
-            Waves.Emplace(FugaSfx::Load(Name));
+        static constexpr const TCHAR* Names[]={TEXT("Walk"),TEXT("Run"),TEXT("Crouch"),TEXT("Jump"),
+            TEXT("Land"),TEXT("Slide"),TEXT("Equip"),TEXT("Pack"),TEXT("Stop")};
+        static_assert(UE_ARRAY_COUNT(Names)==FFugaFootAudio::Count);
+        for (int32 I=0;I<FFugaFootAudio::Count;++I)
+            for (int32 Floor=0;Floor<2;++Floor)
+                for (int32 Take=0;Take<4;++Take)
+                {
+                    const FString Name=FString::Printf(TEXT("M12_%s_%s_%d"),Names[I],Floor ? TEXT("Sand") : TEXT("Hard"),Take+1);
+                    const FString Path=FString::Printf(TEXT("/Game/Fuga/Audio/Movimento12/%s.%s"),*Name,*Name);
+                    auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
+                    FugaSfx::Route(Wave);
+                    Waves[I][Floor][Take].Reset(Wave);
+                }
     }
 };
 
-void FFugaFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,bool Sliding,
-    bool Sand,const USkeletalMeshComponent* Legs)
+void FFugaFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale)
 {
-    if (Dt<=0) return;
     if (!Bank)
     {
         if (!FugaSfx::CanPlay(Owner->GetWorld())) return;
         Bank=MakeShared<FFugaFootSamples>();
     }
-    auto Play=[this,Owner](int32 Index,float Gain)
+    static constexpr float Gains[]={.18f,.24f,.09f,.44f,.72f,.57f,.68f,.27f,.18f};
+    static_assert(UE_ARRAY_COUNT(Gains)==Count);
+    // Keep the same variation history across changes of pace and terrain.
+    uint8& Last=LastTake[Cue<=Crouch ? Walk : Cue];
+    Last=Last ? 1+(Last-1+Variation.RandRange(1,3))%4 : Variation.RandRange(1,4);
+    if (auto* Wave=Bank->Waves[Cue][OnSand][Last-1].Get())
     {
-        if (auto* Wave=Bank->Waves[Index].Get()) UGameplayStatics::PlaySound2D(Owner,Wave,Gain);
-    };
+        UGameplayStatics::PlaySound2D(Owner,Wave,Gains[Cue]*GainScale);
+#if !UE_BUILD_SHIPPING
+        static const bool Trace=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeMovement"));
+        if (Trace) UE_LOG(LogTemp,Display,TEXT("FUGA_MOVE %s gain=%.3f"),*Wave->GetName(),Gains[Cue]*GainScale);
+#endif
+    }
+}
+
+void FFugaFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,bool Sliding,
+    bool Sand,const USkeletalMeshComponent* Legs)
+{
+    if (Dt<=0) return;
+    OnSand=Sand;
+    if (!Bank)
+    {
+        if (!FugaSfx::CanPlay(Owner->GetWorld())) return;
+        Bank=MakeShared<FFugaFootSamples>();
+    }
+    if (!Grounded || Sliding) CanStop=false;
+    if (CanStop && Speed<45.f)
+    {
+        if (SinceStep<.8f) Play(Owner,Stop);
+        CanStop=false;
+    }
     Lockout=FMath::Max(0.f,Lockout-Dt);
     if (!Grounded)
     {
-        if (WasGrounded && Vertical>100.f) Play(4,.44f);
+        if (WasGrounded && Vertical>100.f) Play(Owner,Jump);
         FallSpeed=FMath::Max(FallSpeed,-Vertical);
     }
     else
     {
         if (Started && !WasGrounded && FallSpeed>175.f)
         {
-            Play(5,FMath::GetMappedRangeValueClamped(FVector2f(175,850),FVector2f(.52f,.72f),FallSpeed));
+            Play(Owner,Land,FMath::GetMappedRangeValueClamped(FVector2f(175,850),FVector2f(.52f,.72f),FallSpeed)/.72f);
             Lockout=.15f;
         }
         FallSpeed=0;
@@ -52,7 +87,7 @@ void FFugaFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Vert
         Phase=0;
         return;
     }
-    const float Run=FMath::Clamp((Speed-340.f)/340.f,0.f,1.f);
+    const float Pace=FMath::Clamp((Speed-340.f)/340.f,0.f,1.f);
     int32 Contact=INDEX_NONE;
     SinceLift+=Dt;
     if (Legs)
@@ -80,18 +115,20 @@ void FFugaFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Vert
     // Hidden first-person bodies and non-locomotion clips may have no leg cycle.
     if (SinceLift>.48f)
     {
-        Phase+=FMath::Min(Dt,.1f)*FMath::Min(1.f,Speed/230.f)/FMath::Lerp(.45f,.29f,Run);
+        Phase+=FMath::Min(Dt,.1f)*FMath::Min(1.f,Speed/230.f)/FMath::Lerp(.45f,.29f,Pace);
         if (Phase<1.f) return;
     }
     else if (Contact==INDEX_NONE) return;
     Phase=0;
     if (SinceStep<.145f) return;
     SinceStep=0;
-    LastStep=(LastStep+Variation.RandRange(1,3))%4;
-    Play((Sand ? 0 : 6)+LastStep,Quiet ? .09f : FMath::Lerp(.18f,.24f,Run));
+    CanStop=true;
+    const ECue Cue=Quiet ? Crouch : Pace>=.5f ? Run : Walk;
+    const float Gain=FMath::Lerp(.18f,.24f,Pace);
+    Play(Owner,Cue,Quiet ? 1.f : Gain/(Cue==Run ? .24f : .18f));
 #if !UE_BUILD_SHIPPING
     static const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("FugaFootProbe"));
     if (Probe) UE_LOG(LogTemp,Display,TEXT("FUGA_FOOT t=%.3f foot=%d ankle=%.1f/%.1f sand=%d take=%d speed=%.1f"),
-        Owner->GetWorld()->GetTimeSeconds(),Contact,LastHeight[0],LastHeight[1],int(Sand),LastStep,Speed);
+        Owner->GetWorld()->GetTimeSeconds(),Contact,LastHeight[0],LastHeight[1],int(Sand),LastTake[Walk]-1,Speed);
 #endif
 }

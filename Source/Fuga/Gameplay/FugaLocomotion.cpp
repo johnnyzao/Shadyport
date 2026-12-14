@@ -80,7 +80,7 @@ bool AFugaCharacter::TrySlide()
         ? Side<0 ? EFugaLowMove::SlideLeft : EFugaLowMove::SlideRight : EFugaLowMove::SlideFront;
     SetLowMove(Kind,Now);
     ApplyThrust(*Move,Direction,Speed);
-    if (Skid && IsLocallyControlled()) UGameplayStatics::PlaySound2D(this,Skid,.57f);
+    if (IsLocallyControlled()) FootAudio.Play(this,FFugaFootAudio::Slide);
     return true;
 }
 
