@@ -17,6 +17,7 @@
 #include "FugaKeys.h"
 #include "FugaLocomotion.h"
 #include "FugaHitFeedback.h"
+#include "FugaFootAudio.h"
 #include "FugaGame.generated.h"
 
 class UAudioComponent;
@@ -362,6 +363,7 @@ private:
     FTimerHandle ReloadAudioStart;
     double ReloadAudioUntil=0;
     UPROPERTY() TObjectPtr<USoundBase> Click;
+    FFugaFootAudio FootAudio;
     UPROPERTY() TObjectPtr<USoundBase> Skid;
     UPROPERTY() TObjectPtr<USoundBase> Ping;
     UPROPERTY() TObjectPtr<USoundBase> Chime;

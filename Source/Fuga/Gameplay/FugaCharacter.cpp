@@ -19,6 +19,7 @@ bool AFugaCharacter::ApplyArmorPlate()
 #include "FugaDamageNet.h"
 #endif
 #include "FugaBlockShop.h"
+#include "FugaBlock.h"
 #include "FugaAccessories.h"
 #include "FugaCaldeira.h"
 #include "FugaCity.h"
@@ -346,6 +347,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
 #endif
     if (!OnFootNow())
     {
+        FootAudio={};
         Perspective.Restore(PerspectiveOptions.WantsFirstPerson(false));
         bPressPending=false;
         BurstLeft=ServerBurstLeft=0;
@@ -365,6 +367,13 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     UpdateLowMove();
     if (!IsLocallyControlled() || IsBot()) { UpdateRig(DeltaSeconds); return; }
     const auto* Shop=FFugaBlockShop::For(*this);
+    const FVector FootVelocity=GetVelocity();
+    const FVector At=GetActorLocation()-FFugaBlock::Origin;
+    // The test yard and quay are painted over a single shared collider.
+    const bool bSand=Shop && (GetWorld()->GetMapName().EndsWith(TEXT("Patio")) ? FMath::Abs(At.X)<11900 && FMath::Abs(At.Y)<6700 :
+        FMath::Abs(At.X)<3020 && FMath::Abs(At.Y-1370)<510);
+    FootAudio.Update(this,DeltaSeconds,FootVelocity.Size2D(),FootVelocity.Z,
+        GetCharacterMovement()->IsMovingOnGround(),bIsCrouched,Sliding(),bSand,GetMesh());
     // Restore the purchased selection after a utility or a respawn, including a knife bought first.
     if (Shop && !Utility && !HasCase() && Shop->Selected!=INDEX_NONE &&
         Shop->Selected!=(Facet ? Estaleiro::Count+Facet-1 : DesignIndex()))

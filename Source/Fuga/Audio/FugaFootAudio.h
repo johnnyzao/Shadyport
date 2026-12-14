@@ -1,0 +1,17 @@
+#pragma once
+#include "CoreMinimal.h"
+
+// Local listener only. The range and the character use the same cadence.
+struct FFugaFootAudio
+{
+    void Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,bool Sliding,
+        bool Sand,const class USkeletalMeshComponent* Legs);
+    TSharedPtr<struct FFugaFootSamples> Bank;
+    FRandomStream Variation{1977};
+    bool Lifted[2]={};
+    float LastHeight[2]={};
+    float SinceLift=1.f, SinceStep=1.f;
+    float Phase=0, Lockout=0, FallSpeed=0;
+    int32 LastStep=INDEX_NONE;
+    bool Started=false, WasGrounded=false;
+};

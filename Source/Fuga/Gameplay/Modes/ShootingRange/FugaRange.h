@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "FugaHitFeedback.h"
+#include "FugaFootAudio.h"
 #include "FugaFacetas.h"
 #include "FugaFpsRules.h"
 #include "FugaPerspective.h"
@@ -81,10 +82,11 @@ struct FFugaRange
     int32 Capacity(int32 Model) const;
     float Down[TileCount]={}, FallLength[TileCount]={};
     float Duck=0, Slide=0, Lean=0, Sway=0, Follow=0, MoveSpread=0, KickScale=.085f;
+    FFugaFootAudio FootAudio;
     double SlideEnd=-1;
     FVector SlideDirection=FVector::ZeroVector;
     bool DuckHeld=false;
-    float Motion=0, Pulse=0, Flash=0, ReloadPose=0;
+    float Stride=0, Motion=0, Pulse=0, Flash=0, ReloadPose=0;
     double Time=0, NextAction=0, ReloadStart=0, ReloadStop=0, EquippedAt=0;
     int32 Hits=0, Attempts=0, Chain=0, Best=0, Index=0, Plates=0, Burst=0;
     int32 SoundSet=0, ReloadTake=0;

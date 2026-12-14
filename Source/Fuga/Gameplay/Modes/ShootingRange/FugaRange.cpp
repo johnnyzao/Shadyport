@@ -147,7 +147,7 @@ struct FFugaRangeWorldView
             Kit=R.ActiveKit();
             FugaAccessories::Apply(Rig.Model.Get(),Design,uint8(Kit),false,false);
         }
-        Rig.Animate(R.Aim,R.Run*(1-R.Duck),Reload,Swap,bReduced,R.Motion);
+        Rig.Animate(R.Aim,R.Settle*(1-R.Slide),Reload,Swap,bReduced,R.Stride);
         Rig.ReloadView.Update(*Rig.Model.Get(),Design,Reload,false,bReduced);
     }
 };
@@ -936,6 +936,11 @@ void AFugaGallery::RangeTick(float Dt)
         Walk.X=FMath::Clamp(Walk.X,-210.,280.);
         Walk.Y=FMath::Clamp(Walk.Y,-460.,460.);
         const double Speed=Dt>0 ? FVector::Dist2D(Walk,Before)/Dt : 0.;
+        if (!Sliding) R.Stride=FMath::Fmod(R.Stride+Dt*FMath::Min(1.,Speed/230.)*(14.f+7.f*R.Run),4.*PI);
+        const auto* Legs=R.bThirdPersonVisible && R.WorldView && R.WorldView->Rig.LastPose==1
+            ? R.WorldView->Rig.Arms.Get() : nullptr;
+        if (!R.Muted && !bDemo) R.FootAudio.Update(this,Dt,Speed,0,true,Slow || Ducking,Sliding,true,Legs);
+        else R.FootAudio={};
         R.MoveSpread=FugaFps::Movement(Speed,340.,Slow || R.AimDown || Ducking,Sliding);
         R.Motion+=Dt*R.Settle*(10.f+6.f*R.Run);
         R.Flash=FMath::Max(0.f,R.Flash-Dt);
