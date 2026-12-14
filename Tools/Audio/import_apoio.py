@@ -18,17 +18,23 @@ CatchBag SFX_CaseThrow SFX_CaseCatch SFX_CaseBounce SFX_MenuMove SFX_MenuConfirm
 
 
 V3 = "-fugasupportv3" in ue.SystemLibrary.get_command_line().lower()
+LAMPS = "-fugacarlamps" in ue.SystemLibrary.get_command_line().lower()
 TYRES = "-fugacartyres" in ue.SystemLibrary.get_command_line().lower()
 PANELS = TYRES or "-fugacarpanels" in ue.SystemLibrary.get_command_line().lower()
 if PANELS:
     BANK = ROOT / "Assets/Veiculos/Audio/PaineisV4"
     NAMES = [f"{material}{i}" for material in (("Tyre",) if TYRES else ("Glass", "Panel")) for i in range(1, 5)]
+elif LAMPS:
+    BANK = ROOT / "Assets/Veiculos/Audio/FaroisV1"
+    NAMES = [f"Lamp{i}" for i in range(1, 5)]
 elif V3:
     BANK = BANK.with_name("ApoioV3")
     NAMES = "Step1 Step2 Step3 Step4 Hard1 Hard2 Hard3 Hard4 Purchase".split()
 
 
 def destination(name):
+    if LAMPS:
+        return DEST + "/FaroisV1"
     if PANELS:
         return DEST + "/PaineisV4"
     if V3:

@@ -14,12 +14,12 @@ class UFugaPanelAudio : public UWorldSubsystem
 public:
     void Prepare();
     static void NoteLocalShot(UWorld* World);
-    static bool Play(const UObject* Owner,uint8 Surface,bool Tyre=false);
+    static bool Play(const UObject* Owner,uint8 Surface,bool Tyre=false,bool Lamp=false);
 private:
     UPROPERTY() TArray<TObjectPtr<USoundWave>> Samples;
     double LastShotTime=-1.;
     FRandomStream Variation{6721};
-    uint8 Remaining[3]={0,0,0};
-    int32 Previous[3]={INDEX_NONE,INDEX_NONE,INDEX_NONE};
+    uint8 Remaining[4]={};
+    int32 Previous[4]={INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE};
     int32 Next(int32 Group);
 };

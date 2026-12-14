@@ -132,6 +132,29 @@ UStaticMeshComponent* AFugaCar::ContactPart(int32 Part) const
     return Wheels.IsValidIndex(Part-WheelPart) ? Wheels[Part-WheelPart].Get() : nullptr;
 }
 
+bool AFugaCar::IsAudioLamp(uint64 Anchor) const
+{
+    if (!Panels) return false;
+    const int32 Part=PitPart(Anchor);
+    if (!Panels->Fleet) return Part==WindowPart;
+    if (!Panels->Shapes[Part]) return false;
+    const auto& Shape=Panels->Source(Part);
+    const int32 Face=PitFace(Anchor);
+    if (!Shape.Faces.IsValidIndex(Face)) return false;
+    const auto Triangle=Shape.Faces[Face];
+    for (const auto& Section:Shape.Sections)
+    {
+        if (Triangle.X>=Section.End) continue;
+        if (Section.Slot==TEXT("lamp") || Section.Slot==TEXT("worklight")) return true;
+        // Front lenses sometimes cover the lamp with a separate glass section.
+        // Use rest coordinates so that dents cannot change the audio material.
+        if (Part!=ShellPart || Section.Slot!=TEXT("glass")) return false;
+        const auto Centre=(Shape.Points[Triangle.X]+Shape.Points[Triangle.Y]+Shape.Points[Triangle.Z])/3.f;
+        return Centre.X>Shape.Bounds.Max.X-30.f && FMath::Abs(Centre.Y)>20.f;
+    }
+    return false;
+}
+
 void AFugaCar::PrepareFleetPanels(const TArray<TSharedPtr<FFugaPanelSource>>& Sources)
 {
     Panels.Reset();

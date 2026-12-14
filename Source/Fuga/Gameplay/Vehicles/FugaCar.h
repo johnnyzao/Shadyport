@@ -50,6 +50,7 @@ public:
     // Replicated surface anchors are independent of structural deformation.
     UPROPERTY(ReplicatedUsing=OnRep_Pits) TArray<uint64> Pits;
     bool PanelContact(const FVector& Start,const FVector& End,FHitResult& Hit,uint64& Anchor,uint8& Kind);
+    bool IsAudioLamp(uint64 Anchor) const;
     bool IsAudioTyre(const UPrimitiveComponent* Part) const;
     bool IsAudioPanel(const UPrimitiveComponent* Part) const;
     void RegisterPulse(uint64 Anchor,bool CountDamage=true);

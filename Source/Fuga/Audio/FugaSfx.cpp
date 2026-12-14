@@ -14,6 +14,7 @@
 #if !UE_BUILD_SHIPPING
 #include "Audio.h"
 #include "ISubmixBufferListener.h"
+#include "FugaCar.h"
 #include "Misc/FileHelper.h"
 #include "TimerManager.h"
 #endif
@@ -140,7 +141,7 @@ namespace FugaSfx
 
         E Category(const FString& Name,bool Facet)
         {
-            if (Name.StartsWith(TEXT("Panel"))) return E::Impacts;
+            if (Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp"))) return E::Impacts;
             if (Name==TEXT("SFX_Harbour")) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
             if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime")) return E::Interface;
@@ -269,7 +270,34 @@ namespace FugaSfx
             const bool bPanels=FParse::Param(FCommandLine::Get(),TEXT("FugaPanelProbe"));
             const bool bPanelMix=FParse::Param(FCommandLine::Get(),TEXT("FugaPanelMix"));
             const bool bTyreMix=FParse::Param(FCommandLine::Get(),TEXT("FugaTyreMix"));
-            if (bPanelMix || bTyreMix)
+            const bool bLampMix=FParse::Param(FCommandLine::Get(),TEXT("FugaLampMix"));
+            if (FParse::Param(FCommandLine::Get(),TEXT("FugaLampContacts")))
+            {
+                FTimerHandle Check;
+                World->GetTimerManager().SetTimer(Check,FTimerDelegate::CreateWeakLambda(World,[World]()
+                {
+                    auto* Car=World->SpawnActor<AFugaCar>(FVector(0,0,5000),FRotator::ZeroRotator);
+                    if (!Car) return;
+                    for (int32 Model=0;Model<=AFugaCar::LastGarageCar;++Model)
+                    {
+                        if (!Car->SelectFleetCar(Model)) break;
+                        const auto Pose=Car->GetActorTransform();
+                        bool Found=false;
+                        for (double Y=40.;Y<120. && !Found;Y+=5.)
+                            for (double Z=-65.;Z<85. && !Found;Z+=4.)
+                            {
+                                FHitResult Hit;
+                                uint8 Kind=0;
+                                uint64 Anchor=0;
+                                Found=Car->PanelContact(Pose.TransformPosition({550,Y,Z}),Pose.TransformPosition({0,Y,Z}),Hit,Anchor,Kind)
+                                    && Car->IsAudioLamp(Anchor);
+                            }
+                        UE_LOG(LogTemp,Display,TEXT("FUGA_LAMP_CONTACT %s found=%d"),Car->FleetName(),int(Found));
+                    }
+                    Car->Destroy();
+                }),.1f,false);
+            }
+            if (bPanelMix || bTyreMix || bLampMix)
             {
                 // Reference, then the same shot with the actual panel playback path.
                 for (int32 I=0;I<5;++I)
@@ -278,10 +306,10 @@ namespace FugaSfx
                     Play(At,TEXT("Lambda0_shot0_0"),1.05f);
                     if (!I) continue;
                     FTimerHandle Timer;
-                    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,bTyreMix]()
+                    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,bTyreMix,bLampMix]()
                     {
                         UFugaPanelAudio::NoteLocalShot(World);
-                        UFugaPanelAudio::Play(World,FugaContact::Metal,bTyreMix);
+                        UFugaPanelAudio::Play(World,FugaContact::Metal,bTyreMix,bLampMix);
                     }),At,false);
                 }
             }

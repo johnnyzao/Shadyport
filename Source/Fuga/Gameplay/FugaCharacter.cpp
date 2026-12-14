@@ -608,7 +608,8 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
         if (Repeat) continue;
         if (Surface) Counted.Add(Surface);
         Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("FugaGenerated") || Surface->ActorHasTag("FugaBlockScene")),
-            Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Vehicle && Vehicle->IsAudioTyre(Hit.GetComponent()));
+            Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Vehicle && Vehicle->IsAudioTyre(Hit.GetComponent()),
+            Vehicle && Vehicle->IsAudioLamp(Address));
         if (auto* Plate = Cast<AFugaPlate>(Surface))
         {
             bool bCleared=false;

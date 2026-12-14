@@ -6,11 +6,12 @@
 void UFugaPanelAudio::Prepare()
 {
     if (!Samples.IsEmpty() || !FugaSfx::CanPlay(GetWorld())) return;
-    Samples.Reserve(12);
-    for (const TCHAR* Material : {TEXT("Glass"),TEXT("Panel"),TEXT("Tyre")})
+    Samples.Reserve(16);
+    for (const TCHAR* Material : {TEXT("Glass"),TEXT("Panel"),TEXT("Tyre"),TEXT("Lamp")})
         for (int32 I=1;I<=4;++I)
         {
-            const FString Path=FString::Printf(TEXT("/Game/Fuga/Audio/PaineisV4/%s%d.%s%d"),Material,I,Material,I);
+            const FString Path=FString::Printf(TEXT("%s%s%d.%s%d"),
+                FCString::Strcmp(Material,TEXT("Lamp"))==0 ? TEXT("/Game/Fuga/Audio/FaroisV1/") : TEXT("/Game/Fuga/Audio/PaineisV4/"),Material,I,Material,I);
             auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
             FugaSfx::Route(Wave);
             Samples.Add(Wave);
@@ -37,7 +38,7 @@ void UFugaPanelAudio::NoteLocalShot(UWorld* World)
         Bank->LastShotTime=World->GetTimeSeconds();
 }
 
-bool UFugaPanelAudio::Play(const UObject* Owner,uint8 Surface,bool Tyre)
+bool UFugaPanelAudio::Play(const UObject* Owner,uint8 Surface,bool Tyre,bool Lamp)
 {
     if (Surface!=FugaContact::Glass && Surface!=FugaContact::Metal) return false;
     auto* World=Owner->GetWorld();
@@ -46,13 +47,13 @@ bool UFugaPanelAudio::Play(const UObject* Owner,uint8 Surface,bool Tyre)
     if (!Bank) return false;
     Bank->Prepare();
     const bool Glass=Surface==FugaContact::Glass;
-    const int32 Index=Bank->Next(Tyre ? 2 : Glass ? 0 : 1);
+    const int32 Index=Bank->Next(Lamp ? 3 : Tyre ? 2 : Glass ? 0 : 1);
     auto* Wave=Bank->Samples[Index].Get();
     if (!Wave) return false;
     // Give the impact room after the local transient. Network travel already
     // separates the two sounds, so never add the full offset a second time.
-    const float Delay=Glass ? 0.f : float(Bank->LastShotTime+.055-World->GetTimeSeconds());
-    const float Gain=Tyre ? 2.f : Glass ? 1.f : 2.512f; // Metal at +8 dB before the existing impact bus
+    const float Delay=Glass && !Lamp ? 0.f : float(Bank->LastShotTime+.055-World->GetTimeSeconds());
+    const float Gain=Lamp ? 1.6f : Tyre ? 2.f : Glass ? 1.f : 2.512f; // Metal at +8 dB before the existing impact bus
     if (Delay>0.f)
     {
         FTimerHandle Timer;

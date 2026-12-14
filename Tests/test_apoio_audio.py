@@ -38,7 +38,11 @@ class SupportBank(unittest.TestCase):
         panel_player = (ROOT / 'Source/Fuga/Audio/FugaPanelAudio.cpp').read_text(encoding='utf-8')
         self.assertIn('/Game/Fuga/Audio/PaineisV4/', panel_player)
         self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels}), 12)
-        for row in new + v3 + panels:
+        lamps = [r for r in rows if '/FaroisV1/' in r['Pacote Unreal']]
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in lamps}, {f'Lamp{i}' for i in range(1, 5)})
+        self.assertIn('/Game/Fuga/Audio/FaroisV1/', panel_player)
+        self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels + lamps}), 16)
+        for row in new + v3 + panels + lamps:
             path = ROOT / row['Fonte WAV']
             package = ROOT / row['Pacote Unreal']
             self.assertTrue(package.is_file(), package)
