@@ -469,7 +469,62 @@ void UFugaBodyMesh::FinalizeBoneTransform()
         Runner->OnFootNow() && !IsSimulatingPhysics())
     {
         if (ShootWeight>0.f) ApplyShootPose(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
+        const bool bOutside=!Runner->IsLocallyControlled() || !Runner->ShowsFirstPerson();
+        const float Posture=bOutside && !Runner->ShowConsumeGesture() && !Runner->HasCase()
+            ? AimWeight*(1.f-Runner->TuckBlend)*(1.f-SlideWeight)*(1.f-CrouchWeight) : 0.f;
+        if (Posture>.001f)
+        {
+            auto& Pose=GetEditableComponentSpaceTransforms();
+            const auto& Ref=Mesh->GetRefSkeleton();
+            // Lean into the hold before the existing pitch correction. Both
+            // hands stay in the model's authored grip as the chest moves.
+            static const FName Spine(TEXT("spine_01"));
+            const int32 Root=Ref.FindBoneIndex(Spine);
+            if (Pose.IsValidIndex(Root) && ShootWeight>0.f)
+                TransformBranch(Pose,Ref,Root,FQuat(FVector::ForwardVector,
+                    FMath::DegreesToRadians(-6.*Posture*ShootWeight)),Pose[Root].GetLocation());
+        }
         if (AimWeight>0.f) ApplyAim(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
+        // The right wrist travels with the pelvis, independent of the shoulder pump.
+        const float Swing=Posture*RunWeight*(1.f-ShootWeight);
+        if (Swing>.001f && ShootRecoil==0.f)
+        {
+            auto& Pose=GetEditableComponentSpaceTransforms();
+            const auto& Ref=Mesh->GetRefSkeleton();
+            const int32 Pelvis=Ref.FindBoneIndex(TEXT("pelvis"));
+            const int32 Spine=Ref.FindBoneIndex(TEXT("spine_01"));
+            if (Pose.IsValidIndex(Pelvis) && Pose.IsValidIndex(Spine))
+            {
+                const auto Gait=Capture::Read(Capture::Sprint,RunPhase);
+                // Opposite leg leads. A quicker reversal at toe-off keeps one cycle per stride.
+                const double Drive=FMath::Clamp((Gait.Legs[1].Foot.Y-Gait.Legs[0].Foot.Y)/78.,-1.,1.);
+                const double Pump=Drive*(1.38-.38*Drive*Drive)*(Runner->bComfort ? .4 : 1.);
+                const FVector Base=Pose[Pelvis].GetLocation();
+                const FQuat Lean=FQuat(FVector::UpVector,FMath::DegreesToRadians(10.*Pump*Swing))*
+                    FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-10.*Swing));
+                TransformBranch(Pose,Ref,Spine,Lean,Pose[Spine].GetLocation());
+                for (const auto& Arm : Arms)
+                {
+                    const int32 Wrist=Ref.FindBoneIndex(Arm.End);
+                    if (!Pose.IsValidIndex(Wrist)) continue;
+                    const bool Free=Arm.Side>0;
+                    const FVector Goal=Base+(Free ? FVector(27.,18.+31.*Pump,25.+19.*Pump)
+                                                  : FVector(-27.,2.,-7.));
+                    const FVector Bend(Arm.Side*.28,-1.,Free ? -.85 : -.12);
+                    const FQuat Before=Pose[Wrist].GetRotation();
+                    FBendMemory Memory;
+                    Reach(Pose,Ref,Arm,FMath::Lerp(Pose[Wrist].GetLocation(),Goal,double(Swing)),
+                        Bend,Swing,0.,0.,Memory,0.,true);
+                    if (!Free)
+                    {
+                        const FQuat Socket=GetSocketTransform(TEXT("HandGrip_R"),RTS_ParentBoneSpace).GetRotation();
+                        const FQuat Down=FRotator(-86.,90.,0.).Quaternion()*(Socket*AimGrip).Inverse();
+                        const FQuat Hold=FQuat::Slerp(Before,Down,Swing).GetNormalized();
+                        TransformBranch(Pose,Ref,Wrist,Hold*Pose[Wrist].GetRotation().Inverse(),Pose[Wrist].GetLocation());
+                    }
+                }
+            }
+        }
         if (Runner->TuckBlend>0.f)
         {
             auto& Pose=GetEditableComponentSpaceTransforms();

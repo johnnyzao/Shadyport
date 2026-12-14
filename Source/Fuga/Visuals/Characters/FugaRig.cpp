@@ -351,7 +351,10 @@ void AFugaCharacter::UpdateRig(float Dt)
             // Keep the third-person jog for the runner's actual stride.
             const bool bLocalReady=Part==Arms && bGun && Action<2;
             if (bLocalReady && (PreviousPose==Model*4 || PreviousPose==Model*4+1)) continue;
-            const int32 ClipIndex=InCollection ? 8+Action : bLocalReady ? Model*4 : Pose;
+            // Share the compact jog on the world mesh only. Keep the logical pose
+            // per model so the transition back to its own idle still blends.
+            const bool bWorldJog=Part==GetMesh() && bGun && Action==1 && Motions[5].Get();
+            const int32 ClipIndex=bWorldJog ? 5 : InCollection ? 8+Action : bLocalReady ? Model*4 : Pose;
             auto* Clip=Motions[ClipIndex].Get();
             if (!Clip) continue;
             if (Part==GetMesh() && Action<2 && !Carry && PreviousPose==BasePose+1-Action)

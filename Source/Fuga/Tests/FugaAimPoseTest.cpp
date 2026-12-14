@@ -79,6 +79,23 @@ struct FFugaAimPoseTest
             {
                 // The trigger stays down: the sprint must release it and turn the body to the path.
                 Runner.StartFire();
+                // Sample before reaching the garage wall, while the feet still travel.
+                static int32 Sample=0;
+                if (Sample<5 && Now-SprintStart>.32+.1*Sample && Runner.GetVelocity().Size2D()>620.)
+                {
+                    auto* Body=Runner.GetMesh();
+                    const FVector Base=Body->GetSocketTransform(TEXT("pelvis"),RTS_Component).GetLocation();
+                    const FVector L=Body->GetSocketTransform(TEXT("hand_l"),RTS_Component).GetLocation()-Base;
+                    const FVector R=Body->GetSocketTransform(TEXT("hand_r"),RTS_Component).GetLocation()-Base;
+                    const double Down=Runner.OuterProp->GetForwardVector().Z;
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_STRIDE sample=%d left=%s right=%s down=%.3f"),
+                        Sample,*L.ToString(),*R.ToString(),Down);
+                    FString StrideFolder;
+                    if (FParse::Value(FCommandLine::Get(),TEXT("AimShots="),StrideFolder))
+                        FScreenshotRequest::RequestScreenshot(StrideFolder/(Sample==0 ? FString(TEXT("stride.png")) :
+                            FString::Printf(TEXT("stride_%d.png"),Sample)),false,false);
+                    ++Sample;
+                }
                 if (Now-SprintStart<.9) return;
                 const double Turned=FVector::DotProduct(Runner.GetActorForwardVector(),Side);
                 const bool Ok=Runner.Sprinting() && !Runner.bFiring && Runner.LastShotAt<SprintStart+.1 && Turned>.9;
