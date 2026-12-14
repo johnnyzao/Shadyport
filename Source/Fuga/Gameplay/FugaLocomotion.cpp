@@ -75,8 +75,11 @@ bool AFugaCharacter::TrySlide()
     const FVector Direction=Velocity.GetSafeNormal2D();
     const double Speed=Velocity.Size2D();
     if (Move->MaxWalkSpeed<MinSlideEntrySpeed || Speed<MinSlideEntrySpeed || !SetLowHeight(FugaLocomotion::CrouchHalfHeight)) return false;
-    const double Side=FVector::DotProduct(Direction,GetActorRightVector());
-    const auto Kind=FMath::Abs(Side)>.65 && FMath::Abs(Side)>FMath::Abs(FVector::DotProduct(Direction,GetActorForwardVector()))
+    // Sprint rotates the body towards travel. Classify the slide in the same
+    // yaw-only frame as movement input, including on the authoritative server.
+    const FRotationMatrix Heading(FRotator(0,GetControlRotation().Yaw,0));
+    const double Side=FVector::DotProduct(Direction,Heading.GetUnitAxis(EAxis::Y));
+    const auto Kind=FMath::Abs(Side)>.65 && FMath::Abs(Side)>FMath::Abs(FVector::DotProduct(Direction,Heading.GetUnitAxis(EAxis::X)))
         ? Side<0 ? EFugaLowMove::SlideLeft : EFugaLowMove::SlideRight : EFugaLowMove::SlideFront;
     SetLowMove(Kind,Now);
     ApplyThrust(*Move,Direction,Speed);

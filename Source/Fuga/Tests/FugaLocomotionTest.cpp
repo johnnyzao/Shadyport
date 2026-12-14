@@ -354,11 +354,19 @@ namespace FugaWalkthrough
         case 2:
             if (Speed<675.) return;
             Entry=Position;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION entry=%d body=%.1f view=%.1f travel=%.1f"),
+                Step,Runner.GetActorRotation().Yaw,PC.GetControlRotation().Yaw,Runner.GetVelocity().Rotation().Yaw);
             Key(EKeys::LeftControl,true);
             return Next();
         case 3:
-            if (!Runner.Sliding() || Age<.16) return;
+            if (!Runner.Sliding() || Age<(NetMode==NM_Standalone ? .28 : .16)) return;
             if (!FMath::IsNearlyEqual(Height,FugaLocomotion::CrouchHalfHeight,.5f) || Entry.Y-Position.Y<45.) return Finish(false);
+            if (NetMode==NM_Standalone)
+            {
+                const double Hip=Runner.GetMesh()->GetSocketLocation(TEXT("pelvis")).Z-(Start.Z-98.);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION left_slide distance=%.2f hip=%.2f"),Entry.Y-Position.Y,Hip);
+                if (Hip<10. || Hip>30.) return Finish(false);
+            }
             Photo(TEXT("Locomocao-02-Lateral.png"));
             Key(EKeys::A,false);
             Key(EKeys::LeftShift,false);
@@ -372,6 +380,8 @@ namespace FugaWalkthrough
         case 5:
             if (Speed<675. || (NetMode==NM_Standalone && Age<.78)) return;
             Entry=Position;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION entry=%d body=%.1f view=%.1f travel=%.1f"),
+                Step,Runner.GetActorRotation().Yaw,PC.GetControlRotation().Yaw,Runner.GetVelocity().Rotation().Yaw);
             Key(EKeys::LeftControl,true);
             return Next();
         case 6:
@@ -454,6 +464,8 @@ namespace FugaWalkthrough
         case 20:
             if (Speed<675.) return;
             Entry=Position;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION entry=%d body=%.1f view=%.1f travel=%.1f"),
+                Step,Runner.GetActorRotation().Yaw,PC.GetControlRotation().Yaw,Runner.GetVelocity().Rotation().Yaw);
             Key(EKeys::LeftControl,true);
             return Next();
         case 21:
