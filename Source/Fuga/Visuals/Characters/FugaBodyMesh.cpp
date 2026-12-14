@@ -1,7 +1,9 @@
 #include "FugaBodyMesh.h"
 #include "FugaSoles.h"
+#include "FugaGesto10.inl"
 #include "AnimationRuntime.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
 #include "Engine/SkeletalMeshSocket.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
@@ -67,6 +69,29 @@ namespace
             auto& Transform=Pose[Bone];
             Transform.SetLocation(Target+Rotation.RotateVector(Transform.GetLocation()-Origin));
             Transform.SetRotation((Rotation*Transform.GetRotation()).GetNormalized());
+        }
+    }
+
+    // Gesto 07. The capture script uses Python Rotator(roll, pitch, yaw).
+    void ApplyGesto07(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,
+        double Idle,double IdlePhase,double Run,double Stride)
+    {
+        static const FName Bones[]={TEXT("spine_03"),TEXT("spine_05"),TEXT("neck_01"),
+            TEXT("clavicle_l"),TEXT("clavicle_r")};
+        constexpr double Delay[]={0.,.35,.7,1.,1.};
+        for (int32 I=0;I<UE_ARRAY_COUNT(Bones);++I)
+        {
+            const int32 Index=Ref.FindBoneIndex(Bones[I]);
+            if (!Pose.IsValidIndex(Index)) continue;
+            const double Lastro=2.*UE_DOUBLE_PI*(IdlePhase-.10*Delay[I]);
+            const double Eco=2.*UE_DOUBLE_PI*(Stride-.25*Delay[I]);
+            const double Turn=Idle*3.*FMath::Sin(Lastro)+Run*18.*FMath::Sin(Eco);
+            const double Sway=Idle*FMath::Cos(Lastro)+Run*3.*FMath::Cos(Eco);
+            const double Lean=Idle*6.*(1.+.45*FMath::Sin(2.*Lastro))+Run*5.*(1.+.45*FMath::Sin(2.*Eco));
+            const FRotator Offsets[]={{Sway,Lean,Turn},{-.25*Sway,.4*Lean,.32*Turn},
+                {-.65*Sway,-Lean,-.78*Turn},{-.4*Turn,Sway,0.},{.4*Turn,-Sway,0.}};
+            const FQuat Bone=Pose[Index].GetRotation();
+            TransformBranch(Pose,Ref,Index,Bone*Offsets[I].Quaternion()*Bone.Inverse(),Pose[Index].GetLocation());
         }
     }
 
@@ -470,6 +495,16 @@ void UFugaBodyMesh::FinalizeBoneTransform()
     {
         if (ShootWeight>0.f) ApplyShootPose(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
         const bool bOutside=!Runner->IsLocallyControlled() || !Runner->ShowsFirstPerson();
+        if (bOutside && !Runner->ShowConsumeGesture() && !Runner->HasCase() &&
+            Runner->GetCharacterMovement()->IsMovingOnGround())
+        {
+            const double Weight=(Runner->bComfort ? .4 : 1.)*(1.-ShootWeight)*(1.-Runner->TuckBlend)*
+                (1.-FMath::Max(CrouchWeight,SlideWeight));
+            const double Idle=Weight*(1.-RunWeight)*(1.-FMath::SmoothStep(0.,110.,Runner->GetVelocity().Size2D()));
+            if (Idle+Weight*RunWeight>.001)
+                ApplyGesto07(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),
+                    Idle,GetWorld()->GetTimeSeconds()/1.4,Weight*RunWeight,RunPhase);
+        }
         const float Posture=bOutside && !Runner->ShowConsumeGesture() && !Runner->HasCase()
             ? AimWeight*(1.f-Runner->TuckBlend)*(1.f-SlideWeight)*(1.f-CrouchWeight) : 0.f;
         if (Posture>.001f)
@@ -485,8 +520,18 @@ void UFugaBodyMesh::FinalizeBoneTransform()
                     FMath::DegreesToRadians(-6.*Posture*ShootWeight)),Pose[Root].GetLocation());
         }
         if (AimWeight>0.f) ApplyAim(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
-        // The right wrist travels with the pelvis, independent of the shoulder pump.
-        const float Swing=Posture*RunWeight*(1.f-ShootWeight);
+        // The same hand target is used at rest and in motion. Only the pump
+        // and torso lean follow the stride. Keep the waist contact unmodified.
+        float CarryWeight=Posture;
+        if (Gesto.Active() && bOutside && !Runner->ShowConsumeGesture() && !Runner->HasCase())
+        {
+            const double Speed=Runner->GetVelocity().Size2D();
+            const double Phase=Speed>=330. && RunWeight>.1f ? RunPhase : GetPosition()/.6;
+            FugaGesto10::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Gesto,Speed,Phase);
+            CarryWeight=float(FMath::SmoothStep(6.,14.,Gesto.Sample()))*
+                (1.f-Runner->TuckBlend)*(1.f-SlideWeight)*(1.f-CrouchWeight);
+        }
+        const float Swing=CarryWeight*(1.f-ShootWeight);
         if (Swing>.001f && ShootRecoil==0.f)
         {
             auto& Pose=GetEditableComponentSpaceTransforms();
@@ -498,10 +543,10 @@ void UFugaBodyMesh::FinalizeBoneTransform()
                 const auto Gait=Capture::Read(Capture::Sprint,RunPhase);
                 // Opposite leg leads. A quicker reversal at toe-off keeps one cycle per stride.
                 const double Drive=FMath::Clamp((Gait.Legs[1].Foot.Y-Gait.Legs[0].Foot.Y)/78.,-1.,1.);
-                const double Pump=Drive*(1.38-.38*Drive*Drive)*(Runner->bComfort ? .4 : 1.);
+                const double Pump=RunWeight*Drive*(1.38-.38*Drive*Drive)*(Runner->bComfort ? .4 : 1.);
                 const FVector Base=Pose[Pelvis].GetLocation();
                 const FQuat Lean=FQuat(FVector::UpVector,FMath::DegreesToRadians(10.*Pump*Swing))*
-                    FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-10.*Swing));
+                    FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-10.*RunWeight*Swing));
                 TransformBranch(Pose,Ref,Spine,Lean,Pose[Spine].GetLocation());
                 for (const auto& Arm : Arms)
                 {

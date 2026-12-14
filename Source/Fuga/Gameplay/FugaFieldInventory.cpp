@@ -652,7 +652,7 @@ void AFugaPlayerController::ServerFieldUse_Implementation(int32 ItemId)
     if (!Item || (!FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player))) return;
     if (IsWeapon(Item->Kind))
     {
-        if (FieldOwnsDesign(Item->Kind-WeaponBase)) Runner->SelectDesign(Item->Kind-WeaponBase);
+        if (FieldOwnsDesign(Item->Kind-WeaponBase)) Runner->SelectDesign(Item->Kind-WeaponBase,true);
         else CityNotice(TEXT("Equipa a arma antes de a usares"));
         return;
     }

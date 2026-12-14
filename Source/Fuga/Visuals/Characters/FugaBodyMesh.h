@@ -2,6 +2,7 @@
 
 #include "Components/SkeletalMeshComponent.h"
 #include "FugaLocomotion.h"
+#include "FugaGesto10.h"
 #include "FugaBodyMesh.generated.h"
 
 UCLASS()
@@ -10,6 +11,7 @@ class UFugaBodyMesh final : public USkeletalMeshComponent
     GENERATED_BODY()
 
 public:
+    FFugaGesto10 Gesto;
     void UpdateLocomotion(EFugaLowMove Move,bool bCrouched,double Elapsed,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt);
     void BeginStrideBlend();
     float ShoulderHeight(float PhysicalEyeHeight) const;

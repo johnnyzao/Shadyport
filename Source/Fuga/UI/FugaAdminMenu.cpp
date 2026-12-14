@@ -229,6 +229,7 @@ void FFugaAdminMenu::Execute(AFugaPlayerController& PC, AFugaCharacter& Runner, 
         {
             if (Runner.Utility) Runner.ServerUtility(0);
             Runner.Facet = 0;
+            Runner.bHolstered = false;
             Runner.bCompact = Entry.Index == 1;
             if (Entry.Index != 1) Runner.PrimaryDesign = uint8(Entry.Index);
             Runner.Charge = Runner.Capacity();

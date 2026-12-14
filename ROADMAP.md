@@ -13,6 +13,11 @@
 
 - [ ] **Personalização dos carros e dos motores.** Usar Rebite como som provisório comum à frota. Dar a cada modelo um motor reconhecível ao ralenti, a acelerar, a mudar de relação e a desacelerar. Permitir personalizar o motor na garagem, ouvir a alteração antes de a aplicar e guardar a escolha por carro. Confirmar que os outros jogadores ouvem a configuração escolhida.
 
+## Por fazer · 14 de dezembro de 2026
+
+- [ ] **Gesto 10 · Suavizar a passagem da arma baixa para a mira em terceira pessoa.** A subida é quase instantânea e parece pouco natural. Dar continuidade ao movimento dos braços e dos ombros ao entrar e sair da mira, mantendo a resposta ao comando. Preservar o Pulso aprovado e a posição baixa ao equipar sem mirar. Validar com armas pequenas e grandes, parado e em movimento, na vista do jogador e na de outro cliente.
+  - **Referência** · [Sessão Codex de 14/12/2026](codex://threads/01a27666-3a7e-79a2-b93a-692aa246b1f9) · [Animação da personagem](Source/Fuga/Visuals/Characters/FugaBodyMesh.cpp) · [Teste em rede do Gesto 10](Source/Fuga/Tests/FugaGestoNet.cpp)
+
 ## Por fazer · 13 de dezembro de 2026
 
 - [ ] **Unbelievable ×∞.** Quando o contador chegar a ×9, substituir o número por ∞. Manter **Unbelievable ×∞** no HUD e repetir «Unbelievable» a cada nova eliminação até a sequência terminar.

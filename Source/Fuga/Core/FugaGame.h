@@ -211,6 +211,7 @@ public:
     bool bConfirmSound = true;
     float Pulse = 0;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    UPROPERTY(Replicated) bool bHolstered = false;
     UPROPERTY(Replicated) bool bCompact = false;
     UPROPERTY(Replicated) uint8 PrimaryDesign = 0;
     UPROPERTY(Replicated) uint8 Pendant = 0;
@@ -221,7 +222,7 @@ public:
     UPROPERTY(Replicated) uint8 Facet = 0;
     int32 DesignIndex() const { return bCompact ? 1 : PrimaryDesign; }
     // Picks a model through the server rules. Keys 1/2/3 are slots, so tests and menus choose models here.
-    void SelectDesign(uint8 Choice) { ServerDesign(Choice); }
+    void SelectDesign(uint8 Choice,bool bToggle=false) { ServerDesign(Choice,bToggle); }
     void SuspendFieldPointer();
     UPROPERTY(Replicated) int32 Charge = 24;
     UPROPERTY(Replicated) int32 SpareCharge = 10;
@@ -396,6 +397,8 @@ private:
     int32 BurstLeft = 0, ServerBurstLeft = 0;
     double ServerBurstUntil = 0;
     bool bAiming = false;
+    // The local camera keeps its predicted state. Other clients only need the pose.
+    UPROPERTY(Replicated) bool bAimPose = false;
     FFugaReloadView ViewReload, WorldReload;
     int32 LastPose = -1;
     int32 LastModel = -1, LastPendant = -1, LastFacet = 0;
@@ -454,14 +457,14 @@ private:
     void Swap();
     UFUNCTION(Server, Reliable) void ServerReload();
     UFUNCTION(Server, Reliable) void ServerSwap();
-    UFUNCTION(Server, Reliable) void ServerDesign(uint8 Choice);
+    UFUNCTION(Server, Reliable) void ServerDesign(uint8 Choice,bool bToggle=false);
     UFUNCTION(Server, Reliable) void ServerPendant();
     UFUNCTION(Server, Reliable) void ServerAccessorySet(uint64 Selection);
     bool bKitSent=false, bKitLocked=false;
     int32 LastKit=INDEX_NONE;
     UFUNCTION(NetMulticast, Unreliable) void Impact(FVector_NetQuantize10 Point, FVector_NetQuantizeNormal Normal, uint8 Surface, bool bFixed, bool bCarPanel, bool bTyre, bool bLamp);
     UFUNCTION(NetMulticast, Unreliable) void RunnerImpact(FVector_NetQuantize10 Point,bool bHead,uint8 Take);
-    UFUNCTION(Server, Reliable) void ServerPace(uint8 Mode);
+    UFUNCTION(Server, Reliable) void ServerPace(uint8 Mode,bool bWantsAimPose);
     void UpdatePace();
     bool bShiftHeld=false, bSlowHeld=false;
     // Last pace sent by the owner: 1 is a sprint. Known on the owner and on the server.

@@ -136,6 +136,7 @@ bool FFugaBlockShop::Available(const AFugaCharacter& P)
 
 bool FFugaBlockShop::EmptyHands(const AFugaCharacter& P)
 {
+    if (P.bHolstered && !P.Facet && !P.Utility) return true;
     if (P.GetWorld() && P.GetWorld()->GetAuthGameMode<AFugaHomeMode>()) return true;
     const auto* S=For(P);
     if (!S || P.Utility) return false;
@@ -171,6 +172,7 @@ void FFugaBlockShop::Reset(AFugaPlayerController& PC,AFugaCharacter& P)
     Selected=Previous=INDEX_NONE;
     P.Facet=0;
     P.bCompact=false;
+    P.bHolstered=false;
     P.PrimaryDesign=0;
 }
 
@@ -234,7 +236,14 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
         else if (P->Utility) return false; // Caldeira handles its own selection.
         else if (Slot!=INDEX_NONE)
         {
-            if (Slots.IsValidIndex(Slot)) Select(Slots[Slot],*P);
+            if (Slots.IsValidIndex(Slot))
+            {
+                const int32 Id=Slots[Slot];
+                const bool bSame=Selected==Id;
+                Select(Id,*P);
+                if (Id<Estaleiro::Count && Id==P->DesignIndex() && !P->Facet)
+                    P->SelectDesign(uint8(Id),bSame);
+            }
         }
         else if (Key==FugaKeys::Get(EFugaAction::Swap)) Select(Previous,*P);
         else if (Next || Back)

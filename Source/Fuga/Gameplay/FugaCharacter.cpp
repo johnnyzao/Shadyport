@@ -232,12 +232,22 @@ void AFugaCharacter::UpdatePace()
     PaceMode=Mode;
     auto* Move=GetCharacterMovement();
     const float TargetSpeed=Mode==1 ? SprintSpeed() : FugaFps::Pace(Mode);
-    if (Move->MaxWalkSpeed==TargetSpeed) return;
+    // Slow walk can keep exactly the same pace when entering or leaving aim.
+    const bool bPoseChanged=bAimPose!=bAiming;
+    if (Move->MaxWalkSpeed==TargetSpeed && !bPoseChanged) return;
+    bAimPose=bAiming;
     Move->MaxWalkSpeed=TargetSpeed;
-    if (!HasAuthority()) ServerPace(Mode);
+    if (!HasAuthority()) ServerPace(Mode,bAiming);
+    else if (bPoseChanged) ForceNetUpdate();
 }
-void AFugaCharacter::ServerPace_Implementation(uint8 Mode)
+void AFugaCharacter::ServerPace_Implementation(uint8 Mode,bool bWantsAimPose)
 {
+    const bool bNewPose=bWantsAimPose && OnFootNow() && !HasCase() && !Utility && !bHolstered;
+    if (bAimPose!=bNewPose)
+    {
+        bAimPose=bNewPose;
+        ForceNetUpdate();
+    }
     PaceMode=Mode;
     GetCharacterMovement()->MaxWalkSpeed=Mode==1 ? SprintSpeed() : FugaFps::Pace(Mode);
 }
@@ -468,11 +478,11 @@ void AFugaCharacter::Tick(float DeltaSeconds)
             // Fixed slots: 1 rifle (last primary chosen), 2 pistol, 3 knife. 4–7 pick a rifle model directly.
             if (!Utility)
             {
-                if (PC->WasInputKeyJustPressed(EKeys::One)) ServerDesign(PrimaryDesign);
-                else if (PC->WasInputKeyJustPressed(EKeys::Two)) ServerDesign(1);
+                if (PC->WasInputKeyJustPressed(EKeys::One)) ServerDesign(PrimaryDesign,true);
+                else if (PC->WasInputKeyJustPressed(EKeys::Two)) ServerDesign(1,true);
                 else if (PC->WasInputKeyJustPressed(EKeys::Three) && !Facet) ServerDesign(uint8(Estaleiro::Count));
                 for(int32 I=3;I<Estaleiro::Count;++I)
-                    if (PC->WasInputKeyJustPressed(Estaleiro::Keys[I])) ServerDesign(uint8(I));
+                    if (PC->WasInputKeyJustPressed(Estaleiro::Keys[I])) ServerDesign(uint8(I),true);
             }
             for(int32 I=0;I<Facetas::Count;++I)
                 if (PC->WasInputKeyJustPressed(Facetas::Keys[I])) ServerDesign(uint8(Estaleiro::Count+I));
@@ -492,6 +502,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         StopFire();
         EndAim();
     }
+    if (bHolstered && !Utility && !Facet) EndAim();
     const bool bSightActive=bCanLook && bAiming;
     if (bCanLook && PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Perspective)))
         PerspectiveOptions.ToggleView(bSightActive);
@@ -503,7 +514,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);
     const auto& Pattern=FugaFps::Patterns[DesignIndex()];
     // Walking keeps the trigger. A sprint releases it; the player presses again after the sprint.
-    if (PressModel!=DesignIndex() || Utility || Facet || HasCase() || ReloadUntil || Now<EquipUntil || Sprinting() || FugaTrade::Wear(Consuming) ||
+    if (bHolstered || PressModel!=DesignIndex() || Utility || Facet || HasCase() || ReloadUntil || Now<EquipUntil || Sprinting() || FugaTrade::Wear(Consuming) ||
         (Identity && Identity->Profile==FugaCity::Civil) || (PC && PC->SettingsOpen()))
     {
         bFiring=false;
