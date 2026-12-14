@@ -17,7 +17,7 @@ param(
     [switch]$Range,
     [ValidateRange(1,10)][int]$RangeModel=1,
     [switch]$Track,
-    [ValidateRange(1,4)][int]$FleetCar,
+    [ValidateRange(1,5)][int]$FleetCar,
     [switch]$FromSource,
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
