@@ -657,12 +657,14 @@ void AFugaPlayerController::ServerFieldUse_Implementation(int32 ItemId)
         return;
     }
     if (!Supplies(Item->Kind) || Applying) return;
-    if (Item->bPersonal)
+    if (Item->bPersonal && !GetWorld()->GetGameState<AFugaGameState>()->Block)
     {
         ServerTrade(Item->Kind,false,true);
         if (Applying==Item->Kind) FieldApplying=Item->Id;
         return;
     }
+    // The test yard uses a temporary wallet, independent of the city account.
+    if (Item->bPersonal && (!AdminMode() || !FugaTrade::Amount(Wallet.Carry,Item->Kind))) return;
     StartUse(*Runner,Item->Kind);
     FieldApplying=Applying ? ItemId : 0;
 }

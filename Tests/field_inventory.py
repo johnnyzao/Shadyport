@@ -216,8 +216,110 @@ def exercise(probe, capture):
     print("PASS / E só abre na traseira, carga e descarga com o carro em movimento", flush=True)
 
 
+def exercise_consumables(probe):
+    """Use real inventory inputs. Only the starting supplies, health and vehicle are fixtures."""
+    probe.run("state", timeout=180)
+    probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
+    probe.run("road")
+    probe.run("health 100")
+
+    def select(kind):
+        probe.run(f"supply {kind}")
+        state = probe.tap("B")
+        assert state["view"] == 1 and state["stock"] == 1 and state["supply"], state
+        chosen = probe.click("pack", state["cell"])
+        assert chosen["selected"] == state["supply"], chosen
+        return chosen["selected"]
+
+    def zoom():
+        probe.key("right", True)
+        try:
+            state = probe.until(lambda s: s["zoom"] >= 95, "zoom after use")
+            assert state["first"] and not any(state[k] for k in ("gesture", "applying", "meshes")), state
+        finally:
+            probe.key("right", False)
+
+    def finish(kind, state):
+        state = probe.until(lambda s: s["meshes"] == 2, "visible supply")
+        assert state["gesture"] == state["applying"] == kind and state["meshes"] == 2, state
+        state = probe.until(lambda s: not s["applying"] and not s["meshes"], "end of use", 9)
+        assert not any(state[k] for k in ("stock", "gesture", "hot3", "supply", "selected")), state
+        if state["view"]:
+            probe.tap("Escape")
+        zoom()
+        print(f"PASS / supply {kind}, stock, cleanup and zoom", flush=True)
+        return state
+
+    item = select(19)
+    probe.tap("Three")
+    probe.tap("Escape")
+    assert probe.tap("Three")["gesture"] == 19
+    try:
+        probe.key("W", True)
+        stopped = probe.until(lambda s: s["pawn_speed"] > 5 and not s["gesture"], "walking interrupts plate")
+    finally:
+        probe.key("W", False)
+    assert stopped["stock"] == 1 and stopped["hot3"] == item and not stopped["armor"], stopped
+    zoom()
+    plate = probe.tap("Three")
+    assert finish(19, plate)["armor"] == 25
+
+    select(15)
+    full = probe.click("action", 0)
+    assert not full["applying"] and full["stock"] == 1 and full["hp"] == 100, full
+    probe.run("health 60")
+    active = probe.tap("Enter")
+    assert active["gesture"] == 15, active
+    probe.run("health 55")
+    stopped = probe.until(lambda s: not s["applying"] and not s["meshes"], "cancel after damage")
+    assert stopped["hp"] < active["hp"] and stopped["stock"] == 1 and stopped["supply"], stopped
+    probe.tap("Escape")
+    zoom()
+    state = probe.tap("B")
+    probe.click("pack", state["cell"])
+    probe.run("health 25")
+    start = probe.click("action", 0)
+    assert finish(15, start)["hp"] >= start["hp"] + 15
+
+    probe.run("house")
+    box = probe.tap("E")
+    assert box["view"] == 2 and box["dobra"], box
+    probe.click("external", box["dobra_cell"])
+    taken = probe.click("action", 0)
+    assert taken["pack"] == box["pack"] + 1 and not taken["stock"], taken
+    probe.tap("Escape")
+    bag = probe.tap("B")
+    assert bag["supply"] == box["dobra"], bag
+    probe.click("pack", bag["cell"])
+    probe.run("health 20")
+    loot = probe.tap("Enter")
+    assert finish(15, loot)["hp"] >= loot["hp"] + 15
+
+    select(17)
+    probe.run("health 20")
+    assert finish(17, probe.tap("Enter"))["hp"] == 100
+    select(14)
+    refused = probe.tap("Enter")
+    assert refused["stock"] == 1 and not refused["applying"], refused
+    probe.tap("Escape")
+    select(18)
+    assert finish(18, probe.click("action", 0))["coffee"]
+    select(14)
+    assert finish(14, probe.tap("Enter"))["water"]
+    select(16)
+    probe.run("health 20")
+    meal = finish(16, probe.tap("Enter"))
+    assert meal["meals"] == 6
+    healed = probe.until(lambda s: not s["meals"], "six food ticks", 15)
+    assert healed["hp"] >= meal["hp"] + 30, healed
+    probe.run("repair")
+    select(13)
+    assert finish(13, probe.click("action", 0))["integrity"] == 100
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--consumables", action="store_true", help="Exercise inventory use and cleanup after zoom")
     parser.add_argument("--capture", type=capture_directory)
     parser.add_argument("--editor", type=Path, help="Override the Unreal Editor command-line executable")
     args = parser.parse_args()
@@ -242,7 +344,10 @@ def main():
         process = subprocess.Popen(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
         probe = Probe(process, folder)
         try:
-            exercise(probe, args.capture)
+            if args.consumables:
+                exercise_consumables(probe)
+            else:
+                exercise(probe, args.capture)
         except Exception:
             log_lines = [line for line in probe.tail().splitlines()
                          if any(marker in line for marker in (PROBE_LINE, "Error:", "Fatal", "FUGA_CITY"))]

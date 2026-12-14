@@ -125,6 +125,11 @@ void AFugaPlayerController::StartUse(AFugaCharacter& Runner,int32 Id)
         !(Id==Dobra && Wallet.Vest==Turno && Quick)) Seconds+=.5;
     Applying=Id;
     ApplyEnd=Now+Seconds;
+    // Everyone sees the use: the controller state replicates to its owner only.
+    Runner.Consuming=uint8(Id);
+    Runner.ConsumeStart=Now;
+    Runner.ConsumeEnd=ApplyEnd;
+    Runner.ForceNetUpdate();
     HealthAtUse=Runner.HP;
     ArmorAtUse=Runner.Armor;
 }
@@ -133,6 +138,20 @@ void AFugaPlayerController::TradeTick(AFugaCharacter* Runner)
 {
     using namespace FugaTrade;
     const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+#if !UE_BUILD_SHIPPING
+    // The animation probe drives the host's replicated state without a purchase.
+    static const bool bConsumeProbe=FParse::Param(FCommandLine::Get(),TEXT("FugaConsumeTest"));
+    if (bConsumeProbe && Runner->IsLocallyControlled()) return;
+#endif
+    // Finished, interrupted or reset elsewhere: put the supply away and draw the weapon again.
+    const auto FinishGesture=[Runner]()
+    {
+        if (!Runner->Consuming) return;
+        Runner->Consuming=0;
+        Runner->EquipUntil=FMath::Max(Runner->EquipUntil,Runner->Clock()+.47);
+        Runner->ForceNetUpdate();
+    };
+    if (Runner->Consuming!=Applying) FinishGesture();
     if (Meals)
     {
         if (Runner->HP<HealthAtUse || Runner->Out() || Runner->HP>=100) Meals=0;
@@ -152,6 +171,7 @@ void AFugaPlayerController::TradeTick(AFugaCharacter* Runner)
             Car->Integrity>=100 || FMath::Abs(Car->Speed)>5)))
     {
         Applying=FieldApplying=0;
+        FinishGesture();
         CityNotice(TEXT("Interrompido   /   Artigo e saldo mantidos"));
         return;
     }
@@ -160,6 +180,7 @@ void AFugaPlayerController::TradeTick(AFugaCharacter* Runner)
     if (Now<ApplyEnd) return;
     const int32 Id=Applying;
     Applying=0;
+    FinishGesture();
     if (Wear(Id)) { FinishOrder(Id,false); return; }
     const auto* FieldItem=FieldPack.FindByPredicate([this](const FFugaFieldItem& Item){return Item.Id==FieldApplying;});
     const bool bFieldSupply=FieldItem && !FieldItem->bPersonal;
@@ -197,5 +218,5 @@ void AFugaPlayerController::TradeTick(AFugaCharacter* Runner)
         FieldApplying=0;
     }
     CityNotice(FString::Printf(TEXT("%s   /   Concluído"),ItemName(Id)));
-    ClientStatement(Wallet.Encode(),-2,0);
+    if (!GetWorld()->GetGameState<AFugaGameState>()->Block) ClientStatement(Wallet.Encode(),-2,0);
 }

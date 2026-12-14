@@ -2,6 +2,7 @@
 
 #if !UE_BUILD_SHIPPING
 #include "FugaCar.h"
+#include "Components/StaticMeshComponent.h"
 #include "FugaConnection.h"
 #include "FugaEstaleiro.h"
 #include "FugaFieldCache.h"
@@ -140,6 +141,9 @@ namespace
         return INDEX_NONE;
     }
 
+    int32 SupplyKind=0;
+    TWeakObjectPtr<AFugaCar> TestCar;
+
     void State(AFugaPlayerController& PC,AFugaCharacter& Runner,int32 Seq,bool bOk)
     {
         const FView View=PC.FieldView();
@@ -151,11 +155,18 @@ namespace
         const FItem* Dobra=Named(View.External,TEXT("Dobra"));
         const auto* Wide=PackWide ? PackWide : ExternalWide;
         const auto* Boot=PC.FieldNearbyBoot(Runner);
+        const auto* Supply=SupplyKind ? Named(View.Pack,FugaTrade::ItemName(SupplyKind)) : nullptr;
+        int32 Props=0;
+        for (auto* Part:TInlineComponentArray<UStaticMeshComponent*>(&Runner))
+            if ((Part->GetFName()==TEXT("SupplyView") || Part->GetFName()==TEXT("SupplyBody")) &&
+                Part->GetStaticMesh()) ++Props;
         UE_LOG(LogTemp,Display,TEXT("FUGA_FIELD_PROBE seq=%d ok=%d ready=%d view=%d cursor=%d ")
             TEXT("w=%d shift=%d pawn_speed=%d ride=%d car_speed=%d driver=%d boot_open=%d ammo=%d design=%d ")
             TEXT("pack=%d external=%d weapon=%d weapon_cell=%d primary=%d hot3=%d selected=%d dragged=%d can_drop=%d ")
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
-            TEXT("pack_fit=%d source_fit=%d dobra=%d dobra_cell=%d"),
+            TEXT("pack_fit=%d source_fit=%d dobra=%d dobra_cell=%d ")
+            TEXT("hp=%d armor=%d applying=%d gesture=%d meshes=%d first=%d zoom=%d stock=%d supply=%d cell=%d ")
+            TEXT("coffee=%d water=%d meals=%d integrity=%d"),
             Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
             int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
             FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.Ride!=nullptr),
@@ -164,7 +175,11 @@ namespace
             View.Pack.Num(),View.External.Num(),Id(Candidate),At(Candidate),Id(Primary),Id(Hot3),View.Selected,
             View.Dragged,int32(View.bCanDrop),Id(PackWide),At(PackWide),Id(ExternalWide),At(ExternalWide),
             Wide ? int32(Wide->Width) : 0,Wide ? int32(Wide->Height) : 0,
-            FreePair(View.Pack),FreePair(View.External),Id(Dobra),At(Dobra));
+            FreePair(View.Pack),FreePair(View.External),Id(Dobra),At(Dobra),
+            int32(Runner.HP),int32(Runner.Armor),PC.Applying,int32(Runner.Consuming),Props,
+            int32(Runner.ShowsFirstPerson()),FMath::RoundToInt(Runner.Aim*100.f),
+            FugaTrade::Amount(PC.Wallet.Carry,SupplyKind),Id(Supply),At(Supply),
+            int32(PC.CoffeeUntil>Runner.Clock()),int32(PC.bWaterUsed),PC.Meals,TestCar.IsValid() ? int32(TestCar->Integrity) : -1);
     }
 }
 
@@ -183,6 +198,32 @@ void FugaFieldProbe::Run(AFugaPlayerController& Controller,const FString& Comman
     const FString& Verb=Parts[1];
     bool bOk=false;
     if (Verb==TEXT("state") && Parts.Num()==2) bOk=true;
+    else if (Verb==TEXT("supply") && Parts.Num()==3 && !Controller.Applying && !Controller.FieldOpen())
+    {
+        using namespace FugaTrade;
+        const int32 Kind=FCString::Atoi(*Parts[2]);
+        if (Kind>=Estiva && Kind<Count && Controller.FieldReady())
+        {
+            SupplyKind=Kind;
+            Controller.Wallet.Owned|=(1<<Calafate)|(1<<Lota);
+            Controller.Wallet.Pack=Calafate;
+            Controller.Wallet.Carry=Unit(Kind);
+            Controller.UpdateMarketVest(*Runner,Lota,true);
+            Controller.FieldTick(*Runner);
+            Runner->PerspectiveOptions.Mode=FugaSettings::EPerspectiveMode::First;
+            bOk=Controller.Wallet.Check();
+        }
+    }
+    else if (Verb==TEXT("health") && Parts.Num()==3)
+    {
+        Runner->HP=FMath::Clamp(FCString::Atoi(*Parts[2]),1,100);
+        bOk=true;
+    }
+    else if (Verb==TEXT("repair") && Parts.Num()==2 && PlaceCar(Controller,*Runner,true))
+    {
+        TestCar=AFugaCar::Near(Runner);
+        if (TestCar.IsValid()) { TestCar->Integrity=45; bOk=true; }
+    }
     else if (Verb==TEXT("vest") && Parts.Num()==2 && Controller.HasAuthority())
     {
         Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);

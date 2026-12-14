@@ -33,6 +33,7 @@ namespace FugaFacetPoseTest
 {
     void Tick(AFugaCharacter&,USkeletalMeshComponent&,UStaticMeshComponent&,const Facetas::FView&);
 }
+namespace FugaConsumeTest { void Tick(AFugaCharacter&); }
 namespace FugaAimPoseTest
 {
     void Tick(AFugaCharacter&);
@@ -88,6 +89,9 @@ void AFugaCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
     DOREPLIFETIME(AFugaCharacter,ReturnAt);
     DOREPLIFETIME(AFugaCharacter,ShieldUntil);
     DOREPLIFETIME(AFugaCharacter,UseStart);
+    DOREPLIFETIME(AFugaCharacter,Consuming);
+    DOREPLIFETIME(AFugaCharacter,ConsumeStart);
+    DOREPLIFETIME(AFugaCharacter,ConsumeEnd);
     DOREPLIFETIME(AFugaCharacter,Ride);
     DOREPLIFETIME(AFugaCharacter,NetworkLowMove);
 }
@@ -228,6 +232,8 @@ void AFugaCharacter::UpdateRig(float Dt)
     const bool Local=IsLocallyControlled() && !IsBot(), Carry=HasCase() || FFugaBlockShop::EmptyHands(*this) ||
         (Identity && Identity->Profile==FugaCity::Civil);
 #if !UE_BUILD_SHIPPING
+    static const bool bTestConsume=FParse::Param(FCommandLine::Get(),TEXT("FugaConsumeTest"));
+    if (bTestConsume) FugaConsumeTest::Tick(*this);
     static const bool bTestFacets=FParse::Param(FCommandLine::Get(),TEXT("FugaFacetPoseTest"));
     if (bTestFacets && Local && GetNetMode()==NM_Standalone)
         FugaFacetPoseTest::Tick(*this,*Arms,*OuterProp,FacetView);
@@ -263,14 +269,16 @@ void AFugaCharacter::UpdateRig(float Dt)
     const bool InCollection=Facet && !Carry;
     const bool Releasing=!Utility && !Carry && !Facet && Now>=ThrowAt && Now-ThrowAt<.19;
     // Facetas use the neutral idle/jog pair. Draw is layered on the arms only.
-    const int32 Model=Utility || Releasing || bCompact ? 1 : 0;
+    // A supply in use stows the weapon and takes the free-hand pose of the compact clip.
+    const bool bConsuming=Consuming && OnFootNow();
+    const int32 Model=Utility || Releasing || bConsuming || bCompact ? 1 : 0;
     const int32 Action=InCollection ? int32(Running) : Releasing ? 0 : ReloadUntil>Now ? 2 : EquipUntil>Now ? 3 : Running ? 1 : 0;
     const int32 BasePose=InCollection ? 10 : Model*4;
     // Keep distinct state IDs when a case temporarily hides the selected facet.
     const int32 Pose=Carry ? (Speed>100 ? 9 : 8) : BasePose+Action;
     const int32 Design=DesignIndex();
     const auto& Style=Estaleiro::Designs[Design];
-    const bool bGun=!InCollection && !Utility && !Releasing && !Carry;
+    const bool bGun=!InCollection && !Utility && !Releasing && !Carry && !bConsuming;
     const float ActionSeconds=Action==2 ? float(FugaFps::MatchSlot(bCompact).ReloadSeconds) : .47f;
     const double ActionEnd=Action==2 ? ReloadUntil : EquipUntil;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
@@ -378,6 +386,7 @@ void AFugaCharacter::UpdateRig(float Dt)
         const float Recoil=bReady ? Style.Motion*FMath::Square(FMath::Clamp(1.f-float(Now-ShotAt)/.13f,0.f,1.f)) : 0.f;
         Body->SetShootPose(Motions[Model*4].Get(),bShooting ? 1.f : 0.f,Recoil,Dt);
     }
+    UpdateConsume(Carry);
     if (!Local) return;
     if (InCollection)
     {
@@ -393,7 +402,7 @@ void AFugaCharacter::UpdateRig(float Dt)
     else FacetView.Hide();
     if (!bSeated && OnFootNow() && !Carry && !Facet && !Arms->IsVisible()) Arms->SetVisibility(true,true);
     // The third-person leg cycle remains active while walking with the sight raised.
-    const bool Zoom=!Facet && bAiming && (Action==0 || Action==1) && !Carry && !bSliding;
+    const bool Zoom=!Facet && bAiming && (Action==0 || Action==1) && !Carry && !bSliding && !bConsuming;
     Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(-19.f*Dt));
     if (Aim>.999f) Aim=1;
     if (Aim<.001f) Aim=0;
@@ -484,6 +493,7 @@ void AFugaCharacter::UpdateRig(float Dt)
         Arms->SetRelativeLocationAndRotation(FVector(-6-Inertia+Bob+10*Reach,2-Lean-5*Reach,-163+Lift-Dip-Lower+7*Reach),
             FRotator(2-(Releasing ? 0.f : 7*Raise),-89-Sway*.45f,Tilt-4*Reach));
     }
+    PoseConsumeView();
     if (bGun) Flash->SetWorldLocation(MuzzlePoint(bShowingFirstPerson));
     Flash->SetIntensity(!bComfort ? 7.f*FMath::Square(FMath::Max(0.f,(Pulse-.44f)/.56f)) : 0.f);
 }

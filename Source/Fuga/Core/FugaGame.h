@@ -259,6 +259,10 @@ public:
     UPROPERTY(Replicated) double ReturnAt = 0;
     UPROPERTY(Replicated) double ShieldUntil = 0;
     UPROPERTY(Replicated) double UseStart = 0;
+    // Timed supply in use (FugaTrade id), mirrored from the controller so every client animates it.
+    UPROPERTY(Replicated) uint8 Consuming = 0;
+    UPROPERTY(Replicated) double ConsumeStart = 0;
+    UPROPERTY(Replicated) double ConsumeEnd = 0;
     UPROPERTY(Replicated) TObjectPtr<AFugaCar> Ride;
     bool East() const;
     bool Out() const { return ReturnAt>0; }
@@ -278,6 +282,7 @@ public:
     friend struct FFugaDamageTest;
     friend struct FFugaDamageNet;
     friend struct FFugaAimPoseTest;
+    friend struct FFugaConsumeTest;
     // Caldeira. Slot zero leaves the previous loadout in the player's hands.
     UPROPERTY(Replicated) uint8 Utility = 0;
     UPROPERTY(Replicated) double BlindUntil = 0;
@@ -399,6 +404,13 @@ private:
     float Kick = 0;
     float KickSpeed = 0;
     float Lean=0, Inertia=0, Dip=0, PrevVertical=0;
+    // Supplies in the hand while Consuming (FugaConsumeRig.cpp).
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> ViewSupply;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> BodySupply;
+    uint8 DressedSupply = 0;
+    bool bSupplyShown = false;
+    void UpdateConsume(bool bCarry);
+    void PoseConsumeView();
     double LastEcho=-10;
     double AnimStart=-1;
     float SlideBlend = 0;

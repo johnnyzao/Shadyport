@@ -159,6 +159,7 @@ namespace
 }
 
 #include "FugaFacetPose.inl"
+#include "FugaConsumePose.inl"
 
 void UFugaBodyMesh::BeginStrideBlend()
 {
@@ -474,6 +475,9 @@ void UFugaBodyMesh::FinalizeBoneTransform()
         Runner->OnFootNow() && !Runner->HasCase() && !FFugaBlockShop::EmptyHands(*Runner) && !IsSimulatingPhysics())
         ApplyFacetArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner,
             RunPhase,RunWeight);
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->Consuming &&
+        Runner->OnFootNow() && !IsSimulatingPhysics())
+        ApplyConsumeArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner);
     Super::FinalizeBoneTransform();
 }
 
