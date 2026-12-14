@@ -28,7 +28,17 @@ class SupportBank(unittest.TestCase):
         table = routing.split('Replacements={', 1)[1].split('};', 1)[0]
         self.assertEqual(set(re.findall(r'TEXT\("([^"]+)"\)', table)),
                          {Path(r['Fonte WAV']).stem for r in new if '/ApoioV2/' in r['Pacote Unreal']})
-        for row in new + v3:
+        panels = [r for r in rows if r['Estado'] == 'Painéis V4']
+        self.assertEqual(len(panels), 12)
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in panels},
+                         {f'{material}{i}' for material in ('Glass', 'Panel', 'Tyre') for i in range(1, 5)})
+        self.assertTrue(all('/PaineisV4/' in r['Pacote Unreal'] for r in panels))
+        panel_folder = ROOT / 'Assets/Veiculos/Audio/PaineisV4'
+        self.assertEqual({ROOT / r['Fonte WAV'] for r in panels}, set(panel_folder.glob('*.wav')))
+        panel_player = (ROOT / 'Source/Fuga/Audio/FugaPanelAudio.cpp').read_text(encoding='utf-8')
+        self.assertIn('/Game/Fuga/Audio/PaineisV4/', panel_player)
+        self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels}), 12)
+        for row in new + v3 + panels:
             path = ROOT / row['Fonte WAV']
             package = ROOT / row['Pacote Unreal']
             self.assertTrue(package.is_file(), package)

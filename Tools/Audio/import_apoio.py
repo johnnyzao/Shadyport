@@ -18,12 +18,19 @@ CatchBag SFX_CaseThrow SFX_CaseCatch SFX_CaseBounce SFX_MenuMove SFX_MenuConfirm
 
 
 V3 = "-fugasupportv3" in ue.SystemLibrary.get_command_line().lower()
-if V3:
+TYRES = "-fugacartyres" in ue.SystemLibrary.get_command_line().lower()
+PANELS = TYRES or "-fugacarpanels" in ue.SystemLibrary.get_command_line().lower()
+if PANELS:
+    BANK = ROOT / "Assets/Veiculos/Audio/PaineisV4"
+    NAMES = [f"{material}{i}" for material in (("Tyre",) if TYRES else ("Glass", "Panel")) for i in range(1, 5)]
+elif V3:
     BANK = BANK.with_name("ApoioV3")
     NAMES = "Step1 Step2 Step3 Step4 Hard1 Hard2 Hard3 Hard4 Purchase".split()
 
 
 def destination(name):
+    if PANELS:
+        return DEST + "/PaineisV4"
     if V3:
         return DEST + "/ApoioV3"
     # Keep old packages available to running sessions. Tap is referenced directly by MS_Pulse.
@@ -64,6 +71,8 @@ def verify(sound, expected, folder):
 def run():
     verify_only = "-fugaverifysupport" in ue.SystemLibrary.get_command_line().lower()
     files = {path.stem: path for path in BANK.glob("*.wav")}
+    if PANELS:
+        files = {k: v for k, v in files.items() if k.startswith("Tyre") == TYRES}
     if set(files) != set(NAMES):
         raise ValueError(f"Unexpected or missing cues: {set(files) ^ set(NAMES)}")
     expected = {name: pcm(path) for name, path in files.items()}

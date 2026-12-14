@@ -1,4 +1,6 @@
 #include "FugaSfx.h"
+#include "FugaPanelAudio.h"
+#include "FugaContact.h"
 #include "AudioDeviceManager.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "AudioMixerDevice.h"
@@ -138,6 +140,7 @@ namespace FugaSfx
 
         E Category(const FString& Name,bool Facet)
         {
+            if (Name.StartsWith(TEXT("Panel"))) return E::Impacts;
             if (Name==TEXT("SFX_Harbour")) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
             if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime")) return E::Interface;
@@ -263,7 +266,37 @@ namespace FugaSfx
                 }),Time,false);
             };
             const bool bSupport=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeSupport"));
-            if (bSupport)
+            const bool bPanels=FParse::Param(FCommandLine::Get(),TEXT("FugaPanelProbe"));
+            const bool bPanelMix=FParse::Param(FCommandLine::Get(),TEXT("FugaPanelMix"));
+            const bool bTyreMix=FParse::Param(FCommandLine::Get(),TEXT("FugaTyreMix"));
+            if (bPanelMix || bTyreMix)
+            {
+                // Reference, then the same shot with the actual panel playback path.
+                for (int32 I=0;I<5;++I)
+                {
+                    const float At=.5f+1.4f*I;
+                    Play(At,TEXT("Lambda0_shot0_0"),1.05f);
+                    if (!I) continue;
+                    FTimerHandle Timer;
+                    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,bTyreMix]()
+                    {
+                        UFugaPanelAudio::NoteLocalShot(World);
+                        UFugaPanelAudio::Play(World,FugaContact::Metal,bTyreMix);
+                    }),At,false);
+                }
+            }
+            else if (bPanels)
+            {
+                for (int32 I=0;I<10;++I)
+                {
+                    FTimerHandle Timer;
+                    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,I]()
+                    {
+                        UFugaPanelAudio::Play(World,I<5 ? FugaContact::Glass : FugaContact::Metal);
+                    }),.5f+1.55f*I,false);
+                }
+            }
+            else if (bSupport)
             {
                 Play(.4f,TEXT("SFX_MenuConfirm"),.46f);
                 Play(1.f,TEXT("Equip"),.68f);
@@ -299,7 +332,7 @@ namespace FugaSfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }

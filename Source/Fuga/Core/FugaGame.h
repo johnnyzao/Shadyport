@@ -434,7 +434,7 @@ private:
     UFUNCTION(Server, Reliable) void ServerAccessorySet(uint64 Selection);
     bool bKitSent=false, bKitLocked=false;
     int32 LastKit=INDEX_NONE;
-    UFUNCTION(NetMulticast, Unreliable) void Impact(FVector_NetQuantize10 Point, FVector_NetQuantizeNormal Normal, uint8 Surface, bool bFixed);
+    UFUNCTION(NetMulticast, Unreliable) void Impact(FVector_NetQuantize10 Point, FVector_NetQuantizeNormal Normal, uint8 Surface, bool bFixed, bool bCarPanel, bool bTyre);
     UFUNCTION(NetMulticast, Unreliable) void RunnerImpact(FVector_NetQuantize10 Point,bool bHead,uint8 Take);
     UFUNCTION(Server, Reliable) void ServerPace(uint8 Mode);
     void UpdatePace();

@@ -602,11 +602,13 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
             continue;
         }
         const bool Repeat=Surface && Counted.Contains(Surface);
-        if (auto* Vehicle=Cast<AFugaCar>(Surface))
+        auto* Vehicle=Cast<AFugaCar>(Surface);
+        if (Vehicle)
             Vehicle->RegisterPulse(Address,!Repeat);
         if (Repeat) continue;
         if (Surface) Counted.Add(Surface);
-        Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("FugaGenerated") || Surface->ActorHasTag("FugaBlockScene")));
+        Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("FugaGenerated") || Surface->ActorHasTag("FugaBlockScene")),
+            Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Vehicle && Vehicle->IsAudioTyre(Hit.GetComponent()));
         if (auto* Plate = Cast<AFugaPlate>(Surface))
         {
             bool bCleared=false;
