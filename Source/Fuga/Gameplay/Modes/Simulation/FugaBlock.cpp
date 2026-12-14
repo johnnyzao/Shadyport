@@ -32,17 +32,23 @@ namespace
 
 FVector FFugaBlock::Spawn(int32 Id) const
 {
+    if (Shop.bLab)
+    {
+        if (Id>=6 && Id<=8) return Origin+FVector(7900,(Id-7)*740,100);
+        return Origin+FVector(-5120,0,100);
+    }
     static const FVector Starts[]={
         {-2360,0,100},{-1540,780,100},{2180,390,100},{-1920,1250,100},
-        {-1600,-590,100},{1580,-590,100}
+        {-1600,-590,100},{1580,-590,100},
+        {-1900,-5000,100},{-900,-5000,100},{100,-5000,100}
     };
-    return Origin+Starts[FMath::Clamp(Id,0,5)];
+    return Origin+Starts[FMath::Clamp(Id,0,8)];
 }
 
 void FFugaBlock::Begin(AFugaGameMode& GM)
 {
     UWorld* World=GM.GetWorld();
-    for (int32 I=1;I<=5;++I)
+    for (int32 I=Shop.bLab ? 6 : 1;I<=8;++I)
     {
         const FTransform T(FRotator::ZeroRotator,Spawn(I));
         auto* Bot=World->SpawnActorDeferred<AFugaCharacter>(AFugaCharacter::StaticClass(),T,nullptr,nullptr,
@@ -52,7 +58,7 @@ void FFugaBlock::Begin(AFugaGameMode& GM)
         if (!PS) { Bot->Destroy(); continue; }
         PS->SetPlayerId(10000+I);
         PS->SetIsABot(true);
-        PS->Profile=I==3 ? FugaCity::Civil : I==2 || I==5 ? FugaCity::Police : FugaCity::Thief;
+        PS->Profile=Shop.bLab ? FugaCity::Thief : I==3 ? FugaCity::Civil : I==2 || I==5 || I>=6 ? FugaCity::Police : FugaCity::Thief;
         Bot->BotNumber=I;
         Bot->bBotEast=PS->bEast=PS->Profile==FugaCity::Police;
         Bot->SetPlayerState(PS);
@@ -63,6 +69,11 @@ void FFugaBlock::Begin(AFugaGameMode& GM)
         Bot->FinishSpawning(T);
         Agents[I].Pawn=Bot;
         ++GM.GetGameState<AFugaGameState>()->BotCount;
+    }
+    if (Shop.bLab)
+    {
+        UE_LOG(LogTemp,Display,TEXT("FUGA_PATIO bots=%d cars=0"),GM.GetGameState<AFugaGameState>()->BotCount);
+        return;
     }
     for (int32 I=0;I<3;++I)
     {
@@ -92,6 +103,24 @@ void FFugaBlock::Reset(AFugaGameMode& GM,bool Cycle)
     auto* PS=P ? P->GetPlayerState<AFugaPlayerState>() : nullptr;
     if (!PC || !PS) return;
     if (P->Ride) P->Dismount(true);
+    if (Shop.bLab)
+    {
+        auto* Movement=P->GetCharacterMovement();
+        if (Movement->IsFlying())
+        {
+            Movement->MaxAcceleration=WalkAcceleration;
+            Movement->SetMovementMode(MOVE_Falling);
+        }
+        Shop.ClearFleet();
+        Shop.Reset(*PC,*P);
+        GM.ResetRunner(P);
+        PC->ResetPatioInventory(*P);
+        for (auto& Agent:Agents) if (Agent.Pawn.IsValid()) GM.ResetRunner(Agent.Pawn.Get());
+        Falls=0;
+        bReady=true;
+        Announce(World,TEXT("Pátio da Foz   /   Ensaio livre"));
+        return;
+    }
     GM.ResetBank();
     PC->ReportUntil=PC->NextReport=PC->NextAction=PC->MessageUntil=0;
     if (Cycle) PS->Profile=(PS->Profile+1)%3;
@@ -100,7 +129,7 @@ void FFugaBlock::Reset(AFugaGameMode& GM,bool Cycle)
     Shop.Reset(*PC,*P);
     P->KOs=0;
     GM.ResetRunner(P);
-    for (int32 I=1;I<=5;++I)
+    for (int32 I=1;I<=8;++I)
     {
         auto& A=Agents[I];
         if (!A.Pawn.IsValid()) continue;
@@ -179,6 +208,15 @@ void FFugaBlock::Step(AFugaGameMode& GM)
 {
     auto* World=GM.GetWorld();
     if (!bReady) { Reset(GM,false); return; }
+    if (Shop.bLab)
+    {
+        if (auto* P=Visitor(World))
+        {
+            if (P->GetActorLocation().Z < -500) GM.ResetRunner(P);
+            if (auto* PC=Cast<AFugaPlayerController>(P->GetController())) PC->FieldTick(*P);
+        }
+        return;
+    }
     if (Shop.Open())
     {
         auto* P=Visitor(World);
@@ -190,7 +228,7 @@ void FFugaBlock::Step(AFugaGameMode& GM)
     if (Now<StepAt) return;
     StepAt=Now+.1;
     for (int32 I=0;I<3;++I)
-        if (auto* C=Cars[I].Get(); C && !C->Driver && FVector::Dist2D(C->GetActorLocation(),Origin)>4200)
+        if (auto* C=Cars[I].Get(); C && !C->Driver && FVector::Dist2D(C->GetActorLocation(),Origin)>18000)
             ReturnCar(*C,I);
     if (!bCollision && Cars[0].IsValid() && Cars[1].IsValid() &&
         Cars[0]->Integrity<100 && Cars[1]->Integrity<100 && FVector::Dist2D(Cars[0]->GetActorLocation(),Cars[1]->GetActorLocation())<700)
@@ -278,8 +316,47 @@ bool FFugaBlock::Input(AFugaPlayerController& PC,const FKey& Key)
     auto* GM=World->GetAuthGameMode<AFugaGameMode>();
     if (!GM || !bReady) return false;
     if (Shop.Input(PC,Key)) return true;
-    if (Key==EKeys::Home)
+    if (PC.AdminMode() && Key==FugaKeys::Get(EFugaAction::Flight))
+    {
+        auto* P=Visitor(World);
+        if (!P || P->Ride || P->Out()) return true;
+        auto* Move=P->GetCharacterMovement();
+        Move->StopMovementImmediately();
+        if (!Move->IsFlying()) WalkAcceleration=Move->MaxAcceleration;
+        Move->MaxFlySpeed=Shop.bLab ? 5400.f : 1800.f;
+        Move->MaxAcceleration=Shop.bLab && !Move->IsFlying() ? 20000.f : WalkAcceleration;
+        Move->BrakingDecelerationFlying=Shop.bLab ? 24000.f : 5000.f;
+        Move->SetMovementMode(Move->IsFlying() ? MOVE_Falling : MOVE_Flying);
+        Announce(World,Move->IsFlying() ? TEXT("Voo · Orienta a câmara e avança") : TEXT("Voo desligado"));
+    }
+    else if (Key==EKeys::Home)
         UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Fuga/Maps/Menu"));
+    else if (Shop.bLab)
+    {
+        if (Key==EKeys::F5) Reset(*GM,false);
+        else if (Key==EKeys::F7)
+        {
+            auto* P=Visitor(World);
+            if (!P || !P->OnFootNow()) { Announce(World,TEXT("Sai do carro para ir aos alvos")); return true; }
+            P->GetCharacterMovement()->StopMovementImmediately();
+            if (P->TeleportTo(Origin+FVector(6550,0,100),FRotator::ZeroRotator))
+            {
+                PC.SetControlRotation(FRotator::ZeroRotator);
+                Announce(World,TEXT("Alvos   /   3 bots imóveis"));
+            }
+            else Announce(World,TEXT("Acesso aos alvos ocupado"));
+        }
+        else if (Key==EKeys::F6)
+        {
+            if (auto* P=Visitor(World); P && !P->Ride)
+            {
+                Shop.ClearFleet();
+                Announce(World,TEXT("Pátio livre de carros"));
+            }
+            else Announce(World,TEXT("Sai do carro antes de limpar o pátio"));
+        }
+        else return false;
+    }
     else if (Key==EKeys::F5 || Key==EKeys::F6) Reset(*GM,Key==EKeys::F6);
     else if (Key==EKeys::F7) Traffic(*GM,true);
     else if (Key==EKeys::F8)

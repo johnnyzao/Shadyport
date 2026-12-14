@@ -12,7 +12,7 @@ namespace
     const TCHAR* const Tabs[]={TEXT("Mochilas"),TEXT("Coletes"),TEXT("Utilitários"),TEXT("Consumíveis")};
     const TCHAR* const Info[]={
         TEXT("Dois bolsos disponíveis."),TEXT("4 espaços · Primeira Dobra em 1,5 s"),
-        TEXT("5 espaços · Saco estanque"),TEXT("6 espaços · Bolsa de estafeta"),
+        TEXT("5 espaços · Mala de correio"),TEXT("6 espaços · Mochila de caminhada"),
         TEXT("8 espaços · Acima de 6, usar demora mais 0,5 s"),
         TEXT("5 espaços · A primeira Estiva só ocupa 1"),
         TEXT("Comum · proteção máxima em 4 placas"),TEXT("Comum · proteção máxima em 4 placas"),
@@ -55,7 +55,7 @@ namespace
 const TCHAR* FugaTrade::ItemName(int Id)
 {
     static const TCHAR* const Names[]={
-        TEXT("Bolsos"),TEXT("Bica"),TEXT("Vazante"),TEXT("Giro"),TEXT("Mareta"),TEXT("Calafate"),
+        TEXT("Bolsos"),TEXT("Estanque"),TEXT("Correio"),TEXT("Expedição"),TEXT("Sela"),TEXT("Cabine"),
         TEXT("Lota"),TEXT("Barra"),TEXT("Turno"),TEXT("Vigia"),TEXT("Ribeira"),
         TEXT("Escuta"),TEXT("Norteiro"),TEXT("Estiva"),TEXT("Fonte"),TEXT("Dobra"),
         TEXT("Conserva"),TEXT("Posto 9"),TEXT("Meia-noite"),TEXT("Placa balística")

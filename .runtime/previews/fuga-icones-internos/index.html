@@ -1,0 +1,94 @@
+﻿<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FUGA · Ícones da Baía · Sal &amp; Cobalto</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Archivo;src:url(fontes/archivo-black.woff2)}
+@font-face{font-family:Barlow;src:url(fontes/barlow.woff2)}
+@font-face{font-family:Bric;src:url(fontes/bricolage-grotesque.woff2)}
+:root{--ink:#0c1726;--dull:#42596e;--line:#0c172632;--hot:#4ad8e8;--pad:clamp(18px,3.8vw,82px);--paper:#ffffff}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif}
+button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;touch-action:manipulation;transition:background .18s,color .18s,box-shadow .18s}
+button:hover,a:hover{color:#206473}
+button:focus-visible,a:focus-visible{outline:3px solid #2f8595;outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,a,.row,header,nav,.tools,.group,.brand{display:flex;align-items:center;justify-content:center;gap:9px}
+[hidden]{display:none!important}
+.app{min-height:570px;height:100dvh;display:flex;flex-direction:column}
+header{height:clamp(65px,8.7vh,89px);flex:none;padding:0 var(--pad);justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.logo{font:clamp(26px,2.1vw,38px)/1 Archivo;letter-spacing:-.088em;transform:skewX(-11deg);display:flex;align-items:center}
+.logo:before{content:'';width:.16em;height:.7em;border-left:.16em solid var(--hot);border-right:.16em solid var(--hot);margin-right:.16em}
+small,.mono{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand small{border-left:1px solid var(--line);padding:4px 0 4px 18px;margin-left:12px}
+header nav{position:absolute;left:50%;transform:translateX(-50%);gap:28px;height:100%}
+nav button{height:100%;position:relative;font-size:15px;font-weight:600;color:var(--dull);white-space:nowrap}
+nav svg{width:18px}
+nav button.on{color:var(--ink)}
+nav button.on:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--hot)}
+a{font-size:14px;font-weight:bold;border:1px solid var(--line);padding:10px 16px;border-radius:7px}
+a svg{width:17px;height:17px}
+main{position:relative;flex:1;overflow:hidden;isolation:isolate}
+main:before{content:"";position:absolute;inset:0;pointer-events:none}
+.info,.status{position:absolute;z-index:2;top:clamp(20px,4vh,52px);left:var(--pad);pointer-events:none}
+.info small{display:flex;align-items:center;gap:9px;color:#42596e}
+.info small:before{content:'';height:8px;width:8px;border-radius:50%;background:var(--hot)}
+h1,h2{font:normal clamp(38px, min(5.1vw,7.6vh),95px)/1 Archivo;letter-spacing:-.078em;text-transform:uppercase;margin:8px 0 6px;transform:skewX(-9deg);transform-origin:left bottom}
+#finish{font-size:clamp(14px,1.15vw,19px);color:var(--dull)}
+.status{left:auto;right:var(--pad);text-align:right;color:var(--dull);display:flex;align-items:center;gap:10px}
+.status svg{width:24px;height:24px}
+
+.side{position:absolute;top:50%;transform:translateY(-50%);border:1px solid #0c172645;border-radius:50%;width:48px;height:48px;background:#ffffff47}
+.side:hover,.group button:hover{background:#fff;color:var(--ink)}
+#prev{left:var(--pad)}#next{right:var(--pad)}
+.tools{position:absolute;bottom:clamp(14px,3.3vh,39px);left:var(--pad);right:var(--pad);justify-content:space-between;pointer-events:none}
+.tools>*{pointer-events:all}
+.tools .row{color:var(--dull);font-size:14px;gap:11px}
+.tools .row svg{width:24px}
+.group{gap:2px;background:#ffffffea;border:1px solid #0c172625;border-radius:10px;padding:4px;box-shadow:0 3px 8px #0c172607}
+.group button{border-radius:6px;min-width:36px;height:35px;font-size:14px;font-weight:600}
+#rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,18px);padding:clamp(13px,2.45vh,36px) var(--pad);border-top:1px solid var(--line)}
+.item{position:relative;background:#eef4fa;border:1px solid #0c172619;border-radius:9px;overflow:hidden;flex-flow:column;justify-content:space-between;gap:0;flex-shrink:0}
+.item:hover{background:#dce7f1;color:inherit}
+.item.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#e6f4f8}
+.item.on:before{content:'';position:absolute;right:12px;top:12px;width:8px;height:8px;background:var(--hot);border-radius:50%}
+.item img{width:93%;height:clamp(61px,min(7.7vw,12vh),168px);object-fit:contain;transition:transform .22s}
+.item:hover img{transform:translateY(-3px)}
+.item span{width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:0 13px 10px;font:600 clamp(14px,1.2vw,21px) Bric,Arial}
+.item small{font-weight:400;color:#42596e}
+#collection{padding:clamp(30px,5vh,60px) var(--pad);flex:1;overflow:auto}
+h2{font-size:clamp(29px,3.7vw,68px);margin:0 0 26px}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(280px,22%)),1fr));gap:16px}
+.full header,.full #rail{display:none}
+.full .app{min-height:0}
+</style>
+<link rel="stylesheet" href="baia.css">
+<body><div class="app">
+<header>
+<div class="brand"><div class="logo">FUGA</div><small>Ícones da Baía</small></div>
+<nav aria-label="Galeria"><button class="on" id="one" data-icon="inspect">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
+<a id="download" href="Icones-da-Baia.zip" download title="Levar as quatro propostas em SVG" aria-label="Descarregar o kit SVG em ZIP" data-icon="down"><span>Kit SVG · ZIP</span></a>
+</header>
+<main id="viewer">
+<div class="heading">
+<div class="info" aria-live="polite"><small id="number"></small><h1 id="name"></h1><div id="finish"></div></div>
+<div class="group" id="views" role="group" aria-label="Fundo de comparação">
+<button id="cobalto"><i></i>Cobalto</button><button id="sal"><i></i>Sal</button><button id="carta" data-icon="map">Carta</button>
+</div></div>
+<div class="stage">
+<button class="side" id="prev" title="Proposta anterior (←)" aria-label="Proposta anterior" data-icon="left"></button>
+<div id="orbit" role="group" aria-label="Escolher ícone para ver à escala"></div>
+<button class="side" id="next" title="Proposta seguinte (→)" aria-label="Proposta seguinte" data-icon="right"></button>
+</div>
+<div class="tools">
+<a id="asset" download data-icon="down"><span></span></a>
+<div id="sizes" role="group" aria-label="Tamanho dos ícones"></div>
+<div class="group" id="expand"><button id="full" title="Expandir vista" aria-label="Expandir vista" data-icon="full"></button></div>
+</div>
+</main>
+<div id="rail" role="group" aria-label="Linguagens gráficas"></div>
+<section id="collection" hidden><h2>Coleção</h2><div id="grid"></div></section>
+</div><script src="galeria.js"></script>
+</body></html>

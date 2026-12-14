@@ -295,9 +295,7 @@ void AFugaGallery::TrackTest()
         if (Step==9) return Finish(true);
         if (Step!=0) return;
         Capture(TEXT("menu.png"));
-        for(int32 I=0;I<FugaMenu::Track;++I) Tap(EKeys::Down);
-        if (MenuRow!=FugaMenu::Track) return Finish(false);
-        Tap(EKeys::Enter);
+        SetupTrack();
         Next();
         Start=0;
         return;

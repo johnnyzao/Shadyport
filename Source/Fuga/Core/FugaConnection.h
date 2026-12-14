@@ -81,6 +81,8 @@ public:
     static class AFugaCar* FieldNearbyBoot(AFugaCharacter& Runner);
     FugaFieldInventoryUI::FView FieldView() const;
     void FieldTick(AFugaCharacter& Runner);
+    void ResetPatioInventory(AFugaCharacter& Runner);
+    bool EquipPatioItem(AFugaCharacter& Runner,int32 Design);
     void ClearFieldLoot(AFugaCharacter* Runner,bool bDrop);
     void CloseFieldInventory();
     int32 FieldLootValue() const;

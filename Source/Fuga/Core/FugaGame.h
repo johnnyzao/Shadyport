@@ -364,6 +364,8 @@ private:
     double ReloadAudioUntil=0;
     UPROPERTY() TObjectPtr<USoundBase> Click;
     FFugaFootAudio FootAudio;
+    UPROPERTY() TObjectPtr<USoundBase> EquipCue;
+    UPROPERTY() TObjectPtr<USoundBase> HurtCue;
     UPROPERTY() TObjectPtr<USoundBase> Skid;
     UPROPERTY() TObjectPtr<USoundBase> Ping;
     UPROPERTY() TObjectPtr<USoundBase> Chime;

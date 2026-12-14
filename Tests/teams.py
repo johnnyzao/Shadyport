@@ -290,7 +290,7 @@ def exercise(app, run, port, pictures):
         for player in active[1:]:
             wait("lost "+player.name, lambda: player.notice("LOST"), 90)
             wait("back in menu "+player.name, player.returned_to_menu, 90)
-        print("Host left, all five notified and back in the Mostruário")
+        print("Host left, all five notified and back at the main menu")
         print("PASS", sum(p.samples for p in all_players), "samples")
     except Exception:
         for p in all_players:

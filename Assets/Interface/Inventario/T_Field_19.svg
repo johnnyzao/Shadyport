@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="864" height="864" viewBox="0 0 864 864">
+<title>FUGA · Placa · carvao</title>
+<defs>
+<linearGradient id="edge" x1="0" x2=".28" y1="0" y2="1"><stop stop-color="#899193"/><stop offset=".18" stop-color="#656a6d"/><stop offset=".53" stop-color="#40474d"/><stop offset="1" stop-color="#191e24"/></linearGradient>
+<linearGradient id="face" x1=".09" x2=".95" y1="0" y2=".88"><stop stop-color="#505457"/><stop offset=".36" stop-color="#3e4144"/><stop offset=".72" stop-color="#36393d"/><stop offset="1" stop-color="#2a2e33"/></linearGradient>
+<linearGradient id="lip" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="#e2eceb" stop-opacity=".65"/><stop offset=".43" stop-color="#919d9f" stop-opacity=".1"/><stop offset="1" stop-color="#bdc8c8" stop-opacity=".33"/></linearGradient>
+<pattern id="weave" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0 8 8M-4 4 0 8M8 0 12 4" stroke="#121820" opacity=".14" stroke-width="1.6"/><path d="M0 1 7 8M1 0 8 7" stroke="#b6bcbe" opacity=".058" stroke-width=".8"/></pattern>
+</defs>
+<g stroke-linejoin="round">
+<path d="M293 110Q432 105 571 110Q589 111 599 126L692 249Q701 261 701 278L692 678Q691 709 656 730Q432 758 208 730Q173 709 172 678L163 278Q163 261 172 249L265 126Q275 111 293 110Z" fill="url(#edge)" stroke="#192027" stroke-width="8"/>
+<path d="M293 110Q432 105 571 110Q589 111 599 126L692 249Q701 261 701 278L692 678Q691 709 656 730Q432 758 208 730Q173 709 172 678L163 278Q163 261 172 249L265 126Q275 111 293 110Z" transform="translate(9 9) scale(.979)" stroke="#20252b" stroke-width="6" fill="url(#face)"/>
+<path d="M293 110Q432 105 571 110Q589 111 599 126L692 249Q701 261 701 278L692 678Q691 709 656 730Q432 758 208 730Q173 709 172 678L163 278Q163 261 172 249L265 126Q275 111 293 110Z" transform="translate(11 11) scale(.974)" stroke="url(#lip)" stroke-width="5" fill="url(#weave)"/>
+<path d="M293 110Q432 105 571 110Q589 111 599 126L692 249Q701 261 701 278L692 678Q691 709 656 730Q432 758 208 730Q173 709 172 678L163 278Q163 261 172 249L265 126Q275 111 293 110Z" transform="translate(33 32) scale(.924)" fill="none" stroke="#151b1e" stroke-width="6" opacity=".52"/>
+<path d="M293 110Q432 105 571 110Q589 111 599 126L692 249Q701 261 701 278L692 678Q691 709 656 730Q432 758 208 730Q173 709 172 678L163 278Q163 261 172 249L265 126Q275 111 293 110Z" transform="translate(33 31) scale(.924)" fill="none" stroke="#a2aaa8" stroke-dasharray="11 10" stroke-linecap="round" stroke-width="2.8" opacity=".72"/>
+</g>
+<g id="marca"><path d="M233 598Q432 610 631 598M233 636Q432 648 631 636" fill="none" stroke="#1b2127" stroke-width="16" stroke-linecap="round" opacity=".53"/><path d="M233 607Q432 619 631 607M233 645Q432 657 631 645" fill="none" stroke="#929b9d" stroke-width="6" stroke-linecap="round" opacity=".58"/></g>
+</svg>

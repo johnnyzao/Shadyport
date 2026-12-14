@@ -34,6 +34,7 @@ void AFugaPlayerController::FinishOrder(int32 Id,bool Store)
         CityNotice(TEXT("Sem espaço na mochila"));
         return;
     }
+    const int32 Balance=Wallet.Credits;
     const auto Result=Order(Wallet,Id,Goods().Load(),Store);
     if (Result!=Ok) { CityNotice(Refusal(Result)); return; }
     if (auto* PS=GetPlayerState<AFugaPlayerState>())
@@ -45,7 +46,7 @@ void AFugaPlayerController::FinishOrder(int32 Id,bool Store)
         if (auto* Runner=Cast<AFugaCharacter>(GetPawn())) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
     CityNotice(FString::Printf(TEXT("%s   /   %s"),ItemName(Id),Store ? TEXT("Guardado na loja") :
         Wear(Id) ? TEXT("Equipado") : TEXT("Adicionado à carga")));
-    ClientStatement(Wallet.Encode(),-2,0);
+    ClientStatement(Wallet.Encode(),-2,Balance-Wallet.Credits);
 }
 
 void AFugaPlayerController::ServerTrade_Implementation(int32 Id,bool Store,bool Use)

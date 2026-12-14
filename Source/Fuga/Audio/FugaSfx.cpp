@@ -140,13 +140,13 @@ namespace FugaSfx
         {
             if (Name==TEXT("SFX_Harbour")) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
-            if (Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime")) return E::Interface;
+            if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime")) return E::Interface;
             for (const TCHAR* Material : {TEXT("Wall"),TEXT("Stone"),TEXT("Wood"),TEXT("Glass"),TEXT("Metal"),TEXT("Body"),TEXT("Head")})
                 if (Name.StartsWith(Material) || Name.Contains(FString(TEXT("_"))+Material+TEXT("_"))) return E::Impacts;
             if (Facet || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Polpa")) ||
                 Name.StartsWith(TEXT("Ecos")) || Name.StartsWith(TEXT("Estaleiro_"))) return E::Weapons;
             for (const TCHAR* Cue : {TEXT("Basalto"),TEXT("Brasa"),TEXT("Duna"),TEXT("Falesia"),
-                TEXT("Norte"),TEXT("Salina"),TEXT("Vaga"),TEXT("Latch")})
+                TEXT("Norte"),TEXT("Salina"),TEXT("Vaga"),TEXT("Latch"),TEXT("Equip")})
                 if (Name==Cue) return E::Weapons;
             return E::Effects;
         }
@@ -190,6 +190,23 @@ namespace FugaSfx
         USoundClass* Class=ChannelClass(Setting);
         FAudioThread::RunCommandOnAudioThread([Class,Gain=Next*.01f*Channel.Trim](){ Class->Properties.Volume=Gain; });
         return true;
+    }
+
+    FString WavePath(const TCHAR* Name)
+    {
+        static const TSet<FName> SupportV3={
+            TEXT("Step1"),TEXT("Step2"),TEXT("Step3"),TEXT("Step4"),
+            TEXT("Hard1"),TEXT("Hard2"),TEXT("Hard3"),TEXT("Hard4"),TEXT("Purchase")
+        };
+        if (SupportV3.Contains(FName(Name))) return FString::Printf(TEXT("/Game/Fuga/Audio/ApoioV3/%s.%s"),Name,Name);
+        static const TSet<FName> Replacements={
+            TEXT("Slide"),TEXT("GT_Crash"),TEXT("GT_Landing"),TEXT("GT_Skid"),
+            TEXT("EngineLoop"),TEXT("Horn"),TEXT("Siren"),TEXT("SFX_Harbour"),
+            TEXT("CatchBag"),TEXT("SFX_CaseThrow"),TEXT("SFX_CaseCatch"),TEXT("SFX_CaseBounce"),
+            TEXT("SFX_MenuMove"),TEXT("SFX_MenuConfirm"),TEXT("Ping"),TEXT("Chime")
+        };
+        return FString::Printf(TEXT("/Game/Fuga/Audio/%s%s.%s"),
+            Replacements.Contains(FName(Name)) ? TEXT("ApoioV2/") : TEXT(""),Name,Name);
     }
 
     void Route(USoundBase* Sound)
@@ -245,19 +262,36 @@ namespace FugaSfx
                     if (auto* Cue=Load(Name)) UGameplayStatics::PlaySound2D(World,Cue,Volume);
                 }),Time,false);
             };
-            if (bSuite) Play(.4f,TEXT("SFX_MenuMove"),.36f);
-            Play(bSuite ? 1.f : .4f,TEXT("Lambda0_shot0_0"),1.05f);
-            if (bSuite) Play(2.4f,TEXT("SFX_Harbour"),.1f);
-            if (bCombat)
+            const bool bSupport=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeSupport"));
+            if (bSupport)
             {
-                Play(1.7f,TEXT("Lambda0_wall_0"),.55f);
-                Play(2.7f,TEXT("Polpa_body_0"),.83f);
-                Play(3.7f,TEXT("Polpa_head_0"),.83f);
-                Play(4.7f,TEXT("Series13_1"),.59f);
-                Play(6.7f,TEXT("Polpa_reload0"),.75f);
-                Play(9.7f,TEXT("Lambda0_shot0_0"),1.05f);
-                Play(9.756f,TEXT("Polpa_head_0"),.83f);
-                Play(9.834f,TEXT("Series13_1"),.59f);
+                Play(.4f,TEXT("SFX_MenuConfirm"),.46f);
+                Play(1.f,TEXT("Equip"),.68f);
+                Play(1.6f,TEXT("Step1"),.18f);
+                Play(2.f,TEXT("Step2"),.18f);
+                Play(4.85f,TEXT("Purchase"),.28f);
+                Play(2.5f,TEXT("Slide"),.57f);
+                Play(3.3f,TEXT("SFX_CaseThrow"),.6f);
+                Play(4.1f,TEXT("GT_Crash"),.6f);
+                Play(5.3f,TEXT("SFX_Harbour"),.1f);
+                Play(6.6f,TEXT("EngineLoop"),.25f);
+            }
+            else
+            {
+                if (bSuite) Play(.4f,TEXT("SFX_MenuMove"),.36f);
+                Play(bSuite ? 1.f : .4f,TEXT("Lambda0_shot0_0"),1.05f);
+                if (bSuite) Play(2.4f,TEXT("SFX_Harbour"),.1f);
+                if (bCombat)
+                {
+                    Play(1.7f,TEXT("Lambda0_wall_0"),.55f);
+                    Play(2.7f,TEXT("Polpa_body_0"),.83f);
+                    Play(3.7f,TEXT("Polpa_head_0"),.83f);
+                    Play(4.7f,TEXT("Series13_1"),.59f);
+                    Play(6.7f,TEXT("Polpa_reload0"),.75f);
+                    Play(9.7f,TEXT("Lambda0_shot0_0"),1.05f);
+                    Play(9.756f,TEXT("Polpa_head_0"),.83f);
+                    Play(9.834f,TEXT("Series13_1"),.59f);
+                }
             }
             FTimerHandle Stop;
             World->GetTimerManager().SetTimer(Stop,FTimerDelegate::CreateWeakLambda(World,[Device,Capture,Probe]() mutable
@@ -265,7 +299,7 @@ namespace FugaSfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }

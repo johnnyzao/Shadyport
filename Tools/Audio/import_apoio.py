@@ -1,0 +1,117 @@
+"""Import only the support bank. Run in UE with -FugaVerifySupport to check disk assets."""
+from pathlib import Path
+import tempfile
+import wave
+import unreal as ue
+
+ROOT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()))
+BANK = ROOT / "Assets/Partilhados/Audio/ApoioV2"
+DEST = "/Game/Fuga/Audio"
+NAMES = """Equip Hurt Slide Step1 Step2 Step3 Step4 Jump Land GT_Crash GT_Landing
+GT_Wreck GT_Glass GT_Metal GT_Skid EngineLoop Horn Siren SFX_Harbour CatchBag
+SFX_CaseThrow SFX_CaseCatch SFX_CaseBounce Tap SFX_MenuMove SFX_MenuConfirm Ping Chime""".split()
+LOOPS = {"GT_Skid", "EngineLoop", "SFX_Harbour"}
+
+
+REPLACEMENTS = set("""Slide GT_Crash GT_Landing GT_Skid EngineLoop Horn Siren SFX_Harbour
+CatchBag SFX_CaseThrow SFX_CaseCatch SFX_CaseBounce SFX_MenuMove SFX_MenuConfirm Ping Chime""".split())
+
+
+V3 = "-fugasupportv3" in ue.SystemLibrary.get_command_line().lower()
+if V3:
+    BANK = BANK.with_name("ApoioV3")
+    NAMES = "Step1 Step2 Step3 Step4 Hard1 Hard2 Hard3 Hard4 Purchase".split()
+
+
+def destination(name):
+    if V3:
+        return DEST + "/ApoioV3"
+    # Keep old packages available to running sessions. Tap is referenced directly by MS_Pulse.
+    return DEST + "/ApoioV2" if name in REPLACEMENTS else DEST
+
+
+def pcm(path):
+    with wave.open(str(path), "rb") as stream:
+        if stream.getparams()[:3] != (1, 2, 48000) or not stream.getnframes():
+            raise ValueError(f"Expected mono PCM16/48 kHz: {path}")
+        data = stream.readframes(stream.getnframes())
+        if len(data) != 2 * stream.getnframes() or not any(data):
+            raise ValueError(f"Truncated or empty: {path}")
+        return memoryview(data).cast("h")
+
+
+def verify(sound, expected, folder):
+    name = sound.get_name()
+    task = ue.AssetExportTask()
+    task.object = sound
+    task.exporter = ue.SoundExporterWAV()
+    path = folder / (name + ".wav")
+    task.filename = str(path)
+    task.automated = True
+    task.prompt = False
+    if not ue.Exporter.run_asset_export_task(task):
+        raise RuntimeError(f"Export failed: {name}")
+    actual = pcm(path)
+    # UE 5.9 converts through float on WAV export.
+    if len(actual) != len(expected) or any(abs(a-b) > 1 for a,b in zip(actual, expected)):
+        raise ValueError(f"PCM mismatch: {name}")
+    if sound.get_editor_property("looping") != (name in LOOPS):
+        raise ValueError(f"Loop mismatch: {name}")
+    if any(sound.get_editor_property(key) != 1.0 for key in ("pitch", "volume")):
+        raise ValueError(f"Unexpected gain or pitch: {name}")
+
+
+def run():
+    verify_only = "-fugaverifysupport" in ue.SystemLibrary.get_command_line().lower()
+    files = {path.stem: path for path in BANK.glob("*.wav")}
+    if set(files) != set(NAMES):
+        raise ValueError(f"Unexpected or missing cues: {set(files) ^ set(NAMES)}")
+    expected = {name: pcm(path) for name, path in files.items()}
+    (ROOT / "output").mkdir(exist_ok=True)
+    pending = []
+    if not verify_only:
+        with tempfile.TemporaryDirectory(dir=ROOT / "output", prefix="apoio-existing-") as temp:
+            for name in NAMES:
+                path = f"{destination(name)}/{name}"
+                if ue.EditorAssetLibrary.does_asset_exist(path):
+                    try:
+                        verify(ue.EditorAssetLibrary.load_asset(path), expected[name], Path(temp))
+                        continue
+                    except ValueError:
+                        pass
+                pending.append(name)
+        tasks = []
+        for name in pending:
+            task = ue.AssetImportTask()
+            task.filename = str(files[name])
+            task.destination_path = destination(name)
+            task.automated = task.replace_existing = True
+            task.save = False
+            tasks.append(task)
+        ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
+        for task, name in zip(tasks, pending):
+            if f"{destination(name)}/{name}.{name}" not in task.imported_object_paths:
+                raise RuntimeError(f"Import failed: {name}")
+    assets = []
+    with tempfile.TemporaryDirectory(dir=ROOT / "output", prefix="apoio-pcm-") as temp:
+        for name in NAMES:
+            sound = ue.EditorAssetLibrary.load_asset(f"{destination(name)}/{name}")
+            if not isinstance(sound, ue.SoundWave):
+                raise TypeError(name)
+            if name in pending:
+                sound.set_editor_property("looping", name in LOOPS)
+                sound.set_editor_property("volume", 1.0)
+                sound.set_editor_property("pitch", 1.0)
+                if name not in LOOPS:
+                    sound.set_sound_asset_compression_type(ue.SoundAssetCompressionType.PCM)
+                    sound.set_editor_property("loading_behavior", ue.SoundWaveLoadingBehavior.FORCE_INLINE)
+            verify(sound, expected[name], Path(temp))
+            assets.append(sound)
+    if not verify_only:
+        for sound in assets:
+            if sound.get_name() in pending and not ue.EditorAssetLibrary.save_loaded_asset(sound, only_if_is_dirty=False):
+                raise RuntimeError(sound.get_name())
+    ue.log(f"APOIO_PCM PASS count={len(assets)} verify_only={verify_only}")
+
+
+run()

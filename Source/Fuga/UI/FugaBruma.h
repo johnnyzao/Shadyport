@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Engine/Texture2D.h"
-#include "Fonts/CompositeFont.h"
+#include "FugaFonts.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
@@ -48,8 +48,7 @@ namespace FugaBruma
         void Label(float X,float Mid,float Px,const FString& Name,FLinearColor C,float Limit=0,bool Center=false,bool Shadow=false) const
         {
             if (Name.IsEmpty()) return;
-            static const auto Bricolage=MakeShared<FCompositeFont>(NAME_None,
-                FPaths::ProjectContentDir()/TEXT("Slate/Fonts/Bricolage-SemiBold.ttf"),EFontHinting::Auto,EFontLoadingPolicy::LazyLoad);
+            static const auto Bricolage=FugaFace(TEXT("Bricolage-SemiBold.ttf"));
             const FSlateFontInfo Font(Bricolage,Px*.75f);
             const auto Ext=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Name,Font);
             const float K=Limit>0 && Ext.X>Limit ? float(Limit/Ext.X) : 1.f;

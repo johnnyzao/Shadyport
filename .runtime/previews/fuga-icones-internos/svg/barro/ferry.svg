@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<title>Ferry · FUGA</title>
+<defs><linearGradient id="sinal" x1="30%" y1="0%" x2="65%" y2="100%"><stop stop-color="#CCF4F9"/><stop offset=".34" stop-color="#4AD8E8"/><stop offset="1" stop-color="#29707F"/></linearGradient><linearGradient id="azul" x1="30%" y1="0%" x2="65%" y2="100%"><stop stop-color="#CCF4F9"/><stop offset=".34" stop-color="#4AD8E8"/><stop offset="1" stop-color="#215968"/></linearGradient><linearGradient id="sea" x1="30%" y1="0%" x2="65%" y2="100%"><stop stop-color="#96E8F2"/><stop offset=".34" stop-color="#39A4B4"/><stop offset="1" stop-color="#1C4757"/></linearGradient><linearGradient id="alerta" x1="30%" y1="0%" x2="65%" y2="100%"><stop stop-color="#FFB6A0"/><stop offset=".34" stop-color="#FF6B3D"/><stop offset="1" stop-color="#924533"/></linearGradient><linearGradient id="navy" x1="30%" y1="0%" x2="65%" y2="100%"><stop stop-color="#6A7B8C"/><stop offset=".34" stop-color="#253241"/><stop offset="1" stop-color="#0C1726"/></linearGradient><linearGradient id="ice" x1="30%" y1="0%" x2="65%" y2="100%"><stop stop-color="#FFFFFF"/><stop offset=".34" stop-color="#E9EFF3"/><stop offset="1" stop-color="#8194A6"/></linearGradient><linearGradient id="sky" x1="30%" y1="0%" x2="65%" y2="100%"><stop stop-color="#B7EFF6"/><stop offset=".34" stop-color="#43C1D1"/><stop offset="1" stop-color="#1D4D5C"/></linearGradient></defs>
+<circle cx="62" cy="37" r="29" fill="url(#sinal)" />
+<path d="M8 24q6-1 10 5 2-6 8-7" stroke="url(#ice)" stroke-width="3" />
+<path d="M45 32V9" stroke="url(#navy)" stroke-width="3" />
+<path d="M47 8 65 13 47 19Z" fill="url(#alerta)" />
+<rect x="65" y="20" width="10" height="25" rx="3" fill="url(#navy)" />
+<rect x="64" y="20" width="12" height="6" rx="2" fill="url(#alerta)" />
+<rect x="26" y="27" width="34" height="21" rx="4" fill="url(#ice)" />
+<rect x="23" y="25" width="40" height="5" rx="2" fill="url(#sea)" />
+<rect x="30" y="32" width="6" height="7" rx="1.8" fill="url(#navy)" />
+<rect x="40" y="32" width="6" height="7" rx="1.8" fill="url(#navy)" />
+<rect x="50" y="32" width="6" height="7" rx="1.8" fill="url(#navy)" />
+<rect x="16" y="41" width="62" height="15" rx="4" fill="url(#ice)" />
+<circle cx="23" cy="47" r="2.5" fill="url(#navy)" />
+<circle cx="32" cy="47" r="2.5" fill="url(#navy)" />
+<circle cx="41" cy="47" r="2.5" fill="url(#navy)" />
+<circle cx="50" cy="47" r="2.5" fill="url(#navy)" />
+<path d="M6 52H90L75 73H22Z" fill="url(#alerta)" />
+<path d="M8 53H88" stroke="url(#alerta)" stroke-width="5" />
+<path d="M10 52H85" stroke="#FFFFFF" stroke-width="1.5" opacity=".65"/>
+<circle cx="66" cy="56" r="9" fill="#864132" />
+<circle cx="66" cy="55" r="6.6" fill="none" stroke="url(#ice)" stroke-width="4.7"/>
+<path d="M10 72q8-5 18 0t20 0 20 0 18 0" stroke="#1C4757" stroke-width="9" />
+<path d="M10 70q8-5 18 0t20 0 20 0 18 0" stroke="url(#sky)" stroke-width="8" />
+<path d="M21 80q8-5 18 0t20 0 17 0" stroke="url(#azul)" stroke-width="6" />
+<path d="M25 78q6-3 13 0" stroke="#FFFFFF" stroke-width="2" opacity=".65"/>
+
+</svg>

@@ -51,10 +51,10 @@ void AFugaGallery::BeginPlay()
     BootSealLeftTex=FugaBootBubble::BuildSealTexture(false);
     BootSealRightTex=FugaBootBubble::BuildSealTexture(true);
     BootVignetteTex=FugaBootBubble::BuildVignetteTexture();
-    if (!bPractice) ClothingArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Bruma/Estilos.Estilos"));
+    if (!bPractice) ClothingArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Pessoas/Ladrao1024/Cais/T_Cais_UI.T_Cais_UI"));
     if (!bPractice)
     {
-        Portraits=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Bruma/Rostos.Rostos"));
+        Portraits=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Bruma/RostosLadrao.RostosLadrao"),nullptr,LOAD_NoWarn);
         CategoryArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Bruma/CategoriasBruma.CategoriasBruma"));
     }
     Panel=CreateWidget<UFugaGalleryUI>(this,UFugaGalleryUI::StaticClass());
@@ -137,7 +137,7 @@ void AFugaGallery::BeginPlay()
             Link->LastProbeCommand=TEXT("starting");
             GetWorldTimerManager().SetTimer(SelectBlock,FTimerDelegate::CreateWeakLambda(this,[this,BayProbe](){
                 MenuRow=0;
-                for (int32 I=0;I<FugaMenu::Simulation;++I) Action(EKeys::Down);
+                for (int32 I=0;I<FugaMenu::Lab;++I) Action(EKeys::Down);
                 FScreenshotRequest::RequestScreenshot(BayProbe+TEXT(".menu.png"),true,false);
                 FTimerHandle EnterBlock;
                 GetWorldTimerManager().SetTimer(EnterBlock,FTimerDelegate::CreateWeakLambda(this,[this](){
@@ -180,14 +180,44 @@ void AFugaGallery::BeginPlay()
     {
         MenuRow=FugaMenu::Outfit;
         Action(EKeys::Enter);
-        UE_LOG(LogTemp,Display,TEXT("FUGA_WARDROBE ready=%d avatar=%s"),int32(bFitting),
+        UE_LOG(LogTemp,Display,TEXT("FUGA_WARDROBE ready=%d avatar=%s"),int32(View==EGalleryView::Inspect && bFitting),
             Items.IsValidIndex(Selected) ? *Items[Selected].Name : TEXT("none"));
     }
     else if (FParse::Param(FCommandLine::Get(),TEXT("FugaInventory")))
     {
         Jump(0);
         Browse(0);
+#if !UE_BUILD_SHIPPING
+        FString Target;
+        if (FParse::Value(FCommandLine::Get(),TEXT("FugaInspect="),Target) && !Target.IsEmpty())
+        {
+            const int32 Id=Items.IndexOfByPredicate([&Target](const FFugaEntry& Entry)
+            {
+                return Entry.Group && Entry.Path.EndsWith(TEXT("/")+Target);
+            });
+            if (Items.IsValidIndex(Id))
+            {
+                Browse(Items[Id].Group);
+                Row=Results.IndexOfByKey(Id);
+                Inspect(Id,false);
+            }
+        }
+#endif
     }
+#if !UE_BUILD_SHIPPING
+    if (View==EGalleryView::Inspect)
+    {
+        FString Capture;
+        if (FParse::Value(FCommandLine::Get(),TEXT("FugaInspectCapture="),Capture) && !Capture.IsEmpty())
+        {
+            FTimerHandle Timer;
+            GetWorldTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(this,[Capture]()
+            {
+                FScreenshotRequest::RequestScreenshot(Capture,true,false);
+            }),8.f,false);
+        }
+    }
+#endif
     UpdateCamera(0);
 }
 
@@ -370,25 +400,20 @@ void AFugaGallery::Action(FKey K)
             if (MenuRow==FugaMenu::Outfit)
             {
                 Pin=INDEX_NONE;
-                const FString Active=FugaLook::Active();
-                const FString Name=Active==TEXT("Quinn") || Active==TEXT("Leonor") ? TEXT("Leonor") : TEXT("Duarte");
                 const int32 Id=Items.IndexOfByPredicate([&](const FFugaEntry& Item)
                 {
-                    return Item.Kind==EExhibit::Person && Item.Name==Name;
+                    return Item.Kind==EExhibit::Person && Item.Path==FugaPeople::MainMesh;
                 });
                 Inspect(Id,false);
                 if (Customizable()) Action(EKeys::V);
             }
-            else if (MenuRow==FugaMenu::Range) EnterRange(0);
             else if (MenuRow==FugaMenu::Settings) OpenSettings();
-            else if (MenuRow==FugaMenu::Simulation)
+            else if (MenuRow==FugaMenu::Lab)
             {
                 UE_LOG(LogTemp,Display,TEXT("FUGA_BLOCK menu=1"));
-                UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Baia"),true,
-                    bReduced ? TEXT("Simulacao?Profile=1?Comfort") : TEXT("Simulacao?Profile=1"));
+                UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Patio"),true,
+                    bReduced ? TEXT("Admin?Parque?Profile=1?Comfort") : TEXT("Admin?Parque?Profile=1"));
             }
-            else if (MenuRow==FugaMenu::Track)
-                UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Treino"),true,bReduced?TEXT("Pista?Comfort"):TEXT("Pista"));
             else if (MenuRow==FugaMenu::Play)
             {
                 GarageCarIndex=AFugaCar::GarageSelection(GetGameInstance()->GetSubsystem<UFugaConnection>()->LastGarageCar);
@@ -425,10 +450,7 @@ void AFugaGallery::Action(FKey K)
             Query.Reset();
             FilterGroup=3;
             Filter();
-            const FString Saved=FugaLook::Active();
-            const FString Target=Saved==TEXT("Quinn") || Saved==TEXT("Leonor") ? TEXT("Leonor") : TEXT("Duarte");
-            Row=Results.IndexOfByPredicate([&](int32 Id){return Items[Id].Name==Target;});
-            if (Row==INDEX_NONE) {Row=0;return;}
+            Row=0;
         }
         if ((K==EKeys::Enter || K==EKeys::F2) && Results.IsValidIndex(Row))
         {
@@ -599,7 +621,8 @@ void AFugaGallery::PlayerTick(float Dt)
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);
 #if !UE_BUILD_SHIPPING
-    if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest"))) Test();
+    if (FParse::Param(FCommandLine::Get(),TEXT("WardrobeTest"))) WardrobeTest();
+    else if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest"))) Test();
     if (FParse::Param(FCommandLine::Get(),TEXT("FugaTrackTest")) || FParse::Param(FCommandLine::Get(),TEXT("FugaFleetTest"))) TrackTest();
 #endif
 }

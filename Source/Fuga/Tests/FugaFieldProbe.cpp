@@ -7,6 +7,7 @@
 #include "FugaFieldCache.h"
 #include "FugaFieldInventoryUI.h"
 #include "FugaGame.h"
+#include "FugaTrade.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -145,8 +146,8 @@ namespace
         const FItem* Candidate=Named(View.Pack,Estaleiro::Designs[2].Name);
         const FItem* Primary=View.Equipment.FindByPredicate([](const FItem& Item){return Item.Cell==0;});
         const FItem* Hot3=View.Hotbar.FindByPredicate([](const FItem& Item){return Item.Cell==2;});
-        const FItem* PackWide=Named(View.Pack,TEXT("Calafate"));
-        const FItem* ExternalWide=Named(View.External,TEXT("Calafate"));
+        const FItem* PackWide=Named(View.Pack,TEXT("Cabine"));
+        const FItem* ExternalWide=Named(View.External,TEXT("Cabine"));
         const FItem* Dobra=Named(View.External,TEXT("Dobra"));
         const auto* Wide=PackWide ? PackWide : ExternalWide;
         const auto* Boot=PC.FieldNearbyBoot(Runner);
@@ -182,6 +183,25 @@ void FugaFieldProbe::Run(AFugaPlayerController& Controller,const FString& Comman
     const FString& Verb=Parts[1];
     bool bOk=false;
     if (Verb==TEXT("state") && Parts.Num()==2) bOk=true;
+    else if (Verb==TEXT("vest") && Parts.Num()==2 && Controller.HasAuthority())
+    {
+        Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);
+        Controller.UpdateMarketVest(*Runner,FugaTrade::Lota,true);
+        const auto View=Controller.FieldView();
+        const auto* Vest=View.Equipment.FindByPredicate([](const FItem& Entry){return Entry.Cell==2;});
+        if (Vest && Runner->ApplyArmorPlate())
+        {
+            const int32 Remaining=Runner->Armor-3;
+            Runner->Armor=Remaining;
+            Controller.ServerFieldMove(0,Vest->Id,uint8(EZone::Pack),INDEX_NONE);
+            const bool Removed=Runner->Armor==0 && !Runner->PlateVest;
+            Controller.ServerFieldMove(0,Vest->Id,uint8(EZone::Equipment),2);
+            bOk=Removed && Remaining>0 && Runner->Armor==Remaining && Runner->PlateVest==FugaTrade::Lota &&
+                Controller.FieldView().Equipment.ContainsByPredicate([Vest](const FItem& Entry){return Entry.Id==Vest->Id;});
+        }
+        Controller.UpdateMarketVest(*Runner,0,true);
+        Controller.ServerFieldAccess(0,0,nullptr);
+    }
     else if (Verb==TEXT("road") && Parts.Num()==2 && !Runner->Ride && !Controller.FieldOpen())
     {
         Runner->StartLife(FVector(13500,0,100),FRotator(0,180,0));

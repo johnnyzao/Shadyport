@@ -99,10 +99,11 @@ Usa `Tests/Gallery.ps1 -DebugGame -Range` para verificar a seleção direta, a r
 
 ## Vestuário
 
-Escolhe **Vestuário** no menu principal ou abre o editor diretamente com `Tools/Fuga.ps1 Live -Wardrobe`. Usa os botões no canto superior direito ou **Page Up / Page Down** para alternar entre Duarte e Leonor. Arrasta para rodar e usa a roda para aproximar.
+Escolhe **Vestuário** no menu principal ou abre o editor diretamente com `Tools/Fuga.ps1 Live -Wardrobe`. O Ladrão 1024 é a única personagem. Arrasta para rodar e usa a roda para aproximar.
 
-- **Roupa** permite combinar o conjunto, a peça de cabeça, o acessório, a mochila e a cor das luvas. O Integral da Baía oculta o cabelo, os óculos e os auscultadores. As escolhas regressam quando tiras o capacete. A Cruz do cais fica visível ao peito.
-- **Rosto** permite mudar formato, pele, penteado, cor do cabelo, barba e marcas. Durante a edição, os adereços da cabeça ficam ocultos. Usa Tab para alternar entre roupa e rosto.
+- **Rosto** oferece oito formatos, incluindo o original, e permite mudar pele, olhos e sobrancelhas. O separador **Cabelo** tem quatro variações de penteado e 30 amostras de cor. Os adereços ficam temporariamente ocultos durante a edição.
+- **Vestuário** permite combinar cores do blusão, lenço e calças, luvas e calçado. **Acessórios** inclui peças de cabeça, extras e mochilas. Os óculos originais fazem parte do rosto. Na coleção Cais, a roupa segue o esqueleto e podes retirar todos os extras e mochilas. A Baía usa os mesmos cinco modelos de mochila e mantém a capacidade determinada pelo inventário.
+- **Tab** alterna entre roupa e rosto. **C** abre os conjuntos e **Z** desfaz a última alteração.
 - **Guardar e usar** ou **Enter** guarda o visual para o modo solo. **Voltar** ou **Esc** descarta as alterações. Ambos regressam diretamente ao menu principal.
 
 Na garagem da base, o Bica é o carro inicial. Também podes escolher a Cais, a Trovão, o Vértice e a Regente para conduzir na Baía.

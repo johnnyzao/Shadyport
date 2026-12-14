@@ -1,4 +1,5 @@
 #include "FugaConnection.h"
+#include "FugaBlock.h"
 #include "FugaKeys.h"
 #include "FugaFieldCache.h"
 #include "FugaFieldInventoryUI.h"
@@ -24,12 +25,19 @@ namespace
 
     UTexture2D* Icon(uint8 Kind)
     {
+        if (IsWeapon(Kind) && Kind!=32 && Kind!=33 && Kind!=37) return FFugaBlockShop::Photo(false,Kind-WeaponBase);
         if (!FugaTrade::Valid(Kind) && Kind!=32 && Kind!=33 && Kind!=37 && Kind!=Silk && Kind!=Watch && Kind!=Case)
             return nullptr;
         static TMap<uint8,TWeakObjectPtr<UTexture2D>> Textures;
         auto& Entry=Textures.FindOrAdd(Kind);
         if (!Entry.IsValid())
         {
+            if (Kind>=FugaTrade::Bica && Kind<=FugaTrade::Calafate)
+            {
+                const FString Path=FString::Printf(TEXT("/Game/Fuga/Pessoas/Ladrao1024/Cais/T_Mochila%02d"),Kind);
+                Entry=LoadObject<UTexture2D>(nullptr,*Path);
+                return Entry.Get();
+            }
             const auto Asset=FString::Printf(TEXT("T_Field_%d"),Kind);
             Entry=LoadObject<UTexture2D>(nullptr,
                 *FString::Printf(TEXT("/Game/Fuga/Art/Barro/HUD/Inventario/%s.%s"),*Asset,*Asset));
@@ -217,7 +225,7 @@ void AFugaPlayerController::FieldButton(int32 Action)
 bool AFugaPlayerController::FieldInput(const FInputKeyEventArgs& Args,AFugaCharacter& Runner)
 {
     const auto* State=GetWorld()->GetGameState<AFugaGameState>();
-    if (!State || !State->bCity || State->Block || !bFieldReady || Trading() || SettingsOpen() || MapOpen())
+    if (!State || !State->bCity || (State->Block && !State->Block->Shop.bLab) || !bFieldReady || Trading() || SettingsOpen() || MapOpen())
         return false;
     const FKey& Key=Args.Key;
     const bool Press=Args.Event==IE_Pressed || Args.Event==IE_DoubleClick;

@@ -8,7 +8,7 @@
 #include "FugaEstaleiro.h"
 #include "FugaViewHandling.h"
 #include "FugaWardrobe.h"
-#include "FugaLook.h"
+#include "FugaPeople.h"
 #include "FugaWearPack.h"
 #include "FugaRunnerAppearance.h"
 #include "Animation/AnimSequence.h"
@@ -104,7 +104,7 @@ void AFugaCharacter::Reload(){ ServerReload(); }
 void AFugaCharacter::ServerSwap_Implementation()
 {
     if (Utility) { ServerUtility_Implementation(0); return; }
-    if (FFugaBlockShop::For(*this)) return;
+    if (const auto* Shop=FFugaBlockShop::For(*this); Shop && !Shop->bLab) return;
     if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
     if (const auto* PC=Cast<AFugaPlayerController>(GetController()); PC && PC->FieldReady() &&
         !PC->FieldOwnsDesign(Facet || bCompact ? PrimaryDesign : 1)) return;
@@ -116,7 +116,7 @@ void AFugaCharacter::ServerSwap_Implementation()
 void AFugaCharacter::ServerDesign_Implementation(uint8 Choice)
 {
     if (const auto* PC=Cast<AFugaPlayerController>(GetController()); PC && !PC->FieldOwnsDesign(Choice)) return;
-    if (const auto* S=FFugaBlockShop::For(*this); S && !S->Slots.Contains(Choice)) return;
+    if (const auto* S=FFugaBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice)) return;
     if (Utility) return;
     if (Choice>=Estaleiro::Count+Facetas::Count || !OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
     if (Choice>=Estaleiro::Count)
@@ -168,6 +168,8 @@ void AFugaCharacter::LoadRig()
     }
     Click=Sound(TEXT("Latch"));
     Skid=Sound(TEXT("Slide"));
+    EquipCue=Sound(TEXT("Equip"));
+    HurtCue=Sound(TEXT("Hurt"));
     Ping=Sound(TEXT("Ping"));
     Chime=Sound(TEXT("Chime"));
     for (const TCHAR* Name : {TEXT("Stone"),TEXT("Metal"),TEXT("Glass"),TEXT("Wood")})
@@ -188,8 +190,10 @@ void AFugaCharacter::LoadRig()
                 PolpaImpacts.Add(FugaSfx::Load(Key));
     }
     auto* Body=LoadObject<USkeletalMesh>(nullptr,
-        TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
+        FugaPeople::MainMesh);
     GetMesh()->SetSkeletalMesh(Body);
+    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
+        FugaWardrobe::Attach(*GetMesh(),0,0);
     Arms->SetSkeletalMesh(Body);
     Prop->AttachToComponent(Arms,FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
     OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
@@ -222,31 +226,25 @@ void AFugaCharacter::UpdateRig(float Dt)
     if (bTestFacets && Local && GetNetMode()==NM_Standalone)
         FugaFacetPoseTest::Tick(*this,*Arms,*OuterProp,FacetView);
 #endif
-    if (Local && LastPose<0 && GetNetMode()==NM_Standalone)
+    if (Local && LastPose<0 && GetNetMode()==NM_Standalone && FugaPeople::Supports(FugaLook::Active()))
+    {
         SoloOutfit=FugaLook::EquipSolo(GetMesh(),Arms,SoloFace);
+        if (!SoloOutfit.IsEmpty()) FugaPeople::Apply(*GetMesh(),SoloOutfit,SoloFace);
+    }
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
-        const auto* Player = GetPlayerState<AFugaPlayerState>();
-        const int32 Slot = IsBot() ? BotNumber - 1 : Player ? FMath::Max(0, Player->Seat) : 0;
-        const bool bEast = East();
-        const auto* Body = GetMesh()->GetSkeletalMeshAsset();
-        static const FName Quinn(TEXT("SKM_Quinn_Simple"));
-        const bool bQuinn = Body && Body->GetFName() == Quinn;
-        const int32 Variant = !SoloOutfit.IsEmpty() ? int32(bQuinn) : Slot % FugaTeams::SideSize;
-        const bool bPonytail = bQuinn || (SoloOutfit.IsEmpty() && (Variant + int32(bEast)) % 2 == 0);
-        const int32 Look = FugaRunnerAppearance::Atelier(Local ? Eyes.Get() : nullptr) * 16 + Variant * 4 + int32(bQuinn) * 2 + int32(bEast);
-        if (LastBodyLook != Look && FugaRunnerAppearance::Apply(*GetMesh(), bEast, false, bPonytail, Variant, SoloOutfit, SoloFace))
+        if (Identity && VisiblePack!=Identity->MarketPack)
         {
-            LastBodyLook=Look;
-            VisiblePack=INDEX_NONE;
+            FugaWearPack::Apply(this,Identity->MarketPack);
+            VisiblePack=Identity->MarketPack;
         }
-        if (Player && VisiblePack!=Player->MarketPack)
+        // The camera uses its own arms. The world mesh already includes the entire outfit.
+        if (Local)
         {
-            FugaWearPack::Apply(this,Player->MarketPack);
-            VisiblePack=Player->MarketPack;
+            const int32 Look=FugaRunnerAppearance::Atelier(Eyes.Get());
+            if (LastViewLook!=Look && FugaRunnerAppearance::Apply(*Arms,false,true,false,0,SoloOutfit,SoloFace))
+                LastViewLook=Look;
         }
-        if (Local && LastViewLook != Look && FugaRunnerAppearance::Apply(*Arms, bEast, true, bPonytail, Variant, SoloOutfit, SoloFace))
-            LastViewLook = Look;
     }
     const double Now=Clock();
     const float Speed=GetVelocity().Size2D();
@@ -326,8 +324,8 @@ void AFugaCharacter::UpdateRig(float Dt)
         OuterProp->SetVisibility(!Carry,true);
         if (Local && bGun && Action==2)
             PlayReloadAudio(Design,Phase,ActionSeconds);
-        else if (Local && !Carry && !Facet && Action==3 && Click)
-            UGameplayStatics::PlaySound2D(this,Click,.74f,1.4f);
+        else if (Local && !Carry && !Facet && Action==3 && EquipCue)
+            UGameplayStatics::PlaySound2D(this,EquipCue,.68f);
         for (auto* Part : {Arms.Get(),GetMesh()})
         {
             if (Part==Arms && (!Local || InCollection)) continue;
@@ -362,7 +360,7 @@ void AFugaCharacter::UpdateRig(float Dt)
         if (FacetView.Index!=Facet-1)
         {
             const int32 Glove=SoloOutfit.IsValidIndex(FugaWardrobe::GloveSlot) ? SoloOutfit[FugaWardrobe::GloveSlot] : 0;
-            FacetView.Equip(Eyes,Facet-1,Now,true,Glove,SoloOutfit.IsEmpty() ? -1 : SoloOutfit[0],East());
+            FacetView.Equip(Eyes,Facet-1,Now,true,Glove,SoloOutfit.IsEmpty() || !SoloOutfit[0] ? -1 : SoloOutfit[0],East());
         }
         Aim=0;
         Kick=KickSpeed=Pulse=0;

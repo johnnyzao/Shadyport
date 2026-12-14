@@ -6,5 +6,5 @@ class UWorld;
 
 namespace FugaBlockScene
 {
-    void Build(UWorld* World, FVector Origin);
+    void Build(UWorld* World, FVector Origin,bool bLab);
 }

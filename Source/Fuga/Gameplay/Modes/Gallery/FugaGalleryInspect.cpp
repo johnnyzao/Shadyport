@@ -82,7 +82,7 @@ void AFugaGallery::Inspect(int32 Id,bool bPair)
             const auto& Item=Items[bCompare && !I ? Pin : Id];
             auto* A=Model(Item,FVector(12000,0,0),true);
             Display.Add(A);
-            if (!bCompare && FugaPeople::Supports(Item.Name))
+            if (!bCompare && Item.Kind==EExhibit::Person)
             {
                 // A fixed soft fill at eye height keeps the eyes legible under the overhead sun.
                 auto* Fill=NewObject<UPointLightComponent>(A);
@@ -135,7 +135,7 @@ void AFugaGallery::Play()
     if (bReduced) { Status=TEXT("F1   Desativa o movimento reduzido para animar"); return; }
     const bool FirstClip=ClipIndex<0;
     if (Clips.Num()) ClipIndex=(ClipIndex+1)%Clips.Num();
-    if (FirstClip && FugaPeople::Supports(T.Name))
+    if (FirstClip && T.Kind==EExhibit::Person)
     {
         const int32 Jog=Clips.IndexOfByPredicate([&](int32 I){return Items[I].Path.EndsWith(TEXT("MF_Unarmed_Jog_Fwd"));});
         if (Jog!=INDEX_NONE) ClipIndex=Jog;
@@ -178,7 +178,7 @@ void AFugaGallery::Cue(bool bFx)
     }
     if (T.Kind!=EExhibit::Sound && T.Audio.IsEmpty()) return;
     if (IsValid(Sound) && Sound->IsPlaying()) { Sound->Stop(); Status.Reset(); return; }
-    const FString Path=T.Kind==EExhibit::Sound ? T.Path : TEXT("/Game/Fuga/Audio/")+T.Audio;
+    const FString Path=T.Kind==EExhibit::Sound ? T.Path : FugaSfx::WavePath(*T.Audio);
     auto* Wave=LoadObject<USoundBase>(nullptr,*Path);
     FugaSfx::Route(Wave);
     Sound=Wave ? UGameplayStatics::SpawnSound2D(this,Wave,.55f) : nullptr;

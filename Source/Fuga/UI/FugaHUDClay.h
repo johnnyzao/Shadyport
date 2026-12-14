@@ -1,7 +1,7 @@
 #pragma once
 #include "FugaHUDCanvas.h"
 #include "Engine/Texture2D.h"
-#include "Fonts/CompositeFont.h"
+#include "FugaFonts.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/SlateRenderer.h"
@@ -65,12 +65,8 @@ namespace FugaHUDCanvas
             float MaxWidth=0,bool Center=false,bool Heavy=false) const
         {
             if (Value.IsEmpty()) return;
-            static const auto Body=MakeShared<FCompositeFont>(NAME_None,
-                FPaths::ProjectContentDir()/TEXT("Slate/Fonts/Bricolage-SemiBold.ttf"),
-                EFontHinting::Auto,EFontLoadingPolicy::LazyLoad);
-            static const auto Title=MakeShared<FCompositeFont>(NAME_None,
-                FPaths::ProjectContentDir()/TEXT("Slate/Fonts/ArchivoBlack.ttf"),
-                EFontHinting::Auto,EFontLoadingPolicy::LazyLoad);
+            static const auto Body=FugaFace(TEXT("Bricolage-SemiBold.ttf"));
+            static const auto Title=FugaFace(TEXT("ArchivoBlack.ttf"));
             const FSlateFontInfo Font(Heavy ? Title : Body,FMath::Max(7.f,Pixels*.75f*Scale));
             const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
             const FVector2D Extent=Measure->Measure(Value,Font);

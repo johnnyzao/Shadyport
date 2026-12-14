@@ -138,6 +138,11 @@ def montar(spawn, *, jogavel):
         sum(map(len,ambiente.modelos.values())),len(ambiente.luzes)))
     if not jogavel:
         spawn(ue.PlayerStart, "Voo livre", -89, 408, 9.3, 5, -31)
+    iluminar(spawn)
+    ue.log("FOZ_MUNDO jogavel=%s groups=%d instances=%d" % (jogavel,sum(1 for _ in lotes()),sum(map(len,groups.values()))))
+
+
+def iluminar(spawn):
     atm = spawn(ue.SkyAtmosphere, "Céu")
     atm.get_component_by_class(ue.SkyAtmosphereComponent).set_editor_property(
         "sky_luminance_factor", ue.LinearColor(1.48,2.43,3.8,1))
@@ -157,4 +162,3 @@ def montar(spawn, *, jogavel):
     fill = sky.get_component_by_class(ue.SkyLightComponent)
     fill.set_mobility(ue.ComponentMobility.MOVABLE)
     fill.set_editor_property("intensity",.67)
-    ue.log("FOZ_MUNDO jogavel=%s groups=%d instances=%d" % (jogavel,sum(1 for _ in lotes()),sum(map(len,groups.values()))))

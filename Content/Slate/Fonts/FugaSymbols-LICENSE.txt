@@ -1,0 +1,8 @@
+FugaSymbols.ttf is a one-glyph subset (U+221E, infinity) of Roboto Black,
+taken from Unreal Engine 5.9 (Engine/Content/Slate/Fonts/Roboto-Black.ttf).
+
+Roboto is Copyright 2011 Google Inc. and is licensed under the
+Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+Regenerate with:
+python -m fontTools.subset Roboto-Black.ttf --unicodes=U+221E --layout-features='' --no-hinting --output-file=FugaSymbols.ttf

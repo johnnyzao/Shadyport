@@ -138,7 +138,7 @@ def stage(n,low=False):
     if not args.solo: send('kit back','b',.31)
 
 def dock():
-    start('a','/Game/Fuga/Maps/Baia?Simulacao?Profile=0')
+    start('a','/Game/Fuga/Maps/Baia?Admin?Simulacao?Profile=0')
     check('a','n2=',420)
     verify_module('a')
     for kind,pattern,tag in [

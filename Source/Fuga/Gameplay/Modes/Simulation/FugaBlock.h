@@ -25,11 +25,12 @@ struct FFugaBlock
         int32 Cipher=0,Decoded=0;
         double NextReport=0,NextAction=0;
     };
-    FAgent Agents[6];
+    FAgent Agents[9];
     FFugaBlockShop Shop;
     TWeakObjectPtr<AFugaCar> Cars[3];
     double TrafficAt=0,PatrolAt=0,EnterAt=0,StepAt=0,NoticeUntil=0;
     bool bPaused=false,bCollision=false,bReady=false;
+    float WalkAcceleration=2048.f;
     int32 Crashes=0,Falls=0,Arrests=0,Hauls=0,Deliveries=0,Reports=0;
     FString Bulletin;
     FVector Spawn(int32 Id) const;

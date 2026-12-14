@@ -276,7 +276,7 @@ void AFugaCar::WreckBurst_Implementation()
     if (Gain>0)
     {
         if (CrashSound) UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Centre,Gain*.4f,.59f);
-        if (WreckSound) UGameplayStatics::PlaySoundAtLocation(this,WreckSound,Centre,Gain,.68f);
+        if (WreckSound) UGameplayStatics::PlaySoundAtLocation(this,WreckSound,Centre,Gain,1.f);
     }
 }
 

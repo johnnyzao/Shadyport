@@ -43,6 +43,7 @@ namespace
             {TEXT("Garage"),TEXT("Voltar à garagem"),EKeys::T},
             {TEXT("Guide"),TEXT("Guia"),EKeys::H},
             {TEXT("Sound"),TEXT("Som de confirmação"),EKeys::Equals},
+            {TEXT("Flight"),TEXT("Voo de administrador"),EKeys::L},
         };
         return Actions[FMath::Clamp(int32(Action),0,FugaKeys::Count-1)];
     }

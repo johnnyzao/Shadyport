@@ -142,7 +142,12 @@ namespace
                 Colours.Hex[int32(EClay::Sole)]=TEXT("807B69");
                 Colours.Hex[int32(EClay::Cream)]=TEXT("CCC6AC");
             }
-            if (WardrobeStyle != INDEX_NONE)
+            if (bInView && InRig.GetSkeletalMeshAsset()->GetFName()==TEXT("SK_Ladrao"))
+            {
+                Colours.Hex[int32(EClay::Jacket)]=TEXT("ECA91B");
+                Colours.Hex[int32(EClay::Ribbing)]=TEXT("996016");
+            }
+            if (WardrobeStyle > 0)
             {
                 Colours.Hex[int32(EClay::Jacket)] = FugaWardrobe::ClothingColor(WardrobeStyle, 0);
                 Colours.Hex[int32(EClay::Ribbing)] = FugaWardrobe::ClothingColor(WardrobeStyle, 1);
@@ -591,7 +596,7 @@ bool FugaRunnerAppearance::Apply(USkeletalMeshComponent& Rig, bool bEast, bool b
     if (!bView)
     {
         BuildTorso(Fit);
-        if (!Outfit.IsValidIndex(1) || Outfit[1] != FugaWardrobe::FullHelmet) BuildHead(Fit, bPonytail);
+        BuildHead(Fit, bPonytail);
     }
     for (const FLimb& Limb : Limbs)
     {
@@ -610,7 +615,7 @@ bool FugaRunnerAppearance::Apply(USkeletalMeshComponent& Rig, bool bEast, bool b
 void FugaRunnerAppearance::UpdateOwnerVisibility(USkeletalMeshComponent& Rig)
 {
     for (USceneComponent* Child : Rig.GetAttachChildren())
-        if (auto* Part = Cast<UStaticMeshComponent>(Child); Part &&
+        if (auto* Part = Cast<UPrimitiveComponent>(Child); Part &&
             (Part->ComponentHasTag(AppearanceTag) || Part->ComponentHasTag(TEXT("FugaWardrobe"))))
             Part->SetOwnerNoSee(Rig.bOwnerNoSee);
 }

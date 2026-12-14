@@ -26,7 +26,7 @@ if __name__ == "__main__":
             bay.send("thief","place observer")
             bay.use("customer")
             state("shop=1","customer")
-            for i, name in enumerate(["Bica","Vazante","Giro","Mareta","Calafate"],1):
+            for i, name in enumerate(["Estanque","Correio","Expedicao","Sela","Cabine"],1):
                 if i>1:
                     bay.send("customer",f"tap down{i}")
                 bay.send("customer",f"tap enter{i}")
@@ -43,7 +43,7 @@ if __name__ == "__main__":
             bay.send("customer","tap up")
             bay.send("customer","tap enter7")
             state("credits=5050 pack=5 vest=6 used=1 cap=6","customer")
-            print("PASS / five purchased models visible to an observer, Lota and Calafate capacity")
+            print("PASS / five purchased models visible to an observer, Lota and Cabine capacity")
         finally:
             for process in bay.sessions.values():
                 if process.poll() is None:

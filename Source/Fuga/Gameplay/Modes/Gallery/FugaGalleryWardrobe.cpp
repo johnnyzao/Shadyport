@@ -28,6 +28,7 @@ void AFugaGallery::UndoLook()
     FaceDraft.Append(State.GetData()+FugaWardrobe::SlotCount,FugaLook::FaceSlotCount);
     Status.Reset();
     PreviewDraft();
+    FrameWardrobe();
 }
 int32 AFugaGallery::DressValue(int32 Id) const
 {
@@ -70,6 +71,12 @@ void AFugaGallery::FrameWardrobe()
     Lift = Height * FrameFocus[Slot];
     Zoom = DetailZoom[Slot];
     Yaw = Slot == 3 ? 195. : 17.;
+    if (Slot==2 && (Outfit[2]==2 || Outfit[2]==4))
+    {
+        Lift=Height*.865;
+        Zoom=.265;
+        Yaw=Outfit[2]==4 ? 65. : 40.;
+    }
     Pitch = Slot == 0 ? 3. : 2.;
 }
 
@@ -119,6 +126,7 @@ void AFugaGallery::DressChoice(int32 InSlot, int32 Choice)
     if (Outfit[Slot] == Choice || Display.IsEmpty()) return;
     RememberLook();
     Outfit[Slot] = Choice;
+    if (Slot==2) FrameWardrobe();
     Status.Reset();
     PreviewDraft(Slot);
 }
@@ -160,24 +168,6 @@ void AFugaGallery::Dress(FKey Key)
         return;
     }
 
-    if ((Key==EKeys::PageUp || Key==EKeys::PageDown) && FugaPeople::Supports(Name))
-    {
-        const FString Other=Name==TEXT("Duarte") ? TEXT("Leonor") : TEXT("Duarte");
-        int32 Next=Items.IndexOfByPredicate([&](const FFugaEntry& Entry){return Entry.Group==3 && Entry.Name==Other;});
-        if (Next==INDEX_NONE) return;
-        if (Outfit!=SavedOutfit || FaceDraft!=SavedFace)
-        {
-            Status=TEXT("Guarda ou cancela antes de mudar de personagem");
-            return;
-        }
-        const bool Face=bFaceMode, Sets=bSets;
-        const int32 Previous=Face ? FaceSlot : Slot;
-        Inspect(Next,false);
-        Action(EKeys::V);
-        OpenCollection(Sets ? 2 : Face ? 1 : 0);
-        DressCategory(Previous);
-        return;
-    }
     if (Key == EKeys::Enter)
     {
         if (!FugaLook::SaveProfile(Name, Outfit, FaceDraft))
@@ -225,10 +215,10 @@ void AFugaGallery::Dress(FKey Key)
             const int32 Delta=Key==EKeys::Up ? -1 : 1;
             if (Human)
             {
-                static constexpr int32 Order[]={FugaPeople::Shape,1,0,2,3};
+                static constexpr int32 Order[]={FugaPeople::Shape,1,0,2,3,FugaPeople::Style};
                 int32 Pos=0;
-                while (Pos<4 && Order[Pos]!=FaceSlot) ++Pos;
-                FaceSlot=Order[(Pos+5+Delta)%5];
+                while (Pos<5 && Order[Pos]!=FaceSlot) ++Pos;
+                FaceSlot=Order[(Pos+6+Delta)%6];
             }
             else FaceSlot=(FaceSlot+Rows+Delta)%Rows;
         }
@@ -238,7 +228,7 @@ void AFugaGallery::Dress(FKey Key)
         {
             RememberLook();
             for (int32 I=0;I<Rows;++I) FaceDraft[I]=0;
-            if (Human) FaceDraft[FugaPeople::Shape]=FugaPeople::Neutral;
+            if (Human) { FaceDraft[FugaPeople::Shape]=FugaPeople::Neutral; FaceDraft[FugaPeople::Style]=0; }
             PreviewDraft(0);
             Status.Reset();
         }

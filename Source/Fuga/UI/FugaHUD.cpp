@@ -265,6 +265,19 @@ void AFugaHUD::DrawHUD()
 #endif
         });
     }
+    if (GS->Block && GS->Block->Shop.bLab)
+    {
+        const FObjective Target{P->GetActorLocation(),TEXT("ADMIN"),TEXT("Pátio da Foz"),TEXT("Ensaio livre"),EBrumaIcon::None};
+        if (!bMap && !bTeams)
+        {
+            DrawBruma(Bruma,nullptr,*P,*Menu,*GS,Target);
+            if (Menu->FieldReady()) FugaFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
+            if (Menu->FieldOpen()) return;
+            if (Menu->FieldNearbyBoot(*P)) Board.Label(TEXT("Abrir bagageira"),CX,CY+64,17,Ivory,230,true,true);
+        }
+        GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
+        return;
+    }
     if (GS->Block)
     {
         if (const auto* User=Cast<AFugaPlayerController>(PC)) GS->Block->Draw(Board,*User,*P,*GS,Width,Height);

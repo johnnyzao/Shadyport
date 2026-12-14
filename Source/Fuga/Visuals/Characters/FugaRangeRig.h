@@ -1,4 +1,5 @@
 #pragma once
+#include "FugaPeople.h"
 
 #include "FugaEstaleiro.h"
 #include "FugaReloadView.h"
@@ -36,7 +37,7 @@ namespace FugaRangeRig
             Skin->SetupAttachment(Owner->GetRootComponent());
             Skin->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Skin->SetSkeletalMesh(LoadObject<USkeletalMesh>(nullptr,
-                TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple")));
+                FugaPeople::MainMesh));
             Skin->RegisterComponent();
             Skin->SetComponentTickEnabled(false);
             Skin->SetCastShadow(false);

@@ -11,7 +11,7 @@
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInterface.h"
 
-void FugaBlockScene::Build(UWorld* World, FVector Origin)
+void FugaBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
 {
     if (!World) return;
     static const FName SceneTag(TEXT("FugaBlockScene"));
@@ -67,17 +67,19 @@ void FugaBlockScene::Build(UWorld* World, FVector Origin)
         }
         Batch->AddInstance(FTransform(Angle,Position,Size/100.));
     };
-    const auto Solid=[&](FVector Position,FVector Size,const TCHAR* Color)
+    const auto Solid=[&](FVector Position,FVector Size,const TCHAR* Color,FRotator Angle=FRotator::ZeroRotator)
     {
         auto* Mesh=NewObject<UStaticMeshComponent>(Owner);
         Mesh->SetupAttachment(Root);
-        Mesh->SetRelativeLocation(Position);
+        Mesh->SetRelativeLocationAndRotation(Position,Angle);
         Mesh->SetRelativeScale3D(Size/100.);
         Mesh->SetStaticMesh(Cube);
         Mesh->SetMaterial(0,Material(Color));
         Mesh->SetCollisionProfileName(TEXT("BlockAll"));
         Mesh->SetCollisionObjectType(ECC_WorldStatic);
         Mesh->SetGenerateOverlapEvents(false);
+        // The car samples the road on WorldStatic and sweeps its body on WorldDynamic.
+        if (bLab && !Angle.IsZero()) Mesh->SetCollisionResponseToChannel(ECC_WorldDynamic,ECR_Ignore);
         Mesh->RegisterComponent();
     };
     const auto Sign=[&](FVector Position,double Yaw,const TCHAR* Label,float Size)
@@ -89,13 +91,108 @@ void FugaBlockScene::Build(UWorld* World, FVector Origin)
         Text->SetHorizontalAlignment(EHTA_Center);
         Text->SetVerticalAlignment(EVRTA_TextCenter);
         Text->SetText(FText::FromString(Label));
-        Text->SetTextRenderColor(FColor(255,244,226));
+        Text->SetTextRenderColor(bLab && Position.X<0 ? FColor(9,24,46) : FColor(255,244,226));
         Text->SetWorldSize(Size);
         Text->RegisterComponent();
     };
 
+    if (bLab)
+    {
+        Solid({0,0,-80},{30000,19600,160},TEXT("shale"));
+        Paint({0,0,.2},{23800,13400,.4},TEXT("oat"));
+        for (double S : {-1.,1.})
+        {
+            Solid({0,S*9750,60},{30000,100,120},TEXT("ivory"));
+            Solid({S*14950,0,60},{100,19600,120},TEXT("ivory"));
+            for (double D : {0.,1450.})
+            {
+                Paint({0,S*(7450+D),1},{22400,16,1},TEXT("ivory"));
+                Paint({S*(12650+D),0,1},{16,12000,1},TEXT("ivory"));
+                for (double End : {-1.,1.})
+                    for (int I=0;I<18;++I)
+                    {
+                        const double A=(I+.5)*5, R=1450+D;
+                        const FVector V=FRotator(0,A,0).Vector();
+                        Paint({End*(11200+R*V.X),S*(6000+R*V.Y),1},{18,R*.089,1},TEXT("ivory"),FRotator(0,S*End*A,0));
+                    }
+            }
+            for (int I=-15;I<=15;++I)
+                Paint({I*700.,S*8175,1},{290,15,1},TEXT("ivory"));
+            for (int I=-8;I<=8;++I)
+                Paint({S*13375,I*700.,1},{15,290,1},TEXT("ivory"));
+            // Twin approach and departure slopes, with a clear bypass.
+            const double Y=S<0 ? -4600 : -2600, Rise=S<0 ? 240 : 130;
+            for (double Dir : {-1.,1.})
+            {
+                const double Angle=FMath::Atan2(Rise,2200.);
+                Solid({3000+Dir*(1100-20*FMath::Sin(Angle)),Y,Rise*.5-20*FMath::Cos(Angle)},
+                    {FMath::Sqrt(2200.*2200.+Rise*Rise)+2,1100,40},TEXT("azul"),
+                    FRotator(-Dir*FMath::RadiansToDegrees(Angle),0,0));
+                for (double Edge : {-1.,1.})
+                    Paint({3000+Dir*1100,Y+Edge*505,Rise*.5+2},{2200,20,2},TEXT("ivory"),
+                          FRotator(-Dir*FMath::RadiansToDegrees(Angle),0,0));
+            }
+            for (int I=0;I<5;++I)
+                Paint({-1150.+I*330,Y,1},{100,850,1},TEXT("azul"));
+            // Recessed counters face the pedestrian entrance.
+            const bool Cars=S<0;
+            const auto Desk=Cars ? FFugaBlockShop::CarDesk : FFugaBlockShop::EquipmentDesk;
+            const TCHAR* Trim=Cars ? TEXT("azul") : TEXT("mint");
+            Solid(Desk+FVector(170,0,186),{180,720,372},TEXT("petrol"));
+            Solid(Desk+FVector(0,0,43),{110,706,86},TEXT("ivory"));
+            Solid(Desk+FVector(-36,0,305),{346,810,36},Trim);
+            Paint(Desk+FVector(-58,0,68),{10,706,16},Trim);
+            for (int I=0;I<(Cars?1:3);++I)
+                Paint(Desk+FVector(77,Cars?0.:(I-1)*222.,160),{8,Cars?634.:202.,135},TEXT("glass"));
+            Paint(Desk+FVector(-210,0,302),{10,803,78},TEXT("ivory"));
+            Sign(Desk+FVector(-218,0,302),180,Cars ? TEXT("F2    /    CARROS") : TEXT("F3    /    EQUIPAMENTO"),50);
+            for (double Edge : {-1.,1.})
+                Solid(Desk+FVector(-12,Edge*348,177),{48,30,215},Trim);
+            for (int I=0;I<12;++I)
+                Paint(Desk+FVector(-59,-324.+I*59,12),{6,55,18},I%2 ? TEXT("azul") : TEXT("mint"));
+        }
+        for (double S : {-1.,1.})
+        {
+            Paint({-4010,S*370,1},{2090,14,1},TEXT("ivory"));
+            Paint({-4200,S*835,1},{470,755,1},S<0 ? TEXT("azul") : TEXT("mint"));
+        }
+        // Five marked delivery bays, facing the open apron.
+        for (int I=0;I<5;++I)
+        {
+            const double Y=-1320.+660*I;
+            Paint({-2300,Y,.8},{980,600,1},TEXT("shale"));
+            for (double S : {-1.,1.}) Paint({-2300,Y+S*291,2},{980,12,1},TEXT("ivory"));
+            Paint({-2780,Y,2},{15,590,1},TEXT("mint"));
+        }
+        Solid({10000,0,265},{140,4600,530},TEXT("petrol"));
+        Sign({9920,0,431},180,TEXT("03    /    ALVOS"),78);
+        for (int I=-3;I<=3;++I)
+        {
+            const double Y=I*590.;
+            Solid({9460,Y,63},{65,74,126},TEXT("azul"));
+            Solid({9460,Y,175},{46,168,168},TEXT("ivory"));
+            for (int N=0;N<3;++N)
+                Paint({9435.-N*3,Y,175},{4,126.-N*44,126.-N*44},N==1 ? TEXT("ivory") : TEXT("terracotta"));
+            Sign({9420,Y,56},180,*FString::Printf(TEXT("0%d"),I+4),39);
+        }
+        for (int I=0;I<3;++I)
+        {
+            const double X=2200.+I*3200;
+            Solid({X,5000,163},{165,1630,326},TEXT("terracotta"));
+            for (double S : {-1.,1.})
+            {
+                for (int J=-3;J<=3;++J)
+                    Paint({X+S*84,5000.+J*207,108},{6,85,200},TEXT("ivory"),FRotator(0,0,24));
+                Sign({X+S*91,5000,261},S<0 ? 180 : 0,TEXT("IMPACTO"),61);
+            }
+        }
+        for (int I=0;I<7;++I)
+            Solid({-9600.+I*940,3600.+(I%2)*890,55},{110,110,110},TEXT("azul"));
+        return;
+    }
+
     // A continuous flat collider keeps the car's floor trace and the capsule on the same plane.
-    Solid({0,0,-85},{6620,4270,170},TEXT("shale"));
+    Solid({0,-3400,-85},{22000,14400,170},TEXT("shale"));
     Paint({0,1370,.6},{6040,1020,1.2},TEXT("sand"));
     Paint({0,-1720,.6},{6040,260,1.2},TEXT("oat"));
     for (double Lane : {-1510.,-790.})
@@ -111,7 +208,41 @@ void FugaBlockScene::Build(UWorld* World, FVector Origin)
     // The façades outside the pedestrian lanes form the exterior boundary.
     Solid({-3150,0,190},{300,4450,380},TEXT("petrol"));
     Solid({3150,0,235},{300,4450,470},TEXT("ivory"));
-    Solid({0,-2040,196},{6000,380,392},TEXT("petrol"));
+    for (double Side : {-1.,1.})
+    {
+        Solid({Side*2000,-2040,196},{2000,380,392},TEXT("petrol"));
+        Solid({Side*10950,-3400,65},{100,14400,130},TEXT("petrol"));
+        Solid({0,-3400+Side*7150,65},{22000,100,130},TEXT("petrol"));
+        for (int32 I=-16;I<=16;++I)
+            Paint({I*600.,-3400+Side*6350,1},{300,13,1},TEXT("ivory"));
+        for (int32 I=-10;I<=10;++I)
+            Paint({Side*10100,-3400+I*600.,1},{13,300,1},TEXT("ivory"));
+        Paint({Side*9200,-3400,1},{16,10300,1},TEXT("mint"));
+        if (Side>0) Paint({0,-8900,1},{18400,16,1},TEXT("mint"));
+    }
+    for (int32 I=0;I<16;++I)
+        Paint({I%2 ? 50. : -50.,-10450.+100*I,2},{100,100,2},TEXT("ivory"));
+    for (int32 I=0;I<7;++I)
+    {
+        const double X=I%2 ? 5650. : 6900.;
+        Solid({X,-7600.+1100*I,40},{110,110,80},TEXT("terracotta"));
+        Paint({X,-7600.+1100*I,84},{115,115,10},TEXT("ivory"));
+    }
+    Paint({0,-2040,395},{2020,50,88},TEXT("azul"));
+    Sign({0,-2010,395},90,TEXT("ALVOS   /   CIRCUITO   /   SLALOM"),49);
+    Sign({0,-2070,395},-90,TEXT("DOCA 09   /   SIMULAÇÃO"),49);
+    Solid({-900,-5500,155},{3300,80,310},TEXT("petrol"));
+    Sign({-900,-5450,264},90,TEXT("ALVOS FIXOS"),62);
+    for (int32 I=0;I<3;++I)
+    {
+        const double X=-1900.+1000*I;
+        Paint({X,-5000,1},{360,360,1},TEXT("oat"));
+        Paint({X,-5000,2},{300,300,1},TEXT("shale"));
+        Solid({X,-6800,68},{80,80,136},TEXT("azul"));
+        Solid({X,-6800,160},{46,46,46},TEXT("oat"));
+    }
+    for (int32 I=0;I<5;++I)
+        Solid({-5400.+(I%2)*650,-7100.+I*840,45.+I*12},{400,205,90.+I*24},TEXT("oat"));
     for (double Y : {-1490.,-810.,-130.,550.,1230.})
     {
         Paint({-2995,Y,180},{12,450,330},TEXT("ink"));
@@ -154,7 +285,7 @@ void FugaBlockScene::Build(UWorld* World, FVector Origin)
             Paint({X+DX*Width,1830,Top-133},{Window+20,34,11},TEXT("ivory"));
         }
     }
-    for (double X : {-2560.,-1560.,-560.,440.,1440.,2440.})
+    for (double X : {-2560.,-1560.,1440.,2440.})
     {
         Paint({X,-1844,225},{720,10,208},TEXT("azul"));
         Paint({X,-1838,224},{665,7,164},TEXT("ink"));

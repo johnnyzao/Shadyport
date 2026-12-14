@@ -118,6 +118,8 @@ class Probe:
 def exercise(probe, capture):
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+    probe.run("vest")
+    print("PASS / colete conserva a placa com desgaste", flush=True)
     probe.run("road")
     for key in ("E", "K"):
         assert probe.tap(key)["view"] == 0, key

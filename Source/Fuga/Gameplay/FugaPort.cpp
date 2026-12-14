@@ -170,4 +170,27 @@ void FugaPort::Build(UWorld* World)
         Block({15612, Side * 388, 274}, {6, 274, 16}, TEXT("salmon"));
         AddSign(Owner, {15612, Side * 388, 315}, TEXT("CAIS DE CARGA"), 31);
     }
+
+    // Bollard study (Assets/Ambientes/Foz/Modelos/Estudos/CabecoPolyHaven): Poly Haven
+    // finish to the west, Barro mate to the east, outside the walkway to the ferry.
+    for (const auto& [Side, Variant] : {TPair<double, const TCHAR*>(-1.0, TEXT("PolyHaven")),
+                                        TPair<double, const TCHAR*>(1.0, TEXT("BarroMate"))})
+    {
+        for (const TCHAR* Part : {TEXT(""), TEXT("_Base")})
+        {
+            const FString Path = FString::Printf(
+                TEXT("/Game/Fuga/Ambientes/Estudos/CabecoPolyHaven/SM_Cabeco_%s_SM_Cabeco_%s%s.SM_Cabeco_%s_SM_Cabeco_%s%s"),
+                Variant, Variant, Part, Variant, Variant, Part);
+            auto* Study = LoadObject<UStaticMesh>(nullptr, *Path);
+            if (!Study) continue;
+            auto* Mesh = NewObject<UStaticMeshComponent>(Owner);
+            Mesh->SetupAttachment(Root);
+            Mesh->SetRelativeLocation({15500, Side * 620, 16});
+            Mesh->SetStaticMesh(Study);
+            Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+            Mesh->SetGenerateOverlapEvents(false);
+            Mesh->SetCanEverAffectNavigation(false);
+            Mesh->RegisterComponent();
+        }
+    }
 }

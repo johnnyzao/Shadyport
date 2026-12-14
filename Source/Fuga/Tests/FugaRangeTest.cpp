@@ -70,7 +70,13 @@ void AFugaGallery::RangeTest(float Dt)
             FParse::Value(FCommandLine::Get(),TEXT("GalleryShots="),Folder);
             bReduced=false;
             R.Muted=true;
-            if (R.PerspectiveOptions.Mode!=EPerspectiveMode::Automatic) return Finish(false);
+            auto Options=R.PerspectiveOptions;
+            Options.ToggleView(false);
+            if (Options.Mode!=EPerspectiveMode::Automatic || !Options.WantsFirstPerson(false) ||
+                !Options.WantsFirstPerson(true) || Options.WantsFirstPerson(false)) return Finish(false);
+            Options.ToggleView(true);
+            if (Options.Mode!=EPerspectiveMode::Automatic || Options.WantsFirstPerson(true) ||
+                Options.WantsFirstPerson(false) || !Options.WantsFirstPerson(true)) return Finish(false);
         }
         constexpr int32 Stages=5;
         if (Step<Estaleiro::Count*Stages)
@@ -141,7 +147,7 @@ void AFugaGallery::RangeTest(float Dt)
         }
         else if (Step==Estaleiro::Count*Stages+4)
         {
-            if (R.PerspectiveOptions.Mode!=EPerspectiveMode::First || R.bThirdPersonVisible ||
+            if (R.PerspectiveOptions.Mode!=EPerspectiveMode::Third || R.bThirdPersonVisible ||
                 !FMath::IsNearlyEqual(Camera->FieldOfView,R.BaseFov,.3f)) return Finish(false);
             Input(EKeys::RightMouseButton,true);
         }

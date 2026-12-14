@@ -1,4 +1,5 @@
 #include "FugaGallery.h"
+#include "FugaPeople.h"
 #include "FugaAccessories.h"
 #include "FugaEstaleiro.h"
 #include "FugaGame.h"
@@ -96,7 +97,7 @@ AActor* AFugaGallery::Model(const FFugaEntry& T,FVector Base,bool bDetail)
     }
     else if (T.Kind==EExhibit::Person || T.Kind==EExhibit::Prop || T.Kind==EExhibit::Mesh || T.Kind==EExhibit::Clip)
     {
-        const FString Path=T.Kind==EExhibit::Clip ? TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple") : T.Path;
+        const FString Path=T.Kind==EExhibit::Clip ? FugaPeople::MainMesh : T.Path;
         UObject* Asset=LoadObject<UObject>(nullptr,*Path);
         UMeshComponent* Mesh=nullptr;
         if (auto* Skin=Cast<USkeletalMesh>(Asset))

@@ -153,7 +153,7 @@ UStaticMeshComponent* FugaShapes::SafeModel(AActor* Owner,FVector Position)
 void AFugaGameState::BeginPlay()
 {
     Super::BeginPlay();
-    if (Block) FugaBlockScene::Build(GetWorld(),FFugaBlock::Origin);
+    if (Block) FugaBlockScene::Build(GetWorld(),FFugaBlock::Origin,Block->Shop.bLab);
     else if (bCity)
     {
         FugaPort::Build(GetWorld());
@@ -199,6 +199,7 @@ void AFugaGameState::BeginPlay()
             }
         }
     }
+    if (Block && Block->Shop.bLab) return;
     CaseVisual=FugaShapes::BagModel(this,Bag);
     auto* Safe=FugaShapes::SafeModel(this,Block ? FFugaBlock::Vault : FugaCity::Vault);
     UStaticMeshComponent* Seal=nullptr;
@@ -403,10 +404,13 @@ void AFugaGameMode::InitGameState()
     FString TeamProbePath;
     GS->bCity=!FParse::Param(Args,TEXT("FugaTraining")) && !FParse::Param(Args,TEXT("FugaVaranda"))
         && !FParse::Param(Args,TEXT("FugaWalkthrough")) && !FParse::Value(Args,TEXT("FugaTeamProbe="),TeamProbePath);
-    if (GetNetMode()==NM_Standalone && GetWorld()->URL.HasOption(TEXT("Simulacao")))
+    const bool Patio=GetWorld()->GetMapName().EndsWith(TEXT("Patio"));
+    if (GetNetMode()==NM_Standalone && GetWorld()->URL.HasOption(TEXT("Admin")) &&
+        ((Patio && GetWorld()->URL.HasOption(TEXT("Parque"))) || (!Patio && GetWorld()->URL.HasOption(TEXT("Simulacao")))))
     {
         GS->bCity=true;
         GS->Block=MakeShared<FFugaBlock>();
+        GS->Block->Shop.bLab=Patio;
         GS->Pier=FFugaBlock::Ferry;
         GS->Bag=CaseStart=FFugaBlock::Vault;
     }
@@ -845,7 +849,7 @@ void AFugaGameMode::ResetRunner(AFugaCharacter* Player)
     if (Holder.Get()==Player) DropCase(true);
     if (auto* GS=GetGameState<AFugaGameState>(); GS->Block)
     {
-        Player->StartLife(GS->Block->Spawn(Player->BotNumber),FRotator::ZeroRotator);
+        Player->StartLife(GS->Block->Spawn(Player->BotNumber),GS->Block->Shop.bLab && Player->IsBot() ? FRotator(0,180,0) : FRotator::ZeroRotator);
         if (auto* PC=Player->GetController()) PC->SetControlRotation(FRotator::ZeroRotator);
         return;
     }
@@ -891,7 +895,11 @@ void AFugaGameMode::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     auto* GS = GetGameState<AFugaGameState>();
     if (!GS || GS->StartSeconds<0) return;
-    if (GS->Block) GS->Block->Step(*this);
+    if (GS->Block)
+    {
+        GS->Block->Step(*this);
+        if (GS->Block->Shop.bLab) return;
+    }
     if (GS->bCity) { CityTick(DeltaSeconds); return; }
     // Distant pawns can leave a client's relevancy range. Keep scoreboard data on PlayerState.
     for (APlayerState* Entry : GS->PlayerArray)

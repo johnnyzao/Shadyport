@@ -21,6 +21,8 @@ O ponto de contacto do FUGA é a conversa do líder no BitBuddies. Consulta a co
 
 ## Previews e direção artística
 
+- Para previews e direção artística do FUGA, usa o Astra 6.3 com esforço `low`. Ao delegar, escolhe um agente `default` com `model="gpt-6.3-astra"` e `reasoning_effort="low"`. O papel `architect` tem esforço fixo em `high` e fica reservado às revisões técnicas previstas nas regras gerais.
+
 - **Previews só para PC.** Cria e valida as previews no Chrome de desktop, com rato e teclado. Dispensa layouts, modos, emulação e testes para telemóvel. Testa o som quando fizer parte da preview.
 - Antes de gerar ou atualizar uma preview, ou de definir ou rever uma direção artística para o FUGA, pede ao utilizador autorização explícita para avançar com o Astra 6.3 (`gpt-6.3-astra`). Aguarda a autorização antes de iniciar esse trabalho e usa obrigatoriamente esse modelo. Se a sessão usar outro modelo, delega o trabalho abrangido ao Astra 6.3 após a autorização. Se o modelo estiver indisponível, comunica o bloqueio e deixa o trabalho pendente.
 - Usa obrigatoriamente o Astra 6.3 (`gpt-6.3-astra`) para criar ou rever sons do FUGA. A regra inclui foley, geração, seleção de tomadas, edição e mistura para o jogo e para estudos de áudio. Se a sessão usar outro modelo, delega o trabalho sonoro ao Astra 6.3.

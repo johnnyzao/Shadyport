@@ -168,6 +168,7 @@ private:
     void UpdateCamera(float Dt);
 #if !UE_BUILD_SHIPPING
     void Test();
+    void WardrobeTest();
 #endif
 };
 

@@ -206,7 +206,7 @@ namespace FugaHUDCanvas
             const bool Tool=P.Utility>0 && P.Utility<=Caldeira::Count;
             const bool Special=P.Facet>0 && P.Facet<=Facetas::Count;
             const float Y=H-78;
-            if (!Civil && GS.Block) GS.Block->Shop.DrawGear(B,P);
+            if (!Civil && GS.Block && !PC.FieldReady()) GS.Block->Shop.DrawGear(B,P);
             else if (!Civil && !PC.FieldReady())
             {
                 const int N=Special || Tool ? 3 : 2;
@@ -240,7 +240,7 @@ namespace FugaHUDCanvas
                 B.BrumaIcon(EBrumaIcon::Car,W-51,Y-129,22);
                 B.Say(FString::Printf(TEXT("%.0f km/h"),FMath::Abs(P.Ride->Speed)*.036),W-72,Y-129,35,Paper,230,2);
                 B.Say(GS.Cargo==P.Ride ? TEXT("Mala a bordo") : P.Ride->bOpen ? TEXT("Tampa aberta") :
-                    P.Ride->Driver!=&P ? TEXT("Passageiro") : TEXT("Maré GT"),W-72,Y-97,19,Sand,268,2);
+                    P.Ride->Driver!=&P ? TEXT("Passageiro") : P.Ride->FleetName(),W-72,Y-97,19,Sand,268,2);
                 B.Box(W-250,Y-78,178,4,Paper.CopyWithNewOpacity(.3f));
                 B.Box(W-250,Y-78,178*P.Ride->Integrity*.01f,4,P.Ride->Integrity<=40 ? Alarm : Mint);
             }
@@ -312,7 +312,7 @@ namespace FugaHUDCanvas
         {
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
             const bool HasDistrictIcon=B.BrumaIcon(EBrumaIcon::Lighthouse,46,47,20);
-            B.Say(FString(District(P.GetActorLocation())).ToUpper(),HasDistrictIcon ? 63 : 46,47,19,Paper,310,0,120);
+            B.Say(GS.Block && GS.Block->Shop.bLab ? FString(TEXT("PÁTIO DA FOZ")) : FString(District(P.GetActorLocation())).ToUpper(),HasDistrictIcon ? 63 : 46,47,19,Paper,310,0,120);
             if (P.Ride)
             {
                 B.BrumaIcon(EBrumaIcon::Car,W-27,47,20);
@@ -326,7 +326,12 @@ namespace FugaHUDCanvas
         const auto* PS=P.GetPlayerState<AFugaPlayerState>();
         const bool ShowGuide=P.bShowGuide || GS.bCity;
         FTeamOverlay Overlay(P,GS,ShowGuide);
-        if (ShowGuide)
+        if (GS.Block && GS.Block->Shop.bLab)
+        {
+            CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
+            VitalSigns(B,P,GS,PC,H-50,Overlay);
+        }
+        else if (ShowGuide)
         {
             DrawChart(B,Map,P,PC,GS,Target,Overlay,true);
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));

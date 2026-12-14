@@ -1,0 +1,92 @@
+FUGA · Maré 12
+Estudo provisório no browser, separado da partida.
+
+ABRIR E EXPERIMENTAR
+Abre index.html no Chrome de desktop. O ensaio funciona offline.
+    #mare          Caveira frontal, cheia de vermelho a esvaziar
+    #mare-corpo    Contacto sem animação, apenas som de contexto
+
+A galeria abre em pausa durante a descida do vermelho. Clica em Cabeça ou usa
+H para rever a animação desde o início com o som da Doca 07. A barra de
+espaço pausa e retoma. P mostra a descida. Os três modelos da faixa inferior
+partilham o efeito. O botão Recursos guarda os ficheiros editáveis.
+O botão de informação abre o guia e o download do modelo selecionado.
+
+DETALHES · D
+Abre o painel para usar a linha de tempo, repetição, velocidade, modelo 3D,
+outros contactos e mistura. Arrasta o tempo no visor ou na barra. Cheia,
+Descida e Saída param o gesto em 52, 268 e 548 ms úteis. Os modos de velocidade
+são 1×, 0,5× e 0,25×. No modelo 3D arrasta para rodar, amplia com a roda e
+volta com Esc. 1, 2 e 3 escolhem Vaga, Salina e Basalto. R mostra a recarga.
+Ouvir par reproduz cabeça e corpo. Ouvir tudo inclui os restantes contactos.
+O contacto Corpo, em Detalhes ou pela tecla C, não apresenta efeitos.
+A caixa Dano mostra ou esconde o valor fictício 48 na cabeça.
+K compara com o contacto simples, sem mudar nenhuma regra de dano.
+
+Só impacto deixa ouvir o contacto isolado. Volta a clicar para ouvir a mistura.
+O botão de silêncio corta toda a saída. Na mistura, o contacto começa aos
+56 ms, após o som do disparo. Isolado, começa em zero.
+O áudio continua durante a pausa visual de 75 ms, a partir de 74 ms de ação.
+
+LÍQUIDO E ILUMINAÇÃO
+A caveira frontal tem órbitas, abertura nasal e maxilar. O relevo parte
+de um campo de alturas. As normais da superfície orientam os reflexos.
+A caveira tem dois terços da largura e da altura da Maré 04, com o mesmo
+relevo e movimento. O número mantém o tamanho original. O vermelho enche a
+máscara à entrada. Após 85 ms úteis, a superfície vermelha desce e descobre
+o vidro escuro. Duas ondulações deformam a superfície até o líquido
+desaparecer junto ao maxilar. A caveira vazia desvanece-se. A animação
+é procedural e usa o relógio do leitor. Os tempos úteis excluem a pausa
+visual de 75 ms. Tanto a emissão como o valor 48 usam vermelho.
+A mira original mantém-se visível. Em Detalhes, Caveira controla a animação
+e Luz controla a emissão local. Só a cabeça permite ativar estes efeitos.
+
+RECURSOS EDITÁVEIS
+Mare-12.zip inclui as fontes do site, a animação em efeitos.js, o banco de
+contexto, o Ubuntu com licença, as restantes fontes locais e a documentação.
+Extrai o ZIP sobre uma cópia da galeria para reutilizar as pastas de imagens,
+as sequências e os modelos originais. A galeria completa funciona sem rede.
+O modelo selecionado também pode ser guardado em GLB pelo menu de informação.
+O guia no visor também permite descarregar a voz isolada em Elimination.wav.
+
+VOZ
+Em Detalhes, Voz inclui ou retira a palavra «Elimination» da confirmação
+da cabeça. Só se ouve na mistura. A recarga, o contacto simples, o corpo
+e Só impacto não têm voz. Se a ligares a meio de uma palavra, repete a
+ação para a ouvires do início. Na pausa e na procura, o leitor conserva
+a posição de amostra. A palavra acompanha a velocidade do ensaio.
+Elimination.wav contém uma palavra gravada por Linda Johnson para uma
+leitura do LibriVox, editada para 48 kHz mono, PCM de 16 bits. O leitor usa
+os mesmos bytes em voz.js para poder abrir sem servidor. A voz entra aos
+134 ms, 78 ms após o impacto, com ganho linear de 0,59. Desligar Voz
+recupera a mistura da Maré 04.
+
+Para reproduzir o tratamento, extrai Mare-12.zip e executa
+python editar-voz.py com numpy e scipy instalados.
+O excerto LJ041-0179-excerto.wav contém a palavra original a 22 050 Hz.
+Se faltar, o script recupera a gravação e verifica o SHA-256 antes do corte.
+A edição conserva o andamento e a altura da voz. Uma curva de volume
+suaviza as diferenças de intensidade. A reverberação torna-se mais audível
+no último «n» e prolonga o desvanecimento. O script atualiza Elimination.wav
+e voz.js.
+
+CAPTURA NATIVA E LIMITES
+O kit nativo de reprodução já entregue com Impactos 02 encontra-se em
+C:/Users/guiga/Projects/FUGA/Docs/Identidade/Impactos02/Estaleiro-Unreal.zip
+A cópia do arquivo não é necessária para abrir ou ouvir esta galeria.
+Para repetir as capturas, usa o kit numa cópia compatível do projeto FUGA 0.4.0
+com Unreal Engine 5.9 em Windows. Consulta os passos 01 a 03 de capturas-ue.txt.
+O kit inclui o mapa Treino, modelos, materiais, código da câmara, luz e captura.
+As imagens originais da Doca ficam em Docs/Identidade/Impactos02/seq/.
+As rotações 0–47 e vistas 48–49 vêm da galeria Estaleiro 07.
+Os três modelos mantêm os números originais 01, 03 e 07.
+A pasta seq de cada modelo usa head-10.webp ou body-10.webp no manequim.
+Esses fundos fixos conservam o retículo nativo sem a cruz nem os clarões
+dos primeiros fotogramas. Podem existir marcas estáticas da captura.
+As recargas mantêm 24 fps. Para ar, metal, vidro, madeira e parede foram
+escolhidos os quadros pares de 00 a 10, com a mesma duração e 12 fps.
+Em contexto.js ficam os sinais de Estalo da primeira declaração const ESTALO
+em Docs/Identidade/Impactos02/banco.js, limitados aos modelos 0, 2 e 6
+e aos contactos. A voz fica separada deste banco.
+Ainda falta implementar e validar as animações e misturas na cena em movimento
+no Unreal. O jogo não foi alterado.

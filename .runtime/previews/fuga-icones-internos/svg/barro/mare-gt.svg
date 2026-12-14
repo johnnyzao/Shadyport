@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<title>Maré GT · FUGA</title>
+<defs><linearGradient id="azul" x1="30%" y1="0%" x2="65%" y2="100%"><stop stop-color="#CCF4F9"/><stop offset=".34" stop-color="#4AD8E8"/><stop offset="1" stop-color="#215968"/></linearGradient><linearGradient id="navy" x1="30%" y1="0%" x2="65%" y2="100%"><stop stop-color="#6A7B8C"/><stop offset=".34" stop-color="#253241"/><stop offset="1" stop-color="#0C1726"/></linearGradient><linearGradient id="ice" x1="30%" y1="0%" x2="65%" y2="100%"><stop stop-color="#FFFFFF"/><stop offset=".34" stop-color="#E9EFF3"/><stop offset="1" stop-color="#8194A6"/></linearGradient></defs>
+<rect x="10" y="53" width="14" height="24" rx="4" fill="url(#navy)" />
+<rect x="72" y="53" width="14" height="24" rx="4" fill="url(#navy)" />
+<path d="M11 47 20 25Q22 18 29 18H67Q74 18 76 25L85 47Z" fill="url(#azul)" />
+<path d="M21 29q2-9 12-9h29" stroke="#FFFFFF" stroke-width="2" opacity=".65"/>
+<path d="M20 45 27 28Q28 24 33 24H63Q68 24 69 28L76 45Z" fill="url(#navy)" />
+<path d="M26 40 31 28H50L39 40Z" fill="#FFFFFF" opacity=".2"/>
+<rect x="4" y="39" width="12" height="7" rx="3" fill="url(#azul)" />
+<rect x="80" y="39" width="12" height="7" rx="3" fill="url(#azul)" />
+<rect x="6" y="44" width="84" height="25" rx="8" fill="#215968" />
+<rect x="6" y="42" width="84" height="24" rx="8" fill="url(#azul)" />
+<path d="M12 46q6-4 18-2h49" stroke="#FFFFFF" stroke-width="2" opacity=".65"/>
+<path d="M33 62 36 53Q37 51 41 51H55Q59 51 60 53L63 62Z" fill="url(#navy)" />
+<path d="M39 57h18" stroke="#A8BDD0" stroke-width="2" />
+<rect x="12" y="49" width="17" height="10" rx="4" fill="url(#navy)" />
+<rect x="13.5" y="50" width="14" height="7" rx="3" fill="url(#ice)" />
+<rect x="67" y="49" width="17" height="10" rx="4" fill="url(#navy)" />
+<rect x="68.5" y="50" width="14" height="7" rx="3" fill="url(#ice)" />
+<rect x="42" y="62" width="12" height="5" rx="1.5" fill="url(#ice)" />
+
+</svg>

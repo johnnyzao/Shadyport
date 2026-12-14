@@ -2,6 +2,11 @@
 
 #if !UE_BUILD_SHIPPING
 #include "FugaGame.h"
+#include "FugaPeople.h"
+#include "FugaSoles.h"
+#include "AnimationRuntime.h"
+#include "Engine/SkeletalMesh.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/BoxComponent.h"
@@ -62,7 +67,12 @@ namespace FugaWalkthrough
         const auto Photo=[](const TCHAR* Name)
         {
             if (FParse::Param(FCommandLine::Get(),TEXT("FugaCapture")))
-                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,false,false);
+                {
+                    FString Folder;
+                    if (!FParse::Value(FCommandLine::Get(),TEXT("LocomotionShots="),Folder))
+                        Folder=FPaths::ProjectSavedDir();
+                    FScreenshotRequest::RequestScreenshot(Folder/Name,false,false);
+                }
         };
         const auto Next=[&](){ ++Step; Changed=Now; };
         const auto PlaceBox=[&](FVector Centre,FVector Extent)
@@ -146,15 +156,18 @@ namespace FugaWalkthrough
             if (bFront || bSide)
             {
                 double Shoe[2]={1000.,1000.};
-                for (USceneComponent* Child:Runner.GetMesh()->GetAttachChildren())
+                const auto* Skin=Runner.GetMesh();
+                const auto* Mesh=Skin->GetSkeletalMeshAsset();
+                if (!Mesh || Mesh->GetOutermost()->GetName()!=FugaPeople::MainMesh) return Finish(false);
+                for (int I=0;I<2;++I)
                 {
-                    const auto* Part=Cast<UStaticMeshComponent>(Child);
-                    if (!Part || !Part->GetStaticMesh()) continue;
-                    const FName Socket=Part->GetAttachSocketName();
-                    if (Socket!=TEXT("foot_l") && Socket!=TEXT("foot_r")) continue;
-                    const auto Box=Part->GetStaticMesh()->GetBounds().GetBox().TransformBy(Part->GetComponentTransform());
-                    const int I=Socket==TEXT("foot_l") ? 0 : 1;
-                    Shoe[I]=FMath::Min(Shoe[I],Box.Min.Z-FloorZ);
+                    const FName Bone=I==0 ? TEXT("foot_l") : TEXT("foot_r");
+                    const int32 Index=Skin->GetBoneIndex(Bone);
+                    if (Index==INDEX_NONE) return Finish(false);
+                    const auto Bind=FAnimationRuntime::GetComponentSpaceTransformRefPose(Mesh->GetRefSkeleton(),Index);
+                    const auto WorldFoot=Skin->GetSocketTransform(Bone);
+                    for (const FVector& P:FugaSoles::ForFoot(I))
+                        Shoe[I]=FMath::Min(Shoe[I],WorldFoot.TransformPosition(Bind.InverseTransformPosition(P)).Z-FloorZ);
                 }
                 ++Contacts;
                 MinSole=FMath::Min3(MinSole,Shoe[0],Shoe[1]);
@@ -210,6 +223,40 @@ namespace FugaWalkthrough
                 }
             }
 
+        }
+        // Optional video evidence. Run at a fixed 60 Hz and sample every other frame.
+        // Exit separately so a capture can never report a passing locomotion suite.
+        if (Step==5 && NetMode==NM_Standalone && FApp::CanEverRender() &&
+            FParse::Param(FCommandLine::Get(),TEXT("FugaSprintCapture")))
+        {
+            static ACameraActor* Follow=nullptr;
+            static int32 Frame=0;
+            FString Folder;
+            if (!FParse::Value(FCommandLine::Get(),TEXT("LocomotionShots="),Folder) || Folder.IsEmpty())
+                return Finish(false);
+            if (!Follow)
+            {
+                Follow=World->SpawnActor<ACameraActor>();
+                Follow->GetCameraComponent()->SetFieldOfView(49.f);
+                Follow->GetCameraComponent()->bConstrainAspectRatio=false;
+                PC.SetViewTarget(Follow);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_SPRINT mesh=%s"),*GetPathNameSafe(Runner.GetMesh()->GetSkeletalMeshAsset()));
+            }
+            const FVector Centre(Position.X,Position.Y,Start.Z-8.);
+            const double Progress=FMath::SmoothStep(0.,2.,Age-.25);
+            const FVector Offset=FRotator(0.,35.+110.*Progress,0.).RotateVector(FVector(430.,0.,12.));
+            Follow->SetActorLocationAndRotation(Centre+Offset,(-Offset).Rotation());
+            if (Age>=.25 && Frame<60 && Age+.001>=.25+Frame/30.)
+            {
+                FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("Sprint-%03d.png"),Frame),false,false);
+                ++Frame;
+            }
+            if (Age>2.3)
+            {
+                UE_LOG(LogTemp,Display,TEXT("FUGA_SPRINT frames=%d speed=%.1f"),Frame,Speed);
+                FPlatformMisc::RequestExit(false);
+            }
+            return;
         }
         // A second view at full support makes shoe and knee contact visible beyond the shoulder camera.
         if (NetMode==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FugaCapture")))

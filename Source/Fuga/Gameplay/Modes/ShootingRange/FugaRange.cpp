@@ -391,7 +391,7 @@ void AFugaGallery::RangeChoice(int32 Index)
     R.StudyAvailable=StudyWave(R,TEXT("Shot1"))!=nullptr;
     RangePose();
     if (bSwap && !R.Paused)
-        R.HandlingSound=RangeCue(this,R,TEXT("Equip"),TEXT("Latch"),.35f,Walk,Look,true);
+        R.HandlingSound=RangeCue(this,R,TEXT("Equip"),TEXT("Equip"),.68f,Walk,Look,true);
     UE_LOG(LogTemp,Display,TEXT("FUGA_RANGE model=%d %s"),Index+1,*Items[Selected].Name);
 }
 
@@ -667,7 +667,7 @@ void AFugaGallery::RangeAction(FKey Key)
         R.ReplayAt=R.Time+.65;
         R.EquippedAt=R.Time+.28;
         R.Show(R.Muted ? TEXT("Demonstração · silêncio") : RangeStudyLabel());
-        R.HandlingSound=RangeCue(this,R,TEXT("Equip"),TEXT("Latch"),.35f,Walk,Look,true);
+        R.HandlingSound=RangeCue(this,R,TEXT("Equip"),TEXT("Equip"),.68f,Walk,Look,true);
         return;
     }
     if (Key==EKeys::V)
@@ -910,6 +910,7 @@ void AFugaGallery::RangeTick(float Dt)
         {
             R.SlideEnd=R.Time+.56;
             R.SlideDirection=Heading;
+            if (!R.Muted) FugaRangeScene::SoundAt(this,TEXT("Slide"),.57f,false,Walk);
         }
         R.DuckHeld=Held;
         const bool Sliding=R.Time<R.SlideEnd;

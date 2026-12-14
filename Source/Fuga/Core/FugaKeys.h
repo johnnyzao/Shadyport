@@ -8,7 +8,7 @@
 enum class EFugaAction : uint8
 {
     Forward, Backward, Left, Right, Jump, Run, Crouch, Slow, Fire, Aim, Reload, Swap, Perspective,
-    Use, Inventory, Car, Hatch, Drop, Pass, Caldeira, Practice, Garage, Guide, Sound,
+    Use, Inventory, Car, Hatch, Drop, Pass, Caldeira, Practice, Garage, Guide, Sound, Flight,
     Count
 };
 

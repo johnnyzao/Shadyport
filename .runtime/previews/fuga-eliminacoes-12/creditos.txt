@@ -1,0 +1,49 @@
+FUGA · Maré 12
+Estudo audiovisual provisório para revisão no Chrome de desktop.
+
+ANIMAÇÃO E SONS
+A direção e o código do estudo são de Codex com Astra 6.3, a pedido do jogador.
+O relevo, o líquido e a luz são desenhados no browser a partir de efeitos.js.
+A caveira mantém dois terços das dimensões lineares da Maré 04.
+A animação aplica-se apenas à cabeça. Os sons do disparo e do
+impacto vêm do banco de contexto.
+O código e os recursos originais pertencem ao projeto, sem licença pública
+adicional.
+
+VOZ GRAVADA
+Linda Johnson, leitura em inglês para o LibriVox. A palavra «elimination»
+foi recortada de LJ041-0179, entre 4,717 e 5,363 segundos. O original foi
+gravado para uma leitura de arquivo, sem relação com o jogo. A edição
+preserva a entoação e o ritmo da gravação. Ajustámos o volume das sílabas
+e aplicámos uma reverberação curta, sobretudo no fim da palavra.
+
+Keith Ito e Linda Johnson, The LJ Speech Dataset, 2017.
+A fonte declara as gravações doadas ao domínio público nos EUA. O LibriVox
+autoriza cortes, remistura e utilização comercial e ressalva que a situação
+jurídica pode variar fora dos EUA. A utilização da palavra não implica
+participação da leitora neste projeto nem qualquer apoio da sua parte.
+https://keithito.com/LJ-Speech-Dataset/
+https://librivox.org/pages/public-domain/
+https://huggingface.co/datasets/flexthink/ljspeech/blob/7367bcc33648be329bbef057cc97d0b83cadee11/wavs/LJ041-0179.wav
+
+MATERIAL DE CONTEXTO
+A navegação e os controlos adaptam o Estaleiro 07, Facetas 03 e Impactos 02.
+Modelos GLB e imagens de rotação do Estaleiro 07, FUGA, sem alterações de malha.
+Manequim, movimentos de recarga e superfícies captados na Doca 07 em Unreal
+Engine 5.9 a 960 × 540, 24 fps. O visor usa o quadro final de cada zona como
+fundo fixo. A câmara, o HUD e a iluminação do ambiente estão gravados na imagem.
+O banco de contexto inclui os efeitos de Estalo em Docs/Identidade/Impactos02.
+A ficha de origem em fontes-impactos.txt documenta as licenças de foley CC0
+e inclui também referências do estudo anterior. O guia reproduzir.txt identifica
+os recursos em uso e os ficheiros de captura. Os recursos da Epic continuam
+sujeitos à licença da Epic e exigem o projeto original para voltar a renderizar.
+
+TIPOGRAFIA
+Ubuntu Bold, Copyright 2011 Canonical Ltd., Ubuntu Font Licence 1.0.
+Ubuntu-Bold.ttf e UFL.txt distribuídos sem alterações.
+https://design.ubuntu.com/font
+https://canonical.com/legal/font-licence
+https://github.com/google/fonts/tree/main/ufl/ubuntu
+Na interface da galeria, Archivo Black, Barlow e Bricolage Grotesque vêm das
+fontes locais do Estaleiro 07. Os três ficheiros -LICENSE.txt desta pasta
+contêm os respetivos avisos e licenças.

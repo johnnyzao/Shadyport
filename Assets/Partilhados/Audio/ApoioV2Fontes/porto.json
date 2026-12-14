@@ -1,0 +1,31 @@
+{
+  "model": "stabilityai/stable-audio-3-small-sfx-base",
+  "revision": "b332479a012f83c24c4381f331ce594284ec8a81",
+  "device": "NVIDIA GeForce RTX 3060 Ti",
+  "seconds": 4.0,
+  "steps": 32,
+  "cfg_scale": 4.0,
+  "sampler": "dpmpp",
+  "clips": [
+    {
+      "id": "ferry",
+      "seed": 4305,
+      "prompt": "A deep distant ship foghorn blowing once on a large ferry, low warm brass resonant sustained blast with natural echo across the harbour."
+    },
+    {
+      "id": "shards",
+      "seed": 4306,
+      "prompt": "Shattering car side window glass, hundreds of tiny glass fragments tinkling down onto pavement in a cascade, dry close sound effect."
+    },
+    {
+      "id": "alarm",
+      "seed": 4307,
+      "prompt": "Bank vault burglar alarm bell ringing, rapid metallic mechanical bell clatter in a large empty hall."
+    },
+    {
+      "id": "surf",
+      "seed": 4308,
+      "prompt": "Natural field recording of churning sea water washing up against a stone seawall and receding, coastal harbour shoreline."
+    }
+  ]
+}

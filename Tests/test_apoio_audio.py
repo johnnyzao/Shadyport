@@ -1,0 +1,44 @@
+"""Regression checks for the support bank, including its Unreal playback paths."""
+import csv
+from pathlib import Path
+import re
+import unittest
+import wave
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class SupportBank(unittest.TestCase):
+    def test_inventory_and_routing(self):
+        with (ROOT / 'Docs/Identidade/Inventario-Audio.csv').open(encoding='utf-8-sig') as file:
+            rows = list(csv.DictReader(file, delimiter=';'))
+        new = [r for r in rows if r['Estado'] in ('Apoio V2', 'Arquivo V2')]
+        self.assertEqual(len(new), 28)
+        self.assertEqual(len({r['Pacote Unreal'] for r in rows}), len(rows))
+        bank = ROOT / 'Assets/Partilhados/Audio/ApoioV2'
+        self.assertEqual({ROOT / r['Fonte WAV'] for r in new}, set(bank.glob('*.wav')))
+        routing = (ROOT / 'Source/Fuga/Audio/FugaSfx.cpp').read_text(encoding='utf-8')
+        v3 = [r for r in rows if r['Estado'] == 'Apoio V3']
+        self.assertEqual(len(v3), 9)
+        self.assertEqual({ROOT / r['Fonte WAV'] for r in v3}, set(bank.with_name('ApoioV3').glob('*.wav')))
+        route3 = routing.split('SupportV3={', 1)[1].split('};', 1)[0]
+        self.assertEqual(set(re.findall(r'TEXT\("([^"]+)"\)', route3)),
+                         {Path(r['Fonte WAV']).stem for r in v3})
+        self.assertTrue(all('/ApoioV3/' in r['Pacote Unreal'] for r in v3))
+        table = routing.split('Replacements={', 1)[1].split('};', 1)[0]
+        self.assertEqual(set(re.findall(r'TEXT\("([^"]+)"\)', table)),
+                         {Path(r['Fonte WAV']).stem for r in new if '/ApoioV2/' in r['Pacote Unreal']})
+        for row in new + v3:
+            path = ROOT / row['Fonte WAV']
+            package = ROOT / row['Pacote Unreal']
+            self.assertTrue(package.is_file(), package)
+            self.assertEqual(package.stem, path.stem)
+            with wave.open(str(path)) as clip:
+                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
+                self.assertAlmostEqual(clip.getnframes()/48000, float(row['Segundos']), delta=.000006)
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in new if r['Ciclo'] == 'Sim'},
+                         {'GT_Skid', 'EngineLoop', 'SFX_Harbour'})
+
+
+if __name__ == '__main__':
+    unittest.main()

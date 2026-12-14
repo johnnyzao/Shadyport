@@ -9,7 +9,15 @@ namespace FugaHUDCanvas { struct FClay; struct FBruma; }
 struct FFugaBlockShop
 {
     inline static const FVector Counter{-1500,555,0};
-    enum class EView : uint8 { Closed, Shop, Inventory };
+    enum class EView : uint8 { Closed, Shop, Inventory, Cars };
+    bool bLab=false;
+    inline static const FVector EquipmentDesk{-3850,825,0};
+    inline static const FVector CarDesk{-3850,-825,0};
+    TArray<TWeakObjectPtr<class AFugaCar>> Fleet;
+    bool AtCars(const AFugaCharacter& P) const;
+    static class UTexture2D* Photo(bool Car,int32 Id);
+    void ClearFleet();
+    void BuyCar(AFugaPlayerController& PC);
     EView View=EView::Closed;
     TArray<int32> Slots;
     int32 Selected=INDEX_NONE,Previous=INDEX_NONE,Row=0;

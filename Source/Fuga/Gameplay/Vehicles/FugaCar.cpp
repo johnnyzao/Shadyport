@@ -76,7 +76,7 @@ void AFugaCar::BeginPlay()
     Lid->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Fuga/Art/Palette/M_rubber")));
     Motor->SetSound(FugaSfx::Load(TEXT("EngineLoop")));
     if (GetNetMode()!=NM_DedicatedServer) CrashSound=FugaSfx::Load(TEXT("GT_Crash"));
-    if (GetNetMode()!=NM_DedicatedServer) WreckSound=FugaSfx::Load(TEXT("GT_Landing"));
+    if (GetNetMode()!=NM_DedicatedServer) WreckSound=FugaSfx::Load(TEXT("GT_Wreck"));
     Smooth=GetActorLocation();
     SmoothYaw=GetActorRotation().Yaw;
     FleetReady=true;
@@ -177,7 +177,7 @@ void AFugaCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_NetQu
     if (!CrashSound || !FugaSfx::CanPlay(GetWorld()) || (Track && Track->Muted)) return;
     const bool Glazed=Surface==FugaContact::Glass;
     if (Glazed)
-        if (auto* Shards=FugaSfx::Load(TEXT("Glass")))
+        if (auto* Shards=FugaSfx::Load(TEXT("GT_Glass")))
             UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,.27f+.48f*ImpactStrength);
     const float Gain=(.16f+.36f*ImpactStrength)*(Glazed ? .6f : 1.f);
     if (Track) UGameplayStatics::PlaySound2D(this,CrashSound,Gain);

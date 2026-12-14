@@ -70,5 +70,8 @@ FString FFugaHitFeedback::Caption() const
     static const TCHAR* Names[]={TEXT("ELIMINATION"),TEXT("DOUBLE KILL"),TEXT("MULTI KILL"),
         TEXT("ULTRA KILL"),TEXT("FANTASTIC"),TEXT("UNBELIEVABLE")};
     static_assert(UE_ARRAY_COUNT(Names)==Levels);
-    return Count<2 ? FString() : FString::Printf(TEXT("%s   ×%d"),Names[Level()-1],Count);
+    if (Count<2) return FString();
+    // From the eighth elimination the series reads as endless: ∞ replaces the ×N counter.
+    return Count>=8 ? FString::Printf(TEXT("%s   ∞"),Names[Level()-1])
+        : FString::Printf(TEXT("%s   ×%d"),Names[Level()-1],Count);
 }

@@ -1,5 +1,7 @@
 #include "FugaBlockShop.h"
 #include "FugaKeys.h"
+#include "Engine/Texture2D.h"
+#include "FugaCar.h"
 #include "FugaBlock.h"
 #include "FugaBrumaCanvas.h"
 #include "FugaCity.h"
@@ -13,6 +15,7 @@
 
 namespace FugaDockStore
 {
+    constexpr float CarStep=890.f/(AFugaCar::LastGarageCar+1), CarWidth=CarStep-10.f;
     constexpr int32 ShopItemCount=Estaleiro::Count+Facetas::Count;
     constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900,650,850,550};
     static_assert(ShopItemCount==10 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
@@ -53,6 +56,18 @@ namespace FugaDockStore
     }
 }
 
+UTexture2D* FFugaBlockShop::Photo(bool Car,int32 Id)
+{
+    static TMap<int32,TWeakObjectPtr<UTexture2D>> Images;
+    auto& Entry=Images.FindOrAdd((Car ? 100 : 0)+Id);
+    if (!Entry.IsValid())
+    {
+        const FString Name=FString::Printf(TEXT("T_%s_%d"),Car ? TEXT("Car") : TEXT("Item"),Id);
+        Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Fuga/Art/Barro/HUD/Patio/%s.%s"),*Name,*Name));
+    }
+    return Entry.Get();
+}
+
 FFugaBlockShop* FFugaBlockShop::For(const AFugaCharacter& P)
 {
     if (P.IsBot() || P.GetNetMode()!=NM_Standalone) return nullptr;
@@ -62,8 +77,54 @@ FFugaBlockShop* FFugaBlockShop::For(const AFugaCharacter& P)
 
 bool FFugaBlockShop::Near(const AFugaCharacter& P)
 {
+    if (const auto* Shop=For(P); Shop && Shop->bLab)
+        return FVector::Dist(P.GetActorLocation(),FFugaBlock::Origin+EquipmentDesk+FVector(0,0,95))<340;
     const FVector Local=P.GetActorLocation()-FFugaBlock::Origin-Counter;
     return Local.X<=0 && Local.X>=-288 && FMath::Abs(Local.Y)<164 && FMath::Abs(Local.Z-95)<105;
+}
+
+bool FFugaBlockShop::AtCars(const AFugaCharacter& P) const
+{
+    return bLab && FVector::Dist(P.GetActorLocation(),FFugaBlock::Origin+CarDesk+FVector(0,0,95))<340;
+}
+
+void FFugaBlockShop::ClearFleet()
+{
+    for (auto& Car:Fleet) if (Car.IsValid()) Car->Destroy();
+    Fleet.Reset();
+}
+
+void FFugaBlockShop::BuyCar(AFugaPlayerController& PC)
+{
+    if (!PC.AdminMode() || !bLab || Row<0 || Row>AFugaCar::LastGarageCar) return;
+    auto* World=PC.GetWorld();
+    auto& Lab=*World->GetGameState<AFugaGameState>()->Block;
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(PatioDelivery),false);
+    for (int32 I : {2,1,3,0,4})
+    {
+        const FVector Spot=FFugaBlock::Origin+FVector(-2300,-1320+660*I,73);
+        if (AFugaCar::IsParkingBlocked(*World,Row,Spot,Query)) continue;
+        auto* Car=World->SpawnActor<AFugaCar>(Spot,FRotator::ZeroRotator);
+        if (!Car) continue;
+        if (!Car->SelectFleetCar(Row))
+        {
+            Car->Destroy();
+            SetView(PC,EView::Closed);
+            Lab.Announce(World,TEXT("Modelo indisponível"));
+            return;
+        }
+        Car->SetGarageHome(Spot);
+        Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
+        Car->ResetMotion();
+        Fleet.Add(Car);
+        FugaSfx::PurchaseCue(&PC);
+        UE_LOG(LogTemp,Display,TEXT("FUGA_PATIO car=%d bay=%d"),Row,I+1);
+        SetView(PC,EView::Closed);
+        Lab.Announce(World,FString::Printf(TEXT("%s   /   Lugar 0%d"),Car->FleetName(),I+1));
+        return;
+    }
+    SetView(PC,EView::Closed);
+    Lab.Announce(World,TEXT("Lugares ocupados   /   F6 para limpar"));
 }
 
 bool FFugaBlockShop::Available(const AFugaCharacter& P)
@@ -77,6 +138,11 @@ bool FFugaBlockShop::EmptyHands(const AFugaCharacter& P)
     const auto* S=For(P);
     if (!S || P.Utility) return false;
     const int32 Current=P.Facet ? Estaleiro::Count+P.Facet-1 : P.DesignIndex();
+    if (S->bLab)
+    {
+        const auto* PC=Cast<AFugaPlayerController>(P.GetController());
+        return !PC || !PC->FieldOwnsDesign(Current);
+    }
     return S->Selected!=Current;
 }
 
@@ -87,7 +153,7 @@ void FFugaBlockShop::SetView(AFugaPlayerController& PC,EView Next)
     if (Open())
     {
         if (auto* P=Cast<AFugaCharacter>(PC.GetPawn())) P->SuspendMatchInput();
-        Row=FMath::Max(0,View==EView::Shop ? Selected : Slots.IndexOfByKey(Selected));
+        Row=View==EView::Cars ? 0 : FMath::Max(0,View==EView::Shop ? Selected : Slots.IndexOfByKey(Selected));
     }
     PC.FlushPressedKeys();
     PC.bShowMouseCursor=Open();
@@ -126,11 +192,42 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
         if (Open()) { SetView(PC,EView::Closed); return true; }
         return false;
     }
+    if (bLab && PC.AdminMode())
+    {
+        if (Key==EKeys::F2 || Key==EKeys::F3)
+        {
+            const EView Target=Key==EKeys::F2 ? EView::Cars : EView::Shop;
+            SetView(PC,View==Target ? EView::Closed : Target);
+            return true;
+        }
+        if (!Open() && AtCars(*P) && Key==FugaKeys::Get(EFugaAction::Use))
+        {
+            SetView(PC,EView::Cars);
+            return true;
+        }
+        if (View==EView::Cars)
+        {
+            constexpr int32 Count=AFugaCar::LastGarageCar+1;
+            if (Key==EKeys::Escape || Key==FugaKeys::Get(EFugaAction::Use)) SetView(PC,EView::Closed);
+            else if (Key==EKeys::Left || Key==EKeys::Up || Key==EKeys::MouseScrollUp) Row=(Row+Count-1)%Count;
+            else if (Key==EKeys::Right || Key==EKeys::Down || Key==EKeys::MouseScrollDown) Row=(Row+1)%Count;
+            else if (Key==EKeys::Enter) BuyCar(PC);
+            else if (Key==EKeys::LeftMouseButton)
+            {
+                const auto Pt=Cursor(PC);
+                if (Inside(Pt,776,552,240,48)) SetView(PC,EView::Closed);
+                for (int32 I=0;I<Count;++I)
+                    if (Inside(Pt,136+CarStep*I,164,CarWidth,285)) { Row=I; BuyCar(PC); break; }
+            }
+            return true;
+        }
+    }
     const int32 Slot=Shortcut(Key);
     const bool Next=Key==EKeys::MouseScrollDown,Back=Key==EKeys::MouseScrollUp;
     if (!Open())
     {
         if (Key==FugaKeys::Get(EFugaAction::Use) && Near(*P)) SetView(PC,EView::Shop);
+        else if (bLab) return false;
         else if (Key==FugaKeys::Get(EFugaAction::Inventory)) SetView(PC,EView::Inventory);
         else if (P->Utility) return false; // Caldeira handles its own selection.
         else if (Slot!=INDEX_NONE)
@@ -149,12 +246,12 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
 
     const bool Buying=View==EView::Shop;
     if (Key==EKeys::Escape || Key==FugaKeys::Get(EFugaAction::Use) ||
-        Key==FugaKeys::Get(EFugaAction::Inventory) || (Buying && !Near(*P)))
+        Key==FugaKeys::Get(EFugaAction::Inventory) || (Buying && !bLab && !Near(*P)))
         SetView(PC,EView::Closed);
     else if (Key==EKeys::Down || Next) Row=(Row+1)%ShopItemCount;
     else if (Key==EKeys::Up || Back) Row=(Row+ShopItemCount-1)%ShopItemCount;
     else if (Key==EKeys::Left || Key==EKeys::Right) Row=(Row+ShopItemCount/2)%ShopItemCount;
-    else if (Slot!=INDEX_NONE)
+    else if (Slot!=INDEX_NONE && !bLab)
     {
         if (Buying)
         {
@@ -173,10 +270,23 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
             if (Hit==INDEX_NONE) return true;
             Row=Hit;
         }
-        // The entire local economy is this ordered list. No base wallet or trade RPC.
+        const bool bNewPurchase=Buying && !Slots.Contains(Row);
+        if (bLab)
+        {
+            if (PC.EquipPatioItem(*P,Row))
+            {
+                Slots.AddUnique(Row);
+                Selected=Row;
+                if (bNewPurchase) FugaSfx::PurchaseCue(&PC);
+                else FugaSfx::MenuCue(&PC,true);
+            }
+            else PC.CityNotice(TEXT("Sem espaço na mochila"));
+            return true;
+        }
         if (Buying) Slots.AddUnique(Row);
         else if (!Slots.IsValidIndex(Row)) return true;
         Select(Buying ? Row : Slots[Row],*P);
+        if (bNewPurchase) { FugaSfx::PurchaseCue(&PC); return true; }
         FugaSfx::MenuCue(&PC,true);
     }
     return true;
@@ -193,11 +303,50 @@ void FFugaBlockShop::Draw(const FugaHUDCanvas::FClay& Board,const AFugaPlayerCon
     const bool Buying=View==EView::Shop;
     B.Box(0,0,B.Canvas.SizeX/B.Scale,B.Canvas.SizeY/B.Scale,Paint(0x04101A,.55f));
     B.Panel(X+109,Y+43,934,585,Paint(0x10232E,.97f),12);
-    B.Say(TEXT("DOCA 09     /     SIMULAÇÃO"),X+136,Y+76,14,Sand);
-    B.Say(Buying ? TEXT("Loja de treino") : TEXT("Inventário"),X+134,Y+108,34,Paper);
+    const auto Cyan=Paint(0x4AD8E8);
+    B.Say(bLab ? TEXT("PÁTIO DA FOZ     /     ADMIN") : TEXT("DOCA 09     /     SIMULAÇÃO"),X+136,Y+76,14,Cyan);
+    const auto Image=[&](bool Car,int32 Id,float Left,float Top,float Width,float Height)
+    {
+        auto* Tex=Photo(Car,Id);
+        if (!Tex) return;
+        const bool Reference=Car && Id==4;
+        const float TW=Tex->GetSizeX(),TH=Tex->GetSizeY();
+        const float U=Reference ? 106.f : 0.f,V=Reference ? 118.f : 0.f;
+        const float RW=Reference ? 486.f : TW,RH=Reference ? 269.f : TH;
+        const float K=FMath::Min(Width/RW,Height/RH);
+        B.HUD.DrawTexture(Tex,(Left+(Width-K*RW)*.5f)*B.Scale,(Top+(Height-K*RH)*.5f)*B.Scale,
+            K*RW*B.Scale,K*RH*B.Scale,U/TW,V/TH,RW/TW,RH/TH,FLinearColor::White);
+    };
+    if (View==EView::Cars)
+    {
+        B.Say(TEXT("Comprar carro"),X+134,Y+111,34,Paper);
+        B.Say(TEXT("Saldo ilimitado"),X+1016,Y+94,20,Cyan,255,2);
+        static const TCHAR* Models[]={TEXT("Desportivo"),TEXT("Compacto"),TEXT("Furgão"),TEXT("Todo-o-terreno"),TEXT("SUV"),TEXT("Berlina")};
+        static_assert(UE_ARRAY_COUNT(Models)==AFugaCar::LastGarageCar+1);
+        for (int32 I=0;I<UE_ARRAY_COUNT(Models);++I)
+        {
+            const float L=X+136+CarStep*I,U=L+CarWidth*.5f;
+            const bool Focus=I==Row || Inside(Pt,L-X,164,CarWidth,285);
+            B.Panel(L,Y+164,CarWidth,285,Paint(0x203547),9);
+            if (Focus) B.Frame(L,Y+164,CarWidth,285,Cyan,2);
+            B.Say(FString::Printf(TEXT("0%d"),I+1),L+14,Y+187,15,Cyan);
+            if (I==5) B.Say(TEXT("R"),U,Y+266,64,Cyan,CarWidth-8,1);
+            else Image(true,I,L+4,Y+207,CarWidth-8,119);
+            B.Say(AFugaCar::FleetName(I),U,Y+342,23,Paper,CarWidth-10,1);
+            B.Say(Models[I],U,Y+368,15,Haze,CarWidth-10,1);
+            B.Panel(L+12,Y+396,CarWidth-24,38,Focus ? Cyan : Night,6);
+            B.Say(TEXT("Comprar"),U,Y+415,17,Focus ? Night : Paper,CarWidth-30,1);
+        }
+        B.Say(TEXT("Entrega no primeiro lugar livre.   F6   Limpar carros"),X+136,Y+490,17,Paper,860);
+        B.Say(TEXT("Setas e Enter ou clique para comprar"),X+136,Y+576,16,Haze,590);
+        B.Panel(X+776,Y+552,240,48,Inside(Pt,776,552,240,48) ? Paper : Cyan,5);
+        B.Say(TEXT("Fechar     Esc"),X+896,Y+576,18,Night,215,1);
+        return;
+    }
+    B.Say(Buying ? TEXT("Comprar equipamento") : TEXT("Inventário"),X+134,Y+108,34,Paper);
     B.Say(Buying ? TEXT("Saldo ilimitado") : FString::Printf(TEXT("%d de 10 atalhos"),Slots.Num()),
         X+1016,Y+83,20,Sand,255,2);
-    B.Say(TEXT("Só nesta simulação"),X+1016,Y+109,16,Haze,232,2);
+    B.Say(TEXT("Só nesta sessão"),X+1016,Y+109,16,Haze,232,2);
     for (int32 I=0;I<ShopItemCount;++I)
     {
         const auto XY=Cell(I);
@@ -213,20 +362,29 @@ void FFugaBlockShop::Draw(const FugaHUDCanvas::FClay& Board,const AFugaPlayerCon
             continue;
         }
         const int32 Slot=Slots.IndexOfByKey(Id);
-        B.Say(ItemName(Id),L+15,T+16,20,Color);
+        Image(false,Id,L+3,T+2,79,47);
+        B.Say(ItemName(Id),L+85,T+16,18,Color,136);
         const auto Type=Id<Estaleiro::Count ? Estaleiro::Designs[Id].Finish : Facetas::Designs[Id-Estaleiro::Count].Family;
         B.Say(FString(Id<Estaleiro::Count ? TEXT("Arma   /   ") : TEXT("Faca   /   "))+Type,
-            L+15,T+36,14,On ? Night : Haze,202);
-        if (Buying) B.Say(FString::Printf(TEXT("%d cr"),Prices[Id]),L+247,T+25,16,Color,84,1);
-        const FString Action=Slot==INDEX_NONE ? TEXT("Comprar") :
+            L+85,T+36,12,On ? Night : Haze,134);
+        if (Buying) B.Say(FString::Printf(TEXT("%d cr"),Prices[Id]),L+261,T+25,15,Color,80,1);
+        const FString Action=Slot==INDEX_NONE ? TEXT("Comprar") : bLab ? (PC.FieldOwnsDesign(Id) ? TEXT("Equipado") : TEXT("Equipar")) :
             FString::Printf(TEXT("%s   ·   %d"),Id==Selected ? TEXT("Em uso") : TEXT("Equipar"),Digit(Slot));
         if (Slot==INDEX_NONE) B.Panel(L+307,T+10,112,31,On ? Night : Paint(0x354D59),4);
         B.Say(Action,L+363,T+25,16,On && Slot!=INDEX_NONE ? Night : Sand,108,1);
     }
+    if (bLab)
+    {
+        Image(false,Mouse==INDEX_NONE ? Row : Mouse,X+136,Y+438,194,105);
+        B.Say(ItemName(Mouse==INDEX_NONE ? Row : Mouse),X+357,Y+473,23,Paper,420);
+        B.Say(TEXT("A compra equipa a peça e guarda a anterior na mochila."),X+357,Y+509,16,Haze,655);
+    }
+    else
+    {
     B.Say(Buying && Slots.Contains(Row) && Slots.Num()>1 ?
         TEXT("Para trocar a peça destacada de lugar, prime outro número ocupado.") :
         Buying ? TEXT("Cada compra ocupa o próximo atalho livre.") :
-        TEXT("Para comprar mais peças, visita a loja à direita, depois do carro."),X+136,Y+456,16,Paper,850);
+        bLab ? TEXT("F3   Comprar equipamento") : TEXT("Para comprar mais peças, visita a loja à direita, depois do carro."),X+136,Y+456,16,Paper,850);
     for (int32 I=0;I<ShopItemCount;++I)
     {
         const int32 Id=Slots.IsValidIndex(I) ? Slots[I] : INDEX_NONE;
@@ -236,10 +394,11 @@ void FFugaBlockShop::Draw(const FugaHUDCanvas::FClay& Board,const AFugaPlayerCon
         B.Say(FString::FromInt(Digit(I)),L+39,Y+490,16,Active ? Night : Sand,0,1);
         B.Say(Id==INDEX_NONE ? TEXT("Livre") : ItemName(Id),L+39,Y+511,15,Active ? Night : Haze,74,1);
     }
+    }
     B.Say(Buying ? TEXT("Usa o rato ou as setas e Enter para comprar ou equipar.") :
         TEXT("Seleciona uma peça com o rato ou com o seu número."),X+136,Y+576,16,Haze,600);
     B.Panel(X+776,Y+552,240,48,Inside(Pt,776,552,240,48) ? Paper : Sand,5);
-    B.Say(TEXT("Voltar à rua     Esc"),X+896,Y+576,18,Night,215,1);
+    B.Say(TEXT("Fechar     Esc"),X+896,Y+576,18,Night,215,1);
 }
 
 void FFugaBlockShop::DrawGear(const FugaHUDCanvas::FBruma& B,const AFugaCharacter& P) const
@@ -251,7 +410,7 @@ void FFugaBlockShop::DrawGear(const FugaHUDCanvas::FBruma& B,const AFugaCharacte
     if (Slots.IsEmpty())
     {
         B.Say(TEXT("Mãos vazias"),W-72,H-93,24,Paper,260,2);
-        B.Say(TEXT("Loja à direita, depois do carro"),W-72,H-63,18,Sand,320,2);
+        B.Say(bLab ? TEXT("F3   Equipamento") : TEXT("Loja à direita, depois do carro"),W-72,H-63,18,Sand,320,2);
         return;
     }
     for (int32 I=0;I<Slots.Num();++I)

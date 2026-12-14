@@ -1,4 +1,5 @@
 #include "FugaBlock.h"
+#include "FugaKeys.h"
 #include "FugaHUDViews.h"
 #include "FugaChart.h"
 #include "FugaCaldeira.h"
@@ -25,20 +26,62 @@ void FFugaBlock::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController&
         B.Label(Text,X,Y,Size,Color,Limit,Centre);
     };
     const auto Tint=[](int32 Profile){return Profile==FugaCity::Civil ? Mint : Profile==FugaCity::Thief ? Yellow : Blue;};
+    if (Shop.bLab)
+    {
+        const FBruma UI{{{B.HUD,B.Canvas,B.Scale},nullptr,B.BrumaAtlas}};
+        UI.Panel(24,22,321,65,Paint(0x0C1726,.88f),8);
+        UI.Say(TEXT("PÁTIO DA FOZ     /     ADMIN"),40,41,14,Paint(0x4AD8E8));
+        UI.Say(TEXT("F2 Carros   F3 Loja   F7 Bots   ")+FugaKeys::Name(EFugaAction::Flight)+TEXT(" Voo"),40,68,15,Paper,289);
+        if (Shop.Available(P) && (Shop.Near(P) || Shop.AtCars(P)))
+            Label(FugaKeys::Name(EFugaAction::Use)+(Shop.AtCars(P) ? TEXT("   Comprar carro") : TEXT("   Comprar equipamento")),Mid,H*.5f+80,20,Light,420,true);
+        if (Now<NoticeUntil || Now<PC.MessageUntil)
+            Label(Now<PC.MessageUntil ? PC.CityMessage : Bulletin,Mid,H-190,20,Light,520,true);
+        if (PC.IsInputKeyDown(EKeys::Tab) || PC.MapOpen())
+        {
+            UI.Panel(Mid-326,H*.5f-217,652,434,Paint(0x0C1726,.98f),12);
+            UI.Say(TEXT("PÁTIO DA FOZ     /     CIRCUITO"),Mid-290,H*.5f-184,19,Paper);
+            const FFugaChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,true,false,true);
+            const auto Mark=[&](double X,double Y,const TCHAR* Caption)
+            {
+                const auto Pt=Chart.Project(Origin+FVector(X,Y,0));
+                UI.Say(Caption,Pt.X,Pt.Y,15,Paper,135,1);
+            };
+            UI.Frame(Mid-255,H*.5f-154,510,308,Paint(0x4AD8E8),3);
+            Mark(-5000,0,TEXT("LOJAS")); Mark(3000,-3500,TEXT("RAMPAS"));
+            Mark(5200,5000,TEXT("IMPACTO")); Mark(9560,-1800,TEXT("F7  ALVOS")); Mark(-7000,4000,TEXT("SLALOM"));
+            for (const auto& Agent:Agents) if (Agent.Pawn.IsValid())
+            {
+                const auto Pt=Chart.Project(Agent.Pawn->GetActorLocation());
+                UI.Shape(Pt.X,Pt.Y,4,false,Agent.Pawn->Out() ? Muted : Mint);
+            }
+            for (const auto& Car:Shop.Fleet) if (Car.IsValid())
+            {
+                auto Pt=Chart.Project(Car->GetActorLocation());
+                UI.Shape(Pt.X,Pt.Y,5,false,Gold);
+            }
+            auto Here=Chart.Project(P.GetActorLocation());
+            B.Icon(Pointer,Here.X,Here.Y,24,90+PC.GetControlRotation().Yaw);
+            UI.Say(TEXT("F5   Reiniciar      F6   Limpar carros      Home   Menu"),Mid,H*.5f+185,17,Haze,600,1);
+        }
+        return;
+    }
     if (PC.IsInputKeyDown(EKeys::Tab) || PC.MapOpen())
     {
         FBruma{B}.Veil(Mid,H*.5f-238,476,1070);
         const float L=Mid-436,T=H*.5f-210;
 
-        B.Label(TEXT("DOCA 09    /    SIMULAÇÃO"),L+31,T+35,20,Light,460);
+        B.Label(TEXT("ZONA DE TESTES    /    ADMIN"),L+31,T+35,20,Light,460);
         B.Label(bPaused ? TEXT("Atividade suspensa") : TEXT("Atividade em curso"),L+627,T+35,17,Gold,212);
         const FFugaChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,true);
         const auto Point=[&](FVector At){ return Chart.Project(At); };
         B.Panel(L+46,T+64,516,318,Slate,5);
-        B.Panel(L+46,T+93,516,62,Ink,0);
-        B.Panel(L+294,T+188,20,70,Muted,1);
-        B.Label(TEXT("BANCO"),L+274,T+272,14,Gold,94);
-        B.Label(TEXT("FERRY"),L+489,T+246,13,Mint,70);
+        B.Panel(L+110,T+112,388,220,Ink,5);
+        B.Label(TEXT("CIRCUITO"),L+268,T+75,14,Gold,100);
+        B.Label(TEXT("ALVOS"),L+260,T+133,14,Gold,90);
+        B.Label(TEXT("SLALOM"),L+408,T+182,14,Mint,90);
+        B.Label(TEXT("TREINO"),L+150,T+182,14,Mint,90);
+        B.Label(TEXT("DOCA 09"),L+269,T+342,14,Gold,94);
+        B.Label(FugaKeys::Name(EFugaAction::Flight)+TEXT("  Voo    F5  Reiniciar    F6  Perfil"),L+53,T+386,14,Light,490);
         const auto Store=Point(Origin+FFugaBlockShop::Counter);
         B.Shape(Store.X,Store.Y,6,false,Sea);
         B.Label(TEXT("LOJA"),Store.X-18,Store.Y+10,13,Light,55);

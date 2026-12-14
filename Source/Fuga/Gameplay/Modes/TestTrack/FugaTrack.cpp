@@ -164,7 +164,7 @@ void FFugaTrack::DamageSample()
     C.RegisterPulse(Address);
     FugaContact::Show(C.GetWorld(),Hit.ImpactPoint,Hit.ImpactNormal,Kind,Reduced,false);
     if (!Muted && FugaSfx::CanPlay(C.GetWorld()))
-        if (auto* S=FugaSfx::Load(TEXT("Metal"))) UGameplayStatics::PlaySound2D(&C,S,.4f);
+        if (auto* S=FugaSfx::Load(TEXT("GT_Metal"))) UGameplayStatics::PlaySound2D(&C,S,.4f);
 }
 
 void FFugaTrack::StepPartner(float H)

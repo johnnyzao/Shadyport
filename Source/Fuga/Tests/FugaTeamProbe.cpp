@@ -6,6 +6,9 @@
 #include "FugaCity.h"
 #include "FugaTrade.h"
 #include "FugaFieldProbe.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/HUD.h"
 #include "Components/StaticMeshComponent.h"
 #include "FugaBlock.h"
 #include "FugaContact.h"
@@ -44,6 +47,33 @@ void AFugaPlayerController::Probe()
         };
         if (GS->bCity)
         {
+            if (Verb==TEXT("patio") && Arg==TEXT("reset-bot") && AdminMode() && GS->Block &&
+                GS->Block->Shop.bLab && FParse::Param(FCommandLine::Get(),TEXT("DockShopTest")))
+            {
+                if (auto* Bot=GS->Block->Agents[7].Pawn.Get())
+                    World->GetAuthGameMode<AFugaGameMode>()->Eliminate(Bot);
+            }
+            if (Verb==TEXT("catalog") && GS->Block && GS->Block->Shop.bLab && AdminMode() &&
+                FParse::Param(FCommandLine::Get(),TEXT("PatioPhotos")) && Arg.IsNumeric())
+            {
+                const int32 Model=FCString::Atoi(*Arg);
+                const FVector At=FFugaBlock::Origin+FVector(-6500,-4100,73);
+                auto& Shop=GS->Block->Shop;
+                Shop.ClearFleet();
+                auto* Car=World->SpawnActor<AFugaCar>(At,FRotator::ZeroRotator);
+                if (!Car || !Car->SelectFleetCar(Model)) return;
+                Shop.Fleet.Add(Car);
+                Car->SetGarageHome(At);
+                const auto Size=Car->CollisionExtent();
+                const FVector Aim=At+FVector(0,0,Size.Z*.45-35);
+                const FRotator Rotation(-13,137,0);
+                auto* Camera=World->SpawnActor<ACameraActor>(Aim-Rotation.Vector()*Size.X*4.25,Rotation);
+                Camera->GetCameraComponent()->bConstrainAspectRatio=false;
+                Camera->GetCameraComponent()->FieldOfView=34;
+                SetViewTarget(Camera);
+                if (auto* HUD=GetHUD()) HUD->bShowHUD=false;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CATALOG ready=%d"),Model);
+            }
             if (Verb==TEXT("field")) FugaFieldProbe::Run(*this,Arg);
             if (Verb==TEXT("panels") && GS->Block && HasAuthority() && World->GetNetMode()==NM_Standalone)
             {
@@ -119,7 +149,8 @@ void AFugaPlayerController::Probe()
             if (GS->Block && Verb==TEXT("block"))
             {
                 const FKey K=Arg==TEXT("F5") ? EKeys::F5 : Arg==TEXT("F6") ? EKeys::F6 :
-                    Arg==TEXT("F7") ? EKeys::F7 : Arg==TEXT("F8") ? EKeys::F8 : EKeys::P;
+                    Arg==TEXT("F7") ? EKeys::F7 : Arg==TEXT("F8") ? EKeys::F8 :
+                    Arg==TEXT("flight") ? FugaKeys::Get(EFugaAction::Flight) : EKeys::P;
                 Key(K,true);
                 Key(K,false);
             }
@@ -266,7 +297,7 @@ void AFugaPlayerController::Probe()
                 if (auto* View=World->GetGameViewport()->GetGameViewport())
                 {
                     const FIntPoint Size=View->GetSizeXY();
-                    const FFugaChart Chart(Size.X,Size.Y,GS->Block.IsValid(),GS->bCity);
+                    const FFugaChart Chart(Size.X,Size.Y,GS->Block.IsValid(),GS->bCity,GS->Block && GS->Block->Shop.bLab);
                     const FGeometry Geo=View->GetCachedGeometry();
                     const FVector2D Local=FVector2D(Chart.L+Chart.W*(Arg.Contains(TEXT("west"))?.3:.56),
                         Chart.T+Chart.H*.40)*Chart.Scale;
@@ -368,7 +399,7 @@ void AFugaPlayerController::Probe()
                     int32(S.EmptyHands(*P)),P->Ammo(),int32(bShowMouseCursor),Local.X,Local.Y);
             }
             FString Positions;
-            for (int32 I=1;I<=5;++I)
+            for (int32 I=1;I<=8;++I)
                 if (auto* Bot=D->Agents[I].Pawn.Get())
                 {
                     const auto Delta=Bot->GetActorLocation()-D->Origin;

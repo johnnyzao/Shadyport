@@ -1,0 +1,369 @@
+﻿Estado;Evento;Pacote Unreal;Fonte WAV;Segundos;Ciclo;SHA256 do pacote
+Apoio V2;Mala no mostruário;Content/Fuga/Audio/ApoioV2/CatchBag.uasset;Assets/Partilhados/Audio/ApoioV2/CatchBag.wav;0.35058;Não;a4b8efb024cdaac2277c2314418d810c4c551e52655bc4b6c66e2c0a0f600371
+Apoio V2;Conclusão de placa de treino;Content/Fuga/Audio/ApoioV2/Chime.uasset;Assets/Partilhados/Audio/ApoioV2/Chime.wav;0.434;Não;df04d8706a01669f4377f4c9588a9f454c0016e165948934343ef0aa72a89776
+Apoio V2;Motor;Content/Fuga/Audio/ApoioV2/EngineLoop.uasset;Assets/Partilhados/Audio/ApoioV2/EngineLoop.wav;2.41;Sim;0dc7762fa0ff6e8d434c8189886803ca1420e634093671cfa26f396856c6cd11
+Apoio V2;Colisão;Content/Fuga/Audio/ApoioV2/GT_Crash.uasset;Assets/Partilhados/Audio/ApoioV2/GT_Crash.wav;0.68096;Não;961c8082293b0140cdaa04816fd9951a72dbc647bc391d9877c000d0dd8091fc
+Apoio V2;Aterragem do veículo;Content/Fuga/Audio/ApoioV2/GT_Landing.uasset;Assets/Partilhados/Audio/ApoioV2/GT_Landing.wav;0.47744;Não;330f29da01b7b1df2c323c11f5403f5cef048f94b8e9131e3b7377725f4e21d9
+Apoio V2;Derrapagem;Content/Fuga/Audio/ApoioV2/GT_Skid.uasset;Assets/Partilhados/Audio/ApoioV2/GT_Skid.wav;1.73527;Sim;60e81ae97ee31acfb8e4806234d5bfa6bbfa639b701635576f17522acf93c350
+Apoio V2;Ferry no fim da ronda;Content/Fuga/Audio/ApoioV2/Horn.uasset;Assets/Partilhados/Audio/ApoioV2/Horn.wav;2.15385;Não;cf73d08930f7e9f9aadc41225b15d5a3648ef386fb737562f21dc237d7d06629
+Apoio V2;Acerto em placa de treino;Content/Fuga/Audio/ApoioV2/Ping.uasset;Assets/Partilhados/Audio/ApoioV2/Ping.wav;0.289;Não;c597be64f690a38e559894fa7e48bd697205abfdee6df74dfffcdb18a6ceded5
+Apoio V2;Ressalto da mala;Content/Fuga/Audio/ApoioV2/SFX_CaseBounce.uasset;Assets/Partilhados/Audio/ApoioV2/SFX_CaseBounce.wav;0.42362;Não;e6dbd09b44b8637dd39ac44981c0600aed9f18a01ea33ff2894ae995e770402a
+Apoio V2;Apanhar a mala;Content/Fuga/Audio/ApoioV2/SFX_CaseCatch.uasset;Assets/Partilhados/Audio/ApoioV2/SFX_CaseCatch.wav;0.35463;Não;a49dbbb49b60239fab66726eec0cc0f3050609934ce9b9fde9b4f50cbcc12667
+Apoio V2;Lançar a mala;Content/Fuga/Audio/ApoioV2/SFX_CaseThrow.uasset;Assets/Partilhados/Audio/ApoioV2/SFX_CaseThrow.wav;0.35948;Não;ed50884d1ec7dded0716c4b8f8cb95cf369ad5b0bf0c93bdecdcd6ff583818d7
+Apoio V2;Ambiente portuário;Content/Fuga/Audio/ApoioV2/SFX_Harbour.uasset;Assets/Partilhados/Audio/ApoioV2/SFX_Harbour.wav;17.04;Sim;a2aff76d3b71425152371ba626af292275fc87a638efa2152506aa9ae2533ae0
+Apoio V2;Confirmação;Content/Fuga/Audio/ApoioV2/SFX_MenuConfirm.uasset;Assets/Partilhados/Audio/ApoioV2/SFX_MenuConfirm.wav;0.277;Não;438b7f2da5b3a313b50f2b359061dcac1e7bb68d6642e18ca2ac2f74ccff2c08
+Apoio V2;Navegação;Content/Fuga/Audio/ApoioV2/SFX_MenuMove.uasset;Assets/Partilhados/Audio/ApoioV2/SFX_MenuMove.wav;0.095;Não;1a5cc0cb5e3eacb227c72b6cfb30061443db8c8c5133e4e609e8681987a0c7df
+Apoio V2;Abertura do cofre;Content/Fuga/Audio/ApoioV2/Siren.uasset;Assets/Partilhados/Audio/ApoioV2/Siren.wav;2.59552;Não;a4209580f9c6e155d3625dad9316da247951501c963a47bfa6bcba04a96b2392
+Apoio V2;Deslize;Content/Fuga/Audio/ApoioV2/Slide.uasset;Assets/Partilhados/Audio/ApoioV2/Slide.wav;0.6325;Não;e0bba0bf8a1f6d7ee4bfc91b4d143a77b6ed71a9ed39170146547e6e021b1e13
+Preservado;Disparo;Content/Fuga/Audio/Basalto.uasset;;;;4c7625da490483f901cdcb169b0ec351f2819e711e775ca1865dc7be382fbf31
+Preservado;Disparo;Content/Fuga/Audio/Brasa.uasset;;;;15a4b7b8b18c1a9274187fda9964d4cb9c4548dff02b1bb6eb258ebc85f74fa2
+Arquivo anterior;Mala no mostruário;Content/Fuga/Audio/CatchBag.uasset;;;;6d4e1f0a6fca53a03cf03bb2cb6be7768205feb7d61ebcf89794f92967c8cff0
+Arquivo anterior;Conclusão de placa de treino;Content/Fuga/Audio/Chime.uasset;;;;ae756ca5912b801b292c9127a918d12a7222a254e47618688b92852420196d1d
+Preservado;Disparo;Content/Fuga/Audio/Duna.uasset;;;;4b30b2de8b4b0a2886879ff10e8510202045ed9306df1fb41fb9031b4637b3ff
+Preservado;Impacto de arma;Content/Fuga/Audio/Ecos_body_0.uasset;;;;27ae683e42db5e29157a547714fc60face072f41998b09028f73c66695ae164f
+Preservado;Impacto de arma;Content/Fuga/Audio/Ecos_body_1.uasset;;;;2bbf0c32759a1a2ff31402b8721a6634f20cff9e22e5b5ea7930a8efc44733db
+Preservado;Impacto de arma;Content/Fuga/Audio/Ecos_head_0.uasset;;;;f9cd199e84fed1adeee8e13c927bb73eaf76dbe8b31c29ed8edbabbc55bdbefc
+Preservado;Impacto de arma;Content/Fuga/Audio/Ecos_head_1.uasset;;;;ce9748b50dad4f44d63543aacf7c6cfc913adab164eee41ffea53b17137158e7
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Ecos_reload0_0.uasset;;;;b9cfe314319fdfda041e6156d3fc13f7ab3b2c3c4a8eed105171e01bbf15746b
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Ecos_reload1_0.uasset;;;;434c84671f4331bd3722568eef77823f0c767118c6a762836b3e57db57115570
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Ecos_reload2_0.uasset;;;;0566d8ea0cff58cdc2cf9894c713266503e208527dde4894d05987ec43f22196
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Ecos_reload3_0.uasset;;;;ba2410687b4ba79239858583688e21b5d221ec7461d70768eed01e2748adb9e1
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Ecos_reload4_0.uasset;;;;5c8635cdc5e7193c1bf744660a7db50f607943fd41970de9d8b447127b175e04
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Ecos_reload5_0.uasset;;;;360e1f166da8b03f4514ad64db048943926ec157b327b0027a732f7e29d0cf90
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Ecos_reload6_0.uasset;;;;88847da683f39fe1a613d52f4ecddad295afa6a7ec3053eaecff223956769fc2
+Preservado;Eliminação;Content/Fuga/Audio/Elimination.uasset;;;;1a2e786e716779cb05c92fffe1cde48951ee27a3290fd40dc65433d4b7ebafc2
+Arquivo anterior;Motor;Content/Fuga/Audio/EngineLoop.uasset;;;;4871f419a97cda15cc58b0680ea5a065c4e8175b5fa7c9680d6f4f9db9ceec19
+Apoio V2;Troca de arma;Content/Fuga/Audio/Equip.uasset;Assets/Partilhados/Audio/ApoioV2/Equip.wav;0.34275;Não;fa3727372ee4d8bcf05de00b026e0a4e6e9c45cc30c9803f0c4f8845277afea8
+Preservado;Estudo histórico A/B · equipar;Content/Fuga/Audio/Estaleiro_A_Salina_In_Equip.uasset;;;;5ce2021f72c68c324a6f60f4560bb71c67f27f662f95c70e7226f6c3e7b291e9
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Estaleiro_A_Salina_In_Reload.uasset;;;;7ef7b58b9a28009e4a1b16698119f5e96ed15df409303df064c79bc1fc33a24e
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_A_Salina_In_Shot1.uasset;;;;00f57c86ad4adab5e8aecba45b76b4b24397c25f68178b306a4eac9f01c59617
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_A_Salina_In_Shot2.uasset;;;;23b9358b367e9193028b94d6c4c0b84647a3373b0187cad8389ac53dbfa32368
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_A_Salina_In_Shot3.uasset;;;;bd043c53186134824b0e5c2f60988b6355af83f822abb6d5dcc622258c51a856
+Preservado;Estudo histórico A/B · equipar;Content/Fuga/Audio/Estaleiro_A_Salina_Out_Equip.uasset;;;;7f9d6ce65f095cbde7880784cefd66a5e9559adff41cca1692824ecb2acb060b
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Estaleiro_A_Salina_Out_Reload.uasset;;;;f6c0c3e4f8f33b158030dc136490e1a0495ee1a44ea429a7da8a9de0fc907eaf
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_A_Salina_Out_Shot1.uasset;;;;9f9495a8427a51a5d9e0ea567f09761ca24d8d076ec7a75c9623203fc070c1eb
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_A_Salina_Out_Shot2.uasset;;;;82e2ecdb71d65b7ebd80b3302db5cfa6c2b45e67046bce7e676b5d792bcc9a75
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_A_Salina_Out_Shot3.uasset;;;;10c4f0d854c1404c204fbdefc25a75cac7544d28e471f52ffdb854a2afbb73d2
+Preservado;Estudo histórico A/B · equipar;Content/Fuga/Audio/Estaleiro_A_Vaga_In_Equip.uasset;;;;de26dc476232e35ef9b7abfaa097b68160aa7abb43816b96d30b6fe6a8fa0654
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Estaleiro_A_Vaga_In_Reload.uasset;;;;5e4b16afa927ab51fa977da21e3d593cbdf09e89cc3ace5d25a32b4323f8c72d
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_A_Vaga_In_Shot1.uasset;;;;0edf47bf10c533753377d6c6b6e5d5bb553a86aca5fad8ade6e5372f38c99063
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_A_Vaga_In_Shot2.uasset;;;;54ef91a92dc52c1330f7c4379c097e8ea3f0166944f71c5243c658ed249cf6eb
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_A_Vaga_In_Shot3.uasset;;;;4729dc388fc4501013297050a15f0e617cd98637ee4cf6ea2d14e13bf55cba90
+Preservado;Estudo histórico A/B · equipar;Content/Fuga/Audio/Estaleiro_A_Vaga_Out_Equip.uasset;;;;197d7a8dcc7d111170ec096d03c469ac0381485dd9799ad3caa5f3cda0ac57b3
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Estaleiro_A_Vaga_Out_Reload.uasset;;;;5e2a862a509a409f86c9e5e18160d213ca1887ab57b111158c40b8f265d1672a
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_A_Vaga_Out_Shot1.uasset;;;;d456fe75fb202cc573c454ea4c27270451a03dab6a70b5494670a2805920f3aa
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_A_Vaga_Out_Shot2.uasset;;;;45d34852071b903fafdd7d1e76a99bd9a74fd4495170d2aff6fcfca707a4e368
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_A_Vaga_Out_Shot3.uasset;;;;647d275b775a151a04f156fe6f1567b67d0116dc16c5667d727a33d9b6ca18f6
+Preservado;Estudo histórico A/B · equipar;Content/Fuga/Audio/Estaleiro_B_Salina_In_Equip.uasset;;;;22ef9406c1e5ad04d3fcfe9ed9ef542fa9da578421a986e57629f8fa37ec1901
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Estaleiro_B_Salina_In_Reload.uasset;;;;b70562abfeccc8ccf6811a7c6f7962a9ce91a7f437a00056983d6cb4a466ec69
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_B_Salina_In_Shot1.uasset;;;;cbe97fda7c8cb00ec7309389fcd13f3ce65d08e7a2b87f4501906b16f83bef8d
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_B_Salina_In_Shot2.uasset;;;;7b5ccb0b260e522eb570a0f71dbc020135b0006485533ec4c5d374602f739616
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_B_Salina_In_Shot3.uasset;;;;ff466686bccbe09f436c7994512852c3f599c96d58f9afb0c6a6a68b1240f892
+Preservado;Estudo histórico A/B · equipar;Content/Fuga/Audio/Estaleiro_B_Salina_Out_Equip.uasset;;;;dd32da738e1e62f10836e5c3f6e86fdc44c7de559758b9715f87305873be2992
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Estaleiro_B_Salina_Out_Reload.uasset;;;;8897dbce9b089eb00f1207dc0f0c892ed69a5ec2a5f91da79ae6ccf29de5b084
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_B_Salina_Out_Shot1.uasset;;;;01e932314faad3afd54ca9386fb49e4854c9c1d5b2addc4182efbf12a1e86e79
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_B_Salina_Out_Shot2.uasset;;;;565b1f1e7002be7386c727247505caa3f9daa1a9b6ac566ad4ddddb338490eea
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_B_Salina_Out_Shot3.uasset;;;;cf66fc80ba476e8030349e0c2c1a66efd201ea58aaa632093a39d72610739932
+Preservado;Estudo histórico A/B · equipar;Content/Fuga/Audio/Estaleiro_B_Vaga_In_Equip.uasset;;;;f63dd5a1b7bb93b0993d32877facd037ae2c47cfdab1f31a8465dbbe31522f06
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Estaleiro_B_Vaga_In_Reload.uasset;;;;a9a5047d3c4b17a332c6de883c3dfbf51ad9c0baacbef95c725b7ab76c2f0e70
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_B_Vaga_In_Shot1.uasset;;;;2a34ad7cbf0695d64504235c9f3c2da33b7a85f22f0c513ff3622993d317d472
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_B_Vaga_In_Shot2.uasset;;;;315318bebcc4e5b1f5264fe1363010e38952905d21becd0b75d23e99df330731
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_B_Vaga_In_Shot3.uasset;;;;5a7e50febf0b38469b97ffb3c7eecea9e0841754eb09c5d5d270021f5bdf380f
+Preservado;Estudo histórico A/B · equipar;Content/Fuga/Audio/Estaleiro_B_Vaga_Out_Equip.uasset;;;;64793f6a4bd9f20d88edddbfe1d8346989258285c9f76b0c242fb7951955ef5c
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Estaleiro_B_Vaga_Out_Reload.uasset;;;;f860cdc471255411afa56817f7921b98f75586dd55c3d18db97f4783b0279311
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_B_Vaga_Out_Shot1.uasset;;;;957797d4518f522f8fea79cb550fd339d3ce1795acf3c730d1b3aab25d87cdef
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_B_Vaga_Out_Shot2.uasset;;;;25e225883c36a521d2f438d648474f73285e0bd8809bb05427560f288f35399f
+Preservado;Disparo;Content/Fuga/Audio/Estaleiro_B_Vaga_Out_Shot3.uasset;;;;15af86029e122fc6cfa3a906124823d5d014ded3fd90fa7522d7ff9b974c0078
+Preservado;Disparo;Content/Fuga/Audio/Falesia.uasset;;;;a912ee58c6e2b7b56329351590d4deb0d7029e769988f6da1f6c7b0ba89c90f0
+Preservado;Impacto de arma;Content/Fuga/Audio/Glass.uasset;;;;4adba934d79b7d9257f82a45b8070d5ee138f3f44754f7e412b6d7f89070db46
+Arquivo anterior;Colisão;Content/Fuga/Audio/GT_Crash.uasset;;;;71e292d7867c7ef6405afa78dbf511b3fcd0f607c0f44b4660c01e1e0425158f
+Apoio V2;Vidro do veículo;Content/Fuga/Audio/GT_Glass.uasset;Assets/Partilhados/Audio/ApoioV2/GT_Glass.wav;0.97346;Não;e1567153603cdef65b7aae4095bda18faedf03e6d63170bf54532cba16ca9c7a
+Arquivo anterior;Aterragem do veículo;Content/Fuga/Audio/GT_Landing.uasset;;;;04e8a8276a359ba2c46228ddd8eaa7690c8b4ff3fe44f25808695fb744a42968
+Apoio V2;Contacto metálico na pista;Content/Fuga/Audio/GT_Metal.uasset;Assets/Partilhados/Audio/ApoioV2/GT_Metal.wav;0.43921;Não;43df280085a3d33db24c2cda3b49607b5c16cf2fc6730868330a7c057ae6ee7f
+Arquivo anterior;Derrapagem;Content/Fuga/Audio/GT_Skid.uasset;;;;081fd1bfc47369f3e8a3297d66d530ac64f1e57fb8163ed1302966c5fc7316d8
+Apoio V2;Destruição do veículo;Content/Fuga/Audio/GT_Wreck.uasset;Assets/Partilhados/Audio/ApoioV2/GT_Wreck.wav;2.4321;Não;be81d9300d5d8d10a19b35780df8d20d8f29d515ae6a4f1360e05546fe793c66
+Arquivo anterior;Ferry no fim da ronda;Content/Fuga/Audio/Horn.uasset;;;;a48b0c65b7cc2fb35b9118c015f26b1057103f3ae1a10e67f0dc157f7177953a
+Apoio V2;Reação a dano;Content/Fuga/Audio/Hurt.uasset;Assets/Partilhados/Audio/ApoioV2/Hurt.wav;0.27885;Não;982c47cec3ca460cacda64fafbc395082d7ed0e905452017f06104443afacd48
+Apoio V2;Salto;Content/Fuga/Audio/Jump.uasset;Assets/Partilhados/Audio/ApoioV2/Jump.wav;0.36029;Não;cb6f2cdf8c097975443250479e150baca2835dcac3f980b57f94e26a7a7718bf
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda0_body_0.uasset;;;;89ab2e3b5fa76e8ed34cbc9146b61cc6e44105d06597edddaf0e722e82ffed08
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda0_body_1.uasset;;;;d42a3a59cd0bad62e2bd4800300f170a47a222c1f14728e80999f51dfe25fd89
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda0_glass_0.uasset;;;;7338e59de9d038b078a2984822b4114dce47642736e394f62a5c490694345592
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda0_glass_1.uasset;;;;a16c7f37e001e2d1aeca6a15c30dca24fbb5d035accb0ab0802af84442f95c87
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda0_head_0.uasset;;;;b57ce0f5cdc433f4383a12025694f72d08f7764130e66e90bfcc25e70d36b95c
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda0_head_1.uasset;;;;b1e406867c8cf00aa7e1b45249e557a8addb2e8e9fff087b7ac09235760e0e7a
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda0_metal_0.uasset;;;;b3b13a1fc1461d69aff4cc2548e612c1c8b99c76a6794c26e57fd0ebd2316b69
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda0_metal_1.uasset;;;;5f51aad5cc57c4eb036b5117dc1b59be6470f2ee2d5a19d6305c08d167899525
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload0_0.uasset;;;;97e0e29fa0bcd3a52f32c8e050ee3c93ee4a8a52317f36470b6643bae6c6653a
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload0_1.uasset;;;;7a65b83dabb9abc403ad76b907581728dfca589b482e93a305db78e8772bef80
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload1_0.uasset;;;;b6d292de6e074de6c81dc09a98e5e9ecc28015b189c7a472f8cd4364a251a686
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload1_1.uasset;;;;24681771dccbb7aa2a101aa10ab8c66fa8e61f940876e9a114059e86e8d4a048
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload2_0.uasset;;;;aa031f7f31f22f82bb5e97673f8f1e23edd8cd3f15fa5940eefc66d209de4616
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload2_1.uasset;;;;16adaeed3b5b234f459a84916b3dd9e61676eeede02ab935e49767cd8a3426d9
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload3_0.uasset;;;;6888deef69e26294f6ba99cf3890b9f3bc611b67d900b1206b4de5cf9658072b
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload3_1.uasset;;;;a3bc1a436dcca48f18f6028029c20a00408a712c23e28672f6d881b39930e2fd
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload4_0.uasset;;;;920b889a5efaafb3c34c0990f30407bbee06844013c896d52e66b6b4c27984a9
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload4_1.uasset;;;;9c527c29fe7d29aef04306e8b45c1e604ec849375a28163dc165a6e5c6b40935
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload5_0.uasset;;;;ae0f8fd956de33dfed3d579bd93116943afc9f9961d121d6f77027c7bc208295
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload5_1.uasset;;;;c1f983675668cd40272323f3da9e7bd72c00df545372055b9aa68f9fd7340b2f
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload6_0.uasset;;;;f09a524235ce7fd979674a0dc00a97e899d6765ff066a7861f910bbe4d2d5dfe
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda0_reload6_1.uasset;;;;36fc26af202747a07adc458d5cfe028f5891523b65dd277355525c6cc6f83f56
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot0_0.uasset;;;;145a9278403f035af93d9a038dd42f5bcc00a852efda1ba9f6e50527a5dc57a7
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot0_1.uasset;;;;21b597e676fbfb0b53162d66cab375ff13daa1bf89a5fbf9e314a6a880d4758b
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot1_0.uasset;;;;14f40e17a7cd293e83e6ad40b44285b39e63ec3c46c068b00713273b58e1e806
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot1_1.uasset;;;;53be5e8af336a32292df3a9dce8d2839a38904023b643adbb0ce9031a0754022
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot2_0.uasset;;;;52c7745b664d72afa1592bd99aa17b10015466653ba52acf19e3b99ae7abe8f3
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot2_1.uasset;;;;3149491ec28617e32ff679e38036029ea9d7fcd7c2e8509a3607f76c0824dc8e
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot3_0.uasset;;;;84688d6212fb77b6c726d3f099c8c5e9d2a07b6e84ba0ddfa880f6e5744afb04
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot3_1.uasset;;;;213259670d8a1391129445c997240187f2361aa3af2d856e26b01439ce8862e3
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot4_0.uasset;;;;734524e58f7f736f90963509b0ba59849c43be60a436139437ba1518d100cea6
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot4_1.uasset;;;;4627d795bc5ecaf414e36718ec37defd940a697f5174f935c5a4292e78d78b76
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot5_0.uasset;;;;3b4fbfd8a0242a2ec1754ba3777e39ede471f0878f94c0049fb0481e596fa518
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot5_1.uasset;;;;faa18254f378ef6eff9c67fe4a87f0c07bc748139e06eee670095670c4aaab1b
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot6_0.uasset;;;;fe35ec10fa34c1509c3d503c9fab9235b7bbf0d707b70ee38794467ebc64967e
+Preservado;Disparo;Content/Fuga/Audio/Lambda0_shot6_1.uasset;;;;46dfbe211442efc9dfc5f6ad9603407c749fe46e253f2a7691ffe2de5274b5e2
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda0_wall_0.uasset;;;;4a5742dd38708fd05b7d37eb20ac6d557632b237ec1ff9873a9431bd42ca9651
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda0_wall_1.uasset;;;;62dbd722679065b20f6f5e2b55c843d0863281ad28ec7da03116e2ca91310289
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda0_wood_0.uasset;;;;f41662a64b42b9631d6b4bce3274ee81038e83b146d22863d43b260b9f47f481
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda0_wood_1.uasset;;;;0e6d34d13dc0e69d60baaa5c60cb350947b209bb52601022d78cb6aca54f4a3d
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda1_body_0.uasset;;;;43265a2d19f2fa8397b43d0fd087307ebc54587ec30825e3e48b28bf5008eae2
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda1_body_1.uasset;;;;490b150c1e6632856e8657e656f6394df341cdd531534de11a0ef431af269a8b
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda1_glass_0.uasset;;;;73bf53b6f35d7af5343cc5b42e9350f4d1aa8c01725b49db9065e8ce5fe58da0
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda1_glass_1.uasset;;;;59acfe3194effff4d8cac0c2132ce879e8380b9d9db2c618aeccfbf7c47651fc
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda1_head_0.uasset;;;;e0a6d4b7bd8a4bc4cb3986566d342b2268b7dd41dcb257548ef49ddb2ffbeb04
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda1_head_1.uasset;;;;143052be3d1aafefd33bb8a7dcea146a2fd25335c455d1c186d0e28c9046bb95
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda1_metal_0.uasset;;;;9861afd51e738c4b37fb82cbd9db02426fb54f2d62f50efbc365df4a12d1b761
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda1_metal_1.uasset;;;;a55487a1fc2f3f0d8cb56e7b073844cf350a3dc903afdab1127a8f51c35802ec
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload0_0.uasset;;;;4f84c4ad468c899afb136e2aca9a0e5e4217b5cd144afb09beaf0ba11585ec9f
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload0_1.uasset;;;;0325ddb7468584a29e617ee800c831459c9ed2d894149a8fabf94cb12f0541e2
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload1_0.uasset;;;;8103ddfea8ae7d8ad0eabe6494208d28e8bf8a473fa6836fe78ae6336e75adc6
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload1_1.uasset;;;;bd033b32dc13ca2266dc8db2d7fd982e635f1c8df585b8f102346f1e35cd0130
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload2_0.uasset;;;;0e49621ea9f42fb63db5a81062c0c6a70fb61fb27e5c2c1d21d32e692cc0cd3a
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload2_1.uasset;;;;df6e4522da74d797c43930a9c7f616202af5e9ff02d4d565a297024eaed93542
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload3_0.uasset;;;;5acde4b3e20ac934a8ba5508cffc1839c20079b120c608c9e0c88886c80dd875
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload3_1.uasset;;;;55145dab6ea06943d2e482ac0b8933ce5735519725f040c3b4ef041dd7b23288
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload4_0.uasset;;;;901176da3e7b2ba84324b0df4c925b4627293ba58714019f6d22e7a645a736b2
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload4_1.uasset;;;;ec2eaa44a9a22aeba75228b999028277e4f895db65efcadbd73f5ee6459bcb04
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload5_0.uasset;;;;65f4b83e6599634fdb5e1644b087ab97da62f76e56c4cd803ad9469ee32bdf6e
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload5_1.uasset;;;;975756122e491d6125db33f10052cc9ebb52b1ddcd77841dfde3d1e5cb6148d3
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload6_0.uasset;;;;65389378139a9fdbf00796f798f289a79fb84700afb32389925ba241cc0ba15a
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda1_reload6_1.uasset;;;;af7a93d2a1eb097895acfa8474757234d184ed0eae30b1e06ab77615ced77ae8
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot0_0.uasset;;;;a23343843935bc34110efd42abb5fa666580d1cd1a171c0ebbf43146a825a07e
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot0_1.uasset;;;;b15915ff5b56253790749caa0664ae3505209faa1bb05e84c3cfa5ff44276997
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot1_0.uasset;;;;57b82a01fdba67bb891a69b8d3e2e57ec78873d781537d2c05ffb520ce932e57
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot1_1.uasset;;;;d28c5310a2cf81b9fd8f2a87d21e322fd9c94d88c508ed17bb6effafd120e5d1
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot2_0.uasset;;;;18e6c8603313a19f70cc57bf2dfd51d19e2160dd3a272ea9bae3ef285a857184
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot2_1.uasset;;;;c0e1b053d60d97da514f2b7cb1fb2c48c747fc447422ac0d0edb45dabb0a69dc
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot3_0.uasset;;;;a670e0c62da7a86554439ee22482f27d2eab80ed362e881d116e2d104786a9f7
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot3_1.uasset;;;;e1c0e7c1f9fb3697b8d132877c8780fa0dc993e17bad70e0c598f00d7a3a12c1
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot4_0.uasset;;;;914e2fe22a732cf3ceb61d3c9d7bf2b2bac8dc97110edcdad12dcade6d149558
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot4_1.uasset;;;;5c0b674effa4ffe701a35ef80e722a212efe1a898cb79f6ef636bd4a11938b2e
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot5_0.uasset;;;;54606ffab35aab09242ef40ca3f0a716bd9f79186b2d56ce61f504d33913e231
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot5_1.uasset;;;;18a2f0db02814bf48177b05d094123073fcefeda01730ba21298d3f6f40cbcee
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot6_0.uasset;;;;e5cff1e7a4f29da1b8b5a64bac5bc0de92470ee035d23801eae28bd0fb01ad29
+Preservado;Disparo;Content/Fuga/Audio/Lambda1_shot6_1.uasset;;;;73346fb19f60acf2d6d8977276a1e89fc401873a9d3c248c8dc6567819e69489
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda1_wall_0.uasset;;;;4b97926afa909dba002739e5033208dc2bf495633f8e2cc5a7f413180cb69237
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda1_wall_1.uasset;;;;69e9ce60994bdfbf97e41b514ad05fceb0c95c3392cdd53764e6bcb16183aa94
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda1_wood_0.uasset;;;;b66d510af28818047d09822ebbfae22369ce7bd153cd10d5e7746d5a0be1cdc7
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda1_wood_1.uasset;;;;3ebff72b80cf3b05fdb700909b34bb88ebadf5ead572777977854d925e55f681
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda2_body_0.uasset;;;;6b8dd115cca9c044847efdc2de60f64db48016f75dc5840a486908f2d2952734
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda2_body_1.uasset;;;;3c0cf51b0c98588fcccaeb50daf79f5fbad60dc170243062522aaf8fc330644c
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda2_glass_0.uasset;;;;cc47190bd2c37e80fa2c88a6506f3c2f0bb13a3ea89bb5635cb03d56f089e438
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda2_glass_1.uasset;;;;d025fdf4dde557f56d3b681bf525904d3c797512960303a600abbd53b5df4521
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda2_head_0.uasset;;;;658f0d3eb804f1abff2cc698c9c6e3a6c39dc9a10c3edcfe1eeb7e6c135766b1
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda2_head_1.uasset;;;;aee7205a94f8c17a8b5c5cdaca8fd545fdc6a601ee1b8a726fc675db1fef7950
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda2_metal_0.uasset;;;;44783564f8d059ee1396c292cc5435ed3e6ae2652e88224e8e2bb6c9ade40399
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda2_metal_1.uasset;;;;0a9222c9dd39c6dd23f512c0fb4261b9552d7a4b7624f1dc1faf089d960e8ce2
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload0_0.uasset;;;;c66467adc9dee118bb947ea5ad4abd62ea9aa44935e6d787abd6feb381eceaec
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload0_1.uasset;;;;12c98fe6ab22635521981773dd8b2ba01a4893496b5c90fdd7f2ceb65507738d
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload1_0.uasset;;;;d95d3fa41f63a4d902322138e60dad9d08cfe3922daed40bd4e23162d4cd0336
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload1_1.uasset;;;;3d991d9113fc49c89ffa4e453a17a9c36c7384f51a7aa2385ba5dde560a58c05
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload2_0.uasset;;;;1c564c977ce2285d89e36d75491f12281819839149be6fd03d22358d6bd96929
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload2_1.uasset;;;;f1f49de51756ecaa9b4cd9f46446d15f458d704f1864ae51b968239ffec39034
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload3_0.uasset;;;;f4588664d410a4a2f42285b9db2c39d6d3dd8c69710cc9e14082be96c304cdd0
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload3_1.uasset;;;;9ab428d11170495f45bbf8e5a9081e91ca8f01facfbe65b064ed9ff7f49af255
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload4_0.uasset;;;;c7bb3b9893ff8fb7f0b0e142bcbc9397a611f813e2737aa81284b735fbb473af
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload4_1.uasset;;;;ee02158a7d8fdfd66cbb5c15a4d6110fc3bfdcb701195b919b091f52165a885c
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload5_0.uasset;;;;2fe68b2a34b6a762fe3d6399600ef422179e9f26586daa01f97abd902241f869
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload5_1.uasset;;;;c8fce206e52e1ed963d693925143f4b996e511031ea6bf71e2bb8a91b5fae131
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload6_0.uasset;;;;976c071a5277f4b59fa375c4ecc999b93c069de9b50805838633fd8aa4a111fe
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda2_reload6_1.uasset;;;;5444e237aaea7e40bdafba194505ee3a0c91fc2678122f24512425baa4b35f8c
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot0_0.uasset;;;;0b8621176a0e3be67792645e757246325d69cf7d7d47d14c0768b5dc5b85a748
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot0_1.uasset;;;;49c880a9405a94cfb978fe6dd1ac10b5acf2c57775d0a320679152a9f7e37668
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot1_0.uasset;;;;ef8e45b93dd759909a28824309509f75c466e3773e472aecb991794f37ed8eab
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot1_1.uasset;;;;da303cfcb27597a93d8293829364e11c6baddda247ad2f6dad17da3b914af324
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot2_0.uasset;;;;1ea608fa430ce613d602047ead321fccaebf223f0602481fdfb1c601aa4c9234
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot2_1.uasset;;;;161b1c1eb56a22591438ec1fefcf46028cf8b85d4b60d2cc3e2dd4d8d937b8f9
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot3_0.uasset;;;;64ecd474bf5c1260f0c8215feff2994e1934b271d51dfd2e07490ca755f12158
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot3_1.uasset;;;;06e8f846ab8f1fb1e3afc3c2304fd2fcbec8183778a1a0c03f0388e0b1afe4c2
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot4_0.uasset;;;;3f72593c770c94786b867469fe2a4bdf8d63f8f9ed817b5ea7fd6aaa70893412
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot4_1.uasset;;;;3691bb9f8cfe89f2b329aa4a2c7b2296af36da953c844aad3a5b686019c55a6e
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot5_0.uasset;;;;53b2de45daa13d546d3cd30fb2b83cac89b1d65be80c7b1e788fefc3620fbc8c
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot5_1.uasset;;;;452ccf4657944231df4e1b4108f968befdc3fd219a1ac3c988a4b6bd401fceaa
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot6_0.uasset;;;;9d7e5f81c5e1fc5299825a5e21c2a5be653cec434febc0fc9f76f84a952fe023
+Preservado;Disparo;Content/Fuga/Audio/Lambda2_shot6_1.uasset;;;;323e2be46b592cbd6956919465747bbf72863cfddcc5a495b2a8c89b82c7c0c7
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda2_wall_0.uasset;;;;aafc7a0b0217e28c08d52b6db5b9182ae262773149041485e206afbde85b5cc3
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda2_wall_1.uasset;;;;b76958355362639880e09cca273b278dc06881efbd4ddaac3815eddd473ffbb2
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda2_wood_0.uasset;;;;69f3d142215e8b777a23ccd4e72ca8766e87a24cb5139d59dc42efe1a5bc1dba
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda2_wood_1.uasset;;;;80459b43a996a18c9b82f66a4a6677c11de755580703326dd921834f408e3260
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda3_body_0.uasset;;;;00c1caab775117baf38c13494c65ebb732d138b54c4df0eaa59999495689e7f7
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda3_body_1.uasset;;;;e62a87705f28c91af2498d1c8dd4cb01f4b59132f76bb4298c7dd29816e2d96e
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda3_glass_0.uasset;;;;670664a9953fb3db6b16e589bccf3c384519e69d7e5f37dbd31708f88c57ee07
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda3_glass_1.uasset;;;;4a033e7503e3bad5568997b1a36a8d1c7d1f41c2b14b23bcafcf804a6a88f932
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda3_head_0.uasset;;;;000eb94a58600eba50b4dc6c90e27bfe0fab2056fd0a90ad7b8c4d971b7dd016
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda3_head_1.uasset;;;;3182605a0da28656b91ef877a12be3bd03b91061da3bbe6e984ed1453d93c033
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda3_metal_0.uasset;;;;6f74f242fc3649f5a0e58e301cc1867820d52448101a1b38d8de88323dbe0185
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda3_metal_1.uasset;;;;492476630a5f7073aef6d3741d628296347ea38c149b1468092b23ab4ee2daa6
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload0_0.uasset;;;;a91ae8d7d57ca942f09f167200cf3d6f182ddb0e67c8267a5103d17e6284acee
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload0_1.uasset;;;;8a4c3bceccb79da119e2e543c8c1059ce08c375d37e13fb950d8e4ba08d997b6
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload1_0.uasset;;;;a401989a5eaab05ec2717172b9edd61252de5e20cb27edaf995182de9b333e4e
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload1_1.uasset;;;;b22d9dfd775d2af4b9c16cb05f18a38b5e0fd2010c8359ac27b7717f4247a9a6
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload2_0.uasset;;;;d56a5f4af19b914368bead32b632f481322431f06f5d6da3da663a16a389d36c
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload2_1.uasset;;;;5681159daef4c9ebd2222a681b76e1e3d01d5d48d5faa3f2a206bcbbba0aba8e
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload3_0.uasset;;;;cac00b6667e98286ce5eb5d8c414af96b2b958d7d4a1e866f34df458d012f534
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload3_1.uasset;;;;e786619f7807db012249fd693b18f578b812b1b4543e8f0412f0a6c0f05af41f
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload4_0.uasset;;;;f6836077ae0b6365483b953f16fd30750ece1e4c04b64903fa1af4439eb39702
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload4_1.uasset;;;;e7c0dc48db45a577cb44ef4d22fb2789466647ad5b705ece574de47bccb02fa9
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload5_0.uasset;;;;96825bf36f3c2baec62d7a1fdff27097dd141b7dd0687b40d947fbd80d457476
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload5_1.uasset;;;;07a537cf480d75c75b02feb06a0941bd2f861ed80ea4870103b18bea50819b9b
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload6_0.uasset;;;;7373f01d7445275b924e3ce57a1980ebebadf0687d6fa181ac59cec047f58cd2
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda3_reload6_1.uasset;;;;a0d22ff837275ae26d852979c2b920a687c459118c2ab339ec2d69c8cfcb54ff
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot0_0.uasset;;;;4d5c596783639e26c09a930cc841d3cb8c85ac974dd39ae9a654ce0b11d3d3b7
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot0_1.uasset;;;;02d7d1e5e2ec6262ce7916bf7b27c6a012af50b0885f997291df90665727684d
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot1_0.uasset;;;;71d02233a7668f5519a84867858098019362fb0ec7691da9bce001b6d75fdae5
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot1_1.uasset;;;;a67ee0753b2fa2b3c6202730e0f4cbc74a97570be649efc9380058bc4a148e78
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot2_0.uasset;;;;1d5330b432db0843de054d0bfbbc9e4acffcc582fcfa693f115a8613a211dba1
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot2_1.uasset;;;;c249e212ad3a2f1bbdb8412318c046fe660fdee6ab4b12e6d6161791fbccc88a
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot3_0.uasset;;;;aa1dbaffbf2cfd007e7ae922a653eacd1ba4db50f9f14106fa9e1e263bbaf428
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot3_1.uasset;;;;11f02179db9b98ae0dc797afc728211c92d4b110cd47b2f89dac8b4e748cfa71
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot4_0.uasset;;;;6c24046a59e5ac632684753894343f7ab858caf0cfddcccb740387d6edf607cc
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot4_1.uasset;;;;0f8e8f9e39fa57b901a1c9c249ab1a64be9da2acf24c6031b1b283a6b238cbab
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot5_0.uasset;;;;2883a33f5e26d88677735b062a65fe72971f693953252687dc5550356b174148
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot5_1.uasset;;;;7c1f7cfd7c1fa7345427461af7f07346164088ccc636cc5f86e90a6d0eb1f2b8
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot6_0.uasset;;;;a5b79b49862ad3106dd1ebf60d0f24b73fee0e13bc4a7b7f27f52c7ebed79552
+Preservado;Disparo;Content/Fuga/Audio/Lambda3_shot6_1.uasset;;;;b4d39343b5df2629d95c301b5715138731e9ba4da14c47b5b935982fb9995027
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda3_wall_0.uasset;;;;5a3b088556bec5a1b582379d02fadbfe8e067852581408a227796fb3997effae
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda3_wall_1.uasset;;;;f470b163d6269c4abf39417155806d30600d58adeb6ed9ec0230e0267cf878c1
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda3_wood_0.uasset;;;;cc7d7a3ef76957df612340607c15a53cc34b5d071d1f73d66be43419cb0416ee
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda3_wood_1.uasset;;;;c70366ae0c1f7f51308488c0723d9fca11d9f29e88a590cdf39d08d57d596191
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda4_body_0.uasset;;;;431fd61a6fb74597aa9c4ddab8375678e68b2e38796b676f1a38184406eb02ea
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda4_body_1.uasset;;;;0d75469db145d60765e8dffac9d5ae1eaa999d7b357e4e3743f3b6184f502d7b
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda4_glass_0.uasset;;;;c506fcfca7232f5a74da17e4e91cc9381754bff0681f65ef3c6ca07887588549
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda4_glass_1.uasset;;;;a1188a236a394da9e7f4340585631999f60c261146ef2ed20de7a0d22a52f782
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda4_head_0.uasset;;;;19764734127888e09e6fed3da623f727c8aafcd144fcb3056ab92fe8424b6a3d
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda4_head_1.uasset;;;;59a339df19b67a9425801ac1f31ccbf27b2f37243a861054535512332ee078ac
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda4_metal_0.uasset;;;;a00ff6deb5cc7133b2ac2bf25a5a7bbc54a15dfe01fe058f3ff03b06d94192bb
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda4_metal_1.uasset;;;;95985aeb2d2b1da7d3c19996cfdecc3dd246c12a484541850cd27a4f73ae3376
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload0_0.uasset;;;;58e5b34cd554f68908dedcf5c7bd8d51811f501b08d5f0ea6efed12f5336707b
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload0_1.uasset;;;;d10a807ef3dd755497086b2e24170c49c8d8af78e7bd9c48064a7af97954385d
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload1_0.uasset;;;;c2af5b86322c59146be0d03b97643277393ca678792c8ed405d1a8b68c3a1671
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload1_1.uasset;;;;735c12835a3a3069652f7f6f7693c9f87bec5050a278970d0cd5c5f228129ec5
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload2_0.uasset;;;;cd6c6527054193613764c1777c770a27d9d5d4443880ccf9992aaa5c50c3916e
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload2_1.uasset;;;;2f58606b68dca4b4c86b3e81879238eaf7c420ce698612e89a80fb111a5fa859
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload3_0.uasset;;;;a2f719208e213238a6e8e8c32ca46ac53bfaca4f39aaf09626ff2f57483516a4
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload3_1.uasset;;;;254bef75e32cea33a1d7e4694deb2a1ec9b70db962b9b28caa29baac95d206fb
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload4_0.uasset;;;;a44bbf6821250a484fa15e600fd883680419475d761b596a5094f11d607d2fc0
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload4_1.uasset;;;;d758d706986f66f304b875c2da00488cbad33761f39b889d70d03fbf39bf00a7
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload5_0.uasset;;;;290f8bbcd37be94af931af4355c84158b72f9a4fc84edb1511a1de9367f41e57
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload5_1.uasset;;;;754fe90d3794eba6eb59fb252c934d3839f9a614e54b008a395f30c71e0df760
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload6_0.uasset;;;;a403990c11a9b00b4091c9e7517573f3b383a532393921be58fe7658474db0f7
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Lambda4_reload6_1.uasset;;;;52a14e9324669e0cad7db7c9441572e9cd381fbc88c7b8f2ce3ce1efff92cdc1
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot0_0.uasset;;;;89a9e4642f9d1245f7d8c1d3b427ae1d501275b4865bf39e9e24a77e707f3933
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot0_1.uasset;;;;fef2c2a7c14a24c8720a6a41b79289b5b1d3ecf0c9facb3e9e88b45995c785a7
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot1_0.uasset;;;;9800061d030d9ac929d4bfd3b2f955f6ea702db6699ca4e74385d2ad17ffa251
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot1_1.uasset;;;;6f804f3a285055f9d1b64e813992db0e3a8cb1d830b24ffedee43f48f51a13ad
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot2_0.uasset;;;;958feeb714be375740bb477d33985f1883f261a131b3fb57fbcc657a6f9fbaac
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot2_1.uasset;;;;2dbb21f1d942f910199c342ed7aa5da50c6a57de11ab40a07bcde542f19ccdc1
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot3_0.uasset;;;;63b41024a028799fa33a49764f8aa8e290fb53181936264ffdcd28387628a316
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot3_1.uasset;;;;b2bace87d4199044370fe4879130792cced72bdceef3bec7a300bb6b9d78453e
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot4_0.uasset;;;;53f285e45ec2632b2ed2919197fc46e43292df32ba794e5342065360e6fa9407
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot4_1.uasset;;;;3323c7d59624065ac0bccad7faad219e43277173f76b77cc46b0479cfb3c3dd6
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot5_0.uasset;;;;3d1c7959d08f926dc1d340bf541bab98213aeb67d758165e3625644177e337a0
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot5_1.uasset;;;;7093ec648bf70a96dfdccff76804e4843c9d5eb234c6e2922a3340325fb1845c
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot6_0.uasset;;;;3f38aa45de7447bdbbd6b3059a328a36c3abf22effbc20eb59ca87b29f9a19e3
+Preservado;Disparo;Content/Fuga/Audio/Lambda4_shot6_1.uasset;;;;b0707479068970aa94f1272879034ee03087cdc4b214777603e0c77b2d8533fe
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda4_wall_0.uasset;;;;68145de09b55cc37db7f0a39525b7327e99a692ada914453c87f6c45b3adce4c
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda4_wall_1.uasset;;;;7b3d2bcc4b64f5e5e07a431899a45e38aa30757439ff3cb796e3142fb80a7650
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda4_wood_0.uasset;;;;84c98d4fd01237899053075bc75a195eb3ab3629eb74c5b527f8f8f7dcca94b3
+Preservado;Impacto de arma;Content/Fuga/Audio/Lambda4_wood_1.uasset;;;;f6ef0366bf2e660d5a7f8c1d67acb195aa25457cd6474631f9df82103c20b5e0
+Apoio V2;Aterragem a pé;Content/Fuga/Audio/Land.uasset;Assets/Partilhados/Audio/ApoioV2/Land.wav;0.41485;Não;950f3d22329fa73fef6593a159d5a311a03c598178bf9275746484676122c340
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Latch.uasset;;;;7b675ec8c1941d0e3d206a04c01f32b42b8345af40268b79cfce627ce5cab116
+Preservado;Impacto de arma;Content/Fuga/Audio/Metal.uasset;;;;812597d91151bca20f16814aeedd84c547d36e4cddfd6ca51938ee40f048bb0c
+Preservado;MetaSound com entrada Tap;Content/Fuga/Audio/MS_Pulse.uasset;;;;a5d2286b29d8bcce356573878d33a34c86cdfebeaed16c98ba5023f11b1b8754
+Preservado;Disparo;Content/Fuga/Audio/Norte.uasset;;;;098e720e88ad6662d6f1964904115a090ef4ac133d32fc233f9f0bab796e5b90
+Arquivo anterior;Acerto em placa de treino;Content/Fuga/Audio/Ping.uasset;;;;d1c92282c3f0574785f4981ff6a1aec3aebfcbca366cea2254a5dfc235d77bab
+Preservado;Impacto de arma;Content/Fuga/Audio/Polpa_body_0.uasset;;;;6207af28dd069a97c1c31748d910aaf3a0dc9025f22d78bfec90caa0e54d28df
+Preservado;Impacto de arma;Content/Fuga/Audio/Polpa_body_1.uasset;;;;7fafe9baf8a1d2edfe9cb53bdbe95a9dad90ec241748ebcc19039061887bdeec
+Preservado;Impacto de arma;Content/Fuga/Audio/Polpa_head_0.uasset;;;;9cadd28f00fafe9e155eb036d2f260c7e8d260c909dc2486268ff8b3bae3625f
+Preservado;Impacto de arma;Content/Fuga/Audio/Polpa_head_1.uasset;;;;1beaf51db89a7d4e66f70c570562f242f66fcd01141fe19ebb9405e8e6900a80
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Polpa_reload0.uasset;;;;b8c64b1ae8b7a7a7f18dae8b152cfebd7af5b8ce70ebd7aceb51050bd5381f6c
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Polpa_reload1.uasset;;;;dc31537f94f1e9fa0e52b55465354ded5425a5e40cea4d272c7ee137b399129d
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Polpa_reload2.uasset;;;;9415658bc4285180b1a17f715cd25cffc0e353d0b8f6409640ff2f88010a3deb
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Polpa_reload2_empty.uasset;;;;ad0839ae9237e65cd29f4e651eef873e210636199821533afd3bb4ae51283344
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Polpa_reload3.uasset;;;;ab81127bf70022f2b0d11a0a0898788107a18bd204c569b0c283fd574b614cc0
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Polpa_reload4.uasset;;;;aca865a118622e5382289266ff82dfb602d5c9a268e04409566d9406d0d3ae26
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Polpa_reload5.uasset;;;;7f09d2bc513d7ec50aa9819f3ea88a1f7ec71f0197c52cba610c51532f7c060f
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Polpa_reload6.uasset;;;;5b35e70e662be7e05ebbc900ceab7faff886411f00c54587db32a6a0bae62e53
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Polpa_reload6_empty.uasset;;;;6a20fc2861b5e107cb68581eb633a6b44f4e82072897f3d5474e41734175b581
+Preservado;Disparo;Content/Fuga/Audio/Salina.uasset;;;;21b7f50cc9761689036780aeb81e052d4afa83b31dfa1e56812880c1a10674a9
+Preservado;Eliminação;Content/Fuga/Audio/Series13_1.uasset;;;;8757f50e5ee5f21840c2f6a4df155b1cb466d5ca86425cc183983b1363547fe8
+Preservado;Eliminação;Content/Fuga/Audio/Series13_2.uasset;;;;706ed9f01cc582a0f80da3b2a1d102b3ecf21a9708c9dea2557ae5528f63e3b6
+Preservado;Eliminação;Content/Fuga/Audio/Series13_3.uasset;;;;35b2617723a1e1bed33449f607e148dec8f5d41903488c93ffa0c47d49482935
+Preservado;Eliminação;Content/Fuga/Audio/Series13_4.uasset;;;;e116983e3c2b329d768c9715c582bae68e84f51e207ad1e8cf3058f06ad2e9e2
+Preservado;Eliminação;Content/Fuga/Audio/Series13_5.uasset;;;;8c190db93a74cde1bade09ec676e005be2995a4eb0e8b5f313c6d409848fa35f
+Preservado;Eliminação;Content/Fuga/Audio/Series13_6.uasset;;;;a44cddfb5a6091af15e8fc863f18e26e7f10ff1614b1c930de5cdcc404cacd9b
+Preservado;Eliminação;Content/Fuga/Audio/Series13_First.uasset;;;;d1fcd99a0dc2611211bed0a0c2709717c5f210e68ef356c269ce5478a0e55d28
+Arquivo anterior;Ressalto da mala;Content/Fuga/Audio/SFX_CaseBounce.uasset;;;;97ebb5ffeb5f9ee54989eb18ccab85f86c16ae1fbc5d35a725e72654aeca4bd6
+Arquivo anterior;Apanhar a mala;Content/Fuga/Audio/SFX_CaseCatch.uasset;;;;e6b229110bfc09b9a5448e36c7e48b5b8ef74c6e31d4822c7273b9de74161462
+Arquivo anterior;Lançar a mala;Content/Fuga/Audio/SFX_CaseThrow.uasset;;;;6e1c00fa02ae7233bcbe48c9fb504320a39c44d3ad0467f7c6add01d80c0b083
+Arquivo anterior;Ambiente portuário;Content/Fuga/Audio/SFX_Harbour.uasset;;;;e6807d8e8d2bace90ad72420774ec4ace84f80eec3d056c711282eb8836a0c84
+Arquivo anterior;Confirmação;Content/Fuga/Audio/SFX_MenuConfirm.uasset;;;;4c959eb0c4e0dd36310f2f6503601eb6c8890a2a6a7a788e945203fc07e7206f
+Arquivo anterior;Navegação;Content/Fuga/Audio/SFX_MenuMove.uasset;;;;c7e0b2d04726fc06805455f23e3944cc55ffd46b1eaa188ddb506be0ebb15bba
+Arquivo anterior;Abertura do cofre;Content/Fuga/Audio/Siren.uasset;;;;c8d1b10bea7329318a450281a6ead23b3ce5f1e5780f35557813c5a62a996a47
+Arquivo anterior;Deslize;Content/Fuga/Audio/Slide.uasset;;;;92d5b24d8f2e73097ece7342a715bbbda3fdf33d18c59d3d4b1e007133479d96
+Preservado;Recarga ou recurso de segurança;Content/Fuga/Audio/Snap.uasset;;;;c58bacd1a66b5d3871b56978e6cbddbe940e3e685f04e3ff084825fadeba3db3
+Arquivo V2;Passo 1;Content/Fuga/Audio/Step1.uasset;Assets/Partilhados/Audio/ApoioV2/Step1.wav;0.26967;Não;2024d1403d346510cd2a6332646a116ec31592630b0b7d998731444152750a5a
+Arquivo V2;Passo 2;Content/Fuga/Audio/Step2.uasset;Assets/Partilhados/Audio/ApoioV2/Step2.wav;0.25533;Não;19a681dac62f88e6f128629b7bd90f41f15ba861187228ef5b0ae82d14614a87
+Arquivo V2;Passo 3;Content/Fuga/Audio/Step3.uasset;Assets/Partilhados/Audio/ApoioV2/Step3.wav;0.26375;Não;32558ce40356c1e6439bb977c80265ea592b16da37a5f42bab9081846b048472
+Arquivo V2;Passo 4;Content/Fuga/Audio/Step4.uasset;Assets/Partilhados/Audio/ApoioV2/Step4.wav;0.26667;Não;fa42a8f4d8924a6c33c76acb95d09def0e472e921f3b810876435136509b0abf
+Preservado;Impacto de arma;Content/Fuga/Audio/Stone.uasset;;;;b6107c6a711beab64824c265a7b01dbe53c637f1454aa0015cea1af4d66776f1
+Apoio V2;Entrada do MetaSound MS_Pulse;Content/Fuga/Audio/Tap.uasset;Assets/Partilhados/Audio/ApoioV2/Tap.wav;0.16;Não;b334643fc3256d65f4ce73ca92907619e3376ba1c2e7e7be7ecc90ade7ec44ea
+Preservado;Disparo;Content/Fuga/Audio/Vaga.uasset;;;;48c33300bb07e43f4d0c69b8b631d273b2645f9d1eaa4539596c52ea881a1fa8
+Preservado;Impacto de arma;Content/Fuga/Audio/Wood.uasset;;;;91fd6acb4cbbe1ec00a68aa015383ee17da01ac96a43114e91a77d45d05f5441
+Preservado;Utilitários Caldeira;Content/Fuga/Caldeira/S_Alga.uasset;;;;f94644b70286d7c3e53bf79671bb50eb10f23f39e75ba0a1898f5877e0002d36
+Preservado;Utilitários Caldeira;Content/Fuga/Caldeira/S_Breu.uasset;;;;1045cef6a82444e9c27a523bb3052688b510a34355041d06de147088ebbca92a
+Preservado;Utilitários Caldeira;Content/Fuga/Caldeira/S_Corte.uasset;;;;b6b62cd2d34e682cf1450961eb0f0f7d69d61f0bdc897b8826a23a690dff963c
+Preservado;Utilitários Caldeira;Content/Fuga/Caldeira/S_Eco.uasset;;;;373d15c2e9575f1c2e8d1231b5cf9d67ec368508c98a72a14a4ed281434f7480
+Preservado;Utilitários Caldeira;Content/Fuga/Caldeira/S_Farol.uasset;;;;730c792d89eee738535ab65069ddf1bede3c95185259410cb88494a5e0bb3650
+Preservado;Utilitários Caldeira;Content/Fuga/Caldeira/S_Lume.uasset;;;;2310d64c13cd0d6b138add2fe7ff616f585d99a32fe09adfa53c4937221907ee
+Preservado;Utilitários Caldeira;Content/Fuga/Caldeira/S_Nevoa.uasset;;;;3b789b52554f6533c491231b9eae4df726d3ad989f31fdca22863045ab5ae65c
+Preservado;Utilitários Caldeira;Content/Fuga/Caldeira/S_Sismo.uasset;;;;0122894a1612078713a990a14fa55a9ac876b4b83c81496124297008158692ba
+Preservado;Utilitários Caldeira;Content/Fuga/Caldeira/S_Voo.uasset;;;;2da70c1d2301d024b6795c4b6e6fb90e8410f4604810cc82b30b1f44a5300540
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/Body1.uasset;;;;60e97cf297126d76625823ad8c32c392d7d81d50abc965465c64a8411d06f82b
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/Body2.uasset;;;;adf5da05ee0856619d4a283644829a8258f2a535b597bba433cfcf0ca2aec56c
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/DuetoDraw.uasset;;;;daf03b7b027f07bd3583362fc2f5e4cf219474a6e7180c7c0b6094e246535030
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/DuetoInspect.uasset;;;;1fb4716b96a7624e942a237c7a454281427329b012f9e0682bc56adb25fb0de8
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/Glass1.uasset;;;;7fdfe014d76a6e5ec6a897b7b2dfaad42e76cabb2afdb834b2523f0793a7b172
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/Glass2.uasset;;;;77bfe7c80832fc8ec01e11c5cd73aec4729e0f84296a3f2056cd18cf52d82b6e
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/Metal1.uasset;;;;7bcceb6253c9942f197dd77d754c945068cfd2975753d67b0dc7492d379a9563
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/Metal2.uasset;;;;68da981bcdc7e224ae76ee8086fd96c7779647d23919fe7d5fbf2935dca24551
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/Stone1.uasset;;;;64f2d1a32963a95d3d1542220e8cfd8031018872c750290abbb203a3e1ebf702
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/Stone2.uasset;;;;7f892d90a8678721dd92848abe7fae21df06ad18b7dfabec43eeb18f5a9cf3aa
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/SwingL1.uasset;;;;aea92b6da88b47641af3a8b1b0a2d6222b61b395c5ecc794be887a0e0f205c42
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/SwingL2.uasset;;;;742e2a43b3ce771fd1dfe6f1da8eadf16f12a061a04380647e972f3253a0c668
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/SwingR1.uasset;;;;a576deeb86124854b2ddfd283ef0a11d92d05bed0a768b7fc98045b765191ad2
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/SwingR2.uasset;;;;c3fd93b168122c52891568283bb113cf941634afac231a406af1b3cda3d685b2
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/VazanteDraw.uasset;;;;773426700a46c996e8354b395b4854a52c2dda917da496cb22216b8123e4532b
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/VazanteInspect.uasset;;;;16cbd8ad8f5b0283b571fa939c0d81fc2be1cd6646bd1944de70de919400f071
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/VorticeDraw.uasset;;;;b3da7f2b677e1eaeed68c33d25cde90517f8bcb32e2e09ce9e865b989e73864c
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/VorticeInspect.uasset;;;;0641c4f06c049645bafd95b67f4a6f697c8650a55b44ddbc4d97e7b5998b1af0
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/Wood1.uasset;;;;b2bf6ce24a37fa6604de4c3cb9d4c431cd6b8b5a60a05f679c0e6c8160c9e39f
+Preservado;Facetas · gesto ou contacto;Content/Fuga/Facetas/Approved/Audio/Wood2.uasset;;;;5d2a808c0df8be11b7e2c65112eba6ea641bb243e2516377b7c7b2acdc02918c
+Apoio V3;Passo em piso duro 1;Content/Fuga/Audio/ApoioV3/Hard1.uasset;Assets/Partilhados/Audio/ApoioV3/Hard1.wav;0.126;Não;4eabeef59202f7aca7425666d2ecd9956eb72f5e321983cdb40faa77ce8ee591
+Apoio V3;Passo em piso duro 2;Content/Fuga/Audio/ApoioV3/Hard2.uasset;Assets/Partilhados/Audio/ApoioV3/Hard2.wav;0.126;Não;efe3df511a3bdd19faa6dbdbae7920c622cbbfea2889da5554a4cbd33e2cf052
+Apoio V3;Passo em piso duro 3;Content/Fuga/Audio/ApoioV3/Hard3.uasset;Assets/Partilhados/Audio/ApoioV3/Hard3.wav;0.126;Não;175ee40b5d0c93416b3e8f1784b2a75cd15787c35829f1d390ccca5f6889ea26
+Apoio V3;Passo em piso duro 4;Content/Fuga/Audio/ApoioV3/Hard4.uasset;Assets/Partilhados/Audio/ApoioV3/Hard4.wav;0.126;Não;8052625a36366d9f968e98d22eda4ce48eb172b200efb2bfaf95beb42527ecdb
+Apoio V3;Compra confirmada;Content/Fuga/Audio/ApoioV3/Purchase.uasset;Assets/Partilhados/Audio/ApoioV3/Purchase.wav;0.303;Não;a12b1761bda5f73d4be752b9bbc4938799a27c3321257b86ea685022071ced53
+Apoio V3;Passo em areia 1;Content/Fuga/Audio/ApoioV3/Step1.uasset;Assets/Partilhados/Audio/ApoioV3/Step1.wav;0.139;Não;b7162af8936acaeec1aaf858eecbf328758e14d06a3a29661a198632a3863cf7
+Apoio V3;Passo em areia 2;Content/Fuga/Audio/ApoioV3/Step2.uasset;Assets/Partilhados/Audio/ApoioV3/Step2.wav;0.139;Não;b0b1ddc49cdaa725299996913646825f19b12fc88a0f1bc15237f40805488cc2
+Apoio V3;Passo em areia 3;Content/Fuga/Audio/ApoioV3/Step3.uasset;Assets/Partilhados/Audio/ApoioV3/Step3.wav;0.139;Não;8c857fff0fa218c8d20259ff373fec3517de652cf92938da9219434e631a7bc9
+Apoio V3;Passo em areia 4;Content/Fuga/Audio/ApoioV3/Step4.uasset;Assets/Partilhados/Audio/ApoioV3/Step4.wav;0.139;Não;5966016e5843bfcce96a7bbbedc58fd9742b7fd5766a583a4e67dccbfb2fe35c

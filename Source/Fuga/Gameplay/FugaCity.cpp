@@ -97,6 +97,7 @@ void AFugaGameMode::CityAction(AFugaCharacter* Player,int32 Choice)
     auto* PS=Player->GetPlayerState<AFugaPlayerState>();
     const double Now=GetWorld()->GetTimeSeconds();
     auto* Block=GS->Block.Get();
+    if (Block && Block->Shop.bLab) return;
     auto* Agent=Block && Player->IsBot() ? &Block->Agents[Player->BotNumber] : nullptr;
     if (!PS || (!PC && !Agent)) return;
     if (!Block && !PC->bHasBase) return;

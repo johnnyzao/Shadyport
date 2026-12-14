@@ -8,7 +8,10 @@ tools=u.AssetToolsHelpers.get_asset_tools()
 lib=u.EditorAssetLibrary
 ed=u.MaterialEditingLibrary
 skin_only=os.getenv('FUGA_WARDROBE_SKIN')=='1'
-for name in (('Estudio','CategoriasBruma') if skin_only else ('Estudio','CategoriasBruma','Rostos','Estilos')):
+sheets=('Estudio','CategoriasBruma') if skin_only else ('Estudio','CategoriasBruma','RostosLadrao','Estilos')
+if os.getenv('FUGA_WARDROBE_PORTRAITS')=='1':
+    sheets=('RostosLadrao',)
+for name in sheets:
     assert (src/(name+'.png')).is_file()
     job=u.AssetImportTask()
     for k,v in dict(filename=str(src/(name+'.png')),destination_path=dest,automated=True,save=False,

@@ -44,21 +44,9 @@ void AFugaGallery::Catalog()
     Registry.WaitForCompletion();
     TArray<FAssetData> Assets;
     Registry.GetAssetsByPath(TEXT("/Game"),Assets,true,true);
-#if !UE_BUILD_SHIPPING
-    // Exercise the same discovery path with one extra registry record, only in the test process.
-    if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")))
-    {
-        if (const auto* Manny=Assets.FindByPredicate([](const FAssetData& A){return A.AssetName==TEXT("SKM_Manny_Simple");}))
-        {
-            FAssetData Variant=*Manny;
-            Variant.AssetName=TEXT("SKM_Visitante_Simple");
-            Assets.Add(Variant);
-        }
-    }
-#endif
     Assets.Sort([](const FAssetData& A,const FAssetData& B){return A.AssetName.LexicalLess(B.AssetName);});
     TArray<FFugaEntry> Technical;
-    int32 People=0, Props=0;
+    int32 Props=0;
     for (const auto& Asset : Assets)
     {
         const FString Path=Asset.PackageName.ToString();
@@ -66,19 +54,11 @@ void AFugaGallery::Catalog()
         const FString Type=Asset.AssetClassPath.GetAssetName().ToString();
         if (Type==TEXT("ObjectRedirector")) continue;
         const FString Name=Asset.AssetName.ToString();
+        // Source meshes remain available to the importer, never as selectable avatars.
+        if (Type==TEXT("SkeletalMesh") && Path!=FugaPeople::MainMesh && (Path.StartsWith(TEXT("/Game/Fuga/Pessoas/")) || Path.StartsWith(TEXT("/Game/Characters/Mannequins/")))) continue;
         FString Label;
         const EExhibit Kind=Resource(Type,Label);
         Technical.Add({Name,Label,Asset.PackagePath.ToString(),0,Kind,Asset.GetSoftObjectPath().ToString(),{}});
-        if (Type!=TEXT("SkeletalMesh")) continue;
-        if (Path.StartsWith(TEXT("/Game/Characters/")))
-        {
-            const FString Title=Name.Replace(TEXT("SKM_"),TEXT("")).Replace(TEXT("_Simple"),TEXT(""));
-            const TCHAR* Story = Title==TEXT("Manny") ? TEXT("Depois da missa, vai direto para a oficina do cais.") :
-                Title==TEXT("Quinn") ? TEXT("Canta no coro da igreja da Baía. A cruz era da avó.") : TEXT("Corpo em terceira pessoa");
-            Items.Add({Title,Title==TEXT("Manny") || Title==TEXT("Quinn") ? TEXT("Jogável") : TEXT("Estudo"),Story,
-                3,EExhibit::Person,Path,{},FVector(800+340*(People/3),300+280*(People%3),24),160,184});
-            ++People;
-        }
     }
     for (int32 I=0;I<Estaleiro::Count;++I)
     {
@@ -101,15 +81,9 @@ void AFugaGallery::Catalog()
     Items.Add({TEXT("Cofre"),TEXT("Fechado"),TEXT("Casa de câmbio"),4,EExhibit::Safe,{},TEXT("Siren"),{1590,-600,22},190,126});
     Items.Add({TEXT("Placa"),TEXT("Treino"),TEXT("Pistas da garagem"),4,EExhibit::Plate,{},TEXT("Chime"),{1590,-910,22},190,145});
     Items.Add({TEXT("Banca"),TEXT("Peixe"),TEXT("Mercado da Maré"),5,EExhibit::Stall,{}, {},{1590,610,18},612,318});
-    for (const FString& Name : {FString(TEXT("Duarte")),FString(TEXT("Leonor"))})
-    {
-        const FString Path=FugaPeople::Path(Name);
-        if (!Assets.ContainsByPredicate([&](const FAssetData& A){return A.PackageName.ToString()==Path;})) continue;
-        const TCHAR* Story=Name==TEXT("Duarte") ? TEXT("Mecânico do cais. Aos domingos, sai da missa direto para a oficina.") :
-            TEXT("Pilota o ferry e canta no coro da igreja da Baía.");
-        Items.Add({Name,TEXT("Jogável"),Story,3,EExhibit::Person,Path,{},FVector(800+340*(People/3),300+280*(People%3),24),160,180});
-        ++People;
-    }
+    Items.Add({TEXT("Ladrão"),TEXT("Jogável"),TEXT("Blusão amarelo · Personagem principal"),
+        3,EExhibit::Person,FugaPeople::MainMesh,{},FVector(800,300,24),160,182});
+
     Items.StableSort([](const FFugaEntry& A,const FFugaEntry& B){return A.Group<B.Group;});
     Items.Reserve(Items.Num()+Technical.Num());
     for (auto& Entry : Technical)

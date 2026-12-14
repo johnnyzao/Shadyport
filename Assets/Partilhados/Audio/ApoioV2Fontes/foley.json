@@ -1,0 +1,61 @@
+{
+  "model": "stabilityai/stable-audio-3-small-sfx-base",
+  "revision": "b332479a012f83c24c4381f331ce594284ec8a81",
+  "device": "NVIDIA GeForce RTX 3060 Ti",
+  "seconds": 4.0,
+  "steps": 32,
+  "cfg_scale": 4.0,
+  "sampler": "dpmpp",
+  "clips": [
+    {
+      "id": "boots",
+      "seed": 4180,
+      "prompt": "Foley of individual heavy rubber work boots walking across dusty hard concrete, distinct gritty separated footsteps, close mic, dry studio."
+    },
+    {
+      "id": "slide",
+      "seed": 4181,
+      "prompt": "Close up of heavy denim sliding quickly across gritty concrete with a rough short scrape, fabric friction and sand."
+    },
+    {
+      "id": "bag",
+      "seed": 4182,
+      "prompt": "Close dry foley recording of dropping a heavy leather duffel bag on the floor, deep padded thump and metal zip rattles."
+    },
+    {
+      "id": "jacket",
+      "seed": 4183,
+      "prompt": "Close up foley, a quick movement of a thick canvas jacket sleeve, a single swish with rustling folds."
+    },
+    {
+      "id": "engine",
+      "seed": 4184,
+      "prompt": "Sports car petrol engine steady idle, continuous low throaty rumble of exhaust close up, constant rpm, stationary."
+    },
+    {
+      "id": "skid",
+      "seed": 4185,
+      "prompt": "Tires screech and skid across dry asphalt in a long drift, close field recording."
+    },
+    {
+      "id": "crash",
+      "seed": 4186,
+      "prompt": "Car crash sound effect, heavy crunch of metal panels and pieces of debris scattering, close perspective."
+    },
+    {
+      "id": "quay",
+      "seed": 4187,
+      "prompt": "Small sea waves lapping against a wooden dock, close sloshing water and gentle wind, ocean harbour ambience."
+    },
+    {
+      "id": "horn",
+      "seed": 4188,
+      "prompt": "Close sound of one car horn honking, steady sustained two tone car horn."
+    },
+    {
+      "id": "gull",
+      "seed": 4189,
+      "prompt": "Distant seagull calls over soft background ocean waves in a coastal port, field recording."
+    }
+  ]
+}

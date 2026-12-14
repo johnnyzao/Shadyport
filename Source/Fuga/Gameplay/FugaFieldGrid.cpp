@@ -16,11 +16,11 @@ namespace
     // Dimensions are explicit per item. The old market capacity still uses FugaTrade::Kit.
     constexpr FTraits TradeTraits[]={
         {TEXT(""),0,0,0},
-        {TEXT("Saco a tiracolo"),0,2,1},
-        {TEXT("Saco estanque"),1,1,2},
-        {TEXT("Mochila de estafeta"),2,2,2},
-        {TEXT("Mochila de lona"),3,2,2},
-        {TEXT("Mala de ferramentas"),4,2,1},
+        {TEXT("Mochila impermeável"),0,2,1},
+        {TEXT("Mala de correio"),1,1,2},
+        {TEXT("Mochila de caminhada"),2,2,2},
+        {TEXT("Mala de sela"),3,2,2},
+        {TEXT("Mochila de viagem"),4,2,1},
         {TEXT("Colete de trabalho"),0,2,2},
         {TEXT("Colete de flutuação"),0,2,2},
         {TEXT("Colete de carga"),2,2,2},

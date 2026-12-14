@@ -224,21 +224,25 @@ bool FugaSettings::FValues::Step(EFugaSetting Setting,int32 Direction,UWorld* Wo
 
 void FugaSettings::FPerspectiveOptions::Load()
 {
+    bViewFlipped=false;
     if (!UseMatchSettingsConfig()) return;
     Mode=LoadPerspectiveMode();
     GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
     GConfig->GetBool(Section,Motion,bReducedMotion,GGameUserSettingsIni);
 }
 
-bool FugaSettings::FPerspectiveOptions::WantsFirstPerson(bool bAiming) const
+bool FugaSettings::FPerspectiveOptions::WantsFirstPerson(bool bAiming)
 {
-    return Mode==EPerspectiveMode::First || (Mode==EPerspectiveMode::Automatic && bAiming);
+    if (Mode==EPerspectiveMode::Automatic && bAiming!=bAimingAtFlip) bViewFlipped=false;
+    const bool bDefaultFirst=Mode==EPerspectiveMode::First || (Mode==EPerspectiveMode::Automatic && bAiming);
+    return bDefaultFirst!=bViewFlipped;
 }
 
 void FugaSettings::FPerspectiveOptions::ToggleView(bool bAiming)
 {
-    Mode=WantsFirstPerson(bAiming) ? EPerspectiveMode::Third : EPerspectiveMode::First;
-    SavePerspectiveMode(Mode);
+    const bool bAutoChanged=Mode==EPerspectiveMode::Automatic && bAiming!=bAimingAtFlip;
+    bViewFlipped=bAutoChanged || !bViewFlipped;
+    bAimingAtFlip=bAiming;
 }
 
 void AFugaCharacter::LoadMatchSettings()
@@ -311,6 +315,7 @@ bool AFugaCharacter::AdjustMatchSetting(EFugaSetting Setting,int32 Direction)
     case EFugaSetting::Perspective:
         EndAim();
         PerspectiveOptions.Mode=CyclePerspective(PerspectiveOptions.Mode,Direction);
+        PerspectiveOptions.bViewFlipped=false;
         SavePerspectiveMode(PerspectiveOptions.Mode);
         return true;
     case EFugaSetting::AimBehavior:
@@ -416,7 +421,7 @@ bool AFugaPlayerController::InputKey(const FInputKeyEventArgs& Args)
                     const auto* State=GetWorld()->GetGameState<AFugaGameState>();
                     if (State && W>0 && H>0 && GetMousePosition(MX,MY))
                     {
-                        const FFugaChart Map(W,H,State->Block.IsValid(),State->bCity);
+                        const FFugaChart Map(W,H,State->Block.IsValid(),State->bCity,State->Block && State->Block->Shop.bLab);
                         FVector Point;
                         if (Map.Unproject(MX,MY,Point)) FugaPings::Mark(*Runner,Point);
                         else if (!Map.Dock && Key==EKeys::LeftMouseButton &&

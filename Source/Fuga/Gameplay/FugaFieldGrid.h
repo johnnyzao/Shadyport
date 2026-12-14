@@ -12,10 +12,13 @@ struct FFugaFieldItem
     UPROPERTY() uint8 Kind=0;
     UPROPERTY() uint8 Cell=0;
     UPROPERTY() bool bPersonal=false;
+    // While equipped, the character owns the current protection.
+    UPROPERTY() int32 StoredArmor=0;
 
     bool operator==(const FFugaFieldItem& Other) const
     {
-        return Id==Other.Id && Kind==Other.Kind && Cell==Other.Cell && bPersonal==Other.bPersonal;
+        return Id==Other.Id && Kind==Other.Kind && Cell==Other.Cell && bPersonal==Other.bPersonal &&
+            StoredArmor==Other.StoredArmor;
     }
 };
 

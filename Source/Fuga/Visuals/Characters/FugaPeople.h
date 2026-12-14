@@ -9,18 +9,20 @@
 
 namespace FugaPeople
 {
-    inline bool Supports(const FString& Name) { return Name==TEXT("Duarte") || Name==TEXT("Leonor"); }
-    inline FString Path(const FString& Name) { return TEXT("/Game/Fuga/Pessoas/Retrato/SK_")+Name; }
+    inline constexpr const TCHAR* MainMesh=TEXT("/Game/Fuga/Pessoas/Ladrao1024/Alfaiataria/SK_Ladrao");
+    inline constexpr const TCHAR* Avatar=TEXT("Ladrão");
+    inline bool Supports(const FString& Name) { return Name==Avatar; }
     inline bool IsHuman(const USkeletalMeshComponent& Rig)
     {
         const auto* Mesh=Rig.GetSkeletalMeshAsset();
-        return Mesh && (Mesh->GetFName()==TEXT("SK_Duarte") || Mesh->GetFName()==TEXT("SK_Leonor"));
+        return Mesh && Mesh->GetOutermost()->GetName()==MainMesh;
     }
-    inline constexpr int32 FaceRows=4, Shape=5, Neutral=5;
+    inline constexpr int32 FaceRows=4, Shape=5, Neutral=5, Style=6;
     inline int32 Limit(const FString& Name,int32 Row)
     {
         if (Supports(Name))
         {
+            if (Row==Style) return 4;
             if (Row==Shape) return 8;
             if (Row==2 || Row==3) return 30;
         }
@@ -42,9 +44,9 @@ namespace FugaPeople
         const uint32 C=Row==0 ? Eyes[J] : Row==1 ? Skin[J] : Hair[J];
         return FLinearColor::FromSRGBColor(FColor(C>>16,(C>>8)&255,C&255));
     }
-    inline FName Target(const USkeletalMesh& Model,int32 Index)
+    inline FName Target(const USkeletalMesh& Model,int32 Index,bool Hair=false)
     {
-        const FString Suffix=FString::Printf(TEXT("Rosto%02d"),Index+1);
+        const FString Suffix=FString::Printf(TEXT("%s%02d"),Hair ? TEXT("Cabelo") : TEXT("Rosto"),Index+1);
         for (const auto& Morph : Model.GetMorphTargets())
             if (Morph && Morph->GetName().EndsWith(Suffix)) return Morph->GetFName();
         return NAME_None;
@@ -61,45 +63,38 @@ namespace FugaPeople
     {
         const auto* Model=Rig.GetSkeletalMeshAsset();
         if (!Model || Clothes.Num()!=FugaWardrobe::SlotCount || Face.Num()!=FugaLook::FaceSlotCount) return;
-        const int32 Hat=Clothes[1];
+
         for (int32 J=0;J<8;++J)
         {
             const FName Key=Target(*Model,J);
             if (!Key.IsNone()) Rig.SetMorphTarget(Key,Face[Shape]==J ? 1.f : 0.f);
         }
-        auto Tint=[&](int32 Row)
+        const int32 HairStyle=Clothes[1] ? 1 : Face[Style];
+        for (int32 J=0;J<3;++J)
         {
-            if (!Face[Row]) return FLinearColor::White;
-            FLinearColor C=Color(Row,Face[Row]);
-            if (Row==1) return FLinearColor(C.R*1.14f,C.G*1.54f,C.B*2.08f);
-            if (Row==0) return C*1.65f+FLinearColor(.22f,.22f,.22f,0);
-            return FLinearColor(.04f+C.R*8.6f,.04f+C.G*12.7f,.04f+C.B*15.3f);
-        };
+            const FName Key=Target(*Model,J,true);
+            if (!Key.IsNone()) Rig.SetMorphTarget(Key,HairStyle==J+1 ? 1.f : 0.f);
+        }
         for (int32 I=0;I<Model->GetMaterials().Num();++I)
         {
-            const FString Slot=Model->GetMaterials()[I].MaterialSlotName.ToString();
-            const bool Hair=Slot.EndsWith(TEXT("_Hair"));
-            const bool Hidden=Hair && Hat>0 && Hat!=5;
-            Rig.ShowMaterialSection(I,I,!Hidden,0);
-            FLinearColor C=FLinearColor::White;
-            if (Slot.EndsWith(TEXT("_Skin"))) C=Tint(1);
-            if (Slot.EndsWith(TEXT("_Eyes"))) C=Tint(0);
-            if (Slot.EndsWith(TEXT("_Brow"))) C=Tint(2);
-            if (Hair) C=Tint(3);
-            if (Slot.EndsWith(TEXT("_Gloves"))) C=FugaWardrobe::Swatch(FugaWardrobe::GloveSlot,Clothes[4]);
-            const bool Woman=Model->GetFName()==TEXT("SK_Leonor");
-            auto Dye=[](const TCHAR* From,const TCHAR* To)
-            {
-                const auto A=FLinearColor(FColor::FromHex(From)), B=FLinearColor(FColor::FromHex(To));
-                return FLinearColor(B.R/A.R,B.G/A.G,B.B/A.B);
-            };
-            if (Clothes[0] && Slot.EndsWith(TEXT("_Coat")))
-                C=Dye(Woman ? TEXT("33717D") : TEXT("207A8C"),FugaWardrobe::ClothingColor(Clothes[0],0));
-            if (Face[ShoeField] && Slot.EndsWith(TEXT("_Shoes")))
-                C=Dye(Woman ? TEXT("4A3D38") : TEXT("504337"),ShoeColors[Face[ShoeField]]);
             auto* Mat=Cast<UMaterialInstanceDynamic>(Rig.GetMaterial(I));
             if (!Mat) Mat=Rig.CreateDynamicMaterialInstance(I);
-            if (Mat) Mat->SetVectorParameterValue(TEXT("Tint"),C);
+            if (!Mat) continue;
+            const auto Dye=[Mat](FName Tint,FName Strength,FLinearColor C,int32 Choice)
+            {
+                Mat->SetVectorParameterValue(Tint,C);
+                Mat->SetScalarParameterValue(Strength,Choice ? 1.f : 0.f);
+            };
+            Dye(TEXT("TintEyes"),TEXT("StrengthEyes"),Color(0,Face[0]),Face[0]);
+            Dye(TEXT("TintSkin"),TEXT("StrengthSkin"),Color(1,Face[1]),Face[1]);
+            Dye(TEXT("TintBrow"),TEXT("StrengthBrow"),Color(2,Face[2]),Face[2]);
+            Dye(TEXT("TintHair"),TEXT("StrengthHair"),Color(3,Face[3]),Face[3]);
+            Dye(TEXT("TintGloves"),TEXT("StrengthGloves"),FugaWardrobe::Swatch(FugaWardrobe::GloveSlot,Clothes[4]),Clothes[4]);
+            Dye(TEXT("TintShoes"),TEXT("StrengthShoes"),FLinearColor(FColor::FromHex(ShoeColors[Face[ShoeField]])),Face[ShoeField]);
+            const auto Fabric=[&](int32 Channel){ return FLinearColor(FColor::FromHex(FugaWardrobe::ClothingColor(Clothes[0],Channel))); };
+            Dye(TEXT("TintCoat"),TEXT("StrengthCoat"),Fabric(0),Clothes[0]);
+            Dye(TEXT("TintScarf"),TEXT("StrengthScarf"),Fabric(1),Clothes[0]);
+            Dye(TEXT("TintTrousers"),TEXT("StrengthTrousers"),Fabric(2),Clothes[0]);
         }
         // The integral helmet is fitted over the head. Never alter the user's saved face.
         Rig.SetRenderInMainPass(true);

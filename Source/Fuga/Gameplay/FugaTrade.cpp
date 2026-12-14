@@ -1,4 +1,5 @@
 #include "FugaTrade.h"
+#include "FugaSfx.h"
 #include "FugaGame.h"
 #include "FugaConnection.h"
 #include "FugaPort.h"
@@ -78,6 +79,7 @@ void AFugaPlayerController::ClientStatement_Implementation(const FString& Data,i
         Job,int32(Saved),Wallet.Credits,Value,Wallet.Pack);
     if (!Saved) { CityNotice(TEXT("Cofre alterado ou inacessível. Operação por gravar.")); return; }
     LastSavedBase=Data;
+    if (Job==-2 && Value>0) FugaSfx::PurchaseCue(this);
     if (Job<0) return;
     if (Job==FugaCity::Thief && GetNetMode()!=NM_ListenServer)
     {

@@ -32,7 +32,7 @@ def run():
     # Mouse hit tests need a real viewport even without persistent captures.
     b.args.capture = b.args.capture or b.folder / "frames"
     b.args.capture.mkdir(parents=True, exist_ok=True)
-    b.start("thief", "/Game/Fuga/Maps/Baia?Simulacao?Profile=1", "-multiprocess", "-DockShopTest")
+    b.start("thief", "/Game/Fuga/Maps/Baia?Admin?Simulacao?Profile=1", "-multiprocess", "-DockShopTest")
     b.wait("thief", "FUGA_BLOCK reset profile=1", 240)
     send("block P")
     initial = state(r"view=0 near=0 slots=0 .*empty=1")

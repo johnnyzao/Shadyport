@@ -8,11 +8,8 @@ namespace FugaWardrobe
 {
     inline constexpr int32 GloveSlot = 4;
     inline constexpr int32 SlotCount = 5;
-    inline constexpr int32 FullHelmet = 6;
-    inline bool HidesAccessory(int32 Headwear, int32 Accessory)
-    {
-        return Headwear == FullHelmet && (Accessory == 2 || Accessory == 4);
-    }
+    FString Asset(int32 Slot,int32 Id);
+    void Attach(USkeletalMeshComponent& Body,int32 Slot,int32 Id,bool InGame=false);
     inline bool ChangesBody(int32 Slot)
     {
         return Slot == INDEX_NONE || Slot == 0 || Slot == 1 || Slot == GloveSlot;

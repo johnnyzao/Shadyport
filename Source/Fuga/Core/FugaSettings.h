@@ -53,7 +53,10 @@ namespace FugaSettings
         bool bReducedMotion=false;
         bool bAimToggle=false;
         void Load();
-        bool WantsFirstPerson(bool bAiming) const;
+        bool WantsFirstPerson(bool bAiming);
+        // Temporary camera choice, never written to the settings file.
+        bool bViewFlipped=false;
+        bool bAimingAtFlip=false;
         void ToggleView(bool bAiming);
     };
 }

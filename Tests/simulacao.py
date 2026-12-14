@@ -1,4 +1,4 @@
-"""Exercise the local block in Unreal. --capture also enters from the main menu."""
+"""Exercise the legacy simulation fixture directly. The menu now opens Pátio da Foz."""
 import hashlib
 import re
 import tempfile
@@ -24,14 +24,9 @@ def check(pattern, seconds=30):
 def run():
     if b.args.capture:
         b.args.capture.mkdir(parents=True, exist_ok=True)
-        b.start("thief", "/Game/Fuga/Maps/Menu", "-multiprocess", "-FugaBlockTest")
-    else:
-        # Cooked GT panels use the render mesh. NullRHI has no editor mesh fallback.
-        b.start("thief", "/Game/Fuga/Maps/Baia?Simulacao?Profile=1", "-multiprocess",
-                render=bool(b.args.executable))
-    b.wait("thief", "FUGA_BLOCK bots=5 cars=3", 600)
-    if b.args.capture:
-        b.shutil.move(b.folder / "thief.cmd.menu.png", b.args.capture/"Menu.png")
+    b.start("thief", "/Game/Fuga/Maps/Baia?Admin?Simulacao?Profile=1", "-multiprocess",
+            render=bool(b.args.executable or b.args.capture))
+    b.wait("thief", "FUGA_BLOCK bots=8 cars=3", 600)
     check("job=1 ride=0 paused=0")
     b.frame("Doca09")
     b.wait("thief", "FUGA_BLOCK crash=1", 45)
@@ -40,11 +35,15 @@ def run():
     def send(cmd):
         b.send("thief", cmd)
 
+    send("block flight")
+    b.wait("thief", "FUGA_BLOCK Voo .*Orienta")
     send("tab on")
     check("tab=1")
     b.frame("Mapa")
     send("tab off")
     check("tab=0")
+    send("block flight")
+    b.wait("thief", "FUGA_BLOCK Voo desligado")
     send("block F5")
     check("crashes=0 falls=0")
     send("block P")
@@ -73,9 +72,6 @@ def run():
     send("block F6")
     check("job=0 ride=0 paused=0 crashes=0")
     b.frame("Ladrao")
-    if b.args.capture:
-        send("tap home")
-        b.wait("thief", "FUGA_BLOCK menu_return=1")
     log = (b.folder / "thief.log").read_text(encoding="utf-8", errors="replace")
     assert all(x not in log for x in ("FUGA_CITY payout=", "Ensure condition failed", "Fatal error:"))
     assert not (b.folder / "thief.cmd.base").exists(), "unexpected training deposit"

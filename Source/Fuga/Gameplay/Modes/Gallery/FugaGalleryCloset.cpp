@@ -12,22 +12,21 @@ namespace BrumaCloset
     constexpr int32 SkinOrder[]={0,1,2,3,4,5};
     static const TCHAR* Groups[]={TEXT("Rosto"),TEXT("Cabelo"),TEXT("Vestuário"),TEXT("Acessórios"),TEXT("Conjuntos")};
     static const TCHAR* Names[]={TEXT("Roupa"),TEXT("Cabeça"),TEXT("Extras"),TEXT("Mochilas"),TEXT("Luvas"),TEXT("Calçado")};
-    static const TCHAR* Legacy[]={TEXT("Rosto"),TEXT("Pele"),TEXT("Cabelo"),TEXT("Cor"),TEXT("Barba"),TEXT("Marcas")};
     float Scale(const FGeometry& G)
     {
         const auto Size=G.GetLocalSize();
         return FMath::Max(.01f,float(FMath::Min(Size.X/1280.,Size.Y/720.)));
     }
-    int32 Group(bool Face,bool Sets,int32 Slot,int32 Field,bool Human)
+    int32 Group(bool Face,bool Sets,int32 Slot,int32 Field)
     {
         if (Sets) return 4;
-        if (Face) return Human ? int32(Field==3) : int32(Field==2 || Field==3 || Field==4);
+        if (Face) return int32(Field==3 || Field==FugaPeople::Style);
         return (Slot>=1 && Slot<=3) ? 3 : 2;
     }
-    int32 Tile(int32 Slot,int32 J,bool Leonor)
+    int32 Tile(int32 Slot,int32 J)
     {
         if (Slot>=1 && Slot<=3 && !J) return 56;
-        return (Slot==0 && Leonor ? 48 : Slot*8)+J-(Slot>=1 && Slot<=3 ? 1 : 0);
+        return Slot*8+J-(Slot>=1 && Slot<=3 ? 1 : 0);
     }
     int32 Option(int32 Slot,int32 Card)
     {
@@ -36,15 +35,6 @@ namespace BrumaCloset
     FString Piece(int32 Slot,int32 J)
     {
         if (Slot==Shoe) return FugaPeople::ShoeNames[J];
-        if (Slot>=1 && Slot<=3)
-        {
-            static const TCHAR* Captions[][7]={
-                {TEXT("Sem adereço"),TEXT("Boné Docamar"),TEXT("Capacete"),TEXT("Capuz da Doca"),TEXT("Gorro da lota"),TEXT("Viseira"),TEXT("Integral")},
-                {TEXT("Sem acessório"),TEXT("Rádio do cais"),TEXT("Auscultadores"),TEXT("Ferramentas"),TEXT("Óculos"),TEXT("Carteira da lota"),TEXT("Cruz do cais")},
-                {TEXT("Sem mochila"),TEXT("Saco estanque"),TEXT("Ferramentas"),TEXT("Estafeta"),TEXT("Tiracolo"),TEXT("Lona"),TEXT("")}
-            };
-            return Captions[Slot-1][J];
-        }
         return FugaWardrobe::Choice(Slot,J);
     }
     struct FSwatch {int32 Field,Value; float X,Y,Side;};
@@ -69,9 +59,8 @@ int32 UFugaGalleryUI::PaintWardrobe(const AFugaGallery& P,const FGeometry& G,FSl
     using namespace BrumaCloset;
     const FPaper D(G,Out,Layer,Scale(G),P.ClothingArt);
     const auto& T=P.Items[P.Selected];
-    const bool Human=FugaPeople::Supports(T.Name),Leonor=T.Name==TEXT("Leonor");
     const bool Dirty=P.Outfit!=P.SavedOutfit || P.FaceDraft!=P.SavedFace;
-    const int32 Section=Group(P.bFaceMode,P.bSets,P.Slot,P.FaceSlot,Human);
+    const int32 Section=Group(P.bFaceMode,P.bSets,P.Slot,P.FaceSlot);
     const float Ex=D.Origin.X/D.S,Ey=D.Origin.Y/D.S;
     const auto Clear=Night.CopyWithNewOpacity(0),Glass=Night.CopyWithNewOpacity(.92f),Line=Ivory.CopyWithNewOpacity(.12f);
     const auto Hot=[&](float X,float Y,float Width,float Height){return In(HoverPos,X,Y,Width,Height);};
@@ -91,18 +80,7 @@ int32 UFugaGalleryUI::PaintWardrobe(const AFugaGallery& P,const FGeometry& G,FSl
         D.Box(X+1,Y+1,Width-2,Height-2,Night,3);
         D.Shade(X+1,Y+1,Width-2,Height-2,Gold.CopyWithNewOpacity(Active ? .17f : .045f),Clear);
     };
-    if (Human)
-    {
-        D.Box(1162,80,90,36,Glass,5);
-        for (int32 I=0;I<2;++I)
-        {
-            const float X=1162+I*45;
-            const bool On=I!=int32(Leonor);
-            if (On || Hot(X,80,45,36)) D.Box(X,80,45,36,On?Gold:RGB(0x21405A),5);
-            D.Sprite(P.CategoryArt,(On?8:0)+5+I,2,X+11,86,24,24);
-        }
-        D.Label(1207,53,16,T.Name,Ivory,105,true,true);
-    }
+    D.Label(1207,53,16,T.Name,Ivory,105,true,true);
     for (int32 I=0;I<5;++I)
     {
         const float Y=Top+I*36;
@@ -123,7 +101,7 @@ int32 UFugaGalleryUI::PaintWardrobe(const AFugaGallery& P,const FGeometry& G,FSl
         D.Box(X+4,Y+4,14,14,Gold,7);
         D.Line({{X+7.5f,Y+10.5f},{X+10.5f,Y+13.5f},{X+15.f,Y+8.5f}},Night,1.8f);
     };
-    if (P.bFaceMode && Human)
+    if (P.bFaceMode)
     {
         if (!Section)
         {
@@ -132,7 +110,14 @@ int32 UFugaGalleryUI::PaintWardrobe(const AFugaGallery& P,const FGeometry& G,FSl
                 const float X=Grid+I%4*Step,Y=Top+I/4*Row;
                 const bool On=P.FaceDraft[FugaPeople::Shape]==I;
                 Card(X,Y,On);
-                D.Sprite(P.Portraits,I+(Leonor?8:0),2,X,Y,W,H);
+                if (P.Portraits) D.Sprite(P.Portraits,I,1,X+1,Y+1,W-2,H-2);
+                else D.Label(X+W*.5f,Y+H*.5f,15,I==FugaPeople::Neutral ? FString(TEXT("Original")) :
+                    FString::Printf(TEXT("Rosto %02d"),I+1),On?Gold:Ivory,W-4,true);
+                if (P.Portraits && I==FugaPeople::Neutral)
+                {
+                    D.Box(X+1,Y+H-18,W-2,17,Glass,2);
+                    D.Label(X+W*.5f,Y+H-10,12,TEXT("Original"),Ivory,W-4,true);
+                }
                 if (On) Mark(X,Y);
             }
             Panel(427,167,143,249);
@@ -144,6 +129,14 @@ int32 UFugaGalleryUI::PaintWardrobe(const AFugaGallery& P,const FGeometry& G,FSl
         {
             Panel(76,167,317,284);
             D.Label(90,185,13,TEXT("COR DO CABELO"),Ivory);
+            static const TCHAR* Styles[]={TEXT("Original"),TEXT("Baixo"),TEXT("Alto"),TEXT("De lado")};
+            for (int32 I=0;I<4;++I)
+            {
+                const float X=Grid+I*Step;
+                const bool On=P.FaceDraft[FugaPeople::Style]==I;
+                Panel(X,462,W,36,On);
+                D.Label(X+W*.5f,480,13,Styles[I],On || Hot(X,462,W,36)?Gold:Ivory,W-4,true);
+            }
         }
         Swatches(Section==1,[&](FSwatch S)
         {
@@ -165,44 +158,37 @@ int32 UFugaGalleryUI::PaintWardrobe(const AFugaGallery& P,const FGeometry& G,FSl
             if (Hot(Grid,Y,485,67)) D.Box(Grid,Y,485,67,Gold.CopyWithNewOpacity(.09f),4);
             if (On) D.Box(Grid,Y,3,67,Gold);
             D.Label(Grid+15,Y+34,16,FugaWardrobe::PresetName(I),On?Gold:Ivory,161);
-            for (int32 J=0;J<5;++J) D.Tile(Tile(J,Set[J],Leonor),Grid+204+J*62,Y+34,52);
+            for (int32 J=0;J<5;++J) D.Tile(Tile(J,Set[J]),Grid+204+J*62,Y+34,52);
         }
     }
     else
     {
-        const bool Face=P.bFaceMode;
-        const int32 Count=Face ? 6 : (Section==2 && !Human ? 2 : 3);
-        const int32 Field=Face ? P.FaceSlot : P.Slot;
-        const int32 Pick=Face?P.FaceDraft[Field]:P.DressValue(Field);
-        for (int32 I=0;I<Count;++I)
+        const int32 Field=P.Slot;
+        const int32 Pick=P.DressValue(Field);
+        for (int32 I=0;I<3;++I)
         {
-            const int32 Id=Face ? I : (Section==2?Garments[I]:Accessories[I]);
-            const float X=Grid+I*(Face?79:109),Length=Face?76:102;
+            const int32 Id=Section==2?Garments[I]:Accessories[I];
+            const float X=Grid+I*109;
             const bool On=Id==Field;
-            D.Label(X+Length*.5f,Top+14,15,Face?Legacy[Id]:Names[Id],On||Hot(X,Top,Length,32)?Gold:Ivory,Length-5,true);
-            D.Box(X,Top+30,Length,On?2:1,On?Gold:Line);
+            D.Label(X+51,Top+14,15,Names[Id],On||Hot(X,Top,102,32)?Gold:Ivory,97,true);
+            D.Box(X,Top+30,102,On?2:1,On?Gold:Line);
         }
+        int32 Hovered=INDEX_NONE;
         for (int32 I=0;I<6;++I)
         {
             const float X=Grid+I%3*Step,Y=211+I/3*Row;
-            const int32 Value=Face?I:Option(Field,I);
+            const int32 Value=Option(Field,I);
             Card(X,Y,Pick==Value);
-            if (!Face) D.Tile(Tile(Field,Value,Leonor),X+W*.5f,Y+H*.5f,66);
-            else
-            {
-                const auto Tint=FugaLook::FaceColor(Field,Value);
-                if (Tint.A>0) D.Box(X+14,Y+18,47,47,Tint,24);
-                else D.Label(X+W*.5f,Y+H*.5f,14,FugaLook::FaceChoice(Field,Value),Ivory,W-6,true);
-            }
+            D.Tile(Tile(Field,Value),X+W*.5f,Y+H*.5f,70);
+            if (Hot(X,Y,W,H)) Hovered=Value;
             if (Pick==Value) Mark(X,Y);
         }
-        D.Label(338,233,17,Face ? FugaLook::FaceChoice(Field,Pick) : Piece(Field,Pick),Ivory,219,false,true);
+        D.Label(338,233,17,Piece(Field,Pick),Ivory,219,false,true);
+        if (Hovered!=INDEX_NONE && Hovered!=Pick) D.Label(338,316,15,Piece(Field,Hovered),Gold,219,false,true);
         if (Pick) D.Label(338,266,15,Section==3?TEXT("Retirar"):TEXT("Repor original"),Hot(335,245,162,43)?Ivory:Gold,157);
     }
     FString Note=P.Status;
     if (Note.Contains(TEXT("_"))) Note=TEXT("Em movimento");
-    if (Note.IsEmpty() && !P.bFaceMode && FugaWardrobe::HidesAccessory(P.Outfit[1],P.Outfit[2]))
-        Note=TEXT("O capacete integral oculta este acessório");
     if (Note.IsEmpty() && !P.bFaceMode && (P.Slot==3 || P.Outfit[3]))
         Note=TEXT("A mochila é para experimentar. Na Baía usas a do inventário.");
     if (!Note.IsEmpty()) D.Label(27,595,16,Note,Gold,530,false,true);
@@ -221,9 +207,7 @@ bool UFugaGalleryUI::WardrobeClick(AFugaGallery& P,FVector2D V)
 {
     using namespace FugaBruma;
     using namespace BrumaCloset;
-    const auto& T=P.Items[P.Selected];
-    const bool Human=FugaPeople::Supports(T.Name),Leonor=T.Name==TEXT("Leonor");
-    const int32 Section=Group(P.bFaceMode,P.bSets,P.Slot,P.FaceSlot,Human);
+    const int32 Section=Group(P.bFaceMode,P.bSets,P.Slot,P.FaceSlot);
     const auto Hit=[&](float X,float Y,float Width,float Height){return In(V,X,Y,Width,Height);};
     if (Hit(20,30,169,45)) P.Action(EKeys::Escape);
     else if (Hit(27,624,174,44)) P.Action(EKeys::Enter);
@@ -231,24 +215,23 @@ bool UFugaGalleryUI::WardrobeClick(AFugaGallery& P,FVector2D V)
     else if (Hit(327,624,86,44)) P.Action(EKeys::BackSpace);
     else if (Hit(1125,624,75,43)) P.Yaw=FMath::UnwindDegrees(P.Yaw+45.);
     else if (Hit(1200,624,74,43)) P.Action(EKeys::SpaceBar);
-    else if (Human && Hit(1162,80,90,36))
-    {
-        if ((V.X<1207)!=Leonor) P.Action(EKeys::PageDown);
-    }
     else
     {
         for (int32 I=0;I<5;++I)
             if (Hit(25,Top+I*36,32,32))
             {
                 P.OpenCollection(I<2 ? 1 : I==4 ? 2 : 0);
-                if (I!=4) P.DressCategory(I==0 ? (Human?FugaPeople::Shape:0) : I==1 ? (Human?3:2) : I==2 ? 0 : 1);
+                if (I!=4) P.DressCategory(I==0 ? FugaPeople::Shape : I==1 ? 3 : I==2 ? 0 : 1);
                 return true;
             }
-        if (P.bFaceMode && Human)
+        if (P.bFaceMode)
         {
             if (!Section)
                 for (int32 I=0;I<8;++I)
                     if (Hit(Grid+I%4*Step,Top+I/4*Row,W,H)) { P.ChooseFace(FugaPeople::Shape,I); return true; }
+            if (Section==1)
+                for (int32 I=0;I<4;++I)
+                    if (Hit(Grid+I*Step,462,W,36)) { P.ChooseFace(FugaPeople::Style,I); return true; }
             bool Found=false;
             Swatches(Section==1,[&](FSwatch S)
             {
@@ -263,28 +246,18 @@ bool UFugaGalleryUI::WardrobeClick(AFugaGallery& P,FVector2D V)
         }
         else
         {
-            const bool Face=P.bFaceMode;
-            const int32 Count=Face ? 6 : (Section==2 && !Human ? 2 : 3);
-            for (int32 I=0;I<Count;++I)
-                if (Hit(Grid+I*(Face?79:109),Top,Face?76:102,32))
+            for (int32 I=0;I<3;++I)
+                if (Hit(Grid+I*109,Top,102,32))
                 {
-                    P.DressCategory(Face?I:Section==2?Garments[I]:Accessories[I]);return true;
+                    P.DressCategory(Section==2?Garments[I]:Accessories[I]);
+                    return true;
                 }
-            if (Hit(335,245,162,43))
-            {
-                if (Face) P.ChooseFace(P.FaceSlot,0);
-                else P.DressChoice(P.Slot,0);
-                return true;
-            }
+            if (Hit(335,245,162,43)) { P.DressChoice(P.Slot,0); return true; }
             for (int32 I=0;I<6;++I)
                 if (Hit(Grid+I%3*Step,211+I/3*Row,W,H))
                 {
-                    if (Face) P.ChooseFace(P.FaceSlot,I);
-                    else
-                    {
-                        const int32 Value=Option(P.Slot,I);
-                        P.DressChoice(P.Slot,Section==3 && Value==P.DressValue(P.Slot)?0:Value);
-                    }
+                    const int32 Value=Option(P.Slot,I);
+                    P.DressChoice(P.Slot,Section==3 && Value==P.DressValue(P.Slot)?0:Value);
                     return true;
                 }
         }
