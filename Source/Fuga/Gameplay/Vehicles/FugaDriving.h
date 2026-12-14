@@ -166,21 +166,22 @@ namespace FugaDriving
             (steering!=0 || Abs(slip)>7.f);
         const bool stop=handbrake && !slide;
         const float target=stop || slide ? 0.f : throttle*(throttle<0 ? tune.ReverseSpeed : tune.ForwardSpeed);
-        // A locked rear axle bleeds speed even under throttle. Keep the existing
-        // ground velocity through turn-in, then let side grip pull it into the arc.
-        const float rate=stop ? tune.StopRate(true) : slide ? (throttle>0 ? 420.f : 690.f)+Abs(slip)*3.f
-            : throttle*speed<0 ? tune.StopRate(false) : !throttle ? 530.f+360.f*k : (1770.f-910.f*k)*tune.DriveResponse();
+        // The rear wheels scrub more speed as the car turns sideways.
+        const float sideways=Abs(slip);
+        const float coast=530.f+360.f*k;
+        const float rate=stop ? tune.StopRate(true) : slide ? (throttle>0 ? 155.f+5.f*sideways : coast+3.f*sideways)
+            : throttle*speed<0 ? tune.StopRate(false) : !throttle ? coast : (1770.f-910.f*k)*tune.DriveResponse();
         speed=Approach(speed,target,rate*dt);
         rack=Approach(rack,steering,dt*tune.Steering()*(steering*rack<=0 ? 12.f : 8.f));
         const float cornering=Cap(292.f/tune.Wheelbase*tune.Steering(),.55f,1.22f);
         const float drift=DriftFactor(speed);
-        const float rotation=slide ? (46.f+164.f*drift)*tune.DriftYaw
+        const float rotation=slide ? (43.f+136.f*drift)*tune.DriftYaw
                                    : Cap(speed*.132f,-123.f,123.f-37.f*k)*cornering;
-        const float sideways=Abs(slip);
-        const float yaw=rotation*rack*dt*(slide ? 1.f-.38f*Cap((sideways-55.f)/30.f,0.f,1.f) : 1.f);
-        const float grip=slide ? .78f+3.6f*(1.f-drift)*(1.f-drift)+.8f*Cap((sideways-45.f)/28.f,0.f,1.f)
-                               : (slip*steering>0 ? 13.f : 8.6f);
-        const float limit=Cap((speed-170.f)*.035f,0.f,7.f)+66.f*drift;
+        // Ease the rotation near the apex and regain grip when steering unwinds.
+        const float yaw=rotation*rack*dt*(slide ? 1.f-.18f*Cap((sideways-24.f)/16.f,0.f,1.f) : 1.f);
+        const float grip=slide ? 1.2f+3.6f*(1.f-drift)*(1.f-drift)
+                               : (slip*steering>0 ? 13.f : 8.6f+3.4f*Cap((sideways-7.f)/10.f,0.f,1.f));
+        const float limit=Cap((speed-170.f)*.035f,0.f,7.f)+(slide ? 36.f : 66.f)*drift;
         slip=Cap((slip-yaw)/(1.f+grip*dt),-limit,limit);
         if (speed<=0) slip=0;
         if (!speed) rack=0;

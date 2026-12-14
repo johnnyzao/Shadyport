@@ -295,7 +295,19 @@ extern "C" int RunTests()
         float speed=2000, rack=0, slip=0, heading=0;
         for (int i=0;i<hz/2;++i)
             heading+=FugaDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
-        CHECK(slip<-60 && slip>=-73 && speed>1650 && heading>80 && heading<112);
+        CHECK(slip<=-40 && slip>=-43 && speed>1820 && speed<1900 && heading>65 && heading<80);
+        // At 54 km/h, shed 5-8 km/h in a powered slide and settle within 350 ms.
+        for (int model=0;model<int(FugaDriving::VehicleClass::Count);++model)
+        {
+            const auto tune=FugaDriving::Profile(FugaDriving::VehicleClass(model));
+            float v=1500, steering=0, angle=0, yaw=0;
+            for (int i=0;i<7*hz/10;++i)
+                yaw+=FugaDriving::Advance(1.f/hz,1,-1,true,v,steering,angle,tune);
+            CHECK(v>1280 && v<1360 && angle>=26 && angle<=31 && yaw<=-70 && yaw>=-90);
+            for (int i=0;i<35*hz/100;++i)
+                FugaDriving::Advance(1.f/hz,1,0,false,v,steering,angle,tune);
+            CHECK(FugaDriving::Abs(angle)<2 && steering==0);
+        }
         for (int i=0;i<hz/2;++i)
             FugaDriving::Advance(1.f/hz,1,0,false,speed,rack,slip);
         CHECK(FugaDriving::Abs(slip)<2 && rack==0 && speed>2000);
@@ -308,7 +320,7 @@ extern "C" int RunTests()
         speed=1750; rack=slip=heading=0;
         for (int i=0;i<hz/2;++i)
             heading+=FugaDriving::Advance(1.f/hz,0,-1,true,speed,rack,slip);
-        CHECK(slip>42 && slip<54 && heading<-70 && speed>1280 && speed<1500);
+        CHECK(slip>26 && slip<35 && heading<-58 && heading>-70 && speed>1280 && speed<1400);
         // Even the slowest steering response must complete a handbrake turn
         // from 65 km/h while the vehicle is still sliding.
         const auto heavy=FugaDriving::Profile(FugaDriving::VehicleClass::OffRoad);
@@ -327,7 +339,8 @@ extern "C" int RunTests()
                 FugaDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
                 if (-slip>peak) peak=-slip;
             }
-            CHECK(peak>previousPeak && peak<=73.f);
+            CHECK(peak>=previousPeak && peak<=43.f);
+            if (entry<2400.f) CHECK(peak>previousPeak);
             if (entry==800.f) CHECK(peak<10.f);
             previousPeak=peak;
         }

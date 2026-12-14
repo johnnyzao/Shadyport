@@ -150,7 +150,9 @@ try {
     } until ($passed.Count -eq $sessions.Count)
     if ($Scenario -in 'FleetNet','FleetChain') {
         $chain=$Scenario -eq 'FleetChain'
-        $count=if ($chain) {4} else {25}
+        # Match FugaFleetNetTest's LastGarageCar + 1, including the base GT.
+        $fleetSize=6
+        $count=if ($chain) {4} else {$fleetSize*$fleetSize}
         $label=if ($chain) {'chain'} else {'pair'}
         $rows=@{}
         foreach ($role in 'host','client') {
@@ -159,7 +161,7 @@ try {
             if ($rows[$role].Count -ne $count) { throw "Incomplete fleet matrix on $role" }
         }
         for ($i=0; $i -lt $count; ++$i) {
-            $fleetPair=if ($chain) {"$i"} else {"$([math]::Floor($i/4))/$($i%4)"}
+            $fleetPair=if ($chain) {"$i"} else {"$([math]::Floor($i/$fleetSize))/$($i%$fleetSize)"}
             if (!$rows.host[$i].StartsWith("FUGA_FLEET_NET $label=$fleetPair ") -or $rows.host[$i] -cne $rows.client[$i]) {
                 throw "Fleet mismatch $fleetPair host=$($rows.host[$i]) client=$($rows.client[$i])"
             }
