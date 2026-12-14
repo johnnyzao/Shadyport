@@ -128,6 +128,25 @@ namespace FugaRules
         return State;
     }
 
+    struct DamageEvent
+    {
+        double Total=0.;
+        bool Head=false;
+
+        constexpr void Add(const DamageProfile& profile,HitZone zone,double metres)
+        {
+            Total+=profile.At(zone)*profile.Scale(metres);
+            Head=Head || zone==HitZone::Head;
+        }
+
+        struct Outcome { Protection Remaining; int Applied; };
+        constexpr Outcome Resolve(Protection before,bool friendly,bool shielded) const
+        {
+            const Protection after=ApplyDamage(before,friendly,shielded,DamageProfile::Round(Total));
+            return {after,before.HP-after.HP+before.Armor-after.Armor};
+        }
+    };
+
     constexpr int ApplyPlate(int armor,int vest)
     {
         const int Maximum=PlateCapacity(vest);

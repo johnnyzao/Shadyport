@@ -50,21 +50,21 @@ try {
     $matrix=@{}
     foreach ($role in $jobs.Keys) {
         $rows=Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'FUGA_NET OK role=(\w+) case=(\d+) value=(\d+)'
-        if ($rows.Count -ne 62) { throw "Incomplete $role" }
+        if ($rows.Count -ne 66) { throw "Incomplete $role" }
         foreach ($row in $rows) {
             $g=$row.Matches[0].Groups
             $matrix.Add(($g[1].Value+'-'+$g[2].Value),[int]$g[3].Value)
         }
     }
-    foreach ($i in 0..61) {
+    foreach ($i in 0..65) {
         $v=$matrix["server-$i"]
         if ($null -eq $v -or $v -ne $matrix["attacker-$i"] -or $v -ne $matrix["victim-$i"]) { throw "Mismatch $i" }
     }
-    Write-Output "PASS 62/62 server = HUD = victim, requested lag $LagMs ms"
-    Write-Output ((0..61 | ForEach-Object { $matrix["server-$_"] }) -join ',')
+    Write-Output "PASS 66/66 server = HUD = victim, requested lag $LagMs ms"
+    Write-Output ((0..65 | ForEach-Object { $matrix["server-$_"] }) -join ',')
 } catch {
     foreach ($role in $jobs.Keys) {
-        Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'FUGA_NET|Error:|Fatal|Failure|Join succeeded|Join request' -ErrorAction SilentlyContinue |
+        Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'FUGA_FOLD|FUGA_NET|Error:|Fatal|Failure|Join succeeded|Join request' -ErrorAction SilentlyContinue |
             Select-Object -Last 6 -ExpandProperty Line
     }
     throw

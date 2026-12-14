@@ -2,6 +2,7 @@
 
 #if !UE_BUILD_SHIPPING
 #include "Components/CapsuleComponent.h"
+#include "Components/BoxComponent.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 
@@ -69,8 +70,39 @@ struct FFugaDamageTest
         const double SavedStart=GS->StartSeconds;
         GS->StartSeconds=-1;
         Target->GetCapsuleComponent()->SetCapsuleHalfHeight(92);
-        Source->SetActorLocationAndRotation(Centre-Facing.Vector()*90-FVector(0,0,68),Facing);
+        Source->SetActorLocationAndRotation(Centre-Facing.Vector()*82,Facing);
         Source->AimBot=Facing.Vector();
+        Source->BotNumber=1;
+        Source->PrimaryDesign=0;
+        Source->ServerReady=0;
+        Source->ShieldUntil=Source->Clock()+10;
+        const int Initial=Source->Ammo();
+        Source->bPressPending=true;
+        Source->BurstLeft=2;
+        Source->ServerAttempt_Implementation();
+        const bool Close=Source->bTucked && !Source->bPressPending && !Source->BurstLeft &&
+            Source->Ammo()==Initial && Source->ShieldUntil>Source->Clock() && !Source->ServerReady;
+        Source->SetActorLocation(Centre-Facing.Vector()*98);
+        Source->UpdateClearance(Facing);
+        const bool Held=Source->bTucked;
+        Source->UpdateClearance(FRotator::ZeroRotator);
+        const bool Turned=!Source->bTucked;
+        Source->SetActorLocation(Centre-Facing.Vector()*300);
+        auto* Wall=NewObject<UBoxComponent>(Target);
+        Wall->InitBoxExtent(FVector(100,3,150));
+        Wall->SetWorldLocation(Source->GetActorLocation()+Facing.Vector()*49);
+        Wall->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        Wall->SetCollisionResponseToAllChannels(ECR_Block);
+        Wall->RegisterComponent();
+        Source->ServerAttempt_Implementation();
+        const bool AtWall=Source->bTucked && Source->Ammo()==Initial && !Source->ServerReady;
+        Wall->DestroyComponent();
+        Source->UpdateClearance(Facing);
+        const bool Clearance=Close && Held && Turned && AtWall && !Source->bTucked;
+        UE_LOG(LogTemp,Display,TEXT("FUGA_CLEARANCE %s player=%d held=%d turn=%d wall=%d clear=%d"),
+            Clearance ? TEXT("PASS") : TEXT("FAIL"),Close,Held,Turned,AtWall,!Source->bTucked);
+        // Clear of the proximity threshold while retaining all seven torso contacts.
+        Source->SetActorLocationAndRotation(Centre-Facing.Vector()*100-FVector(0,0,68),Facing);
         for (const int Profile : {2,6})
         {
             Target->HP=100;
@@ -118,6 +150,20 @@ struct FFugaDamageTest
         }
         Source->SetActorLocation(Centre+FVector(500,0,0));
         Source->PrimaryDesign=3;
+        // Explicit server masks take precedence over the height fallback.
+        const FVector High=Centre+FVector(0,0,75);
+        Target->HP=100;
+        Target->Armor=100;
+        Source->HitRunner(Target,MakeArrayView(&High,1),0);
+        const bool BodyOnly=Target->HP==100 && Target->Armor==10 &&
+            Source->Feedback.Damage==90 && !Source->Feedback.Head;
+        Target->HP=100;
+        Target->Armor=100;
+        Source->HitRunner(Target,MakeArrayView(&Centre,1),1);
+        const bool ThroughVest=Target->HP==50 && Target->Armor==0 &&
+            Source->Feedback.Damage==150 && Source->Feedback.Head;
+        UE_LOG(LogTemp,Display,TEXT("FUGA_VEST_ZONES %s"),BodyOnly && ThroughVest ? TEXT("PASS") : TEXT("FAIL"));
+        Target->Armor=0;
         Target->HP=7;
         Target->ShieldUntil=Target->Clock()+10;
         Source->HitRunner(Target,MakeArrayView(&Centre,1));
@@ -135,7 +181,7 @@ struct FFugaDamageTest
         if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
         Source->StartLife(Centre+FVector(500,0,0),Facing);
         if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
-        UE_LOG(LogTemp,Display,TEXT("FUGA_DAMAGE %s checks=%d/163"),Passed==163 ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        UE_LOG(LogTemp,Display,TEXT("FUGA_DAMAGE %s checks=%d/163"),Passed==163 && BodyOnly && ThroughVest && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
         Target->Destroy();
         Source->Destroy();
     }

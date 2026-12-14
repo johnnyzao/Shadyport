@@ -470,6 +470,17 @@ void UFugaBodyMesh::FinalizeBoneTransform()
     {
         if (ShootWeight>0.f) ApplyShootPose(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
         if (AimWeight>0.f) ApplyAim(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
+        if (Runner->TuckBlend>0.f)
+        {
+            auto& Pose=GetEditableComponentSpaceTransforms();
+            const auto& Ref=Mesh->GetRefSkeleton();
+            const FQuat Fold(FVector::ForwardVector,FMath::DegreesToRadians(-64.*Runner->TuckBlend));
+            for (const auto& Arm : Arms)
+            {
+                const int32 Root=Ref.FindBoneIndex(Arm.Upper);
+                if (Pose.IsValidIndex(Root)) TransformBranch(Pose,Ref,Root,Fold,Pose[Root].GetLocation());
+            }
+        }
     }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->Facet &&
         Runner->OnFootNow() && !Runner->HasCase() && !FFugaBlockShop::EmptyHands(*Runner) && !IsSimulatingPhysics())

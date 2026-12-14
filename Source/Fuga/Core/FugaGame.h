@@ -236,6 +236,8 @@ public:
     int32 Chain = 0;
     double LastClear = -10;
     float Aim = 0;
+    UPROPERTY(Replicated) bool bTucked = false;
+    float TuckBlend = 0;
     float Sensitivity = .12f;
     float BaseFov = 94;
     bool bComfort = false;
@@ -468,6 +470,7 @@ private:
     void Duck();
     void Stand();
     void StartFire();
+    void UpdateClearance(FRotator Look);
     void StopFire();
     void StartAim();
     void ReleaseAim();

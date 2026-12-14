@@ -33,13 +33,12 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Po
         const auto* B=Other->GetPlayerState<AFugaPlayerState>();
         if (!A || !B || A->Profile==FugaCity::Civil || B->Profile==FugaCity::Civil) return;
     }
-    int32 Total=0;
-    bool Head=false;
+    FugaRules::DamageEvent Event;
     FVector Point=Points[0];
     if (Facet)
     {
         if (!Facetas::Attack(FacetEvent.Action)) return;
-        Total=FugaRules::FacetDamage(FacetEvent.Action==Facetas::EClip::Right);
+        Event.Total=FugaRules::FacetDamage(FacetEvent.Action==Facetas::EClip::Right);
     }
     else
     {
@@ -48,7 +47,6 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Po
         const FVector Forward=Other->GetActorForwardVector();
         const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward);
         const auto& Profile=FugaRules::Designs[DesignIndex()];
-        double Scaled=0.;
         for (int32 Index=0;Index<Points.Num();++Index)
         {
             const FVector& Contact=Points[Index];
@@ -56,16 +54,16 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Po
             const double Along=Offset.Z/Capsule->GetScaledCapsuleHalfHeight();
             const bool bHead=HeadMask==0x80 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
             const auto Zone=bHead ? FugaRules::HitZone::Head : FugaRules::BodyZoneAt(Along,Offset.Dot(Right)/Radius);
-            Scaled+=Profile.At(Zone)*Profile.Scale(FVector::Dist(GetActorLocation(),Contact)*.01);
-            if (Zone==FugaRules::HitZone::Head && !Head) { Head=true; Point=Contact; }
+            if (bHead && !Event.Head) Point=Contact;
+            Event.Add(Profile,Zone,FVector::Dist(GetActorLocation(),Contact)*.01);
         }
-        Total=FugaRules::DamageProfile::Round(Scaled);
     }
     const FugaRules::Protection Before{Other->HP,Other->Armor};
-    const FugaRules::Protection After=FugaRules::ApplyDamage(Before,East()==Other->East(),Other->ShieldUntil>Clock(),Total);
-    if (After.HP==Before.HP && After.Armor==Before.Armor) return;
+    const auto Result=Event.Resolve(Before,East()==Other->East(),Other->ShieldUntil>Clock());
+    if (!Result.Applied) return;
+    const auto After=Result.Remaining;
+    const bool Head=Event.Head;
     if (!Facet) RunnerImpact(FVector_NetQuantize10(Point),Head,uint8(FMath::RandRange(0,1)));
-    const int32 Damage=Before.HP+Before.Armor-After.HP-After.Armor;
     Other->HP=After.HP;
     Other->Armor=After.Armor;
     Other->HealAt=Clock()+4;
@@ -77,7 +75,7 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Po
         GetWorld()->GetAuthGameMode<AFugaGameMode>()->Eliminate(Other);
     }
     Other->ForceNetUpdate();
-    if (!IsBot()) ConfirmOpponent(After.HP==0,Head,Damage);
+    if (!IsBot()) ConfirmOpponent(After.HP==0,Head,Result.Applied);
 }
 void AFugaCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 {

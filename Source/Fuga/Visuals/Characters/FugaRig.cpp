@@ -66,6 +66,7 @@ void AFugaCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AFugaCharacter,bCompact);
+    DOREPLIFETIME_CONDITION(AFugaCharacter,bTucked,COND_SimulatedOnly);
     DOREPLIFETIME(AFugaCharacter,PrimaryDesign);
     DOREPLIFETIME(AFugaCharacter,Pendant);
     DOREPLIFETIME(AFugaCharacter,AccessorySet);
@@ -279,6 +280,7 @@ void AFugaCharacter::UpdateRig(float Dt)
     const int32 Design=DesignIndex();
     const auto& Style=Estaleiro::Designs[Design];
     const bool bGun=!InCollection && !Utility && !Releasing && !Carry && !bConsuming;
+    TuckBlend=bGun && Action<2 ? FMath::FInterpConstantTo(TuckBlend,bTucked ? 1.f : 0.f,Dt,12.f) : 0.f;
     const float ActionSeconds=Action==2 ? float(FugaFps::MatchSlot(bCompact).ReloadSeconds) : .47f;
     const double ActionEnd=Action==2 ? ReloadUntil : EquipUntil;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
@@ -376,7 +378,7 @@ void AFugaCharacter::UpdateRig(float Dt)
         // see the barrel on the line of fire instead of the idle clip's level hold.
         const bool bReady=bGun && Action<2 && !bSliding && !bRagdoll;
         auto* Body=CastChecked<UFugaBodyMesh>(GetMesh());
-        Body->SetAim(GetBaseAimRotation().Pitch,bReady ? 1.f : 0.f,
+        Body->SetAim(FRotator::NormalizeAxis(GetBaseAimRotation().Pitch)*(1.f-TuckBlend),bReady ? 1.f : 0.f,
             OuterProp->GetRelativeRotation().Quaternion(),Dt,Local);
         // Shooting on the move: the torso holds the sight pose over the stepping legs.
         // Others see it from the last remote shot; the owner also while the trigger or sight is held.
@@ -483,7 +485,9 @@ void AFugaCharacter::UpdateRig(float Dt)
     // The lens overlay sits above the solid surface of each display model.
     const FVector ViewOffset=Offset+Centre*Aim+Pivot-Rotation.RotateVector(Pivot)-
         FVector(0,0,Aim*((bCompact ? 5.f : 11.f)+FugaAccessories::Top(Design,Kit,0)));
-    Arms->SetRelativeLocationAndRotation(Alignment.RotateVector(ViewOffset),Alignment*Rotation.Quaternion());
+    const FQuat Fold=FRotator(-19.*TuckBlend,-24.*TuckBlend,9.*TuckBlend).Quaternion();
+    Arms->SetRelativeLocationAndRotation(Fold.RotateVector(Alignment.RotateVector(ViewOffset))+
+        FVector(-17,5,4)*TuckBlend,Fold*Alignment*Rotation.Quaternion());
     if (Utility || Releasing)
     {
         const float Raise=bComfort ? 0.f : FMath::Clamp(float(EquipUntil-Now)*4.f,0.f,1.f);
