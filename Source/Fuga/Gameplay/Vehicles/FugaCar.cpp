@@ -502,12 +502,6 @@ void AFugaCar::Follow(float Dt,FMinimalViewInfo& View)
 }
 void AFugaCharacter::UseCar()
 {
-    // Keep F for an available vehicle. I also works beside a parked car.
-    if (Facet && OnFootNow() && !HasCase() && !AFugaCar::Near(this))
-    {
-        FacetInput(Facetas::EClip::Inspect);
-        return;
-    }
     ServerUseCar();
 }
 void AFugaCharacter::ServerUseCar_Implementation()

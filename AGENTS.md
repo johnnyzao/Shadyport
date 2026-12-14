@@ -40,7 +40,7 @@ O ponto de contacto do FUGA é a conversa do líder no BitBuddies. Consulta a co
 
 ## Previews com ações
 
-Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-ações--facetas-03) e usa a [preview aprovada de Facetas 03](Docs/Identidade/Facetas03/index.html#dueto) como modelo interativo no browser. Mantém o visor, a coleção, o painel de ações sincronizadas e os controlos de audição e comparação. Apresenta cinco propostas distintas nas próximas comparações. Para som, oferece Direto, Cinema e três alternativas novas, com a versão anterior à parte. Os contactos iniciais são Ar, Personagem, Parede, Metal, Madeira e Vidro. No manequim do Estaleiro 07, distingue também Cabeça e Corpo. Permite isolar o impacto. Ao acrescentar objetos ou superfícies, atualiza os contactos aplicáveis na preview, nos testes e nos dois ficheiros `AGENTS.md`.
+Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-ações) e usa a [preview aprovada do Estaleiro 07](../.runtime/previews/fuga-estaleiro/index.html#norte) como base, com um painel de ações para as experimentar no browser. Mantém o visor, a coleção, o painel de ações sincronizadas e os controlos de audição e comparação. Apresenta cinco propostas distintas nas próximas comparações. Para som, oferece Direto, Cinema e três alternativas novas, com a versão anterior à parte. Os contactos iniciais são Ar, Personagem, Parede, Metal, Madeira e Vidro. No manequim do Estaleiro 07, distingue também Cabeça e Corpo. Permite isolar o impacto. Ao acrescentar objetos ou superfícies, atualiza os contactos aplicáveis na preview, nos testes e nos dois ficheiros `AGENTS.md`.
 
 ## Direção do jogo · 12 de dezembro de 2026
 
@@ -54,7 +54,7 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 
 ## Inventário de Administrador e nomes de pastas
 
-- **Regra obrigatória de itens:** sempre que for criado um novo item, arma, faca, utilitário, peça de equipamento/loja, veículo ou objeto jogável no FUGA, tem de ficar automaticamente visível e gerável/equipável no **Menu de Administrador** dentro de **A minha base** (`K`, implementado em `Source/Fuga/UI/FugaAdminMenu.cpp`). Regista o novo item na respetiva tabela canónica (`Estaleiro::Designs`, `Facetas::Designs`, `Caldeira`, `FugaTrade`, `FugaFleet::Catalog`) ou como asset sob `/Game/Fuga/` — se introduzires uma nova família de itens que não passe por esses registos, liga-a também a `FFugaAdminMenu::RefreshCatalog()` e `FFugaAdminMenu::Execute()` no mesmo trabalho, sem o utilizador ter de pedir.
+- **Regra obrigatória de itens:** sempre que for criado um novo item, arma, utilitário, peça de equipamento/loja, veículo ou objeto jogável no FUGA, tem de ficar automaticamente visível e gerável/equipável no **Menu de Administrador** dentro de **A minha base** (`K`, implementado em `Source/Fuga/UI/FugaAdminMenu.cpp`). Regista o novo item na respetiva tabela canónica (`Estaleiro::Designs`, `Caldeira`, `FugaTrade`, `FugaFleet::Catalog`) ou como asset sob `/Game/Fuga/` — se introduzires uma nova família de itens que não passe por esses registos, liga-a também a `FFugaAdminMenu::RefreshCatalog()` e `FFugaAdminMenu::Execute()` no mesmo trabalho, sem o utilizador ter de pedir.
 - **Nomes de pastas no código:** todas as pastas em `Source/Fuga/` têm de usar nomes em inglês (ex.: `Equipment`, `Modes/Simulation`, `Modes/Gallery`, `Vehicles`, `Characters`). Apenas o nome do jogo (**FUGA**) e os textos apresentados na interface/conteúdo do jogo ficam em português.
 
 ## Desenvolvimento e entrega

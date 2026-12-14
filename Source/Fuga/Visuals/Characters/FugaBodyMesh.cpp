@@ -183,7 +183,6 @@ namespace
     }
 }
 
-#include "FugaFacetPose.inl"
 #include "FugaConsumePose.inl"
 
 void UFugaBodyMesh::BeginStrideBlend()
@@ -490,7 +489,7 @@ void UFugaBodyMesh::FinalizeBoneTransform()
             }
         }
     }
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !Runner->Facet &&
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
         Runner->OnFootNow() && !IsSimulatingPhysics())
     {
         if (ShootWeight>0.f) ApplyShootPose(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
@@ -582,10 +581,6 @@ void UFugaBodyMesh::FinalizeBoneTransform()
             }
         }
     }
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->Facet &&
-        Runner->OnFootNow() && !Runner->HasCase() && !FFugaBlockShop::EmptyHands(*Runner) && !IsSimulatingPhysics())
-        ApplyFacetArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner,
-            RunPhase,RunWeight);
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->ShowConsumeGesture() &&
         Runner->OnFootNow() && !IsSimulatingPhysics())
         ApplyConsumeArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner);

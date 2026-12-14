@@ -14,7 +14,6 @@ struct FFugaAdminMenu
     enum EKind : uint8
     {
         WeaponDesign,
-        KnifeDesign,
         CaldeiraUtility,
         TradeItem,
         DrivableCar,

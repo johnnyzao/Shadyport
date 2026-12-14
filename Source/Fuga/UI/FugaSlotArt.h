@@ -6,12 +6,7 @@ namespace FugaSlotArt
     template<class TBar,class TStroke,class TDisc>
     inline void ItemGlyph(int Id,TBar Bar,TStroke Stroke,TDisc Disc)
     {
-        if (Id==-2)
-        {
-            Stroke(-17,11,0,0,8); Stroke(0,0,15,-9,11); Stroke(10,-6,25,-15,6);
-            Stroke(-7,-5,2,8,3);
-        }
-        else if (Id==-1)
+        if (Id==-1)
         {
             Disc(0,3,10); Bar(-5,-11,10,9); Stroke(0,-11,10,-10,3); Stroke(10,-10,14,-3,3);
         }

@@ -1,6 +1,5 @@
 #include "FugaFieldGrid.h"
 #include "FugaEstaleiro.h"
-#include "FugaFacetas.h"
 #include "FugaTrade.h"
 
 namespace
@@ -38,7 +37,7 @@ namespace
     };
     static_assert(UE_ARRAY_COUNT(TradeTraits)==FugaTrade::Count);
     static_assert(FugaTrade::Count<=FugaFieldGrid::WeaponBase);
-    static_assert(FugaFieldGrid::WeaponBase+Estaleiro::Count+Facetas::Count<=FugaFieldGrid::Silk);
+    static_assert(FugaFieldGrid::WeaponBase+Estaleiro::Count<=FugaFieldGrid::Silk);
 
     FTraits Traits(uint8 Kind)
     {
@@ -47,7 +46,6 @@ namespace
         if (IsWeapon(Kind))
         {
             const int32 Design=Kind-WeaponBase;
-            if (Design>=Estaleiro::Count) return {TEXT("Faca"),2,1,1};
             return {Design==1 ? TEXT("Pistola") : TEXT("Arma principal"),2,2,1};
         }
         switch (Kind)
@@ -76,7 +74,7 @@ namespace
 
 bool FugaFieldGrid::IsWeapon(uint8 Kind)
 {
-    return Kind>=WeaponBase && Kind<WeaponBase+Estaleiro::Count+Facetas::Count;
+    return Kind>=WeaponBase && Kind<WeaponBase+Estaleiro::Count;
 }
 
 bool FugaFieldGrid::IsVest(uint8 Kind)
@@ -104,7 +102,7 @@ FugaFieldGrid::FDefinition FugaFieldGrid::Describe(uint8 Kind)
     else if (IsWeapon(Kind))
     {
         const int32 Design=Kind-WeaponBase;
-        Name=Design<Estaleiro::Count ? Estaleiro::Designs[Design].Name : Facetas::Designs[Design-Estaleiro::Count].Name;
+        Name=Estaleiro::Designs[Design].Name;
     }
     else
     {

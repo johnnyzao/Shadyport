@@ -400,8 +400,8 @@ void AFugaPlayerController::Probe()
                 const FVector Local=P->GetActorLocation()-D->Origin;
                 FString Order;
                 for (int32 Id:S.Slots) Order+=FString::FromInt(Id);
-                UE_LOG(LogTemp,Display,TEXT("FUGA_SHOP view=%d near=%d slots=%d order=[%s] selected=%d design=%d facet=%d empty=%d ammo=%d cursor=%d pos=%.0f,%.0f"),
-                    int32(S.View),int32(S.Near(*P)),S.Slots.Num(),*Order,S.Selected,P->DesignIndex(),int32(P->Facet),
+                UE_LOG(LogTemp,Display,TEXT("FUGA_SHOP view=%d near=%d slots=%d order=[%s] selected=%d design=%d empty=%d ammo=%d cursor=%d pos=%.0f,%.0f"),
+                    int32(S.View),int32(S.Near(*P)),S.Slots.Num(),*Order,S.Selected,P->DesignIndex(),
                     int32(S.EmptyHands(*P)),P->Ammo(),int32(bShowMouseCursor),Local.X,Local.Y);
             }
             FString Positions;

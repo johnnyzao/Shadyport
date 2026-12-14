@@ -4,7 +4,6 @@
 #include "FugaCar.h"
 #include "FugaConnection.h"
 #include "FugaEstaleiro.h"
-#include "FugaFacetas.h"
 #include "FugaGame.h"
 #include "FugaSfx.h"
 #include "FugaShapes.h"
@@ -66,16 +65,11 @@ void FFugaAdminMenu::RefreshCatalog()
 {
     Items.Reset();
 
-    // 1. Weapons (Estaleiro) + Knives (Facetas) — automatically reflects every registered design.
+    // 1. Weapons (Estaleiro) — automatically reflects every registered design.
     for (int32 I = 0; I < Estaleiro::Count; ++I)
     {
         const auto& D = Estaleiro::Designs[I];
         Items.Add({D.Name, FString(TEXT("Arma · ")) + D.Finish, D.MeshPath(), Weapons, WeaponDesign, I});
-    }
-    for (int32 I = 0; I < Facetas::Count; ++I)
-    {
-        const auto& F = Facetas::Designs[I];
-        Items.Add({F.Name, FString(TEXT("Faca · ")) + F.Family, F.Path(), Weapons, KnifeDesign, I});
     }
 
     // 2. Utilities (Caldeira) — automatically reflects every registered utility.
@@ -119,7 +113,7 @@ void FFugaAdminMenu::RefreshCatalog()
         if (Type != TEXT("StaticMesh") && Type != TEXT("SkeletalMesh")) continue;
         const FString Pkg = Asset.PackageName.ToString();
         if (Pkg == TEXT("/Game/Fuga/Equipamento/Carvao/SM_Carvao")) continue;
-        if (Pkg.StartsWith(TEXT("/Game/Fuga/Estaleiro/")) || Pkg.StartsWith(TEXT("/Game/Fuga/Facetas/"))) continue;
+        if (Pkg.StartsWith(TEXT("/Game/Fuga/Estaleiro/"))) continue;
         FString Nice = Asset.AssetName.ToString();
         Nice.RemoveFromStart(TEXT("SM_"));
         Nice.RemoveFromStart(TEXT("SKM_"));
@@ -228,7 +222,6 @@ void FFugaAdminMenu::Execute(AFugaPlayerController& PC, AFugaCharacter& Runner, 
         else
         {
             if (Runner.Utility) Runner.ServerUtility(0);
-            Runner.Facet = 0;
             Runner.bHolstered = false;
             Runner.bCompact = Entry.Index == 1;
             if (Entry.Index != 1) Runner.PrimaryDesign = uint8(Entry.Index);
@@ -237,21 +230,6 @@ void FFugaAdminMenu::Execute(AFugaPlayerController& PC, AFugaCharacter& Runner, 
             Runner.ReloadUntil = 0;
             Runner.EquipUntil = 0;
             Status = FString::Printf(TEXT("Equipado: %s (Espaço gera no chão)"), *Entry.Name);
-        }
-        break;
-
-    case KnifeDesign:
-        if (bForceWorldSpawn)
-        {
-            SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
-        }
-        else
-        {
-            if (Runner.Utility) Runner.ServerUtility(0);
-            Runner.Facet = uint8(Entry.Index + 1);
-            Runner.ReloadUntil = 0;
-            Runner.EquipUntil = 0;
-            Status = FString::Printf(TEXT("Faca equipada: %s (Espaço gera no chão)"), *Entry.Name);
         }
         break;
 
@@ -505,7 +483,7 @@ void FFugaAdminMenu::Draw(const FugaHUDCanvas::FClay& Board, const AFugaPlayerCo
         B.Say(FString::Printf(TEXT("%02d"), Start + I + 1), X + 48.f, RY + 18.f, 13.f, Selected ? Sand : Muted, 34.f);
         B.Say(Entry.Name, X + 88.f, RY + 18.f, 17.f, Selected ? Sand : Paper, 370.f);
         B.Say(Entry.Detail, X + 480.f, RY + 18.f, 14.f, Haze, 280.f);
-        const TCHAR* Verb = (Entry.Kind == WeaponDesign || Entry.Kind == KnifeDesign || Entry.Kind == CaldeiraUtility || Entry.Kind == TradeItem)
+        const TCHAR* Verb = (Entry.Kind == WeaponDesign || Entry.Kind == CaldeiraUtility || Entry.Kind == TradeItem)
             ? TEXT("Equipar") : TEXT("Gerar");
         B.Say(Verb, X + 892.f, RY + 18.f, 14.f, Selected ? Sand : Mint, 110.f, 2);
     }

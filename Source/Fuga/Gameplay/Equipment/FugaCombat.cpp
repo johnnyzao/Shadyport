@@ -35,12 +35,6 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Po
     }
     FugaRules::DamageEvent Event;
     FVector Point=Points[0];
-    if (Facet)
-    {
-        if (!Facetas::Attack(FacetEvent.Action)) return;
-        Event.Total=FugaRules::FacetDamage(FacetEvent.Action==Facetas::EClip::Right);
-    }
-    else
     {
         const auto* Capsule=Other->GetCapsuleComponent();
         const double Radius=Capsule->GetScaledCapsuleRadius();
@@ -63,7 +57,7 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Po
     if (!Result.Applied) return;
     const auto After=Result.Remaining;
     const bool Head=Event.Head;
-    if (!Facet) RunnerImpact(FVector_NetQuantize10(Point),Head,uint8(FMath::RandRange(0,1)));
+    RunnerImpact(FVector_NetQuantize10(Point),Head,uint8(FMath::RandRange(0,1)));
     Other->HP=After.HP;
     Other->Armor=After.Armor;
     Other->HealAt=Clock()+4;
@@ -119,9 +113,8 @@ void AFugaCharacter::StartLife(FVector Where,FRotator Facing)
     HP=100;
     Armor=0;
     ShieldUntil=IsBot() ? 0.0 : Clock()+2.5;
-    // Every life starts on slot 1, the rifle. Slot 2 is the pistol and slot 3 the knife.
+    // Every life starts on slot 1, the rifle. Slot 2 is the pistol.
     bCompact=false;
-    Facet=0;
     RefreshPractice();
     UnCrouch();
     SetActorLocationAndRotation(Where,Facing,false,nullptr,ETeleportType::TeleportPhysics);
@@ -214,7 +207,7 @@ void AFugaCharacter::UpdateState(float Dt)
     if (IsBot() || !IsLocallyControlled())
     {
         const bool bLit=Now-RemoteAt<.07;
-        if (bLit && !Facet && !Utility) Flash->SetWorldLocation(MuzzlePoint(false));
+        if (bLit && !Utility) Flash->SetWorldLocation(MuzzlePoint(false));
         Flash->SetIntensity(bLit ? 11.f : 0.f);
     }
     const float Weight=FMath::Clamp(1.f-float(Now-ReactAt)*4.8f,0.f,1.f);

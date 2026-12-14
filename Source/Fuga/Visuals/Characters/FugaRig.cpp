@@ -31,10 +31,6 @@
 #include "TimerManager.h"
 #if !UE_BUILD_SHIPPING
 namespace FugaGestoTest { void Network(AFugaCharacter&,const FFugaGesto10&,bool,bool); void Tick(AFugaCharacter&,const FFugaGesto10&,UStaticMeshComponent&,UStaticMesh*); }
-namespace FugaFacetPoseTest
-{
-    void Tick(AFugaCharacter&,USkeletalMeshComponent&,UStaticMeshComponent&,const Facetas::FView&);
-}
 namespace FugaConsumeTest { void Tick(AFugaCharacter&); }
 namespace FugaAimPoseTest
 {
@@ -71,7 +67,6 @@ void AFugaCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
     DOREPLIFETIME(AFugaCharacter,PrimaryDesign);
     DOREPLIFETIME(AFugaCharacter,Pendant);
     DOREPLIFETIME(AFugaCharacter,AccessorySet);
-    DOREPLIFETIME(AFugaCharacter,Facet);
     DOREPLIFETIME(AFugaCharacter,Utility);
     DOREPLIFETIME(AFugaCharacter,ThrowAt);
     DOREPLIFETIME(AFugaCharacter,BlindUntil);
@@ -121,9 +116,8 @@ void AFugaCharacter::ServerSwap_Implementation()
     if (const auto* Shop=FFugaBlockShop::For(*this); Shop && !Shop->bLab) return;
     if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
     if (const auto* PC=Cast<AFugaPlayerController>(GetController()); PC && PC->FieldReady() &&
-        !PC->FieldOwnsDesign(Facet || bCompact ? PrimaryDesign : 1)) return;
-    if (Facet) Facet=0;
-    else bCompact=!bCompact;
+        !PC->FieldOwnsDesign(bCompact ? PrimaryDesign : 1)) return;
+    bCompact=!bCompact;
     bHolstered=false;
     EquipUntil=Clock()+.47;
     ForceNetUpdate();
@@ -133,18 +127,9 @@ void AFugaCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
     if (const auto* PC=Cast<AFugaPlayerController>(GetController()); PC && !PC->FieldOwnsDesign(Choice)) return;
     if (const auto* S=FFugaBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice)) return;
     if (Utility) return;
-    if (Choice>=Estaleiro::Count+Facetas::Count || !OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
-    if (Choice>=Estaleiro::Count)
+    if (Choice>=Estaleiro::Count || !OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
     {
-        if (const auto* Player=GetPlayerState<AFugaPlayerState>(); Player && Player->Profile==FugaCity::Civil) return;
-        const uint8 Next=Choice-Estaleiro::Count+1;
-        if (Facet==Next) return;
-        Facet=Next;
-        FacetEvent.Begin(Next,Facetas::EClip::Draw,Clock());
-    }
-    else
-    {
-        if (!Facet && Choice==DesignIndex())
+        if (Choice==DesignIndex())
         {
             if (!bToggle && !bHolstered) return;
             bHolstered=!bHolstered;
@@ -152,7 +137,6 @@ void AFugaCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
             ForceNetUpdate();
             return;
         }
-        Facet=0;
         bCompact=Choice==1;
         if (!bCompact)
         {
@@ -173,7 +157,7 @@ void AFugaCharacter::ServerPendant_Implementation()
 void AFugaCharacter::ServerReload_Implementation()
 {
     if (Utility || FFugaBlockShop::EmptyHands(*this)) return;
-    if (Facet || !OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil ||
+    if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil ||
         !FugaFps::ReloadAmount(Ammo(),Capacity(),Capacity())) return;
     ReloadUntil=Clock()+FugaFps::MatchSlot(bCompact).ReloadSeconds;
     ForceNetUpdate();
@@ -243,9 +227,6 @@ void AFugaCharacter::UpdateRig(float Dt)
 #if !UE_BUILD_SHIPPING
     static const bool bTestConsume=FParse::Param(FCommandLine::Get(),TEXT("FugaConsumeTest"));
     if (bTestConsume) FugaConsumeTest::Tick(*this);
-    static const bool bTestFacets=FParse::Param(FCommandLine::Get(),TEXT("FugaFacetPoseTest"));
-    if (bTestFacets && Local && GetNetMode()==NM_Standalone)
-        FugaFacetPoseTest::Tick(*this,*Arms,*OuterProp,FacetView);
     static const bool bTestAim=FParse::Param(FCommandLine::Get(),TEXT("FugaAimPoseTest"));
     if (bTestAim && Local && GetNetMode()==NM_Standalone) FugaAimPoseTest::Tick(*this);
 #endif
@@ -277,28 +258,25 @@ void AFugaCharacter::UpdateRig(float Dt)
     const bool bLowAction=bSliding;
     const bool bWorldView=!Local || !bShowingFirstPerson;
     const bool Running=!bLowAction && (bWorldView ? Speed>85 : Speed>620 && !bAiming && !bFiring);
-    const bool InCollection=Facet && !Carry;
-    const bool Releasing=!Utility && !Carry && !Facet && Now>=ThrowAt && Now-ThrowAt<.19;
-    // Facetas use the neutral idle/jog pair. Draw is layered on the arms only.
+    const bool Releasing=!Utility && !Carry && Now>=ThrowAt && Now-ThrowAt<.19;
     // A supply in use stows the weapon and takes the free-hand pose of the compact clip.
     const bool bConsuming=ShowConsumeGesture();
     const int32 Model=Utility || Releasing || bConsuming || bCompact ? 1 : 0;
-    const int32 Action=InCollection ? int32(Running) : Releasing ? 0 : ReloadUntil>Now ? 2 : EquipUntil>Now ? 3 : Running ? 1 : 0;
-    const int32 BasePose=InCollection ? 10 : Model*4;
-    // Keep distinct state IDs when a case temporarily hides the selected facet.
+    const int32 Action=Releasing ? 0 : ReloadUntil>Now ? 2 : EquipUntil>Now ? 3 : Running ? 1 : 0;
+    const int32 BasePose=Model*4;
     const int32 Pose=Carry ? (Speed>100 ? 9 : 8) : BasePose+Action;
     const int32 Design=DesignIndex();
     const auto& Style=Estaleiro::Designs[Design];
-    const bool bGun=!InCollection && !Utility && !Releasing && !Carry && !bConsuming;
+    const bool bGun=!Utility && !Releasing && !Carry && !bConsuming;
     TuckBlend=bGun && Action<2 ? FMath::FInterpConstantTo(TuckBlend,bTucked ? 1.f : 0.f,Dt,12.f) : 0.f;
     const float ActionSeconds=Action==2 ? float(FugaFps::MatchSlot(bCompact).ReloadSeconds) : .47f;
     const double ActionEnd=Action==2 ? ReloadUntil : EquipUntil;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
     const int32 DisplayId=Releasing ? 100 : Utility ? 100+Utility : Design;
-    const uint8 Kit=Facet || Utility || Releasing ? 0 : ActiveKit();
+    const uint8 Kit=Utility || Releasing ? 0 : ActiveKit();
     auto& Gesture=CastChecked<UFugaBodyMesh>(GetMesh())->Gesto;
     const bool bWorldGesture=(!Local || !bShowingFirstPerson) && OnFootNow() && !HasCase() &&
-        !Facet && !Utility && !Releasing && !bConsuming && Action!=2 && GetNetMode()!=NM_DedicatedServer;
+        !Utility && !Releasing && !bConsuming && Action!=2 && GetNetMode()!=NM_DedicatedServer;
     if ((!bWorldGesture && Gesture.Initialized) || LastPose==INDEX_NONE)
     {
         Gesture={};
@@ -308,32 +286,15 @@ void AFugaCharacter::UpdateRig(float Dt)
     // Keep the outgoing world mesh and its attachments until the hand is empty.
     const int32 WorldDesign=Gesture.Model==INDEX_NONE ? Design : Gesture.Model;
     const uint8 WorldKit=WorldDesign==Design ? Kit : FugaAccessories::Kit(AccessorySet,WorldDesign);
-    if (DisplayId!=LastModel || Pendant!=LastPendant || LastFacet!=Facet || LastKit!=Kit || Gesture.Shown!=WorldDesign)
+    if (DisplayId!=LastModel || Pendant!=LastPendant || LastKit!=Kit || Gesture.Shown!=WorldDesign)
     {
-        if (LastFacet!=Facet)
-        {
-            LastPose=INDEX_NONE;
-            FacetRemote.Stop();
-            if (InCollection && !Local && GetNetMode()!=NM_DedicatedServer)
-            {
-                if (!HasAuthority()) FacetEvent.Begin(Facet,Facetas::EClip::Draw,Now);
-                FacetRemote.Play(this,Facet-1,Facetas::EClip::Draw,0,false);
-            }
-        }
-        LastFacet=Facet;
-        Facetas::Wings(OuterProp,Facet==2);
         Gesture.Shown=WorldDesign;
         Prop->SetStaticMesh(Models[Design]);
         Estaleiro::AttachModel(Prop,Design);
         OuterProp->SetStaticMesh(Models[WorldDesign]);
         Estaleiro::AttachModel(OuterProp,WorldDesign);
         Estaleiro::SetTag(LocalTag,Design,Pendant);
-        Estaleiro::SetTag(RemoteTag,WorldDesign,Facet ? 0 : Pendant);
-        if (Facet)
-        {
-            OuterProp->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*Facetas::Designs[Facet-1].Path()));
-            Facetas::Outside(OuterProp,Facet-1,FacetEvent,Now);
-        }
+        Estaleiro::SetTag(RemoteTag,WorldDesign,Pendant);
         if (Utility || Releasing)
         {
             LocalTag->SetStaticMesh(nullptr);
@@ -360,15 +321,15 @@ void AFugaCharacter::UpdateRig(float Dt)
         const int32 PreviousPose=LastPose;
         AnimStart=Now;
         LastPose=Pose;
-        Arms->SetVisibility(Local && !Carry && !Facet,true);
+        Arms->SetVisibility(Local && !Carry,true);
         OuterProp->SetVisibility(!Carry,true);
         if (Local && bGun && Action==2)
             PlayReloadAudio(Design,Phase,ActionSeconds);
-        else if (Local && !Carry && !Facet && Action==3)
+        else if (Local && !Carry && Action==3)
             FootAudio.Play(this,FFugaFootAudio::Equip);
         for (auto* Part : {Arms.Get(),GetMesh()})
         {
-            if (Part==Arms && (!Local || InCollection)) continue;
+            if (Part==Arms && !Local) continue;
             // The local view carries the jog through the camera-relative pose below.
             // Keep the third-person jog for the runner's actual stride.
             const bool bLocalReady=Part==Arms && bGun && Action<2;
@@ -376,7 +337,7 @@ void AFugaCharacter::UpdateRig(float Dt)
             // Share the compact jog on the world mesh only. Keep the logical pose
             // per model so the transition back to its own idle still blends.
             const bool bWorldJog=Part==GetMesh() && bGun && Action==1 && Motions[5].Get();
-            const int32 ClipIndex=bWorldJog ? 5 : InCollection ? 8+Action : bLocalReady ? Model*4 : Pose;
+            const int32 ClipIndex=bWorldJog ? 5 : bLocalReady ? Model*4 : Pose;
             const bool bStride=Part==GetMesh() && Gesture.Active() && Action==3;
             auto* Clip=Motions[bStride ? 8+int32(Running) : ClipIndex].Get();
             if (!Clip) continue;
@@ -407,8 +368,6 @@ void AFugaCharacter::UpdateRig(float Dt)
         if (Local) ViewReload.Update(*Prop,Design,State,true,bComfort);
         WorldReload.Update(*OuterProp,WorldDesign,State,false,Local && bComfort);
     }
-    if (InCollection && GetNetMode()!=NM_DedicatedServer)
-        Facetas::Outside(OuterProp,Facet-1,Local ? FacetView.Gesture : FacetEvent,Now);
     if (Running && Action==1 && !HasCase()) GetMesh()->SetPlayRate(FMath::Clamp(float(Speed/450.),.55f,1.85f));
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
@@ -440,21 +399,9 @@ void AFugaCharacter::UpdateRig(float Dt)
     if (bGestoTest && GetNetMode()==NM_Standalone)
         FugaGestoTest::Tick(*this,Gesture,*OuterProp,Models[WorldDesign]);
 #endif
-    if (InCollection)
-    {
-        if (FacetView.Index!=Facet-1)
-        {
-            const int32 Glove=SoloOutfit.IsValidIndex(FugaWardrobe::GloveSlot) ? SoloOutfit[FugaWardrobe::GloveSlot] : 0;
-            FacetView.Equip(Eyes,Facet-1,Now,true,Glove,SoloOutfit.IsEmpty() || !SoloOutfit[0] ? -1 : SoloOutfit[0],East());
-        }
-        Aim=0;
-        Kick=KickSpeed=Pulse=0;
-        Flash->SetIntensity(0);
-    }
-    else FacetView.Hide();
-    if (!bSeated && OnFootNow() && !Carry && !Facet && !Arms->IsVisible()) Arms->SetVisibility(true,true);
+    if (!bSeated && OnFootNow() && !Carry && !Arms->IsVisible()) Arms->SetVisibility(true,true);
     // The third-person leg cycle remains active while walking with the sight raised.
-    const bool Zoom=!Facet && bAiming && (Action==0 || Action==1) && !Carry && !bSliding && !bConsuming;
+    const bool Zoom=bAiming && (Action==0 || Action==1) && !Carry && !bSliding && !bConsuming;
     Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(-19.f*Dt));
     if (Aim>.999f) Aim=1;
     if (Aim<.001f) Aim=0;
@@ -503,11 +450,6 @@ void AFugaCharacter::UpdateRig(float Dt)
         Dip=FMath::Min(2.3f,-PrevVertical*.004f)*Free;
     PrevVertical=Velocity.Z;
     Dip*=FMath::Exp(-11*Dt);
-    if (InCollection)
-    {
-        FacetView.Pose(Now,Gait,Weight,FMath::Clamp((Speed-560.)/300.,0.,1.),Lean+Sway,Dip+Settle*2.,bComfort,Eyes->FieldOfView);
-        return;
-    }
     const auto& View=FugaViewHandling::Profiles[Design];
     const float ActionWeight=Action>=2 ? FMath::Square(FMath::Sin(PI*Phase)) : 0.f;
     const float Handling=bComfort ? 0.f : ActionWeight*(1.f-.26f*FMath::Sin(2*PI*Phase));

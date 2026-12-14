@@ -16,8 +16,6 @@ Os valores abaixo são decisões de equilíbrio do FUGA para personagens com 100
 
 Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Sete contactos da Salina no tronco somam 84. Na Basalto, cabeça, tronco e pernas somam 73. Basta um contacto na cabeça para a confirmação indicar cabeça. A perda comunicada nunca excede a vida restante.
 
-As Facetas **Vórtice, Dueto e Vazante** retiram **35** na ação rápida e **65** na forte, uma vez no momento do contacto, independentemente da zona. Inspecionar ou falhar não retira vida.
-
 O servidor preserva as restrições de equipa, proteção inicial e imunidade dos civis na cidade. Os efeitos de área, veículos e alvos de pontuação seguem regras próprias. Esta tabela exprime dano direto sem modificadores de distância ou equipamento de proteção.
 
 ## Critérios para futuros modelos

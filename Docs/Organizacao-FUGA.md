@@ -35,7 +35,6 @@ Em [Assets](../Assets/) começa pela família. Os materiais de estudo ficam sepa
 |---|---|
 | Armas | [Estaleiro](../Assets/Armas/Estaleiro/) reúne modelos, acessórios, áudio e o [estúdio Lambda](../Assets/Armas/Estaleiro/Audio/Lambda/README.md). |
 | Granadas e utilitários | [Caldeira](../Assets/Granadas/Caldeira/) contém modelos, paleta e áudio. A [sala de estudo](../Tools/Caldeira/README.md) tem projeto próprio. |
-| Facas | [Facetas](../Assets/Facas/Facetas/) separa as duas revisões dos modelos e mantém o áudio junto da coleção. |
 | Veículos | [Veículos](../Assets/Veiculos/) contém Garagem, Maré, áudio e estudos da frota. |
 | Personagens | [Personagens](../Assets/Personagens/) contém os modelos editáveis, os ficheiros de importação e o perfil do atelier. |
 | Vestuário | [Vestuário](../Assets/Vestuario/Modelos/) reúne os conjuntos exportados. |

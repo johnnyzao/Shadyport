@@ -16,7 +16,7 @@ Para repetir sem nome e sem som, usa **H** e **B**, depois **1, F7** e **3, F7**
 
 - **WASD**, **Shift** e rato controlam o movimento, a corrida e a vista. Usa **Ctrl esquerdo** para agachar ou, durante a corrida, deslizar. Mantém Ctrl para acabar agachado. O botão esquerdo ativa o modelo. Mantém o direito para aproximar a vista.
 - **R** inicia a recarga. **Esc → Reiniciar série** limpa os resultados e repõe as placas. **M** altera o movimento dos alvos. O movimento reduzido está em **F1** e o campo de visão em **F4**.
-- **Tab** abre a pausa. **1 a 7** selecionam os sete modelos e **8, 9 e 0** as três facas. A **roda** percorre a família atual. **Q** permite regressar da faca à arma. **K** abre os acessórios do modelo ativo. **J** alterna entre nenhum pendente, Farol e Maré.
+- **Tab** abre a pausa. **1 a 7** selecionam os sete modelos. A **roda** percorre os modelos. **K** abre os acessórios do modelo ativo. **J** alterna entre nenhum pendente, Farol e Maré.
 - **F6** prepara os sete modelos com carga parcial, vazios, sem reserva ou cheios, por esta ordem a partir do arranque. Repõe a posição e a pontuação. É uma preparação explícita de treino.
 - **F8** alterna a referência sintetizada e as duas misturas de estudo em Vaga e Salina. **L** reproduz uma ação isolada. **F9** muda o tratamento acústico. **F10** muda a perspetiva de audição local para uma fonte afastada simulada. **F7** repete o exercício com a escolha atual. B volta a ligar o som se estiver desligado.
 
@@ -46,7 +46,7 @@ Os sete modelos usam os perfis de movimento de `FugaViewHandling.h`, combinados 
 
 ### Equipar os nove acessórios
 
-Na Doca 07 escolhe um modelo com **1–7**. Usa **K** ou abre **Tab** e clica em **Acessórios**. Seleciona uma peça por linha com o rato ou com setas e **Enter**. Cada escolha fica guardada no perfil local para esse modelo. **Original** limpa uma linha. **Backspace** repõe as três. **Esc** ou **K** regressa ao treino. Os modelos começam com o aspeto aprovado, sem as peças opcionais. As Facetas mantêm os controlos próprios.
+Na Doca 07 escolhe um modelo com **1–7**. Usa **K** ou abre **Tab** e clica em **Acessórios**. Seleciona uma peça por linha com o rato ou com setas e **Enter**. Cada escolha fica guardada no perfil local para esse modelo. **Original** limpa uma linha. **Backspace** repõe as três. **Esc** ou **K** regressa ao treino. Os modelos começam com o aspeto aprovado, sem as peças opcionais.
 
 | Família | Comum | Épico | Lendário |
 |---|---|---|---|

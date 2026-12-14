@@ -30,7 +30,6 @@ struct FFugaAimPoseTest
         const float Pitch=Pitches[Index%UE_ARRAY_COUNT(Pitches)];
         if (Step<Count)
         {
-            Runner.Facet=0;
             Runner.Utility=0;
             if (Runner.DesignIndex()!=Design) Runner.SelectDesign(Design);
             Runner.PerspectiveOptions.Mode=First ? FugaSettings::EPerspectiveMode::First : FugaSettings::EPerspectiveMode::Third;

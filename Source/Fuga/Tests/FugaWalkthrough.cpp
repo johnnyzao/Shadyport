@@ -393,7 +393,7 @@ namespace FugaWalkthrough
             Runner.StartLife(FVector(-14200,-11500,105),FRotator::ZeroRotator);
             PC.SetControlRotation(FRotator::ZeroRotator);
             if (Runner.bComfort) Key(EKeys::F1,true);
-            // Keys 1/2/3 are rifle, pistol and knife slots; Salina has no direct key.
+            // Keys 1/2 are rifle and pistol slots; Salina has no direct key.
             if (Model==2) Runner.SelectDesign(2); else Key(Estaleiro::Keys[Model],true);
             return Next();
         case 1:
@@ -1226,8 +1226,7 @@ namespace FugaWalkthrough
             }
             return;
         }
-        const bool Facets=FParse::Param(FCommandLine::Get(),TEXT("FugaFacets"));
-        if (Facets || FParse::Param(FCommandLine::Get(),TEXT("FugaViewTest")))
+        if (FParse::Param(FCommandLine::Get(),TEXT("FugaViewTest")))
         {
             auto Key=[&](FKey K,bool Down) {
                 if (PC->IsInputKeyDown(K)!=Down)
@@ -1286,7 +1285,7 @@ namespace FugaWalkthrough
                         Step,Runner.DesignIndex()+1,Other->DesignIndex()+1);
                     return Finish(false);
                 }
-                const bool Motion=!Facets && FParse::Param(FCommandLine::Get(),TEXT("FugaRemoteMotion"));
+                const bool Motion=FParse::Param(FCommandLine::Get(),TEXT("FugaRemoteMotion"));
                 // World time on a new rendering client still includes samples taken
                 // during the level load. Let it settle before requesting the second
                 // design. The host already waits for that request at step two.
@@ -1397,17 +1396,16 @@ namespace FugaWalkthrough
                 const int32 Index=Step-1;
                 if (!Sent)
                 {
-                    if (Now-Changed<.55 || (bObserver && (Facets ? Other->Facet-1 : Other->DesignIndex())!=Index)) return;
-                    if (!Facets && Index==2) Runner.SelectDesign(2);
-                    else Key(Facets ? Facetas::Keys[Index] : Estaleiro::Keys[Index],true);
+                    if (Now-Changed<.55 || (bObserver && Other->DesignIndex()!=Index)) return;
+                    if (Index==2) Runner.SelectDesign(2);
+                    else Key(Estaleiro::Keys[Index],true);
                     Sent=true;
                     Changed=Now;
                     return;
                 }
-                if (Facets || Index!=2) Key(Facets ? Facetas::Keys[Index] : Estaleiro::Keys[Index],false);
+                if (Index!=2) Key(Estaleiro::Keys[Index],false);
                 if (Now-Changed<.80) return;
-                if (Facets ? (Runner.Facet!=Index+1 || Other->Facet!=Index+1) :
-                    (Runner.DesignIndex()!=Index || Other->DesignIndex()!=Index)) return;
+                if (Runner.DesignIndex()!=Index || Other->DesignIndex()!=Index) return;
                 // Charges are owner-only. Only the server can inspect both players.
                 if (Runner.Charge!=13 || Runner.SpareCharge!=4 ||
                     (bObserver && (Other->Charge!=13 || Other->SpareCharge!=4)))
@@ -1426,7 +1424,7 @@ namespace FugaWalkthrough
                         Runner.Capacity()!=LocalLimit) return Finish(false);
                 }
                 UE_LOG(LogTemp,Display,TEXT("FUGA_VIEW model=%d main=%d compact=%d remote=%d"),
-                    Index+1,Runner.Charge,Runner.SpareCharge,Facets ? int32(Other->Facet) : Other->DesignIndex()+1);
+                    Index+1,Runner.Charge,Runner.SpareCharge,Other->DesignIndex()+1);
                 if (!bObserver && FApp::CanEverRender())
                 {
                     TInlineComponentArray<UStaticMeshComponent*> Pieces(Other);
@@ -1435,7 +1433,7 @@ namespace FugaWalkthrough
                     });
                     if (!Remote || !(*Remote)->GetStaticMesh() || (*Remote)->GetAttachParent()!=Other->GetMesh() ||
                         (*Remote)->GetAttachSocketName()!=TEXT("HandGrip_R") ||
-                        !(*Remote)->GetStaticMesh()->GetPathName().StartsWith(Facets ? Facetas::Designs[Index].Path() : Estaleiro::Designs[Index].MeshPath()))
+                        !(*Remote)->GetStaticMesh()->GetPathName().StartsWith(Estaleiro::Designs[Index].MeshPath()))
                         return Finish(false);
                     if (Equipped)
                     {
@@ -1450,47 +1448,7 @@ namespace FugaWalkthrough
                 Sent=false;
                 const auto Name=FString::Printf(TEXT("Remote-%d.png"),Index+1);
                 Photo(*Name);
-                if (!Motion && Step>(Facets ? Facetas::Count : Estaleiro::Count)) Finish(true);
-                return;
-            }
-            if (Facets)
-            {
-                static int32 Stock=Runner.Ammo();
-                if (Now-Changed>8 || Runner.Ammo()!=Stock || Runner.Aim>.01 || Runner.ReloadUntil) return Finish(false);
-                const int32 Id=Step/4;
-                if (Id==Facetas::Count)
-                {
-                    if (Step==12) { Key(EKeys::Q,true); ++Step; Changed=Now; }
-                    else if (Now-Changed>.72) { Key(EKeys::Q,false); Finish(!Runner.Facet && !Runner.DesignIndex()); }
-                    return;
-                }
-                switch (Step%4)
-                {
-                    case 0:
-                        Key(Facetas::Keys[Id],true);
-                        ++Step; Changed=Now;
-                        break;
-                    case 1:
-                        Key(Facetas::Keys[Id],false);
-                        if (Runner.Facet!=Id+1 || Now-Changed<1.) return;
-                        Key(EKeys::RightMouseButton,true);
-                        Key(EKeys::W,true);
-                        ++Step; Changed=Now;
-                        break;
-                    case 2:
-                        if (Now-Changed<.85) return;
-                        Key(EKeys::RightMouseButton,false);
-                        Key(EKeys::W,false);
-                        Key(EKeys::LeftMouseButton,true);
-                        Key(EKeys::R,true);
-                        Photo(*FString::Printf(TEXT("Baia-Facetas-%d.png"),Id+1));
-                        break;
-                    case 3:
-                        Key(EKeys::R,false);
-                        Key(EKeys::LeftMouseButton,false);
-                        if (Now-Changed>.4) ++Step;
-                        break;
-                }
+                if (!Motion && Step>Estaleiro::Count) Finish(true);
                 return;
             }
             if (Now-Changed>10) { Finish(false); return; }

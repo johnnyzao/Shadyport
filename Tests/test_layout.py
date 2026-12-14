@@ -13,7 +13,7 @@ SOURCE = re.compile(rb'"RelativeFilename"\s*:\s*"([^"]+)"')
 
 class ProjectLayout(unittest.TestCase):
     def test_editable_assets(self):
-        for family in ("Armas/Estaleiro", "Granadas/Caldeira", "Facas/Facetas",
+        for family in ("Armas/Estaleiro", "Granadas/Caldeira",
                        "Personagens", "Veiculos", "Vestuario", "Equipamento",
                        "Ambientes/Foz", "Interface", "Partilhados"):
             self.assertTrue((ASSETS / family).is_dir(), family)

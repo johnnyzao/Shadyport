@@ -17,19 +17,18 @@
 namespace FugaDockStore
 {
     constexpr float CarStep=890.f/(AFugaCar::LastGarageCar+1), CarWidth=CarStep-10.f;
-    constexpr int32 ShopItemCount=Estaleiro::Count+Facetas::Count;
-    constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900,650,850,550};
-    static_assert(ShopItemCount==10 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
+    constexpr int32 ShopItemCount=Estaleiro::Count;
+    constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900};
+    static_assert(ShopItemCount==7 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
     int32 Digit(int32 I) { return (I+1)%10; }
     int32 Shortcut(const FKey& Key)
     {
         for (int32 I=0;I<Estaleiro::Count;++I) if (Key==Estaleiro::Keys[I]) return I;
-        for (int32 I=0;I<Facetas::Count;++I) if (Key==Facetas::Keys[I]) return Estaleiro::Count+I;
         return INDEX_NONE;
     }
     const TCHAR* ItemName(int32 Id)
     {
-        return Id<Estaleiro::Count ? Estaleiro::Designs[Id].Name : Facetas::Designs[Id-Estaleiro::Count].Name;
+        return Estaleiro::Designs[Id].Name;
     }
     // Both drawing and hit testing use the same centred 1152 x 684 canvas.
     FVector2D Cell(int32 I) { return {136.+448*(I/5),146.+57*(I%5)}; }
@@ -136,11 +135,11 @@ bool FFugaBlockShop::Available(const AFugaCharacter& P)
 
 bool FFugaBlockShop::EmptyHands(const AFugaCharacter& P)
 {
-    if (P.bHolstered && !P.Facet && !P.Utility) return true;
+    if (P.bHolstered && !P.Utility) return true;
     if (P.GetWorld() && P.GetWorld()->GetAuthGameMode<AFugaHomeMode>()) return true;
     const auto* S=For(P);
     if (!S || P.Utility) return false;
-    const int32 Current=P.Facet ? Estaleiro::Count+P.Facet-1 : P.DesignIndex();
+    const int32 Current=P.DesignIndex();
     if (S->bLab)
     {
         const auto* PC=Cast<AFugaPlayerController>(P.GetController());
@@ -170,7 +169,6 @@ void FFugaBlockShop::Reset(AFugaPlayerController& PC,AFugaCharacter& P)
     SetView(PC,EView::Closed);
     Slots.Reset();
     Selected=Previous=INDEX_NONE;
-    P.Facet=0;
     P.bCompact=false;
     P.bHolstered=false;
     P.PrimaryDesign=0;
@@ -241,7 +239,7 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
                 const int32 Id=Slots[Slot];
                 const bool bSame=Selected==Id;
                 Select(Id,*P);
-                if (Id<Estaleiro::Count && Id==P->DesignIndex() && !P->Facet)
+                if (Id<Estaleiro::Count && Id==P->DesignIndex())
                     P->SelectDesign(uint8(Id),bSame);
             }
         }
@@ -375,8 +373,7 @@ void FFugaBlockShop::Draw(const FugaHUDCanvas::FClay& Board,const AFugaPlayerCon
         const int32 Slot=Slots.IndexOfByKey(Id);
         Image(false,Id,L+3,T+2,79,47);
         B.Say(ItemName(Id),L+85,T+16,18,Color,136);
-        const auto Type=Id<Estaleiro::Count ? Estaleiro::Designs[Id].Finish : Facetas::Designs[Id-Estaleiro::Count].Family;
-        B.Say(FString(Id<Estaleiro::Count ? TEXT("Arma   /   ") : TEXT("Faca   /   "))+Type,
+        B.Say(FString(TEXT("Arma   /   "))+Estaleiro::Designs[Id].Finish,
             L+85,T+36,12,On ? Night : Haze,134);
         if (Buying) B.Say(FString::Printf(TEXT("%d cr"),Prices[Id]),L+261,T+25,15,Color,80,1);
         const FString Action=Slot==INDEX_NONE ? TEXT("Comprar") : bLab ? (PC.FieldOwnsDesign(Id) ? TEXT("Equipado") : TEXT("Equipar")) :
@@ -434,11 +431,10 @@ void FFugaBlockShop::DrawGear(const FugaHUDCanvas::FBruma& B,const AFugaCharacte
         B.Box(X,Y,138,72,Night.CopyWithNewOpacity(Active ? .84f : .65f));
         if (Active) B.Frame(X,Y,138,72,Sand,2);
         const float U=X+69,V=Y+26;
-        FugaSlotArt::ItemGlyph(Id<Estaleiro::Count ? Id : -2,
+        FugaSlotArt::ItemGlyph(Id,
             [&](float A,float D,float E,float F){B.Box(U+A,V+D,E,F,Color);},
             [&](float A,float D,float E,float F,float T){B.Line(U+A,V+D,U+E,V+F,Color,T);},
             [&](float A,float D,float R){B.Shape(U+A,V+D,R,false,Color);});
-        if (Id<Estaleiro::Count) FFugaAmmoCard::For(P,Id).Draw(B,ItemName(Id),X,Y+72,138,Active,1.25f);
-        else B.Say(ItemName(Id),U,Y+55,16,Color,124,1);
+        FFugaAmmoCard::For(P,Id).Draw(B,ItemName(Id),X,Y+72,138,Active,1.25f);
     }
 }

@@ -286,7 +286,7 @@ float AFugaCharacter::MovementSpread() const
 void AFugaCharacter::UpdateClearance(FRotator Look)
 {
     bool Blocked=false;
-    if (OnFootNow() && !Facet && !Utility && !HasCase() && !FFugaBlockShop::EmptyHands(*this))
+    if (OnFootNow() && !Utility && !HasCase() && !FFugaBlockShop::EmptyHands(*this))
     {
         // Chest space, independent of shoulder camera, animated hands and current zoom.
         const FVector Start=GetActorLocation()+FVector(0,0,LowEyeHeight()-24.);
@@ -310,7 +310,6 @@ void AFugaCharacter::StartFire()
     if (const auto* PC=Cast<AFugaPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FFugaBlockShop::EmptyHands(*this)) return;
     if (Utility) { ServerCast(Utility); return; }
-    if (Facet) { FacetInput(Facetas::EClip::Left); return; }
     if (!OnFootNow() || HasCase()) return;
     if (bFiring || ReloadUntil || Clock()<EquipUntil || Sprinting()) return;
     bFiring=true;
@@ -323,7 +322,6 @@ void AFugaCharacter::StartAim()
     if (const auto* PC=Cast<AFugaPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FFugaBlockShop::EmptyHands(*this)) return;
     if (Utility) { ServerUtility(0); return; }
-    if (Facet) { FacetInput(Facetas::EClip::Right); return; }
     bAiming=OnFootNow() && !HasCase() && (!PerspectiveOptions.bAimToggle || !bAiming);
     UpdatePace();
 }
@@ -401,8 +399,6 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         ServerAccessorySet(FugaAccessories::Load());
     }
     UtilityTick();
-    if (!OnFootNow()) FacetView.Hide();
-    FacetTick();
     auto* PC=Cast<AFugaPlayerController>(Controller);
     if (PC && IsLocallyControlled() && PC->Trading() && (!OnFootNow() ||
         (PC->bShop && !FugaCity::AtCounter(GetActorLocation(),FugaCity::Market))))
@@ -461,9 +457,9 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         FMath::Abs(At.X)<3020 && FMath::Abs(At.Y-1370)<510);
     FootAudio.Update(this,DeltaSeconds,FootVelocity.Size2D(),FootVelocity.Z,
         GetCharacterMovement()->IsMovingOnGround(),bIsCrouched,Sliding(),bSand,GetMesh());
-    // Restore the purchased selection after a utility or a respawn, including a knife bought first.
+    // Restore the purchased selection after a utility or a respawn.
     if (Shop && !Shop->bLab && !Utility && !HasCase() && Shop->Selected!=INDEX_NONE &&
-        Shop->Selected!=(Facet ? Estaleiro::Count+Facet-1 : DesignIndex()))
+        Shop->Selected!=DesignIndex())
         ServerDesign(uint8(Shop->Selected));
     const bool bCanLook=PC && !PC->SettingsOpen() && !PC->Trading() && !PC->MapOpen() && !PC->FieldOpen() && !(Shop && Shop->Open());
     if (bCanLook)
@@ -476,20 +472,16 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         UtilityInput();
         if (!Shop && !PC->FieldReady())
         {
-            // Fixed slots: 1 rifle (last primary chosen), 2 pistol, 3 knife. 4–7 pick a rifle model directly.
+            // Fixed slots: 1 rifle (last primary chosen), 2 pistol. 3–7 pick a rifle model directly.
             if (!Utility)
             {
                 if (PC->WasInputKeyJustPressed(EKeys::One)) ServerDesign(PrimaryDesign,true);
                 else if (PC->WasInputKeyJustPressed(EKeys::Two)) ServerDesign(1,true);
-                else if (PC->WasInputKeyJustPressed(EKeys::Three) && !Facet) ServerDesign(uint8(Estaleiro::Count));
-                for(int32 I=3;I<Estaleiro::Count;++I)
+                for(int32 I=2;I<Estaleiro::Count;++I)
                     if (PC->WasInputKeyJustPressed(Estaleiro::Keys[I])) ServerDesign(uint8(I),true);
             }
-            for(int32 I=0;I<Facetas::Count;++I)
-                if (PC->WasInputKeyJustPressed(Facetas::Keys[I])) ServerDesign(uint8(Estaleiro::Count+I));
         }
-        if (PC->WasInputKeyJustPressed(EKeys::I) && Facet && !HasCase()) FacetInput(Facetas::EClip::Inspect);
-        if (PC->WasInputKeyJustPressed(EKeys::J) && !Facet) ServerPendant();
+        if (PC->WasInputKeyJustPressed(EKeys::J)) ServerPendant();
         PC->GetInputMouseDelta(X,Y);
         Sway=FMath::FInterpTo(Sway,FMath::Clamp(X*.14f,-2.f,2.f),DeltaSeconds,12);
         PC->SetControlRotation(FRotator(
@@ -498,12 +490,12 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     }
     else Sway=FMath::FInterpTo(Sway,0.f,DeltaSeconds,12);
     const auto* Identity=GetPlayerState<AFugaPlayerState>();
-    if (Utility || Facet || HasCase() || (Identity && Identity->Profile==FugaCity::Civil))
+    if (Utility || HasCase() || (Identity && Identity->Profile==FugaCity::Civil))
     {
         StopFire();
         EndAim();
     }
-    if (bHolstered && !Utility && !Facet) EndAim();
+    if (bHolstered && !Utility) EndAim();
     const bool bSightActive=bCanLook && bAiming;
     if (bCanLook && PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Perspective)))
         PerspectiveOptions.ToggleView(bSightActive);
@@ -518,7 +510,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);
     const auto& Pattern=FugaFps::Patterns[DesignIndex()];
     // Walking keeps the trigger. A sprint releases it; the player presses again after the sprint.
-    if (bHolstered || PressModel!=DesignIndex() || Utility || Facet || HasCase() || ReloadUntil || Now<EquipUntil || Sprinting() || FugaTrade::Wear(Consuming) ||
+    if (bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || ReloadUntil || Now<EquipUntil || Sprinting() || FugaTrade::Wear(Consuming) ||
         (Identity && Identity->Profile==FugaCity::Civil) || (PC && PC->SettingsOpen()))
     {
         bFiring=false;
@@ -565,7 +557,7 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<AFugaGameState>();
     if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
-        Facet || (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
+        (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
     UpdateClearance(View);
     if (bTucked) return;
     ShieldUntil=0;

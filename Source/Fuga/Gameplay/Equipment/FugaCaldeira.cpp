@@ -133,7 +133,6 @@ void AFugaCharacter::ServerUtility_Implementation(uint8 Slot)
     const double Now=Clock();
     if (Slot && (!Eligible(*this) || Now<ThrowAt+.48 || (!Utility && EquipUntil>Now) || Now<UtilitySwitch+.075)) return;
     UtilitySwitch=Now;
-    Facet=0;
     Utility=Slot;
     EquipUntil=Now+.24;
     ForceNetUpdate();

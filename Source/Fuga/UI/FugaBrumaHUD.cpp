@@ -204,18 +204,17 @@ namespace FugaHUDCanvas
             const bool Civil=GS.bCity && PS && PS->Profile==FugaCity::Civil;
             const bool Busy=P.Ride || P.HasCase();
             const bool Tool=P.Utility>0 && P.Utility<=Caldeira::Count;
-            const bool Special=P.Facet>0 && P.Facet<=Facetas::Count;
             const float Y=H-78;
             if (!Civil && GS.Block && !PC.FieldReady()) GS.Block->Shop.DrawGear(B,P);
             else if (!Civil && !PC.FieldReady())
             {
-                const int N=Special || Tool ? 3 : 2;
+                const int N=Tool ? 3 : 2;
                 for (int I=0;I<N;++I)
                 {
-                    const bool Active=!Busy && (Tool || Special ? I==2 : I==int(P.bCompact));
+                    const bool Active=!Busy && (Tool ? I==2 : I==int(P.bCompact));
                     const float L=W-(I==0 ? 326 : I==1 ? 176 : 408);
                     const float Width=I<2 ? 144.f : 76.f, Top=H-100;
-                    const int Id=I==0 ? P.PrimaryDesign : I==1 ? 1 : Tool ? -1 : -2;
+                    const int Id=I==0 ? P.PrimaryDesign : I==1 ? 1 : -1;
                     const auto Color=Active ? Sand : Paper.CopyWithNewOpacity(Busy ? .48f : .85f);
                     B.Panel(L,Top,Width,76,Night.CopyWithNewOpacity(Active ? .72f : .55f),5);
                     if (Active)
@@ -231,7 +230,7 @@ namespace FugaHUDCanvas
                     if (I<2)
                         FFugaAmmoCard::For(P,Id).Draw(B,Estaleiro::Designs[Id].Name,L,Top+76,Width,Active,1.3f);
                     else
-                        B.Say(Tool ? Caldeira::Label(P.Utility-1) : Facetas::Designs[P.Facet-1].Name,
+                        B.Say(Caldeira::Label(P.Utility-1),
                             U,Top+60,16,Color,Width-12,1);
                 }
             }

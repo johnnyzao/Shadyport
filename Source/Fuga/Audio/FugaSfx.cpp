@@ -142,7 +142,7 @@ namespace FugaSfx
         constexpr int32 Index(E Setting) { return int32(Setting)-int32(E::Environment); }
         static_assert(Index(E::Count)==UE_ARRAY_COUNT(Channels));
 
-        E Category(const FString& Name,bool Facet)
+        E Category(const FString& Name)
         {
             if (Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
@@ -151,7 +151,7 @@ namespace FugaSfx
             if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime")) return E::Interface;
             for (const TCHAR* Material : {TEXT("Wall"),TEXT("Stone"),TEXT("Wood"),TEXT("Glass"),TEXT("Metal"),TEXT("Body"),TEXT("Head")})
                 if (Name.StartsWith(Material) || Name.Contains(FString(TEXT("_"))+Material+TEXT("_"))) return E::Impacts;
-            if (Facet || Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Polpa")) ||
+            if (Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Polpa")) ||
                 Name.StartsWith(TEXT("Ecos")) || Name.StartsWith(TEXT("Estaleiro_"))) return E::Weapons;
             for (const TCHAR* Cue : {TEXT("Basalto"),TEXT("Brasa"),TEXT("Duna"),TEXT("Falesia"),
                 TEXT("Norte"),TEXT("Salina"),TEXT("Vaga"),TEXT("Latch"),TEXT("Equip")})
@@ -228,7 +228,7 @@ namespace FugaSfx
     void Route(USoundBase* Sound)
     {
         if (!Sound || !IsInGameThread() || IsRunningDedicatedServer()) return;
-        const E Setting=Category(Sound->GetName(),Sound->GetPathName().StartsWith(TEXT("/Game/Fuga/Facetas/")));
+        const E Setting=Category(Sound->GetName());
         auto* Class=ChannelClass(Setting);
         if (Sound->SoundClassObject==Class) return;
         Sound->SoundClassObject=Class;

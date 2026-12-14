@@ -117,22 +117,7 @@ struct FFugaDamageTest
         const FVector Mixed[]={Centre,Centre+FVector(0,0,75),Centre-FVector(0,0,40)};
         Source->HitRunner(Target,Mixed);
         if (Target->HP==27 && Source->Feedback.Damage==73 && Source->Feedback.Head) ++Passed;
-        for (uint8 Model=1;Model<=Facetas::Count;++Model)
-        {
-            Source->Facet=Model;
-            for (const auto Action : {Facetas::EClip::Left,Facetas::EClip::Right,Facetas::EClip::Inspect})
-            {
-                Target->HP=100;
-                Source->FacetEvent.Begin(Model,Action,Source->Clock()-0.35);
-                Source->FacetTick();
-                Source->FacetTick(); // No duplicate damage on the next tick.
-                const int ExpectedHP=Action==Facetas::EClip::Left ? 65 : Action==Facetas::EClip::Right ? 35 : 100;
-                if (Target->HP==ExpectedHP && !Source->Feedback.Head) ++Passed;
-                else UE_LOG(LogTemp,Error,TEXT("FUGA_DAMAGE facet=%d action=%d hp=%d"),Model,int(Action),Target->HP);
-            }
-        }
         GS->StartSeconds=SavedStart;
-        Source->Facet=0;
         // Distance falloff measured from the shooter to each contact.
         struct FRange { int Profile; double Metres; bool Head; int Expected; };
         constexpr FRange Ranges[]={{0,15,true,93},{0,40,true,72},{0,100,true,51},{0,100,false,17},{3,100,true,131},{2,30,false,2}};
@@ -181,7 +166,7 @@ struct FFugaDamageTest
         if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
         Source->StartLife(Centre+FVector(500,0,0),Facing);
         if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
-        UE_LOG(LogTemp,Display,TEXT("FUGA_DAMAGE %s checks=%d/163"),Passed==163 && BodyOnly && ThroughVest && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        UE_LOG(LogTemp,Display,TEXT("FUGA_DAMAGE %s checks=%d/154"),Passed==154 && BodyOnly && ThroughVest && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
         Target->Destroy();
         Source->Destroy();
     }

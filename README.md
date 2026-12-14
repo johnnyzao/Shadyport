@@ -42,7 +42,7 @@ Para experimentar os sete utilitários com personagens, abre o atalho local **FU
 
 Escolhe **Simulação** no menu ou na base, abre o atalho **FUGA Simulação** ou usa `Tools/Fuga.ps1 Live -Simulation`. Entras como polícia. Há cinco bots, dois carros em rota de colisão e um terceiro estacionado ao teu lado. A atividade começa sozinha. Os resultados só contam até reiniciares o cenário ou saíres.
 
-Logo a seguir ao carro estacionado, à direita, tens a **loja de treino**. Começas de mãos vazias. Aproxima-te a pé como polícia ou ladrão, sem a mala, e carrega em **E**. Compra com o rato ou com as setas e **Enter**. As sete armas e as três facas têm preço e o saldo é ilimitado. As compras ficam só na simulação e desaparecem ao repor o cenário, mudar de perfil ou sair.
+Logo a seguir ao carro estacionado, à direita, tens a **loja de treino**. Começas de mãos vazias. Aproxima-te a pé como polícia ou ladrão, sem a mala, e carrega em **E**. Compra com o rato ou com as setas e **Enter**. As sete armas têm preço e o saldo é ilimitado. As compras ficam só na simulação e desaparecem ao repor o cenário, mudar de perfil ou sair.
 
 Cada compra equipa a peça e ocupa o próximo atalho de **1 a 9** e depois **0**. Para reorganizar, seleciona uma peça comprada na loja e prime outro número ocupado. **Esc** fecha o painel. A roda percorre as tuas compras e **Q** volta à peça anterior. **B** abre o inventário das compras. **U** dá acesso aos utilitários.
 
@@ -166,7 +166,7 @@ Sem `-FromSource`, os comandos de jogo usam exclusivamente a versão empacotada.
 
 Em caso de erro no editor, consulta `Saved/Logs/Fuga.log`. A fase atual é de treino e validação em rede local. Mantém o servidor numa rede de confiança.
 
-Os provadores web são opcionais. Para repor as dependências do Bruma, executa `npm install --prefix .artifacts/bruma-provador @resvg/resvg-js@2.6.2 esbuild@0.25.12 playwright-core@1.56.1 three@0.180.0`. O gerador histórico do Atelier usa uma pasta npm com Three.js e esbuild e requer os recursos locais de `../.runtime/previews/fuga-identidade-02` e `fuga-barro-mate`. A [referência aprovada de Facetas 03](Docs/Identidade/Facetas03/index.html#dueto) está incluída no repositório.
+Os provadores web são opcionais. Para repor as dependências do Bruma, executa `npm install --prefix .artifacts/bruma-provador @resvg/resvg-js@2.6.2 esbuild@0.25.12 playwright-core@1.56.1 three@0.180.0`. O gerador histórico do Atelier usa uma pasta npm com Three.js e esbuild e requer os recursos locais de `../.runtime/previews/fuga-identidade-02` e `fuga-barro-mate`.
 
 ## Percurso para experimentar
 

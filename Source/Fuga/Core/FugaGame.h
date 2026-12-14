@@ -9,7 +9,6 @@
 #include "FugaRules.h"
 #include "FugaFpsRules.h"
 #include "FugaTeams.h"
-#include "FugaFacetas.h"
 #include "FugaPings.h"
 #include "FugaReloadView.h"
 #include "FugaPerspective.h"
@@ -218,8 +217,6 @@ public:
     // Three two-bit choices per design. Selection is made in the training inventory.
     UPROPERTY(Replicated) uint64 AccessorySet = 0;
     uint8 ActiveKit() const;
-    // 0 retains the Estaleiro loadout. 1..3 selects a Facetas model with shared gesture damage.
-    UPROPERTY(Replicated) uint8 Facet = 0;
     int32 DesignIndex() const { return bCompact ? 1 : PrimaryDesign; }
     // Picks a model through the server rules. Keys 1/2/3 are slots, so tests and menus choose models here.
     void SelectDesign(uint8 Choice,bool bToggle=false) { ServerDesign(Choice,bToggle); }
@@ -403,15 +400,7 @@ private:
     UPROPERTY(Replicated) bool bAimPose = false;
     FFugaReloadView ViewReload, WorldReload;
     int32 LastPose = -1;
-    int32 LastModel = -1, LastPendant = -1, LastFacet = 0;
-    Facetas::FView FacetView;
-    Facetas::FEvent FacetEvent;
-    Facetas::FSound FacetRemote;
-    void FacetInput(Facetas::EClip Action);
-    void FacetTick();
-    UFUNCTION(Server, Reliable) void ServerFacetGesture(uint8 Selection, uint8 Gesture);
-    UFUNCTION(NetMulticast, Unreliable) void MulticastFacetGesture(uint8 Selection, uint8 Gesture, uint8 Variation);
-    UFUNCTION(NetMulticast, Unreliable) void MulticastFacetContact(FVector_NetQuantize10 Point, uint8 Surface, uint8 Variation);
+    int32 LastModel = -1, LastPendant = -1;
     TArray<int32> SoloOutfit;
     TArray<int32> SoloFace;
     float FootWeight=0, CrouchBlend=0, SlideSpeed=0;

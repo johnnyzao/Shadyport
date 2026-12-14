@@ -37,16 +37,9 @@ namespace
             for (int Zone=0;Zone<5;++Zone) Out.Add(FDamageCase{Model,Zone,Values[Model][Zone]});
         Out.Add(FDamageCase{2,1,84,100,true});
         Out.Add(FDamageCase{6,1,66,100,true});
-        for (int Model=7;Model<10;++Model)
-        {
-            Out.Add(FDamageCase{Model,0,35,100,true});
-            Out.Add(FDamageCase{Model,1,65,100,true});
-        }
         Out.Add(FDamageCase{0,1,0,100,false,true});
-        Out.Add(FDamageCase{7,0,0,100,true,true});
         Out.Add(FDamageCase{0,1,7,7});
         Out.Add(FDamageCase{6,1,41,41,true});
-        Out.Add(FDamageCase{8,1,17,17,true});
         struct FRangeLoss { int Cm,Loss; };
         constexpr FRangeLoss Ranges[]={{500,93},{4400,68},{4600,66},{8000,51},{12000,51}};
         for (const auto& Range : Ranges)
@@ -102,7 +95,6 @@ void FFugaDamageNet::Tick(AFugaCharacter& Runner)
     static uint64 StartFrame=0;
     if (!Cases.IsValidIndex(Index)) return;
     const auto& C=Cases[Index];
-    const int Facet=C.Model>=7 ? C.Model-6 : 0;
     const double Now=World->GetTimeSeconds();
     static const FString Dir=[]()
     {
@@ -121,8 +113,8 @@ void FFugaDamageNet::Tick(AFugaCharacter& Runner)
     {
         if (Server) UE_LOG(LogTemp,Error,TEXT("FUGA_NET timeout ammo=%d tucked=%d ready=%.3f shield=%.3f"),
             Runner.Ammo(),Runner.bTucked,Runner.ServerReady,Runner.ShieldUntil);
-        UE_LOG(LogTemp,Error,TEXT("FUGA_NET FAIL role=%s case=%d phase=%d hp=%d model=%d facet=%d display=%d pos=%s"),
-            Role,Index,Phase,Runner.HP,Runner.DesignIndex(),Runner.Facet,Displayed,*Runner.GetActorLocation().ToString());
+        UE_LOG(LogTemp,Error,TEXT("FUGA_NET FAIL role=%s case=%d phase=%d hp=%d model=%d display=%d pos=%s"),
+            Role,Index,Phase,Runner.HP,Runner.DesignIndex(),Displayed,*Runner.GetActorLocation().ToString());
         Index=-1;
         return;
     }
@@ -144,7 +136,7 @@ void FFugaDamageNet::Tick(AFugaCharacter& Runner)
     const FRotator Look(C.Pitch,0,0);
     const FVector Shoulder=C.Third ? Look.RotateVector(FVector(-257,82,21)) : FVector::ZeroVector;
     const FVector End=C.Range ? Origin+FVector(0,C.Lateral,68-74)+Shoulder+Look.Vector()*(C.Range+(C.Third ? 257 : 0)) :
-        Origin+FVector(C.Close ? (Facet ? 90 : 100) : 1700,Facet ? 0 : Side[C.Zone],68-(Facet ? 0 : Height[C.Zone]));
+        Origin+FVector(C.Close ? 100 : 1700,Side[C.Zone],68-Height[C.Zone]);
     if (Server)
     {
         AFugaCharacter* Target=nullptr;
@@ -164,12 +156,10 @@ void FFugaDamageNet::Tick(AFugaCharacter& Runner)
                 P->ShieldUntil=0;
                 P->ForceNetUpdate();
             }
-            Runner.Facet=Facet;
             Runner.bCompact=C.Model==1;
-            Runner.PrimaryDesign=Facet || Runner.bCompact ? 0 : C.Model;
+            Runner.PrimaryDesign=Runner.bCompact ? 0 : C.Model;
             Runner.Charge=Runner.SpareCharge=10;
             Runner.ReloadUntil=Runner.EquipUntil=Runner.ServerReady=0;
-            Runner.FacetEvent={};
             Target->HP=C.Life;
             Target->HealAt=Target->Clock()+15;
             if (C.Shield) Target->ShieldUntil=Target->Clock()+15;
@@ -209,11 +199,10 @@ void FFugaDamageNet::Tick(AFugaCharacter& Runner)
             }
             else
             {
-                if (Runner.Facet!=Facet || (!Facet && Runner.DesignIndex()!=C.Model) || !Has(TEXT("ready"))) return;
+                if (Runner.DesignIndex()!=C.Model || !Has(TEXT("ready"))) return;
                 PreviousHit=Runner.Feedback.HitAt;
                 StartFrame=GFrameCounter;
-                if (Facet) Runner.ServerFacetGesture(Facet,uint8(C.Zone ? Facetas::EClip::Right : Facetas::EClip::Left));
-                else Runner.ServerViewAttempt(Look,C.Third ? 255 : 0,0,false,127);
+                Runner.ServerViewAttempt(Look,C.Third ? 255 : 0,0,false,127);
                 Signal(TEXT("sent"));
             }
             Since=Now;

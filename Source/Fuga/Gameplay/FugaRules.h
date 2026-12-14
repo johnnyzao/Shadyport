@@ -82,7 +82,6 @@ namespace FugaRules
         {{44,20,16,14},10,35,.45},    // Norte · compact automatic
         {{36,22,18,15},10,30,.35}     // Basalto · three pellets
     };
-    constexpr int FacetDamage(bool strong) { return strong ? 65 : 35; }
 
     constexpr int AfterHit(int hp, bool friendly, bool protectedNow, int damage)
     {
