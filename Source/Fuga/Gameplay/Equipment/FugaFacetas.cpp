@@ -291,8 +291,8 @@ namespace Facetas
         const double Lift=Weight*FMath::Cos(Phase*2)*Sway;
         const double Breath=FMath::Sin(Time*2.35)*Sway;
         const double CameraScale=.90/FMath::Tan(FMath::DegreesToRadians(Fov*.5));
-        FVector P(38.5+3.*Run,18.2+Bob*1.55-Lean*Sway,
-            -12.9+.57*Lift+.22*Breath-Dip*Sway-2.*Run);
+        FVector P(43.+2.*Run,16.2+Bob*1.18-Lean*Sway,
+            -10.1+.48*Lift+.19*Breath-Dip*Sway-1.25*Run);
         FRotator Rotation((Index==0 ? 50. : Index==1 ? 26. : 32.)+Bob*2.-Run*15.,
             -53.+10.*Run,-8.+2.2*Bob-3.*Lean*Sway);
         double Upper=0,Lower=0,Open=0,Spin=0;
@@ -382,13 +382,16 @@ namespace Facetas
         Model->SetRelativeLocationAndRotation(-Relative.RotateVector(Pivot),Relative);
         if (Index==1) Articulate(Model.Get(),Upper,Lower);
 
-        const FVector L(36.*CameraScale,-19.5-Bob*2.-1.5*Focus,-11.6+.65*Lift-.32*Breath+Run*2.-Focus*2.);
-        Support->SetRelativeLocationAndRotation(L,FRotator(17.+Run*9.-Bob*3.,24.+Run*4.,-16.+Bob*3.));
+        const FVector L(41.*CameraScale,-17.4-Bob*1.35-2.2*Focus,-12.4+.55*Lift-.26*Breath+Run*1.6-Focus*2.);
+        Support->SetRelativeLocationAndRotation(L,FRotator(10.+Run*7.-Bob*2.,29.+Run*3.,-34.+Bob*2.));
         for (int32 Side=0;Side<2;++Side)
         {
             const FVector Wrist=Side ? Support->GetRelativeTransform().TransformPosition({-3,0,-.8}) :
                 Palm->GetRelativeTransform().TransformPosition({-1.,.35,-4.55});
-            const FVector Elbow(13.,Side ? -31. : 31.,-32.);
+            // Let each sleeve follow its own wrist instead of pivoting about a fixed screen point.
+            const double Out=Side ? -1. : 1.;
+            const FVector Elbow(15.*CameraScale,Out*25.+.22*(Wrist.Y-Out*17.),
+                -30.+.24*(Wrist.Z+12.)-Run);
             const FVector Dir=(Elbow-Wrist).GetSafeNormal();
             Span(Sleeve[Side].Get(),Wrist+Dir*4.8,Elbow,10.5,10.7);
             Span(Cuff[Side].Get(),Wrist+Dir*2.5,Wrist+Dir*5.2,9.55,9.85);

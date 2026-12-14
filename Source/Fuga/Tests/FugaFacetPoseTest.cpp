@@ -13,6 +13,22 @@ namespace FugaFacetPoseTest
         static bool Passed=true;
         const double Now=Runner.GetWorld()->GetTimeSeconds();
         static double Start=Now+1.;
+        // Opt-in standalone showcase. Stop directing the camera after the second cut.
+        static const bool Showcase=FParse::Param(FCommandLine::Get(),TEXT("FacetShowcase"));
+        if (Showcase)
+        {
+            if (Now<Start || Step>=2) return;
+            if (Step==0)
+            {
+                Runner.Facet=1;
+                Runner.EquipUntil=Runner.Clock()+.47;
+                Runner.PerspectiveOptions.Mode=FugaSettings::EPerspectiveMode::Third;
+                Start=Now+6.;
+            }
+            else Runner.PerspectiveOptions.Mode=FugaSettings::EPerspectiveMode::First;
+            ++Step;
+            return;
+        }
         if (Now<Start || Step>Facetas::Count*2) return;
         const bool First=Step%2!=0;
         const bool Done=Step==Facetas::Count*2;
