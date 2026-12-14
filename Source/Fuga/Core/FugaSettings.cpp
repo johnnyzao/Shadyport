@@ -21,7 +21,7 @@ namespace
     {
 #if !UE_BUILD_SHIPPING
         const TCHAR* CommandLine=FCommandLine::Get();
-        if ((FParse::Param(CommandLine,TEXT("FugaWalkthrough")) || FParse::Param(CommandLine,TEXT("FugaRangeTest"))) &&
+        if (FParse::Param(CommandLine,TEXT("FugaWalkthrough")) &&
             !FParse::Param(CommandLine,TEXT("FugaSettings"))) return false;
 #endif
         return GConfig && !GGameUserSettingsIni.IsEmpty();

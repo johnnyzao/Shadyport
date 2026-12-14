@@ -13,8 +13,6 @@ public class Fuga : ModuleRules
             System.IO.Path.Combine(ModuleDirectory, "Gameplay/Vehicles"),
             System.IO.Path.Combine(ModuleDirectory, "Gameplay/Equipment"),
             System.IO.Path.Combine(ModuleDirectory, "Gameplay/Modes"),
-            System.IO.Path.Combine(ModuleDirectory, "Gameplay/Modes/ShootingRange"),
-            System.IO.Path.Combine(ModuleDirectory, "Gameplay/Modes/TestTrack"),
             System.IO.Path.Combine(ModuleDirectory, "Gameplay/Modes/Simulation"),
             System.IO.Path.Combine(ModuleDirectory, "Gameplay/Modes/Gallery"),
             System.IO.Path.Combine(ModuleDirectory, "Visuals"),

@@ -1,7 +1,5 @@
 #include "FugaPlayTime.h"
 #include "FugaGallery.h"
-#include "FugaRange.h"
-#include "FugaTrack.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "HAL/CriticalSection.h"
@@ -44,10 +42,9 @@ namespace
     bool IsPlayableMap(const UWorld& World)
     {
         static const FName City(TEXT("/Game/Fuga/Maps/Baia"));
-        static const FName Training(TEXT("/Game/Fuga/Maps/Treino"));
-        static const FName Foz(TEXT("/Game/Fuga/Maps/Foz"));
+        static const FName Patio(TEXT("/Game/Fuga/Maps/Patio"));
         const FName Map=World.GetOutermost()->GetFName();
-        return Map==City || Map==Training || Map==Foz;
+        return Map==City || Map==Patio;
     }
 }
 
@@ -100,9 +97,7 @@ void UFugaPlayTime::OnWorldTick(UWorld* World,ELevelTick TickType,float)
         return;
     }
 
-    const auto* Gallery=Cast<AFugaGallery>(GetGameInstance()->GetFirstLocalPlayerController(World));
-    const bool InPause=Gallery && ((Gallery->Range && Gallery->Range->Paused) || (Gallery->Track && Gallery->Track->Paused));
-    if (TickType==LEVELTICK_All && !InPause && (bIsolatedProbe || FApp::HasFocus()))
+    if (TickType==LEVELTICK_All && (bIsolatedProbe || FApp::HasFocus()))
         Counter.Accumulate(Now-LastWorldTime);
     LastWorldTime=Now;
     if (Counter.CheckpointDue() && FPlatformTime::Seconds()>=RetryAfter) Checkpoint();

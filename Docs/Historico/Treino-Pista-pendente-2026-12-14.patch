@@ -1,0 +1,96 @@
+diff --git a/Source/Fuga/Gameplay/Modes/TestTrack/FugaTrack.cpp b/Source/Fuga/Gameplay/Modes/TestTrack/FugaTrack.cpp
+index f3554ff..384c5a2 100644
+--- a/Source/Fuga/Gameplay/Modes/TestTrack/FugaTrack.cpp
++++ b/Source/Fuga/Gameplay/Modes/TestTrack/FugaTrack.cpp
+@@ -6,6 +6,7 @@
+ #include "FugaDriving.h"
+ #include "FugaSettings.h"
+ #include "FugaSfx.h"
++#include "FugaPanelAudio.h"
+ #include "AudioDevice.h"
+ #include "Camera/CameraActor.h"
+ #include "Camera/CameraComponent.h"
+@@ -163,7 +164,9 @@ void FFugaTrack::DamageSample()
+     ++Pulses;
+     C.RegisterPulse(Address);
+     FugaContact::Show(C.GetWorld(),Hit.ImpactPoint,Hit.ImpactNormal,Kind,Reduced,false);
+-    if (!Muted && FugaSfx::CanPlay(C.GetWorld()))
++    const bool Tyre=C.IsAudioTyre(Hit.GetComponent());
++    if (!Muted && FugaSfx::CanPlay(C.GetWorld()) &&
++        !((Tyre || C.IsAudioPanel(Hit.GetComponent())) && UFugaPanelAudio::Play(&C,Kind,Tyre)))
+         if (auto* S=FugaSfx::Load(TEXT("GT_Metal"))) UGameplayStatics::PlaySound2D(&C,S,.4f);
+ }
+ 
+diff --git a/Source/Fuga/Tests/FugaTrackTest.cpp b/Source/Fuga/Tests/FugaTrackTest.cpp
+index bbc8293..0cdcabe 100644
+--- a/Source/Fuga/Tests/FugaTrackTest.cpp
++++ b/Source/Fuga/Tests/FugaTrackTest.cpp
+@@ -57,6 +57,33 @@ void AFugaGallery::TrackTest()
+                 if (FString(Car.FleetName())!=AFugaCar::FleetName(Model)) return Finish(false);
+             }
+             Test.Reset(0);
++            if (!Model)
++            {
++                const auto Pose=Car.GetActorTransform();
++                auto CheckGTPanel=[&](double X,double Z,uint8 Expected)
++                {
++                    FHitResult Hit;
++                    uint8 Kind=0;
++                    uint64 Address=0;
++                    return Car.PanelContact(Pose.TransformPosition({X,-300,Z}),Pose.TransformPosition({X,0,Z}),Hit,Address,Kind)
++                        && Kind==Expected && Car.IsAudioPanel(Hit.GetComponent());
++                };
++                bool Pane=false;
++                for (double Height:{37.,42.,31.,46.,26.}) Pane|=CheckGTPanel(-22,Height,FugaContact::Glass);
++                const bool Door=CheckGTPanel(0,-8,FugaContact::Metal);
++                UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST panels=GT glass=%d metal=%d"),int(Pane),int(Door));
++                bool Tyre=false;
++                for (double Z=-75.; Z<30. && !Tyre; Z+=5.)
++                {
++                    FHitResult Hit;
++                    uint8 Kind=0;
++                    uint64 WheelAnchor=0;
++                    Tyre=Car.PanelContact(Pose.TransformPosition({151.,-300.,Z}),Pose.TransformPosition({151.,0.,Z}),Hit,WheelAnchor,Kind)
++                        && Car.IsAudioTyre(Hit.GetComponent()) && !Car.IsAudioPanel(Hit.GetComponent());
++                }
++                UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST tyre=GT found=%d"),int(Tyre));
++                if (!Pane || !Door || !Tyre) return Finish(false);
++            }
+             if (Model)
+             {
+                 // A transverse ray inside the roof hits the actor. The same ray
+@@ -76,13 +103,14 @@ void AFugaGallery::TrackTest()
+                     FugaContact::Resolve(GetWorld(),Start,End,RoofQuery,Panel,Kind,Anchor);
+                     return Chassis==Expected && (Panel.GetActor()==&Car)==Expected;
+                 };
+-                const auto StrikePanel=[&](FVector From,FVector To,uint8 Expected)
++                const auto StrikePanel=[&](FVector From,FVector To,uint8 Expected,bool AudioPanel=true)
+                 {
+                     FHitResult Hit;
+                     uint8 Kind=0;
+                     uint64 Anchor=0;
+                     FugaContact::Resolve(GetWorld(),At+From,At+To,RoofQuery,Hit,Kind,Anchor);
+-                    if (Hit.GetActor()!=&Car || Kind!=Expected)
++                    if (Hit.GetActor()!=&Car || Kind!=Expected || Car.IsAudioPanel(Hit.GetComponent())!=AudioPanel
++                        || Car.IsAudioTyre(Hit.GetComponent())!=(!AudioPanel))
+                     {
+                         UE_LOG(LogTemp,Error,TEXT("FUGA_FLEET_TEST miss from=%s hit=%s kind=%d point=%s"),
+                             *From.ToString(),*GetNameSafe(Hit.GetActor()),Kind,*(Hit.ImpactPoint-At).ToString());
+@@ -112,11 +140,16 @@ void AFugaGallery::TrackTest()
+                 // Sample the rubber away from the centre seam of the rim.
+                 const double Tyre[]={0.,-65.,-63.,-53.,-63.,-68.};
+                 const double WheelX=Axle[Model]+3.2, WheelZ=Tyre[Model];
+-                const bool Wheel=StrikePanel({WheelX,320,WheelZ},{WheelX,0,WheelZ},FugaContact::Metal);
++                const bool Wheel=StrikePanel({WheelX,320,WheelZ},{WheelX,0,WheelZ},FugaContact::Metal,false);
+                 const int32 Part=Wheel ? int32((Car.Pits.Last()>>45)&7) : -1;
+                 UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST tyre=%s part=%d hp=%d"),Car.FleetName(),Part,Car.Integrity);
+                 if (Part<=0 || Car.Integrity!=100) return Finish(false);
+             }
++            if (FParse::Param(FCommandLine::Get(),TEXT("FugaTyresOnly")))
++            {
++                ++Model;
++                break;
++            }
+             if (Model==2) TrackAction(EKeys::O);
+             Input(EKeys::W,true);
+             Next();

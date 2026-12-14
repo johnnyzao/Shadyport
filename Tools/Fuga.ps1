@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Build','Map','Play','Gallery','Varanda','Test','Editor','Live','Solo','Host','Join','Pair','Package')]
+    [ValidateSet('Check','Build','Map','Play','Varanda','Test','Editor','Live','Solo','Host','Join','Pair','Package')]
     [string]$Action='Check',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Address='127.0.0.1',
@@ -12,22 +12,17 @@ param(
     [switch]$Simulation,
     [ValidateRange(0,2)][int]$SimulationProfile=1,
     [switch]$CityServer,
-    [switch]$Inventory,
     [switch]$Wardrobe,
-    [switch]$Range,
-    [ValidateRange(1,10)][int]$RangeModel=1,
-    [switch]$Track,
-    [ValidateRange(1,5)][int]$FleetCar,
     [switch]$FromSource,
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Fuga.uproject'
-$modes='Play','Gallery','Solo','Varanda','Pair','Host','Join'
+$modes='Play','Solo','Varanda','Pair','Host','Join'
 $portable=Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Fuga/Binaries/Win64/Fuga.exe')
 if ($portable) {
-    if ($Action -notin $modes -or $FromSource) { throw 'Use Play, Gallery, Solo, Varanda, Pair, Host or Join.' }
+    if ($Action -notin $modes -or $FromSource) { throw 'Use Play, Solo, Varanda, Pair, Host or Join.' }
     $root=$PSScriptRoot
     $windows=$root
 } else {
@@ -38,16 +33,11 @@ if ($portable) {
 $map=Join-Path $root 'Content/Fuga/Maps/Baia.umap'
 $game=Join-Path $windows 'Fuga/Binaries/Win64/Fuga.exe'
 if ($FromSource -and $Action -notin $modes) { throw 'FromSource requires a game mode.' }
-if ($Menu -and ($Action -ne 'Live' -or $Training -or $Base -or $Simulation -or $CityServer -or $Inventory -or
-    $Wardrobe -or $Range -or $Track -or $PSBoundParameters.ContainsKey('RangeModel'))) { throw 'Use Live -Menu without another location.' }
+if ($Menu -and ($Action -ne 'Live' -or $Training -or $Base -or $Simulation -or $CityServer -or $Wardrobe)) { throw 'Use Live -Menu without another location.' }
 if ($PSBoundParameters.ContainsKey('SimulationProfile') -and !$Simulation) { throw 'SimulationProfile requires Live -Simulation.' }
-if ($Simulation -and ($Action -ne 'Live' -or $Training -or $Inventory -or $Wardrobe -or $Track -or $Range -or $Base -or $CityServer)) { throw 'Use Live -Simulation without another location.' }
-if (($Base -or $CityServer) -and ($Action -ne 'Live' -or $Training -or $Inventory -or $Wardrobe -or $Track -or $Range -or ($Base -and $CityServer))) { throw 'Use Live -Base or Live -CityServer.' }
-if ($Wardrobe -and ($Action -ne 'Live' -or $Training -or $Inventory -or $Track -or $Range)) { throw 'Wardrobe requires Live without another location.' }
-if ($PSBoundParameters.ContainsKey('FleetCar') -and !$Track) { throw 'FleetCar requires Live -Track.' }
-if ($Track -and ($Action -ne 'Live' -or $Range -or $Training -or $Inventory)) { throw 'Track requires Live without Range, Training or Inventory.' }
-if ($Range -and ($Action -ne 'Live' -or $Training -or $Inventory)) { throw 'Range requires Live without Training or Inventory.' }
-if ($Inventory -and ($Action -ne 'Live' -or $Training)) { throw 'Inventory requires Live without Training.' }
+if ($Simulation -and ($Action -ne 'Live' -or $Training -or $Wardrobe -or $Base -or $CityServer)) { throw 'Use Live -Simulation without another location.' }
+if (($Base -or $CityServer) -and ($Action -ne 'Live' -or $Training -or $Wardrobe -or ($Base -and $CityServer))) { throw 'Use Live -Base or Live -CityServer.' }
+if ($Wardrobe -and ($Action -ne 'Live' -or $Training)) { throw 'Wardrobe requires Live without another location.' }
 if ($Training -and $Action -notin 'Solo','Live') { throw 'Training requires Solo or Live.' }
 if ($PSBoundParameters.ContainsKey('Suite') -and $Action -ne 'Test') { throw 'Suite requires Test.' }
 if ($Action -eq 'Test') {
@@ -132,32 +122,8 @@ if ($Action -in 'Pair','Host' -and (Get-NetUDPEndpoint -LocalPort $Port -ErrorAc
 }
 $nameOption=if ($Nickname) { "?FugaName=$Nickname" } else { '' }
 if ($Action -eq 'Live') {
-    if (!($Simulation -or $Menu -or $Base -or $CityServer -or $Track -or $Range -or $Wardrobe -or $Inventory -or $Training)) {
+    if (!($Simulation -or $Menu -or $Base -or $CityServer -or $Wardrobe -or $Training)) {
         $Menu=$true
-    }
-    # The Campo de Treino shortcut can be used again during a session. Keep
-    # its state and do not open a second game on the same live port. Explicit
-    # model launches, the track, offscreen runs and the Facetas room are separate.
-    if ($Range -and !$PSBoundParameters.ContainsKey('RangeModel')) {
-        $dockWindow=Get-CimInstance Win32_Process -Filter "Name='UnrealEditor-Win64-DebugGame.exe'" |
-            Where-Object { $_.CommandLine -like "*$project*" -and
-                $_.CommandLine -match '/Game/Fuga/Maps/Treino(?:\?Model=[0-6])?\s' -and
-                $_.CommandLine -match ' -LiveCoding\b' -and $_.CommandLine -match ' -ModelContextProtocolPort=18375\b' } |
-            Sort-Object CreationDate -Descending | Select-Object -First 1
-        if ($dockWindow) {
-            $running=Get-Process -Id $dockWindow.ProcessId -ErrorAction SilentlyContinue
-            if ($running) {
-                $loaded=$running.Modules | Where-Object { $_.ModuleName -like 'UnrealEditor-Fuga*-Win64-DebugGame.dll' } |
-                    Select-Object -First 1 -ExpandProperty ModuleName
-                if ($loaded -and $running.MainWindowHandle) {
-                    $focused=(New-Object -ComObject WScript.Shell).AppActivate([int]$running.Id)
-                    Write-Output "Doca 07 Live   PID $($running.Id)   $loaded   focus=$focused"
-                } else {
-                    Write-Output "Doca 07 Live   PID $($running.Id)   starting"
-                }
-                return
-            }
-        }
     }
     # A packaged build does not refresh the editor DLL. Rebuild only when stale.
     $module=Get-Item -LiteralPath (Join-Path $root 'Binaries/Win64/UnrealEditor-Fuga.dll') -ErrorAction SilentlyContinue
@@ -170,7 +136,7 @@ if ($Action -eq 'Live') {
     }
     # A separate DebugGame module can be tested while the player's Development session stays open.
     $liveDebug=$false
-    if ($Simulation -or $Menu -or $Base -or $CityServer -or $Track -or $Range -or $Wardrobe -or $Inventory -or $Training) {
+    if ($Simulation -or $Menu -or $Base -or $CityServer -or $Wardrobe -or $Training) {
         # The editor resolves the DLL from its manifest. A numbered development
         # build can coexist with a previous module held by another game window.
         $debugManifest=Join-Path $root 'Binaries/Win64/UnrealEditor-Win64-DebugGame.modules'
@@ -192,9 +158,9 @@ if ($Action -eq 'Live') {
     if (!$module -or $newer) {
         $active=Get-CimInstance Win32_Process -Filter "Name LIKE 'UnrealEditor%.exe'" |
             Where-Object { $_.CommandLine -like "*$project*" }
-        $dock=if ($Simulation) {'09'} elseif ($Track) {'08'} else {'07'}
+        $dock=if ($Simulation) {'09'} else {'07'}
         $tested=Join-Path $root "Saved/Doca$dock-tested.sha256"
-        if ($active -and ($Simulation -or $Range -or $Track) -and $liveDebug -and (Test-Path -LiteralPath $tested) -and
+        if ($active -and $Simulation -and $liveDebug -and (Test-Path -LiteralPath $tested) -and
             ((Get-Content -Raw -LiteralPath $tested).Trim() -eq (Get-FileHash -LiteralPath $module.FullName).Hash)) {
             Write-Warning "Source has newer edits. Opening the last tested Doca $dock module ($($module.Name)) without restarting any running games."
         } elseif ($active -and ($Menu -or $Base -or $CityServer) -and $module -and
@@ -210,7 +176,7 @@ if ($Action -eq 'Live') {
         }
     }
     if (!(Test-Path -LiteralPath $map)) { New-FugaMap }
-    if (($Simulation -or $Menu -or $Base -or $Inventory -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Fuga/Maps/Menu.umap'))) {
+    if (($Simulation -or $Menu -or $Base -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Fuga/Maps/Menu.umap'))) {
         throw 'Missing Menu.umap. Restore the gallery map before starting Live.'
     }
     $options='"' + $project + '" '
@@ -232,29 +198,14 @@ if ($Action -eq 'Live') {
     } elseif ($Base) {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         $options+='/Game/Fuga/Maps/Menu?Base -LiveCoding -ModelContextProtocolPort=18590'
-    } elseif ($Range -or $Track) {
-        if (!(Test-Path -LiteralPath (Join-Path $root 'Content/Fuga/Maps/Treino.umap'))) { throw 'Missing Treino.umap' }
-        $options+='/Game/Fuga/Maps/Treino'
-        if ($Range -and $PSBoundParameters.ContainsKey('RangeModel')) { $options+='?Model='+($RangeModel-1) }
-        if ($Track) {
-            $options+='?Pista'
-            if ($FleetCar) { $options+="?Frota=$FleetCar" }
-        }
+    } elseif ($Wardrobe) {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
-        if ($Range -and $RangeModel -ge 8) { $options+=' -ModelContextProtocolPort=18675' }
-        elseif ($Range -and $liveDebug) { $options+=' -ModelContextProtocolPort=18375' }
-        if ($Track) { $options+=' -ModelContextProtocolPort=18374' }
-        $options+=' -LiveCoding'
-    } elseif ($Inventory -or $Wardrobe) {
-        if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
-        $options+='/Game/Fuga/Maps/Menu -LiveCoding'
-        if ($Wardrobe) { $options+=' -FugaWardrobe -ModelContextProtocolPort=18378' }
-        else { $options+=' -FugaInventory -ModelContextProtocolPort=18379' }
+        $options+='/Game/Fuga/Maps/Menu -LiveCoding -FugaWardrobe -ModelContextProtocolPort=18378'
     } else {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         $options+='/Game/Fuga/Maps/Baia -LiveCoding -FugaTraining -FugaAtelier -ModelContextProtocolPort=18487'
     }
-    if ($Simulation -or $Menu -or $Base -or $Training -or $Inventory -or $Range -or $Track -or $Wardrobe) { $options+=' -game -windowed -ResX=1280 -ResY=800 -ExecCmds="t.MaxFPS 60"' }
+    if ($Simulation -or $Menu -or $Base -or $Training -or $Wardrobe) { $options+=' -game -windowed -ResX=1280 -ResY=800 -ExecCmds="t.MaxFPS 60"' }
     Start-Process -FilePath $editor -ArgumentList $options -WorkingDirectory $root -WindowStyle Normal
     return
 }
@@ -262,7 +213,7 @@ if (!$usePackage) { Build-FugaEditor }
 if ($Action -eq 'Build') { return }
 if (!$usePackage -and ($Action -eq 'Map' -or !(Test-Path -LiteralPath $map))) { New-FugaMap }
 $gallery=Join-Path $root 'Content/Fuga/Maps/Menu.umap'
-if (!$usePackage -and $Action -in 'Play','Gallery','Package' -and !(Test-Path -LiteralPath $gallery)) {
+if (!$usePackage -and $Action -in 'Play','Package' -and !(Test-Path -LiteralPath $gallery)) {
     $generator=Join-Path $PSScriptRoot 'build_gallery.py'
     $commandlet=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
     $opts='"'+$project+'" -run=pythonscript -script="'+$generator+'" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding'
@@ -272,7 +223,6 @@ if (!$usePackage -and $Action -in 'Play','Gallery','Package' -and !(Test-Path -L
 switch ($Action) {
     'Play' { Start-FugaGame '/Game/Fuga/Maps/Menu' 10 }
     'Varanda' { Start-FugaGame '/Game/Fuga/Maps/Baia' 10 }
-    'Gallery' { Start-FugaGame '/Game/Fuga/Maps/Menu -FugaInventory' 10 }
     'Editor' { Start-Process -FilePath $editor -ArgumentList ('"' + $project + '"') -WorkingDirectory $root }
     'Solo' { Start-FugaGame "/Game/Fuga/Maps/Baia$nameOption" 10 }
     'Host' { Start-FugaGame "/Game/Fuga/Maps/Baia?listen$nameOption -port=$Port" 10 }
@@ -289,7 +239,7 @@ switch ($Action) {
         Start-FugaGame "127.0.0.1:$Port" 930
     }
     'Package' {
-        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development -build -cook -map=/Game/Fuga/Maps/Baia+/Game/Fuga/Maps/Menu+/Game/Fuga/Maps/Treino -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
+        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development -build -cook -map=/Game/Fuga/Maps/Baia+/Game/Fuga/Maps/Menu+/Game/Fuga/Maps/Patio -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
         if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
         if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
         Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Fuga.ps1')

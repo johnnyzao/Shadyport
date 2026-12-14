@@ -4,7 +4,7 @@
 
 [Guia do projeto](Docs/Organizacao-FUGA.md) · [Originais](Assets/) · [Código](Source/Fuga/) · [Recursos no Unreal](Content/Fuga/)
 
-O mapa oficial da Baía é a **Foz**. O circuito liga Porto, Gaia, Marina e Ilha do Meio. Abre o jogo pela base com `Tools/Fuga.ps1 Live -Base` ou usa `Tools/Foz.ps1` para explorar o traçado do alto no nível de inspeção.
+O mapa oficial da Baía é a **Foz**. O circuito liga Porto, Gaia, Marina e Ilha do Meio. Abre o jogo pela base com `Tools/Fuga.ps1 Live -Base`.
 
 A tua base fica fora dos servidores. Entra na Baía como **ladrão, polícia ou civil**. Assalta o banco e foge pelo cais de descarga para dentro do ferry, investiga denúncias ou trabalha nas entregas. Cada jogador entra e sai ao seu ritmo.
 
@@ -89,14 +89,6 @@ O menu abre com **Jogar** selecionado. Usa o rato ou as setas e Enter. **F1** re
 
 Para reimportar a ilustração de `Assets/Interface/Menu`, executa `Tools/import_menu.py` no Python do Unreal. `Tools/fuga_sfx.py` gera os WAV originais em `Assets` e, quando executado no Unreal, também os importa e configura a repetição do ambiente. A fonte do título e a licença estão em `Content/Slate/Fonts`.
 
-## Campo de treino · Doca 07
-
-Escolhe **Campo de treino** no menu ou executa `Tools/Fuga.ps1 Live -Range`. Começas com a Vaga. As sete armas estão logo disponíveis nas teclas **1 a 7** e as três facas em **8, 9 e 0**. A roda percorre a família atual. Com uma faca equipada, **Q** recupera a arma anterior.
-
-**Tab** ou **Esc** abre a pausa, onde podes mudar os alvos, reiniciar a série e regressar ao menu. Os sete modelos partilham a pontuação das cinco placas. Mantém o botão direito para ver a mira, usa **J** para os pendentes e **F1** para reduzir o movimento e desligar os rastos.
-
-Usa `Tests/Gallery.ps1 -DebugGame -Range` para verificar a seleção direta, a rotação, a mira, os pendentes, a pausa, a pontuação e o modo reduzido. Com `-WithAudio` e `-CaptureDirectory` também grava a mistura.
-
 ## Vestuário
 
 Escolhe **Vestuário** no menu principal ou abre o editor diretamente com `Tools/Fuga.ps1 Live -Wardrobe`. O Ladrão 1024 é a única personagem. Arrasta para rodar e usa a roda para aproximar.
@@ -165,8 +157,8 @@ Para desenvolver, usa Unreal Engine 5.9.0, Visual Studio Build Tools 2022 com MS
 | Live -Training | Abrir o treino na Baía com o [atelier](Docs/Identidade/Atelier.md) |
 | Live | Abrir a interface do editor com o perfil do atelier |
 | Map | Regenerar a Baía e importar os recursos gerados pelo projeto |
-| Play -FromSource | Compilar o editor e abrir a versão das fontes. A mesma opção funciona com Gallery, Solo, Varanda, Pair, Host e Join |
-| Package | Compilar o jogo e empacotar a Baía, o Menu e o Treino em Builds/FUGA/Windows |
+| Play -FromSource | Compilar o editor e abrir a versão das fontes. A mesma opção funciona com Solo, Varanda, Pair, Host e Join |
+| Package | Compilar o jogo e empacotar a Baía, o Menu e o Pátio em Builds/FUGA/Windows |
 | Test -Suite Rules | Testar as regras C++ e os dados sem abrir o Unreal |
 | Test -Suite All | Validar a versão comum completa, incluindo o 3v3 local |
 
@@ -225,8 +217,8 @@ Na raiz, `.\Tools\Fuga.ps1 Test` executa a verificação curta. Escolhe um conju
 | Conjunto | Cobertura |
 |---|---|
 | Rules | Regras em C++, geometria, trajetos e sons gerados |
-| Smoke | Rules, Mostruário, passe e Varanda com dois processos |
-| Game | Mostruário, passe, definições, derrapagem, saída em movimento, vista renderizada, varanda a 30/60/120, ronda solo, City e treino explícito |
+| Smoke | Rules, menu e Vestuário, passe e Varanda com dois processos |
+| Game | Menu e Vestuário, passe, definições, derrapagem, saída em movimento, vista renderizada, varanda a 30/60/120, ronda solo, City e treino explícito |
 | Network | Varanda com e sem atraso, Duel, Round, vagas, entradas, desconexões e três rondas 3v3 locais |
 | All | Rules, Game e Network, sem duplicar os testes comuns |
 

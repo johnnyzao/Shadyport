@@ -42,7 +42,6 @@ if ($Parallel -and $Suite -eq 'All') {
 }
 if ($Suite -in 'Smoke','Game','All') {
     & (Join-Path $tests 'Gallery.ps1') -Executable $Executable
-    & (Join-Path $tests 'Gallery.ps1') -Executable $Executable -Range
     & $walk -Executable $Executable -Scenario Pass
 }
 if ($Suite -in 'Game','All') {

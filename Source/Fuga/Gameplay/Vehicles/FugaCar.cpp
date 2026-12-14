@@ -3,7 +3,6 @@
 #include "FugaDents.h"
 #include "FugaDriving.h"
 #include "FugaSfx.h"
-#include "FugaTrack.h"
 #include "FugaGame.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
@@ -160,7 +159,6 @@ void AFugaCar::ClearContact()
 
 bool AFugaCar::ReducedMotion() const
 {
-    if (Track) return Track->Reduced;
     const auto* Player=GetWorld()->GetFirstPlayerController();
     const auto* Viewer=Player ? Cast<AFugaCharacter>(Player->GetPawn()) : nullptr;
     return Viewer && Viewer->bComfort;
@@ -174,14 +172,13 @@ void AFugaCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_NetQu
     ImpactStrength=Strength/255.f;
     ImpactDirection=Normal;
     FugaContact::ShowCar(GetWorld(),Point,Normal,Surface,ImpactStrength,ReducedMotion());
-    if (!CrashSound || !FugaSfx::CanPlay(GetWorld()) || (Track && Track->Muted)) return;
+    if (!CrashSound || !FugaSfx::CanPlay(GetWorld())) return;
     const bool Glazed=Surface==FugaContact::Glass;
     if (Glazed)
         if (auto* Shards=FugaSfx::Load(TEXT("GT_Glass")))
             UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,.27f+.48f*ImpactStrength);
     const float Gain=(.16f+.36f*ImpactStrength)*(Glazed ? .6f : 1.f);
-    if (Track) UGameplayStatics::PlaySound2D(this,CrashSound,Gain);
-    else if (const auto* Player=GetWorld()->GetFirstPlayerController())
+    if (const auto* Player=GetWorld()->GetFirstPlayerController())
     {
         const float Distance=FVector::Dist(Player->PlayerCameraManager
             ? Player->PlayerCameraManager->GetCameraLocation() : GetActorLocation(),Point);
@@ -269,11 +266,6 @@ FVector AFugaCar::SweepDrive(const FVector& From,const FVector& To,FRotator& Fac
         ImpactCooldown=.26f;
         ImpactDirection=Normal;
         const float Strength=FMath::Clamp(Contact.Closing/2950.f,0.f,1.f);
-        if (Track)
-        {
-            Track->Impact=Contact.Closing*.036f;
-            ++Track->Hits;
-        }
         FHitResult Visual=Hit;
         Visual.TraceStart=Hit.ImpactPoint+Normal*145.;
         if (!Pane) FugaContact::Dress(World,Visual,Finish);
@@ -291,7 +283,6 @@ FVector AFugaCar::SweepDrive(const FVector& From,const FVector& To,FRotator& Fac
             YawKick=FMath::Clamp(YawKick+ContactSpin*.27f,-165.f,165.f);
         }
         RecordCollision(-Normal,Lever,Force,Contact.Closing,false,Pane);
-        if (Track && Track->Car.Get()==this) Track->ShowContact(-Normal,false);
     }
     Speed=Tangent.Dot(DriveDirection);
     if (FMath::Abs(Speed)<1.f) Speed=0.f;
@@ -311,7 +302,6 @@ FVector AFugaCar::SweepDrive(const FVector& From,const FVector& To,FRotator& Fac
 void AFugaCar::Tick(float Dt)
 {
     Super::Tick(Dt);
-    if (Track && Track->Paused) Dt=0;
     ImpactCooldown=FMath::Max(0.f,ImpactCooldown-Dt);
     if (!PairCooldowns.IsEmpty())
         for (auto It=PairCooldowns.CreateIterator();It;++It)
@@ -322,11 +312,7 @@ void AFugaCar::Tick(float Dt)
         Destroy();
         return;
     }
-    if (Track)
-    {
-        if (!Track->Paused && Track->Car.Get()==this) Track->Step(Dt);
-    }
-    else if (HasAuthority())
+    if (HasAuthority())
     {
         if (!Running() && RecoverAt>0 && GetWorld()->TimeSeconds>=RecoverAt)
         {
@@ -408,9 +394,9 @@ void AFugaCar::Tick(float Dt)
     Smooth=FMath::VInterpTo(Smooth,GetActorLocation(),Dt,20);
     SmoothYaw+=FRotator::NormalizeAxis(GetActorRotation().Yaw-SmoothYaw)*FMath::Min(1.f,Dt*18);
     const bool bMala=bOpen || (GS && (GS->bFlying || GS->Cargo==this));
-    const bool Precise=Track.IsValid() || bMala || HasAuthority();
+    const bool Precise=bMala || HasAuthority();
     FRotator BodyAngle=Precise ? GetActorRotation() : FRotator(0,SmoothYaw,0);
-    if (!Track && !bMala) BodyAngle.Roll+=Rack*K*2.7;
+    if (!bMala) BodyAngle.Roll+=Rack*K*2.7;
     if (!bMala && ImpactAge<.42f && !ReducedMotion())
     {
         const FVector Local=FRotator(0,BodyAngle.Yaw,0).UnrotateVector(ImpactDirection);
@@ -421,25 +407,14 @@ void AFugaCar::Tick(float Dt)
     ImpactAge=FMath::Min(1.f,ImpactAge+Dt);
     Body->SetWorldLocationAndRotation((Precise ? GetActorLocation() : Smooth)-FVector(0,0,59),BodyAngle);
     auto* PC=GetWorld()->GetFirstPlayerController();
-    const float Distance=Track ? 0.f : PC && PC->GetPawn() ? FVector::Distance(PC->GetPawn()->GetActorLocation(),GetActorLocation()) : 1e5;
-    if (Running() && (Track ? Track->Car.Get()==this && !Track->Paused && !Track->Muted : Driver!=nullptr) && Distance<3200)
+    const float Distance=PC && PC->GetPawn() ? FVector::Distance(PC->GetPawn()->GetActorLocation(),GetActorLocation()) : 1e5;
+    if (Running() && Driver!=nullptr && Distance<3200)
     {
         Motor->SetVolumeMultiplier((.25f+.27f*K)*FMath::Clamp(1-Distance/3200.f,0.f,1.f));
         Motor->SetPitchMultiplier(.86f+1.55f*K+.34f*FMath::Frac(K*3));
         if (!Motor->IsPlaying()) Motor->Play();
     }
     else if (Motor->IsPlaying()) Motor->Stop();
-    if (Skid && Track)
-    {
-        const float Scrub=FMath::Max(FMath::Abs(Slip)/30.f,Brake ? K : 0.f);
-        if (!Track->Paused && !Track->Muted && !Track->Air && Scrub>.23f && K>.12f)
-        {
-            Skid->SetVolumeMultiplier(FMath::Min(.32f,Scrub*.31f));
-            Skid->SetPitchMultiplier(.76f+.38f*K);
-            if (!Skid->IsPlaying()) Skid->Play();
-        }
-        else if (Skid->IsPlaying()) Skid->Stop();
-    }
 }
 void AFugaCar::Follow(float Dt,FMinimalViewInfo& View)
 {

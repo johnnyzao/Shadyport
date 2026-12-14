@@ -3,7 +3,6 @@
 #include "FugaContact.h"
 #include "FugaGame.h"
 #include "FugaSfx.h"
-#include "FugaTrack.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -125,7 +124,6 @@ void AFugaCar::ApplyIntegrity(uint8 Next,bool Ignition)
         Brake=true;
         bOpen=bCoasting=false;
         OpenAngle=0;
-        if (!Track)
         {
             if (auto* GM=GetWorld()->GetAuthGameMode<AFugaGameMode>()) GM->ReleaseCargo(this);
             for (TActorIterator<AFugaCharacter> It(GetWorld());It;++It)
@@ -138,7 +136,7 @@ void AFugaCar::ApplyIntegrity(uint8 Next,bool Ignition)
     if (!Integrity && Ignition)
     {
         bBurnt=true;
-        if (!Track) RecoverAt=GetWorld()->GetTimeSeconds()+20.;
+        RecoverAt=GetWorld()->GetTimeSeconds()+20.;
         WreckBurst();
     }
     ForceNetUpdate();
@@ -242,17 +240,10 @@ FVector AFugaCar::ResolvePair(AFugaCar& Other,const FHitResult& Hit,const FFugaC
         Other.PairCooldowns.Add(this,.54f);
         if (Repeated) return Safe;
         const uint8 Strength=uint8(FMath::Min(255.f,Closing*255.f/3900.f));
-        if (Track)
-        {
-            ++Track->Hits;
-            Track->Impact=Closing*.036f;
-            Track->PairHit=true;
-        }
         WallImpact(Patch,Normal,FugaContact::Metal,Strength);
         Other.WallImpact(Patch,-Normal,FugaContact::Metal,Strength);
         RecordCollision(-Normal,ArmA,Push,Closing,true);
         Other.RecordCollision(Normal,ArmB,-Push,Closing,true);
-        if (Track) Track->ShowContact(Track->Car.Get()==this ? -Normal : Normal,true);
     }
     return Safe;
 }
@@ -267,9 +258,9 @@ void AFugaCar::WreckBurst_Implementation()
         for (double Side:{-1.,1.})
             FugaContact::ShowCar(GetWorld(),Centre+GetActorRightVector()*Side*76,
                 (GetActorRightVector()*Side+FVector::UpVector).GetSafeNormal(),FugaContact::Metal,.95f,false);
-    if ((Track && Track->Muted) || !FugaSfx::CanPlay(GetWorld())) return;
+    if (!FugaSfx::CanPlay(GetWorld())) return;
     const auto* PC=GetWorld()->GetFirstPlayerController();
-    const float DistanceGain=Track ? .84f : PC && PC->GetPawn() ?
+    const float DistanceGain=PC && PC->GetPawn() ?
         FMath::Clamp(1.f-float(FVector::Distance(PC->GetPawn()->GetActorLocation(),Centre))/6000.f,0.f,1.f) : 0.f;
     // A frontal collision mixes two chassis transients and two bursts.
     const float Gain=DistanceGain*(ImpactAge<.32f ? .62f : 1.f);

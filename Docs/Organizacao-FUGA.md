@@ -2,7 +2,7 @@
 
 ## Abrir o jogo
 
-Faz duplo clique em **Jogar FUGA** na raiz. O Unreal arranca em modo de jogo com Live Coding. O menu dá acesso à Base, ao Mostruário, ao Inventário, à personalização, ao campo de treino, à pista e à simulação.
+Faz duplo clique em **Jogar FUGA** na raiz. O Unreal arranca em modo de jogo com Live Coding. O menu dá acesso a Jogar, à Base, ao Vestuário, à Zona de testes e às Definições.
 
 | Objetivo | A partir da raiz |
 |---|---|
@@ -11,7 +11,7 @@ Faz duplo clique em **Jogar FUGA** na raiz. O Unreal arranca em modo de jogo com
 | Entrar diretamente na Base | `.\Tools\Fuga.ps1 Live -Base` |
 | Abrir a edição Windows já instalada | `Builds\FUGA\Windows\Fuga.exe` |
 
-Para criar também os 12 atalhos técnicos em `Tools/Atalhos/`, executa `.\Tools\Atalhos.ps1 -Tecnicos`. São locais a cada PC e podem apontar para estudos separados. Num clone novo, segue a [instalação inicial](../README.md#primeira-instalação-no-windows). O instalador cria a entrada principal. Os destinos de teste também estão disponíveis por [comando](../Tools/Fuga.ps1).
+Para criar também os 7 atalhos técnicos em `Tools/Atalhos/`, executa `.\Tools\Atalhos.ps1 -Tecnicos`. São locais a cada PC e podem apontar para estudos separados. Num clone novo, segue a [instalação inicial](../README.md#primeira-instalação-no-windows). O instalador cria a entrada principal. Os destinos de teste também estão disponíveis por [comando](../Tools/Fuga.ps1).
 
 ## Atalhos técnicos
 
@@ -21,16 +21,11 @@ O menu é suficiente para o uso diário. Os atalhos opcionais servem para saltar
 |---|---|
 | FUGA Live | `Tools/Fuga.ps1 Live -Base` |
 | FUGA Editor | `Tools/Fuga.ps1 Live` |
-| FUGA Campo de Treino | `Tools/Fuga.ps1 Live -Range` |
-| FUGA Facetas | `Tools/Fuga.ps1 Live -Range -RangeModel 9` |
-| FUGA Mostruário | `Tools/Fuga.ps1 Live -Inventory` |
-| FUGA Provador | `Tools/Fuga.ps1 Live -Wardrobe` |
-| FUGA Pista de Testes | `Tools/Fuga.ps1 Live -Track` |
+| FUGA Vestuário | `Tools/Fuga.ps1 Live -Wardrobe` |
 | FUGA Simulação | `Tools/Fuga.ps1 Live -Simulation` |
 | FUGA Treino de equipas | `Tools/Fuga.ps1 Live -Training` |
 | FUGA - Caldeira na Baia | `Tools/Fuga.ps1 Live -Simulation -SimulationProfile 0` |
 | FUGA Caldeira | `Tools/Caldeira/Caldeira.ps1 Jogar` após compilar o estudo |
-| FUGA Foz | `Tools/Foz.ps1` |
 
 ## Encontrar os originais
 
@@ -49,7 +44,7 @@ Em [Assets](../Assets/) começa pela família. Os materiais de estudo ficam sepa
 | Interface | [Interface](../Assets/Interface/) reúne menu, HUD, Bruma e os sons de navegação. |
 | Recursos comuns | [Partilhados](../Assets/Partilhados/) inclui a cena Blender com várias coleções e os sons comuns. |
 
-Os [importadores](../Tools/) levam os originais para [Content/Fuga](../Content/Fuga/). Mantém os caminhos internos `/Game/Fuga/…` quando mudares a organização dos originais. A Foz jogável fica em `Baia.umap`. A vista de inspeção usa `Foz.umap`. O menu usa `Mostruario.umap` e o treino e a pista usam `Treino.umap`.
+Os [importadores](../Tools/) levam os originais para [Content/Fuga](../Content/Fuga/). Mantém os caminhos internos `/Game/Fuga/…` quando mudares a organização dos originais. A Foz jogável fica em `Baia.umap`. O menu, a base e o Vestuário usam `Menu.umap` e a Zona de testes usa `Patio.umap`. Os módulos `Tools/foz_*.py` continuam a gerar a Foz dentro de `Baia.umap`.
 
 ## Alterar o jogo
 

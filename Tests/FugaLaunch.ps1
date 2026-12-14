@@ -51,9 +51,8 @@ try {
 
     Confirm (!(Test-Path -LiteralPath "$tools/Atalhos")) 'Technical shortcuts should be optional.'
     New-FixtureFile 'Tools/Caldeira/Caldeira.ps1'
-    New-FixtureFile 'Tools/Foz.ps1'
     $all = @(& $installer -EngineRoot $engine -Tecnicos)
-    Confirm ($all.Count -eq 12 -and @(Get-ChildItem -LiteralPath "$tools/Atalhos" -Filter '*.lnk').Count -eq 11) 'Wrong shortcut count.'
+    Confirm ($all.Count -eq 8 -and @(Get-ChildItem -LiteralPath "$tools/Atalhos" -Filter '*.lnk').Count -eq 7) 'Wrong shortcut count.'
     Confirm (Test-Path -LiteralPath "$tools/Atalhos/FUGA Vestuário.lnk") 'Missing wardrobe shortcut.'
     $bay = $shell.CreateShortcut("$tools/Atalhos/FUGA - Caldeira na Baia.lnk")
     Confirm ($bay.Arguments -like '*Live -Simulation -SimulationProfile 0 *') 'Wrong Caldeira profile.'

@@ -1,6 +1,5 @@
 #include "FugaAccessories.h"
 #include "FugaEstaleiro.h"
-#include "FugaRange.h"
 #include "FugaGame.h"
 #include "Misc/ConfigCacheIni.h"
 
@@ -110,11 +109,6 @@ namespace FugaAccessories
     }
 }
 
-uint8 FFugaRange::ActiveKit() const { return FugaAccessories::Kit(AccessorySet,Index); }
-int32 FFugaRange::Capacity(int32 Model) const
-{
-    return FugaAccessories::Capacity(FugaRangePlay::Profiles[Model].Capacity,FugaAccessories::Kit(AccessorySet,Model));
-}
 uint8 AFugaCharacter::ActiveKit() const { return FugaAccessories::Kit(AccessorySet,DesignIndex()); }
 int32 AFugaCharacter::Capacity() const
 {

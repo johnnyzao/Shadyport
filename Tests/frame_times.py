@@ -26,7 +26,7 @@ def check_menu_idle(app):
                            creationflags=subprocess.CREATE_NO_WINDOW)
             text = log.read_text(encoding="utf-8", errors="replace")
             play = text.split("FPlatformMisc::RequestExit(", 1)[0]
-            if "FUGA_GALLERY models=" not in play or re.search(
+            if "FUGA_GALLERY clips=" not in play or re.search(
                     r"GALLERY_TEST FAIL|Fatal error|Ensure condition failed|: Error:", text):
                 raise RuntimeError(f"Menu failed during {mode} check")
             if mode == "manual":
@@ -35,7 +35,7 @@ def check_menu_idle(app):
             else:
                 # The gallery sends Down and Enter after the catalogue check. EndPlay alone
                 # would also clear the cap, so require recovery before the first exit request.
-                if not re.search(r"FUGA_MENU idle=1 limit=60\.0.*GALLERY_TEST search="
+                if not re.search(r"FUGA_MENU idle=1 limit=60\.0.*GALLERY_TEST menu art="
                                  r".*FUGA_MENU idle=0 limit=0\.0", play, re.DOTALL):
                     raise RuntimeError("Missing idle cap or recovery during navigation")
             print("Menu", mode, "PASS")
@@ -81,7 +81,7 @@ def sample(app, frames, scene="Baia"):
             raise RuntimeError("Incomplete CSV")
         level = route.split("?")[0]
         load = re.search(r"Took ([\d.]+) seconds to LoadMap\(/Game/Fuga/Maps/" + level + r"\)", text)
-        if not load or (scene != "Baia" and "FUGA_GALLERY models=" not in text):
+        if not load or (scene != "Baia" and "FUGA_GALLERY clips=" not in text):
             raise RuntimeError("The expected scene did not load")
         print(app, scene, "1080p, uncapped, offscreen, no audio", f"map_load_ms={1000*float(load[1]):.1f}")
         for key in ("FrameTime", "GameThreadTime", "RenderThreadTime", "GPUTime", "RHI/DrawCalls"):

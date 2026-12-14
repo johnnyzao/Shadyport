@@ -78,7 +78,6 @@ public:
     float TrialSpeed=0;
 #endif
     void Follow(float Dt,FMinimalViewInfo& View);
-    TSharedPtr<struct FFugaTrack> Track;
     int32 Seats() const;
     bool SelectFleetCar(int32 Variant);
     const TCHAR* FleetName() const;
@@ -91,7 +90,6 @@ public:
     FugaDriving::Tune DriveTune() const;
     static AFugaCar* Near(AActor* Player,bool Rear=false);
 private:
-    friend struct FFugaTrack;
     friend class AFugaGameMode;
     static TConstArrayView<FFugaCarShape> CollisionShapes(int32 Variant);
     FugaDriving::Body CollisionBody() const;
@@ -133,7 +131,6 @@ private:
     UPROPERTY() TObjectPtr<class USoundWave> WreckSound;
     UFUNCTION(NetMulticast,Unreliable)
     void WallImpact(FVector_NetQuantize Point,FVector_NetQuantizeNormal Normal,uint8 Surface,uint8 Strength);
-    UPROPERTY() TObjectPtr<class UAudioComponent> Skid;
     UPROPERTY() TObjectPtr<class USoundWave> CrashSound;
     UPROPERTY() TObjectPtr<class USoundWave> LandingSound;
     UPROPERTY() TObjectPtr<class UBoxComponent> Hull;

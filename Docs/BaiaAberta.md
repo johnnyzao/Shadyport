@@ -22,7 +22,7 @@ O ângulo de derrapagem cresce com a velocidade até um máximo de 73°. Se saí
 
 O seletor da base dá acesso imediato aos quatro modelos da garagem. Ao escolheres **Entrar no servidor**, a Baía reserva um lugar para o teu carro e os outros jogadores veem o mesmo modelo. O carro aparece junto ao ponto de entrada. Se não houver um lugar livre, a entrada é recusada com uma mensagem. Todos os jogadores e o servidor precisam da mesma compilação. As compras ficam para uma fase posterior.
 
-Na **Pista** da Doca 08, com o carro parado, usa **1** para o Bica, **2** para a Cais, **3** para a Trovão, **4** para o Vértice e **5** para a Regente. **0** volta ao Maré GT. Usa **O** com a Cais parada para abrir ou fechar as portas de carga. Os seis modelos também podem ser gerados no menu de Administrador. O [conversor da frota](../Tools/exportar_frota.mjs) gera os recursos de jogo, já incluídos no projeto.
+Os seis modelos podem ser gerados no menu de Administrador (`K`). Usa **O** com a Cais parada para abrir ou fechar as portas de carga. O [conversor da frota](../Tools/exportar_frota.mjs) gera os recursos de jogo, já incluídos no projeto.
 
 ### Classes de condução
 
@@ -77,7 +77,7 @@ O banco mantém o trabalho civil e o ferry continua atracado. O limite configura
 
 ## Caldeira
 
-O atalho [FUGA - Caldeira na Baia](Organizacao-FUGA.md#atalhos-técnicos) abre a Doca 09 como ladrão no projeto principal. O [Campo de Treino](Organizacao-FUGA.md#atalhos-técnicos) abre a Doca 07, dedicada ao Arsenal. A [sala Caldeira](Organizacao-FUGA.md#atalhos-técnicos) preserva o estudo original para comparar os modelos e os efeitos.
+O atalho [FUGA - Caldeira na Baia](Organizacao-FUGA.md#atalhos-técnicos) abre a Doca 09 como ladrão no projeto principal. A [sala Caldeira](Organizacao-FUGA.md#atalhos-técnicos) preserva o estudo original para comparar os modelos e os efeitos.
 
 Na Baía ou na Doca 09, a pé e de mãos livres, **U** abre a seleção de utilitários. Usa **1–7** ou a roda para escolher, o botão esquerdo para lançar e o direito, **Q** ou **U** para guardar. Cada peça tem o seu próprio tempo de recuperação. Depois do lançamento, a personagem volta ao equipamento do Estaleiro. O perfil civil mantém o trabalho e as denúncias.
 

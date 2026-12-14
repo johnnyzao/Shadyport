@@ -6,7 +6,7 @@
 
 bool AFugaGallery::Customizable() const
 {
-    return !bCompare && Items.IsValidIndex(Selected) && Items[Selected].Kind == EExhibit::Person &&
+    return Items.IsValidIndex(Selected) && Items[Selected].Kind == EExhibit::Person &&
         FugaLook::Supports(Items[Selected].Name);
 }
 
@@ -179,8 +179,6 @@ void AFugaGallery::Dress(FKey Key)
         SavedFace = FaceDraft;
         EquippedAvatar = Name;
         if (bFaceMode) { bFaceMode=false; PreviewDraft(1); }
-        if (auto* A = Mannequins.FindRef(Selected).Get())
-            FugaLook::Apply(A->FindComponentByClass<USkeletalMeshComponent>(), Name, Outfit);
         Status = TEXT("Guardado · equipado em solo");
         bFitting = false;
     }

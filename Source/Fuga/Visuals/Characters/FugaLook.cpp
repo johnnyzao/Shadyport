@@ -22,7 +22,7 @@ namespace
     FString ProfileFile()
     {
 #if !UE_BUILD_SHIPPING
-        if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) || FParse::Param(FCommandLine::Get(),TEXT("WardrobeTest")))
+        if (FParse::Param(FCommandLine::Get(),TEXT("WardrobeTest")))
         {
             FString GalleryLogFile;
             FParse::Value(FCommandLine::Get(),TEXT("abslog="),GalleryLogFile);

@@ -18,8 +18,8 @@ public:
     AFugaGalleryMode();
 };
 
-enum class EGalleryView { Menu, Hall, Index, Inspect, Range, Track };
-enum class EExhibit { Prop, Car, Person, Bag, Safe, Plate, Stall, Mesh, Material, Texture, Clip, Sound, Effect, Info };
+enum class EGalleryView { Menu, Inspect };
+enum class EExhibit { Person, Clip };
 
 struct FFugaEntry
 {
@@ -44,10 +44,9 @@ public:
 private:
     friend class UFugaGalleryUI;
     friend class UFugaPlayTime;
-    EGalleryView View=EGalleryView::Menu, ReturnView=EGalleryView::Hall;
+    EGalleryView View=EGalleryView::Menu, ReturnView=EGalleryView::Menu;
     TArray<FFugaEntry> Items;
-    TArray<FString> SearchKeys;
-    TArray<int32> Results, Clips;
+    TArray<int32> Clips;
     TArray<int32> Outfit;
     int32 Slot=0;
     bool bFitting=false;
@@ -63,15 +62,12 @@ private:
     TArray<int32> FaceDraft,SavedFace;
     void ChooseFace(int32 Category,int32 Choice);
     void PreviewDraft(int32 ChangedSlot=INDEX_NONE);
-    TMap<int32,TWeakObjectPtr<AActor>> Mannequins;
     TArray<int32> SavedOutfit;
     FString EquippedAvatar;
     void DressChoice(int32 InSlot,int32 Choice);
     void DressPreset(int32 Preset);
     void FrameWardrobe();
     void Dress(FKey Key);
-    void Browse(int32 Group);
-    int32 FilterGroup=0;
     float MenuTime=0;
     float MenuBootTime=0;
     bool bMenuBootDone=false;
@@ -106,20 +102,14 @@ private:
     void BaseAction(FKey Key);
     void SetCursorMode(bool bEnable);
     bool Customizable() const;
-    void Cycle(int32 Step);
-    int32 MenuRow=0, Row=0, Focus=INDEX_NONE, Pin=INDEX_NONE, Selected=INDEX_NONE, ClipIndex=-1;
-    FString Query, Status;
-    FVector Walk=FVector::ZeroVector;
-    FRotator Look=FRotator::ZeroRotator;
+    int32 MenuRow=0, Selected=INDEX_NONE, ClipIndex=-1;
+    FString Status;
     double Radius=0, Lift=0, Yaw=0, Pitch=0, Zoom=1;
-    bool bReduced=false, bCompare=false;
+    bool bReduced=false;
     UPROPERTY() TObjectPtr<class UFugaGalleryUI> Panel;
     UPROPERTY() TObjectPtr<class ACameraActor> Lens;
     UPROPERTY() TArray<TObjectPtr<AActor>> Display;
-    UPROPERTY() TObjectPtr<class UAudioComponent> Sound;
     UPROPERTY() TObjectPtr<class UAudioComponent> MenuAmbience;
-    UPROPERTY() TObjectPtr<class UNiagaraComponent> Effect;
-    UPROPERTY() TObjectPtr<class UTexture2D> Image;
     UPROPERTY() TObjectPtr<class UTexture2D> MenuArt;
     UPROPERTY() TObjectPtr<class UTexture2D> LookoutArt;
     UPROPERTY() TObjectPtr<class UTexture2D> BootBubbleTex;
@@ -131,40 +121,13 @@ private:
     UPROPERTY() TObjectPtr<class UTexture2D> CategoryArt;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> MareSheet;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaPoints;
-    TSharedPtr<struct FFugaRange> Range;
-    TSharedPtr<struct FFugaTrack> Track;
-    void SetupTrack();
-    void TrackAction(FKey Key);
-    void TrackTick(float Dt);
-#if !UE_BUILD_SHIPPING
-    void TrackTest();
-#endif
-    void EnterRange(int32 Choice);
-    void SetupRange();
-    void RangeChoice(int32 Index);
-    void RangeAction(FKey Key);
-    void RangeTick(float Dt);
-    void RangeFire(double At);
-    void RangeReload();
-    void RangeInterrupt();
-    void RangeFixture();
-    void RangeReset();
-    void RangePose();
-#if !UE_BUILD_SHIPPING
-    void RangeTest(float Dt);
-#endif
-    FString RangeStudyLabel() const;
     void Catalog();
-    void Filter();
-    void Pavilion();
-    AActor* Model(const FFugaEntry& Item, FVector Base, bool bDetail);
+    AActor* Model(const FFugaEntry& Item, FVector Base);
     void SwitchView(EGalleryView Next);
-    void Jump(int32 Group);
     void Action(FKey Key);
-    void Inspect(int32 Id, bool bPair);
+    void Inspect(int32 Id);
     void ClearStage();
     void Play();
-    void Cue(bool bFx);
     void UpdateCamera(float Dt);
 #if !UE_BUILD_SHIPPING
     void Test();

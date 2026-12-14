@@ -240,7 +240,7 @@ namespace FugaSfx
         ApplyMaster(World,Percent);
 #if !UE_BUILD_SHIPPING
         // -FugaAudioProbe=<folder> [-FugaAudioProbeVolume=60] records a local shot.
-        // Add -FugaInventory -FugaAudioProbeSuite for isolated UI, shot and harbour.
+        // Add -FugaWardrobe -FugaAudioProbeSuite for isolated UI, shot and harbour.
         FString Probe;
         static bool bProbed=false;
         if (CanPlay(World) && !bProbed && FParse::Value(FCommandLine::Get(),TEXT("FugaAudioProbe="),Probe))

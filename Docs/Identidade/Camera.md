@@ -18,7 +18,7 @@ No carro, o condutor e os passageiros usam a vista exterior. Entrar cancela a mi
 
 ## Controlos no Unreal
 
-A escolha de perspetiva aplica-se à Baía e às armas da Doca 07. A inspeção das Facetas na Doca 07 conserva a sua vista de apresentação. **Z**, por defeito, alterna diretamente entre as duas vistas fixas e guarda a escolha. Podes reatribuir o atalho em **Teclas** e voltar a **Automática** em **Perspetiva**.
+A escolha de perspetiva aplica-se à Baía e à Zona de testes. **Z**, por defeito, alterna diretamente entre as duas vistas fixas e guarda a escolha. Podes reatribuir o atalho em **Teclas** e voltar a **Automática** em **Perspetiva**.
 
 Se pedires a outra vista durante uma troca, a câmara inverte o percurso no ponto em que vai.
 
@@ -27,7 +27,7 @@ O percurso completo dura **150 ms para entrar** e **100 ms para voltar**. O rato
 ## Critérios de aceitação
 
 1. Na Baía, manter a orientação do rato ao atravessar uma silhueta com o retículo, ao disparar e ao trocar de vista nos dois sentidos. A deslocação lateral da câmara produz paralaxe natural nos objetos próximos. Repetir junto a uma parede, sem atravessar a fachada nem ver o interior da personagem.
-2. Na Doca 07, verificar que o botão esquerdo sozinho dispara em terceira pessoa com o campo de visão normal. Confirmar a entrada pela mira ao premir o botão direito e o regresso à vista de jogo ao largá-lo nos sete modelos.
+2. Na Baía ou na Zona de testes, verificar que o botão esquerdo sozinho dispara em terceira pessoa com o campo de visão normal. Confirmar a entrada pela mira ao premir o botão direito e o regresso à vista de jogo ao largá-lo nos sete modelos.
 3. Experimentar **Alternar** com dois toques em **Automática**. Confirmar que **Primeira** conserva a vista ao terminar a mira e que **Terceira** continua sobre o ombro ao apontar. Alternar entre as duas com o atalho e recuperar **Automática** nas Definições.
 4. Entrar no carro a partir de cada vista e a meio da troca. Verificar condutor e passageiros, incluindo a saída em andamento e a recuperação da vista a pé.
 5. Repetir com movimento reduzido e a 30, 60 e 120 FPS. Medir a duração nos dois sentidos e avaliar com o jogador se consegue recuperar a visão lateral sem perder a orientação.
@@ -42,4 +42,4 @@ O ensaio na Baía verificou a troca em movimento, o centro da vista, o recuo jun
 | 60 FPS | 167 ms | 117 ms | 67 ms |
 | 120 FPS | 158 ms | 108 ms | 58 ms |
 
-Para repetir no projeto, usa `Tests/Walkthrough.ps1 -Scenario PerspectiveTest` na Baía e `Tests/Gallery.ps1 -Range -Perspective` na Doca 07. Os ensaios a 60 FPS passaram nos sete modelos, nas vistas fixas e na troca por **Z**. O ensaio `Tests/Walkthrough.ps1 -Scenario Settings` confirmou a seleção dos três modos e a gravação da preferência.
+Para repetir no projeto, usa `Tests/Walkthrough.ps1 -Scenario PerspectiveTest` na Baía. Os ensaios a 60 FPS passaram nos sete modelos, nas vistas fixas e na troca por **Z**. O ensaio `Tests/Walkthrough.ps1 -Scenario Settings` confirmou a seleção dos três modos e a gravação da preferência.
