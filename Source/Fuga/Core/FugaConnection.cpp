@@ -82,7 +82,11 @@ void AFugaPlayerController::BeginPlay()
     PingChoice=FMath::Clamp(PingChoice,0,2);
     bShowMouseCursor=false;
     SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+#if !UE_BUILD_SHIPPING
+    bAdminMode=GetNetMode()==NM_Standalone;
+#else
     bAdminMode=GetNetMode()==NM_Standalone && GetWorld() && GetWorld()->URL.HasOption(TEXT("Admin"));
+#endif
     if (bAdminMode) Admin=MakeShared<FFugaAdminMenu>();
     if (GetNetMode()!=NM_Standalone)
         GetGameInstance()->GetSubsystem<UFugaConnection>()->Notice.Reset();

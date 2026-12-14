@@ -146,6 +146,12 @@ void AFugaPlayerController::Probe()
                 if (Arg.StartsWith(TEXT("click"))) Key(EKeys::LeftMouseButton,Arg==TEXT("click on"));
                 if (Arg.StartsWith(TEXT("cancel"))){Key(EKeys::RightMouseButton,true);Key(EKeys::RightMouseButton,false);}
             }
+            if (Verb==TEXT("flight") && AdminMode())
+            {
+                const FKey FlightKey=FugaKeys::Get(EFugaAction::Flight);
+                Key(FlightKey,true);
+                Key(FlightKey,false);
+            }
             if (GS->Block && Verb==TEXT("block"))
             {
                 const FKey K=Arg==TEXT("F5") ? EKeys::F5 : Arg==TEXT("F6") ? EKeys::F6 :

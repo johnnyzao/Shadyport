@@ -57,18 +57,28 @@ void AFugaGallery::BeginPlay()
     auto* Link=GetGameInstance()->GetSubsystem<UFugaConnection>();
     Address=Link->LastAddress;
     BaseProfile=Link->LastProfile;
-    if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
+    if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap();
+    else if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
     {
-        MenuRow=FugaMenu::Base;
-        Action(EKeys::Enter);
+        FString Probe;
+        int32 GarageProbe=0;
+        if (!Link->Notice.IsEmpty() || FParse::Value(FCommandLine::Get(),TEXT("FugaBayProbe="),Probe) ||
+            FParse::Value(FCommandLine::Get(),TEXT("FugaGarageTest="),GarageProbe)) EnterBase();
+        else MapResult(FugaWorldMap::EResult::EnterHome);
     }
 #if !UE_BUILD_SHIPPING
     if (FParse::Param(FCommandLine::Get(),TEXT("BahiaMenuTest")))
     {
         FTimerHandle PlayBahia;
         GetWorldTimerManager().SetTimer(PlayBahia,FTimerDelegate::CreateWeakLambda(this,[this](){
+            MenuRow=FugaMenu::Map;
             UE_LOG(LogTemp,Display,TEXT("BAHIA_MENU row=%d"),MenuRow);
             Action(EKeys::Enter);
+            if (bMap)
+            {
+                Action(EKeys::One);
+                Action(EKeys::Enter);
+            }
         }),4.f,false);
     }
     int32 GarageTest=0;
@@ -218,10 +228,11 @@ void AFugaGallery::SwitchView(EGalleryView Next)
     if (View==EGalleryView::Menu)
     {
         MenuOpenedAt=FSlateApplication::Get().GetCurrentTime();
-        MenuRow=FugaMenu::Play;
-        const bool bAutoSkip=bMenuBootDone || bBase || bReduced ||
+        MenuRow=FugaMenu::Map;
+        const bool bAutoSkip=bMenuBootDone || GetWorld()->URL.HasOption(TEXT("WorldMap")) || bBase || bReduced ||
             FParse::Param(FCommandLine::Get(),TEXT("FugaBlockTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("BahiaMenuTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("FugaWardrobe"));
         MenuBootTime=bAutoSkip ? 10.f : 0.f;
         bMenuBootDone=bAutoSkip;
@@ -296,6 +307,7 @@ void AFugaGallery::Action(FKey K)
     if (View==EGalleryView::Menu)
     {
         if (bBase) { BaseAction(K); return; }
+        if (bMap) { MapResult(FugaWorldMap::Key(WorldMap,K)); return; }
         if (K==EKeys::Down || K==EKeys::Up)
         {
             MenuRow=(MenuRow+FugaMenu::Count+(K==EKeys::Down ? 1 : -1))%FugaMenu::Count;
@@ -303,7 +315,7 @@ void AFugaGallery::Action(FKey K)
         }
         if (K==EKeys::Enter)
         {
-            if (MenuRow!=FugaMenu::Quit) FugaSfx::MenuCue(this,true,MenuRow==FugaMenu::Play);
+            if (MenuRow!=FugaMenu::Quit) FugaSfx::MenuCue(this,true,MenuRow==FugaMenu::Map);
             if (MenuRow==FugaMenu::Outfit)
             {
                 const int32 Id=Items.IndexOfByPredicate([&](const FFugaEntry& Item)
@@ -320,20 +332,7 @@ void AFugaGallery::Action(FKey K)
                 UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Patio"),true,
                     bReduced ? TEXT("Admin?Parque?Profile=1?Comfort") : TEXT("Admin?Parque?Profile=1"));
             }
-            else if (MenuRow==FugaMenu::Play)
-            {
-                GarageCarIndex=AFugaCar::GarageSelection(GetGameInstance()->GetSubsystem<UFugaConnection>()->LastGarageCar);
-                BaseRow=3;
-                BaseAction(EKeys::Enter);
-            }
-            else if (MenuRow==FugaMenu::Base)
-            {
-                bBase=true;
-                BaseRow=BaseProfile;
-                Status=Home.Load() ? TEXT("") : TEXT("Não foi possível ler o cofre local.");
-                EnterGarage();
-                UE_LOG(LogTemp,Display,TEXT("FUGA_BASE credits=%d hauls=%d jobs=%d arrests=%d"),Home.Credits,Home.Hauls,Home.Deliveries,Home.Arrests);
-            }
+            else if (MenuRow==FugaMenu::Map) OpenMap();
             else UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
         }
         return;
@@ -416,6 +415,7 @@ void AFugaGallery::PlayerTick(float Dt)
     Super::PlayerTick(Dt);
     if (!Panel || !Lens) return;
     UpdateCamera(Dt);
+    if (bMap && !bBase && View==EGalleryView::Menu) MapResult(FugaWorldMap::Tick(WorldMap,Dt,bReduced));
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);
 #if !UE_BUILD_SHIPPING

@@ -1,4 +1,5 @@
 #include "FugaGame.h"
+#include "FugaHomeMode.h"
 #include "FugaCity.h"
 #include "FugaBahia.h"
 #include "FugaScenery.h"
@@ -153,6 +154,7 @@ UStaticMeshComponent* FugaShapes::SafeModel(AActor* Owner,FVector Position)
 void AFugaGameState::BeginPlay()
 {
     Super::BeginPlay();
+    if (GetWorld()->GetAuthGameMode<AFugaHomeMode>()) return;
     if (Block) FugaBlockScene::Build(GetWorld(),FFugaBlock::Origin,Block->Shop.bLab);
     else if (bCity)
     {

@@ -8,6 +8,7 @@
 #include "FugaKeys.h"
 #include "FugaSettings.h"
 #include "FugaSettingsPanel.h"
+#include "FugaWorldMap.h"
 #include "FugaGallery.generated.h"
 
 UCLASS()
@@ -75,6 +76,14 @@ private:
     double MenuOpenedAt=0;
     void SetMenuIdleLimit(bool Enable);
     bool bBase=false;
+    // Mapa do mundo: substitui «Jogar Bahia» e «A minha base» no menu.
+    bool bMap=false;
+    FugaWorldMap::FMap WorldMap;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> MapTerrain;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> MapFog;
+    void OpenMap();
+    void MapResult(FugaWorldMap::EResult Result);
+    void EnterBase();
     // Definições of the main menu: general preferences and the key map.
     bool bSettings=false;
     FugaSettingsPanel::FPanel SettingsPanel;
@@ -146,6 +155,7 @@ public:
     virtual FReply NativeOnKeyChar(const FGeometry& Geometry, const FCharacterEvent& Event) override;
     virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
     virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
+    virtual FReply NativeOnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event) override;
     virtual FReply NativeOnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override;
     virtual FReply NativeOnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event) override;
 private:

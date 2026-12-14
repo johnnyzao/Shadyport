@@ -10,6 +10,7 @@
 #include "FugaPlayTime.h"
 #include "FugaSfx.h"
 #include "FugaWardrobe.h"
+#include "FugaWorldMap.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/AudioComponent.h"
 #include "Engine/GameInstance.h"
@@ -315,9 +316,9 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
             const float ShiftX=Active ? 12.f : 0.f;
             const float TextX=X+20.f+ShiftX;
             if (Active) Diamond(TextX-10.f,ItemY+Row.Height*.48f,4.5f,Cyan.CopyWithNewOpacity(ItemA));
-            const float FontPx=(I==FugaMenu::Play) ? 23.f : (I==FugaMenu::Quit ? 15.f : 18.f);
-            const FLinearColor LabelTint=Active ? (I==FugaMenu::Play ? Cyan : White) : White.CopyWithNewOpacity(.70f);
-            BrumaText(TextX,ItemY+(I==FugaMenu::Play ? 12.f : 7.f),FontPx,Row.Label,LabelTint.CopyWithNewOpacity(LabelTint.A*ItemA));
+            const float FontPx=(I==FugaMenu::Map) ? 23.f : (I==FugaMenu::Quit ? 15.f : 18.f);
+            const FLinearColor LabelTint=Active ? (I==FugaMenu::Map ? Cyan : White) : White.CopyWithNewOpacity(.70f);
+            BrumaText(TextX,ItemY+(I==FugaMenu::Map ? 12.f : 7.f),FontPx,Row.Label,LabelTint.CopyWithNewOpacity(LabelTint.A*ItemA));
         }
 
         // Bottom subtle key hints
@@ -431,6 +432,8 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
     const auto* P=GetOwningPlayer<AFugaGallery>();
     if (!P) return Layer;
     if (P->bFitting) return PaintWardrobe(*P,G,Out,Layer);
+    if (P->View==EGalleryView::Menu && P->bMap && !P->bBase && !P->bSettings)
+        return FugaWorldMap::Paint(P->WorldMap,P->MapTerrain,P->MapFog,G,Out,Layer,P->bReduced);
     if (P->View==EGalleryView::Menu) return PaintMenu(*P,G,Out,Layer);
     if (!P->Items.IsValidIndex(P->Selected)) return Layer;
     const auto& T=P->Items[P->Selected];
@@ -483,6 +486,8 @@ FReply UFugaGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEvent&
         P->Pitch=FMath::Clamp(P->Pitch+E.GetCursorDelta().Y*.14,P->bFaceMode?-14.:1.,76.);
     }
     else if (P && P->bSettings && P->View==EGalleryView::Menu) P->SettingsPoint(HoverPos,false);
+    else if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu)
+        FugaWorldMap::MouseMove(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition()));
     else if (P && !P->bBase && P->View==EGalleryView::Menu)
     {
         const int32 I=GalleryUI::Hit(G,E,P->View);
@@ -532,6 +537,7 @@ FReply UFugaGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointer
         if (V.X>=810 && V.X<1204 && V.Y>=366 && V.Y<446)
         {
             P->LeaveGarage();
+            P->bMap=false;
             P->MenuRow=FugaMenu::Lab;
             P->Action(EKeys::Enter);
             return FReply::Handled();
@@ -549,6 +555,11 @@ FReply UFugaGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointer
         }
         return FReply::Handled();
     }
+    if (P->bMap && P->View==EGalleryView::Menu)
+    {
+        P->MapResult(FugaWorldMap::MouseDown(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition())));
+        return FReply::Handled().CaptureMouse(TakeWidget());
+    }
     if (P->bFitting)
     {
         bSpinning=!WardrobeClick(*P,V);
@@ -559,6 +570,14 @@ FReply UFugaGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointer
     P->MenuRow=I;
     P->Action(EKeys::Enter);
     return FReply::Handled();
+}
+
+FReply UFugaGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPointerEvent& E)
+{
+    auto* P=GetOwningPlayer<AFugaGallery>();
+    if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu && E.GetEffectingButton()==EKeys::LeftMouseButton)
+        P->MapResult(FugaWorldMap::MouseUp(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition())));
+    return FReply::Handled().ReleaseMouseCapture();
 }
 
 FReply UFugaGalleryUI::NativeOnMouseWheel(const FGeometry&,const FPointerEvent& E)

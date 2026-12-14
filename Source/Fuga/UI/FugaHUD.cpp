@@ -1,3 +1,4 @@
+#include "FugaHomeMode.h"
 #include "FugaGame.h"
 #if !UE_BUILD_SHIPPING
 #include "FugaDamageNet.h"
@@ -102,6 +103,7 @@ void AFugaHUD::DrawHUD()
         Menu->Admin->Draw(Board,*Menu,Width,Height);
         return;
     }
+    if (World->GetAuthGameMode<AFugaHomeMode>()) return;
     const int32 Time=GS->Elapsed();
     // Keep pause controls accessible above the occlusion layer.
     bool bOccluded=false;

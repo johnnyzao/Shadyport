@@ -1,4 +1,6 @@
 #include "FugaSettings.h"
+#include "FugaHomeMode.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "FugaSettingsPanel.h"
 #include "FugaSettingsWidget.h"
 #include "FugaAdminMenu.h"
@@ -405,6 +407,29 @@ bool AFugaPlayerController::InputKey(const FInputKeyEventArgs& Args)
             MenuKeys.Add(Key);
             Admin->SetOpen(*this,true);
             return true;
+        }
+        if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() && Args.Event==IE_Pressed)
+        {
+            const auto* State=GetWorld()->GetGameState<AFugaGameState>();
+            if (bAdminMode && State && !State->Block && Key==FugaKeys::Get(EFugaAction::Flight))
+            {
+                MenuKeys.Add(Key);
+                if (!Runner->Ride && !Runner->Out())
+                {
+                    auto* Move=Runner->GetCharacterMovement();
+                    Move->StopMovementImmediately();
+                    Move->MaxFlySpeed=1800.f;
+                    Move->BrakingDecelerationFlying=5000.f;
+                    Move->SetMovementMode(Move->IsFlying() ? MOVE_Falling : MOVE_Flying);
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_ADMIN flight=%d"),int32(Move->IsFlying()));
+                }
+                return true;
+            }
+            if (GetWorld()->GetAuthGameMode<AFugaHomeMode>() && (Key==EKeys::Escape || Key==EKeys::M))
+            {
+                UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Menu"),true,TEXT("WorldMap"));
+                return true;
+            }
         }
         if (Runner && FieldInput(Args,*Runner)) return true;
         if (bMapOpen || (Runner && !FieldOpen() && !Trading() && !bSettingsOpen && Key==EKeys::M && Args.Event==IE_Pressed))

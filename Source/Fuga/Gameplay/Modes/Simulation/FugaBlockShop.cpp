@@ -1,4 +1,5 @@
 #include "FugaBlockShop.h"
+#include "FugaHomeMode.h"
 #include "FugaKeys.h"
 #include "Engine/Texture2D.h"
 #include "FugaCar.h"
@@ -135,6 +136,7 @@ bool FFugaBlockShop::Available(const AFugaCharacter& P)
 
 bool FFugaBlockShop::EmptyHands(const AFugaCharacter& P)
 {
+    if (P.GetWorld() && P.GetWorld()->GetAuthGameMode<AFugaHomeMode>()) return true;
     const auto* S=For(P);
     if (!S || P.Utility) return false;
     const int32 Current=P.Facet ? Estaleiro::Count+P.Facet-1 : P.DesignIndex();

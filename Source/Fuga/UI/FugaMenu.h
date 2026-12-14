@@ -4,7 +4,7 @@
 
 namespace FugaMenu
 {
-    enum ERow : int32 { Play, Base, Outfit, Lab, Settings, Quit, Count };
+    enum ERow : int32 { Map, Outfit, Lab, Settings, Quit, Count };
 
     struct FRow
     {
@@ -15,12 +15,11 @@ namespace FugaMenu
 
     constexpr float Left = 76;
     constexpr FRow Rows[Count] = {
-        {TEXT("JOGAR BAHIA"), TEXT("Porto, Gaia e Marina"), 214, 345, 64},
-        {TEXT("A MINHA BASE"), TEXT("Perfis, garagem e servidores"), 289, 345, 40},
-        {TEXT("VESTUÁRIO"), nullptr, 338, 345, 40},
-        {TEXT("ZONA DE TESTES"), nullptr, 384, 345, 40},
-        {TEXT("DEFINIÇÕES"), nullptr, 430, 345, 40},
-        {TEXT("SAIR"), nullptr, 480, 165, 40},
+        {TEXT("MAPA"), TEXT("Baía e a minha base"), 214, 345, 64},
+        {TEXT("VESTUÁRIO"), nullptr, 289, 345, 40},
+        {TEXT("ZONA DE TESTES"), nullptr, 335, 345, 40},
+        {TEXT("DEFINIÇÕES"), nullptr, 381, 345, 40},
+        {TEXT("SAIR"), nullptr, 431, 165, 40},
     };
 
     inline int32 Hit(FVector2D Position)

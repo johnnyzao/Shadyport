@@ -1,3 +1,4 @@
+#include "FugaHomeMode.h"
 #include "FugaCity.h"
 #include "FugaCar.h"
 #include "FugaGallery.h"
@@ -104,6 +105,56 @@ void AFugaGallery::EnterGarage()
         if (GarageCar.IsValid()) GarageCar->SetActorEnableCollision(false);
     }
     ChooseGarageCar(GarageCarIndex);
+}
+
+void AFugaGallery::OpenMap()
+{
+    if (!MapTerrain || !MapFog)
+    {
+        UTexture2D* Terrain=nullptr;
+        UTexture2D* Fog=nullptr;
+        FugaWorldMap::Build(Terrain,Fog);
+        MapTerrain=Terrain;
+        MapFog=Fog;
+    }
+    FugaWorldMap::Open(WorldMap);
+    bMap=true;
+    UE_LOG(LogTemp,Display,TEXT("FUGA_MAPA open"));
+}
+
+void AFugaGallery::MapResult(FugaWorldMap::EResult Result)
+{
+    switch (Result)
+    {
+    case FugaWorldMap::EResult::Close:
+        bMap=false;
+        break;
+    case FugaWorldMap::EResult::EnterBay:
+        // O mesmo arranque que o antigo «Jogar Bahia»: solo, último perfil e último carro da garagem.
+        UE_LOG(LogTemp,Display,TEXT("FUGA_MAPA enter=bay"));
+        GarageCarIndex=AFugaCar::GarageSelection(GetGameInstance()->GetSubsystem<UFugaConnection>()->LastGarageCar);
+        BaseRow=3;
+        BaseAction(EKeys::Enter);
+        break;
+    case FugaWorldMap::EResult::EnterHome:
+        UE_LOG(LogTemp,Display,TEXT("FUGA_MAPA enter=home"));
+        AFugaHomeMode::Travel(this);
+        break;
+    default:
+        break;
+    }
+}
+
+void AFugaGallery::EnterBase()
+{
+    // A base ainda não tem lugar no mundo: no mapa é um terreno vazio e lá dentro mantém perfis, garagem e cofre.
+    // Ao sair da base volta-se ao mapa.
+    if (!bMap) OpenMap();
+    bBase=true;
+    BaseRow=BaseProfile;
+    Status=Home.Load() ? TEXT("") : TEXT("Não foi possível ler o cofre local.");
+    EnterGarage();
+    UE_LOG(LogTemp,Display,TEXT("FUGA_BASE credits=%d hauls=%d jobs=%d arrests=%d"),Home.Credits,Home.Hauls,Home.Deliveries,Home.Arrests);
 }
 
 void AFugaGallery::LeaveGarage()

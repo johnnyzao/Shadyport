@@ -200,7 +200,7 @@ void AFugaGallery::WardrobeTest()
 }
 
 // Packaged menu smoke test (-GalleryTest [-GalleryShots=<folder>]): menu art,
-// idle frame cap, Vestuário round trip and preview animation.
+// map, base and Vestuário round trips.
 void AFugaGallery::Test()
 {
     static int32 Step=0;
@@ -239,13 +239,37 @@ void AFugaGallery::Test()
         Capture(TEXT("menu.png"));
         break;
     case 1:
+        MenuRow=FugaMenu::Map;
+        Key(EKeys::Enter);
+        if (!bMap || !MapTerrain || !MapFog) return Finish(false);
+        break;
+    case 2:
+        Capture(TEXT("mapa.png"));
+        Key(EKeys::Two);
+        break;
+    case 3:
+        if (WorldMap.Focus!=FugaWorldMap::Home) return Finish(false);
+        Key(EKeys::Enter);
+        Next=Now+2; // Allow the entry animation to finish before travel.
+        break;
+    case 4:
+        if (!GetWorld()->URL.HasOption(TEXT("WorldMap")) || bBase || !bMap) return Finish(false);
+        break;
+    case 5:
+        if (bBase || !bMap) return Finish(false);
+        Capture(TEXT("regresso.png"));
+        Key(EKeys::Zero);
+        Key(EKeys::Escape);
+        if (bMap) return Finish(false);
+        break;
+    case 6:
         // The desktop cursor may already be hovering another item.
-        MenuRow=FugaMenu::Play;
+        MenuRow=FugaMenu::Map;
         for (int32 I=0;I<FugaMenu::Outfit;++I) Key(EKeys::Down);
         if (MenuRow!=FugaMenu::Outfit) return Finish(false);
         Key(EKeys::Enter);
         break;
-    case 2:
+    case 7:
     {
         if (View!=EGalleryView::Inspect || !bFitting || Display.Num()!=1) return Finish(false);
         auto* Skin=Display[0]->FindComponentByClass<USkeletalMeshComponent>();
@@ -253,10 +277,10 @@ void AFugaGallery::Test()
         Capture(TEXT("vestuario.png"));
         break;
     }
-    case 3:
+    case 8:
         Key(EKeys::Escape);
         break;
-    case 4:
+    case 9:
         if (bFitting || View!=EGalleryView::Menu || !Display.IsEmpty()) return Finish(false);
         return Finish(true);
     }
