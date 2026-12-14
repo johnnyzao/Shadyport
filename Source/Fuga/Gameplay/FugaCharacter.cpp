@@ -167,7 +167,6 @@ void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(FugaKeys::Get(A::Jump),&AFugaCharacter::Jump,&AFugaCharacter::StopJumping);
     Bind(FugaKeys::Get(A::Run),&AFugaCharacter::Run,&AFugaCharacter::Walk);
     Bind(FugaKeys::Get(A::Crouch),&AFugaCharacter::Duck,&AFugaCharacter::Stand);
-    Bind(FugaKeys::Get(A::Dive),&AFugaCharacter::StartDive);
     Bind(FugaKeys::Get(A::Fire),&AFugaCharacter::StartFire,&AFugaCharacter::StopFire);
     Bind(FugaKeys::Get(A::Aim),&AFugaCharacter::StartAim,&AFugaCharacter::ReleaseAim,false,&AFugaCharacter::EndAim);
     Bind(FugaKeys::Get(A::Use),&AFugaCharacter::TryPickup,&AFugaCharacter::ReleaseUse);
@@ -199,12 +198,7 @@ void AFugaCharacter::Duck()
 {
     if (!OnFootNow()) return;
     bDuckHeld=true;
-    if (Diving() || Prone())
-    {
-        RequestLowMove(EFugaLowCommand::Recover);
-        return;
-    }
-    RequestLowMove(EFugaLowCommand::Slide);
+    if (bShiftHeld && TrySlide() && !HasAuthority()) ServerLowMove(++LowMoveRequest);
     Crouch();
 }
 void AFugaCharacter::Stand(){ bDuckHeld=false; if (LowMove.Kind==EFugaLowMove::None) UnCrouch(); }
@@ -241,7 +235,7 @@ void AFugaCharacter::StartFire()
     if (Utility) { ServerCast(Utility); return; }
     if (Facet) { FacetInput(Facetas::EClip::Left); return; }
     if (!OnFootNow() || HasCase()) return;
-    if (Diving() || bFiring || ReloadUntil || Clock()<EquipUntil) return;
+    if (bFiring || ReloadUntil || Clock()<EquipUntil) return;
     bFiring=true;
     PressModel=DesignIndex();
     bPressPending=Clock()>=NextAttempt && !BurstLeft;
@@ -413,7 +407,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         StopFire();
         EndAim();
     }
-    const bool bSightActive=bCanLook && bAiming && !Diving();
+    const bool bSightActive=bCanLook && bAiming;
     if (bCanLook && PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Perspective)))
         PerspectiveOptions.ToggleView(bSightActive);
     Perspective.Update(DeltaSeconds,bComfort,PerspectiveOptions.WantsFirstPerson(bSightActive));
@@ -465,7 +459,7 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
     if (Utility || FFugaBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<AFugaGameState>();
-    if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Diving() || Now<ServerReady ||
+    if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
         Facet || (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
     ShieldUntil=0;
     const auto& Pattern=FugaFps::Patterns[DesignIndex()];

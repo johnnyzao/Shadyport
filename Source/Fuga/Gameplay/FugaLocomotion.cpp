@@ -1,7 +1,5 @@
 #include "FugaLocomotion.h"
 #include "FugaGame.h"
-#include "FugaBlockShop.h"
-#include "FugaConnection.h"
 #include "FugaGlideMotion.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -11,19 +9,18 @@
 namespace
 {
     const FName ThrustName(TEXT("FugaLowThrust"));
-    constexpr float SlideSpeed=640.f;
-    constexpr float DiveSpeed=590.f;
+    constexpr float MinSlideEntrySpeed=640.f;
     constexpr float SlideExitSpeed=175.f;
 
-    void ApplyThrust(UCharacterMovementComponent& Movement,const FVector& Direction,float EntrySpeed,bool bDive)
+    void ApplyThrust(UCharacterMovementComponent& Movement,const FVector& Direction,float EntrySpeed)
     {
         auto Thrust=MakeShared<FFugaGlideMotion>();
         Thrust->InstanceName=ThrustName;
         Thrust->Direction=Direction;
         Thrust->EntrySpeed=EntrySpeed;
-        Thrust->Duration=bDive ? FugaLocomotion::DiveSeconds : FugaLocomotion::SlideSeconds;
-        Thrust->BrakeDelay=bDive ? .13f : .07f;
-        Thrust->ExitSpeed=bDive ? FugaLocomotion::CrawlSpeed : SlideExitSpeed;
+        Thrust->Duration=FugaLocomotion::SlideSeconds;
+        Thrust->BrakeDelay=.07f;
+        Thrust->ExitSpeed=SlideExitSpeed;
         Thrust->FinishVelocityParams.ClampVelocity=Thrust->ExitSpeed;
         Movement.RemoveRootMotionSource(ThrustName);
         Movement.ApplyRootMotionSource(Thrust);
@@ -39,7 +36,7 @@ bool AFugaCharacter::CanUseLowMove() const
 
 float AFugaCharacter::LowEyeHeight() const
 {
-    return FugaLocomotion::IsFlat(LowMove.Kind) ? 5.f : bIsCrouched ? 29.f : 68.f;
+    return bIsCrouched ? 29.f : 68.f;
 }
 
 bool AFugaCharacter::SetLowHeight(float HalfHeight)
@@ -55,13 +52,10 @@ bool AFugaCharacter::SetLowHeight(float HalfHeight)
     return false;
 }
 
-void AFugaCharacter::SetLowMove(EFugaLowMove Kind, double Now, FVector Direction)
+void AFugaCharacter::SetLowMove(EFugaLowMove Kind, double Now)
 {
     LowMove.Kind=Kind;
     LowMove.Start=Now;
-    LowMove.Direction=Direction;
-    auto* Move=GetCharacterMovement();
-    Move->MaxWalkSpeedCrouched=FugaLocomotion::IsFlat(Kind) ? FugaLocomotion::CrawlSpeed : FugaLocomotion::CrouchSpeed;
     if (HasAuthority()) PublishLowMove();
 }
 
@@ -71,60 +65,22 @@ void AFugaCharacter::PublishLowMove()
     ForceNetUpdate();
 }
 
-void AFugaCharacter::StartDive()
-{
-    if (const auto* PC=Cast<AFugaPlayerController>(Controller);
-        PC && (PC->SettingsOpen() || PC->MapOpen() || PC->FieldOpen() || PC->Trading())) return;
-    if (const auto* Shop=FFugaBlockShop::For(*this); Shop && Shop->Open()) return;
-    RequestLowMove(Prone() || Diving() ? EFugaLowCommand::Recover : EFugaLowCommand::Dive);
-}
-
-void AFugaCharacter::RequestLowMove(EFugaLowCommand Command)
-{
-    if (!TryLowMove(Command)) return;
-    if (!HasAuthority()) ServerLowMove(Command,++LowMoveRequest);
-}
-
-bool AFugaCharacter::TryLowMove(EFugaLowCommand Command)
+bool AFugaCharacter::TrySlide()
 {
     if (!CanUseLowMove()) return false;
-    if (Command==EFugaLowCommand::Recover)
-    {
-        if (bRecoverLow || (!Prone() && !Diving())) return false;
-        bRecoverLow=true;
-        return true;
-    }
-
     auto* Move=GetCharacterMovement();
     const double Now=Clock();
     if (LowMove.Kind!=EFugaLowMove::None || !Move->IsMovingOnGround() || Now<NextLowMove) return false;
     const FVector Velocity=GetVelocity();
     const FVector Direction=Velocity.GetSafeNormal2D();
     const double Speed=Velocity.Size2D();
-    if (Command==EFugaLowCommand::Slide)
-    {
-        if (Speed<SlideSpeed || !SetLowHeight(FugaLocomotion::CrouchHalfHeight)) return false;
-        const double Side=FVector::DotProduct(Direction,GetActorRightVector());
-        const auto Kind=FMath::Abs(Side)>.65 && FMath::Abs(Side)>FMath::Abs(FVector::DotProduct(Direction,GetActorForwardVector()))
-            ? Side<0 ? EFugaLowMove::SlideLeft : EFugaLowMove::SlideRight : EFugaLowMove::SlideFront;
-        SetLowMove(Kind,Now,Direction);
-        ApplyThrust(*Move,Direction,Speed,false);
-        if (Skid && IsLocallyControlled()) UGameplayStatics::PlaySound2D(this,Skid,.57f);
-        return true;
-    }
-    if (Command!=EFugaLowCommand::Dive || !SetLowHeight(FugaLocomotion::ProneHalfHeight)) return false;
-
-    if (Speed<DiveSpeed)
-    {
-        SetLowMove(EFugaLowMove::Prone,Now,GetActorForwardVector());
-        return true;
-    }
-    SetLowMove(EFugaLowMove::Dive,Now,Direction);
-    StopFire();
-    bPressPending=false;
-    BurstLeft=ServerBurstLeft=0;
-    ApplyThrust(*Move,Direction,Speed,true);
-    LaunchCharacter(FVector(0,0,158),false,true);
+    if (Move->MaxWalkSpeed<MinSlideEntrySpeed || Speed<MinSlideEntrySpeed || !SetLowHeight(FugaLocomotion::CrouchHalfHeight)) return false;
+    const double Side=FVector::DotProduct(Direction,GetActorRightVector());
+    const auto Kind=FMath::Abs(Side)>.65 && FMath::Abs(Side)>FMath::Abs(FVector::DotProduct(Direction,GetActorForwardVector()))
+        ? Side<0 ? EFugaLowMove::SlideLeft : EFugaLowMove::SlideRight : EFugaLowMove::SlideFront;
+    SetLowMove(Kind,Now);
+    ApplyThrust(*Move,Direction,Speed);
+    if (Skid && IsLocallyControlled()) UGameplayStatics::PlaySound2D(this,Skid,.57f);
     return true;
 }
 
@@ -148,19 +104,11 @@ void AFugaCharacter::UpdateLowMove()
         SetLowMove(EFugaLowMove::None,Now);
         if (IsLocallyControlled() && !bDuckHeld) UnCrouch();
     }
-    if (Diving() && Grounded && Elapsed>=FugaLocomotion::DiveSeconds)
-        SetLowMove(EFugaLowMove::Prone,Now,LowMove.Direction);
-    if (Prone() && Grounded && bRecoverLow && SetLowHeight(FugaLocomotion::CrouchHalfHeight))
-    {
-        bRecoverLow=false;
-        NextLowMove=Now+.25;
-        SetLowMove(EFugaLowMove::None,Now);
-    }
 }
 
 void AFugaCharacter::ResetLowMove()
 {
-    bDuckHeld=bRecoverLow=false;
+    bDuckHeld=false;
     NextLowMove=0;
     auto* Move=GetCharacterMovement();
     Move->RemoveRootMotionSource(ThrustName);
@@ -168,41 +116,35 @@ void AFugaCharacter::ResetLowMove()
     if (LowMove.Kind!=EFugaLowMove::None) SetLowMove(EFugaLowMove::None,0);
 }
 
-void AFugaCharacter::ServerLowMove_Implementation(EFugaLowCommand Command,uint16 Request)
+void AFugaCharacter::ServerLowMove_Implementation(uint16 Request)
 {
     LowMove.Request=Request;
-    if (TryLowMove(Command) && Command==EFugaLowCommand::Recover) UpdateLowMove();
+    TrySlide();
     PublishLowMove();
 }
 
 void AFugaCharacter::OnRep_LowMove()
 {
     auto* Move=GetCharacterMovement();
-    const bool bFlat=FugaLocomotion::IsFlat(NetworkLowMove.Kind);
-    const float Height=bFlat ? FugaLocomotion::ProneHalfHeight : FugaLocomotion::CrouchHalfHeight;
     if (IsLocallyControlled())
     {
         // A confirmation for an older command must not undo newer client prediction.
-        if (NetworkLowMove.Request!=LowMoveRequest || !CanUseLowMove() || NetworkLowMove.Kind==LowMove.Kind ||
-            (Prone() && NetworkLowMove.Kind==EFugaLowMove::Dive)) return;
+        if (NetworkLowMove.Request!=LowMoveRequest || !CanUseLowMove() || NetworkLowMove.Kind==LowMove.Kind) return;
         LowMove=NetworkLowMove;
-        if (LowMove.Kind==EFugaLowMove::None || Prone()) Move->RemoveRootMotionSource(ThrustName);
-        Move->MaxWalkSpeedCrouched=bFlat ? FugaLocomotion::CrawlSpeed : FugaLocomotion::CrouchSpeed;
+        if (LowMove.Kind==EFugaLowMove::None) Move->RemoveRootMotionSource(ThrustName);
         if (LowMove.Kind==EFugaLowMove::None)
         {
-            bRecoverLow=false;
             if (!bDuckHeld)
             {
-                Move->SetCrouchedHalfHeight(Height);
                 UnCrouch();
                 return;
             }
         }
-        SetLowHeight(Height);
+        SetLowHeight(FugaLocomotion::CrouchHalfHeight);
         return;
     }
     LowMove=NetworkLowMove;
-    Move->SetCrouchedHalfHeight(Height);
-    if (bIsCrouched && !FMath::IsNearlyEqual(GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight(),Height,1.f))
+    Move->SetCrouchedHalfHeight(FugaLocomotion::CrouchHalfHeight);
+    if (bIsCrouched && !FMath::IsNearlyEqual(GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight(),FugaLocomotion::CrouchHalfHeight,1.f))
         Move->Crouch(true);
 }

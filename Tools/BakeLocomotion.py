@@ -41,17 +41,13 @@ BASE = 'https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb
 SOURCES = {
     '09_01': '90641CCCA814B9D8D59F63576A548BB5612477364462D142A9F741268FBE3B78',
     '127_13': '77BCFC6720553045D9461AB2D75EEF5A6B6DB090979F4A5662A3B62038F1B75A',
-    '127_23': '72AB1E5E283EDF538ECFBDB4B08512BA8415D0C3AD560CDFD5745DED10D68ADC',
     '133_01': 'E5274F03EBB0871AAA6F17AC67850E85BBC3AD565B6E8FB40F78739826B1B320',
 }
 # Original frame range (120 Hz), horizontal direction in BVH X/Z, cyclic.
 CLIPS = [
     ('Sprint','09_01',8,96,0,1,True),
     ('Cut','127_13',18,96,0,1,False),
-    ('Launch','127_23',24,68,0,-1,False),
     ('Lower','133_01',436,536,1,0,False),
-    ('Crawl','133_01',604,722,1,0,True),
-    ('Rise','133_01',914,1054,1,0,False),
 ]
 
 def bake(j, start, end, x, z, loop):

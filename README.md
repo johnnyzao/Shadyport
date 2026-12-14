@@ -230,7 +230,6 @@ No mapa, a última posição conhecida do portador ou do carro com a mala é atu
 | P em Solo -Training | Alternar a simulação de jogadores |
 | R, Q | Recarregar e alternar entre o modelo principal e a Brasa |
 | Ctrl durante o sprint | Deslizar para a frente ou de lado, conforme a trajetória |
-| N a pé | Mergulhar em sprint ou deitar a baixa velocidade. Usa WASD para rastejar e Ctrl ou N para recuperar. |
 | T | Voltar à garagem e repor as cargas |
 | B e H | Alternar som de confirmação e guia no ecrã |
 

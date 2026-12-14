@@ -39,10 +39,9 @@ namespace
         }
 
         const FVector Origin=Runner.GetCapsuleComponent()->GetComponentLocation();
-        const bool bFlat=Runner.Prone() || Runner.Diving();
-        const double Height=bFlat ? 16. : Runner.Sliding() ? 48. :
+        const double Height=Runner.Sliding() ? 48. :
             Runner.GetCharacterMovement()->IsCrouching() ? 74. : 80.;
-        return {Origin+FVector(0,0,Height)+Runner.GetActorForwardVector()*(bFlat ? 65. : 0.)};
+        return {Origin+FVector(0,0,Height)};
     }
 
     double EllipsoidFraction(const FVector& Start,const FVector& Delta,const FVector& Centre,
@@ -58,13 +57,6 @@ namespace
     {
         const auto& Capsule=*Runner.GetCapsuleComponent();
         const FVector Origin=Capsule.GetComponentLocation();
-        if (Runner.Prone() || Runner.Diving())
-        {
-            const FVector Along=(Head.Centre-Origin).GetSafeNormal2D(UE_SMALL_NUMBER,Runner.GetActorForwardVector());
-            const FVector Centre(Head.Centre.X,Head.Centre.Y,Origin.Z-11.);
-            return EllipsoidFraction(Start,Delta,Centre-Along*75.,Along.Rotation().Quaternion(),{67.,35.,27.});
-        }
-
         // Keep the full movement radius below the shoulders. Above it only
         // the narrow neck and animated head can be struck.
         const double Neck=Head.Centre.Z-9.*Head.Scale;

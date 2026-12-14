@@ -24,16 +24,14 @@ namespace FugaWalkthrough
         UWorld* World=Runner.GetWorld();
         const double Now=World->GetTimeSeconds();
         static int32 Step=0;
-        static bool bDone=false, bAirborne=false;
+        static bool bDone=false;
         static double Changed=Now;
         static FVector Entry;
-        static UBoxComponent* Roof=nullptr;
-        static bool bFloor=false, bSawSlide=false, bSawDive=false, bSawProne=false;
+        static bool bFloor=false, bSawSlide=false;
         static double PreviousCamera=0., PreviousSpeed=0., PreviousSample=0., MaxCameraRate=0., MaxGlideAcceleration=0.;
         static bool bWasGliding=false;
-        static int32 Contacts=0,RecoverySamples=0;
-        static double MaxSupportGap=0.;
-        static double MinSole=1000.,MaxSole=-1000.,MinKnee=1000.,MaxKnee=0.,MaxElbow=0.,ShoulderGap=0.;
+        static int32 Contacts=0;
+        static double MinSole=1000.,MaxSole=-1000.,MinKnee=1000.,MaxKnee=0.;
         static int32 Samples=0, MaxAccelerationStage=0;
         const bool bClientMoves=FParse::Param(FCommandLine::Get(),TEXT("FugaClientLocomotion"));
         const auto NetMode=World->GetNetMode();
@@ -42,17 +40,15 @@ namespace FugaWalkthrough
         const auto Finish=[&](bool bPass)
         {
             bDone=true;
-            if (RecoverySamples)
-                UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION recovery=%d support_gap=%.2f"),RecoverySamples,MaxSupportGap);
             if (Contacts)
-                UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION contacts=%d soles=%.2f..%.2f knees=%.2f..%.2f elbow_max=%.2f shoulder_gap=%.2f"),
-                    Contacts,MinSole,MaxSole,MinKnee,MaxKnee,MaxElbow,ShoulderGap);
-            UE_LOG(LogTemp,Display,TEXT("FUGA_TEST %s locomotion step=%d age=%.2f pos=%s speed=%.1f slide=%d dive=%d prone=%d crouch=%d height=%.1f"),
+                UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION contacts=%d soles=%.2f..%.2f knees=%.2f..%.2f"),
+                    Contacts,MinSole,MaxSole,MinKnee,MaxKnee);
+            UE_LOG(LogTemp,Display,TEXT("FUGA_TEST %s locomotion step=%d age=%.2f pos=%s speed=%.1f slide=%d crouch=%d height=%.1f"),
                 bPass ? TEXT("PASS") : TEXT("FAIL"),Step,Now-Changed,*Runner.GetActorLocation().ToCompactString(),
-                Runner.GetVelocity().Size2D(),Runner.Sliding(),Runner.Diving(),Runner.Prone(),Runner.bIsCrouched,
+                Runner.GetVelocity().Size2D(),Runner.Sliding(),Runner.bIsCrouched,
                 Runner.GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight());
             if (Step==0 && NetMode!=NM_Standalone)
-                UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION peer slide=%d dive=%d prone=%d"),bSawSlide,bSawDive,bSawProne);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION peer slide=%d"),bSawSlide);
             if (NetMode==NM_Standalone)
                 UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION samples=%d max_camera_rate_cm_s=%.2f max_glide_acceleration_cm_s2=%.2f stage=%d"),
                     Samples,MaxCameraRate,MaxGlideAcceleration,MaxAccelerationStage);
@@ -76,8 +72,10 @@ namespace FugaWalkthrough
             Fixture->SetRootComponent(Box);
             Box->SetBoxExtent(Extent);
             Box->SetCollisionProfileName(TEXT("BlockAll"));
-            Box->RegisterComponent();
+            // The floor exists locally on both peers. A movable base would require a replicated NetGUID.
             Box->SetWorldLocation(Centre);
+            Box->SetMobility(EComponentMobility::Static);
+            Box->RegisterComponent();
             if (FApp::CanEverRender())
             {
                 auto* Surface=NewObject<UStaticMeshComponent>(Fixture);
@@ -106,9 +104,7 @@ namespace FugaWalkthrough
                     It->StartLife(Start,FRotator::ZeroRotator);
                 }
                 bSawSlide|=It->Sliding();
-                bSawDive|=It->Diving();
-                bSawProne|=It->Prone() && It->bIsCrouched && It->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()<=41.;
-                if (bSawSlide && bSawDive && bSawProne && !It->Prone() && !It->bIsCrouched) return Finish(true);
+                if (bSawSlide && !It->Sliding() && !It->bIsCrouched) return Finish(true);
             }
             if (Now-Changed>45.) Finish(false);
             return;
@@ -119,11 +115,11 @@ namespace FugaWalkthrough
         const FVector Position=Runner.GetActorLocation();
         const double Speed=Runner.GetVelocity().Size2D();
         const float Height=Runner.GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
-        if (NetMode==NM_Standalone && Step>=2 && Step<=10)
+        if (NetMode==NM_Standalone && Step>=2 && Step<=8)
         {
             FMinimalViewInfo View;
             Runner.CalcCamera(0,View);
-            const bool bGliding=Runner.Sliding() || Runner.Diving();
+            const bool bGliding=Runner.Sliding();
             const double SampleTime=Now-PreviousSample;
             if (bGliding && PreviousSample>0. && SampleTime>UE_SMALL_NUMBER)
             {
@@ -141,15 +137,13 @@ namespace FugaWalkthrough
             PreviousSample=Now;
             bWasGliding=bGliding;
         }
-        if (NetMode==NM_Standalone && FApp::CanEverRender() && Step>=3 && Step<=13)
+        if (NetMode==NM_Standalone && FApp::CanEverRender() && Step>=3 && Step<=8)
         {
             const double FloorZ=Start.Z-98.;
             const auto HeightOf=[&](FName Name){ return Runner.GetMesh()->GetSocketLocation(Name).Z-FloorZ; };
             const bool bFront=Step==7 && Age>.09 && Age<.24;
-            const bool bRest=Step==10 && Age>.45;
             const bool bSide=Step==4 && Age>.09 && Age<.24;
-            const bool bRise=Step==13 && Age>.10 && Age<.32;
-            if (bFront || bRest || bSide || bRise)
+            if (bFront || bSide)
             {
                 double Shoe[2]={1000.,1000.};
                 for (USceneComponent* Child:Runner.GetMesh()->GetAttachChildren())
@@ -162,28 +156,17 @@ namespace FugaWalkthrough
                     const int I=Socket==TEXT("foot_l") ? 0 : 1;
                     Shoe[I]=FMath::Min(Shoe[I],Box.Min.Z-FloorZ);
                 }
-                if (bRise)
-                {
-                    ++RecoverySamples;
-                    MaxSupportGap=FMath::Max(MaxSupportGap,FMath::Min(Shoe[0],Shoe[1]));
-                }
-                else
-                {
-                    ++Contacts;
-                    MinSole=FMath::Min3(MinSole,Shoe[0],Shoe[1]);
-                    MaxSole=FMath::Max3(MaxSole,Shoe[0],Shoe[1]);
-                }
-                if (bFront || bRest)
+                ++Contacts;
+                MinSole=FMath::Min3(MinSole,Shoe[0],Shoe[1]);
+                MaxSole=FMath::Max3(MaxSole,Shoe[0],Shoe[1]);
+                if (bFront)
                 {
                     MaxKnee=FMath::Max3(MaxKnee,HeightOf(TEXT("calf_l")),HeightOf(TEXT("calf_r")));
                     MinKnee=FMath::Min3(MinKnee,HeightOf(TEXT("calf_l")),HeightOf(TEXT("calf_r")));
                 }
-                if (bRest) MaxElbow=FMath::Max3(MaxElbow,HeightOf(TEXT("lowerarm_l")),HeightOf(TEXT("lowerarm_r")));
-                if (bRest)
-                    ShoulderGap=FMath::Max(ShoulderGap,FMath::Abs(HeightOf(TEXT("upperarm_l"))-HeightOf(TEXT("upperarm_r"))));
             }
         }
-        if (NetMode==NM_Standalone && FApp::CanEverRender() && Step>=2 && Step<=13)
+        if (NetMode==NM_Standalone && FApp::CanEverRender() && Step>=2 && Step<=8)
         {
             // Measure actual joint excursions in mesh space, excluding the actor's travel.
             static const FName Joints[]={TEXT("pelvis"),TEXT("calf_l"),TEXT("calf_r"),TEXT("foot_l"),TEXT("foot_r"),
@@ -216,12 +199,12 @@ namespace FugaWalkthrough
             }
             if (LastTime>0.) { Sum+=Delta; ++Count; }
             LastTime=Now;
-            if (Step==13 && Age>.32)
+            if (Step==8 && Age>.32)
             {
                 static bool bLogged=false;
                 if (!bLogged)
                 {
-                    UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION pose=13 peak=%.2f joint=%s age=%.3f mean=%.2f"),
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION pose=8 peak=%.2f joint=%s age=%.3f mean=%.2f"),
                         Peak,*Joints[PeakJoint].ToString(),PeakAge,Sum/FMath::Max(Count,1));
                     bLogged=true;
                 }
@@ -262,15 +245,12 @@ namespace FugaWalkthrough
             if (Step==5 && Speed>=650.) Checkpoint(1,.54,TEXT("Locomocao-09-Corrida.png"));
             if (Step==6) Checkpoint(2,.065,TEXT("Locomocao-10-Entrada.png"));
             if (Step==7) Checkpoint(3,.32,TEXT("Locomocao-11-Saida.png"));
-            if (Step==10) Checkpoint(4,.10,TEXT("Locomocao-12-Voo.png"));
-            if (Step==12) Checkpoint(5,.50,TEXT("Locomocao-13-Rastejo.png"));
-            if (Step==13) Checkpoint(6,.22,TEXT("Locomocao-14-Recuperacao.png"));
             if (Step==17) Checkpoint(7,.65,TEXT("Locomocao-15-Recuo.png"));
             if (Step==18) Checkpoint(8,.65,TEXT("Locomocao-16-Lado.png"));
             static ACameraActor* Profile=nullptr;
             static int32 LastPhoto=0;
-            const bool bSupportView=(Step==4 || Step==7 || Step==10) && Age>.06 && Age<.31;
-            const bool bProfile=bSupportView || (Step==5 && Age>.35 && Age<.67) || Step==12 || Step==13 || Step==17 || Step==18;
+            const bool bSupportView=(Step==4 || Step==7) && Age>.06 && Age<.31;
+            const bool bProfile=bSupportView || (Step==5 && Age>.35 && Age<.67) || Step==17 || Step==18;
             if (bProfile)
             {
                 if (!Profile)
@@ -279,15 +259,15 @@ namespace FugaWalkthrough
                     Profile->GetCameraComponent()->SetFieldOfView(49.f);
                     Profile->GetCameraComponent()->bConstrainAspectRatio=false;
                 }
-                const FVector Centre(Position.X,Position.Y,Start.Z-98.+(Step==10 || Step==12 ? 32. : Step==5 ? 90. : 59.));
+                const FVector Centre(Position.X,Position.Y,Start.Z-98.+(Step==5 ? 90. : 59.));
                 const FVector Offset=Step==18 ? FVector(440.,50.,5.) : Step==4 ? FVector(360.,50.,5.) :
-                    FVector(0.,Step==5 || Step==13 || Step==17 ? 450. : 360.,5.);
+                    FVector(0.,Step==5 || Step==17 ? 450. : 360.,5.);
                 Profile->SetActorLocationAndRotation(Centre+Offset,(-Offset).Rotation());
                 if (PC.GetViewTarget()!=Profile) PC.SetViewTarget(Profile);
                 if (bSupportView && Age>.19 && LastPhoto!=Step)
                 {
                     LastPhoto=Step;
-                    Photo(Step==4 ? TEXT("Locomocao-06-Anca.png") : Step==7 ? TEXT("Locomocao-07-Joelhos.png") : TEXT("Locomocao-08-Apoio.png"));
+                    Photo(Step==4 ? TEXT("Locomocao-06-Anca.png") : TEXT("Locomocao-07-Joelhos.png"));
                 }
             }
             else if (Profile && PC.GetViewTarget()==Profile) PC.SetViewTarget(&Runner);
@@ -357,66 +337,24 @@ namespace FugaWalkthrough
             return Next();
         case 7:
             if (Runner.Sliding() || Runner.bIsCrouched || Speed>10. || Age<.45) return;
-            Key(EKeys::W,true);
+            Entry=Position;
             Key(EKeys::LeftShift,true);
+            Key(EKeys::LeftControl,true);
             return Next();
         case 8:
-            if (Speed<675.) return;
-            Entry=Position;
-            Key(EKeys::N,true);
-            return Next();
-        case 9:
-            Key(EKeys::N,false);
-            bAirborne|=Runner.GetCharacterMovement()->IsFalling() && Runner.Diving();
-            if (Age<.12) return;
-            if (!bAirborne || !Runner.Diving() || Position.X-Entry.X<45.) return Finish(false);
-            Photo(TEXT("Locomocao-04-Mergulho.png"));
-            Key(EKeys::W,false);
+            if (Runner.Sliding() || Speed>1. || FVector::Dist2D(Position,Entry)>1.) return Finish(false);
+            if (Age<.55) return;
+            if (!Runner.bIsCrouched || !FMath::IsNearlyEqual(Height,FugaLocomotion::CrouchHalfHeight,.5f)) return Finish(false);
             Key(EKeys::LeftShift,false);
             return Next();
-        case 10:
-            if (!Runner.Prone() || Speed>10. || Age<.85) return;
-            if (!FMath::IsNearlyEqual(Height,FugaLocomotion::ProneHalfHeight,.5f)) return Finish(false);
-            Photo(TEXT("Locomocao-05-Deitado.png"));
-            if (bClientMoves)
-            {
-                Key(EKeys::LeftControl,true);
-                Step=14;
-                Changed=Now;
-                return;
-            }
-            Roof=PlaceBox(Position+FVector(0,0,80),FVector(100,120,20));
-            Key(EKeys::LeftControl,true);
-            return Next();
-        case 11:
-            Key(EKeys::LeftControl,false);
-            if (Age<.18) return;
-            if (!Runner.Prone()) return Finish(false);
-            Entry=Position;
-            Key(EKeys::W,true);
-            return Next();
-        case 12:
-            if (Runner.Prone())
-            {
-                if (Speed>FugaLocomotion::CrawlSpeed+4.) return Finish(false);
-                return;
-            }
-            if (Position.X-Entry.X<110. || !FMath::IsNearlyEqual(Height,FugaLocomotion::CrouchHalfHeight,.5f)) return Finish(false);
-            Key(EKeys::W,false);
-            // Remove the visible surface as well as the collision before returning under it.
-            Roof->GetOwner()->Destroy();
-            Roof=nullptr;
-            Key(EKeys::LeftControl,true);
-            return Next();
-        case 13:
+        case 9:
             Key(EKeys::LeftControl,false);
             if (Age>.35)
             {
                 const bool bContinuous=NetMode!=NM_Standalone || (Samples>=40 && MaxCameraRate<1450. && MaxGlideAcceleration<6500.);
                 const bool bSupported=NetMode!=NM_Standalone || !FApp::CanEverRender() ||
-                    (Contacts>=15 && MinSole>=-1. && MaxSole<3. && MinKnee>=5. && MaxKnee<14. &&
-                        MaxElbow>0. && MaxElbow<12. && ShoulderGap<4. && RecoverySamples>=4 && MaxSupportGap<3.);
-                if (Runner.bIsCrouched || Runner.Prone() || Height<=90. || !bContinuous || !bSupported) return Finish(false);
+                    (Contacts>=15 && MinSole>=-1. && MaxSole<3. && MinKnee>=5. && MaxKnee<14.);
+                if (Runner.bIsCrouched || Height<=90. || !bContinuous || !bSupported) return Finish(false);
                 if (NetMode!=NM_Standalone || !FApp::CanEverRender()) return Finish(true);
                 Key(EKeys::LeftControl,true);
                 Step=16;
@@ -424,17 +362,8 @@ namespace FugaWalkthrough
                 return;
             }
             return;
-        case 14:
-            Key(EKeys::LeftControl,false);
-            if (Runner.Prone() || Runner.Diving()) return;
-            if (!Runner.bIsCrouched) return Finish(Height>90.);
-            Key(EKeys::LeftControl,true);
-            return Next();
-        case 15:
-            Key(EKeys::LeftControl,false);
-            if (!Runner.bIsCrouched) return Finish(Height>90.);
-            return;
         case 16:
+            if (Runner.Sliding() || Speed>1. || FVector::Dist2D(Position,Entry)>1.) return Finish(false);
             if (!Runner.bIsCrouched || Age<.35) return;
             Key(EKeys::S,true);
             return Next();

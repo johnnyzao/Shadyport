@@ -251,7 +251,7 @@ void AFugaCharacter::UpdateRig(float Dt)
     const double Now=Clock();
     const float Speed=GetVelocity().Size2D();
     const bool bSliding=Sliding();
-    const bool bLowAction=bSliding || Diving() || Prone();
+    const bool bLowAction=bSliding;
     const bool bLocalShoulder=Local && !bShowingFirstPerson;
     const bool Running=!bLowAction && (bLocalShoulder ? Speed>85 : (Local ? Speed>620 : Speed>85) && !bAiming && !bFiring);
     const bool InCollection=Facet && !Carry;
@@ -371,7 +371,7 @@ void AFugaCharacter::UpdateRig(float Dt)
     else FacetView.Hide();
     if (!bSeated && OnFootNow() && !Carry && !Facet && !Arms->IsVisible()) Arms->SetVisibility(true,true);
     // The third-person leg cycle remains active while walking with the sight raised.
-    const bool Zoom=!Facet && bAiming && (Action==0 || Action==1) && !Carry && !bSliding && !Diving();
+    const bool Zoom=!Facet && bAiming && (Action==0 || Action==1) && !Carry && !bSliding;
     Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(-19.f*Dt));
     if (Aim>.999f) Aim=1;
     if (Aim<.001f) Aim=0;
@@ -383,7 +383,7 @@ void AFugaCharacter::UpdateRig(float Dt)
     }
     else if (!Zoom && Action==0 && Arms->GetPlayRate()==0) Arms->SetPlayRate(1);
     // Critical damping keeps slide entry and recovery continuous across frame rates.
-    const float TargetSlide=bSliding || Diving() ? 1.f : 0.f;
+    const float TargetSlide=bSliding ? 1.f : 0.f;
     const float Omega=TargetSlide>0 ? 23.f : 16.f;
     const float SlideDecay=FMath::Exp(-Omega*Dt);
     const float DeltaSlide=SlideBlend-TargetSlide;

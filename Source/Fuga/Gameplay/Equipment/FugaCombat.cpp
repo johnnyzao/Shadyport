@@ -45,15 +45,14 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Po
     {
         const auto* Capsule=Other->GetCapsuleComponent();
         const double Radius=Capsule->GetScaledCapsuleRadius();
-        const bool Flat=Other->Prone() || Other->Diving();
-        const FVector Forward=Other->Diving() ? FVector(Other->LowMove.Direction) : Other->GetActorForwardVector();
+        const FVector Forward=Other->GetActorForwardVector();
         const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward);
         const auto& Profile=FugaRules::Designs[DesignIndex()];
         for (int32 Index=0;Index<Points.Num();++Index)
         {
             const FVector& Contact=Points[Index];
             const FVector Offset=Contact-Capsule->GetComponentLocation();
-            const double Along=Flat ? Offset.Dot(Forward)/Radius : Offset.Z/Capsule->GetScaledCapsuleHalfHeight();
+            const double Along=Offset.Z/Capsule->GetScaledCapsuleHalfHeight();
             const bool bHead=HeadMask==0x80 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
             const auto Zone=bHead ? FugaRules::HitZone::Head : FugaRules::BodyZoneAt(Along,Offset.Dot(Right)/Radius);
             Total+=Profile.At(Zone);
