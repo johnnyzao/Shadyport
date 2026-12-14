@@ -389,3 +389,5 @@ Laura 1;Multi Kill;Content/Fuga/Audio/Laura1/Series13_3.uasset;Assets/Interface/
 Laura 1;Ultra Kill;Content/Fuga/Audio/Laura1/Series13_4.uasset;Assets/Interface/HUD/Series13/Series13_4.wav;1.263979;Não;f1155306ff93ee8113b81cb8c1d0db3f9c2c4e3bcb21390a1839f77889de3749
 Laura 1;Fantastic;Content/Fuga/Audio/Laura1/Series13_5.uasset;Assets/Interface/HUD/Series13/Series13_5.wav;1.356875;Não;41e03e409499b3f4514132ccd9a6826bdccfb66195c0c6668ab70f3e7ce08e85
 Laura 1;Unbelievable;Content/Fuga/Audio/Laura1/Series13_6.uasset;Assets/Interface/HUD/Series13/Series13_6.wav;1.442792;Não;29b231dc100c733238bc25291c190c2bdce93fe46baa177278ff2d0b197a460c
+Direto 11;Confirmação de acerto no corpo · tomada 01;Content/Fuga/Audio/Direto11_body_01.uasset;Assets/Interface/HUD/Feedback11/Direto11_body_01.wav;0.082;Não;498dc5f780f5828a9b974da2275164aca505460a20e1d5b11276c5e6f5574bd0
+Cinema 10;Confirmação de acerto na cabeça · tomada 01;Content/Fuga/Audio/Cinema10_head_01.uasset;Assets/Interface/HUD/Feedback11/Cinema10_head_01.wav;0.405;Não;8dc44ddfd261b3a5fffa59776dcc284c4bd0f66ce22f64f99d77d415f6b3766a

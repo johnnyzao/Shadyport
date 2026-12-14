@@ -1,0 +1,25 @@
+FUGA · Confirmações de impacto · 14 de dezembro de 2026
+
+Par aprovado na galeria Impactos 11. As tomadas individuais e o par mantêm a seleção 01 por defeito, sem alternância. A rajada da galeria percorre as alternativas do estudo. Apenas as duas tomadas 01 foram selecionadas para estes recursos.
+
+WAV PCM16 mono a 48 kHz. Os recursos Unreal usam PCM, carregamento inline, volume e tom unitários e reprodução sem ciclo. O ganho de cada evento é aplicado na reprodução.
+
+Corpo · Direto 11 · Tomada 01 · 82 ms · ganho 0,88
+Direto11_body_01.wav · direto-corpo-1.wav
+SHA-256 do WAV aprovado — 19f89fa1d8c28a9fed99c306955baf58445a9d85f0adf4d53e1d7bfbc19b9623
+Recorte do gesto Direto, com reforço da presença entre 1,55 e 5,5 kHz, saturação suave e atenuação da cauda.
+Tomada original ElevenLabs — direto-corpo-2.wav
+SHA-256 da origem descodificada — cf15d3701493d22d6207f23cecbf0b41cf02621f3ae856ead5011e848f8f3d26
+Prompt original
+Competitive FPS shooter game body hit confirmation. One tiny subdued fleshy thup like a quick dry palm tap on meat through a cotton shirt, short soft low mids, dies instantly, understated in rapid fire. Isolated SFX, no gunshot, no voice, no music.
+
+Cabeça · Cinema 10 · Tomada 01 · 405 ms · ganho 1,05
+Cinema10_head_01.wav · cinema-cabeca-1.wav
+SHA-256 do WAV aprovado — b16ee4ed2c072a0368e1c95c076759878279383e59ce110ff7182c1e6632595c
+Recorte, ganho e transições de extremidade do Cinema 10. Cópia integral do WAV aprovado, mantido sem alterações no estudo 11.
+Tomada original ElevenLabs — cinema-cabeca-4.wav
+SHA-256 da origem descodificada — 4c6bbfcf1c5fce3c57067008bd61ecf6e7018779eb53cd65538c0bc5245f9f8d
+Prompt original
+Cinematic FPS shooter headshot kill sound. A massive deep crushing blow splits a thick skull with a thunderous bone crunch, then dense pulp bursts outward in a bassy wet splat trailing a couple of heavy droplets. Isolated close-up SFX, no gunshot, no voice, no music.
+
+Seleção e edição por Codex para FUGA. Sons gerados com ElevenLabs Sound Effects v3, duração pedida de 0,5 s e influência de 30%, sem melhoria automática. Aplicam-se as condições da conta ElevenLabs. Os ficheiros não incluem disparo, música nem locução.

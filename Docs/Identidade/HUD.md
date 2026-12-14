@@ -24,6 +24,10 @@
 
 As partículas e o halo de Acertos 03 rodeiam a mira num diâmetro de referência de 6° a 84° de campo horizontal. Seis pontos quentes assinalam a cabeça e quatro frios o corpo. Os algarismos Ubuntu mostram a vida retirada na partida. Na Doca 07, **N** ativa o manequim e os exemplos de 48 e 24.
 
+A confirmação local de dano usa [Direto 11 · corpo 01](../../Assets/Interface/HUD/Feedback11/Direto11_body_01.wav) a 0,88 e [Cinema 10 · cabeça 01](../../Assets/Interface/HUD/Feedback11/Cinema10_head_01.wav) a 1,05. Cada evento confirmado pelo servidor toca uma vez em 2D, com a zona indicada pelo servidor e sem atenuação por distância. Respeita a opção de confirmação e o volume de impactos. O impacto espacial continua para os outros jogadores e para quem acertou se desligar a confirmação. Nas eliminações, a Laura 1 entra 78 ms depois.
+
+Para verificar no Unreal em modo autónomo, abre `/Game/Fuga/Maps/Patio?Admin?Parque?Profile=1` com `-game -FugaTraining -FugaHitDistanceProbe -FugaAudioProbeVolume=100 -FugaAudioProbe=<pasta-absoluta>`. O ensaio usa os bots 6 e 7 a 3 e 65 metros, primeiro corpo e depois cabeça. Repete os quatro contactos com áudio de disparo. Na Baía, o mesmo teste compara o corpo com a confirmação ligada e desligada.
+
 Cada eliminação confirmada pelo servidor conta uma vez para o jogador que a conseguiu. A série recomeça ao renascer ou quando passam mais de cinco segundos entre eliminações. Um acerto sem eliminação não prolonga a janela. A Doca 07 simula uma eliminação por contacto na cabeça e reinicia a série ao repor o treino.
 
 A voz e a caveira avançam por **Elimination → Double Kill → Multi Kill → Ultra Kill → Fantastic → Unbelievable**. Da sexta em diante repetem-se a mesma gravação e animação, enquanto o contador continua a subir. A voz anterior desvanece-se em 25 ms quando começa outra. A pausa de 75 ms afeta apenas a animação. O movimento reduzido fixa a caveira, retira as partículas de acerto e fixa os algarismos.

@@ -539,6 +539,9 @@ void AFugaCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
 void AFugaCharacter::RunnerImpact_Implementation(FVector_NetQuantize10 Point,bool bHead,uint8 Take)
 {
     if (!FugaSfx::CanPlay(GetWorld()) || Take>1) return;
+    // The local attacker already hears the reliable 2D confirmation. Layering
+    // the spatial body impact on top made nearby hits louder than distant ones.
+    if (bConfirmSound && IsLocallyControlled() && !IsBot()) return;
     const int32 Slot=(bHead ? 2 : 0)+Take;
     if (!PolpaImpacts.IsValidIndex(Slot) || !PolpaImpacts[Slot]) return;
     const auto* PC=GetWorld()->GetFirstPlayerController();

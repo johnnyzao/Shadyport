@@ -15,6 +15,8 @@
 #include "Audio.h"
 #include "ISubmixBufferListener.h"
 #include "FugaCar.h"
+#include "FugaGame.h"
+#include "EngineUtils.h"
 #include "Misc/FileHelper.h"
 #include "TimerManager.h"
 #endif
@@ -232,6 +234,20 @@ namespace FugaSfx
             Sound->VirtualizationMode=EVirtualizationMode::PlayWhenSilent;
     }
 
+    USoundWave* HitConfirmation(bool bHead)
+    {
+        static TStrongObjectPtr<USoundWave> Body,Head;
+        auto& Cue=bHead ? Head : Body;
+        if (!Cue.IsValid()) Cue.Reset(Load(bHead ? TEXT("Cinema10_head_01") : TEXT("Direto11_body_01")));
+        return Cue.Get();
+    }
+
+    void PlayHitConfirmation(const UObject* Owner,bool bHead)
+    {
+        // Local HUD cue. Only the separate world impact follows the target.
+        if (auto* Cue=HitConfirmation(bHead)) UGameplayStatics::PlaySound2D(Owner,Cue,bHead ? 1.05f : .88f);
+    }
+
     void ApplyMaster(UWorld* World,int32 Percent)
     {
         if (!CanPlay(World)) return;
@@ -306,7 +322,76 @@ namespace FugaSfx
                 }),.1f,false);
             }
             const bool bSeries=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeSeries"));
-            if (bSeries)
+            const bool bHit=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeHit"));
+            const bool bDistance=FParse::Param(FCommandLine::Get(),TEXT("FugaHitDistanceProbe")) &&
+                FParse::Param(FCommandLine::Get(),TEXT("FugaTraining")) && World->GetNetMode()==NM_Standalone;
+            if (bDistance && World->GetMapName().EndsWith(TEXT("Patio")))
+            {
+                // Body near/far, then head near/far. Repeat over the same shot.
+                for (int32 I=0;I<8;++I)
+                {
+                    const float At=2.f+I*.8f;
+                    if (I>=4) Play(At-.055f,TEXT("Lambda0_shot0_0"),1.05f);
+                    FTimerHandle Timer;
+                    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,I]()
+                    {
+                        auto* Player=Cast<AFugaCharacter>(UGameplayStatics::GetPlayerPawn(World,0));
+                        if (!Player || !Player->IsLocallyControlled()) return;
+                        for (TActorIterator<AFugaCharacter> It(World);It;++It)
+                        {
+                            if (It->BotNumber!=6+I%2) continue;
+                            const FVector Point=Player->GetActorLocation()+Player->GetActorForwardVector()*(I%2 ? 6500.f : 300.f);
+                            It->SetActorLocation(Point,false,nullptr,ETeleportType::TeleportPhysics);
+                            It->HP=100;
+                            const int32 Before=It->HP;
+                            Player->HitRunner(*It,MakeArrayView(&Point,1),(I%4>=2) ? 1 : 0);
+                            UE_LOG(LogTemp,Display,TEXT("FUGA_DISTANCE bot=%d metres=%.1f damage=%d confirm=%d"),It->BotNumber,
+                                FVector::Distance(Player->GetActorLocation(),It->GetActorLocation())*.01,Before-It->HP,int32(Player->bConfirmSound));
+                            break;
+                        }
+                    }),At,false);
+                }
+            }
+            else if (bDistance)
+            {
+                for (int32 I=0;I<8;++I)
+                {
+                    FTimerHandle Timer;
+                    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,I]()
+                    {
+                        auto* Player=Cast<AFugaCharacter>(UGameplayStatics::GetPlayerPawn(World,0));
+                        if (!Player || !Player->IsLocallyControlled()) return;
+                        if (I==0 || I==7) { PlayHitConfirmation(Player,false); return; }
+                        const float Metres=I%2 ? 3.f : 65.f;
+                        const FVector Point=Player->GetActorLocation()+Player->GetActorForwardVector()*Metres*100.f;
+                        FActorSpawnParameters Params;
+                        Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                        auto* Target=World->SpawnActor<AFugaCharacter>(Point,FRotator::ZeroRotator,Params);
+                        if (!Target) return;
+                        Target->BotNumber=I;
+                        Target->bBotEast=!Player->East();
+                        Target->ShieldUntil=0;
+                        TGuardValue<bool> Confirm(Player->bConfirmSound,I<=4);
+                        Player->HitRunner(Target,MakeArrayView(&Point,1),0);
+                        UE_LOG(LogTemp,Display,TEXT("FUGA_DISTANCE i=%d metres=%.1f hp=%d confirm=%d"),I,
+                            FVector::Distance(Player->GetActorLocation(),Target->GetActorLocation())*.01,Target->HP,int32(Player->bConfirmSound));
+                        Target->Destroy();
+                    }),2.f+I*.85f,false);
+                }
+            }
+            else if (bHit)
+            {
+                for (float At : {.5f,1.5f,2.5f,2.615f,2.73f,3.5f})
+                {
+                    FTimerHandle Timer;
+                    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World]()
+                    {
+                        PlayHitConfirmation(World,false);
+                    }),At,false);
+                }
+                Play(3.578f,SeriesVoices[0],.59f);
+            }
+            else if (bSeries)
             {
                 for (int32 I=0;I<UE_ARRAY_COUNT(SeriesVoices);++I)
                     Play(.5f+1.8f*I,SeriesVoices[I],.59f);
@@ -374,7 +459,7 @@ namespace FugaSfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }

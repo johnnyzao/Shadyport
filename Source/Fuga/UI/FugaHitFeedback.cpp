@@ -28,6 +28,8 @@ struct FFugaSeriesMedia
 
 void FFugaHitFeedback::Prepare()
 {
+    FugaSfx::HitConfirmation(false);
+    FugaSfx::HitConfirmation(true);
     if (!Media) Media=MakeShared<FFugaSeriesMedia>();
 }
 

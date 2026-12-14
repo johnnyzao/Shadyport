@@ -1,4 +1,5 @@
 #include "FugaGame.h"
+#include "FugaSfx.h"
 #include "FugaTradeRules.h"
 
 void AFugaCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
@@ -139,6 +140,9 @@ void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     if (!Local) return;
     LoadMatchSettings();
 #if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(),TEXT("FugaHitDistanceProbe")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("FugaTraining")) && GetNetMode()==NM_Standalone)
+        FugaSfx::ApplyStoredMaster(GetWorld());
     // The development build binds our guide/trial keys to renderer debug modes.
     if (PC->PlayerInput)
         PC->PlayerInput->DebugExecBindings.RemoveAll([](const FKeyBind& B){
