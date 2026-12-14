@@ -318,13 +318,10 @@ void FFugaBlockShop::Draw(const FugaHUDCanvas::FClay& Board,const AFugaPlayerCon
     {
         auto* Tex=Photo(Car,Id);
         if (!Tex) return;
-        const bool Reference=Car && Id==4;
-        const float TW=Tex->GetSizeX(),TH=Tex->GetSizeY();
-        const float U=Reference ? 106.f : 0.f,V=Reference ? 118.f : 0.f;
-        const float RW=Reference ? 486.f : TW,RH=Reference ? 269.f : TH;
+        const float RW=Tex->GetSizeX(),RH=Tex->GetSizeY();
         const float K=FMath::Min(Width/RW,Height/RH);
         B.HUD.DrawTexture(Tex,(Left+(Width-K*RW)*.5f)*B.Scale,(Top+(Height-K*RH)*.5f)*B.Scale,
-            K*RW*B.Scale,K*RH*B.Scale,U/TW,V/TH,RW/TW,RH/TH,FLinearColor::White);
+            K*RW*B.Scale,K*RH*B.Scale,0,0,1,1,FLinearColor::White);
     };
     if (View==EView::Cars)
     {
@@ -339,8 +336,7 @@ void FFugaBlockShop::Draw(const FugaHUDCanvas::FClay& Board,const AFugaPlayerCon
             B.Panel(L,Y+164,CarWidth,285,Paint(0x203547),9);
             if (Focus) B.Frame(L,Y+164,CarWidth,285,Cyan,2);
             B.Say(FString::Printf(TEXT("0%d"),I+1),L+14,Y+187,15,Cyan);
-            if (I==5) B.Say(TEXT("R"),U,Y+266,64,Cyan,CarWidth-8,1);
-            else Image(true,I,L+4,Y+207,CarWidth-8,119);
+            Image(true,I,L+4,Y+207,CarWidth-8,119);
             B.Say(AFugaCar::FleetName(I),U,Y+342,23,Paper,CarWidth-10,1);
             B.Say(Models[I],U,Y+368,15,Haze,CarWidth-10,1);
             B.Panel(L+12,Y+396,CarWidth-24,38,Focus ? Cyan : Night,6);
