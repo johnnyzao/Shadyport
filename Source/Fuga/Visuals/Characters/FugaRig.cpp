@@ -13,6 +13,7 @@
 #include "FugaRunnerAppearance.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -30,6 +31,10 @@
 namespace FugaFacetPoseTest
 {
     void Tick(AFugaCharacter&,USkeletalMeshComponent&,UStaticMeshComponent&,const Facetas::FView&);
+}
+namespace FugaAimPoseTest
+{
+    void Tick(AFugaCharacter&);
 }
 #endif
 
@@ -225,6 +230,8 @@ void AFugaCharacter::UpdateRig(float Dt)
     static const bool bTestFacets=FParse::Param(FCommandLine::Get(),TEXT("FugaFacetPoseTest"));
     if (bTestFacets && Local && GetNetMode()==NM_Standalone)
         FugaFacetPoseTest::Tick(*this,*Arms,*OuterProp,FacetView);
+    static const bool bTestAim=FParse::Param(FCommandLine::Get(),TEXT("FugaAimPoseTest"));
+    if (bTestAim && Local && GetNetMode()==NM_Standalone) FugaAimPoseTest::Tick(*this);
 #endif
     if (Local && LastPose<0 && GetNetMode()==NM_Standalone && FugaPeople::Supports(FugaLook::Active()))
     {
@@ -353,7 +360,23 @@ void AFugaCharacter::UpdateRig(float Dt)
     if (InCollection && GetNetMode()!=NM_DedicatedServer)
         Facetas::Outside(OuterProp,Facet-1,Local ? FacetView.Gesture : FacetEvent,Now);
     if (Running && Action==1 && !HasCase()) GetMesh()->SetPlayRate(FMath::Clamp(float(Speed/450.),.55f,1.85f));
-    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender()) UpdateLowPose(Dt);
+    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
+    {
+        UpdateLowPose(Dt);
+        // The held model follows the view pitch, so the shoulder view and other players
+        // see the barrel on the line of fire instead of the idle clip's level hold.
+        const bool bReady=bGun && Action<2 && !bSliding && !bRagdoll;
+        auto* Body=CastChecked<UFugaBodyMesh>(GetMesh());
+        Body->SetAim(GetBaseAimRotation().Pitch,bReady ? 1.f : 0.f,
+            OuterProp->GetRelativeRotation().Quaternion(),Dt,Local);
+        // Shooting on the move: the torso holds the sight pose over the stepping legs.
+        // Others see it from the last remote shot; the owner also while the trigger or sight is held.
+        const double ShotAt=Local ? LastShotAt : RemoteAt;
+        const bool bShooting=bReady && !Sprinting() && (Now-ShotAt<.45 || (Local && (bFiring || bAiming)));
+        // Short visible kick for the shoulder view and other players, scaled by the model's recoil.
+        const float Recoil=bReady ? Style.Motion*FMath::Square(FMath::Clamp(1.f-float(Now-ShotAt)/.13f,0.f,1.f)) : 0.f;
+        Body->SetShootPose(Motions[Model*4].Get(),bShooting ? 1.f : 0.f,Recoil,Dt);
+    }
     if (!Local) return;
     if (InCollection)
     {
@@ -460,7 +483,7 @@ void AFugaCharacter::UpdateRig(float Dt)
         Arms->SetRelativeLocationAndRotation(FVector(-6-Inertia+Bob+10*Reach,2-Lean-5*Reach,-163+Lift-Dip-Lower+7*Reach),
             FRotator(2-(Releasing ? 0.f : 7*Raise),-89-Sway*.45f,Tilt-4*Reach));
     }
-    Flash->SetRelativeLocation(FVector(78,13*(1-Aim),-6));
+    if (bGun) Flash->SetWorldLocation(MuzzlePoint(bShowingFirstPerson));
     Flash->SetIntensity(!bComfort ? 7.f*FMath::Square(FMath::Max(0.f,(Pulse-.44f)/.56f)) : 0.f);
 }
 
@@ -517,9 +540,21 @@ void AFugaCharacter::StopReloadAudio()
     ReloadAudio.Reset();
 }
 
+FVector AFugaCharacter::MuzzlePoint(bool bView) const
+{
+    const int32 Design=DesignIndex();
+    if (!bView) return FugaAccessories::Muzzle(*OuterProp,Design);
+    const FVector Point=FugaAccessories::Muzzle(*Prop,Design);
+    // First-person art is drawn compressed towards the lens. Use the same transform so the
+    // streak leaves the barrel on screen instead of from its unscaled world position.
+    const auto* PC=Cast<APlayerController>(Controller);
+    return PC && PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraCacheView().TransformWorldToFirstPerson(Point,false) : Point;
+}
+
 void AFugaCharacter::EmitPulse()
 {
     Pulse=1;
+    LastShotAt=Clock();
     const int32 Index=DesignIndex();
     const auto& Design=Estaleiro::Designs[Index];
     const float Motion=MovementSpread();
@@ -559,9 +594,9 @@ void AFugaCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuantize
         auto* State=GetWorld()->GetGameState<AFugaGameState>();
         if (Viewer && State)
         {
-            const FVector Origin=Local ? Eyes->GetComponentTransform().TransformPosition(
-                FVector(64,10.6*(1-Aim),-15.6+13.2*Aim)) :
-                OuterProp->GetComponentLocation()+OuterProp->GetForwardVector()*42;
+            // Start at the barrel the viewer actually sees: the camera model in first person,
+            // the model in the body's hands in the shoulder view and for everyone else.
+            const FVector Origin=MuzzlePoint(Local && bShowingFirstPerson);
             for (const auto& EndPoint:EndPoints) State->ShowTrail(Origin,EndPoint,Viewer->bComfort,DesignIndex());
         }
     }

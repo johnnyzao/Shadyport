@@ -70,6 +70,8 @@ AFugaCharacter::AFugaCharacter(const FObjectInitializer& ObjectInitializer)
     GetCharacterMovement()->SetCrouchedHalfHeight(FugaLocomotion::CrouchHalfHeight);
     GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
     GetCharacterMovement()->JumpZVelocity = 455;
+    // Turn rate while sprinting towards the path and when easing back to the view.
+    GetCharacterMovement()->RotationRate = FRotator(0,900,0);
 
     Eyes = CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));
     Eyes->SetupAttachment(GetCapsuleComponent());
@@ -191,10 +193,17 @@ void AFugaCharacter::RebindKeys()
     KeyRevision=FugaKeys::Revision();
 }
 
-void AFugaCharacter::Forward(){ AddMovementInput(GetCharacterMovement()->IsFlying() ? GetControlRotation().Vector() : GetActorForwardVector()); }
-void AFugaCharacter::Backward(){ AddMovementInput(GetCharacterMovement()->IsFlying() ? GetControlRotation().Vector() : GetActorForwardVector(),-1); }
-void AFugaCharacter::Right(){ AddMovementInput(GetActorRightVector()); }
-void AFugaCharacter::Left(){ AddMovementInput(GetActorRightVector(),-1); }
+// Movement follows the view heading, not the body: while sprinting the body turns
+// towards its path and must not feed that turn back into the next input.
+static FVector ViewHeading(const AFugaCharacter& Runner,bool bRight)
+{
+    const FRotator Yaw(0,Runner.GetControlRotation().Yaw,0);
+    return bRight ? FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y) : Yaw.Vector();
+}
+void AFugaCharacter::Forward(){ AddMovementInput(GetCharacterMovement()->IsFlying() ? GetControlRotation().Vector() : ViewHeading(*this,false)); }
+void AFugaCharacter::Backward(){ AddMovementInput(GetCharacterMovement()->IsFlying() ? GetControlRotation().Vector() : ViewHeading(*this,false),-1); }
+void AFugaCharacter::Right(){ AddMovementInput(ViewHeading(*this,true)); }
+void AFugaCharacter::Left(){ AddMovementInput(ViewHeading(*this,true),-1); }
 void AFugaCharacter::Duck()
 {
     if (!OnFootNow()) return;
@@ -214,6 +223,7 @@ float AFugaCharacter::SprintSpeed() const
 void AFugaCharacter::UpdatePace()
 {
     const uint8 Mode=bSlowHeld || (bShiftHeld && bAiming) ? 3 : bAiming ? 2 : bShiftHeld ? 1 : 0;
+    PaceMode=Mode;
     auto* Move=GetCharacterMovement();
     const float TargetSpeed=Mode==1 ? SprintSpeed() : FugaFps::Pace(Mode);
     if (Move->MaxWalkSpeed==TargetSpeed) return;
@@ -222,7 +232,35 @@ void AFugaCharacter::UpdatePace()
 }
 void AFugaCharacter::ServerPace_Implementation(uint8 Mode)
 {
+    PaceMode=Mode;
     GetCharacterMovement()->MaxWalkSpeed=Mode==1 ? SprintSpeed() : FugaFps::Pace(Mode);
+}
+bool AFugaCharacter::Sprinting() const
+{
+    return PaceMode==1 && OnFootNow() && !bIsCrouched && !Sliding() && !IsBot() &&
+        GetCharacterMovement()->GetCurrentAcceleration().SizeSquared2D()>1.;
+}
+void AFugaCharacter::UpdateFacing()
+{
+    // Sprinting turns the body towards the path. Releasing it eases back to the view
+    // heading before control yaw takes over again, so the aim never snaps.
+    if (!HasAuthority() && !IsLocallyControlled()) return;
+    auto* Move=GetCharacterMovement();
+    if (Sprinting())
+    {
+        bUseControllerRotationYaw=false;
+        Move->bUseControllerDesiredRotation=false;
+        Move->bOrientRotationToMovement=true;
+        return;
+    }
+    Move->bOrientRotationToMovement=false;
+    if (bUseControllerRotationYaw) return;
+    Move->bUseControllerDesiredRotation=true;
+    if (!Controller || FMath::Abs(FRotator::NormalizeAxis(GetActorRotation().Yaw-GetControlRotation().Yaw))<2.f)
+    {
+        Move->bUseControllerDesiredRotation=false;
+        bUseControllerRotationYaw=true;
+    }
 }
 float AFugaCharacter::MovementSpread() const
 {
@@ -236,7 +274,7 @@ void AFugaCharacter::StartFire()
     if (Utility) { ServerCast(Utility); return; }
     if (Facet) { FacetInput(Facetas::EClip::Left); return; }
     if (!OnFootNow() || HasCase()) return;
-    if (bFiring || ReloadUntil || Clock()<EquipUntil) return;
+    if (bFiring || ReloadUntil || Clock()<EquipUntil || Sprinting()) return;
     bFiring=true;
     PressModel=DesignIndex();
     bPressPending=Clock()>=NextAttempt && !BurstLeft;
@@ -365,6 +403,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         ForceNetUpdate();
     }
     UpdateLowMove();
+    UpdateFacing();
     if (!IsLocallyControlled() || IsBot()) { UpdateRig(DeltaSeconds); return; }
     const auto* Shop=FFugaBlockShop::For(*this);
     const FVector FootVelocity=GetVelocity();
@@ -425,7 +464,8 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
     Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);
     const auto& Pattern=FugaFps::Patterns[DesignIndex()];
-    if (PressModel!=DesignIndex() || Utility || Facet || HasCase() || ReloadUntil || Now<EquipUntil ||
+    // Walking keeps the trigger. A sprint releases it; the player presses again after the sprint.
+    if (PressModel!=DesignIndex() || Utility || Facet || HasCase() || ReloadUntil || Now<EquipUntil || Sprinting() ||
         (Identity && Identity->Profile==FugaCity::Civil) || (PC && PC->SettingsOpen()))
     {
         bFiring=false;

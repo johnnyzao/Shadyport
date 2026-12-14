@@ -277,6 +277,7 @@ public:
     void HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask=0x80);
     friend struct FFugaDamageTest;
     friend struct FFugaDamageNet;
+    friend struct FFugaAimPoseTest;
     // Caldeira. Slot zero leaves the previous loadout in the player's hands.
     UPROPERTY(Replicated) uint8 Utility = 0;
     UPROPERTY(Replicated) double BlindUntil = 0;
@@ -422,6 +423,8 @@ private:
     void PlayReloadAudio(int32 Design,float Phase,float Seconds);
     void StopReloadAudio();
     void EmitPulse();
+    // Visible barrel tip: the camera model when bView, otherwise the model in the body's hands.
+    FVector MuzzlePoint(bool bView) const;
     void Reload();
     void Swap();
     UFUNCTION(Server, Reliable) void ServerReload();
@@ -436,6 +439,12 @@ private:
     UFUNCTION(Server, Reliable) void ServerPace(uint8 Mode);
     void UpdatePace();
     bool bShiftHeld=false, bSlowHeld=false;
+    // Last pace sent by the owner: 1 is a sprint. Known on the owner and on the server.
+    uint8 PaceMode=0;
+    // A sprint with movement input: the trigger is released and the body faces its path.
+    bool Sprinting() const;
+    void UpdateFacing();
+    double LastShotAt=-10;
     float MovementSpread() const;
     void Forward();
     void Backward();

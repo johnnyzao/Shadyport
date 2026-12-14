@@ -2,6 +2,9 @@
 #include "FugaSoles.h"
 #include "AnimationRuntime.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/SkeletalMeshSocket.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/Skeleton.h"
 #include "FugaGame.h"
 #include "FugaBlockShop.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -216,6 +219,115 @@ float UFugaBodyMesh::ShoulderHeight(float PhysicalEyeHeight) const
     return FMath::Lerp(Crouched,Slide,SlideWeight);
 }
 
+void UFugaBodyMesh::SetAim(float Pitch,float Weight,const FQuat& Grip,float Dt,bool bInstant)
+{
+    Pitch=FMath::Clamp(FRotator::NormalizeAxis(Pitch),-85.f,85.f);
+    // Remote pitch arrives quantised. Locally the barrel must match the view on the shot frame.
+    AimPitch=bInstant ? Pitch : FMath::FInterpTo(AimPitch,Pitch,Dt,22.f);
+    AimWeight=FMath::FInterpTo(AimWeight,FMath::Clamp(Weight,0.f,1.f),Dt,11.f);
+    if (AimWeight<.001f) AimWeight=0;
+    AimGrip=Grip;
+}
+
+void UFugaBodyMesh::SetShootPose(const UAnimSequence* Clip,float Weight,float Recoil,float Dt)
+{
+    ShootClip=Clip;
+    const float Target=Clip ? FMath::Clamp(Weight,0.f,1.f) : 0.f;
+    // Snap into the firing hold, ease back into the stride.
+    ShootWeight=FMath::FInterpTo(ShootWeight,Target,Dt,Target>ShootWeight ? 20.f : 7.f);
+    if (ShootWeight<.001f) ShootWeight=0;
+    ShootRecoil=Recoil;
+}
+
+void UFugaBodyMesh::ApplyShootPose(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref)
+{
+    const UAnimSequence* Clip=ShootClip.Get();
+    const int32 Root=Ref.FindBoneIndex(TEXT("spine_01"));
+    if (!Clip || !Pose.IsValidIndex(Root) || Pose.Num()!=Ref.GetNum()) return;
+    if (CachedShootClip.Get()!=Clip || ShootLocal.Num()!=Ref.GetNum())
+    {
+        // Sample the first frame once per clip. Bones are matched by name so the
+        // shared mannequin clips also drive bodies built on a compatible skeleton.
+        CachedShootClip=Clip;
+        const USkeleton* Source=Clip->GetSkeleton();
+        if (!Source) return;
+        const FReferenceSkeleton& ClipRef=Source->GetReferenceSkeleton();
+        const FAnimExtractContext Start(0.0);
+        ShootLocal.SetNum(Ref.GetNum());
+        ShootTracked.Init(false,Ref.GetNum());
+        TArray<FQuat> Component;
+        Component.SetNum(Ref.GetNum());
+        for (int32 Bone=0;Bone<Ref.GetNum();++Bone)
+        {
+            ShootLocal[Bone]=Ref.GetRefBonePose()[Bone].GetRotation();
+            const int32 ClipBone=ClipRef.FindBoneIndex(Ref.GetBoneName(Bone));
+            if (ClipBone!=INDEX_NONE)
+            {
+                FTransform Local;
+                Clip->GetBoneTransform(Local,FSkeletonPoseBoneIndex(ClipBone),Start,false);
+                ShootLocal[Bone]=Local.GetRotation();
+                ShootTracked[Bone]=true;
+            }
+            const int32 Parent=Ref.GetParentIndex(Bone);
+            Component[Bone]=Parent==INDEX_NONE ? ShootLocal[Bone] : Component[Parent]*ShootLocal[Bone];
+        }
+        ShootRoot=Component[Root];
+    }
+    const float W=ShootWeight;
+    // Keep each bone's current offset from its parent and change only the rotations, so
+    // bone lengths stay those of the body. The torso ignores the stride's pelvis twist.
+    TArray<FTransform,TInlineAllocator<96>> Local;
+    Local.SetNum(Pose.Num());
+    for (int32 Bone=Root+1;Bone<Pose.Num();++Bone)
+        if (Ref.BoneIsChildOf(Bone,Root)) Local[Bone]=Pose[Bone].GetRelativeTransform(Pose[Ref.GetParentIndex(Bone)]);
+    Pose[Root].SetRotation(FQuat::Slerp(Pose[Root].GetRotation(),ShootRoot,W).GetNormalized());
+    for (int32 Bone=Root+1;Bone<Pose.Num();++Bone)
+    {
+        if (!Ref.BoneIsChildOf(Bone,Root)) continue;
+        FTransform Part=Local[Bone];
+        if (ShootTracked[Bone]) Part.SetRotation(FQuat::Slerp(Part.GetRotation(),ShootLocal[Bone],W).GetNormalized());
+        Pose[Bone]=Part*Pose[Ref.GetParentIndex(Bone)];
+    }
+}
+
+void UFugaBodyMesh::ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref) const
+{
+    // HandGrip_R is a socket on the current bodies and a bone on older rigs.
+    static const FName GripName(TEXT("HandGrip_R"));
+    const USkeletalMeshSocket* Socket=GetSkeletalMeshAsset() ? GetSkeletalMeshAsset()->FindSocket(GripName) : nullptr;
+    const int32 Grip=Ref.FindBoneIndex(Socket ? Socket->BoneName : GripName);
+    if (!Pose.IsValidIndex(Grip)) return;
+    const FQuat Hold=Socket ? Socket->GetSocketLocalTransform().GetRotation()*AimGrip : AimGrip;
+    // Component space: +Y faces the runner's front, X is lateral and Z is up.
+    const FVector Barrel=(Pose[Grip].GetRotation()*Hold).RotateVector(FVector::ForwardVector).GetSafeNormal();
+    if (Barrel.Y<.2) return;
+    const double Lateral=FMath::Clamp(Barrel.X,-.95,.95);
+    const double Plane=FMath::Sqrt(1.-Lateral*Lateral);
+    const double Rise=FMath::Clamp(FMath::Sin(FMath::DegreesToRadians(double(AimPitch))),-Plane,Plane);
+    // A turn about X changes only the elevation inside the sagittal plane.
+    const double Current=FMath::Atan2(Barrel.Z,Barrel.Y);
+    const double Target=FMath::Atan2(Rise,FMath::Sqrt(FMath::Max(0.,Plane*Plane-Rise*Rise)));
+    const double Correction=FMath::Clamp(Target-Current,-FMath::DegreesToRadians(82.),FMath::DegreesToRadians(82.))*AimWeight;
+    // The chest kicks up briefly after each shot, on top of the aim correction below.
+    const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05"));
+    if (ShootRecoil>0.f && Pose.IsValidIndex(Chest))
+        TransformBranch(Pose,Ref,Chest,FQuat(FVector::ForwardVector,FMath::DegreesToRadians(3.2*ShootRecoil*AimWeight)),
+            Pose[Chest].GetLocation());
+    if (FMath::Abs(Correction)<1.e-4) return;
+    // Spread the bend along the spine. The shares sum to one, so the barrel ends on the view pitch.
+    static const FName Chain[]={TEXT("spine_01"),TEXT("spine_03"),TEXT("spine_05")};
+    constexpr double Share[]={.22,.36,.42};
+    double Left=Correction;
+    for (int32 I=0;I<UE_ARRAY_COUNT(Chain);++I)
+    {
+        const int32 Bone=Ref.FindBoneIndex(Chain[I]);
+        if (!Pose.IsValidIndex(Bone)) continue;
+        const double Turn=I+1<UE_ARRAY_COUNT(Chain) ? Correction*Share[I] : Left;
+        Left-=Turn;
+        TransformBranch(Pose,Ref,Bone,FQuat(FVector::ForwardVector,Turn),Pose[Bone].GetLocation());
+    }
+}
+
 void UFugaBodyMesh::FinalizeBoneTransform()
 {
     if (bFrontSlide || PoseDelta>.1f || (RunWeight<.001f && FMath::Max(CrouchWeight,SlideWeight)<.001f))
@@ -351,6 +463,12 @@ void UFugaBodyMesh::FinalizeBoneTransform()
                 TransformBranch(Pose,Ref,Hips,Tilt,Tilt.RotateVector(Target)+FVector(0,0,FloorZ*LowWeight));
             }
         }
+    }
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !Runner->Facet &&
+        Runner->OnFootNow() && !IsSimulatingPhysics())
+    {
+        if (ShootWeight>0.f) ApplyShootPose(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
+        if (AimWeight>0.f) ApplyAim(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
     }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->Facet &&
         Runner->OnFootNow() && !Runner->HasCase() && !FFugaBlockShop::EmptyHands(*Runner) && !IsSimulatingPhysics())

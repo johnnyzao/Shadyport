@@ -58,6 +58,23 @@ namespace FugaAccessories
         return Base+FMath::Max(0.f,float(DetailScale(Model,Option).Z)*Heights[Option]*.86f-float(Layout[Model].Recess));
     }
 
+    FVector Muzzle(const UStaticMeshComponent& Display,int32 Model)
+    {
+        const UStaticMesh* Original=Display.GetStaticMesh();
+        if (!Original || Model<0 || Model>=Models) return Display.GetComponentLocation();
+        // A fitted muzzle piece extends the barrel. Its pivot already sits on the bore line.
+        for (const USceneComponent* Child:Display.GetAttachChildren())
+            if (const auto* Part=Cast<UStaticMeshComponent>(Child); Part && Part->ComponentHasTag(TEXT("FugaStyle2")))
+                if (const UStaticMesh* Piece=Part->GetStaticMesh())
+                {
+                    const FBox Tip=Piece->GetBoundingBox();
+                    return Part->GetComponentTransform().TransformPosition(FVector(Tip.Max.X,Tip.GetCenter().Y,Tip.GetCenter().Z));
+                }
+        // The approved meshes point along +X with the bore at the muzzle-piece height.
+        return Display.GetComponentTransform().TransformPosition(
+            FVector(Original->GetBoundingBox().Max.X,0,Layout[Model].TipZ));
+    }
+
     bool Apply(UStaticMeshComponent* Parent,int32 Model,uint8 Bits,bool FirstPerson,bool Pawn)
     {
         if (!Parent || Model<0 || Model>=Models) return false;

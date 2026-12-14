@@ -1,0 +1,142 @@
+#if !UE_BUILD_SHIPPING
+#include "FugaGame.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "UnrealClient.h"
+
+// -FugaAimPoseTest [-AimShots=<folder>]: the held barrel follows the view pitch in the
+// shoulder view and every streak starts at the barrel the local player sees.
+struct FFugaAimPoseTest
+{
+    static void Tick(AFugaCharacter& Runner)
+    {
+        static const float Pitches[]={0.f,-60.f,40.f};
+        static const uint8 Designs[]={0,1};
+        constexpr int32 Count=UE_ARRAY_COUNT(Designs)*2*UE_ARRAY_COUNT(Pitches);
+        static int32 Step=0;
+        static int32 Phase=0;
+        static bool Passed=true;
+        static double At=-1;
+        static float Yaw=0;
+        auto* PC=Cast<APlayerController>(Runner.GetController());
+        const double Now=Runner.GetWorld()->GetTimeSeconds();
+        if (!PC || Step>Count) return;
+        if (At<0) { At=Now+2.; Yaw=PC->GetControlRotation().Yaw; }
+        const int32 Index=FMath::Min(Step,Count-1);
+        const int32 Design=Designs[Index/(2*UE_ARRAY_COUNT(Pitches))];
+        const bool First=(Index/UE_ARRAY_COUNT(Pitches))%2!=0;
+        const float Pitch=Pitches[Index%UE_ARRAY_COUNT(Pitches)];
+        if (Step<Count)
+        {
+            Runner.Facet=0;
+            Runner.Utility=0;
+            if (Runner.DesignIndex()!=Design) Runner.SelectDesign(Design);
+            Runner.PerspectiveOptions.Mode=First ? FugaSettings::EPerspectiveMode::First : FugaSettings::EPerspectiveMode::Third;
+            PC->SetControlRotation(FRotator(Pitch,Yaw,0));
+        }
+        if (Step==Count)
+        {
+            // Moving trials in the shoulder view: strafe while firing, then sprint with the trigger held.
+            static int32 Trial=0;
+            static double TrialStart=-1;
+            static double SprintStart=0;
+            const FRotator View(0,Yaw,0);
+            // Strafe left: the training spawn has a parked car on the right.
+            const FVector Side=-FRotationMatrix(View).GetUnitAxis(EAxis::Y);
+            Runner.PerspectiveOptions.Mode=FugaSettings::EPerspectiveMode::Third;
+            if (TrialStart<0)
+            {
+                if (Runner.DesignIndex()!=0) Runner.SelectDesign(0);
+                PC->SetControlRotation(View);
+                TrialStart=Now+1.;
+                return;
+            }
+            if (Now<TrialStart) return;
+            if (Trial<2 || (Trial==2 && Now-SprintStart<1.)) Runner.Left();
+            if (Trial==0)
+            {
+                Runner.Walk();
+                if (!Runner.bFiring) Runner.StartFire();
+                if (Now-TrialStart<1.2) return;
+                const FVector Barrel=Runner.OuterProp->GetForwardVector();
+                const double Level=FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Barrel.Z,-1.,1.)));
+                const double Facing=FVector::DotProduct(Barrel.GetSafeNormal2D(),View.Vector());
+                const bool Ok=Runner.GetVelocity().Size2D()>85. && Now-Runner.LastShotAt<.3 && FMath::Abs(Level)<6. && Facing>.93;
+                Passed&=Ok;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_AIM_STRAFE speed=%.0f shot_age=%.2f level=%.1f facing=%.3f ok=%d"),
+                    Runner.GetVelocity().Size2D(),Now-Runner.LastShotAt,Level,Facing,Ok);
+                FString Folder;
+                if (FParse::Value(FCommandLine::Get(),TEXT("AimShots="),Folder))
+                    FScreenshotRequest::RequestScreenshot(Folder/TEXT("strafe_fire.png"),false,false);
+                Trial=1;
+                SprintStart=Now;
+                Runner.Run();
+                return;
+            }
+            if (Trial==1)
+            {
+                // The trigger stays down: the sprint must release it and turn the body to the path.
+                Runner.StartFire();
+                if (Now-SprintStart<.9) return;
+                const double Turned=FVector::DotProduct(Runner.GetActorForwardVector(),Side);
+                const bool Ok=Runner.Sprinting() && !Runner.bFiring && Runner.LastShotAt<SprintStart+.1 && Turned>.9;
+                Passed&=Ok;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_AIM_SPRINT sprinting=%d firing=%d shot_after=%.2f turned=%.3f ok=%d"),
+                    Runner.Sprinting(),Runner.bFiring,Runner.LastShotAt-SprintStart,Turned,Ok);
+                FString Folder;
+                if (FParse::Value(FCommandLine::Get(),TEXT("AimShots="),Folder))
+                    FScreenshotRequest::RequestScreenshot(Folder/TEXT("sprint.png"),false,false);
+                Runner.StopFire();
+                Runner.Walk();
+                Trial=2;
+                SprintStart=Now;
+                return;
+            }
+            if (Now-SprintStart<1.6) return;
+            const double Back=FMath::Abs(FRotator::NormalizeAxis(Runner.GetActorRotation().Yaw-Yaw));
+            const bool Ok=Back<3. && Runner.bUseControllerRotationYaw;
+            Passed&=Ok;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_AIM_RETURN yaw_error=%.1f control=%d ok=%d"),Back,Runner.bUseControllerRotationYaw,Ok);
+            UE_LOG(LogTemp,Display,TEXT("FUGA_TEST %s aim_pose"),Passed ? TEXT("PASS") : TEXT("FAIL"));
+            ++Step;
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if (Now<At) return;
+        if (Phase==0)
+        {
+            const FVector Barrel=Runner.OuterProp->GetForwardVector();
+            const double Held=FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Barrel.Z,-1.,1.)));
+            const FVector Tip=Runner.MuzzlePoint(First);
+            const FVector Lens=PC->PlayerCameraManager->GetCameraLocation();
+            const FVector Look=PC->PlayerCameraManager->GetCameraRotation().Vector();
+            const double Ahead=FVector::DotProduct(Runner.MuzzlePoint(false)-Runner.OuterProp->GetComponentLocation(),Barrel);
+            // Shoulder view: the body's barrel matches the view. First person: the tip sits just ahead of the lens.
+            const bool Ok=Runner.DesignIndex()==Design && Runner.ShowsFirstPerson()==First && Ahead>4. &&
+                (First ? FVector::Dist(Tip,Lens)<120. && FVector::DotProduct(Tip-Lens,Look)>5. : FMath::Abs(Held-Pitch)<4.);
+            Passed&=Ok;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_AIM_POSE design=%d first=%d pitch=%.0f held=%.1f ahead=%.1f tip=%s lens=%s ok=%d"),
+                Design,First,Pitch,Held,Ahead,*Tip.ToString(),*Lens.ToString(),Ok);
+            Runner.bPressPending=false;
+            Runner.StartFire();
+            Phase=1;
+            At=Now+.03;
+            return;
+        }
+        Runner.StopFire();
+        FString Folder;
+        if (FParse::Value(FCommandLine::Get(),TEXT("AimShots="),Folder))
+            FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("aim_d%d_%s_p%d.png"),Design,First ? TEXT("fp") : TEXT("tp"),int32(Pitch)),false,false);
+        Phase=0;
+        ++Step;
+        At=Now+1.1;
+    }
+};
+
+namespace FugaAimPoseTest
+{
+    void Tick(AFugaCharacter& Runner){ FFugaAimPoseTest::Tick(Runner); }
+}
+#endif

@@ -221,7 +221,11 @@ void AFugaCharacter::UpdateState(float Dt)
     }
     if (!OnFootNow()) return;
     if (IsBot() || !IsLocallyControlled())
-        Flash->SetIntensity(Now-RemoteAt<.07 ? 11.f : 0.f);
+    {
+        const bool bLit=Now-RemoteAt<.07;
+        if (bLit && !Facet && !Utility) Flash->SetWorldLocation(MuzzlePoint(false));
+        Flash->SetIntensity(bLit ? 11.f : 0.f);
+    }
     const float Weight=FMath::Clamp(1.f-float(Now-ReactAt)*4.8f,0.f,1.f);
     const FVector Local=GetActorTransform().InverseTransformVectorNoScale(Reaction);
     BodyMesh->SetRelativeRotation(FRotator(Weight*Local.Y*13,-90,Weight*Local.X*12));
