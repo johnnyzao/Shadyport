@@ -240,6 +240,12 @@ void AFugaCharacter::UpdatePace()
     if (!HasAuthority()) ServerPace(Mode,bAiming);
     else if (bPoseChanged) ForceNetUpdate();
 }
+void AFugaCharacter::ServerLeftHold_Implementation(bool bLeft)
+{
+    if (bLeftHold==bLeft) return;
+    bLeftHold=bLeft;
+    ForceNetUpdate();
+}
 void AFugaCharacter::ServerPace_Implementation(uint8 Mode,bool bWantsAimPose)
 {
     const bool bNewPose=bWantsAimPose && OnFootNow() && !HasCase() && !Utility && !bHolstered;
@@ -503,6 +509,12 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     if (bCanLook && PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Shoulder)))
         PerspectiveOptions.bShoulderFlipped=!PerspectiveOptions.bShoulderFlipped;
     UpdateShoulder(DeltaSeconds);
+    if (const bool bLeft=Shoulder.Side()<0.f; bLeft!=bLeftHold)
+    {
+        bLeftHold=bLeft;
+        if (!HasAuthority()) ServerLeftHold(bLeft);
+        else ForceNetUpdate();
+    }
     KeepAimPoint();
     bSlowHeld=PC && !PC->SettingsOpen() && PC->IsInputKeyDown(FugaKeys::Get(EFugaAction::Slow));
     UpdatePace();

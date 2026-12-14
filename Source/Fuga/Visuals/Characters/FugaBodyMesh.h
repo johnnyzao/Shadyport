@@ -21,11 +21,34 @@ public:
     // Holds the clip's first frame on the torso, from spine_01 up, over the current legs.
     // Recoil (0..~1.4) briefly lifts the chest after a shot.
     void SetShootPose(const class UAnimSequence* Clip,float Weight,float Recoil,float Dt);
+    // Target 0 holds the weapon in the right hand, 1 mirrors the body into a left-handed hold.
+    void SetHandMirror(float Target,float Dt,bool bInstant);
+    float HandMirror() const { return MirrorWeight; }
+    // The held model. While it is attached to the component root, the body places it in the
+    // gripping hand after the final pose, blending between the right and the mirrored left grip.
+    TWeakObjectPtr<USceneComponent> HeldModel;
+    // The model's own transform relative to the HandGrip_R socket.
+    FTransform HeldGrip=FTransform::Identity;
     virtual void FinalizeBoneTransform() override;
 
 private:
     void ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref) const;
     void ApplyShootPose(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
+    void BuildMirror(const FReferenceSkeleton& Ref);
+    void ApplyMirror(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
+    void PlaceHeldModel(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref);
+    float MirrorLinear=0;
+    float MirrorWeight=0;
+    TWeakObjectPtr<const class USkeletalMesh> MirrorMesh;
+    // Per bone: the opposite-side bone and the fixed local correction that maps the
+    // mirrored reference pose of that bone onto its own reference pose.
+    TArray<int32> MirrorPartner;
+    TArray<FMatrix> MirrorFix;
+    TBitArray<> MirrorUpper;
+    int32 MirrorHips=INDEX_NONE, MirrorSpine=INDEX_NONE;
+    int32 GripBone=INDEX_NONE, GripPartner=INDEX_NONE;
+    FTransform GripRight;
+    FMatrix GripLeft=FMatrix::Identity;
     TWeakObjectPtr<const class UAnimSequence> ShootClip;
     TWeakObjectPtr<const class UAnimSequence> CachedShootClip;
     TArray<FQuat> ShootLocal;

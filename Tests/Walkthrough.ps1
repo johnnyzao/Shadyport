@@ -137,6 +137,7 @@ try {
                 throw "Unexpected renderer change or missing material: $($Matches[0])"
             }
             if ($recent -match 'FUGA_TEST FAIL|Fatal error|Assertion failed') {
+                ($recent -split "`n" | Select-Object -Last 24) | ForEach-Object { Write-Output "$role $_" }
                 throw "$role failed"
             } elseif ($recent -match 'FUGA_TEST PASS.*') {
                 Write-Output "$role $($Matches[0])"

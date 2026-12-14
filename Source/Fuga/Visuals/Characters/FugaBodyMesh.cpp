@@ -224,15 +224,17 @@ void UFugaBodyMesh::UpdateLocomotion(EFugaLowMove Move,bool bCrouched,double Ela
     const float SlideTarget=bSlide ? Entry*(1.f-FMath::SmoothStep(.34f,FugaLocomotion::SlideSeconds,Time)) : 0.f;
     CrouchWeight=FMath::Lerp(CrouchWeight,GroundWeight,1.f-FMath::Exp(-16.f*Dt));
     SlideWeight=FMath::Lerp(SlideWeight,SlideTarget,1.f-FMath::Exp(-(bSlide ? 21.f : 14.f)*Dt));
-    if (bSlide) SlideSide=Move==EFugaLowMove::SlideLeft ? 1.f : Move==EFugaLowMove::SlideRight ? -1.f : 0.f;
+    // A mirrored (left-handed) body reverses lateral motion afterwards; feed it reversed so it reads the right way.
+    const float Lateral=MirrorWeight>.5f ? -1.f : 1.f;
+    if (bSlide) SlideSide=Lateral*(Move==EFugaLowMove::SlideLeft ? 1.f : Move==EFugaLowMove::SlideRight ? -1.f : 0.f);
     // Filter the vector as a whole so a reversal shortens the step through zero.
     const FVector Travel=bCrouched && !bSlide
-        ? GroundVelocity.GetSafeNormal2D()*FMath::Clamp(Speed/180.f,0.f,1.f) : FVector::ZeroVector;
+        ? FVector(GroundVelocity.X*Lateral,GroundVelocity.Y,GroundVelocity.Z).GetSafeNormal2D()*FMath::Clamp(Speed/180.f,0.f,1.f) : FVector::ZeroVector;
     StepDirection=FMath::Lerp(StepDirection,Travel,1.f-FMath::Exp(-16.f*Dt));
     // Preserve the phase accumulated before the approved slide, independent of crouch gait.
     FrontCycle=FMath::Fmod(FrontCycle+Speed*Dt*.042f,2.f*PI);
     FrontStepWeight=FMath::FInterpTo(FrontStepWeight,FMath::Clamp(Speed/180.f,0.f,1.f),Dt,12.f);
-    LegYaw=FMath::Lerp(LegYaw,StrideYaw,1.f-FMath::Exp(-14.f*Dt));
+    LegYaw=FMath::Lerp(LegYaw,StrideYaw*Lateral,1.f-FMath::Exp(-14.f*Dt));
     if (!Travel.IsZero()) Cycle=FMath::Fmod(Cycle+Speed*Dt*.042f,2.f*PI);
 }
 
@@ -313,6 +315,123 @@ void UFugaBodyMesh::ApplyShootPose(TArrayView<FTransform> Pose,const FReferenceS
         if (ShootTracked[Bone]) Part.SetRotation(FQuat::Slerp(Part.GetRotation(),ShootLocal[Bone],W).GetNormalized());
         Pose[Bone]=Part*Pose[Ref.GetParentIndex(Bone)];
     }
+}
+
+void UFugaBodyMesh::SetHandMirror(float Target,float Dt,bool bInstant)
+{
+    Target=FMath::Clamp(Target,0.f,1.f);
+    // Same pace as the camera's shoulder swap, so the weapon changes hands while the lens crosses.
+    MirrorLinear=bInstant ? Target : FMath::FInterpConstantTo(MirrorLinear,Target,Dt,1.f/.18f);
+    MirrorWeight=FMath::SmoothStep(0.f,1.f,MirrorLinear);
+}
+
+void UFugaBodyMesh::BuildMirror(const FReferenceSkeleton& Ref)
+{
+    MirrorMesh=GetSkeletalMeshAsset();
+    const int32 Count=Ref.GetNum();
+    // The whole body from the pelvis down and up changes sides; only the root stays.
+    MirrorHips=Ref.FindBoneIndex(TEXT("pelvis"));
+    MirrorSpine=MirrorHips;
+    MirrorPartner.SetNum(Count);
+    MirrorFix.SetNum(Count);
+    MirrorUpper.Init(false,Count);
+    TArray<FTransform> Bind;
+    Bind.SetNum(Count);
+    for (int32 Bone=0;Bone<Count;++Bone)
+    {
+        const int32 Parent=Ref.GetParentIndex(Bone);
+        Bind[Bone]=Parent==INDEX_NONE ? Ref.GetRefBonePose()[Bone] : Ref.GetRefBonePose()[Bone]*Bind[Parent];
+        MirrorUpper[Bone]=MirrorSpine!=INDEX_NONE && (Bone==MirrorSpine || Ref.BoneIsChildOf(Bone,MirrorSpine));
+    }
+    // Component space: X is lateral, so the body's plane of symmetry is X=0.
+    const FMatrix Flip=FScaleMatrix(FVector(-1,1,1));
+    for (int32 Bone=0;Bone<Count;++Bone)
+    {
+        int32 Partner=Bone;
+        FString Name=Ref.GetBoneName(Bone).ToString();
+        if (Name.Len()>2 && Name[Name.Len()-2]==TEXT('_'))
+        {
+            TCHAR& End=Name[Name.Len()-1];
+            const TCHAR Swap=End==TEXT('l') ? TEXT('r') : End==TEXT('r') ? TEXT('l') : End==TEXT('L') ? TEXT('R') : End==TEXT('R') ? TEXT('L') : 0;
+            if (Swap)
+            {
+                End=Swap;
+                const int32 Found=Ref.FindBoneIndex(FName(*Name));
+                if (Found!=INDEX_NONE && MirrorUpper[Found]==MirrorUpper[Bone]) Partner=Found;
+            }
+        }
+        MirrorPartner[Bone]=Partner;
+        // Fix * Bind(partner) * Flip == Bind(bone): the bind pose mirrors onto itself.
+        MirrorFix[Bone]=Bind[Bone].ToMatrixWithScale()*Flip*Bind[Partner].ToMatrixWithScale().Inverse();
+    }
+    // HandGrip_R is a socket on the current bodies and a bone on older rigs.
+    static const FName GripName(TEXT("HandGrip_R"));
+    const USkeletalMeshSocket* Socket=MirrorMesh.Get() ? MirrorMesh->FindSocket(GripName) : nullptr;
+    GripBone=Ref.FindBoneIndex(Socket ? Socket->BoneName : GripName);
+    GripRight=Socket ? Socket->GetSocketLocalTransform() : FTransform::Identity;
+    GripPartner=GripBone!=INDEX_NONE ? MirrorPartner[GripBone] : INDEX_NONE;
+    if (GripBone!=INDEX_NONE && GripPartner!=GripBone)
+    {
+        // Socket to left hand, still reflected. PlaceHeldModel turns the model about its own side axis.
+        GripLeft=GripRight.ToMatrixWithScale()*Bind[GripBone].ToMatrixWithScale()*Flip*Bind[GripPartner].ToMatrixWithScale().Inverse();
+    }
+}
+
+void UFugaBodyMesh::ApplyMirror(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref)
+{
+    if (MirrorMesh.Get()!=GetSkeletalMeshAsset() || MirrorPartner.Num()!=Ref.GetNum()) BuildMirror(Ref);
+    if (!Pose.IsValidIndex(MirrorHips) || !Pose.IsValidIndex(MirrorSpine) || Pose.Num()!=Ref.GetNum()) return;
+    // Mirror across the runner's own plane: the rifle stance's hip turn becomes the left-handed one.
+    // UpdateLocomotion already reversed the lateral inputs, so slides and strafes still read the right way.
+    const FMatrix Flip=FScaleMatrix(FVector(-1,1,1));
+    TArray<FTransform,TInlineAllocator<128>> Original,Mirrored;
+    Original.SetNum(Pose.Num());
+    Mirrored.SetNum(Pose.Num());
+    for (int32 Bone=MirrorSpine;Bone<Pose.Num();++Bone)
+    {
+        if (!MirrorUpper[Bone]) continue;
+        Original[Bone]=Pose[Bone];
+        Mirrored[Bone]=FTransform(MirrorFix[Bone]*Pose[MirrorPartner[Bone]].ToMatrixWithScale()*Flip);
+    }
+    // Blend local transforms so the limbs keep their length while the hands cross.
+    const float W=MirrorWeight;
+    for (int32 Bone=MirrorSpine;Bone<Pose.Num();++Bone)
+    {
+        if (!MirrorUpper[Bone]) continue;
+        const int32 Parent=Ref.GetParentIndex(Bone);
+        const bool bInside=MirrorUpper[Parent];
+        FTransform Local=Mirrored[Bone].GetRelativeTransform(bInside ? Mirrored[Parent] : Pose[Parent]);
+        if (W<1.f)
+        {
+            FTransform Mixed;
+            Mixed.Blend(Original[Bone].GetRelativeTransform(bInside ? Original[Parent] : Pose[Parent]),Local,W);
+            Local=Mixed;
+        }
+        Pose[Bone]=Local*Pose[Parent];
+        Pose[Bone].NormalizeRotation();
+    }
+}
+
+void UFugaBodyMesh::PlaceHeldModel(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref)
+{
+    USceneComponent* Model=HeldModel.Get();
+    if (!Model || Model->GetAttachParent()!=this || Model->GetAttachSocketName()!=NAME_None) return;
+    if (MirrorMesh.Get()!=GetSkeletalMeshAsset() || MirrorPartner.Num()!=Ref.GetNum()) BuildMirror(Ref);
+    if (!Pose.IsValidIndex(GripBone)) return;
+    FTransform Hold=HeldGrip*GripRight*Pose[GripBone];
+    if (MirrorWeight>0.f && Pose.IsValidIndex(GripPartner) && GripPartner!=GripBone)
+    {
+        // The model is not reflected: it turns about its own side axis (local Y), like a
+        // left-handed shooter holding the same weapon. Barrel and top keep their mirrored directions.
+        const FMatrix Side=FScaleMatrix(FVector(1,-1,1));
+        FTransform Left(Side*HeldGrip.ToMatrixWithScale()*GripLeft);
+        Left.NormalizeRotation();
+        FTransform Mixed;
+        Mixed.Blend(Hold,Left*Pose[GripPartner],MirrorWeight);
+        Hold=Mixed;
+    }
+    Hold.SetScale3D(Model->GetRelativeScale3D());
+    Model->SetRelativeTransform(Hold);
 }
 
 void UFugaBodyMesh::ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref) const
@@ -581,9 +700,15 @@ void UFugaBodyMesh::FinalizeBoneTransform()
             }
         }
     }
+    // Left shoulder: the torso, arms and head take the mirrored hold, after every procedural layer above.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && MirrorWeight>0.f &&
+        Runner->OnFootNow() && !IsSimulatingPhysics())
+        ApplyMirror(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->ShowConsumeGesture() &&
         Runner->OnFootNow() && !IsSimulatingPhysics())
         ApplyConsumeArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner);
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh)
+        PlaceHeldModel(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
     Super::FinalizeBoneTransform();
 }
 

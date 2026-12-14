@@ -92,21 +92,39 @@ namespace FugaWalkthrough
             UE_LOG(LogTemp,Display,TEXT("FUGA_PERSPECTIVE %s held_drift=%.2f"),State,Drift);
             return Drift<6.;
         };
+        // Third person holds the weapon in the hand under the lens: right shoulder right hand, left shoulder left hand,
+        // with the barrel still along the view.
+        const auto Holds=[&](const TCHAR* State,bool bLeft)
+        {
+            static const FName ModelName(TEXT("EstaleiroRemote"));
+            const auto* Model=FindObjectFast<UStaticMeshComponent>(&Runner,ModelName);
+            if (!Model) return false;
+            const FVector Right=FRotationMatrix(View.Rotation).GetUnitAxis(EAxis::Y);
+            const FVector At=Model->GetComponentLocation();
+            const double Side=FVector::DotProduct(At-Eye,Right);
+            const double Facing=FVector::DotProduct(Model->GetForwardVector().GetSafeNormal2D(),View.Rotation.Vector().GetSafeNormal2D());
+            const double ToLeft=FVector::Dist(At,Runner.GetMesh()->GetSocketLocation(TEXT("hand_l")));
+            const double ToRight=FVector::Dist(At,Runner.GetMesh()->GetSocketLocation(TEXT("hand_r")));
+            const double FromLens=FVector::DotProduct(At-View.Location,Right);
+            UE_LOG(LogTemp,Display,TEXT("FUGA_PERSPECTIVE %s hold_side=%.1f facing=%.3f to_left=%.1f to_right=%.1f from_lens=%.1f"),
+                State,Side,Facing,ToLeft,ToRight,FromLens);
+            return (bLeft ? Side<-5. && ToLeft<ToRight : Side>5. && ToRight<ToLeft) && Facing>.9;
+        };
+        const auto PlaceBox=[&](FVector Centre,FVector Extent)
+        {
+            auto* Fixture=World->SpawnActor<AActor>();
+            auto* Box=NewObject<UBoxComponent>(Fixture);
+            Fixture->SetRootComponent(Box);
+            Box->SetBoxExtent(Extent);
+            Box->SetCollisionProfileName(TEXT("BlockAll"));
+            Box->RegisterComponent();
+            Box->SetWorldLocation(Centre);
+            return Box;
+        };
         switch (Step)
         {
         case 0:
         {
-            const auto PlaceBox=[&](FVector Centre,FVector Extent)
-            {
-                auto* Fixture=World->SpawnActor<AActor>();
-                auto* Box=NewObject<UBoxComponent>(Fixture);
-                Fixture->SetRootComponent(Box);
-                Box->SetBoxExtent(Extent);
-                Box->SetCollisionProfileName(TEXT("BlockAll"));
-                Box->RegisterComponent();
-                Box->SetWorldLocation(Centre);
-                return Box;
-            };
             // A clear runway above the map makes the centre-ray and wall
             // checks independent of parked cars and changing city geometry.
             PlaceBox(Start-FVector(0,0,118),FVector(2600,900,20));
@@ -209,7 +227,7 @@ namespace FugaWalkthrough
             return;
         case 101:
             if (Age<.9) return;
-            if (Lateral<40) return Finish(false);
+            if (Lateral<40 || !Holds(TEXT("hold-right"),false)) return Finish(false);
             Report(TEXT("shoulder-returns-right"));
             Key(EKeys::N,true);
             Step=102;
@@ -218,8 +236,34 @@ namespace FugaWalkthrough
         case 102:
             Key(EKeys::N,false);
             if (Age<.4) return;
-            if (Lateral>-40) return Finish(false);
+            if (Lateral>-40 || !Holds(TEXT("hold-left"),true)) return Finish(false);
             Report(TEXT("shoulder-key-left"));
+            // From the left shoulder: aim into first person and back, keeping the point under the reticle.
+            // A panel ahead gives the reticle a real point, as in the right-shoulder checks.
+            Panel=PlaceBox(Eye+View.Rotation.Vector()*1000,FVector(10,300,250));
+            Step=106;
+            Changed=Now;
+            return;
+        case 106:
+            if (Age<.1) return;
+            Held=Aimed();
+            Key(EKeys::RightMouseButton,true);
+            Step=104;
+            Changed=Now;
+            return;
+        case 104:
+            if (Age<.35) return;
+            if (Distance>.5 || !Runner.ShowsFirstPerson() || !KeepsPoint(TEXT("left-first-keeps-point"))) return Finish(false);
+            Report(TEXT("left-aim-first"));
+            Key(EKeys::RightMouseButton,false);
+            Step=105;
+            Changed=Now;
+            return;
+        case 105:
+            if (Age<.4) return;
+            if (Lateral>-40 || !KeepsPoint(TEXT("left-third-keeps-point"))) return Finish(false);
+            Report(TEXT("left-aim-release"));
+            Panel->DestroyComponent();
             Key(EKeys::N,true);
             Step=103;
             Changed=Now;
@@ -227,7 +271,7 @@ namespace FugaWalkthrough
         case 103:
             Key(EKeys::N,false);
             if (Age<.4) return;
-            if (Lateral<40) return Finish(false);
+            if (Lateral<40 || !Holds(TEXT("hold-right-again"),false)) return Finish(false);
             Report(TEXT("shoulder-key-right"));
             Car=World->SpawnActor<AFugaCar>(Runner.GetActorLocation()+FVector(0,220,-32),FRotator::ZeroRotator);
             if (!Car) return Finish(false);
@@ -1687,6 +1731,17 @@ namespace FugaWalkthrough
         };
         const double Side = PS->bEast ? 1 : -1;
         const bool bTestReduced=World->GetNetMode()==NM_Standalone;
+        const auto PlaceBox=[&](FVector Centre,FVector Extent)
+        {
+            auto* Fixture=World->SpawnActor<AActor>();
+            auto* Box=NewObject<UBoxComponent>(Fixture);
+            Fixture->SetRootComponent(Box);
+            Box->SetBoxExtent(Extent);
+            Box->SetCollisionProfileName(TEXT("BlockAll"));
+            Box->RegisterComponent();
+            Box->SetWorldLocation(Centre);
+            return Box;
+        };
         switch (Step)
         {
         case 0:

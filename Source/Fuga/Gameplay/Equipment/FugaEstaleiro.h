@@ -28,13 +28,19 @@ namespace Estaleiro
     inline const TCHAR* Tags[]={TEXT("Sem pendente"),TEXT("Farol"),TEXT("Maré")};
     inline const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven};
     static_assert(UE_ARRAY_COUNT(Keys)==Count);
-    inline void AttachModel(UStaticMeshComponent* Item,int32 Model)
+    // The model's transform relative to the HandGrip_R socket.
+    inline FTransform ModelGrip(int32 Model)
     {
         const bool Compact=Model==1;
         const FRotator Grip=Compact ? FRotator(.97,2.88,-8.1) : FRotator(-16.28,11.49,-12.48);
         const FRotator Rest=Compact ? FRotator(0,0,-1) : FRotator(0,-4,1);
         const FQuat Orientation=Grip.Quaternion().Inverse()*Rest.Quaternion()*FRotator(0,90,0).Quaternion();
-        Item->SetRelativeLocationAndRotation(Orientation.RotateVector(Designs[Model].Centre),Orientation);
+        return FTransform(Orientation,Orientation.RotateVector(Designs[Model].Centre));
+    }
+    inline void AttachModel(UStaticMeshComponent* Item,int32 Model)
+    {
+        const FTransform Grip=ModelGrip(Model);
+        Item->SetRelativeLocationAndRotation(Grip.GetLocation(),Grip.GetRotation());
     }
     inline void SetTag(UStaticMeshComponent* Part,int32 Model,int32 Style)
     {

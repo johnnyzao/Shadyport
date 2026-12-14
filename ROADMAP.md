@@ -1,5 +1,10 @@
 # FUGA · Roadmap
 
+## Testar · 15 de dezembro de 2026
+
+- [ ] **Testar a mão esquerda no ombro esquerdo (já integrada na `main`).** Em terceira pessoa, trocar de ombro com **N** e em **Definições → Ombro** (Esquerdo, e Automático junto a uma parede à direita). Confirmar a pose espelhada parado, a andar, a correr, a deslizar e a recarregar, com espingarda e pistola, e que outro cliente vê a mesma mão. Sobre o ombro esquerdo, disparar em primeira pessoa e largar a mira: o retículo deve continuar no mesmo ponto. Rever a passagem de mão durante a troca (180 ms) e confirmar que os consumíveis e a mala continuam na mão direita.
+  - **Referência** · [Câmara](Docs/Identidade/Camera.md) · [Pose espelhada](Source/Fuga/Visuals/Characters/FugaBodyMesh.cpp) · [Ensaio de perspetiva](Source/Fuga/Tests/FugaWalkthrough.cpp)
+
 ## Prioridade · segunda-feira, 14 de dezembro de 2026
 
 - [ ] **Terminar as personagens independentes.** Retomar pelas [últimas indicações e critérios de acabamento](Docs/Personagens-Independentes.md). Trabalhar fora do FUGA, sem reutilizar a Sarja, o Duarte, a Leonor, o Barro ou as animações do jogo. Manter o estudo separado da revisão das personagens atuais.

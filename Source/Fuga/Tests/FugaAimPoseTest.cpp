@@ -7,7 +7,7 @@
 #include "UnrealClient.h"
 
 // -FugaAimPoseTest [-AimShots=<folder>]: the held barrel follows the view pitch in the
-// shoulder view and every streak starts at the barrel the local player sees.
+// shoulder view and every streak starts at the barrel the local player sees. Add -AimLeft for the left shoulder.
 struct FFugaAimPoseTest
 {
     static void Tick(AFugaCharacter& Runner)
@@ -23,6 +23,9 @@ struct FFugaAimPoseTest
         auto* PC=Cast<APlayerController>(Runner.GetController());
         const double Now=Runner.GetWorld()->GetTimeSeconds();
         if (!PC || Step>Count) return;
+        // -AimLeft repeats every check over the left shoulder, with the mirrored left-handed hold.
+        static const bool bLeft=FParse::Param(FCommandLine::Get(),TEXT("AimLeft"));
+        if (bLeft) Runner.PerspectiveOptions.ShoulderMode=FugaSettings::EShoulderMode::Left;
         if (At<0) { At=Now+2.; Yaw=PC->GetControlRotation().Yaw; }
         const int32 Index=FMath::Min(Step,Count-1);
         const int32 Design=Designs[Index/(2*UE_ARRAY_COUNT(Pitches))];

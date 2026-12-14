@@ -61,6 +61,7 @@ void AFugaCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME_CONDITION(AFugaCharacter,bAimPose,COND_SkipOwner);
+    DOREPLIFETIME_CONDITION(AFugaCharacter,bLeftHold,COND_SkipOwner);
     DOREPLIFETIME(AFugaCharacter,bHolstered);
     DOREPLIFETIME(AFugaCharacter,bCompact);
     DOREPLIFETIME_CONDITION(AFugaCharacter,bTucked,COND_SimulatedOnly);
@@ -376,8 +377,25 @@ void AFugaCharacter::UpdateRig(float Dt)
         // see the barrel on the line of fire instead of the idle clip's level hold.
         const bool bReady=bGun && Action<2 && !bSliding && !bRagdoll;
         auto* Body=CastChecked<UFugaBodyMesh>(GetMesh());
+        // Over the left shoulder the body holds the weapon left-handed. Consumables and the case keep their right-hand poses.
+        const bool bHandHold=!ShowConsumeGesture() && !HasCase();
+        const float LeftHold=bHandHold ? (Local ? .5f*(1.f-Shoulder.Side()) : bLeftHold ? 1.f : 0.f) : 0.f;
+        Body->SetHandMirror(LeftHold,Dt,false);
+        // While mirrored the body places the model itself (see UFugaBodyMesh::HeldModel).
+        const bool bPlaced=LeftHold>0.f || Body->HandMirror()>0.f;
+        Body->HeldGrip=Estaleiro::ModelGrip(WorldDesign);
+        if (bPlaced!=(OuterProp->GetAttachSocketName()==NAME_None))
+        {
+            Body->HeldModel=OuterProp;
+            if (bPlaced) OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::KeepRelativeTransform,NAME_None);
+            else
+            {
+                OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
+                Estaleiro::AttachModel(OuterProp,WorldDesign);
+            }
+        }
         Body->SetAim(FRotator::NormalizeAxis(GetBaseAimRotation().Pitch)*(1.f-TuckBlend),bReady ? 1.f : 0.f,
-            OuterProp->GetRelativeRotation().Quaternion(),Dt,Local);
+            Body->HeldGrip.GetRotation(),Dt,Local);
         // Shooting on the move: the torso holds the sight pose over the stepping legs.
         // The simulated proxy must also raise and lower the pose without a shot.
         const double ShotAt=Local ? LastShotAt : RemoteAt;

@@ -398,6 +398,9 @@ private:
     bool bAiming = false;
     // The local camera keeps its predicted state. Other clients only need the pose.
     UPROPERTY(Replicated) bool bAimPose = false;
+    // The owner's camera is over the left shoulder: other clients mirror the body into a left-handed hold.
+    UPROPERTY(Replicated) bool bLeftHold = false;
+    UFUNCTION(Server,Reliable) void ServerLeftHold(bool bLeft);
     FFugaReloadView ViewReload, WorldReload;
     int32 LastPose = -1;
     int32 LastModel = -1, LastPendant = -1;
