@@ -111,7 +111,7 @@ for n in args.faixas:
     samples=read(n)[round(a*24000):round(b*24000)]
     performance=curves(samples,stretch,pitch,mix,tempo)
     out=studio(performance,1 if n=='first' else int(n),dynamics)
-    dest=root / ('Series13_' + ('First' if n=='first' else n) + '.wav')
+    dest=(root if n=='first' else root/'Source'/'Direto') / ('Series13_' + ('First' if n=='first' else n) + '.wav')
     rendered=io.BytesIO()
     wavfile.write(rendered,48000,out)
     if args.check:

@@ -37,7 +37,8 @@ def save(asset):
 
 
 def import_series():
-    textures = [SOURCE / f"Series13_{rank}.png" for rank in range(1, 7)]
+    audio_only = ue.SystemLibrary.parse_param(ue.SystemLibrary.get_command_line(), "SeriesVoicesOnly")
+    textures = [] if audio_only else [SOURCE / f"Series13_{rank}.png" for rank in range(1, 7)]
     voices = {}
     for source in textures:
         with source.open("rb") as stream:
@@ -45,7 +46,8 @@ def import_series():
         if (header[:8] != b"\x89PNG\r\n\x1a\n" or
                 struct.unpack(">IIBB", header[16:26]) != (2048, 2048, 8, 6)):
             raise ValueError(f"Expected RGBA8 atlas, 2048 by 2048: {source}")
-    for key in (*range(1, 7), "First"):
+    keys = range(1, 7) if audio_only else (*range(1, 7), "First")
+    for key in keys:
         source = SOURCE / f"Series13_{key}.wav"
         with wave.open(str(source), "rb") as wav:
             if (wav.getnchannels(), wav.getframerate(), wav.getsampwidth()) != (1, 48000, 2):
@@ -61,14 +63,15 @@ def import_series():
         texture.set_editor_property("srgb", True)
         save(texture)
     for source, seconds in voices.items():
-        voice = import_asset(source, AUDIO, ue.SoundWave)
+        destination = AUDIO if source.stem == "Series13_First" else AUDIO + "/Laura1"
+        voice = import_asset(source, destination, ue.SoundWave)
         voice.set_editor_property("loading_behavior", ue.SoundWaveLoadingBehavior.FORCE_INLINE)
         voice.set_sound_asset_compression_type(ue.SoundAssetCompressionType.PCM)
         if (voice.get_sound_asset_compression_type() != ue.SoundAssetCompressionType.PCM or
                 abs(voice.get_editor_property("duration") - seconds) > .001):
             raise RuntimeError(f"Unexpected audio settings for {source}")
         save(voice)
-    ue.log("SERIES13_OK textures=6 voices=7")
+    ue.log(f"SERIES13_OK textures={len(textures)} voices={len(voices)}")
 
 
 import_series()

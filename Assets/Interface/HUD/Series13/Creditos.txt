@@ -4,7 +4,10 @@ CONTEÚDO APROVADO
 1 Elimination, 2 Double Kill, 3 Multi Kill, 4 Ultra Kill, 5 Fantastic, 6 Unbelievable.
 A sexta animação e a sexta fala repetem-se nas contagens seguintes. Só o contador muda.
 A abertura opcional First Kill usa a primeira animação. Os atlas não incluem texto.
-Os WAV Series13_1 a Series13_6 e Series13_First são as misturas Direto aprovadas, em PCM mono de 16 bits a 48 kHz. A gravação anterior de Elimination continua na família Mare12.
+Desde 14/12/2026, Series13_1 a Series13_6 usam Laura 1, voz Laura (Enthusiast, Quirky Attitude) do ElevenLabs, Eleven v4. Series13_First mantém a abertura Direto. Todos os WAV usam PCM mono de 16 bits a 48 kHz.
+Source/ElevenLabs guarda os oito MP3 originais (Laura, Sarah, Tyler e Xavier, duas leituras por voz) e as três comparações. A tomada escolhida é Laura-1.mp3. O guião foi
+[confident] Elimination! ... Double kill! ... [excited] Multi kill! ... ULTRA KILL! ... [shouts] FANTASTIC! ... UNBELIEVABLE!
+Source/Direto preserva a mistura anterior. Antes de distribuir, verificar a licença das tomadas ElevenLabs. A gravação anterior de Elimination continua na família Mare12.
 
 DESENHO E ANIMAÇÃO
 Direção e animação de Codex com Astra 6.3 para FUGA. Source/mare.js e Source/series.js preservam o desenho procedural aprovado na galeria Séries 13.
@@ -14,12 +17,13 @@ A referência Doca 07 a 960 × 540 usa uma célula completa de 128 × 128 px com
 
 REPRODUÇÃO
 Na raiz do projeto, node Tools/Series13/render.cjs gera os seis atlas com Google Chrome de desktop e playwright-core resolúvel pelo Node. Versões usadas na exportação — Node 24.22.2 e playwright-core 1.66.0. O script verifica a margem transparente de cada célula e o fim da animação.
-Usa python Tools/Series13/mix.py --check para comparar os sete WAV com a edição das tomadas de Source/Takes. Sem --check, o script grava os WAV. Podes indicar uma seleção como python Tools/Series13/mix.py first 2 3. Ambiente usado — Python 3.13.15, NumPy 2.4.4, SciPy 1.18.1 e praat-parselmouth 0.4.7.
+Para recriar as seis falas atuais usa python Tools/Series13/laura.py com imageio-ffmpeg, NumPy e SciPy. Acrescenta --check para verificar os WAV. A edição separa as pausas, suaviza as extremidades e ajusta o ganho sem alterar ritmo ou afinação.
+Para a versão anterior em Source/Direto e a abertura opcional usa python Tools/Series13/mix.py --check para comparar os sete WAV com a edição das tomadas de Source/Takes. Sem --check, o script grava os WAV. Podes indicar uma seleção como python Tools/Series13/mix.py first 2 3. Ambiente usado — Python 3.13.15, NumPy 2.4.4, SciPy 1.18.1 e praat-parselmouth 0.4.7.
 Para importar no projeto com o Unreal Engine 5.9, executa este comando em PowerShell na raiz de FUGA.
 & "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/Fuga.uproject" -run=pythonscript "-script=$pwd/Tools/Series13/import_series.py" -unattended -nop4 -nosplash
-O importador atualiza as seis texturas em /Game/Fuga/Art/Barro/HUD e as sete vozes em /Game/Fuga/Audio. As texturas usam o grupo UI sem mipmaps e as vozes usam PCM com carregamento direto.
+O importador atualiza as seis texturas em /Game/Fuga/Art/Barro/HUD e as seis vozes em /Game/Fuga/Audio/Laura1 e a abertura em /Game/Fuga/Audio. Com -SeriesVoicesOnly importa apenas as seis vozes da Laura. As texturas usam o grupo UI sem mipmaps e as vozes usam PCM com carregamento direto.
 
-ORIGEM DAS VOZES
+VERSÃO DIRETO E ABERTURA OPCIONAL · ORIGEM DAS VOZES
 A gravação de Linda Johnson, de uma leitura para LibriVox, corresponde ao excerto 4,717–5,363 s de LJ041-0179.
 Referência vocal de Keith Ito e Linda Johnson, The LJ Speech Dataset, 2017.
 O conjunto identifica as gravações como domínio público nos EUA. O uso da referência não implica participação da leitora no projeto nem apoio ao jogo.

@@ -196,8 +196,16 @@ namespace FugaSfx
         return true;
     }
 
+    static constexpr const TCHAR* SeriesVoices[]={
+        TEXT("Series13_1"),TEXT("Series13_2"),TEXT("Series13_3"),
+        TEXT("Series13_4"),TEXT("Series13_5"),TEXT("Series13_6")
+    };
+
     FString WavePath(const TCHAR* Name)
     {
+        for (const TCHAR* Cue : SeriesVoices)
+            if (FCString::Stricmp(Name,Cue)==0)
+                return FString::Printf(TEXT("/Game/Fuga/Audio/Laura1/%s.%s"),Name,Name);
         static const TSet<FName> SupportV3={
             TEXT("Step1"),TEXT("Step2"),TEXT("Step3"),TEXT("Step4"),
             TEXT("Hard1"),TEXT("Hard2"),TEXT("Hard3"),TEXT("Hard4"),TEXT("Purchase")
@@ -297,7 +305,13 @@ namespace FugaSfx
                     Car->Destroy();
                 }),.1f,false);
             }
-            if (bPanelMix || bTyreMix || bLampMix)
+            const bool bSeries=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeSeries"));
+            if (bSeries)
+            {
+                for (int32 I=0;I<UE_ARRAY_COUNT(SeriesVoices);++I)
+                    Play(.5f+1.8f*I,SeriesVoices[I],.59f);
+            }
+            else if (bPanelMix || bTyreMix || bLampMix)
             {
                 // Reference, then the same shot with the actual panel playback path.
                 for (int32 I=0;I<5;++I)
@@ -360,7 +374,7 @@ namespace FugaSfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }
