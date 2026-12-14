@@ -57,7 +57,7 @@ public:
     int32 CriticalCount() const { return MotorHits+ReserveHits; }
     bool ReadPit(uint64 Anchor,FVector& Point,FVector& Normal,bool& Glass) const;
     float Turn = 0;
-    float Gas = 0;
+    UPROPERTY(Replicated) float Gas = 0;
     bool Brake = false;
     double InputTime = 0;
     FVector Boot() const { return GetActorLocation()-GetActorForwardVector()*BootDistance+FVector(0,0,45); }
@@ -153,6 +153,10 @@ private:
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> Wheels;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Lid;
     UPROPERTY() TObjectPtr<class UAudioComponent> Motor;
+    UPROPERTY() TObjectPtr<class UAudioComponent> RoadAudio;
+    UPROPERTY() TObjectPtr<class UAudioComponent> SlipAudio;
+    float AudioLoad=0.f;
+    float AudioSlide=0.f;
     UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Paint;
     void MoveFleetParts(float Dt);
     void PrepareFleetPanels(const TArray<TSharedPtr<struct FFugaPanelSource>>& Sources);

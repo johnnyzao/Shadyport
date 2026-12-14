@@ -23,7 +23,12 @@ V3 = "-fugasupportv3" in ue.SystemLibrary.get_command_line().lower()
 LAMPS = "-fugacarlamps" in ue.SystemLibrary.get_command_line().lower()
 TYRES = "-fugacartyres" in ue.SystemLibrary.get_command_line().lower()
 PANELS = TYRES or "-fugacarpanels" in ue.SystemLibrary.get_command_line().lower()
-if MATERIAIS11:
+REBITE = "-fugarebite" in ue.SystemLibrary.get_command_line().lower()
+if REBITE:
+    BANK = ROOT / "Assets/Veiculos/Audio/Rebite"
+    NAMES = ["Engine", "Road", "Slip"]
+    LOOPS = set(NAMES)
+elif MATERIAIS11:
     BANK = BANK.with_name("Materiais11")
     counts = {"Metal": 2, "Panel": 4, "Wood": 3, "Brick": 3, "Stone": 3, "Lamp": 4}
     NAMES = [f"{stem}{i}" for stem, count in counts.items() for i in range(1, count+1)]
@@ -44,6 +49,8 @@ elif V3:
 
 
 def destination(name):
+    if REBITE:
+        return DEST + "/Rebite"
     if MATERIAIS11:
         return DEST + "/Materiais11"
     if RECORTE:
@@ -132,7 +139,7 @@ def run():
                 sound.set_editor_property("looping", name in LOOPS)
                 sound.set_editor_property("volume", 1.0)
                 sound.set_editor_property("pitch", 1.0)
-                if name not in LOOPS:
+                if REBITE or name not in LOOPS:
                     sound.set_sound_asset_compression_type(ue.SoundAssetCompressionType.PCM)
                     sound.set_editor_property("loading_behavior", ue.SoundWaveLoadingBehavior.FORCE_INLINE)
             verify(sound, expected[name], Path(temp))

@@ -1,4 +1,7 @@
 ﻿Estado;Evento;Pacote Unreal;Fonte WAV;Segundos;Ciclo;SHA256 do pacote
+Rebite;Motor da frota;Content/Fuga/Audio/Rebite/Engine.uasset;Assets/Veiculos/Audio/Rebite/Engine.wav;8;Sim;1094084d94a98b3b1c959d9ec0d617a191798f6af1cb8d86ae8431b857780ef9
+Rebite;Rolamento da frota;Content/Fuga/Audio/Rebite/Road.uasset;Assets/Veiculos/Audio/Rebite/Road.wav;5.77;Sim;ca6ff5cb76459be661b991bd500d0e2cbeb32317142a69bdb3e7af324d3201ca
+Rebite;Derrapagem da frota;Content/Fuga/Audio/Rebite/Slip.uasset;Assets/Veiculos/Audio/Rebite/Slip.wav;6;Sim;7a4f13e47dcb89dec7ff17e37641dfaf6550491f05c44d2fca675bd6719fafdd
 Apoio V2;Mala no mostruário;Content/Fuga/Audio/ApoioV2/CatchBag.uasset;Assets/Partilhados/Audio/ApoioV2/CatchBag.wav;0.35058;Não;a4b8efb024cdaac2277c2314418d810c4c551e52655bc4b6c66e2c0a0f600371
 Apoio V2;Conclusão de placa de treino;Content/Fuga/Audio/ApoioV2/Chime.uasset;Assets/Partilhados/Audio/ApoioV2/Chime.wav;0.434;Não;df04d8706a01669f4377f4c9588a9f454c0016e165948934343ef0aa72a89776
 Apoio V2;Motor;Content/Fuga/Audio/ApoioV2/EngineLoop.uasset;Assets/Partilhados/Audio/ApoioV2/EngineLoop.wav;2.41;Sim;0dc7762fa0ff6e8d434c8189886803ca1420e634093671cfa26f396856c6cd11

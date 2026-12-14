@@ -6,7 +6,8 @@ Em revisão no Unreal 5.9, a 14 de dezembro de 2026. O [inventário por pacote](
 | --- | --- | --- |
 | Movimento | Step1–4, Slide, Jump, Land | Cadência pela velocidade, sem repetir a tomada anterior. Passos mais baixos em agachamento e suspensos durante o deslize e no ar. A intensidade da aterragem depende da queda. |
 | Personagem | Equip, Hurt | Troca e reação a dano independentes de Latch. A Doca 07 usa Equip no modo normal. Os estudos A/B mantêm as tomadas históricas. |
-| Maré GT | EngineLoop, GT_Skid, GT_Crash, GT_Landing, GT_Glass, GT_Metal, GT_Wreck | Motor e derrapagem em ciclo. Vidro e metal independentes dos impactos balísticos. A destruição já não reutiliza a aterragem. |
+| Frota · [Rebite](../../Assets/Veiculos/Audio/Rebite/README.md) | Engine, Road, Slip | Motor provisório comum, com carga do acelerador replicada. Rolamento e derrapagem seguem a velocidade e o ângulo de deriva, mesmo durante a saída em movimento. Alcance de 32 m. |
+| Maré GT · Apoio V2 | GT_Crash, GT_Glass, GT_Wreck | Colisões, vidro do cenário e destruição. Materiais 11 mantém o tratamento separado dos impactos de projéteis. EngineLoop e GT_Skid ficam como fontes anteriores. GT_Landing e GT_Metal não têm gatilho de condução confirmado. |
 | Ambiente e objetivos | SFX_Harbour, Siren, Horn | Porto em ciclo, abertura do cofre e sinal do ferry nos modos com esses eventos. |
 | Mala | CatchBag, SFX_CaseThrow, SFX_CaseCatch, SFX_CaseBounce | Mostruário, lançamento, receção e ressalto. |
 | Interface e treino | SFX_MenuMove, SFX_MenuConfirm, Tap, Ping, Chime | Navegação, confirmação, entrada de MS_Pulse e duas respostas das placas de treino. |

@@ -11,6 +11,8 @@
 - [ ] **Sons das portas do carro.** Na revisão de áudio dos veículos, criar e testar os sons de abertura e de fecho de cada porta.
 - [ ] **Sons da bagageira.** Na mesma revisão, criar e testar a abertura e o fecho da tampa, separados do som de guardar ou retirar carga.
 
+- [ ] **Personalização dos carros e dos motores.** Usar Rebite como som provisório comum à frota. Dar a cada modelo um motor reconhecível ao ralenti, a acelerar, a mudar de relação e a desacelerar. Permitir personalizar o motor na garagem, ouvir a alteração antes de a aplicar e guardar a escolha por carro. Confirmar que os outros jogadores ouvem a configuração escolhida.
+
 ## Por fazer · 13 de dezembro de 2026
 
 - [ ] **Unbelievable ×∞.** Quando o contador chegar a ×9, substituir o número por ∞. Manter **Unbelievable ×∞** no HUD e repetir «Unbelievable» a cada nova eliminação até a sequência terminar.
