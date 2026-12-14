@@ -31,7 +31,7 @@ struct FFugaDamageTest
         }
         Target->BotNumber=1;
         Target->bBotEast=true;
-        Target->ShieldUntil=0;
+        Target->StartLife(Centre,Facing);
         // Independent expected HP deltas in documentation order, with both arms.
         constexpr int Expected[][5]={
             {93,31,25,25,22},{60,24,19,19,17},{18,12,10,10,8},{150,90,72,72,63},
@@ -114,7 +114,12 @@ struct FFugaDamageTest
         Source->BotNumber=0;
         Source->HitRunner(Target,MakeArrayView(&Centre,1));
         if (Target->HP==0 && Target->Out() && Source->Feedback.Damage==7 && Source->KOs==1) ++Passed;
-        UE_LOG(LogTemp,Display,TEXT("FUGA_DAMAGE %s checks=%d/155"),Passed==155 ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        Target->StartLife(Centre,Facing);
+        Source->HitRunner(Target,MakeArrayView(&Centre,1));
+        if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
+        Source->StartLife(Centre+FVector(500,0,0),Facing);
+        if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
+        UE_LOG(LogTemp,Display,TEXT("FUGA_DAMAGE %s checks=%d/157"),Passed==157 ? TEXT("PASS") : TEXT("FAIL"),Passed);
         Target->Destroy();
         Source->Destroy();
     }

@@ -125,7 +125,7 @@ void AFugaCharacter::StartLife(FVector Where,FRotator Facing)
     UseStart=ReturnAt=0;
     HP=100;
     Armor=0;
-    ShieldUntil=Clock()+2.5;
+    ShieldUntil=IsBot() ? 0.0 : Clock()+2.5;
     // Every life starts on slot 1, the rifle. Slot 2 is the pistol and slot 3 the knife.
     bCompact=false;
     Facet=0;
