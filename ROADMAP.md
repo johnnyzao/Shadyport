@@ -6,6 +6,11 @@
   - **Direção visual** · [Nico](Docs/Estudos/Figuras-urbanas/referencias/Nico.png) · [Íris](Docs/Estudos/Figuras-urbanas/referencias/Iris.png) · [Nilo](Docs/Estudos/Figuras-urbanas/referencias/Nilo.png) · [Terceira pessoa](Docs/Estudos/Figuras-urbanas/referencias/Terceira-pessoa.png) · [Transporte](Docs/Estudos/Figuras-urbanas/referencias/Iris-carga.png)
   - **Estado real** · [Nilo em Blender](Docs/Estudos/Figuras-urbanas/Nilo-Marcha.blend) · [Marcha a 360°](Docs/Estudos/Figuras-urbanas/Nilo-360.mp4) · [ZIP com os 13 ficheiros](Docs/Estudos/Figuras-urbanas/Figuras-urbanas-01.zip)
 
+## Veículos · 14 de dezembro de 2026
+
+- [ ] **Sons das portas do carro.** Na revisão de áudio dos veículos, criar e testar os sons de abertura e de fecho de cada porta.
+- [ ] **Sons da bagageira.** Na mesma revisão, criar e testar a abertura e o fecho da tampa, separados do som de guardar ou retirar carga.
+
 ## Por fazer · 13 de dezembro de 2026
 
 - [ ] **Unbelievable ×∞.** Quando o contador chegar a ×9, substituir o número por ∞. Manter **Unbelievable ×∞** no HUD e repetir «Unbelievable» a cada nova eliminação até a sequência terminar.
