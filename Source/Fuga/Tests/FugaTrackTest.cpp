@@ -46,14 +46,14 @@ void AFugaGallery::TrackTest()
         case 0:
         {
             if (Model>AFugaCar::LastGarageCar) return Finish(true);
-            const FKey Keys[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three};
+            const FKey Keys[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
             Input(Keys[Model],true);
             Input(Keys[Model],false);
             if (FString(Car.FleetName())!=AFugaCar::FleetName(Model)) return Finish(false);
             if (Model==AFugaCar::LastGarageCar)
             {
-                Input(EKeys::Four,true);
-                Input(EKeys::Four,false);
+                Input(EKeys::Five,true);
+                Input(EKeys::Five,false);
                 if (FString(Car.FleetName())!=AFugaCar::FleetName(Model)) return Finish(false);
             }
             Test.Reset(0);
@@ -95,8 +95,8 @@ void AFugaGallery::TrackTest()
                     return Car.Pits.Num()==Count+1 && Car.ReadPit(Car.Pits.Last(),Point,Normal,Glass)
                         && Glass==(Expected==FugaContact::Glass) && Point.Equals(Hit.ImpactPoint,.1);
                 };
-                const double Heights[]={0.,42.,71.,153.};
-                const double Windows[]={0.,-10.,61.,5.};
+                const double Heights[]={0.,42.,71.,153.,57.};
+                const double Windows[]={0.,-10.,61.,5.,-36.};
                 const double X=Windows[Model], Z=Heights[Model];
                 const double FrontZ=Model==3 ? 32. : -10.;
                 const bool Pane=StrikePanel({X,320,Z},{X,0,Z},FugaContact::Glass);
@@ -108,9 +108,9 @@ void AFugaGallery::TrackTest()
                 if (!CheckContact(-36.,true) || !CheckContact(Car.CollisionExtent().X*.84,false))
                     return Finish(false);
                 // Leave a mark on a moving component until the next reset.
-                const double Axle[]={0.,119.,146.3,229.5};
+                const double Axle[]={0.,119.,146.3,229.5,157.8};
                 // Sample the rubber away from the centre seam of the rim.
-                const double Tyre[]={0.,-65.,-63.,-53.};
+                const double Tyre[]={0.,-65.,-63.,-53.,-63.};
                 const double WheelX=Axle[Model]+3.2, WheelZ=Tyre[Model];
                 const bool Wheel=StrikePanel({WheelX,320,WheelZ},{WheelX,0,WheelZ},FugaContact::Metal);
                 const int32 Part=Wheel ? int32((Car.Pits.Last()>>45)&7) : -1;
@@ -209,10 +209,10 @@ void AFugaGallery::TrackTest()
             StartPosition=Car.GetActorLocation();
             Car.Speed=1800.f;
             Car.Brake=true;
-            for (int32 Frame=0;Frame<120 && Car.Speed!=0;++Frame) Test.Step(1.f/120.f);
+            for (int32 Frame=0;Frame<360 && Car.Speed!=0;++Frame) Test.Step(1.f/120.f);
             if (Car.Speed!=0) return Finish(false);
             const double Distance=FVector::Dist2D(StartPosition,Car.GetActorLocation());
-            const double Expected=1800.*1800./(2.*3900.*Car.DriveTune().Braking());
+            const double Expected=1800.*1800./(2.*Car.DriveTune().StopRate(true));
             UE_LOG(LogTemp,Display,TEXT("FUGA_FLEET_TEST braking=%s mass=%.2f cm=%.1f"),
                 Car.FleetName(),Car.DriveTune().Mass,Distance);
             if (Test.Hits || FMath::Abs(Distance-Expected)>10.) return Finish(false);
@@ -324,7 +324,7 @@ void AFugaGallery::TrackTest()
         RunBegan=FPlatformTime::Seconds();
         Hold=Pos;
         ParkedGT=T.Partner->GetActorLocation();
-        for (const FKey& Key:{EKeys::Four,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::G,EKeys::I})
+        for (const FKey& Key:{EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::G,EKeys::I})
             Tap(Key);
         Step=43;
         Start=Now;

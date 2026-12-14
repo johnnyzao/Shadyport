@@ -110,14 +110,21 @@ namespace FugaDriving
         float ForwardSpeed=2950.f, Acceleration=1.f;
         float Wheelbase=292.f, DriftYaw=1.f;
         float Mass=1.f, ReverseSpeed=980.f;
+        float BrakeForceN=0.f;
+        constexpr float Kilograms() const { return Mass*1500.f; }
         // Larger brakes and tyres compensate for part of the extra load.
         constexpr float DriveResponse() const { return Acceleration/(1.f+.10f*(Mass-1.f)); }
-        constexpr float Braking() const { return 1.f/(1.f+.30f*(Mass-1.f)); }
+        constexpr float StopRate(bool handbrake) const
+        {
+            // Dry road. Limit force by available grip and convert m/s² to cm/s².
+            if (BrakeForceN>0) return 100.f*Cap(BrakeForceN/Kilograms(),0.f,.95f*9.81f);
+            return (handbrake ? 3900.f : 3450.f)/(1.f+.30f*(Mass-1.f));
+        }
         constexpr float Steering() const { return 1.f/(1.f+.18f*(Mass-1.f)); }
     };
 
     // Models select a class. Only geometry and contact points vary within it.
-    enum class VehicleClass : unsigned char { Supercar, Compact, Van, OffRoad, Count };
+    enum class VehicleClass : unsigned char { Supercar, Compact, Van, OffRoad, SportSUV, Count };
     constexpr Tune Profile(VehicleClass type)
     {
         // Forward limit, engine response, effective wheelbase, drift yaw, mass, reverse limit.
@@ -125,7 +132,8 @@ namespace FugaDriving
             {},
             {2080.f,.85f,238.5f,1.03f,.73f,820.f},
             {1860.f,.68f,286.8f,.94f,1.48f,680.f},
-            {2310.f,.79f,493.5f,.88f,2.95f,590.f}
+            {2310.f,.79f,493.5f,.88f,2.95f,590.f},
+            {2870.f,.38f,305.8f,.98f,1.4f,760.f,18500.f}
         };
         static_assert(sizeof(profiles)/sizeof(Tune)==int(VehicleClass::Count));
         return profiles[int(type)];
@@ -158,8 +166,8 @@ namespace FugaDriving
         const float target=stop || slide ? 0.f : throttle*(throttle<0 ? tune.ReverseSpeed : tune.ForwardSpeed);
         // A locked rear axle bleeds speed even under throttle. Keep the existing
         // ground velocity through turn-in, then let side grip pull it into the arc.
-        const float rate=stop ? 3900.f*tune.Braking() : slide ? (throttle>0 ? 420.f : 690.f)+Abs(slip)*3.f
-            : throttle*speed<0 ? 3450.f*tune.Braking() : !throttle ? 530.f+360.f*k : (1770.f-910.f*k)*tune.DriveResponse();
+        const float rate=stop ? tune.StopRate(true) : slide ? (throttle>0 ? 420.f : 690.f)+Abs(slip)*3.f
+            : throttle*speed<0 ? tune.StopRate(false) : !throttle ? 530.f+360.f*k : (1770.f-910.f*k)*tune.DriveResponse();
         speed=Approach(speed,target,rate*dt);
         rack=Approach(rack,steering,dt*tune.Steering()*(steering*rack<=0 ? 12.f : 8.f));
         const float cornering=Cap(292.f/tune.Wheelbase*tune.Steering(),.55f,1.22f);

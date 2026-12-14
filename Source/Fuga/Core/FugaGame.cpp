@@ -649,7 +649,6 @@ FString AFugaGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdRep
                 if (Garage.Len()!=1 || Garage[0]<TEXT('1') || Garage[0]>TEXT('4'))
                     return TEXT("Carro de garagem inválido.");
                 auto* DriverPC=Cast<AFugaPlayerController>(PC);
-                // Older clients may still request the retired Vértice (4).
                 if (!DriverPC || !AssignGarageVehicle(*DriverPC,AFugaCar::GarageSelection(Garage[0]-TEXT('0')),PS->bEast))
                     return TEXT("Sem entrada segura para ti e o carro. Tenta novamente dentro de instantes.");
             }

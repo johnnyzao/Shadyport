@@ -27,7 +27,7 @@ out = Path(tempfile.mkdtemp(prefix="frota-rede-", dir=output_root))
 processes = {}
 models = {
     1: ("bica", "Bica", 4, 0), 2: ("cais", "Cais", 4, 2),
-    3: ("trovao", "Trovão", 6, 0),
+    3: ("trovao", "Trovão", 6, 0), 4: ("vertice", "Vértice", 4, 0),
 }
 
 
@@ -92,7 +92,7 @@ try:
     launch("server", "/Game/Fuga/Maps/Baia", "-server", "-nullrhi",
            f"-port={args.port}", "-MULTIHOME=127.0.0.1")
     wait("server", rf"listening on port {args.port}")
-    for pair, indexes in enumerate(((1, 2), (3, 1)), 1):
+    for pair, indexes in enumerate(((1, 2), (3, 4)), 1):
         clients = {}
         for index in indexes:
             slug, _, _, _ = models[index]
@@ -156,7 +156,7 @@ try:
             if processes[slug].wait(20) != 0:
                 raise RuntimeError(f"{slug} exited unsuccessfully")
         time.sleep(1)
-    print("PASS: Bica, Cais and Trovão selected, hit, replicated with matching surface anchors and driven.", flush=True)
+    print("PASS: Bica, Cais, Trovão and Vértice selected, hit, replicated with matching surface anchors and driven.", flush=True)
 finally:
     for process in reversed(list(processes.values())):
         if process.poll() is None:

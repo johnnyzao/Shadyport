@@ -109,7 +109,7 @@ try {
     if ($Fleet) {
         $output | Select-String 'FUGA_FLEET_TEST|Fatal error|: Error:' | ForEach-Object {$_.Line}
         if ($process.ExitCode -ne 0 -or !($output -match 'FUGA_FLEET_TEST PASS') -or
-            @($output -match 'FUGA_FLEET_TEST (drift|wall|pair)=').Count -ne 12 -or
+            @($output -match 'FUGA_FLEET_TEST (drift|wall|pair)=').Count -ne 15 -or
             ($output -match 'FUGA_FLEET_TEST FAIL|Fatal error|Ensure condition failed|: Error:')) {
             throw "Fleet failed ($($process.ExitCode))"
         }

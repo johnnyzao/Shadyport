@@ -16,24 +16,19 @@ Em Development, usa `-BahiaEntry=N` com N igual a 1, 2, 3, 4, 5, 8, 9 ou 10 para
 
 ## Garagem da base
 
-A garagem começa com o **Bica**. Abre **Garagem → Trocar de carro** para escolher o Bica, a Cais ou a Trovão. Usa o rato ou as setas e Enter. A base mostra o modelo ativo e conserva a seleção durante a sessão, incluindo no regresso da Baía. **Jogar a solo** coloca o carro escolhido junto da personagem. Usa **F** para entrar, **WASD** para conduzir e **X** para abrir a caixa traseira da Cais. Com velocidade, usa **Espaço** com **A** ou **D** para iniciar um drift. Larga o travão de mão e vira para o lado oposto para recuperar aderência. Com a direção a direito, **Espaço** trava.
+A garagem começa com o **Bica**. Abre **Garagem → Trocar de carro** para escolher o Bica, a Cais, a Trovão ou o Vértice. Usa o rato ou as setas e Enter. A base mostra o modelo ativo e conserva a seleção durante a sessão, incluindo no regresso da Baía. **Jogar a solo** coloca o carro escolhido junto da personagem. Usa **F** para entrar, **WASD** para conduzir e **X** para abrir a caixa traseira da Cais. Com velocidade, usa **Espaço** com **A** ou **D** para iniciar um drift. Larga o travão de mão e vira para o lado oposto para recuperar aderência. Com a direção a direito, **Espaço** trava.
 
 O ângulo de derrapagem cresce com a velocidade até um máximo de 73°. Se saíres com **F** durante uma derrapagem acentuada, o carro perde velocidade ao longo da trajetória de deslize. Em linha reta continua a rolar por inércia. Os impactos na chapa e nos vidros deixam marcas no ponto atingido e acompanham o movimento da peça. A reparação remove as marcas e os danos.
 
-O seletor da base dá acesso imediato aos três modelos da garagem. Ao escolheres **Entrar no servidor**, a Baía reserva um lugar para o teu carro e os outros jogadores veem o mesmo modelo. O carro aparece junto ao ponto de entrada. Se não houver um lugar livre, a entrada é recusada com uma mensagem. Todos os jogadores e o servidor precisam da mesma compilação. As compras ficam para uma fase posterior.
+O seletor da base dá acesso imediato aos quatro modelos da garagem. Ao escolheres **Entrar no servidor**, a Baía reserva um lugar para o teu carro e os outros jogadores veem o mesmo modelo. O carro aparece junto ao ponto de entrada. Se não houver um lugar livre, a entrada é recusada com uma mensagem. Todos os jogadores e o servidor precisam da mesma compilação. As compras ficam para uma fase posterior.
 
-Na **Pista** da Doca 08, com o carro parado, usa **1** para o Bica, **2** para a Cais e **3** para a Trovão. **0** volta ao Maré GT. Usa **O** com a Cais parada para abrir ou fechar as portas de carga. Os quatro modelos também podem ser gerados no menu de Administrador. O [conversor da frota](../Tools/exportar_frota.mjs) gera os recursos de jogo, já incluídos no projeto.
+Na **Pista** da Doca 08, com o carro parado, usa **1** para o Bica, **2** para a Cais, **3** para a Trovão e **4** para o Vértice. **0** volta ao Maré GT. Usa **O** com a Cais parada para abrir ou fechar as portas de carga. Os cinco modelos também podem ser gerados no menu de Administrador. O [conversor da frota](../Tools/exportar_frota.mjs) gera os recursos de jogo, já incluídos no projeto.
 
 ### Classes de condução
 
 Cada modelo usa a afinação completa da sua classe. Dois modelos da mesma classe aceleram, travam e curvam da mesma forma e têm os mesmos limites de velocidade. À mesma velocidade de aproximação perpendicular e contra o mesmo tipo de obstáculo, perdem a mesma integridade. A forma da carroçaria determina onde se dá o contacto e que painel fica amolgado.
 
-| Classe | Modelo atual | Massa relativa | Máxima | Marcha-atrás |
-| --- | --- | ---: | ---: | ---: |
-| Utilitário de entrada | Bica | 0,73 | 74,9 km/h | 29,5 km/h |
-| Supercarro | Maré GT | 1,00 | 106,2 km/h | 35,3 km/h |
-| Carrinha | Cais | 1,48 | 67,0 km/h | 24,5 km/h |
-| Jipe | Trovão | 2,95 | 83,2 km/h | 21,2 km/h |
+A [identidade dos veículos](Identidade/Veiculos.md) reúne a tabela aprovada de massas, velocidades e distâncias de travagem.
 
 Ao adicionar um modelo em [FugaPlayableFleet.cpp](../Source/Fuga/Gameplay/Vehicles/FugaPlayableFleet.cpp), escolhe a classe existente. Ajusta os valores comuns em [FugaDriving.h](../Source/Fuga/Gameplay/Vehicles/FugaDriving.h). Para comparar as colisões em rede na Baía, corre `Tests/Walkthrough.ps1 -Scenario FleetNet -Pair -Render -NoCapture`. O ensaio compara a integridade, as amolgadelas, as dobras laterais e os vértices da carroçaria no servidor e no cliente.
 

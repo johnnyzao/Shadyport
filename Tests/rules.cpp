@@ -232,6 +232,28 @@ extern "C" int RunTests()
     for (int hz=30;hz<=120;hz*=2)
     {
         using namespace FugaDriving;
+        auto suv=Profile(VehicleClass::SportSUV);
+        CHECK(suv.Kilograms()==2100.f && suv.ForwardSpeed==2870 && suv.ReverseSpeed==760);
+        float v=0,r=0,a=0;
+        for (int i=0;i<8*hz;++i) Advance(1.f/hz,1,0,false,v,r,a,suv);
+        CHECK(v==2870);
+        for (int kmh=50;kmh<=100;kmh+=50)
+        {
+            v=kmh/.036f;
+            float metres=0;
+            for (int i=0;i<4*hz && v>0;++i)
+            {
+                const float before=v;
+                Advance(1.f/hz,0,0,true,v,r,a,suv);
+                metres+=(before+v)/200.f/hz;
+            }
+            CHECK(v==0 && Abs(metres-(kmh==50 ? 10.95f : 43.79f))<.03f);
+        }
+        auto loaded=suv;
+        loaded.Mass+=.2f;
+        CHECK(loaded.StopRate(false)<suv.StopRate(false));
+        suv.BrakeForceN=50000;
+        CHECK(Abs(suv.StopRate(true)-931.95f)<.01f);
         constexpr Tune fleet[]={Profile(VehicleClass::Compact),Profile(VehicleClass::Supercar),
                                 Profile(VehicleClass::Van),Profile(VehicleClass::OffRoad)};
         float lastDistance=0, lastYaw=360, lastMass=0;

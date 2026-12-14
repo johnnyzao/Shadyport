@@ -131,7 +131,7 @@ Para experimentar a comparação, carrega em **2, C, 2, C**. Os dois Maré GT pa
 
 ### Garagem da Maré
 
-Segue o corredor central ou usa **2** a partir da vista geral para alternar entre os dois Maré GT e experimentar a abertura da bagageira. O Bica, a Cais e a Trovão estão disponíveis na garagem da base e na Pista. Consulta [A base e a Baía](Docs/BaiaAberta.md).
+Segue o corredor central ou usa **2** a partir da vista geral para alternar entre os dois Maré GT e experimentar a abertura da bagageira. O Bica, a Cais, a Trovão e o Vértice estão disponíveis na garagem da base e na Pista. Consulta [A base e a Baía](Docs/BaiaAberta.md).
 
 ### Estaleiro 07 e guarda-roupa
 

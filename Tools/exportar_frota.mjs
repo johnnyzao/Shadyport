@@ -5,7 +5,7 @@ const [source, destination] = process.argv.slice(2);
 if (!source || !destination) throw new Error('node exportar_frota.mjs <pasta GLB> <destino>');
 fs.mkdirSync(destination, {recursive:true});
 
-for (const name of ['bica','cais','trovao']) {
+for (const name of ['bica','cais','trovao','vertice']) {
     const file = fs.readFileSync(path.join(source,name+'.glb'));
     const length = file.readUInt32LE(12);
     const gltf = JSON.parse(file.toString('utf8',20,20+length));

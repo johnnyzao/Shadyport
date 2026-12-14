@@ -619,7 +619,7 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
         {
             Rect(408,20,464,67,Ink);
             Text(424,24,16,GT->FleetName(),White,true);
-            Text(424,52,10,TEXT("0 Maré · 1 Bica · 2 Cais · 3 Trovão"),Dim);
+            Text(424,52,10,TEXT("0 Maré · 1 Bica · 2 Cais · 3 Trovão · 4 Vértice"),Dim);
         }
         Text(48,607,33,FString::Printf(TEXT("%03d"),FMath::RoundToInt(T.Velocity)),White,true);
         Text(145,633,12,TEXT("km/h"),Dim,true);

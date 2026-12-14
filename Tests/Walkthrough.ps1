@@ -150,7 +150,7 @@ try {
     } until ($passed.Count -eq $sessions.Count)
     if ($Scenario -in 'FleetNet','FleetChain') {
         $chain=$Scenario -eq 'FleetChain'
-        $count=if ($chain) {4} else {16}
+        $count=if ($chain) {4} else {25}
         $label=if ($chain) {'chain'} else {'pair'}
         $rows=@{}
         foreach ($role in 'host','client') {
