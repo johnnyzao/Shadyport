@@ -46,14 +46,14 @@ void AFugaGallery::TrackTest()
         case 0:
         {
             if (Model>AFugaCar::LastGarageCar) return Finish(true);
-            const FKey Keys[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+            const FKey Keys[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five};
             Input(Keys[Model],true);
             Input(Keys[Model],false);
             if (FString(Car.FleetName())!=AFugaCar::FleetName(Model)) return Finish(false);
             if (Model==AFugaCar::LastGarageCar)
             {
-                Input(EKeys::Five,true);
-                Input(EKeys::Five,false);
+                Input(EKeys::Six,true);
+                Input(EKeys::Six,false);
                 if (FString(Car.FleetName())!=AFugaCar::FleetName(Model)) return Finish(false);
             }
             Test.Reset(0);
@@ -95,8 +95,8 @@ void AFugaGallery::TrackTest()
                     return Car.Pits.Num()==Count+1 && Car.ReadPit(Car.Pits.Last(),Point,Normal,Glass)
                         && Glass==(Expected==FugaContact::Glass) && Point.Equals(Hit.ImpactPoint,.1);
                 };
-                const double Heights[]={0.,42.,71.,153.,57.};
-                const double Windows[]={0.,-10.,61.,5.,-36.};
+                const double Heights[]={0.,42.,71.,153.,57.,53.};
+                const double Windows[]={0.,-10.,61.,5.,-36.,34.};
                 const double X=Windows[Model], Z=Heights[Model];
                 const double FrontZ=Model==3 ? 32. : -10.;
                 const bool Pane=StrikePanel({X,320,Z},{X,0,Z},FugaContact::Glass);
@@ -108,9 +108,9 @@ void AFugaGallery::TrackTest()
                 if (!CheckContact(-36.,true) || !CheckContact(Car.CollisionExtent().X*.84,false))
                     return Finish(false);
                 // Leave a mark on a moving component until the next reset.
-                const double Axle[]={0.,119.,146.3,229.5,157.8};
+                const double Axle[]={0.,119.,146.3,229.5,157.8,161.};
                 // Sample the rubber away from the centre seam of the rim.
-                const double Tyre[]={0.,-65.,-63.,-53.,-63.};
+                const double Tyre[]={0.,-65.,-63.,-53.,-63.,-68.};
                 const double WheelX=Axle[Model]+3.2, WheelZ=Tyre[Model];
                 const bool Wheel=StrikePanel({WheelX,320,WheelZ},{WheelX,0,WheelZ},FugaContact::Metal);
                 const int32 Part=Wheel ? int32((Car.Pits.Last()>>45)&7) : -1;

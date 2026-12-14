@@ -40,12 +40,17 @@ namespace
         Section(-222,218,114,19,104), Section(213,261,106,20,94), Section(-260,-217,107,20,114),
         Section(-219,112,92,98,146), Section(-179,64,84,140,175)
     };
+    const FFugaCarShape Regente[]={
+        Section(-221,219,104,17,100), Section(214,281,91,16,88), Section(-281,-216,94,17,104),
+        Section(-183,105,87,98,134), Section(-140,47,75,129,156)
+    };
     const FVariant Variants[]={
         {TEXT("mare"),TEXT("Maré GT"),TEXT("sea"),FugaDriving::VehicleClass::Supercar,183.,Mare},
         {TEXT("bica"),TEXT("Bica"),TEXT("foam"),FugaDriving::VehicleClass::Compact,162.70,Bica},
         {TEXT("cais"),TEXT("Cais"),TEXT("foam"),FugaDriving::VehicleClass::Van,231.80,Cais},
         {TEXT("trovao"),TEXT("Trovão"),TEXT("slate"),FugaDriving::VehicleClass::OffRoad,357.35,Trovao},
         {TEXT("vertice"),TEXT("Vértice"),TEXT("amber"),FugaDriving::VehicleClass::SportSUV,236.312,Vertice},
+        {TEXT("regente"),TEXT("Regente"),TEXT("foam"),FugaDriving::VehicleClass::SportSedan,256.,Regente},
     };
     static_assert(UE_ARRAY_COUNT(Variants)==AFugaCar::LastGarageCar+1);
 }

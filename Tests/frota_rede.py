@@ -28,6 +28,7 @@ processes = {}
 models = {
     1: ("bica", "Bica", 4, 0), 2: ("cais", "Cais", 4, 2),
     3: ("trovao", "Trovão", 6, 0), 4: ("vertice", "Vértice", 4, 0),
+    5: ("regente", "Regente", 4, 0),
 }
 
 
@@ -90,9 +91,9 @@ def snapshot(who, index, label):
 
 try:
     launch("server", "/Game/Fuga/Maps/Baia", "-server", "-nullrhi",
-           f"-port={args.port}", "-MULTIHOME=127.0.0.1")
+           "-BahiaEntry=5", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
     wait("server", rf"listening on port {args.port}")
-    for pair, indexes in enumerate(((1, 2), (3, 4)), 1):
+    for pair, indexes in enumerate(((5, 1), (2, 3), (4, 5)), 1):
         clients = {}
         for index in indexes:
             slug, _, _, _ = models[index]
@@ -102,11 +103,15 @@ try:
             clients[client] = index
         for index in indexes:
             _, name, _, _ = models[index]
+            if index == 5:
+                wait("server", r"FUGA_FLEET selected=regente [^\r\n]*speed=2870 net=1")
             wait("server", rf"FUGA_GARAGE network={index} car={re.escape(name)} east=0 bay=[^\r\n]+")
         for slug, index in clients.items():
             wait(slug, r"BAY_STATE job=0 players=2 ")
             for other in indexes:
                 model, _, wheels, doors = models[other]
+                if other == 5:
+                    wait(slug, r"FUGA_FLEET selected=regente [^\r\n]*speed=2870 net=3")
                 wait(slug, rf"FUGA_FLEET selected={model} wheels={wheels} doors={doors} [^\r\n]*net=3")
         for slug, index in clients.items():
             send(slug, "fleetview own")
@@ -156,7 +161,7 @@ try:
             if processes[slug].wait(20) != 0:
                 raise RuntimeError(f"{slug} exited unsuccessfully")
         time.sleep(1)
-    print("PASS: Bica, Cais, Trovão and Vértice selected, hit, replicated with matching surface anchors and driven.", flush=True)
+    print("PASS: Bica, Cais, Trovão, Vértice and Regente selected, hit, replicated with matching surface anchors and driven.", flush=True)
 finally:
     for process in reversed(list(processes.values())):
         if process.poll() is None:

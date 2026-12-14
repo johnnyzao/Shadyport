@@ -12,6 +12,10 @@
 
 Distâncias teóricas com Espaço em linha reta, sem tempo de reação. O traço indica que o carro não chega aos 100 km/h. A massa de referência adotada para o Maré GT é 1 500 kg. Para o Vértice estimámos 2 100 kg, com 3,058 m entre eixos medidos no modelo. Em piso seco a desaceleração é o menor valor entre força dividida pela massa (18 500 N / 2 100 kg) e aderência (0,95 × 9,81 m/s²). São parâmetros de jogo. Os restantes modelos conservam a travagem original.
 
+## Regente
+
+A berlina desportiva usa provisoriamente o perfil do Vértice, com 3,164 m entre eixos medidos na Regente. Mantém os limites de 103,3 km/h e 27,4 km/h em marcha-atrás, a massa relativa de 1,40 e a mesma travagem. A garagem e a Baía usam o identificador 5. O Bica continua a ser o carro inicial.
+
 ## Vértice
 
 A massa de 2 100 kg e a força de travagem de 18 500 N dão uma desaceleração de 8,81 m/s². A 64,8 km/h, a distância teórica é de 18,39 m. Na Doca 08, o ensaio no Unreal 5.9 mediu 18,31 m com passos de 1/120 s.

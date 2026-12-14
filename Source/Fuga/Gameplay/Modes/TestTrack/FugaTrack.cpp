@@ -301,7 +301,7 @@ void AFugaGallery::TrackAction(FKey K)
     auto& T=*Track;
     if (!T.Paused && !T.Air && T.Car.IsValid() && FMath::Abs(T.Car->Speed)<25.f)
     {
-        const FKey Choices[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+        const FKey Choices[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five};
         static_assert(UE_ARRAY_COUNT(Choices)==AFugaCar::LastGarageCar+1);
         for (int32 Index=0;Index<UE_ARRAY_COUNT(Choices);++Index)
             if (K==Choices[Index])
