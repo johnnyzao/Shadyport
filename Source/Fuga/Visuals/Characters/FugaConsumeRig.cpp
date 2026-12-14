@@ -1,5 +1,6 @@
 #include "FugaGame.h"
 #include "FugaConsume.h"
+#include "FugaPlateMotion.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -66,7 +67,7 @@ void AFugaCharacter::UpdateConsume(bool bCarry)
     // Vests are put on with empty hands.
     const float Phase=FugaConsume::Progress(ConsumeStart,ConsumeEnd,Clock());
     const bool bPlate=Gesture==FugaConsume::EGesture::Plate;
-    const bool bProp=BodySupply->GetStaticMesh()!=nullptr && (!bPlate || (Phase>.06f && Phase<.81f));
+    const bool bProp=BodySupply->GetStaticMesh()!=nullptr && (!bPlate || FugaConsume::PlateMotion(Phase).Held);
     // Follow the perspective switch, which only walks the components that existed at the time.
     if (BodySupply->bOwnerNoSee!=GetMesh()->bOwnerNoSee) BodySupply->SetOwnerNoSee(GetMesh()->bOwnerNoSee);
     if (ViewSupply->bOwnerNoSee!=Arms->bOwnerNoSee) ViewSupply->SetOwnerNoSee(Arms->bOwnerNoSee);

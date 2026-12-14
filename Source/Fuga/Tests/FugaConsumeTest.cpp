@@ -16,7 +16,8 @@ struct FFugaConsumeTest
         using namespace FugaTrade;
         static constexpr int Items[]={Plate,Dobra,Cafe,Fonte,Conserva,Posto,Estiva,Lota,Bica};
         constexpr int N=UE_ARRAY_COUNT(Items);
-        static int Seen=0, Last=-1;
+        static int Seen=0, Last=-1, Switched=0, Released=0;
+        static bool RemoteSeated=false;
         static bool Passed=true, Done=false;
         if (Done || R.IsBot()) return;
         // Standalone audio regression, used with -FugaConsumeTest -FugaRecorteTest.
@@ -83,6 +84,13 @@ struct FFugaConsumeTest
                 return;
             }
             if (!R.Consuming || Now<R.ConsumeStart+.2 || Now>R.ConsumeEnd-.1) return;
+            if (R.Consuming==Plate && Now>=R.ConsumeStart+1.72)
+            {
+                if (R.BodySupply && R.ViewSupply && !R.BodySupply->IsVisible() && !R.ViewSupply->IsVisible())
+                    RemoteSeated=true;
+                return;
+            }
+            if (R.Consuming==Plate && Now>R.ConsumeStart+1.5) return;
             for (int I=0;I<N;++I)
             {
                 if (Items[I]!=R.Consuming || (Seen & (1<<I))) continue;
@@ -95,6 +103,7 @@ struct FFugaConsumeTest
                 UE_LOG(LogTemp,Display,TEXT("consume remote %d mask %d"),Items[I],Seen);
             }
             if (Seen!=(1<<N)-1) return;
+            Passed &= RemoteSeated;
         }
         else
         {
@@ -114,17 +123,33 @@ struct FFugaConsumeTest
             }
             static const double Start=Now+3.;
             if (Now<Start) return;
-            const int Step=int((Now-Start)/1.25);
+            // Plate comes first in every pass. Allow the full server duration and a reset gap.
+            constexpr double Extra=FugaRules::PlateSeconds-1.;
+            constexpr double PassSeconds=N*1.25+Extra;
+            const int Pass=int((Now-Start)/PassSeconds);
+            const double Within=Now-Start-Pass*PassSeconds;
+            const int Index=Within<1.25+Extra ? 0 : int((Within-Extra)/1.25);
+            const int Step=Pass*N+Index;
             if (Step<4*N)
             {
                 const int Id=Items[Step%N];
-                const bool First=(Step/N)%2==0;
+                const bool Switch=Id==Plate && Within>=.8;
+                const bool First=((Step/N)%2==0)!=Switch;
                 R.PerspectiveOptions.Mode=First ? FugaSettings::EPerspectiveMode::First : FugaSettings::EPerspectiveMode::Third;
                 R.bComfort=Step>=2*N;
-                R.ConsumeStart=Start+1.25*Step;
-                R.ConsumeEnd=R.ConsumeStart+1.;
+                R.ConsumeStart=Start+Pass*PassSeconds+Index*1.25+(Index ? Extra : 0.);
+                R.ConsumeEnd=R.ConsumeStart+(Id==Plate ? FugaRules::PlateSeconds : 1.);
                 R.Consuming=Now<R.ConsumeEnd ? Id : 0;
                 if (R.bComfort) R.AddMovementInput(R.GetActorRightVector(),Step%2 ? -.3f : .3f);
+                if (Switch && R.BodySupply && R.ViewSupply && R.bShowingFirstPerson==First)
+                {
+                    if (Within>=1.05 && Within<1.5 && R.BodySupply->IsVisible() &&
+                        R.ViewSupply->IsVisible() && R.ViewSupply->bOwnerNoSee==!First &&
+                        R.BodySupply->bOwnerNoSee==First && R.BodySupply->GetStaticMesh())
+                        Switched|=1<<Pass;
+                    if (Within>=1.72 && Within<1.95 && !R.BodySupply->IsVisible() && !R.ViewSupply->IsVisible())
+                        Released|=1<<Pass;
+                }
                 if (Step==Last || Now<R.ConsumeStart+.54 || !R.Consuming) return;
                 Last=Step;
                 ++Seen;
@@ -139,7 +164,7 @@ struct FFugaConsumeTest
                 return;
             }
             R.Consuming=0;
-            Passed &= Seen==4*N && !R.bSupplyShown;
+            Passed &= Seen==4*N && Switched==15 && Released==15 && !R.bSupplyShown;
         }
         Done=true;
         UE_LOG(LogTemp,Display,TEXT("FUGA_TEST %s consume_pose"),Passed ? TEXT("PASS") : TEXT("FAIL"));

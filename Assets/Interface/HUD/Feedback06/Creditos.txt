@@ -1,0 +1,13 @@
+FUGA · Cinema 06 · Corpo · Tomada 03
+
+Cinema06_body_03.wav é uma cópia integral de wav/cinema-corpo-3.wav do estudo FUGA-FX-06, de 14 de dezembro de 2026.
+SHA-256 do WAV — 25d61c1def49a9dea53e96e52508db99674beff3a23788b435feeebc7ed0294c
+PCM16 mono, 48 kHz, 8 481 amostras, 0,1766875 s. A igualação do estudo aplica ganho unitário nesta tomada. Na simulação em contexto, o efeito usa 0,88 antes do volume geral.
+
+Criação e mistura por Codex para FUGA. ElevenLabs Sound Effects v3, tomada principal cinema4.wav e camada cinema1.wav, com filtragem, transposição, ruído e síntese de transientes. Aplicam-se as condições da conta ElevenLabs.
+Prompt original da geração Cinema
+Deep elastic rubber ball slamming into thick gel, a fat sub thwock followed by a low suction release, premium cinematic punch. One isolated close-miked game UI hit, immediate attack, no music, no voice, no ambience.
+
+Cinema06_body_03_Plus.wav · derivado com compressão suave
+SHA-256 do WAV — fce643bedd40f5d6ca9cdb9d89e2c95ce1d6843d8681a199402d52b6382d542e
+Fonte integral Cinema06_body_03.wav. Mantém PCM16 mono a 48 kHz, as 8 481 amostras e a altura tonal. O primeiro milissegundo conserva as amostras originais. A transição para a compressão de picos decorre entre 1 e 4 ms. O reforço do corpo e da cauda segue uma envolvente RMS suavizada com janela gaussiana de desvio padrão de 3 ms, com inclinação de 0,3375 abaixo de −8,5 dBFS e redução gradual do reforço nos últimos 18 ms. A curva de saturação suave usa tanh com fator 1,82. O objetivo é subir o RMS da saída do jogo em 2,7 dB sem alterar a duração.

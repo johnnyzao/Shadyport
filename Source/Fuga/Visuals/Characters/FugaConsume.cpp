@@ -1,4 +1,5 @@
 #include "FugaConsume.h"
+#include "FugaPlateMotion.h"
 #include "FugaTradeRules.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -49,12 +50,12 @@ FBody Body(EGesture Gesture,float Phase,double Age)
     case EGesture::Plate:
     {
         // Grasp at the waist, align the upper edge and push down into the vest.
-        const float Lift=Ease(.05f,.36f,Phase), Draw=Ease(.32f,.54f,Phase);
-        const float Slide=Ease(.51f,.81f,Phase), Press=Beat(Ease(.78f,.98f,Phase),1.);
+        const auto Motion=PlateMotion(Phase);
+        const float Lift=Motion.Lift,Draw=Motion.Draw,Slide=Motion.Slide,Press=Motion.Press;
         const float Height=-49.f+34.f*Lift-25.f*Slide;
         const float Depth=35.f-13.f*Draw-4.f*Press;
-        Out.Left=FVector(12.f,Depth-3.f,Height+3.f+6.f*Slide);
-        Out.Right=FVector(-11.f+5.f*Slide,Depth,Height);
+        Out.Left=FVector(12.f,Depth-3.f,Height+3.f+6.f*Slide+5.f*Motion.Release);
+        Out.Right=FVector(-11.f+5.f*Slide,Depth,Height+5.f*Motion.Release);
         Out.Bow=4.f+5.f*Draw+2.f*Press;
         Out.RightFingers=FVector(.15f,1.f,-.25f-.55f*Slide);
         break;
@@ -134,10 +135,10 @@ FView View(EGesture Gesture,float Phase,double Age)
     {
     case EGesture::Plate:
     {
-        const float Lift=Ease(.04f,.36f,Phase), Draw=Ease(.31f,.55f,Phase);
-        const float Slide=Ease(.50f,.82f,Phase), Release=Ease(.81f,.94f,Phase);
+        const auto Motion=PlateMotion(Phase);
+        const float Lift=Motion.Lift,Draw=Motion.Draw,Slide=Motion.Slide,Release=Motion.Release,Press=Motion.Press;
         // Keep the edge below the lens. The empty hands return only after insertion.
-        Out.Offset=FVector(7.f-10.f*Draw+4.f*Release,5.f-14.f*Lift+4.f*Release,
+        Out.Offset=FVector(7.f-10.f*Draw+4.f*Release-3.f*Press,5.f-14.f*Lift+4.f*Release,
             -33.f+29.f*Lift-29.f*Slide+8.f*Release);
         Out.Turn=FRotator(-5.f*Slide,7.f*(1.f-Lift),-8.f+10.f*Lift-5.f*Slide);
         break;
