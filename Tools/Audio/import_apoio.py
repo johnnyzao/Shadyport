@@ -17,11 +17,22 @@ REPLACEMENTS = set("""Slide GT_Crash GT_Landing GT_Skid EngineLoop Horn Siren SF
 CatchBag SFX_CaseThrow SFX_CaseCatch SFX_CaseBounce SFX_MenuMove SFX_MenuConfirm Ping Chime""".split())
 
 
+MATERIAIS11 = "-fugamateriais11" in ue.SystemLibrary.get_command_line().lower()
+RECORTE = "-fugarecorte09" in ue.SystemLibrary.get_command_line().lower()
 V3 = "-fugasupportv3" in ue.SystemLibrary.get_command_line().lower()
 LAMPS = "-fugacarlamps" in ue.SystemLibrary.get_command_line().lower()
 TYRES = "-fugacartyres" in ue.SystemLibrary.get_command_line().lower()
 PANELS = TYRES or "-fugacarpanels" in ue.SystemLibrary.get_command_line().lower()
-if PANELS:
+if MATERIAIS11:
+    BANK = BANK.with_name("Materiais11")
+    counts = {"Metal": 2, "Panel": 4, "Wood": 3, "Brick": 3, "Stone": 3, "Lamp": 4}
+    NAMES = [f"{stem}{i}" for stem, count in counts.items() for i in range(1, count+1)]
+elif RECORTE:
+    BANK = BANK.with_name("Recorte09")
+    durations = {"Cafe": (10,15), "Fonte": (10,15), "Conserva": (20,25), "Dobra": (15,20,25),
+                 "Posto": (50,55), "Estiva": (60,65), "Placa": (20,), "Colete": (20,)}
+    NAMES = [f"{item}_{d}_{v}" for item, times in durations.items() for d in times for v in "ABC"]
+elif PANELS:
     BANK = ROOT / "Assets/Veiculos/Audio/PaineisV4"
     NAMES = [f"{material}{i}" for material in (("Tyre",) if TYRES else ("Glass", "Panel")) for i in range(1, 5)]
 elif LAMPS:
@@ -33,6 +44,10 @@ elif V3:
 
 
 def destination(name):
+    if MATERIAIS11:
+        return DEST + "/Materiais11"
+    if RECORTE:
+        return DEST + "/Recorte09"
     if LAMPS:
         return DEST + "/FaroisV1"
     if PANELS:
@@ -77,7 +92,7 @@ def verify(sound, expected, folder):
 def run():
     verify_only = "-fugaverifysupport" in ue.SystemLibrary.get_command_line().lower()
     files = {path.stem: path for path in BANK.glob("*.wav")}
-    if PANELS:
+    if PANELS and not (RECORTE or MATERIAIS11):
         files = {k: v for k, v in files.items() if k.startswith("Tyre") == TYRES}
     if set(files) != set(NAMES):
         raise ValueError(f"Unexpected or missing cues: {set(files) ^ set(NAMES)}")

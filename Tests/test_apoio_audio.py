@@ -40,7 +40,9 @@ class SupportBank(unittest.TestCase):
         self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels}), 12)
         lamps = [r for r in rows if '/FaroisV1/' in r['Pacote Unreal']]
         self.assertEqual({Path(r['Fonte WAV']).stem for r in lamps}, {f'Lamp{i}' for i in range(1, 5)})
-        self.assertIn('/Game/Fuga/Audio/FaroisV1/', panel_player)
+        self.assertNotIn('/Game/Fuga/Audio/FaroisV1/', panel_player)
+        self.assertIn('/Game/Fuga/Audio/Materiais11/', panel_player)
+        self.assertIn('TEXT("Lamp"),4,.78f,false', panel_player)
         self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels + lamps}), 16)
         for row in new + v3 + panels + lamps:
             path = ROOT / row['Fonte WAV']

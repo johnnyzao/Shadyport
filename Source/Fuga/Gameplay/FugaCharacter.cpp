@@ -140,7 +140,8 @@ void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     if (!Local) return;
     LoadMatchSettings();
 #if !UE_BUILD_SHIPPING
-    if (FParse::Param(FCommandLine::Get(),TEXT("FugaHitDistanceProbe")) &&
+    if ((FParse::Param(FCommandLine::Get(),TEXT("FugaHitDistanceProbe")) ||
+         FParse::Param(FCommandLine::Get(),TEXT("FugaRecorteTest"))) &&
         FParse::Param(FCommandLine::Get(),TEXT("FugaTraining")) && GetNetMode()==NM_Standalone)
         FugaSfx::ApplyStoredMaster(GetWorld());
     // The development build binds our guide/trial keys to renderer debug modes.
@@ -383,6 +384,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     if (HasAuthority() && GetActorLocation().Z < -180 && !Out())
         if (auto* GM=GetWorld()->GetAuthGameMode<AFugaGameMode>()) GM->ResetRunner(this);
     UpdateState(DeltaSeconds);
+    UpdateConsumeAudio();
     if (!bKitSent && IsLocallyControlled() && !IsBot() && GetController())
     {
         bKitSent=true;

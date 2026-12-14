@@ -340,7 +340,7 @@ void AFugaCar::RefreshPits(bool Rebuild)
 }
 
 void FugaContact::Resolve(UWorld* World,const FVector& Start,const FVector& End,
-                          FCollisionQueryParams Params,FHitResult& Hit,uint8& Kind,uint64& Address)
+                          FCollisionQueryParams Params,FHitResult& Hit,uint8& Kind,uint64& Address,bool AudioDetail)
 {
     // Compare the vehicle-specific contact with scenery, using the nearest hit.
     TArray<AFugaCar*,TInlineAllocator<8>> Vehicles;
@@ -352,7 +352,7 @@ void FugaContact::Resolve(UWorld* World,const FVector& Start,const FVector& End,
         Params.AddIgnoredActor(*It);
     }
     World->LineTraceSingleByChannel(Hit,Start,End,ECC_Visibility,Params);
-    Kind=Surface(Hit);
-    if (Hit.bBlockingHit) Dress(World,Hit,Kind);
+    Kind=Surface(Hit,AudioDetail);
+    if (Hit.bBlockingHit) Dress(World,Hit,Kind,AudioDetail);
     for (auto* Vehicle:Vehicles) Vehicle->PanelContact(Start,End,Hit,Address,Kind);
 }

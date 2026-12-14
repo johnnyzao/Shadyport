@@ -8,15 +8,17 @@ namespace FugaContact
 {
     // Same order as the four existing sounds in the Baía.
     enum ESurface : uint8 { Stone, Metal, Glass, Wood, Count };
-    uint8 Surface(const FHitResult& Hit);
+    // Keep the four visual finishes stable. Only local impact audio needs finer detail.
+    constexpr uint8 Brick=Count+1, Unmapped=Count+2;
+    uint8 Surface(const FHitResult& Hit,bool AudioDetail=false);
     void Resolve(UWorld* World,const FVector& Start,const FVector& End,FCollisionQueryParams Params,
-                 FHitResult& Hit,uint8& Kind,uint64& Address);
+                 FHitResult& Hit,uint8& Kind,uint64& Address,bool AudioDetail=false);
     void ShowCar(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Surface,float Strength,bool Reduced);
     void Prepare(UWorld* World);
     void Clear(UWorld* World);
 
     // Refine only the cosmetic endpoint of an existing solid hit. No change to game rules.
-    void Dress(UWorld* World,FHitResult& Hit,uint8& Kind);
+    void Dress(UWorld* World,FHitResult& Hit,uint8& Kind,bool AudioDetail=false);
     void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,bool Reduced,bool Fixed);
 }
 

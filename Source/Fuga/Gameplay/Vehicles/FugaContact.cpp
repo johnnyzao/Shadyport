@@ -15,14 +15,16 @@ namespace FugaContact
 {
     namespace
     {
-        uint8 Finish(const UPrimitiveComponent* Mesh)
+        uint8 Finish(const UPrimitiveComponent* Mesh,bool AudioDetail)
         {
             const auto* Mat=Mesh ? Mesh->GetMaterial(0) : nullptr;
             const FName Key=Mat ? Mat->GetFName() : NAME_None;
             if (Key=="M_steel" || Key=="M_garage") return Metal;
             if (Key=="M_glass" || Key=="M_pane") return Glass;
             if (Key=="M_timber" || Key=="M_bark") return Wood;
-            return Stone;
+            if (!AudioDetail || Key=="M_paving" || Key=="M_stone" || Key=="M_rock" || Key=="M_granite") return Stone;
+            if (Key=="M_brick") return Brick;
+            return Unmapped;
         }
 
         AFugaContactFX* Pool(UWorld* World,bool Create=true)
@@ -34,7 +36,7 @@ namespace FugaContact
         }
     }
 
-    uint8 Surface(const FHitResult& Hit)
+    uint8 Surface(const FHitResult& Hit,bool AudioDetail)
     {
         const auto* Actor=Hit.GetActor();
         if (Actor)
@@ -42,11 +44,13 @@ namespace FugaContact
             if (Actor->ActorHasTag("Metal") || Actor->IsA<AFugaPlate>() || Actor->IsA<AFugaCar>()) return Metal;
             if (Actor->ActorHasTag("Glass")) return Glass;
             if (Actor->ActorHasTag("Wood")) return Wood;
+            if (AudioDetail && Actor->ActorHasTag("Brick")) return Brick;
+            if (AudioDetail && Actor->ActorHasTag("Stone")) return Stone;
         }
-        return Finish(Hit.GetComponent());
+        return Finish(Hit.GetComponent(),AudioDetail);
     }
 
-    void Dress(UWorld* World,FHitResult& Hit,uint8& Kind)
+    void Dress(UWorld* World,FHitResult& Hit,uint8& Kind,bool AudioDetail)
     {
         // The clay façades are non-blocking HISM batches. Only query the last
         // short stretch against their local boxes, never the entire avenue.
@@ -106,7 +110,7 @@ namespace FugaContact
                     Face(FBox(FVector(41,19.5,100),FVector(51,32.5,116)),Metal);
                     Face(FBox(FVector(-91.5,-14,272),FVector(91.5,50,286)),Stone);
                 }
-                else Face(Box,Finish(Pieces));
+                else Face(Box,Finish(Pieces,AudioDetail));
             }
         };
         if (Block)

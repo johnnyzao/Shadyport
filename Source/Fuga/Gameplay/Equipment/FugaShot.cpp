@@ -103,7 +103,7 @@ void FugaShot::Resolve(UWorld* World,const FVector& Start,const FVector& End,FCo
     }
 
     // World and vehicle surfaces stay authoritative and block both body zones.
-    FugaContact::Resolve(World,Start,End,Params,Hit,Kind,Address);
+    FugaContact::Resolve(World,Start,End,Params,Hit,Kind,Address,/*AudioDetail=*/true);
     const FVector Delta=End-Start;
     const double Length=Delta.Size();
     if (Length<=UE_SMALL_NUMBER) return;

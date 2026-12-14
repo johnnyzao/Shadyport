@@ -365,11 +365,11 @@ private:
 
     UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> Motions;
     UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> Models;
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> Surfaces;
+
     UPROPERTY() TArray<TObjectPtr<USoundBase>> ModelSounds;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloShots;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloReloads;
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloSurfaces;
+
     UPROPERTY() TArray<TObjectPtr<USoundBase>> PolpaReloads;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> PolpaImpacts;
     TWeakObjectPtr<UAudioComponent> ReloadAudio;
@@ -377,6 +377,14 @@ private:
     double ReloadAudioUntil=0;
     UPROPERTY() TObjectPtr<USoundBase> Click;
     FFugaFootAudio FootAudio;
+    void UpdateConsumeAudio();
+    void StopConsumeAudio();
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    UPROPERTY(Transient) TArray<TObjectPtr<USoundBase>> ConsumeBank;
+    TWeakObjectPtr<UAudioComponent> ConsumeVoice;
+    double AudioUseStart=-1.;
+    int32 AudioUseGroup=INDEX_NONE;
+    int32 LastConsumeTake[8]={};
     UPROPERTY() TObjectPtr<USoundBase> EquipCue;
     UPROPERTY() TObjectPtr<USoundBase> HurtCue;
     UPROPERTY() TObjectPtr<USoundBase> Skid;

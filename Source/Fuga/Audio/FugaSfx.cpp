@@ -13,6 +13,7 @@
 #include "SubmixEffects/AudioMixerSubmixEffectDynamicsProcessor.h"
 #if !UE_BUILD_SHIPPING
 #include "Audio.h"
+namespace FugaMaterialsTest { void Start(UWorld* World); }
 #include "ISubmixBufferListener.h"
 #include "FugaCar.h"
 #include "FugaGame.h"
@@ -143,7 +144,8 @@ namespace FugaSfx
 
         E Category(const FString& Name,bool Facet)
         {
-            if (Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp"))) return E::Impacts;
+            if (Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
+                Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
             if (Name==TEXT("SFX_Harbour")) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
             if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime")) return E::Interface;
@@ -325,7 +327,10 @@ namespace FugaSfx
             const bool bHit=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeHit"));
             const bool bDistance=FParse::Param(FCommandLine::Get(),TEXT("FugaHitDistanceProbe")) &&
                 FParse::Param(FCommandLine::Get(),TEXT("FugaTraining")) && World->GetNetMode()==NM_Standalone;
-            if (bDistance && World->GetMapName().EndsWith(TEXT("Patio")))
+            const bool bConsume=FParse::Param(FCommandLine::Get(),TEXT("FugaRecorteTest"));
+            const bool bMaterials=FParse::Param(FCommandLine::Get(),TEXT("FugaMaterialsProbe"));
+            if (bMaterials) FugaMaterialsTest::Start(World);
+            else if (bDistance && World->GetMapName().EndsWith(TEXT("Patio")))
             {
                 // Body near/far, then head near/far. Repeat over the same shot.
                 for (int32 I=0;I<8;++I)
@@ -351,6 +356,10 @@ namespace FugaSfx
                         }
                     }),At,false);
                 }
+            }
+            else if (bConsume)
+            {
+                // Capture only the actual gestures driven by FFugaConsumeTest.
             }
             else if (bDistance)
             {
@@ -459,7 +468,7 @@ namespace FugaSfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }

@@ -19,6 +19,51 @@ struct FFugaConsumeTest
         static int Seen=0, Last=-1;
         static bool Passed=true, Done=false;
         if (Done || R.IsBot()) return;
+        // Standalone audio regression, used with -FugaConsumeTest -FugaRecorteTest.
+        if (R.GetNetMode()==NM_Standalone && R.IsLocallyControlled() && FParse::Param(FCommandLine::Get(),TEXT("FugaRecorteTest")))
+        {
+            struct FUse { int Id; double Duration, Active; };
+            static constexpr FUse Uses[]={
+                {Cafe,1.,1.},{Fonte,1.,1.},{Conserva,2.,2.},{Dobra,1.5,1.5},
+                {Posto,5.,2.2},{Estiva,6.,6.},{Plate,2.,2.},{Lota,2.,2.},
+                {Dobra,2.5,2.5},{Posto,5.,5.},{Fonte,1.,1.},{Fonte,1.,1.}
+            };
+            static const double Origin=R.Clock()+1.5;
+            static int32 Checked=0;
+            double At=Origin;
+            for (const auto& Use : Uses)
+            {
+                if (R.Clock()<At) { R.Consuming=0; return; }
+                if (R.Clock()<At+Use.Active)
+                {
+                    R.Consuming=uint8(Use.Id);
+                    R.ConsumeStart=At;
+                    R.ConsumeEnd=At+Use.Duration;
+                    if (R.Clock()>At+.25 && Last!=Use.Id)
+                    {
+                        const bool Ok=R.ConsumeBank.Num()==45 && !R.ConsumeBank.Contains(nullptr) &&
+                            R.AudioUseStart==At && R.ConsumeVoice.IsValid();
+                        Passed&=Ok;
+                        ++Checked;
+                        Last=Use.Id;
+                        UE_LOG(LogTemp,Display,TEXT("RECORTE use=%d duration=%.1f voice=%d group=%d"),Use.Id,Use.Duration,Ok,R.AudioUseGroup);
+                    }
+                    return;
+                }
+                if (R.Clock()<At+Use.Active+.35)
+                {
+                    R.Consuming=0;
+                    Last=-1;
+                    if (R.Clock()>At+Use.Active+.15) Passed&=!R.ConsumeVoice.IsValid() && R.AudioUseGroup==INDEX_NONE;
+                    return;
+                }
+                At+=Use.Active+.35;
+            }
+            Done=true;
+            UE_LOG(LogTemp,Display,TEXT("RECORTE %s checked=%d"),Passed && Checked==UE_ARRAY_COUNT(Uses) ? TEXT("PASS") : TEXT("FAIL"),Checked);
+            if (FParse::Param(FCommandLine::Get(),TEXT("ConsumeExit"))) FPlatformMisc::RequestExit(false);
+            return;
+        }
         const double Now=R.Clock();
         if (R.GetNetMode()==NM_Client)
         {

@@ -6,7 +6,7 @@
 
 class USoundWave;
 
-// One bank per listener world, shared by every car on the map.
+// One impact bank per listener world, shared by scenery and vehicles.
 UCLASS()
 class UFugaPanelAudio : public UWorldSubsystem
 {
@@ -14,12 +14,12 @@ class UFugaPanelAudio : public UWorldSubsystem
 public:
     void Prepare();
     static void NoteLocalShot(UWorld* World);
-    static bool Play(const UObject* Owner,uint8 Surface,bool Tyre=false,bool Lamp=false);
+    static bool Play(const UObject* Owner,uint8 Surface,bool Tyre=false,bool Lamp=false,bool CarPanel=true);
 private:
     UPROPERTY() TArray<TObjectPtr<USoundWave>> Samples;
     double LastShotTime=-1.;
     FRandomStream Variation{6721};
-    uint8 Remaining[4]={};
-    int32 Previous[4]={INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE};
+    uint8 Remaining[8]={};
+    int32 Previous[8]={INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE};
     int32 Next(int32 Group);
 };
