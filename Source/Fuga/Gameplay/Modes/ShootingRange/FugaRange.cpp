@@ -631,7 +631,7 @@ void AFugaGallery::RangeAction(FKey Key)
     if (Key==EKeys::M) { if (R.Zones) RangeAction(EKeys::N); R.Moving=!R.Moving; RangeReset(); return; }
     if (R.Paused && Key==EKeys::BackSpace)
     {
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Mostruario"));
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Menu"));
         return;
     }
     if (Key==EKeys::H) { R.Blind=!R.Blind; return; }

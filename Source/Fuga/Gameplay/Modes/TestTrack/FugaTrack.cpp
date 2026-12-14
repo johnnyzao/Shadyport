@@ -323,7 +323,7 @@ void AFugaGallery::TrackAction(FKey K)
         SetCursorMode(T.Paused);
     }
     else if (K==EKeys::BackSpace && T.Paused)
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Mostruario"));
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Menu"));
     else if (K==EKeys::F1) bReduced=!bReduced;
     else if (K==EKeys::M) T.Muted=!T.Muted;
     else if (K==EKeys::Q) T.SwitchCar();

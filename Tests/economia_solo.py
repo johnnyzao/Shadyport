@@ -36,7 +36,7 @@ if __name__ == "__main__":
             else:
                 # The gallery intentionally skips UI and profile display under NullRHI.
                 for _ in range(240):
-                    if any("Load map complete /Game/Fuga/Maps/Mostruario" in s for s in bay.tail("thief")):
+                    if any("Load map complete /Game/Fuga/Maps/Menu" in s for s in bay.tail("thief")):
                         break
                     bay.time.sleep(.25)
                 else:

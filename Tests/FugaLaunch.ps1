@@ -26,7 +26,7 @@ try {
     }
     New-FixtureFile 'Fuga.uproject' '{"EngineAssociation":"5.9"}'
     New-FixtureFile 'Content/Fuga/Maps/Baia.umap'
-    New-FixtureFile 'Content/Fuga/Maps/Mostruario.umap'
+    New-FixtureFile 'Content/Fuga/Maps/Menu.umap'
     New-FixtureFile 'Engine local/Engine/Binaries/Win64/UnrealEditor.exe'
     New-FixtureFile 'Engine local/Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe'
     New-FixtureFile 'vswhere.ps1' 'Write-Output "Fixture VS"'
@@ -53,7 +53,8 @@ try {
     New-FixtureFile 'Tools/Caldeira/Caldeira.ps1'
     New-FixtureFile 'Tools/Foz.ps1'
     $all = @(& $installer -EngineRoot $engine -Tecnicos)
-    Confirm ($all.Count -eq 13 -and @(Get-ChildItem -LiteralPath "$tools/Atalhos" -Filter '*.lnk').Count -eq 12) 'Wrong shortcut count.'
+    Confirm ($all.Count -eq 12 -and @(Get-ChildItem -LiteralPath "$tools/Atalhos" -Filter '*.lnk').Count -eq 11) 'Wrong shortcut count.'
+    Confirm (Test-Path -LiteralPath "$tools/Atalhos/FUGA Vestuário.lnk") 'Missing wardrobe shortcut.'
     $bay = $shell.CreateShortcut("$tools/Atalhos/FUGA - Caldeira na Baia.lnk")
     Confirm ($bay.Arguments -like '*Live -Simulation -SimulationProfile 0 *') 'Wrong Caldeira profile.'
     Confirm (@(Get-ChildItem -LiteralPath $fixture -Filter '*.lnk').Count -eq 1) 'Extra root shortcuts.'
@@ -82,11 +83,11 @@ try {
     $launch = $runs[0]
     Confirm ((Split-Path -Leaf $launch.FilePath) -eq 'UnrealEditor-Win64-DebugGame.exe') 'Expected the DebugGame executable.'
     Confirm ($launch.WorkingDirectory -eq $fixture) 'Wrong Unreal working directory.'
-    $expected = '"{0}" /Game/Fuga/Maps/Mostruario -LiveCoding -ModelContextProtocolPort=18593 -game -windowed -ResX=1280 -ResY=800 -ExecCmds="t.MaxFPS 60"' -f $project
+    $expected = '"{0}" /Game/Fuga/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593 -game -windowed -ResX=1280 -ResY=800 -ExecCmds="t.MaxFPS 60"' -f $project
     Confirm ($launch.Arguments -eq $expected) "Unexpected Menu arguments: $($launch.Arguments)"
 
     & $launcher Live -Base -EngineRoot $engine -WarningAction SilentlyContinue
-    Confirm ($runs.Count -eq 2 -and $runs[1].Arguments -match '/Mostruario\?Base -LiveCoding -ModelContextProtocolPort=18590 -game') 'Base shortcut behaviour changed.'
+    Confirm ($runs.Count -eq 2 -and $runs[1].Arguments -match '/Menu\?Base -LiveCoding -ModelContextProtocolPort=18590 -game') 'Base shortcut behaviour changed.'
 
     foreach ($invalid in @(@{ Action = 'Live'; Base = $true }, @{ Action = 'Live'; CityServer = $true }, @{ Action = 'Play' })) {
         $failure = $null
@@ -100,11 +101,11 @@ try {
     Confirm ($runs.Count -eq 2 -and ($staleWarnings -join ' ') -match 'Close it before relaunching') 'A stale menu source inside a subfolder was not detected.'
 
     New-FixtureFile 'Source/Fuga/UI/FugaMenu.cpp' -AgeMinutes 40
-    Remove-Item -LiteralPath (Join-Path $fixture 'Content/Fuga/Maps/Mostruario.umap')
+    Remove-Item -LiteralPath (Join-Path $fixture 'Content/Fuga/Maps/Menu.umap')
     $failure = $null
     try { & $launcher Live -Menu -EngineRoot $engine -WarningAction SilentlyContinue } catch { $failure = $_ }
-    Confirm ($failure.Exception.Message -match '^Missing Mostruario\.umap' -and $runs.Count -eq 2) 'Expected the menu map to be required.'
-    New-FixtureFile 'Content/Fuga/Maps/Mostruario.umap'
+    Confirm ($failure.Exception.Message -match '^Missing Menu\.umap' -and $runs.Count -eq 2) 'Expected the menu map to be required.'
+    New-FixtureFile 'Content/Fuga/Maps/Menu.umap'
     New-FixtureFile 'Source/Fuga/Audio/FugaSfx.cpp' -AgeMinutes 40
     & $launcher Live -Simulation -SimulationProfile 0 -EngineRoot $engine
     Confirm ($runs.Count -eq 3 -and $runs[2].Arguments -match 'Simulacao\?Profile=0 .*Port=18748 ') 'Wrong Caldeira launch.'

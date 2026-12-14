@@ -73,23 +73,33 @@ int32 UFugaGalleryUI::PaintWardrobe(const AFugaGallery& P,const FGeometry& G,FSl
     const bool Dirty=P.Outfit!=P.SavedOutfit || P.FaceDraft!=P.SavedFace;
     const int32 Section=Group(P.bFaceMode,P.bSets,P.Slot,P.FaceSlot,Human);
     const float Ex=D.Origin.X/D.S,Ey=D.Origin.Y/D.S;
-    const auto Clear=RGB(0x0C1922,0),Glass=RGB(0x12212B,.53f),Line=RGB(0xD6E0E2,.32f);
+    const auto Clear=Night.CopyWithNewOpacity(0),Glass=Night.CopyWithNewOpacity(.92f),Line=Ivory.CopyWithNewOpacity(.12f);
     const auto Hot=[&](float X,float Y,float Width,float Height){return In(HoverPos,X,Y,Width,Height);};
-    D.Shade(-Ex,-Ey,735+Ex,720+2*Ey,RGB(0x091721,.66f),Clear,true);
-    D.Shade(-Ex,-Ey,1280+2*Ex,132+Ey,RGB(0x0A161F,.50f),Clear);
-    D.Shade(-Ex,565,1280+2*Ex,155+Ey,Clear,RGB(0x07121C,.64f));
+    D.Shade(-Ex,-Ey,755+Ex,720+2*Ey,RGB(0x060D18,.84f),Clear,true);
+    D.Shade(-Ex,-Ey,1280+2*Ex,132+Ey,RGB(0x08111E,.65f),Clear);
+    D.Shade(-Ex,565,1280+2*Ex,155+Ey,Clear,RGB(0x060D18,.83f));
     D.Chevron(37,54,-1,Hot(20,30,169,45)?Gold:Ivory);
-    D.Label(56,54,17,TEXT("PERSONAGEM"),Hot(20,30,169,45)?Gold:Ivory,147);
-    D.Label(26,113,29,Groups[Section],Gold,265,false,true);
+    D.Label(56,54,17,TEXT("VOLTAR"),Hot(20,30,169,45)?Gold:Ivory,147);
+    D.Label(26,113,29,FString(Groups[Section]).ToUpper(),Ivory,265);
+    D.Box(26,144,544,1,Line);
+    D.Box(26,142,38,3,Gold);
+    D.Box(16,Top+2,1,172,Line);
+    D.Box(15,Top+Section*36+4,3,24,Gold,1.5f);
+    const auto Panel=[&](float X,float Y,float Width,float Height,bool Active=false)
+    {
+        D.Box(X,Y,Width,Height,Active ? Gold : Line,4);
+        D.Box(X+1,Y+1,Width-2,Height-2,Night,3);
+        D.Shade(X+1,Y+1,Width-2,Height-2,Gold.CopyWithNewOpacity(Active ? .17f : .045f),Clear);
+    };
     if (Human)
     {
-        D.Box(1162,80,90,36,Glass,18);
+        D.Box(1162,80,90,36,Glass,5);
         for (int32 I=0;I<2;++I)
         {
             const float X=1162+I*45;
             const bool On=I!=int32(Leonor);
-            if (On || Hot(X,80,45,36)) D.Box(X,80,45,36,On?Gold:Glass,18);
-            D.Sprite(P.CategoryArt,I?5:6,1,X+11,86,24,24,On?Night:Ivory);
+            if (On || Hot(X,80,45,36)) D.Box(X,80,45,36,On?Gold:RGB(0x21405A),5);
+            D.Sprite(P.CategoryArt,(On?8:0)+5+I,2,X+11,86,24,24);
         }
         D.Label(1207,53,16,T.Name,Ivory,105,true,true);
     }
@@ -97,16 +107,16 @@ int32 UFugaGalleryUI::PaintWardrobe(const AFugaGallery& P,const FGeometry& G,FSl
     {
         const float Y=Top+I*36;
         const bool On=I==Section,Over=Hot(25,Y,32,32);
-        D.Box(25,Y,32,32,On?Gold:Over?Ivory:RGB(0x10212C,.77f),3);
-        D.Sprite(P.CategoryArt,I,1,30,Y+5,22,22,On||Over?Night:Ivory);
-        if (Over && !On) D.Label(76,136,14,Groups[I],Ivory,170,false,true);
+        D.Box(25,Y,32,32,On?Gold:Over?RGB(0x21405A):Glass,4);
+        D.Sprite(P.CategoryArt,I+(On?8:0),2,29,Y+4,24,24);
+        if (Over && !On) D.Label(302,113,14,Groups[I],Gold,170);
     }
     const auto Card=[&](float X,float Y,bool On)
     {
         const bool Over=Hot(X,Y,W,H);
-        if (On || Over) D.Box(X-1.6f,Y-1.6f,W+3.2f,H+3.2f,On?Gold:Ivory,3);
-        D.Box(X,Y,W,H,On ? RGB(0x48545B) : Over ? RGB(0x425966) : RGB(0x1C2C36,.72f),2);
-        D.Shade(X,Y,W,H,RGB(0xF5EEE4,.10f),Clear);
+        Panel(X-1,Y-1,W+2,H+2,On);
+        if (Over && !On) D.Box(X,Y,W,H,Gold.CopyWithNewOpacity(.12f),3);
+        if (On) D.Box(X,Y+5,3,H-10,Gold,1.5f);
     };
     const auto Mark=[&](float X,float Y)
     {
@@ -125,14 +135,14 @@ int32 UFugaGalleryUI::PaintWardrobe(const AFugaGallery& P,const FGeometry& G,FSl
                 D.Sprite(P.Portraits,I+(Leonor?8:0),2,X,Y,W,H);
                 if (On) Mark(X,Y);
             }
-            D.Box(427,167,143,249,Glass,3);
+            Panel(427,167,143,249);
             D.Label(437,183,12,TEXT("PELE"),Ivory);
             D.Label(437,234,12,TEXT("OLHOS"),Ivory);
             D.Label(437,286,12,TEXT("SOBRANCELHAS"),Ivory,125);
         }
         else
         {
-            D.Box(76,167,317,284,Glass,3);
+            Panel(76,167,317,284);
             D.Label(90,185,13,TEXT("COR DO CABELO"),Ivory);
         }
         Swatches(Section==1,[&](FSwatch S)
@@ -151,7 +161,8 @@ int32 UFugaGalleryUI::PaintWardrobe(const AFugaGallery& P,const FGeometry& G,FSl
             const auto Set=FugaWardrobe::Preset(I);
             const float Y=Top+75*I;
             const bool On=P.Outfit==Set;
-            D.Box(Grid,Y,485,67,Hot(Grid,Y,485,67)?RGB(0x233440,.83f):Glass,3);
+            Panel(Grid,Y,485,67,On);
+            if (Hot(Grid,Y,485,67)) D.Box(Grid,Y,485,67,Gold.CopyWithNewOpacity(.09f),4);
             if (On) D.Box(Grid,Y,3,67,Gold);
             D.Label(Grid+15,Y+34,16,FugaWardrobe::PresetName(I),On?Gold:Ivory,161);
             for (int32 J=0;J<5;++J) D.Tile(Tile(J,Set[J],Leonor),Grid+204+J*62,Y+34,52);
@@ -196,9 +207,11 @@ int32 UFugaGalleryUI::PaintWardrobe(const AFugaGallery& P,const FGeometry& G,FSl
         Note=TEXT("A mochila é para experimentar. Na Baía usas a do inventário.");
     if (!Note.IsEmpty()) D.Label(27,595,16,Note,Gold,530,false,true);
     else if (Dirty) D.Label(27,595,15,TEXT("Alterações por guardar"),Ivory,410,false,true);
+    D.Box(27,612,386,1,Line);
     D.Box(27,624,174,44,Hot(27,624,174,44)?Ivory:Gold,4);
     D.Label(114,646,17,TEXT("Guardar e usar"),Night,159,true);
-    D.Label(267,646,16,TEXT("Desfazer"),P.DressHistory.IsEmpty()?Fog:Hot(219,624,96,44)?Gold:Ivory,92,true);
+    D.Sprite(P.CategoryArt,7,2,219,637,18,18,P.DressHistory.IsEmpty()?Fog:Ivory);
+    D.Label(276,646,16,TEXT("Desfazer"),P.DressHistory.IsEmpty()?Fog:Hot(219,624,96,44)?Gold:Ivory,75,true);
     D.Label(370,646,16,TEXT("Repor"),Hot(327,624,86,44)?Gold:Ivory,81,true);
     D.Label(1163,645,15,TEXT("Rodar"),Hot(1125,624,75,43)?Gold:Ivory,70,true,true);
     D.Label(1234,645,15,TEXT("Animar"),Hot(1200,624,74,43)?Gold:Ivory,72,true,true);

@@ -12,7 +12,7 @@ from fuga_output import OUTPUT, capture_directory
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "Builds/FUGA/Windows/Fuga/Binaries/Win64/Fuga.exe"
 MAP = "/Game/Fuga/Maps/Baia"
-MENU = "/Game/Fuga/Maps/Mostruario"
+MENU = "/Game/Fuga/Maps/Menu"
 
 
 def wait(label, predicate, timeout=35):

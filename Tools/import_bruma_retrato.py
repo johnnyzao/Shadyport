@@ -1,12 +1,14 @@
 """Import Slate sheets and the fixed screen-space cyclorama behind the avatar."""
 from pathlib import Path
 import unreal as u
+import os
 src=Path(__file__).resolve().parents[1]/'Assets/Interface/Bruma'
 dest='/Game/Fuga/Art/Bruma'
 tools=u.AssetToolsHelpers.get_asset_tools()
 lib=u.EditorAssetLibrary
 ed=u.MaterialEditingLibrary
-for name in ('Estudio','Categorias','Rostos','Estilos'):
+skin_only=os.getenv('FUGA_WARDROBE_SKIN')=='1'
+for name in (('Estudio','CategoriasBruma') if skin_only else ('Estudio','CategoriasBruma','Rostos','Estilos')):
     assert (src/(name+'.png')).is_file()
     job=u.AssetImportTask()
     for k,v in dict(filename=str(src/(name+'.png')),destination_path=dest,automated=True,save=False,
@@ -23,7 +25,7 @@ for name in ('Estudio','Categorias','Rostos','Estilos'):
     tex.set_editor_property('srgb',True)
     assert lib.save_loaded_asset(tex,False)
     u.log('BRUMA_PORTRAIT '+tex.get_path_name())
-    if name!='Estudio': continue
+    if skin_only or name!='Estudio': continue
     mat=lib.load_asset(dest+'/M_Estudio') if lib.does_asset_exist(dest+'/M_Estudio') else tools.create_asset('M_Estudio',dest,u.Material,u.MaterialFactoryNew())
     ed.delete_all_material_expressions(mat)
     mat.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)

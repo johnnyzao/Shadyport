@@ -46,7 +46,7 @@ def sample(app, frames, scene="Baia"):
     output.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="frames-", dir=output) as temp:
         log = Path(temp) / "game.log"
-        route = {"Baia": "Baia", "Menu": "Mostruario", "Base": "Mostruario?Base"}[scene]
+        route = {"Baia": "Baia", "Menu": "Menu", "Base": "Menu?Base"}[scene]
         args = [str(app.resolve()), "/Game/Fuga/Maps/" + route, "-game",
                 "-NoSound", "-unattended", "-NoSteam", "-NoAnalytics", "-NoCrashDialog",
                 "-NoSplash", "-NoLiveCoding", "-windowed", "-ResX=1920", "-ResY=1080",

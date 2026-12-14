@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="256"><svg xmlns="http://www.w3.org/2000/svg" x="0" y="0" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>rosto · FUGA</title>
+<path d="M17 39V31Q17 10 48 10T79 31V46Q77 68 58 82Q48 89 38 82Q17 66 17 46Z M32 41h3 M61 41h3" stroke="#FFFFFF"/>
+<path d="M37 61Q48 70 59 61" stroke="#4AD8E8"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="128" y="0" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>cabelo · FUGA</title>
+<path d="M12 72V43C12 6 55 2 65 19Q86 21 84 54L81 73L67 62Q61 52 60 39Q46 56 24 61L12 72Z" stroke="#FFFFFF"/>
+<path d="M27 44Q43 40 49 27" stroke="#4AD8E8"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="256" y="0" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>vestuario · FUGA</title>
+<path d="M34 12Q48 32 62 12L86 25L77 46L67 41V83H29V41L19 46L10 25Z" stroke="#FFFFFF"/>
+<path d="M35 32Q48 44 61 32" stroke="#4AD8E8"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="384" y="0" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>accesorios · FUGA</title>
+<path d="M36 21V15Q36 8 48 8T60 15V21 M17 73V43Q17 21 39 21H57Q79 21 79 43V73Q79 85 67 85H29Q17 85 17 73Z M30 84V57H66V84" stroke="#FFFFFF"/>
+<path d="M40 38H56" stroke="#4AD8E8"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="512" y="0" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>conjuntos · FUGA</title>
+<path d="M8 30L48 10L88 30L48 50Z M9 65L48 85L87 65" stroke="#FFFFFF"/>
+<path d="M9 47L48 67L87 47" stroke="#4AD8E8"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="640" y="0" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>leonor · FUGA</title>
+<path d="M21 83Q37 78 35 65L24 62L22 48H14L23 34Q25 12 49 12Q74 12 74 40L84 69L64 65Q61 76 74 83" stroke="#FFFFFF"/>
+<path d="M43 24Q49 41 61 46" stroke="#4AD8E8"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="768" y="0" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>duarte · FUGA</title>
+<path d="M21 83Q37 78 35 65L24 62L22 48H14L23 34Q25 12 49 12Q78 12 76 37Q76 51 62 63V73L74 83" stroke="#FFFFFF"/>
+<path d="M27 30H46L54 38" stroke="#4AD8E8"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="896" y="0" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>desfazer · FUGA</title>
+<path d="M13 39H59A21 21 0 0 1 59 81H34" stroke="#FFFFFF"/>
+<path d="M33 18L12 39L33 60" stroke="#4AD8E8"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="0" y="128" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>rosto · FUGA</title>
+<path d="M17 39V31Q17 10 48 10T79 31V46Q77 68 58 82Q48 89 38 82Q17 66 17 46Z M32 41h3 M61 41h3" stroke="#0C1726"/>
+<path d="M37 61Q48 70 59 61" stroke="#2F8595"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="128" y="128" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>cabelo · FUGA</title>
+<path d="M12 72V43C12 6 55 2 65 19Q86 21 84 54L81 73L67 62Q61 52 60 39Q46 56 24 61L12 72Z" stroke="#0C1726"/>
+<path d="M27 44Q43 40 49 27" stroke="#2F8595"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="256" y="128" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>vestuario · FUGA</title>
+<path d="M34 12Q48 32 62 12L86 25L77 46L67 41V83H29V41L19 46L10 25Z" stroke="#0C1726"/>
+<path d="M35 32Q48 44 61 32" stroke="#2F8595"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="384" y="128" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>accesorios · FUGA</title>
+<path d="M36 21V15Q36 8 48 8T60 15V21 M17 73V43Q17 21 39 21H57Q79 21 79 43V73Q79 85 67 85H29Q17 85 17 73Z M30 84V57H66V84" stroke="#0C1726"/>
+<path d="M40 38H56" stroke="#2F8595"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="512" y="128" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>conjuntos · FUGA</title>
+<path d="M8 30L48 10L88 30L48 50Z M9 65L48 85L87 65" stroke="#0C1726"/>
+<path d="M9 47L48 67L87 47" stroke="#2F8595"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="640" y="128" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>leonor · FUGA</title>
+<path d="M21 83Q37 78 35 65L24 62L22 48H14L23 34Q25 12 49 12Q74 12 74 40L84 69L64 65Q61 76 74 83" stroke="#0C1726"/>
+<path d="M43 24Q49 41 61 46" stroke="#2F8595"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="768" y="128" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>duarte · FUGA</title>
+<path d="M21 83Q37 78 35 65L24 62L22 48H14L23 34Q25 12 49 12Q78 12 76 37Q76 51 62 63V73L74 83" stroke="#0C1726"/>
+<path d="M27 30H46L54 38" stroke="#2F8595"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" x="896" y="128" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round">
+<title>desfazer · FUGA</title>
+<path d="M13 39H59A21 21 0 0 1 59 81H34" stroke="#0C1726"/>
+<path d="M33 18L12 39L33 60" stroke="#2F8595"/>
+</svg>
+</svg>

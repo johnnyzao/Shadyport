@@ -17,7 +17,7 @@ namespace FugaMenu
     constexpr FRow Rows[Count] = {
         {TEXT("JOGAR BAHIA"), TEXT("Porto, Gaia e Marina"), 214, 345, 64},
         {TEXT("A MINHA BASE"), TEXT("Perfis, garagem e servidores"), 289, 345, 40},
-        {TEXT("PERSONALIZAR"), nullptr, 338, 345, 40},
+        {TEXT("VESTUÁRIO"), nullptr, 338, 345, 40},
         {TEXT("CAMPO DE TREINO"), nullptr, 384, 345, 40},
         {TEXT("PISTA DE TESTES"), nullptr, 430, 345, 40},
         {TEXT("SIMULAÇÃO"), nullptr, 476, 345, 40},

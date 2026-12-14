@@ -97,7 +97,7 @@ try:
         for index in indexes:
             slug, _, _, _ = models[index]
             client = f"{slug}-{pair}"
-            launch(client, "/Game/Fuga/Maps/Mostruario?Base", "-RenderOffscreen",
+            launch(client, "/Game/Fuga/Maps/Menu?Base", "-RenderOffscreen",
                    f"-FugaBayProbe={out / (client+'.cmd')}", f"-FugaBayFirst={args.port}", f"-FugaBayGarage={index}")
             clients[client] = index
         for index in indexes:

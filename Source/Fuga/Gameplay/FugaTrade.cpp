@@ -83,7 +83,7 @@ void AFugaPlayerController::ClientStatement_Implementation(const FString& Data,i
     {
         GetGameInstance()->GetSubsystem<UFugaConnection>()->LastSale=
             FString::Printf(TEXT("Venda no ferry   +%d créditos   ·   Saldo atualizado"),Value);
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Mostruario"),true,TEXT("Base"));
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Menu"),true,TEXT("Base"));
         return;
     }
     CityNotice(FString::Printf(TEXT("%s   +%d"),Job==FugaCity::Civil ? TEXT("Encomenda entregue") :

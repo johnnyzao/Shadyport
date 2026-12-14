@@ -77,12 +77,12 @@ try {
         $flags=$flags.Replace('t.MaxFPS 60','DisableAllScreenMessages,t.MaxFPS 60')
     }
     if ($Track) {
-        $flags='/Game/Fuga/Maps/Mostruario '+$flags.Replace('-GalleryTest','-FugaTrackTest')
+        $flags='/Game/Fuga/Maps/Menu '+$flags.Replace('-GalleryTest','-FugaTrackTest')
         $flags=$flags.Replace('t.MaxFPS 60','DisableAllScreenMessages,t.MaxFPS 60')
         $flags=$flags.Replace('-ResX=1152 -ResY=720',"-ResX=$Width -ResY=$Height")
     }
     if ($Fleet) {
-        $flags=$flags.Replace('/Game/Fuga/Maps/Mostruario','/Game/Fuga/Maps/Treino?Pista').Replace('-FugaTrackTest','-FugaFleetTest')
+        $flags=$flags.Replace('/Game/Fuga/Maps/Menu','/Game/Fuga/Maps/Treino?Pista').Replace('-FugaTrackTest','-FugaFleetTest')
     }
     $flags=$flags.Replace('t.MaxFPS 60',"t.MaxFPS $Fps")
     if ($FixedStep) {

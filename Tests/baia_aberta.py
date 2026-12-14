@@ -109,7 +109,7 @@ def exercise():
     start("police", endpoint+"?Profile=1")
     wait("police", "job=1 ", 200)
     if args.capture:
-        start("thief", "/Game/Fuga/Maps/Mostruario?Base", f"-FugaBayFirst={args.port}")
+        start("thief", "/Game/Fuga/Maps/Menu?Base", f"-FugaBayFirst={args.port}")
     else:
         start("thief", endpoint)
     wait("thief", "job=0 players=3", 240)

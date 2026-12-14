@@ -17,7 +17,7 @@ class ProjectLayout(unittest.TestCase):
                        "Personagens", "Veiculos", "Vestuario", "Equipamento",
                        "Ambientes/Foz", "Interface", "Partilhados"):
             self.assertTrue((ASSETS / family).is_dir(), family)
-        for name in ("Baia", "Mostruario", "Treino", "Foz"):
+        for name in ("Baia", "Menu", "Treino", "Foz"):
             self.assertTrue((ROOT / "Content/Fuga/Maps" / f"{name}.umap").is_file(), name)
 
     def test_import_sources(self):

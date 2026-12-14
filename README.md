@@ -63,7 +63,7 @@ Usa **E** junto dos pontos de interação. Como civil podes fazer entregas e den
 
 [**Abrir FUGA para Windows**](Builds/FUGA/Windows/Fuga.exe) · [Jogar com amigos](Docs/Equipa.md) · [Roadmap](ROADMAP.md)
 
-Mantém as pastas Engine e Fuga junto ao Fuga.exe. No menu, escolhe **Jogar** para abrir a base e entrar na Baía ou **Mostruário** para ver os modelos. O treino de equipas e os ensaios da varanda usam o mesmo executável.
+Mantém as pastas Engine e Fuga junto ao Fuga.exe. No menu, escolhe **Jogar** para abrir a base e entrar na Baía ou **Vestuário** para mudar a personagem. O treino de equipas e os ensaios da varanda usam o mesmo executável.
 
 Na raiz do projeto, abre o PowerShell. Cada linha inicia um modo independente.
 
@@ -83,7 +83,7 @@ O [arquivo de marca de 12 de dezembro de 2026](Docs/Identidade/Marca/2026-12-12/
 
 ## C2 · Barro mate
 
-O [guia visual da Baía](Docs/Identidade/Baia-em-jogo.md) orienta o jogo. O menu apresenta o Maré GT em movimento de câmara no Unreal. O HUD mostra o tempo, a equipa e o estado da mala. Na versão de desenvolvimento, mantém **M** para consultar a carta da Baía ou **Tab** para ver as classificações da ronda. No pacote Windows anterior, o mapa e as equipas ainda partilham a tecla **Tab**. Nas partidas, a Baía usa fachadas, toldos, azulejos, árvores, uma torre do relógio e um ferry em barro mate. Poente veste menta e Nascente veste coral. O Maré GT recupera a carroçaria, os vidros e as jantes da versão Impacto. A mala mantém o acabamento em barro mate. O Mostruário mantém os manequins técnicos e os estudos de veículos.
+O [guia visual da Baía](Docs/Identidade/Baia-em-jogo.md) orienta o jogo. O menu apresenta o Maré GT em movimento de câmara no Unreal. O HUD mostra o tempo, a equipa e o estado da mala. Na versão de desenvolvimento, mantém **M** para consultar a carta da Baía ou **Tab** para ver as classificações da ronda. No pacote Windows anterior, o mapa e as equipas ainda partilham a tecla **Tab**. Nas partidas, a Baía usa fachadas, toldos, azulejos, árvores, uma torre do relógio e um ferry em barro mate. Poente veste menta e Nascente veste coral. O Maré GT recupera a carroçaria, os vidros e as jantes da versão Impacto. A mala mantém o acabamento em barro mate.
 
 O menu abre com **Jogar** selecionado. Usa o rato ou as setas e Enter. **F1** reduz o movimento e os clarões. Os novos sons assinalam navegação, confirmação, lançamento, receção e ressalto da mala. O ambiente do cais acompanha a ronda. **=** alterna as confirmações em jogo.
 
@@ -97,47 +97,15 @@ Escolhe **Campo de treino** no menu ou executa `Tools/Fuga.ps1 Live -Range`. Com
 
 Usa `Tests/Gallery.ps1 -DebugGame -Range` para verificar a seleção direta, a rotação, a mira, os pendentes, a pausa, a pontuação e o modo reduzido. Com `-WithAudio` e `-CaptureDirectory` também grava a mistura.
 
-## Mostruário e inventário
+## Vestuário
 
-Abre **Inventário** para percorrer todas as entradas do pacote. O atalho opcional `Tools/Atalhos/FUGA Mostruário.lnk` abre esta lista diretamente no Unreal em desenvolvimento. `Tools/Fuga.ps1 Gallery` abre a lista do pacote Windows instalado. Podes pesquisar por nome, categoria ou pasta. O separador **Recursos** inclui as fichas técnicas dos recursos empacotados em `/Game`. Alguns tipos só têm metadados. As variantes marcadas **Estudo** são para inspeção.
-
-Em desenvolvimento, abre o provador com `Tools/Fuga.ps1 Live -Wardrobe` ou escolhe **Personalizar** no menu. Para mudar de personagem, escolhe **Inventário → Personagens**, abre Manny ou Quinn e carrega em **V**. Arrasta para rodar e usa a roda para aproximar.
+Escolhe **Vestuário** no menu principal ou abre o editor diretamente com `Tools/Fuga.ps1 Live -Wardrobe`. Usa os botões no canto superior direito ou **Page Up / Page Down** para alternar entre Duarte e Leonor. Arrasta para rodar e usa a roda para aproximar.
 
 - **Roupa** permite combinar o conjunto, a peça de cabeça, o acessório, a mochila e a cor das luvas. O Integral da Baía oculta o cabelo, os óculos e os auscultadores. As escolhas regressam quando tiras o capacete. A Cruz do cais fica visível ao peito.
 - **Rosto** permite mudar formato, pele, penteado, cor do cabelo, barba e marcas. Durante a edição, os adereços da cabeça ficam ocultos. Usa Tab para alternar entre roupa e rosto.
-- **Enter** guarda o perfil da personagem e equipa-o em solo. **Esc** cancela as alterações. A cor das luvas aplica-se também às mãos em primeira pessoa. Em equipa mantêm-se as cores de identificação.
+- **Guardar e usar** ou **Enter** guarda o visual para o modo solo. **Voltar** ou **Esc** descarta as alterações. Ambos regressam diretamente ao menu principal.
 
-Os perfis anteriores conservam os índices guardados, agora com a nova paleta. Na falta de uma escolha para as luvas, o jogo usa Petróleo. O pacote Windows inclui o provador Bruma, o Duarte e a Leonor.
-
-
-Escolhe **Mostruário** com o rato ou carrega em ↓ e depois Enter. O mapa local `Mostruario` tem o seu próprio modo de jogo. **A minha base** abre a garagem privada. O servidor, o cliente e o modo Solo entram diretamente na partida.
-
-| No pavilhão | Ação |
-|---|---|
-| WASD e rato | Circular e olhar. Shift acelera, Espaço sobe e Ctrl desce |
-| 0 a 5 | Vista geral, Armas, Carros, Personagens, Objetos e Cenário. Repete o número para avançar no grupo |
-| E ou clique | Inspecionar. Rato ou setas para rodar, roda para aproximar e R para repor |
-| Page Up, Page Down | Percorrer o grupo durante a inspeção, incluindo a comparação |
-| 3, E, V | Escolher uma personagem, inspecionar e abrir o guarda-roupa |
-| Setas no guarda-roupa | Cima e baixo mudam a categoria. Esquerda e direita mudam a opção |
-| Enter, Esc, Backspace no guarda-roupa | Guardar e usar em solo, cancelar a edição ou repor a secção aberta |
-| C | Fixar uma peça e voltar a carregar noutra para comparar à escala original. Backspace limpa a seleção no pavilhão |
-| Espaço na inspeção | Alternar a bagageira, mover a placa ou ver a próxima animação |
-| S, F, F1 | Reproduzir ou parar o som, mostrar um efeito e reduzir movimento e clarões |
-| Tab | Pesquisar pelo nome no catálogo técnico. Usa as setas e Enter ou clica numa linha |
-| Esc | Voltar à posição anterior, fechar o catálogo ou sair para o menu |
-
-Para experimentar a comparação, carrega em **2, C, 2, C**. Os dois Maré GT partilham a luz e a escala. Para voltar a começar, sai para o menu com Esc e entra de novo.
-
-### Garagem da Maré
-
-Segue o corredor central ou usa **2** a partir da vista geral para alternar entre os dois Maré GT e experimentar a abertura da bagageira. O Bica, a Cais, a Trovão e o Vértice estão disponíveis na garagem da base e na Pista. Consulta [A base e a Baía](Docs/BaiaAberta.md).
-
-### Estaleiro 07 e guarda-roupa
-
-O corredor **1** reúne Vaga, Brasa, Salina, Falésia, Duna, Norte e Basalto. Na inspeção, S reproduz o som do modelo e T abre o campo de treino com esse modelo equipado. A [pasta Estaleiro](Assets/Armas/Estaleiro/Modelos/) contém os GLB aprovados.
-
-Em **3**, repete a tecla para alternar entre Manny e Quinn. Com **E** e **V**, escolhe roupa, adereço de cabeça, acessório e mochila. Há seis opções por categoria, incluindo a original, e três conjuntos prontos. O visual é individual para cada personagem. Enter guarda em `Saved/Mostruario.ini` e seleciona a personagem para a próxima partida a solo. O corpo e os adereços acompanham a animação em terceira pessoa. Na primeira pessoa vês os braços. A escolha é local e não se replica pela rede. As peças rígidas podem cruzar-se em poses extremas.
+O mapa de arranque é agora `Menu`. Os perfis continuam em `Saved/Mostruario.ini` para preservar as escolhas anteriores.
 
 Os [modelos editáveis](Assets/README.md) incluem ficheiros GLB e um projeto Blender com três cenas.
 
@@ -195,7 +163,7 @@ Para desenvolver, usa Unreal Engine 5.9.0, Visual Studio Build Tools 2022 com MS
 | Live | Abrir a interface do editor com o perfil do atelier |
 | Map | Regenerar a Baía e importar os recursos gerados pelo projeto |
 | Play -FromSource | Compilar o editor e abrir a versão das fontes. A mesma opção funciona com Gallery, Solo, Varanda, Pair, Host e Join |
-| Package | Compilar o jogo e empacotar a Baía, o Mostruário e o Treino em Builds/FUGA/Windows |
+| Package | Compilar o jogo e empacotar a Baía, o Menu e o Treino em Builds/FUGA/Windows |
 | Test -Suite Rules | Testar as regras C++ e os dados sem abrir o Unreal |
 | Test -Suite All | Validar a versão comum completa, incluindo o 3v3 local |
 

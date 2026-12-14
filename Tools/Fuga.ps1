@@ -210,8 +210,8 @@ if ($Action -eq 'Live') {
         }
     }
     if (!(Test-Path -LiteralPath $map)) { New-FugaMap }
-    if (($Simulation -or $Menu -or $Base -or $Inventory -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Fuga/Maps/Mostruario.umap'))) {
-        throw 'Missing Mostruario.umap. Restore the gallery map before starting Live.'
+    if (($Simulation -or $Menu -or $Base -or $Inventory -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Fuga/Maps/Menu.umap'))) {
+        throw 'Missing Menu.umap. Restore the gallery map before starting Live.'
     }
     $options='"' + $project + '" '
     if ($CityServer) {
@@ -228,10 +228,10 @@ if ($Action -eq 'Live') {
         $options+="/Game/Fuga/Maps/Baia?Simulacao?Profile=$SimulationProfile -multiprocess -LiveCoding -ModelContextProtocolPort=$controlPort"
     } elseif ($Menu) {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
-        $options+='/Game/Fuga/Maps/Mostruario -LiveCoding -ModelContextProtocolPort=18593'
+        $options+='/Game/Fuga/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593'
     } elseif ($Base) {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
-        $options+='/Game/Fuga/Maps/Mostruario?Base -LiveCoding -ModelContextProtocolPort=18590'
+        $options+='/Game/Fuga/Maps/Menu?Base -LiveCoding -ModelContextProtocolPort=18590'
     } elseif ($Range -or $Track) {
         if (!(Test-Path -LiteralPath (Join-Path $root 'Content/Fuga/Maps/Treino.umap'))) { throw 'Missing Treino.umap' }
         $options+='/Game/Fuga/Maps/Treino'
@@ -247,7 +247,7 @@ if ($Action -eq 'Live') {
         $options+=' -LiveCoding'
     } elseif ($Inventory -or $Wardrobe) {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
-        $options+='/Game/Fuga/Maps/Mostruario -LiveCoding'
+        $options+='/Game/Fuga/Maps/Menu -LiveCoding'
         if ($Wardrobe) { $options+=' -FugaWardrobe -ModelContextProtocolPort=18378' }
         else { $options+=' -FugaInventory -ModelContextProtocolPort=18379' }
     } else {
@@ -261,7 +261,7 @@ if ($Action -eq 'Live') {
 if (!$usePackage) { Build-FugaEditor }
 if ($Action -eq 'Build') { return }
 if (!$usePackage -and ($Action -eq 'Map' -or !(Test-Path -LiteralPath $map))) { New-FugaMap }
-$gallery=Join-Path $root 'Content/Fuga/Maps/Mostruario.umap'
+$gallery=Join-Path $root 'Content/Fuga/Maps/Menu.umap'
 if (!$usePackage -and $Action -in 'Play','Gallery','Package' -and !(Test-Path -LiteralPath $gallery)) {
     $generator=Join-Path $PSScriptRoot 'build_gallery.py'
     $commandlet=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
@@ -270,9 +270,9 @@ if (!$usePackage -and $Action -in 'Play','Gallery','Package' -and !(Test-Path -L
     if ($run.ExitCode -ne 0 -or !(Test-Path -LiteralPath $gallery)) { throw 'Gallery generation failed.' }
 }
 switch ($Action) {
-    'Play' { Start-FugaGame '/Game/Fuga/Maps/Mostruario' 10 }
+    'Play' { Start-FugaGame '/Game/Fuga/Maps/Menu' 10 }
     'Varanda' { Start-FugaGame '/Game/Fuga/Maps/Baia' 10 }
-    'Gallery' { Start-FugaGame '/Game/Fuga/Maps/Mostruario -FugaInventory' 10 }
+    'Gallery' { Start-FugaGame '/Game/Fuga/Maps/Menu -FugaInventory' 10 }
     'Editor' { Start-Process -FilePath $editor -ArgumentList ('"' + $project + '"') -WorkingDirectory $root }
     'Solo' { Start-FugaGame "/Game/Fuga/Maps/Baia$nameOption" 10 }
     'Host' { Start-FugaGame "/Game/Fuga/Maps/Baia?listen$nameOption -port=$Port" 10 }
@@ -289,7 +289,7 @@ switch ($Action) {
         Start-FugaGame "127.0.0.1:$Port" 930
     }
     'Package' {
-        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development -build -cook -map=/Game/Fuga/Maps/Baia+/Game/Fuga/Maps/Mostruario+/Game/Fuga/Maps/Treino -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
+        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development -build -cook -map=/Game/Fuga/Maps/Baia+/Game/Fuga/Maps/Menu+/Game/Fuga/Maps/Treino -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
         if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
         if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
         Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Fuga.ps1')

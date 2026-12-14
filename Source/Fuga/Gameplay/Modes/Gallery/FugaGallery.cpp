@@ -43,7 +43,8 @@ void AFugaGallery::BeginPlay()
     SetViewTarget(Lens);
     Catalog();
     const bool bPractice=UGameplayStatics::GetCurrentLevelName(this,true)==TEXT("Treino");
-    if (!bPractice) Pavilion();
+    if (!bPractice && (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) ||
+        FParse::Param(FCommandLine::Get(),TEXT("FugaInventory")))) Pavilion();
     MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Fuga/Art/Menu/T_Baia.T_Baia"), nullptr, LOAD_NoWarn);
     LookoutArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Fuga/Art/Menu/T_Lookout.T_Lookout"), nullptr, LOAD_NoWarn);
     BootBubbleTex=FugaBootBubble::CreateDynamicRGBA(FugaBootBubble::BubbleSize,FugaBootBubble::BubbleSize);
@@ -54,7 +55,7 @@ void AFugaGallery::BeginPlay()
     if (!bPractice)
     {
         Portraits=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Bruma/Rostos.Rostos"));
-        CategoryArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Bruma/Categorias.Categorias"));
+        CategoryArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Fuga/Art/Bruma/CategoriasBruma.CategoriasBruma"));
     }
     Panel=CreateWidget<UFugaGalleryUI>(this,UFugaGalleryUI::StaticClass());
     Panel->SetIsFocusable(true);
@@ -222,7 +223,7 @@ void AFugaGallery::SwitchView(EGalleryView Next)
     {
         MenuOpenedAt=FSlateApplication::Get().GetCurrentTime();
         MenuRow=FugaMenu::Play;
-        const bool bAutoSkip=bBase || bReduced ||
+        const bool bAutoSkip=bMenuBootDone || bBase || bReduced ||
             FParse::Param(FCommandLine::Get(),TEXT("FugaBlockTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("FugaGalleryTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("FugaTrackTest")) ||
@@ -328,14 +329,19 @@ void AFugaGallery::Action(FKey K)
     if (bFitting && K!=EKeys::MouseScrollDown && K!=EKeys::MouseScrollUp && K!=EKeys::R && K!=EKeys::F1 && K!=EKeys::SpaceBar)
     {
         Dress(K);
-        if (!bFitting) SetCursorMode(false);
+        if (!bFitting && ReturnView==EGalleryView::Menu)
+        {
+            ClearStage();
+            SwitchView(EGalleryView::Menu);
+        }
+        else if (!bFitting) SetCursorMode(false);
         return;
     }
 #if WITH_EDITOR
     // Refresh the pavilion after a Live Coding update without restarting the editor.
     if (K==EKeys::F5 && !bFitting && GetNetMode()==NM_Standalone && !GIsEditor)
     {
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Mostruario"));
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Menu"));
         return;
     }
 #endif
@@ -364,18 +370,14 @@ void AFugaGallery::Action(FKey K)
             if (MenuRow==FugaMenu::Outfit)
             {
                 Pin=INDEX_NONE;
-                Jump(0);
-                Browse(3);
-                if (!Results.IsEmpty())
+                const FString Active=FugaLook::Active();
+                const FString Name=Active==TEXT("Quinn") || Active==TEXT("Leonor") ? TEXT("Leonor") : TEXT("Duarte");
+                const int32 Id=Items.IndexOfByPredicate([&](const FFugaEntry& Item)
                 {
-                    FString Equipped=FugaLook::Active();
-                    if (!FugaPeople::Supports(Equipped) &&
-                        Results.ContainsByPredicate([&](int32 N){return Items[N].Name==TEXT("Duarte");}))
-                        Equipped=Equipped==TEXT("Quinn") ? TEXT("Leonor") : TEXT("Duarte");
-                    const auto* Id=Results.FindByPredicate([&](int32 N){return Items[N].Name==Equipped;});
-                    Inspect(Id ? *Id : Results[0],false);
-                    if (Customizable()) Action(EKeys::V);
-                }
+                    return Item.Kind==EExhibit::Person && Item.Name==Name;
+                });
+                Inspect(Id,false);
+                if (Customizable()) Action(EKeys::V);
             }
             else if (MenuRow==FugaMenu::Range) EnterRange(0);
             else if (MenuRow==FugaMenu::Settings) OpenSettings();
