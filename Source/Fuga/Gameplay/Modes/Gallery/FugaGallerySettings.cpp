@@ -118,6 +118,14 @@ void AFugaGallery::SettingsProbe(const FString& Path)
             G.Action(EKeys::Escape);
             UE_LOG(LogTemp,Display,TEXT("FUGA_MENU_KEYS reset=%d settings=%d row=%d"),int32(bPass),int32(G.bSettings),G.MenuRow);
         }},
+        {5.0f,[](AFugaGallery& G){
+            G.Action(EKeys::Enter);
+            G.SettingsPoint(FVector2D(120,58),true);
+            const bool bTitleIgnored=G.bSettings;
+            G.SettingsPoint(FVector2D(1140,58),true);
+            UE_LOG(LogTemp,Display,TEXT("FUGA_MENU_BACK titleIgnored=%d closed=%d row=%d"),
+                int32(bTitleIgnored),int32(!G.bSettings),G.MenuRow);
+        }},
         {5.4f,[Path](AFugaGallery& G){
             FScreenshotRequest::RequestScreenshot(Path+TEXT(".menu.png"),true,false);
         }},

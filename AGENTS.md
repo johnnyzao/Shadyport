@@ -8,6 +8,11 @@ O ponto de contacto do FUGA é a conversa do líder no BitBuddies. Consulta a co
 - Atribui cada ficheiro partilhado a um único responsável de cada vez. Coordena compilações, empacotamentos e medições de desempenho. Preserva os jogos que o utilizador tem abertos e o arquivo das cópias antigas.
 - O orquestrador verifica o resultado conjunto, distingue o que está na raiz do que só existe numa cópia e atualiza o registo quando mudar uma decisão, entrega ou pendência relevante. Não marques uma funcionalidade como integrada apenas porque passou em testes isolados.
 
+## Interface dos menus
+
+- Usa a entrada e o ecrã de carregamento como referências visuais. As Definições ocupam uma página inteira, com Geral, Gráficos, Controlos, Áudio e Teclas.
+- Mantém o título FUGA sozinho. Até aprovação explícita da marca, não acrescentes grafismos ao título, slogans, subtítulos ou frases secundárias. Evita repetir a seleção em cartões ou etiquetas e nunca simules dados de estado. Conserva instruções necessárias, avisos e feedback das ações.
+
 ## Pasta de testes
 
 - Em todos os testes do FUGA, incluindo os dos subagentes, guarda os ficheiros gerados em `output/` junto de `Fuga.uproject`. Cria uma subpasta por execução para os scripts temporários, capturas, vídeos, logs, relatórios e previews de teste.
