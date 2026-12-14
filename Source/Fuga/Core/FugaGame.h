@@ -327,11 +327,13 @@ public:
 private:
     void LoadMatchSettings();
     FugaPerspective::FState Perspective;
+    FugaPerspective::FShoulder Shoulder;
+    void UpdateShoulder(float DeltaSeconds);
     bool bShowingFirstPerson=false;
     void SetPerspectiveVisibility(bool bFirstPerson);
     // Camera rig of the last aimed frame. Changing perspective or shoulder zoom keeps that world point under the reticle.
-    float KeptThird=-1.f,KeptAim=0.f;
-    FVector ShoulderCamera(const FVector& Eye,const FRotator& Look,float Third,float ShoulderAim) const;
+    float KeptThird=-1.f,KeptAim=0.f,KeptSide=1.f;
+    FVector ShoulderCamera(const FVector& Eye,const FRotator& Look,float Third,float ShoulderAim,float Side) const;
     void KeepAimPoint();
     friend bool FugaPings::Aim(AFugaCharacter& Player, const APlayerController& Controller);
     friend bool FugaPings::Mark(AFugaCharacter& Player, const FVector& WorldPoint);
@@ -495,9 +497,9 @@ private:
     void ResetPractice();
     UFUNCTION(Server, Reliable) void ServerInteract(int32 ExpectedRevision, bool bDrop);
     UFUNCTION(Server, Reliable) void ServerReset();
-    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,bool bReduced);
+    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,bool bReduced,int8 Side);
     void ServerAttempt_Implementation();
-    void ResolveAttempt(FRotator View,float Third,float ShoulderAim,bool bReduced);
+    void ResolveAttempt(FRotator View,float Third,float ShoulderAim,bool bReduced,float Side=1.f);
     UFUNCTION(Client, Reliable) void ClientFeedback(bool bCleared);
 };
 

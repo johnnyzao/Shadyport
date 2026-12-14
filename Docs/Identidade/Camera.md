@@ -14,11 +14,18 @@ Em **Definições → Perspetiva**, escolhe entre três vistas:
 
 Em **Modo de mira**, **Segurar** mantém a mira ativa enquanto carregas no botão direito. É o modo predefinido. Com **Alternar**, um toque ativa a mira e o seguinte desativa-a. O disparo, por si só, mantém a perspetiva e o campo de visão atuais nos três modos.
 
+Em **Ombro**, escolhes de que lado fica a câmara de terceira pessoa:
+
+- **Automático (predefinido).** Começa sobre o ombro direito. Se uma parede, um carro ou uma esquina fecharem esse lado, a câmara passa para o ombro esquerdo e volta à direita quando o lado direito fica livre durante um instante. Num corredor fechado dos dois lados, fica onde está.
+- **Direito** e **Esquerdo.** A câmara fica sempre sobre o ombro escolhido.
+
+**N**, por defeito, troca de ombro a qualquer momento, também a meio de um combate e com a mira ativa. A troca dura **180 ms** (**50 ms** com movimento reduzido) e mantém-se até ao fim da partida sem alterar a escolha guardada. Ao mudar de ombro, a mira continua sobre os alvos distantes. Junto a uma parede, a vista não roda para o obstáculo. O servidor recebe o lado da câmara com cada disparo.
+
 No carro, o condutor e os passageiros usam a vista exterior. Entrar cancela a mira, mesmo a meio da transição, e sair recupera a perspetiva escolhida a pé.
 
 ## Controlos no Unreal
 
-A escolha de perspetiva aplica-se à Baía e à Zona de testes. **Z**, por defeito, alterna diretamente entre as duas vistas fixas e guarda a escolha. Podes reatribuir o atalho em **Teclas** e voltar a **Automática** em **Perspetiva**.
+A escolha de perspetiva aplica-se à Baía e à Zona de testes. **Z**, por defeito, alterna diretamente entre as duas vistas fixas e guarda a escolha. Podes reatribuir o atalho em **Teclas** e voltar a **Automática** em **Perspetiva**. **Trocar de ombro** também se reatribui em **Teclas**.
 
 Se pedires a outra vista durante uma troca, a câmara inverte o percurso no ponto em que vai.
 
@@ -30,7 +37,8 @@ O percurso completo dura **150 ms para entrar** e **100 ms para voltar**. O rato
 2. Na Baía ou na Zona de testes, verificar que o botão esquerdo sozinho dispara em terceira pessoa com o campo de visão normal. Confirmar a entrada pela mira ao premir o botão direito e o regresso à vista de jogo ao largá-lo nos sete modelos.
 3. Experimentar **Alternar** com dois toques em **Automática**. Confirmar que **Primeira** conserva a vista ao terminar a mira e que **Terceira** continua sobre o ombro ao apontar. Alternar entre as duas com o atalho e recuperar **Automática** nas Definições.
 4. Entrar no carro a partir de cada vista e a meio da troca. Verificar condutor e passageiros, incluindo a saída em andamento e a recuperação da vista a pé.
-5. Repetir com movimento reduzido e a 30, 60 e 120 FPS. Medir a duração nos dois sentidos e avaliar com o jogador se consegue recuperar a visão lateral sem perder a orientação.
+5. Encostar a personagem a uma parede do lado direito em **Ombro · Automático** e confirmar que a câmara passa para a esquerda sem atravessar a parede nem puxar a mira. Afastar e confirmar o regresso à direita. Trocar de ombro com **N** a pé, a correr e com a mira ativa.
+6. Repetir com movimento reduzido e a 30, 60 e 120 FPS. Medir a duração nos dois sentidos e avaliar com o jogador se consegue recuperar a visão lateral sem perder a orientação.
 
 ## Ensaios no Unreal 5.9
 

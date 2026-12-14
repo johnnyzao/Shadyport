@@ -70,6 +70,8 @@ namespace FugaWalkthrough
         if (!Eyes) return Finish(false);
         const FVector Eye=Eyes->GetComponentLocation();
         const double Distance=FVector::Dist(View.Location,Eye);
+        // Positive over the right shoulder, negative over the left.
+        const double Lateral=FVector::DotProduct(View.Location-Eye,FRotationMatrix(View.Rotation).GetUnitAxis(EAxis::Y));
         const double Age=Now-Changed;
         const auto Report=[&](const TCHAR* State)
         {
@@ -164,7 +166,8 @@ namespace FugaWalkthrough
         case 5:
             if (!View.Rotation.Equals(Firing,.01) || !PC.GetControlRotation().Equals(Firing,.01)) return Finish(false);
             if (Age<.25) return;
-            Panel->DestroyComponent();
+            // Aim and release with a wall just ahead: releasing must not swing the view onto it.
+            Panel->SetWorldLocation(Eye+FVector(120,0,0));
             if (Runner.Ammo()>=AmmoBefore || Distance<235 || Runner.Aim>.01f ||
                 !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
             Report(TEXT("fire-third-no-zoom"));
@@ -176,17 +179,63 @@ namespace FugaWalkthrough
             if (Distance>.5 || !Runner.ShowsFirstPerson() || Runner.Aim<.98f || View.FOV>=Runner.BaseFov-5.f)
                 return Finish(false);
             Report(TEXT("aim-held-first"));
+            Firing=PC.GetControlRotation();
             Key(EKeys::RightMouseButton,false);
             return Next();
         case 7:
+        {
             if (Age<.4) return;
             if (Distance<235 || Runner.Aim>.01f || !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
+            const double Swing=FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(
+                FVector::DotProduct(Firing.Vector(),PC.GetControlRotation().Vector()),-1.,1.)));
+            UE_LOG(LogTemp,Display,TEXT("FUGA_PERSPECTIVE near-wall-release swing_deg=%.2f"),Swing);
+            if (Swing>4.) return Finish(false);
             Report(TEXT("aim-release-third"));
+            // A wall along the right shoulder: Automática moves the lens over the left one.
+            Panel->SetBoxExtent(FVector(200,10,130));
+            Panel->SetWorldLocation(Eye+FVector(-100,60,0));
+            Step=100;
+            Changed=Now;
+            return;
+        }
+        case 100:
+            if (Age<.6) return;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_PERSPECTIVE shoulder-wall lateral=%.1f"),Lateral);
+            if (Lateral>-40) return Finish(false);
+            Report(TEXT("shoulder-avoids-wall"));
+            Panel->DestroyComponent();
+            Step=101;
+            Changed=Now;
+            return;
+        case 101:
+            if (Age<.9) return;
+            if (Lateral<40) return Finish(false);
+            Report(TEXT("shoulder-returns-right"));
+            Key(EKeys::N,true);
+            Step=102;
+            Changed=Now;
+            return;
+        case 102:
+            Key(EKeys::N,false);
+            if (Age<.4) return;
+            if (Lateral>-40) return Finish(false);
+            Report(TEXT("shoulder-key-left"));
+            Key(EKeys::N,true);
+            Step=103;
+            Changed=Now;
+            return;
+        case 103:
+            Key(EKeys::N,false);
+            if (Age<.4) return;
+            if (Lateral<40) return Finish(false);
+            Report(TEXT("shoulder-key-right"));
             Car=World->SpawnActor<AFugaCar>(Runner.GetActorLocation()+FVector(0,220,-32),FRotator::ZeroRotator);
             if (!Car) return Finish(false);
             Car->bEast=Runner.East();
             Key(EKeys::RightMouseButton,true);
-            return Next();
+            Step=8;
+            Changed=Now;
+            return;
         case 8:
             if (Distance>240 || Distance<1) return;
             Key(EKeys::F,true);

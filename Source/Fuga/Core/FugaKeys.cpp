@@ -32,6 +32,7 @@ namespace
             {TEXT("Reload"),TEXT("Recarregar"),EKeys::R},
             {TEXT("Swap"),TEXT("Alternar com Brasa"),EKeys::Q},
             {TEXT("Perspective"),TEXT("Alternar perspetiva"),EKeys::Z},
+            {TEXT("Shoulder"),TEXT("Trocar de ombro"),EKeys::N},
             {TEXT("Use"),TEXT("Interagir"),EKeys::E},
             {TEXT("Inventory"),TEXT("Inventário pessoal"),EKeys::B},
             {TEXT("Car"),TEXT("Entrar ou sair do carro"),EKeys::F},

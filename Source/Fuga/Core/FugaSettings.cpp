@@ -56,6 +56,30 @@ namespace
         return EPerspectiveMode((int32(Mode)+Direction%Count+Count)%Count);
     }
 
+    using FugaSettings::EShoulderMode;
+
+    EShoulderMode LoadShoulderMode()
+    {
+        using namespace FugaSettings;
+        int32 Mode=0;
+        if (UseMatchSettingsConfig()) GConfig->GetInt(Section,ShoulderKey,Mode,GGameUserSettingsIni);
+        return Mode>=0 && Mode<ShoulderModeCount ? EShoulderMode(Mode) : EShoulderMode::Automatic;
+    }
+
+    EShoulderMode CycleShoulder(EShoulderMode Mode,int32 Direction)
+    {
+        const int32 Count=FugaSettings::ShoulderModeCount;
+        return EShoulderMode((int32(Mode)+Direction%Count+Count)%Count);
+    }
+
+    void SaveShoulderMode(EShoulderMode Mode)
+    {
+        using namespace FugaSettings;
+        if (!UseMatchSettingsConfig()) return;
+        GConfig->SetInt(Section,ShoulderKey,int32(Mode),GGameUserSettingsIni);
+        GConfig->Flush(false,GGameUserSettingsIni);
+    }
+
     void SavePerspectiveMode(EPerspectiveMode Mode)
     {
         using namespace FugaSettings;
@@ -97,6 +121,7 @@ void FugaSettings::FValues::Load()
         GConfig->GetInt(Section,FugaSettings::Volume,Volume,GGameUserSettingsIni);
         PerspectiveMode=LoadPerspectiveMode();
         GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
+        ShoulderMode=LoadShoulderMode();
     }
     Fov=FMath::IsFinite(Fov) ? FMath::Clamp(Fov,82.f,110.f) : 94.f;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
@@ -120,6 +145,7 @@ const TCHAR* FugaSettings::FValues::Label(EFugaSetting Setting)
     case EFugaSetting::Interface: return TEXT("Interface");
     case EFugaSetting::Perspective: return TEXT("Perspetiva");
     case EFugaSetting::AimBehavior: return TEXT("Modo de mira");
+    case EFugaSetting::Shoulder: return TEXT("Ombro");
     default: return TEXT("");
     }
 }
@@ -142,6 +168,9 @@ FString FugaSettings::FValues::Text(EFugaSetting Setting) const
         return PerspectiveMode==EPerspectiveMode::First ? TEXT("Primeira") :
             PerspectiveMode==EPerspectiveMode::Third ? TEXT("Terceira") : TEXT("Automática");
     case EFugaSetting::AimBehavior: return bAimToggle ? TEXT("Alternar") : TEXT("Segurar");
+    case EFugaSetting::Shoulder:
+        return ShoulderMode==EShoulderMode::Right ? TEXT("Direito") :
+            ShoulderMode==EShoulderMode::Left ? TEXT("Esquerdo") : TEXT("Automático");
     default: return Enabled(Setting) ? TEXT("Ativado") : TEXT("Desativado");
     }
 }
@@ -208,6 +237,10 @@ bool FugaSettings::FValues::Step(EFugaSetting Setting,int32 Direction,UWorld* Wo
         PerspectiveMode=CyclePerspective(PerspectiveMode,Direction);
         SavePerspectiveMode(PerspectiveMode);
         return true;
+    case EFugaSetting::Shoulder:
+        ShoulderMode=CycleShoulder(ShoulderMode,Direction);
+        SaveShoulderMode(ShoulderMode);
+        return true;
     case EFugaSetting::AimBehavior:
         bAimToggle=!bAimToggle;
         Name=AimToggle;
@@ -227,7 +260,9 @@ bool FugaSettings::FValues::Step(EFugaSetting Setting,int32 Direction,UWorld* Wo
 void FugaSettings::FPerspectiveOptions::Load()
 {
     bViewFlipped=false;
+    bShoulderFlipped=false;
     if (!UseMatchSettingsConfig()) return;
+    ShoulderMode=LoadShoulderMode();
     Mode=LoadPerspectiveMode();
     GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
     GConfig->GetBool(Section,Motion,bReducedMotion,GGameUserSettingsIni);
@@ -252,6 +287,7 @@ void AFugaCharacter::LoadMatchSettings()
     using namespace FugaSettings;
     PerspectiveOptions.Load();
     Perspective.Restore(PerspectiveOptions.WantsFirstPerson(bAiming));
+    Shoulder.Restore(PerspectiveOptions.PreferredSide());
     bComfort=PerspectiveOptions.bReducedMotion;
     if (UseMatchSettingsConfig())
     {
@@ -319,6 +355,11 @@ bool AFugaCharacter::AdjustMatchSetting(EFugaSetting Setting,int32 Direction)
         PerspectiveOptions.Mode=CyclePerspective(PerspectiveOptions.Mode,Direction);
         PerspectiveOptions.bViewFlipped=false;
         SavePerspectiveMode(PerspectiveOptions.Mode);
+        return true;
+    case EFugaSetting::Shoulder:
+        PerspectiveOptions.ShoulderMode=CycleShoulder(PerspectiveOptions.ShoulderMode,Direction);
+        PerspectiveOptions.bShoulderFlipped=false;
+        SaveShoulderMode(PerspectiveOptions.ShoulderMode);
         return true;
     case EFugaSetting::AimBehavior:
         EndAim();
@@ -541,6 +582,7 @@ FugaSettings::FValues AFugaPlayerController::MatchPrefs() const
         Prefs.Volume=Runner->MasterVolume;
         Prefs.PerspectiveMode=Runner->PerspectiveOptions.Mode;
         Prefs.bAimToggle=Runner->PerspectiveOptions.bAimToggle;
+        Prefs.ShoulderMode=Runner->PerspectiveOptions.ShoulderMode;
     }
     return Prefs;
 }

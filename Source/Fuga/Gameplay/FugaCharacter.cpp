@@ -428,6 +428,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         TuckBlend=0;
         FootAudio={};
         Perspective.Restore(PerspectiveOptions.WantsFirstPerson(false));
+        Shoulder.Restore(PerspectiveOptions.PreferredSide());
         KeptThird=-1;
         bPressPending=false;
         BurstLeft=ServerBurstLeft=0;
@@ -507,6 +508,9 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     if (bCanLook && PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Perspective)))
         PerspectiveOptions.ToggleView(bSightActive);
     Perspective.Update(DeltaSeconds,bComfort,PerspectiveOptions.WantsFirstPerson(bSightActive));
+    if (bCanLook && PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Shoulder)))
+        PerspectiveOptions.bShoulderFlipped=!PerspectiveOptions.bShoulderFlipped;
+    UpdateShoulder(DeltaSeconds);
     KeepAimPoint();
     bSlowHeld=PC && !PC->SettingsOpen() && PC->IsInputKeyDown(FugaKeys::Get(EFugaAction::Slow));
     UpdatePace();
@@ -531,7 +535,8 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         {
             if (BurstLeft) --BurstLeft;
             EmitPulse();
-            ServerViewAttempt(GetBaseAimRotation(),FMath::RoundToInt(255*Perspective.ThirdWeight()),FMath::RoundToInt(255*Aim),bComfort);
+            ServerViewAttempt(GetBaseAimRotation(),FMath::RoundToInt(255*Perspective.ThirdWeight()),FMath::RoundToInt(255*Aim),bComfort,
+                FMath::RoundToInt(127*Shoulder.Side()));
         }
         else { BurstLeft=0; Reload(); }
         NextAttempt=Now+(BurstLeft ? FugaFps::BurstInterval : Pattern.Interval);
@@ -545,16 +550,16 @@ void AFugaCharacter::ServerAttempt_Implementation()
     ResolveAttempt(IsBot() ? AimBot.Rotation() : GetBaseAimRotation(),0,0,false);
 }
 
-void AFugaCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,bool bReduced)
+void AFugaCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,bool bReduced,int8 Side)
 {
     if (Look.ContainsNaN()) return;
     Look.Normalize();
     if (FMath::Abs(Look.Pitch)>84.1) return;
     Look.Roll=0;
-    ResolveAttempt(Look,ThirdWeight/255.f,ShoulderAim/255.f,bReduced);
+    ResolveAttempt(Look,ThirdWeight/255.f,ShoulderAim/255.f,bReduced,FMath::Clamp(Side/127.f,-1.f,1.f));
 }
 
-void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,bool bReduced)
+void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,bool bReduced,float Side)
 {
     if (Utility || FFugaBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
@@ -587,7 +592,7 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
         const float Height=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+LowEyeHeight();
         const float Offset=CastChecked<UFugaBodyMesh>(GetMesh())->ShoulderHeight(Height)-Height;
         FRotator Rotation;
-        Camera=FugaPerspective::Place(*GetWorld(),this,Start,View,Third,ShoulderAim,bReduced,Rotation,Offset);
+        Camera=FugaPerspective::Place(*GetWorld(),this,Start,View,Third,ShoulderAim,bReduced,Rotation,Offset,Side);
     }
     FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
     static_assert(UE_ARRAY_COUNT(FugaRules::Designs)==Estaleiro::Count);

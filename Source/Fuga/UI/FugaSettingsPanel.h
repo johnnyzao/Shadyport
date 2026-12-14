@@ -18,7 +18,7 @@ namespace FugaSettingsPanel
         EFugaSetting::Volume,EFugaSetting::Sensitivity,EFugaSetting::Fov,
         EFugaSetting::Motion,EFugaSetting::Confirmation,EFugaSetting::Perspective,EFugaSetting::AimBehavior,
         EFugaSetting::Environment,EFugaSetting::Weapons,EFugaSetting::Impacts,
-        EFugaSetting::Eliminations,EFugaSetting::Effects,EFugaSetting::Interface
+        EFugaSetting::Eliminations,EFugaSetting::Effects,EFugaSetting::Interface,EFugaSetting::Shoulder
     };
     inline constexpr int32 PingRow=SettingCount;
     inline constexpr int32 GeneralCount=SettingCount+1;
@@ -38,6 +38,10 @@ namespace FugaSettingsPanel
         return KeyTop+KeyStep*(Index<FugaKeys::SecondGroup ? Index : Index-FugaKeys::SecondGroup);
     }
     inline float GeneralRowTop(int32 Row) { return GeneralTop+GeneralStep*Row; }
+    // Pages with four rows tighten the spacing so the last row clears "Sair para o menu".
+    inline constexpr float TightStep=86,TightHeight=78;
+    inline float GeneralRowTop(int32 Row,int32 Rows) { return GeneralTop+(Rows>3 ? TightStep : GeneralStep)*Row; }
+    inline float GeneralRowHeight(int32 Rows) { return Rows>3 ? TightHeight : GeneralHeight; }
     bool IsToggle(int32 Row);
 
     // Converts a position inside a widget or viewport to the 1280 × 720 menu space.

@@ -7,7 +7,7 @@
 // the test track and the Definições screens of the main menu and the match.
 enum class EFugaAction : uint8
 {
-    Forward, Backward, Left, Right, Jump, Run, Crouch, Slow, Fire, Aim, Reload, Swap, Perspective,
+    Forward, Backward, Left, Right, Jump, Run, Crouch, Slow, Fire, Aim, Reload, Swap, Perspective, Shoulder,
     Use, Inventory, Car, Hatch, Drop, Pass, Caldeira, Practice, Garage, Guide, Sound, Flight,
     Count
 };

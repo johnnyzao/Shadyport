@@ -229,32 +229,61 @@ FRotator AFugaCharacter::GetBaseAimRotation() const
     return Controller && !InFreeCam() ? Controller->GetControlRotation() : Super::GetBaseAimRotation();
 }
 
-FVector AFugaCharacter::ShoulderCamera(const FVector& Eye,const FRotator& Look,float Third,float ShoulderAim) const
+FVector AFugaCharacter::ShoulderCamera(const FVector& Eye,const FRotator& Look,float Third,float ShoulderAim,float Side) const
 {
     const auto* Body=CastChecked<UFugaBodyMesh>(GetMesh());
     const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
     FRotator Unused;
     return FugaPerspective::Place(*GetWorld(),this,Eye,Look,Third,ShoulderAim,bComfort,Unused,
-        Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet);
+        Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet,Side);
+}
+
+void AFugaCharacter::UpdateShoulder(float DeltaSeconds)
+{
+    // Both booms are probed even in first person, so leaving the sight already lands on the open side.
+    const float Preferred=PerspectiveOptions.PreferredSide();
+    float PreferredRoom=1.f,OtherRoom=1.f;
+    if (PerspectiveOptions.AvoidsWalls() && Controller)
+    {
+        const auto* Body=CastChecked<UFugaBodyMesh>(GetMesh());
+        const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
+        const float Height=Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet;
+        const FVector Eye=Eyes->GetComponentLocation();
+        const FRotator Look=GetBaseAimRotation();
+        PreferredRoom=FugaPerspective::Room(*GetWorld(),this,Eye,Look,Aim,bComfort,Height,Preferred);
+        OtherRoom=FugaPerspective::Room(*GetWorld(),this,Eye,Look,Aim,bComfort,Height,-Preferred);
+    }
+    Shoulder.Update(DeltaSeconds,bComfort,Preferred,PerspectiveOptions.AvoidsWalls(),PreferredRoom,OtherRoom);
 }
 
 void AFugaCharacter::KeepAimPoint()
 {
     // Same rotation from a moved lens is a parallel ray: it would hit another point.
-    // When only the rig moves (perspective or shoulder zoom), turn the view onto the point the reticle held.
+    // When only the rig moves (perspective, shoulder zoom or side), turn the view onto the point the reticle held.
     auto* PC=Cast<APlayerController>(Controller);
     const float Third=Perspective.ThirdWeight();
-    const float PrevThird=KeptThird,PrevAim=KeptAim;
+    const float Side=Shoulder.Side();
+    const float PrevThird=KeptThird,PrevAim=KeptAim,PrevSide=KeptSide;
     KeptThird=Third;
     KeptAim=Aim;
-    if (!PC || PrevThird<0 || (PrevThird==Third && PrevAim==Aim) || (PrevThird<=0 && Third<=0)) return;
+    KeptSide=Side;
+    if (!PC || PrevThird<0 || (PrevThird==Third && PrevAim==Aim && PrevSide==Side) || (PrevThird<=0 && Third<=0)) return;
     const FVector Eye=Eyes->GetComponentLocation();
     const FRotator Look=PC->GetControlRotation();
-    const FVector Held=FugaPerspective::Focus(*GetWorld(),this,ShoulderCamera(Eye,Look,PrevThird,PrevAim),Look);
+    const FVector Lens=ShoulderCamera(Eye,Look,PrevThird,PrevAim,PrevSide);
+    // Keeping a point a step away from the lens means swinging the view onto the nearest wall or corner,
+    // which reads as aim assist.
+    // Closer hits are replaced by a far point on the same ray, so the view barely turns.
+    // A shoulder swap moves the lens furthest sideways, so it only keeps distant points.
+    const bool bOnlySide=PrevThird==Third && PrevAim==Aim;
+    const double NearestHeld=bOnlySide ? 2500. : 800.;
+    const FVector Hit=FugaPerspective::Focus(*GetWorld(),this,Lens,Look);
+    const double Reach=FVector::Dist(Lens,Hit);
+    const FVector Held=Lens+Look.Vector()*(Reach>=NearestHeld ? Reach : 2500.);
     FRotator Solved=Look;
     for (int32 I=0;I<8;++I)
     {
-        const FVector Toward=Held-ShoulderCamera(Eye,Solved,Third,Aim);
+        const FVector Toward=Held-ShoulderCamera(Eye,Solved,Third,Aim,Side);
         // A point on top of the lens has no stable direction; leave the view as it is.
         if (Toward.SizeSquared()<FMath::Square(40.)) return;
         Solved=Toward.Rotation();
@@ -278,7 +307,7 @@ void AFugaCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
         const FVector Eye=View.Location;
         const FRotator Look=GetBaseAimRotation();
         View.Rotation=Look;
-        View.Location=ShoulderCamera(Eye,Look,Third,Aim);
+        View.Location=ShoulderCamera(Eye,Look,Third,Aim,Shoulder.Side());
         SetPerspectiveVisibility(FVector::DistSquared(View.Location,Eye)<FMath::Square(88.));
         if (!bShowingFirstPerson)
             View.FOV=FMath::Lerp(View.FOV,BaseFov-7.f*Aim,Third);
