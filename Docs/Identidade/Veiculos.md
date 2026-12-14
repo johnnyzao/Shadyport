@@ -14,7 +14,7 @@ Distâncias teóricas com Espaço em linha reta, sem tempo de reação. O traço
 
 ## Regente
 
-A berlina desportiva usa provisoriamente o perfil do Vértice, com 3,164 m entre eixos medidos na Regente. Mantém os limites de 103,3 km/h e 27,4 km/h em marcha-atrás, a massa relativa de 1,40 e a mesma travagem. A garagem e a Baía usam o identificador 5. O Bica continua a ser o carro inicial.
+A berlina desportiva usa provisoriamente o perfil do Vértice, com 3,164 m entre eixos medidos na Regente. Mantém os limites de 103,3 km/h e 27,4 km/h em marcha-atrás, a massa relativa de 1,40 e a mesma travagem. Na pista, a Regente travou de 64,8 km/h até parar em 18,31 m com passos de 1/120 s. A garagem e a Baía usam o identificador 5. O Bica continua a ser o carro inicial.
 
 ## Vértice
 

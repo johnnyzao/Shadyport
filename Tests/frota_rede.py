@@ -91,7 +91,7 @@ def snapshot(who, index, label):
 
 try:
     launch("server", "/Game/Fuga/Maps/Baia", "-server", "-nullrhi",
-           "-BahiaEntry=5", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
+           "-BahiaEntry=4", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
     wait("server", rf"listening on port {args.port}")
     for pair, indexes in enumerate(((5, 1), (2, 3), (4, 5)), 1):
         clients = {}
