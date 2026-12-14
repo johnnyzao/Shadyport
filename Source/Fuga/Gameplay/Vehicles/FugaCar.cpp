@@ -364,11 +364,11 @@ void AFugaCar::Tick(float Dt)
             const FVector From=GetActorLocation();
             const FVector Travel=FRotator(0,Face.Yaw+Slip,0).Vector();
             FVector To=From+(Travel*Speed+ContactVelocity)*Step;
-            // Keep the crossing pedestrian-only. The road surface may change at kerbs.
+            // The pedestrian crossing limit belongs to the old arena. Bahia has roads beyond it.
             FHitResult Ground;
             FCollisionQueryParams Query(SCENE_QUERY_STAT(Drive),false,this);
             if (!GetWorld()->LineTraceSingleByChannel(Ground,To+FVector(0,0,30),To-FVector(0,0,155),ECC_WorldStatic,Query)
-                || Ground.ImpactPoint.Z<-1 || Ground.ImpactPoint.Z>From.Z-42 || To.X>15600)
+                || Ground.ImpactPoint.Z<-1 || Ground.ImpactPoint.Z>From.Z-42 || ((!GS || !GS->bCity) && To.X>15600))
             {
                 Speed=Slip=Rack=0;
                 ContactVelocity=FVector::ZeroVector;

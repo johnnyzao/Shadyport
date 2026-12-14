@@ -83,7 +83,7 @@ public:
     bool SelectFleetCar(int32 Variant);
     const TCHAR* FleetName() const;
     static const TCHAR* FleetName(int32 Variant);
-    static constexpr int32 FirstGarageCar=1, LastGarageCar=4;
+    static constexpr int32 FirstGarageCar=1, LastGarageCar=5;
     static int32 GarageSelection(int32 Variant)
     {
         return Variant>=FirstGarageCar && Variant<=LastGarageCar ? Variant : FirstGarageCar;

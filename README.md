@@ -105,6 +105,8 @@ Escolhe **Vestuário** no menu principal ou abre o editor diretamente com `Tools
 - **Rosto** permite mudar formato, pele, penteado, cor do cabelo, barba e marcas. Durante a edição, os adereços da cabeça ficam ocultos. Usa Tab para alternar entre roupa e rosto.
 - **Guardar e usar** ou **Enter** guarda o visual para o modo solo. **Voltar** ou **Esc** descarta as alterações. Ambos regressam diretamente ao menu principal.
 
+Na garagem da base, o Bica é o carro inicial. Também podes escolher a Cais, a Trovão, o Vértice e a Regente para conduzir na Baía.
+
 O mapa de arranque é agora `Menu`. Os perfis continuam em `Saved/Mostruario.ini` para preservar as escolhas anteriores.
 
 Os [modelos editáveis](Assets/README.md) incluem ficheiros GLB e um projeto Blender com três cenas.

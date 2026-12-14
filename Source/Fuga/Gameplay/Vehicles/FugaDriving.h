@@ -124,16 +124,18 @@ namespace FugaDriving
     };
 
     // Models select a class. Only geometry and contact points vary within it.
-    enum class VehicleClass : unsigned char { Supercar, Compact, Van, OffRoad, SportSUV, Count };
+    enum class VehicleClass : unsigned char { Supercar, Compact, Van, OffRoad, SportSUV, SportSedan, Count };
     constexpr Tune Profile(VehicleClass type)
     {
         // Forward limit, engine response, effective wheelbase, drift yaw, mass, reverse limit.
+        constexpr Tune sport={2870.f,.38f,305.8f,.98f,1.4f,760.f,18500.f};
         constexpr Tune profiles[]={
             {},
             {2080.f,.85f,238.5f,1.03f,.73f,820.f},
             {1860.f,.68f,286.8f,.94f,1.48f,680.f},
             {2310.f,.79f,493.5f,.88f,2.95f,590.f},
-            {2870.f,.38f,305.8f,.98f,1.4f,760.f,18500.f}
+            sport,
+            {sport.ForwardSpeed,sport.Acceleration,316.4f,sport.DriftYaw,sport.Mass,sport.ReverseSpeed,sport.BrakeForceN}
         };
         static_assert(sizeof(profiles)/sizeof(Tune)==int(VehicleClass::Count));
         return profiles[int(type)];

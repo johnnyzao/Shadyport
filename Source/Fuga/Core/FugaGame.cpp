@@ -646,7 +646,7 @@ FString AFugaGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdRep
             const FString Garage=UGameplayStatics::ParseOption(Options,TEXT("Garagem"));
             if (!Garage.IsEmpty())
             {
-                if (Garage.Len()!=1 || Garage[0]<TEXT('1') || Garage[0]>TEXT('4'))
+                if (Garage.Len()!=1 || Garage[0]<TEXT('1') || Garage[0]>TEXT('0')+AFugaCar::LastGarageCar)
                     return TEXT("Carro de garagem inválido.");
                 auto* DriverPC=Cast<AFugaPlayerController>(PC);
                 if (!DriverPC || !AssignGarageVehicle(*DriverPC,AFugaCar::GarageSelection(Garage[0]-TEXT('0')),PS->bEast))
