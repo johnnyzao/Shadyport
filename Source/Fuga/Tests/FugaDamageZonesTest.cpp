@@ -101,6 +101,22 @@ struct FFugaDamageTest
         }
         GS->StartSeconds=SavedStart;
         Source->Facet=0;
+        // Distance falloff measured from the shooter to each contact.
+        struct FRange { int Profile; double Metres; bool Head; int Expected; };
+        constexpr FRange Ranges[]={{0,15,true,93},{0,40,true,72},{0,100,true,51},{0,100,false,17},{3,100,true,131},{2,30,false,2}};
+        for (const FRange& R : Ranges)
+        {
+            Source->PrimaryDesign=R.Profile;
+            Source->BotNumber=0;
+            Source->SetActorLocation(Centre-Facing.Vector()*R.Metres*100.);
+            Target->HP=200;
+            const FVector Contact=R.Head ? Centre+FVector(0,0,75) : Centre;
+            Source->HitRunner(Target,MakeArrayView(&Contact,1));
+            const int Applied=200-Target->HP;
+            if (Applied==R.Expected && Source->Feedback.Damage==Applied && Source->Feedback.Head==R.Head) ++Passed;
+            else UE_LOG(LogTemp,Error,TEXT("FUGA_DAMAGE range profile=%d metres=%.0f applied=%d expected=%d"),R.Profile,R.Metres,Applied,R.Expected);
+        }
+        Source->SetActorLocation(Centre+FVector(500,0,0));
         Source->PrimaryDesign=3;
         Target->HP=7;
         Target->ShieldUntil=Target->Clock()+10;
@@ -119,7 +135,7 @@ struct FFugaDamageTest
         if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
         Source->StartLife(Centre+FVector(500,0,0),Facing);
         if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
-        UE_LOG(LogTemp,Display,TEXT("FUGA_DAMAGE %s checks=%d/157"),Passed==157 ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        UE_LOG(LogTemp,Display,TEXT("FUGA_DAMAGE %s checks=%d/163"),Passed==163 ? TEXT("PASS") : TEXT("FAIL"),Passed);
         Target->Destroy();
         Source->Destroy();
     }

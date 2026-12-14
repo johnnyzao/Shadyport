@@ -48,6 +48,7 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Po
         const FVector Forward=Other->GetActorForwardVector();
         const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward);
         const auto& Profile=FugaRules::Designs[DesignIndex()];
+        double Scaled=0.;
         for (int32 Index=0;Index<Points.Num();++Index)
         {
             const FVector& Contact=Points[Index];
@@ -55,9 +56,10 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Po
             const double Along=Offset.Z/Capsule->GetScaledCapsuleHalfHeight();
             const bool bHead=HeadMask==0x80 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
             const auto Zone=bHead ? FugaRules::HitZone::Head : FugaRules::BodyZoneAt(Along,Offset.Dot(Right)/Radius);
-            Total+=Profile.At(Zone);
+            Scaled+=Profile.At(Zone)*Profile.Scale(FVector::Dist(GetActorLocation(),Contact)*.01);
             if (Zone==FugaRules::HitZone::Head && !Head) { Head=true; Point=Contact; }
         }
+        Total=FugaRules::DamageProfile::Round(Scaled);
     }
     const FugaRules::Protection Before{Other->HP,Other->Armor};
     const FugaRules::Protection After=FugaRules::ApplyDamage(Before,East()==Other->East(),Other->ShieldUntil>Clock(),Total);

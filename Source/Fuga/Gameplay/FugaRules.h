@@ -60,18 +60,27 @@ namespace FugaRules
     struct DamageProfile
     {
         int Values[4]; // Head, torso, arms, legs per contact.
+        double Near, Far, Floor; // Full damage up to Near metres, then linear to Floor at Far.
         constexpr int At(HitZone zone) const { return Values[static_cast<unsigned char>(zone)]; }
+        constexpr double Scale(double metres) const
+        {
+            if (metres<=Near) return 1.;
+            if (metres>=Far) return Floor;
+            return 1.-(1.-Floor)*(metres-Near)/(Far-Near);
+        }
+        // Rounded once per shot so pellets do not lose damage individually.
+        static constexpr int Round(double damage) { return damage>0. ? int(damage+.5) : 0; }
     };
 
     // Estaleiro design order. Player and bot use the same selected model.
     inline constexpr DamageProfile Designs[]={
-        {{93,31,25,22}},  // Vaga
-        {{60,24,19,17}},  // Brasa
-        {{18,12,10,8}},   // Salina
-        {{150,90,72,63}}, // Falesia
-        {{90,30,24,21}},  // Duna
-        {{44,20,16,14}},  // Norte
-        {{36,22,18,15}}   // Basalto
+        {{93,31,25,22},20,60,.55},    // Vaga · automatic rifle
+        {{60,24,19,17},12,40,.50},    // Brasa · pistol
+        {{18,12,10,8},6,20,.20},      // Salina · seven pellets
+        {{150,90,72,63},50,150,.75},  // Falesia · precision rifle
+        {{90,30,24,21},25,70,.60},    // Duna · burst rifle
+        {{44,20,16,14},10,35,.45},    // Norte · compact automatic
+        {{36,22,18,15},10,30,.35}     // Basalto · three pellets
     };
     constexpr int FacetDamage(bool strong) { return strong ? 65 : 35; }
 
