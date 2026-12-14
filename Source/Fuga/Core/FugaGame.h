@@ -328,6 +328,10 @@ private:
     FugaPerspective::FState Perspective;
     bool bShowingFirstPerson=false;
     void SetPerspectiveVisibility(bool bFirstPerson);
+    // Camera rig of the last aimed frame. Changing perspective or shoulder zoom keeps that world point under the reticle.
+    float KeptThird=-1.f,KeptAim=0.f;
+    FVector ShoulderCamera(const FVector& Eye,const FRotator& Look,float Third,float ShoulderAim) const;
+    void KeepAimPoint();
     friend bool FugaPings::Aim(AFugaCharacter& Player, const APlayerController& Controller);
     friend bool FugaPings::Mark(AFugaCharacter& Player, const FVector& WorldPoint);
     friend TArray<FugaPings::FMarker> FugaPings::Active(const AFugaCharacter& Player);

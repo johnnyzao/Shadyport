@@ -412,6 +412,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         TuckBlend=0;
         FootAudio={};
         Perspective.Restore(PerspectiveOptions.WantsFirstPerson(false));
+        KeptThird=-1;
         bPressPending=false;
         BurstLeft=ServerBurstLeft=0;
         return;
@@ -489,6 +490,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     if (bCanLook && PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Perspective)))
         PerspectiveOptions.ToggleView(bSightActive);
     Perspective.Update(DeltaSeconds,bComfort,PerspectiveOptions.WantsFirstPerson(bSightActive));
+    KeepAimPoint();
     bSlowHeld=PC && !PC->SettingsOpen() && PC->IsInputKeyDown(FugaKeys::Get(EFugaAction::Slow));
     UpdatePace();
     MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
@@ -518,6 +520,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         NextAttempt=Now+(BurstLeft ? FugaFps::BurstInterval : Pattern.Interval);
     }
     UpdateRig(DeltaSeconds);
+    KeepAimPoint();
 }
 
 void AFugaCharacter::ServerAttempt_Implementation()
