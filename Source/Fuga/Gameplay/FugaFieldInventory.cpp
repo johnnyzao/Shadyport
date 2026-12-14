@@ -505,6 +505,7 @@ void AFugaPlayerController::ServerFieldMove_Implementation(int32 Request,int32 I
         const auto* Identity=Runner->GetPlayerState<AFugaPlayerState>();
         if (!Identity || (Identity->Profile==FugaCity::Civil && IsWeapon(Item.Kind))) return;
         auto* Occupied=FieldEquipment.FindByPredicate([Cell](const FFugaFieldItem& P){return P.Cell==Cell;});
+        int32 ReplacedWeapon=0;
         if (Occupied)
         {
             if (Source==Destination)
@@ -521,6 +522,7 @@ void AFugaPlayerController::ServerFieldMove_Implementation(int32 Request,int32 I
                     return;
                 }
                 FFugaFieldItem Replaced=*Occupied;
+                if (IsWeapon(Replaced.Kind)) ReplacedWeapon=Replaced.Id;
                 if (IsVest(Replaced.Kind)) Replaced.StoredArmor=Runner->Armor;
                 Replaced.Cell=Item.Cell;
                 *Find(*Source,Item.Id)=Replaced;
@@ -542,6 +544,21 @@ void AFugaPlayerController::ServerFieldMove_Implementation(int32 Request,int32 I
             Runner->SetPlateVest(Item.Kind,false);
             Find(FieldEquipment,Item.Id)->StoredArmor=0;
             ClientStatement(Wallet.Encode(),-2,0);
+        }
+        if (IsWeapon(Item.Kind) && Source!=Destination)
+        {
+            // The equipped weapon inherits the hotbar key of the weapon it replaced.
+            const int32 Inherited=ReplacedWeapon ? FieldShortcuts.IndexOfByKey(ReplacedWeapon) : INDEX_NONE;
+            if (Inherited!=INDEX_NONE)
+            {
+                for (int32& Key : FieldShortcuts) if (Key==Item.Id) Key=0;
+                FieldShortcuts[Inherited]=Item.Id;
+            }
+            else if (!FieldShortcuts.Contains(Item.Id))
+            {
+                const int32 Free=FieldShortcuts.IsValidIndex(Cell) && !FieldShortcuts[Cell] ? Cell : FieldShortcuts.IndexOfByKey(0);
+                if (Free!=INDEX_NONE) FieldShortcuts[Free]=Item.Id;
+            }
         }
         if (IsWeapon(Item.Kind)) Runner->SelectDesign(Item.Kind-WeaponBase);
         ForceNetUpdate();

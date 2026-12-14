@@ -181,6 +181,30 @@ namespace
         B.Panel(A.X+Thickness,A.Y+Thickness,A.W-2*Thickness,A.H-2*Thickness,Face,Radius-Thickness);
     }
 
+    // Stroke only, following the same rounded corners as Panel, so a translucent face stays clean.
+    void Outline(const FClay& B,const FArea& A,FLinearColor C,float Thickness=2,float Radius=7)
+    {
+        const float Inset=Thickness*.5f;
+        const float X=A.X+Inset,Y=A.Y+Inset,W=A.W-Thickness,H=A.H-Thickness;
+        if (W<=0 || H<=0) return;
+        const float R=FMath::Min3(FMath::Max(Radius-Inset,0.f),W*.5f,H*.5f);
+        const FVector2D Centers[]={{X+W-R,Y+R},{X+W-R,Y+H-R},{X+R,Y+H-R},{X+R,Y+R}};
+        constexpr int32 Steps=6;
+        TArray<FVector2D,TInlineAllocator<4*(Steps+1)>> Points;
+        for (int32 Corner=0;Corner<4;++Corner)
+            for (int32 Step=0;Step<=Steps;++Step)
+            {
+                const float Angle=(Corner-1+float(Step)/Steps)*(UE_PI*.5f);
+                Points.Add(Centers[Corner]+FVector2D(FMath::Cos(Angle),FMath::Sin(Angle))*R);
+            }
+        for (int32 I=0;I<Points.Num();++I)
+        {
+            const auto& P=Points[I];
+            const auto& Q=Points[(I+1)%Points.Num()];
+            B.Line(P.X,P.Y,Q.X,Q.Y,C,Thickness);
+        }
+    }
+
     int32 Rank(const FItem& I) { return FMath::Min(int32(I.Rarity),4); }
     FString Size(const FItem& I) { return FString::Printf(TEXT("%d×%d"),int32(I.Width),int32(I.Height)); }
 
@@ -389,13 +413,7 @@ namespace
                 B.Panel(A.X,A.Y,A.W,A.H,Paint(0x0c1726,I ? .72f : .45f),5);
                 if (I && I->Icon)
                     B.Panel(A.X+2,A.Y+2,A.W-4,A.H-24,Paint(0xa8bdd0,Active ? .74f : .55f),3);
-                if (Active)
-                {
-                    B.Panel(A.X,A.Y,A.W,2,Tint,1);
-                    B.Panel(A.X,A.Y+A.H-2,A.W,2,Tint,1);
-                    B.Panel(A.X,A.Y,2,A.H,Tint,1);
-                    B.Panel(A.X+A.W-2,A.Y,2,A.H,Tint,1);
-                }
+                if (Active) Outline(B,A,Tint,2,5);
                 if (I)
                 {
                     Art(B,*I,{A.X+4,A.Y+2,A.W-8,A.H-24});
@@ -403,6 +421,12 @@ namespace
                     else B.Label(I->Name,A.CX(),A.Y+A.H-11,13,Active ? Tint : White,A.W-8,true);
                 }
                 else B.Panel(A.CX()-6,A.CY()-1,12,2,Tint,1);
+                if (N>=0)
+                {
+                    // Hotbar key, top right, so the slot reads as the key that selects it.
+                    B.Panel(A.X+A.W-19,A.Y+4,15,15,Paint(0x0c1726,.82f),4);
+                    B.Label(FString::FromInt(N+1),A.X+A.W-11.5f,A.Y+11.5f,12,Active ? Tint : White,14,true);
+                }
                 continue;
             }
             const auto Edge=Hover ? White : Paint(0xc9eded,.23f);
@@ -415,7 +439,7 @@ namespace
                 else B.Label(I->Name,A.CX(),A.Y+A.H-14,15,White,A.W-7,true);
             }
             else Plus(B,A,Hover);
-            Badge(B,A.X+5,A.Y+5,N,Active);
+            Badge(B,A.X+A.W-24,A.Y+5,N,Active);
         }
     }
 
@@ -451,10 +475,7 @@ namespace
     void Highlight(const FClay& B,const FArea& A,FLinearColor Color)
     {
         Fill(B,A,Color.CopyWithNewOpacity(.24f));
-        B.Line(A.X+3,A.Y+1,A.X+A.W-3,A.Y+1,Color,2);
-        B.Line(A.X+3,A.Y+A.H-1,A.X+A.W-3,A.Y+A.H-1,Color,2);
-        B.Line(A.X+1,A.Y+3,A.X+1,A.Y+A.H-3,Color,2);
-        B.Line(A.X+A.W-1,A.Y+3,A.X+A.W-1,A.Y+A.H-3,Color,2);
+        Outline(B,A,Color);
     }
 
     void DrawDrag(const FClay& B,const FView& V,const FLayout& L,const FHit& Over,float Width,float Height)
