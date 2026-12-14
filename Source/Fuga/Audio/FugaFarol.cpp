@@ -1,0 +1,117 @@
+#include "FugaFarol.h"
+#include "ActiveSound.h"
+#include "AudioDevice.h"
+#include "Sound/SoundClass.h"
+#include "Sound/SoundBase.h"
+
+namespace
+{
+    constexpr double Recovery=.150;
+
+    bool AudibleKey(const FActiveSound& Key)
+    {
+        const auto* Class=Key.GetSoundClass();
+        return !Key.bIsPaused && Key.GetVolume()>0.f && (!Class || Class->Properties.Volume>0.f);
+    }
+
+    // A soft contraction of the stereo pan, preserving side and front/back.
+    float FarolAzimuth(float Degrees)
+    {
+        const float Angle=FMath::DegreesToRadians(Degrees);
+        const float Pan=.9f*FMath::Sin(Angle);
+        const float Front=FMath::Cos(Angle);
+        return FMath::Fmod(FMath::RadiansToDegrees(FMath::Atan2(Pan,Front))+360.f,360.f);
+    }
+}
+
+void UFugaFarol::NotifyActiveSoundCreated(FActiveSound& Sound)
+{
+    const auto* Cue=Sound.GetSound();
+    if (!Cue || !Sound.AudioDevice || Sound.bIsPreviewSound) return;
+    const FString Path=Cue->GetPathName();
+    if (!Path.StartsWith(TEXT("/Game/Fuga/Audio/"))) return;
+    const FString Name=Cue->GetName();
+    FVoice Voice;
+    float Hold=0.f;
+    if (Name==TEXT("SFX_Harbour")) Voice={4.f,12.f};
+    else if (Name==TEXT("EngineLoop") || Name.StartsWith(TEXT("GT_"))) Voice={-3.f,12.f,0.,true};
+    else if (Name.StartsWith(TEXT("SFX_Case")) || Name==TEXT("Horn") || Name==TEXT("Siren"))
+        Voice={-1.f,5.04f,0.,true};
+    else if (Name.StartsWith(TEXT("Lambda0_shot")) || Name.StartsWith(TEXT("Polpa_reload")))
+        Voice={-1.f,7.92f};
+    else if (Name.StartsWith(TEXT("Step")) || Name.StartsWith(TEXT("Hard")) || Name==TEXT("Slide"))
+        Voice.TrimDb=1.f;
+    else if (Path.Contains(TEXT("/Laura1/")) || Name==TEXT("Series13_First")) Hold=1.050f;
+    else if (Name==TEXT("Equip") || Name==TEXT("Hurt") || Path.Contains(TEXT("/Recorte09/"))) Hold=.380f;
+    else if (Name==TEXT("Direto11_body_01") || Name==TEXT("Cinema10_head_01") ||
+        Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Purchase") || Name==TEXT("Ping") || Name==TEXT("Chime"))
+        Hold=.105f;
+    else if (Path.Contains(TEXT("/Materiais11/")) || Path.Contains(TEXT("/PaineisV4/")))
+    {
+        Voice.TrimDb=1.f;
+        Hold=.105f;
+    }
+    else return;
+
+    // Only confirmed, local playback can open a gap. Remote spatial impacts
+    // never signal an event via the mix, including when confirmations are off.
+    if (Hold>0.f)
+    {
+        if (Sound.bAllowSpatialization || !AudibleKey(Sound)) return;
+        const float Remaining=Cue->GetDuration()-FMath::Max(0.f,Sound.RequestedStartTime);
+        Voice.HoldUntil=Sound.AudioDevice->GetAudioClock()+FMath::Clamp(Remaining,0.f,Hold);
+    }
+#if !UE_BUILD_SHIPPING
+    static const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeFarol"));
+    Voice.Trace=Probe && Name==TEXT("EngineLoop");
+    if (Probe) UE_LOG(LogTemp,Display,TEXT("FUGA_FAROL cue=%s trim=%.2f duck=%.2f hold=%.3f"),*Name,Voice.TrimDb,Voice.DuckDb,Hold);
+#endif
+    Voices.Add(&Sound,Voice);
+}
+
+void UFugaFarol::NotifyActiveSoundDeleting(const FActiveSound& Sound)
+{
+    FVoice Voice;
+    if (!Voices.RemoveAndCopyValue(&Sound,Voice) || !Sound.AudioDevice || Voice.HoldUntil<=0.) return;
+    const double Now=Sound.AudioDevice->GetAudioClock();
+    for (auto It=Releases.CreateIterator();It;++It)
+        if (It.Value()+Recovery<=Now) It.RemoveCurrent();
+    const double End=FMath::Min(Now,Voice.HoldUntil);
+    if (End+Recovery>Now && AudibleKey(Sound))
+    {
+        double& Last=Releases.FindOrAdd(Sound.GetWorldID());
+        Last=FMath::Max(Last,End);
+    }
+}
+
+void UFugaFarol::SubsystemsAdjustParseParams(const FActiveSound& Sound,FSoundParseParameters& Params)
+{
+    FVoice* Voice=Voices.Find(&Sound);
+    if (!Voice) return;
+    float GainDb=Voice->TrimDb;
+    if (Voice->DuckDb>0.f)
+    {
+        const double Now=Sound.AudioDevice->GetAudioClock();
+        const uint32 World=Sound.GetWorldID();
+        const double* Released=Releases.Find(World);
+        double End=Released ? *Released : Now-Recovery;
+        for (const auto& Entry : Voices)
+        {
+            if (Entry.Value.HoldUntil<=0. || Entry.Value.HoldUntil<=End || Entry.Key->GetWorldID()!=World) continue;
+            if (AudibleKey(*Entry.Key)) End=Entry.Value.HoldUntil;
+        }
+        // Take the strongest request once, even when UI, speech and HUD overlap.
+        const float Amount=float(FMath::Clamp(1.+(End-Now)/Recovery,0.,1.));
+        GainDb-=Voice->DuckDb*Amount;
+#if !UE_BUILD_SHIPPING
+        if (Voice->Trace && ((Amount>.99f && !Voice->Ducked) || (Amount<.01f && Voice->Ducked)))
+        {
+            Voice->Ducked=!Voice->Ducked;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_FAROL motor_db=%.2f clock=%.4f"),GainDb,Now);
+        }
+#endif
+    }
+    if (Voice->Narrow && Params.bUseSpatialization)
+        Params.AbsoluteAzimuth=FarolAzimuth(Params.AbsoluteAzimuth);
+    Params.VolumeMultiplier*=FMath::Pow(10.f,GainDb/20.f);
+}

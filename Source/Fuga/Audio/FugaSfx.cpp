@@ -47,12 +47,12 @@ namespace FugaSfx
             Glue.PeakMode=ESubmixEffectDynamicsPeakMode::Peak;
             Glue.LinkMode=ESubmixEffectDynamicsChannelLinkMode::Peak;
             Glue.InputGainDb=6.f;
-            Glue.Ratio=3.f;
-            Glue.ThresholdDb=-17.f;
+            Glue.Ratio=2.4f;
+            Glue.ThresholdDb=-18.f;
             Glue.KneeBandwidthDb=6.f;
             Glue.LookAheadMsec=3.f;
-            Glue.AttackTimeMsec=4.f;
-            Glue.ReleaseTimeMsec=140.f;
+            Glue.AttackTimeMsec=3.f;
+            Glue.ReleaseTimeMsec=95.f;
             Glue.OutputGainDb=10.f;
 
             FSubmixEffectDynamicsProcessorSettings Limit;
@@ -259,7 +259,7 @@ namespace FugaSfx
         Device->SetTransientPrimaryVolume(MasterGain);
         InstallLimiter(World,*Device,Main);
         Main.SetSubmixOutputVolume(World,FMath::Clamp(Percent,0,100)*.01f);
-        UE_LOG(LogTemp,Display,TEXT("FUGA_AUDIO master=%d%% chain=%d mix=categories"),Percent,Main.SubmixEffectChain.Num());
+        UE_LOG(LogTemp,Display,TEXT("FUGA_AUDIO master=%d%% chain=%d mix=categories profile=Farol"),Percent,Main.SubmixEffectChain.Num());
     }
 
     void ApplyStoredMaster(UWorld* World)
@@ -329,7 +329,22 @@ namespace FugaSfx
                 FParse::Param(FCommandLine::Get(),TEXT("FugaTraining")) && World->GetNetMode()==NM_Standalone;
             const bool bConsume=FParse::Param(FCommandLine::Get(),TEXT("FugaRecorteTest"));
             const bool bMaterials=FParse::Param(FCommandLine::Get(),TEXT("FugaMaterialsProbe"));
-            if (bMaterials) FugaMaterialsTest::Start(World);
+            const bool bFarol=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeFarol"));
+            if (bFarol)
+            {
+                // A steady bed with isolated triggers, then the approved overlap.
+                Play(.1f,TEXT("EngineLoop"),.25f);
+                Play(.6f,TEXT("Direto11_body_01"),.88f);
+                Play(1.3f,TEXT("SFX_MenuConfirm"),.46f);
+                Play(2.f,TEXT("Lambda0_shot0_0"),1.05f);
+                Play(2.04f,TEXT("Cinema10_head_01"),1.05f);
+                Play(2.118f,SeriesVoices[0],.59f);
+                Play(2.13f,TEXT("GT_Crash"),.54f);
+                Play(2.34f,TEXT("SFX_CaseBounce"),.57f);
+                Play(3.8f,TEXT("Hard1"),.21f);
+                Play(4.2f,TEXT("Equip"),.68f);
+            }
+            else if (bMaterials) FugaMaterialsTest::Start(World);
             else if (bDistance && World->GetMapName().EndsWith(TEXT("Patio")))
             {
                 // Body near/far, then head near/far. Repeat over the same shot.
@@ -468,7 +483,7 @@ namespace FugaSfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bFarol ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }
