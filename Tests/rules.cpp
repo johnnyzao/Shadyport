@@ -73,6 +73,13 @@ extern "C" int RunTests()
         CHECK(Order(K,Estiva,1,true)==Ok && K.Used()==2);
         const int Held=K.Credits;
         CHECK(Order(K,Estiva,1)==Ok && K.Credits==Held);
+        for (int Id=Estiva;Id<Count;++Id)
+        {
+            CHECK(CanContinueUse(Id,false,950.));
+            CHECK(CanContinueUse(Id,true,1200.));
+        }
+        CHECK(!CanContinueUse(Lota,true,10.) && !CanContinueUse(Vigia,false,0.));
+        CHECK(CanContinueUse(Vigia,true,560.) && !CanContinueUse(Ribeira,true,600.));
         CHECK(!Walk(Lota) && !Walk(Dobra) && Walk(Vigia) && Walk(Ribeira));
         Kit PlateStock;
         PlateStock.Owned=1<<Bica;

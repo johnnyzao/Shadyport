@@ -250,18 +250,24 @@ def exercise_consumables(probe):
         print(f"PASS / supply {kind}, stock, cleanup and zoom", flush=True)
         return state
 
-    item = select(19)
+    select(19)
     probe.tap("Three")
     probe.tap("Escape")
-    assert probe.tap("Three")["gesture"] == 19
     try:
         probe.key("W", True)
-        stopped = probe.until(lambda s: s["pawn_speed"] > 5 and not s["gesture"], "walking interrupts plate")
+        probe.key("LeftShift", True)
+        probe.until(lambda s: s["pawn_speed"] >= 640, "sprint before plate")
+        probe.key("LeftControl", True)
+        probe.until(lambda s: s["sliding"], "slide before plate")
+        plate = probe.key("Three", True)
+        probe.key("Three", False)
+        assert plate["sliding"] and plate["applying"] == 19, plate
+        probe.key("LeftControl", False)
+        probe.until(lambda s: not s["sliding"] and s["applying"] == 19, "plate after slide")
     finally:
+        probe.key("LeftControl", False)
+        probe.key("LeftShift", False)
         probe.key("W", False)
-    assert stopped["stock"] == 1 and stopped["hot3"] == item and not stopped["armor"], stopped
-    zoom()
-    plate = probe.tap("Three")
     assert finish(19, plate)["armor"] == 25
 
     select(15)
@@ -278,7 +284,15 @@ def exercise_consumables(probe):
     state = probe.tap("B")
     probe.click("pack", state["cell"])
     probe.run("health 25")
-    start = probe.click("action", 0)
+    probe.tap("Three")
+    probe.tap("Escape")
+    probe.key("SpaceBar", True)
+    start = probe.key("Three", True)
+    probe.key("SpaceBar", False)
+    probe.key("Three", False)
+    assert start["vz"] and start["applying"] == 15, start
+    probe.tap("left")
+    probe.until(lambda s: s["ammo"] < start["ammo"] and s["applying"] == 15, "attack during use")
     assert finish(15, start)["hp"] >= start["hp"] + 15
 
     probe.run("house")

@@ -58,7 +58,7 @@ Todos os coletes dão até 100 pontos de proteção, separados da vida. A rarida
 | Épico | Vigia | 2 | 360 |
 | Lendário | Ribeira | 1 | 180 |
 
-Na Casa da Maré, equipa o colete e compra placas em **Consumíveis**. Abre o inventário com **B**, seleciona uma placa e usa-a. Fica parado durante os dois segundos de aplicação, mesmo com a Mareta cheia. Se tiveres pouco espaço, podes comprar e aplicar uma de cada vez.
+Na Casa da Maré, equipa o colete e compra placas em **Consumíveis**. Abre o inventário com **B**, seleciona uma placa e usa-a. A aplicação demora dois segundos, mesmo em movimento ou com a Mareta cheia. Se tiveres pouco espaço, podes comprar e aplicar uma de cada vez.
 
 Cada aplicação completa o próximo segmento. O Turno passa por 33, 67 e 100 pontos. Se tiveres 60 pontos, a próxima placa leva-te aos 67. O dano consome primeiro a proteção e o excesso desconta na vida. Se a aplicação for interrompida ou o colete já estiver cheio, conservas a placa. Ao renascer ou trocar de colete, recomeças sem proteção.
 
@@ -66,7 +66,7 @@ O preço de 180 créditos é um valor inicial de teste. A [Carvão](../Assets/Eq
 
 O HUD Cápsula mostra a proteção acima da vida, com a mesma largura. Cada colete divide a barra no número de segmentos indicado na tabela. O preenchimento ciano avança durante dois segundos. A proteção só entra em vigor quando o servidor confirma a aplicação. O dano desconta de imediato e a zona perdida mostra uma fratura vermelha durante 0,6 segundos.
 
-O equipamento fica associado ao jogador. Os artigos de uso único saem da carga quando o uso termina com sucesso. Para vestir coletes abaixo de épico ou usar as curas atuais, fica parado. Ao vestir Vigia ou Ribeira podes andar junto ao balcão. A regra depende da peça que estás a aplicar. Depois de consumir a Conserva podes continuar a andar. As regras gerais de regeneração do jogo mantêm-se. O café dá mais 8% de velocidade a correr durante 15 segundos. O Norteiro indica o ferry e a Estiva repara um carro danificado e parado, antes do regresso à garagem.
+O equipamento fica associado ao jogador. Os artigos de uso único saem da carga quando o uso termina com sucesso. Podes começar e terminar o uso de qualquer consumível enquanto corres, saltas, deslizas ou atacas. O dano recebido interrompe a aplicação. Para vestir coletes abaixo de épico, fica parado. Ao vestir Vigia ou Ribeira podes andar junto ao balcão. As regras gerais de regeneração do jogo mantêm-se. O café dá mais 8% de velocidade a correr durante 15 segundos. O Norteiro indica o ferry e a Estiva repara um carro danificado e parado, antes do regresso à garagem.
 
 **Limites desta fase.** As cinco mochilas usam as malhas aprovadas. A aquisição e a carga dos restantes artigos são funcionais. Ainda faltam a apresentação dos coletes no corpo, os grupos privados e a voz do Escuta, o sinal do Ribeira, a flutuação do Barra e a proteção rodoviária do Vigia. Estes efeitos aparecem identificados na loja. A regra antiga de uma Vazante a boiar como loot foi retirada. Facho e Volta permanecem fora da venda.
 

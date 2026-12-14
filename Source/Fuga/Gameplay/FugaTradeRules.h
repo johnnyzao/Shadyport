@@ -23,6 +23,11 @@ namespace FugaTrade
     constexpr bool Wear(int Id) { return Id>=Bica && Id<=Ribeira; }
     constexpr bool Valid(int Id) { return Id>=Bica && Id<Count; }
     constexpr bool Walk(int Id) { return Id==Vigia || Id==Ribeira; }
+    constexpr bool MobileUse(int Id) { return Valid(Id) && !Wear(Id); }
+    constexpr bool CanContinueUse(int Id,bool Grounded,double Speed)
+    {
+        return MobileUse(Id) || (Wear(Id) && Grounded && Speed<=(Walk(Id) ? 565. : 5.));
+    }
     constexpr int Amount(uint64_t Stock,int Id)
     {
         return Id>=Escuta && Id<Count ? int((Stock>>((Id-Escuta)*4))&15u) : 0;

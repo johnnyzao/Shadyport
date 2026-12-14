@@ -260,6 +260,7 @@ public:
     UPROPERTY(Replicated) double ShieldUntil = 0;
     UPROPERTY(Replicated) double UseStart = 0;
     // Timed supply in use (FugaTrade id), mirrored from the controller so every client animates it.
+    bool ShowConsumeGesture() const;
     UPROPERTY(Replicated) uint8 Consuming = 0;
     UPROPERTY(Replicated) double ConsumeStart = 0;
     UPROPERTY(Replicated) double ConsumeEnd = 0;

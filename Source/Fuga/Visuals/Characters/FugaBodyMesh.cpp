@@ -475,7 +475,7 @@ void UFugaBodyMesh::FinalizeBoneTransform()
         Runner->OnFootNow() && !Runner->HasCase() && !FFugaBlockShop::EmptyHands(*Runner) && !IsSimulatingPhysics())
         ApplyFacetArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner,
             RunPhase,RunWeight);
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->Consuming &&
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->ShowConsumeGesture() &&
         Runner->OnFootNow() && !IsSimulatingPhysics())
         ApplyConsumeArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner);
     Super::FinalizeBoneTransform();

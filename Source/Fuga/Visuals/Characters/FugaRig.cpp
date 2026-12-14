@@ -270,7 +270,7 @@ void AFugaCharacter::UpdateRig(float Dt)
     const bool Releasing=!Utility && !Carry && !Facet && Now>=ThrowAt && Now-ThrowAt<.19;
     // Facetas use the neutral idle/jog pair. Draw is layered on the arms only.
     // A supply in use stows the weapon and takes the free-hand pose of the compact clip.
-    const bool bConsuming=Consuming && OnFootNow();
+    const bool bConsuming=ShowConsumeGesture();
     const int32 Model=Utility || Releasing || bConsuming || bCompact ? 1 : 0;
     const int32 Action=InCollection ? int32(Running) : Releasing ? 0 : ReloadUntil>Now ? 2 : EquipUntil>Now ? 3 : Running ? 1 : 0;
     const int32 BasePose=InCollection ? 10 : Model*4;
