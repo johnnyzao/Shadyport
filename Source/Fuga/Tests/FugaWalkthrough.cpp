@@ -1169,11 +1169,30 @@ namespace FugaWalkthrough
                 Key(EKeys::F,true);
                 Next();
             }
-            else if ((Step==4 || (bReplica && Step==3)) && Driver->OnFootNow() && !Car->Driver)
+            else if (Step==4 && !bReplica && Now-Changed>.10)
             {
-                if (Car->Speed<(bReplica ? 800.f : 1200.f) || Car->Speed>1400 || FMath::Abs(Car->Slip)>2)
+                if (Driver->Ride!=Car || Car->Driver!=Driver || Driver->HP!=100)
+                    return Fail(TEXT("fast exit was not blocked"));
+                Key(EKeys::F,false);
+                Step=8;
+            }
+            else if (Step==8)
+            {
+                Car->Speed=833.3333f;
+                Key(EKeys::F,true);
+                Step=7;
+            }
+            else if ((Step==7 || (bReplica && Step==3)) && Driver->OnFootNow() && !Car->Driver)
+            {
+                if (Car->Speed<(bReplica ? 400.f : 700.f) || Car->Speed>834 || FMath::Abs(Car->Slip)>2)
                     return Fail(TEXT("car failed to roll immediately after exit"));
                 if (!bReplica) Key(EKeys::F,false);
+                // Retry at 30 km/h after a blocked fast exit. Check the server before regeneration.
+                if (!bReplica)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK Coast exit HP=%d"),Driver->HP);
+                    if (Driver->HP != 85) return Fail(TEXT("expected nonlethal exit damage"));
+                }
                 CoastStart=Car->GetActorLocation();
                 CoastHeading=Car->GetActorForwardVector();
                 FootStart=Driver->GetActorLocation();
@@ -1183,7 +1202,7 @@ namespace FugaWalkthrough
                 UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK Coast %s on foot, unoccupied speed=%.1f"),
                     bReplica ? TEXT("observer") : TEXT("driver"),LastSpeed);
             }
-            else if (Step>=5)
+            else if (Step==5 || Step==6)
             {
                 const FVector Offset=Car->GetActorLocation()-CoastStart;
                 const double Distance=FVector::DotProduct(Offset,CoastHeading);
@@ -1195,7 +1214,7 @@ namespace FugaWalkthrough
                 LastSpeed=Car->Speed;
                 if (Step==5 && Car->Speed==0)
                 {
-                    if (Distance<(bReplica ? 500 : 800) || Now-Changed<(bReplica ? .7 : 1.2))
+                    if (Distance<(bReplica ? 180 : 300) || Now-Changed<(bReplica ? .4 : .7))
                         return Fail(TEXT("car stopped too early"));
                     StoppedAt=Distance;
                     UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK Coast %s stopped after %.1f cm in %.2fs"),
@@ -1272,10 +1291,11 @@ namespace FugaWalkthrough
                 DriftView=DriverView.Rotation;
                 UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK drift_look view=%.1f car=%.1f slip=%.1f"),
                     DriftView.Yaw,Car->GetActorRotation().Yaw,Car->Slip);
+                Car->Speed=820.f; // Preserve slip but stay below the voluntary exit cap.
                 SlidingCar=Car;
                 ExitPoint=Car->GetActorLocation();
                 ExitPath=FRotator(0,Car->GetActorRotation().Yaw+Car->Slip,0).Vector();
-                Key(EKeys::F,true);
+                Runner.UseCar(); // Exit before the next physics step changes the slip angle.
                 Key(EKeys::A,false); Key(EKeys::SpaceBar,false); Key(EKeys::W,false);
                 Changed=Now; Step=6;
             }
