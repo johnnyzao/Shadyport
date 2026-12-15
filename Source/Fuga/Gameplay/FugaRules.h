@@ -61,6 +61,7 @@ namespace FugaRules
     {
         int Values[4]; // Head, torso, arms, legs per contact.
         double Near, Far, Floor; // Full damage up to Near metres, then linear to Floor at Far.
+        int ShotLimit=0; // Zero means uncapped.
         constexpr int At(HitZone zone) const { return Values[static_cast<unsigned char>(zone)]; }
         constexpr double Scale(double metres) const
         {
@@ -74,13 +75,13 @@ namespace FugaRules
 
     // Estaleiro design order. Player and bot use the same selected model.
     inline constexpr DamageProfile Designs[]={
-        {{93,31,25,22},20,60,.55},    // Vaga · automatic rifle
-        {{60,24,19,17},12,40,.50},    // Brasa · pistol
-        {{18,12,10,8},6,20,.20},      // Salina · seven pellets
-        {{150,90,72,63},50,150,.75},  // Falesia · precision rifle
-        {{90,30,24,21},25,70,.60},    // Duna · burst rifle
-        {{44,20,16,14},10,35,.45},    // Norte · compact automatic
-        {{36,22,18,15},10,30,.35}     // Basalto · three pellets
+        {{23,15,13,11},20,60,.55},    // Vaga · automatic rifle
+        {{22,15,13,11},12,40,.50},    // Brasa · pistol
+        {{11,9,7,6},6,20,.20,90},      // Salina · seven pellets
+        {{150,86,66,56},50,150,1.},  // Falesia · precision rifle
+        {{25,16,14,12},25,70,.60},    // Duna · burst rifle
+        {{18,12,10,9},10,35,.45},    // Norte · compact automatic
+        {{18,13,11,9},10,30,.35,90}     // Basalto · three pellets
     };
 
     constexpr int AfterHit(int hp, bool friendly, bool protectedNow, int damage)
@@ -135,6 +136,7 @@ namespace FugaRules
         constexpr void Add(const DamageProfile& profile,HitZone zone,double metres)
         {
             Total+=profile.At(zone)*profile.Scale(metres);
+            if (profile.ShotLimit && Total>profile.ShotLimit) Total=profile.ShotLimit;
             Head=Head || zone==HitZone::Head;
         }
 

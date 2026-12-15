@@ -40,8 +40,8 @@ struct FFugaDamageTest
         Target->StartLife(Centre,Facing);
         // Independent expected HP deltas in documentation order, with both arms.
         constexpr int Expected[][5]={
-            {93,31,25,25,22},{60,24,19,19,17},{18,12,10,10,8},{150,90,72,72,63},
-            {90,30,24,24,21},{44,20,16,16,14},{36,22,18,18,15}
+            {23,15,13,13,11},{22,15,13,13,11},{11,9,7,7,6},{150,86,66,66,56},
+            {25,16,14,14,12},{18,12,10,10,9},{18,13,11,11,9}
         };
         int Passed=0;
         for (const float Half : {92.f,FugaLocomotion::CrouchHalfHeight})
@@ -114,18 +114,18 @@ struct FFugaDamageTest
             Source->PrimaryDesign=Profile;
             Source->ServerReady=0;
             Source->ServerAttempt_Implementation();
-            if (Target->HP==(Profile==2 ? 16 : 34)) ++Passed;
+            if (Target->HP==(Profile==2 ? 37 : 61)) ++Passed;
             else UE_LOG(LogTemp,Error,TEXT("FUGA_DAMAGE fan=%d hp=%d"),Profile,Target->HP);
         }
         Source->BotNumber=0;
         Target->HP=100;
         const FVector Mixed[]={Centre,Centre+FVector(0,0,75),Centre-FVector(0,0,40)};
         Source->HitRunner(Target,Mixed);
-        if (Target->HP==27 && Source->Feedback.Damage==73 && Source->Feedback.Head) ++Passed;
+        if (Target->HP==60 && Source->Feedback.Damage==40 && Source->Feedback.Head) ++Passed;
         GS->StartSeconds=SavedStart;
         // Distance falloff measured from the shooter to each contact.
         struct FRange { int Profile; double Metres; bool Head; int Expected; };
-        constexpr FRange Ranges[]={{0,15,true,93},{0,40,true,72},{0,100,true,51},{0,100,false,17},{3,100,true,131},{2,30,false,2}};
+        constexpr FRange Ranges[]={{0,15,true,23},{0,40,true,18},{0,100,true,13},{0,100,false,8},{3,100,true,150},{2,30,false,2}};
         for (const FRange& R : Ranges)
         {
             Source->PrimaryDesign=R.Profile;
@@ -145,8 +145,8 @@ struct FFugaDamageTest
         Target->HP=100;
         Target->Armor=100;
         Source->HitRunner(Target,MakeArrayView(&High,1),0);
-        const bool BodyOnly=Target->HP==100 && Target->Armor==10 &&
-            Source->Feedback.Damage==90 && !Source->Feedback.Head;
+        const bool BodyOnly=Target->HP==100 && Target->Armor==14 &&
+            Source->Feedback.Damage==86 && !Source->Feedback.Head;
         Target->HP=100;
         Target->Armor=100;
         Source->HitRunner(Target,MakeArrayView(&Centre,1),1);

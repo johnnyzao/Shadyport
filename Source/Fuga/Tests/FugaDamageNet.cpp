@@ -39,28 +39,36 @@ namespace
         TArray<FDamageCase> Out;
         // Independent expected losses for the 17 m fixture. The torso surface
         // is at 16.6 m, the sides at ~16.75 m and the head near 17 m.
-        constexpr int Values[][5]={{93,31,25,25,22},{55,22,17,17,16},{7,5,4,4,3},
-            {100,90,72,72,63},{90,30,24,24,21},{37,17,14,14,12},{28,17,14,14,12}};
+        constexpr int Values[][5]={{23,15,13,13,11},{20,14,12,12,10},{4,4,3,3,2},
+            {100,86,66,66,56},{25,16,14,14,12},{15,10,9,9,8},{14,10,9,9,7}};
         for (int Model=0;Model<7;++Model)
             for (int Zone=0;Zone<5;++Zone) Out.Add(FDamageCase{Model,Zone,Values[Model][Zone]});
-        Out.Add(FDamageCase{2,1,84,100,true});
-        Out.Add(FDamageCase{6,1,66,100,true});
+        Out.Add(FDamageCase{2,1,63,100,true});
+        Out.Add(FDamageCase{6,1,39,100,true});
         Out.Add(FDamageCase{0,1,0,100,false,true});
         Out.Add(FDamageCase{0,1,7,7});
-        Out.Add(FDamageCase{6,1,41,41,true});
+        Out.Add(FDamageCase{6,1,31,31,true});
         struct FRangeLoss { int Cm,Loss; };
-        constexpr FRangeLoss Ranges[]={{500,93},{4400,68},{4600,66},{8000,51},{12000,51}};
+        constexpr FRangeLoss Ranges[]={{500,23},{4400,17},{4600,16},{8000,13},{12000,13}};
         for (const auto& Range : Ranges)
             for (bool Third : {false,true})
                 Out.Add(FDamageCase{0,0,Range.Loss,100,false,false,Range.Cm,Third});
         for (int Pitch : {-12,12})
-            Out.Add(FDamageCase{0,0,66,100,false,false,4600,true,0,Pitch});
+            Out.Add(FDamageCase{0,0,16,100,false,false,4600,true,0,Pitch});
         for (int Side : {-32,32})
             Out.Add(FDamageCase{0,0,0,100,false,false,4600,true,Side});
         Out.Add(FDamageCase{0,0,0,100,false,false,82});
-        Out.Add(FDamageCase{0,0,93,100,false,false,115});
+        Out.Add(FDamageCase{0,0,23,100,false,false,115});
         Out.Add(FDamageCase{0,1,0,100,false,false,0,true,0,0,true});
-        Out.Add(FDamageCase{0,1,31});
+        Out.Add(FDamageCase{0,1,15});
+        // Test the full sniper damage with extra fixture HP, including beyond the old falloff.
+        for (int Cm : {500,8000,12000,16000})
+            Out.Add(FDamageCase{3,0,150,200,false,false,Cm});
+        for (bool Third : {false,true})
+        {
+            Out.Add(FDamageCase{0,0,23,100,false,false,2000,Third});
+            Out.Add(FDamageCase{0,0,13,100,false,false,6000,Third});
+        }
         return Out;
     }
 
@@ -373,15 +381,24 @@ void FFugaDamageNet::Tick(AFugaCharacter& Runner)
             const int Value=Victim ? Before-Runner.HP : Runner.Feedback.HitAt==PreviousHit ? 0 : Displayed;
             if (Blocked)
             {
+                static int StableFrames=0;
                 bool Folded=false;
                 for (TActorIterator<AFugaCharacter> It(World);It;++It)
                 {
                     if (It->East() || It->IsBot() || !It->bTucked || It->TuckBlend<.95f) continue;
                     const double Down=It->OuterProp->GetForwardVector().Z;
                     const double Yaw=It->Arms->GetRelativeRotation().Yaw;
-                    UE_LOG(LogTemp,Display,TEXT("FUGA_FOLD role=%s down=%.2f yaw=%.1f"),Role,Down,Yaw);
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_FOLD role=%s down=%.2f yaw=%.1f blend=%.3f mesh=%s socket=%s grip=%s local=%s world=%s sim=%d foot=%d"),
+                        Role,Down,Yaw,It->TuckBlend,*It->GetMesh()->GetComponentRotation().ToString(),
+                        *It->OuterProp->GetAttachSocketName().ToString(),
+                        *It->GetMesh()->GetSocketRotation(TEXT("HandGrip_R")).ToString(),
+                        *It->OuterProp->GetRelativeRotation().ToString(),*It->OuterProp->GetComponentRotation().ToString(),
+                        int(It->GetMesh()->IsSimulatingPhysics()),int(It->OnFootNow()));
                     Folded=Victim ? Down<-.45 : Yaw<-104.;
                 }
+                // Keep the original deadline and require the next two frames to agree.
+                if (Folded && (Victim || Runner.Ammo()==10) && ++StableFrames<3) return;
+                StableFrames=0;
                 if (!Folded || (!Victim && Runner.Ammo()!=10))
                     UE_LOG(LogTemp,Error,TEXT("FUGA_NET FAIL client clearance case=%d role=%s"),Index,Role);
             }

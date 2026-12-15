@@ -6,19 +6,27 @@ Os valores abaixo são decisões de equilíbrio do FUGA para personagens com 100
 
 | Modelo | Perfil | Cabeça | Tronco | Braços | Pernas | Contactos por evento |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Vaga | Rifle convencional | 93 | 31 | 25 | 22 | 1 |
-| Brasa | Pistola convencional | 60 | 24 | 19 | 17 | 1 |
-| Salina | Shotgun convencional | 18 | 12 | 10 | 8 | até 7 |
-| Falésia | Sniper convencional | 150 | 90 | 72 | 63 | 1 |
-| Duna | Carabina de rajada | 90 | 30 | 24 | 21 | 1 por evento da série |
-| Norte | SMG convencional | 44 | 20 | 16 | 14 | 1 |
-| Basalto | Pulso triplo | 36 | 22 | 18 | 15 | até 3 |
+| Vaga | Rifle convencional | 23 | 15 | 13 | 11 | 1 |
+| Brasa | Pistola convencional | 22 | 15 | 13 | 11 | 1 |
+| Salina | Shotgun convencional | 11 | 9 | 7 | 6 | até 7 |
+| Falésia | Sniper convencional | 150 | 86 | 66 | 56 | 1 |
+| Duna | Carabina de rajada | 25 | 16 | 14 | 12 | 1 por evento da série |
+| Norte | SMG convencional | 18 | 12 | 10 | 9 | 1 |
+| Basalto | Pulso triplo | 18 | 13 | 11 | 9 | até 3 |
 
-Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Sete contactos da Salina no tronco somam 84. Na Basalto, cabeça, tronco e pernas somam 73. Basta um contacto na cabeça para a confirmação indicar cabeça. A perda comunicada nunca excede a vida restante.
+Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Sete contactos da Salina no tronco somam 63. Na Basalto, cabeça, tronco e pernas somam 40. Basta um contacto na cabeça para a confirmação indicar cabeça. A perda comunicada nunca excede a vida restante.
 
 O servidor preserva as restrições de equipa, proteção inicial e imunidade dos civis na cidade. Os efeitos de área, veículos e alvos de pontuação seguem regras próprias. Esta tabela exprime dano direto sem modificadores de distância ou equipamento de proteção.
 
-## Critérios para futuros modelos
+## Equilíbrio V2.1 (+1 no tronco, braços e pernas)
+
+A Falésia mantém o dano em todas as distâncias. Com 100 de vida e 100 de colete, um impacto na cabeça deixa 50 de vida. As restantes armas mantêm as curvas de redução anteriores. A definição dos limites de alcance fica para mais tarde.
+
+A Salina e a Basalto têm um teto de 90 por disparo e por alvo, aplicado à soma dos contactos. Os máximos atuais são 77 e 54. Novas shotguns devem usar o mesmo teto. As rifles convencionais ficam limitadas a 30 na cabeça, incluindo futuras melhorias de 1 a 2 pontos.
+
+## Referências anteriores à V2 para futuros modelos
+
+Os exemplos históricos abaixo precisam de revisão antes de serem usados.
 
 Selecionar o perfil abaixo ou um dos já aplicados. Procurar uma variação de cerca de 10% dentro da subcategoria e registar exceções. As variantes visuais conservam o perfil. Estes exemplos não acrescentam equipamento ao catálogo.
 
