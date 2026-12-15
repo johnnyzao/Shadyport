@@ -60,6 +60,11 @@ const TCHAR* AFugaCar::FleetName(int32 Variant)
 {
     return Variant>=0 && Variant<UE_ARRAY_COUNT(Variants) ? Variants[Variant].Label : TEXT("");
 }
+bool AFugaCar::IsBica() const
+{
+    return FCString::Strcmp(Variants[FleetVariant].Slug,TEXT("bica"))==0;
+}
+
 FugaDriving::Tune AFugaCar::DriveTune() const { return FugaDriving::Profile(Variants[FleetVariant].Class); }
 
 FVector AFugaCar::FleetExtent(int32 Variant)
@@ -140,6 +145,9 @@ bool AFugaCar::ApplyFleetVariant(int32 Variant)
     for (const auto& Part:FleetParts) Part->DestroyComponent();
     FleetParts.Reset();
     FleetWheels.Reset();
+    BicaMotion={};
+    BicaWheelAngles.Reset();
+    BicaLastYaw=GetActorRotation().Yaw;
     FleetDoors.Reset();
     const FVector Extent=FleetExtent(Variant);
     BootDistance=Entry.Boot;
@@ -196,8 +204,29 @@ bool AFugaCar::ApplyFleetVariant(int32 Variant)
 void AFugaCar::MoveFleetParts(float Dt)
 {
     FleetSpin=FMath::Fmod(FleetSpin-Speed*Dt,10000.f);
-    for (const auto& Wheel:FleetWheels)
+    const bool bBica=IsBica();
+    const double Heading=GetActorRotation().Yaw;
+    const double DeltaYaw=FMath::DegreesToRadians(FRotator::NormalizeAxis(Heading-BicaLastYaw));
+    BicaLastYaw=Heading;
+    if (bBica) BicaWheelAngles.SetNumZeroed(FleetWheels.Num());
+    for (int32 Index=0;Index<FleetWheels.Num();++Index)
     {
+        const auto& Wheel=FleetWheels[Index];
+        if (bBica)
+        {
+            const FVector Hub=Wheel->GetRelativeLocation();
+            const bool bFront=Hub.X>0;
+            const double Steer=bFront ? Rack*.54 : 0.;
+            const double RadiusCm=FMath::Max(20.,Hub.Z+14.);
+            // Project chassis translation and rotation onto this tyre's rolling direction.
+            const double Travel=Speed*Dt*FMath::Cos(FMath::DegreesToRadians(double(Slip))-Steer)
+                +DeltaYaw*(Hub.X*FMath::Sin(Steer)-Hub.Y*FMath::Cos(Steer));
+            double& Pitch=BicaWheelAngles[Index];
+            if ((bFront || !bBicaRearLocked) && Speed!=0)
+                Pitch=FMath::Fmod(Pitch-FMath::RadiansToDegrees(Travel/RadiusCm),360.);
+            Wheel->SetRelativeRotation(FRotator(Pitch,FMath::RadiansToDegrees(Steer),0));
+            continue;
+        }
         const double Radius=FMath::Max(20.,Wheel->GetRelativeLocation().Z+14.);
         const float WheelTurn=Wheel->GetRelativeLocation().X>0 ? Rack*24.f : 0.f;
         Wheel->SetRelativeRotation(FRotator(FMath::RadiansToDegrees(FleetSpin/Radius),WheelTurn,0));

@@ -157,31 +157,72 @@ namespace FugaDriving
         if (!speed) slip=0;
     }
 
+    struct BicaState
+    {
+        float Entry=0;
+        bool Braking=false;
+    };
+
     inline float Advance(float dt,float throttle,float steering,bool handbrake,
-                         float& speed,float& rack,float& slip,Tune tune={})
+                         float& speed,float& rack,float& slip,Tune tune={},BicaState* bica=nullptr)
     {
         const float v=Abs(speed);
         const float k=Cap(v/2950.f,0,1);
-        const bool slide=handbrake && speed>600.f && throttle>=0 &&
-            (steering!=0 || Abs(slip)>7.f);
+        // A continuous S press that started in forward motion ends at rest.
+        if (bica) bica->Braking=throttle<0 && (speed>0 || bica->Braking);
+        const bool braking=bica && bica->Braking;
+        // Keep driving through the turn and through brief steering reversals.
+        const bool powered=bica && handbrake && throttle>0 && speed>0 &&
+            (steering!=0 || Abs(slip)>7.f || bica->Entry>0);
+        const bool slide=powered || (handbrake && speed>600.f && (throttle>=0 || braking) &&
+            (steering!=0 || Abs(slip)>7.f));
         const bool stop=handbrake && !slide;
-        const float target=stop || slide ? 0.f : throttle*(throttle<0 ? tune.ReverseSpeed : tune.ForwardSpeed);
+        const float target=braking || stop || slide ? 0.f : throttle*(throttle<0 ? tune.ReverseSpeed : tune.ForwardSpeed);
         // The rear wheels scrub more speed as the car turns sideways.
         const float sideways=Abs(slip);
         const float coast=530.f+360.f*k;
-        const float rate=stop ? tune.StopRate(true) : slide ? (throttle>0 ? 155.f+5.f*sideways : coast+3.f*sideways)
+        const float rate=braking ? tune.StopRate(handbrake) : stop ? tune.StopRate(true) : slide ? (throttle>0 ? 155.f+5.f*sideways : coast+3.f*sideways)
             : throttle*speed<0 ? tune.StopRate(false) : !throttle ? coast : (1770.f-910.f*k)*tune.DriveResponse();
-        speed=Approach(speed,target,rate*dt);
+        // Tyre scrub increases with speed, steering load and actual sideslip.
+        // Apply it even off the handbrake, without reversing through zero.
+        if (bica && speed>0)
+        {
+            const float lock=rack*rack;
+            const float lateral=Cap(sideways/31.f,0.f,1.f);
+            const float load=Cap(v/2080.f,0.f,1.f);
+            const float scrub=load*(lock*(slide ? 350.f : 1050.f)+900.f*lateral);
+            const float drive=throttle>0 && !handbrake ? rate*(1.f-.8f*lock*load) : rate;
+            if (powered)
+            {
+                // Wheel torque balances rear brake drag and tyre scrub at speed.
+                const float traction=throttle*1250.f;
+                const float resistance=load*(850.f+700.f*(1.f-lock))+scrub;
+                speed=Cap(speed+(traction-resistance)*dt,0.f,tune.ForwardSpeed);
+            }
+            else speed=Approach(Approach(speed,target,drive*dt),0.f,scrub*dt);
+        }
+        else speed=Approach(speed,target,rate*dt);
+        // Only the Bica supplies persistent handbrake engagement.
+        float yawScale=1.f;
+        if (bica)
+        {
+            const float entry=Approach(bica->Entry,slide ? 1.f : 0.f,dt/(powered ? .26f : slide ? .38f : .23f));
+            bica->Entry=speed>0 ? entry : 0.f;
+            if (slide) yawScale=(powered ? .77f : .70f)*(.48f+.52f*entry*entry*(3.f-2.f*entry));
+            if (!steering && sideways>2.f && speed>0)
+                steering=Cap(slip/32.f,-.64f,.64f);
+        }
         rack=Approach(rack,steering,dt*tune.Steering()*(steering*rack<=0 ? 12.f : 8.f));
         const float cornering=Cap(292.f/tune.Wheelbase*tune.Steering(),.55f,1.22f);
-        const float drift=DriftFactor(speed);
-        const float rotation=slide ? (43.f+136.f*drift)*tune.DriftYaw
+        const float drift=powered ? DriftFactor(speed*1.17f) : DriftFactor(speed);
+        if (powered) yawScale*=Cap(speed/600.f,0.f,1.f);
+        const float rotation=slide ? (43.f+136.f*drift)*tune.DriftYaw*yawScale
                                    : Cap(speed*.132f,-123.f,123.f-37.f*k)*cornering;
         // Ease the rotation near the apex and regain grip when steering unwinds.
         const float yaw=rotation*rack*dt*(slide ? 1.f-.18f*Cap((sideways-24.f)/16.f,0.f,1.f) : 1.f);
-        const float grip=slide ? 1.2f+3.6f*(1.f-drift)*(1.f-drift)
+        const float grip=slide ? (1.2f+3.6f*(1.f-drift)*(1.f-drift))*(bica ? 2.1f : 1.f)
                                : (slip*steering>0 ? 13.f : 8.6f+3.4f*Cap((sideways-7.f)/10.f,0.f,1.f));
-        const float limit=Cap((speed-170.f)*.035f,0.f,7.f)+(slide ? 36.f : 66.f)*drift;
+        const float limit=Cap((speed-170.f)*.035f,0.f,7.f)+(slide ? (bica ? 24.f : 36.f) : 66.f)*drift;
         slip=Cap((slip-yaw)/(1.f+grip*dt),-limit,limit);
         if (speed<=0) slip=0;
         if (!speed) rack=0;

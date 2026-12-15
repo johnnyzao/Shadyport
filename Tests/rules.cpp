@@ -13,6 +13,74 @@ extern "C" { int _fltused=0; }
 
 extern "C" int RunTests()
 {
+    // Bica preview: accelerate, turn on the handbrake, release steering first.
+    for (int direction=-1;direction<=1;direction+=2)
+    {
+        const auto compact=FugaDriving::Profile(FugaDriving::VehicleClass::Compact);
+        float speed=0,rack=0,slip=0,peak=0,rotation=0,counter=0;
+        FugaDriving::BicaState motion;
+        for (int i=0;i<672;++i)
+        {
+            const float turn=i>=210 && i<298 ? float(direction) : 0.f;
+            const float yaw=FugaDriving::Advance(1.f/120, i<432 ? 1.f : 0.f,turn,
+                i>=210 && i<327,speed,rack,slip,compact,&motion);
+            if (FugaDriving::Abs(slip)>peak) peak=FugaDriving::Abs(slip);
+            if (FugaDriving::Abs(yaw)*120>rotation) rotation=FugaDriving::Abs(yaw)*120;
+            if (i>=298 && -direction*rack>counter) counter=-direction*rack;
+        }
+        CHECK(peak>28.f && peak<=31.f);
+        CHECK(rotation>139.f && rotation<144.f);
+        CHECK(counter>.2f && counter<=.641f);
+        CHECK(motion.Entry==0 && FugaDriving::Abs(slip)<.1f);
+        speed=1800; rack=0; slip=-20;
+        FugaDriving::Advance(.008f,1,1,true,speed,rack,slip,compact,&motion);
+        CHECK(rack>0);
+        // Sustained throttle must support a turn, even below the old slide cutoff.
+        for (int initial=480;initial<=2080;initial+=1600)
+        {
+            motion={}; speed=float(initial); rack=slip=0;
+            float yawRate=0;
+            for (int i=0;i<1200;++i)
+            {
+                yawRate=120*FugaDriving::Advance(1.f/120,1,float(direction),true,speed,rack,slip,compact,&motion);
+                CHECK(speed>0 && speed<=compact.ForwardSpeed);
+            }
+            CHECK(speed>1250 && speed<1450 && yawRate*direction>110 && slip*direction<-22);
+            for (int i=0;i<90;++i)
+                FugaDriving::Advance(1.f/120,1,0,true,speed,rack,slip,compact,&motion);
+            CHECK(speed>0 && speed<1800);
+            for (int i=0;i<240;++i)
+                FugaDriving::Advance(1.f/120,0,float(direction),true,speed,rack,slip,compact,&motion);
+            CHECK(speed==0);
+        }
+        // Full steering from 74.88 km/h, with and without a delayed brake.
+        for (int delay=-45;delay<=90;delay+=45)
+        {
+            motion={};
+            speed=2080; rack=slip=0;
+            float heading=0;
+            for (int i=0;i<240;++i)
+            {
+                const float before=speed;
+                const bool brake=delay>=0 && i>=delay;
+                heading+=FugaDriving::Advance(1.f/120,brake ? -1.f : 0.f,float(direction),
+                    true,speed,rack,slip,compact,&motion);
+                CHECK(speed>=0 && speed<=before);
+            }
+            CHECK(speed==0);
+            if (delay<0) CHECK(heading*direction>85 && heading*direction<100);
+            FugaDriving::Advance(.008f,0,0,false,speed,rack,slip,compact,&motion);
+            FugaDriving::Advance(.008f,-1,0,false,speed,rack,slip,compact,&motion);
+            CHECK(speed<0);
+        }
+        for (int brake=0;brake<=1;++brake)
+        {
+            motion={}; speed=2080; rack=slip=0;
+            for (int i=0;i<120;++i)
+                FugaDriving::Advance(1.f/120,-float(brake),float(direction),false,speed,rack,slip,compact,&motion);
+            CHECK(brake ? speed==0 : speed>0 && speed<800);
+        }
+    }
     // Scaled head volume, finite segment, independent of movement collision.
     for (int Metres=5;Metres<=195;Metres+=5)
     {
