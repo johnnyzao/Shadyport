@@ -65,6 +65,7 @@ public:
     void SetGarageHome(const FVector& Location) { GarageHome=Location; }
     void ReleaseGarageOwner();
     static FVector FleetExtent(int32 Variant);
+    int32 FleetIndex() const { return FleetVariant; }
     FVector CollisionExtent() const { return FleetExtent(FleetVariant); }
     static bool IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query);
     void Park();
@@ -170,6 +171,11 @@ private:
     bool FleetReady=false;
     bool bRemoveWhenVacant=false;
     TOptional<FVector> GarageHome;
+    bool IsBica() const;
+    FugaDriving::BicaState BicaMotion;
+    UPROPERTY(Replicated) bool bBicaRearLocked=false;
+    TArray<double> BicaWheelAngles;
+    double BicaLastYaw=0;
     float FleetSpin=0;
     double BootDistance=183.;
     float Spin=0;

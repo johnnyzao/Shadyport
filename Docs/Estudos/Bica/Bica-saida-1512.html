@@ -1,0 +1,119 @@
+<!doctype html><html lang="pt-PT"><meta charset="utf-8"><title>Bica · Ensaio de condução</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101719;color:#e8ece8;font:14px system-ui;min-width:920px;--mint:#9aefce}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header,footer{padding:0 26px;height:68px;border-bottom:1px solid #354044}h1{font-size:24px;letter-spacing:-1px}small,label,output,b{font:600 11px monospace;letter-spacing:1px;text-transform:uppercase}small,label,p,footer{color:#a7b6b7}main{display:grid;grid-template-columns:1fr 320px;height:calc(100vh - 124px);min-height:580px}section{position:relative;overflow:hidden}canvas{width:100%;height:100%;display:block}aside{background:#192225;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}button,kbd{font:600 13px system-ui;color:inherit;background:#253034;border:1px solid #414f53;padding:9px 13px;border-radius:6px;cursor:pointer}button:hover{border-color:white}.on,kbd.on{background:var(--mint);color:#152623;border-color:transparent}.group{display:flex;gap:5px;margin-top:8px}.group button{flex:1}input{width:100%;accent-color:var(--mint);margin:12px 0 0}output{color:var(--mint)}p{font-size:12px;line-height:1.55;margin:7px 0}footer{height:56px;border-top:1px solid #354044;font-size:12px}kbd{padding:4px 8px;cursor:auto;margin:0 3px}.hud,.views,.status{position:absolute;left:20px;top:20px}.hud,.status{padding:14px 18px;background:#101719e6;border-radius:9px}.views{left:auto;right:20px}.status{top:auto;bottom:20px;display:flex;gap:22px;align-items:center}strong{font:600 38px monospace}table{width:100%;font:13px monospace;text-align:right;border-collapse:collapse}td,th{padding:8px 0;border-bottom:1px solid #364246}td:first-child,th:first-child{text-align:left}th{font-size:11px;color:#a7b6b7}td:nth-child(2){color:#ffc579}td:last-child{color:var(--mint)}.lock{color:#ff8869}#tyres{display:grid;grid-template-columns:8px 8px;gap:10px 15px}i{height:16px;background:var(--mint);border-radius:2px}h1 small{margin-left:15px;letter-spacing:2px}#msg{color:var(--mint)}
+#report b{text-transform:none}</style>
+<header><h1>Bica <small>Ensaio de derrapagem</small></h1><div class="row"><button id="leave">Sair · F</button><button id="fast">Ensaio a 75 km/h</button><button id="demo">▶ Demonstração</button><button id="pause">Pausa</button><button id="reset">Reiniciar</button></div></header>
+<main><section><canvas id="scene"></canvas><div class="hud"><strong id="speed">0</strong> km/h<br><small id="msg"></small></div><div class="views"><button id="topView" class="on">Superior</button> <button id="rearView">Traseira</button></div>
+<div id="report" hidden style="position:absolute;right:20px;top:20px;background:#101719ed;border-radius:9px;padding:14px;line-height:1.7"></div><div class="status"><div id="tyres"><i></i><i></i><i></i><i></i></div><div><small>Eixo traseiro</small><br><span id="lock"></span></div><div><small>Direção</small><br><span id="rack"></span></div><div><small>Desvio lateral</small><br><span id="slip"></span></div></div></section>
+<aside><div><label>Modelo em foco</label><div class="group"><button id="base">Anterior</button><button id="prop" class="on">Novo</button></div><p>Âmbar indica o modelo anterior e verde o novo. No novo, mantém S para parar. Solta e volta a premir para recuar.</p></div>
+<div><label>Contrabrecagem do novo modelo</label><div class="group"><button id="auto" class="on">Assistida</button><button id="manual">Manual</button></div><p id="help"></p></div>
+<div><div class="row"><label for="grip">Aderência do novo modelo</label><output id="g"></output></div><input id="grip" type="range" min="50" max="160" value="100"></div>
+<div><div class="row"><label for="force">Intensidade da rotação</label><output id="f"></output></div><input id="force" type="range" min="30" max="120" value="70"><p>No novo modelo, a rotação aumenta em 0,38 s. O desvio em derrapagem fica limitado a 31°.</p></div>
+<div><table><thead><tr><th>Desde o início</th><th>Anterior</th><th>Novo</th></tr></thead><tbody id="stats"></tbody></table><p>Simulação em plano aberto. O bloqueio das rodas traseiras é ilustrativo. Sem colisões ou física individual dos pneus.</p></div></aside></main>
+<footer><span><kbd>W</kbd> Acelerar</span><span><kbd>S</kbd> Travar / recuar</span><span><kbd>A</kbd><kbd>D</kbd> Virar</span><span><kbd>Espaço</kbd> Travão de mão</span><span><kbd>C</kbd> Câmara</span><span><kbd>R</kbd> Reiniciar</span><span><kbd>F</kbd> Sair</span></footer>
+<script>
+const $=s=>document.getElementById(s),ctx=$('scene').getContext('2d'),rad=Math.PI/180,clamp=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),approach=(v,t,d)=>v+clamp(t-v,-d,d),abs=Math.abs,keys=new Set(),mint='#9aefce',amber='#ffc579';
+let cars,focusCar=1,assist=true,rear=false,demo=false,paused=false,t=0,commands=[0,0,false],W,H,acc=0;
+function reset(d=false){rolling=false;outside=false;$('report').hidden=true;document.querySelector('.views').hidden=false;$('leave').disabled=false;cars=[0,1].map(()=>({x:0,y:0,a:0,v:0,braking:false,r:0,s:0,b:0,max:0,yaw:0,dist:0,path:[[0,0]],spin:0}));t=acc=0;demo=d;paused=false;keys.clear();commands=[0,0,false];$('pause').textContent='Pausa';$('demo').textContent=d?'Sair da demonstração':'▶ Demonstração';$('demo').classList.toggle('on',d)}
+$('fast').onclick=()=>{reset();for(let c of cars)c.v=2080;rolling=true};
+let rolling=false,outside=false;
+function leave(){
+ if(outside)return;
+ outside=true;rolling=demo=paused=false;keys.clear();commands=[0,0,false];camera(false);
+ $('demo').textContent='▶ Demonstração';$('demo').classList.remove('on');$('pause').textContent='Pausa';$('leave').disabled=true;
+ $('report').hidden=false;document.querySelector('.views').hidden=true;
+ for(let c of cars){
+ const side=abs(c.v)>420&&abs(c.s)>10&&c.v*c.s<0?1.70:-1.70;
+ c.out={x:c.x+side*Math.cos(c.a*rad),y:c.y-side*Math.sin(c.a*rad),a:c.a,side,start:[c.x,c.y],dist:c.dist,slide:!c.braking&&abs(c.s)>12&&c.v>0,stop:c.braking,trail:[[c.x,c.y]]};
+ c.b=0;c.braking=false;
+ }
+}
+$('leave').onclick=leave;
+function coast(c,i,dt){
+ let e=c.out;if(!c.v)return;
+ if(e.slide){
+ c.v=approach(c.v,0,dt*(1850+18*abs(c.s)));c.r=approach(c.r,0,dt*10);if(!c.v)c.s=0;
+ travel(c,dt);
+ }else advance(c,i,dt,0,0,e.stop);
+ e.trail.push([c.x,c.y]);
+}
+
+function pair(x,y,b){$(x).classList.toggle('on',!b);$(y).classList.toggle('on',!!b)}
+function camera(b){rear=b;pair('topView','rearView',b)}
+function assistance(b){assist=b;pair('manual','auto',b);$('help').textContent=b?'Ao soltar a direção, as rodas dianteiras corrigem o desvio. A tua direção tem prioridade.':'Vira no sentido oposto à curva para alinhar o carro com a trajetória.'}
+$('topView').onclick=()=>camera(false);$('rearView').onclick=()=>camera(true);$('manual').onclick=()=>assistance(false);$('auto').onclick=()=>assistance(true);
+for(let [n,id] of ['base','prop'].entries())$(id).onclick=()=>pair('base','prop',focusCar=n);
+$('reset').onclick=()=>reset();$('demo').onclick=()=>reset(!demo);$('pause').onclick=()=>{$('pause').textContent=(paused=!paused)?'Continuar':'Pausa'};
+for(let [a,b] of [['grip','g'],['force','f']]){$(a).oninput=()=>$(b).textContent=$(a).value+' %';$(a).oninput()}
+onkeydown=e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;let k=e.code;if(k==='KeyF'&&!e.repeat)leave();if(outside&&k!=='KeyR')return;if(['KeyW','KeyS','KeyA','KeyD','Space'].includes(k)){e.preventDefault();if(demo)reset();rolling=false;keys.add(k)}if(!e.repeat&&k==='KeyR')reset();if(!e.repeat&&k==='KeyC')camera(!rear)};
+onkeyup=e=>keys.delete(e.code);onblur=()=>keys.clear();reset();assistance(true);
+function advance(c,p,dt,th,u,h){
+c.braking=!!p&&th<0&&(c.v>0||c.braking);let v=abs(c.v),k=clamp(v/2950),side=abs(c.s),slide=h&&c.v>600&&(th>=0||c.braking)&&(u||side>7),stop=h&&!slide,coast=530+360*k,rate=c.braking?(h?3900:3450)/.919:stop?3900/.919:slide?(th>0?155+5*side:coast+3*side):th*c.v<0?3450/.919:!th?coast:(1770-910*k)*.85/.973;
+let target=c.braking||h?0:th*(th<0?820:2080);
+if(p&&c.v>0){
+let lock=c.r*c.r,load=clamp(v/2080),scrub=load*(lock*(slide?350:1050)+900*clamp(side/31)),drive=th>0&&!h?rate*(1-.8*lock*load):rate;
+c.v=approach(approach(c.v,target,drive*dt),0,scrub*dt)
+}else c.v=approach(c.v,target,dt*rate);
+let entry=approach(c.b,slide?1:0,dt/(slide?.38:.23));c.b=c.v>0?entry:0;
+if(p&&assist&&!u&&side>2&&c.v>0)u=clamp(c.s/32,-.64,.64);
+c.r=approach(c.r,u,dt/.9514*(u*c.r<=0?12:8));
+let z=clamp((c.v-600)/1300),d=z*z*(3-2*z),normal=clamp(c.v*.132,-123,123-37*k)*1.22,rot=slide?(43+136*d)*1.03:normal;
+if(p&&slide)rot*=Number($('force').value)/100*(.48+.52*entry*entry*(3-2*entry));
+let yaw=rot*c.r*dt*(slide?1-.18*clamp((side-24)/16):1),gr=slide?1.2+3.6*(1-d)**2:c.s*u>0?13:8.6+3.4*clamp((side-7)/10),lim=clamp((c.v-170)*.035,0,7)+(slide?(p?24:36):66)*d;
+if(p)gr*=Number($('grip').value)/100*(slide?2.1:1);
+c.s=c.v<=0?0:clamp((c.s-yaw)/(1+gr*dt),-lim,lim);if(!c.v)c.r=0;
+c.a+=yaw;c.max=Math.max(c.max,abs(c.s));c.yaw=Math.max(c.yaw,abs(yaw/dt));travel(c,dt)}
+function travel(c,dt){let m=c.v*dt/100;c.dist+=abs(m);c.spin+=m;c.x+=Math.sin((c.a+c.s)*rad)*m;c.y+=Math.cos((c.a+c.s)*rad)*m;
+let q=c.path.at(-1);if(Math.hypot(q[0]-c.x,q[1]-c.y)>.16){c.path.push([c.x,c.y]);if(c.path.length>950)c.path.shift()}
+}
+function tick(dt){if(outside){cars.forEach((c,i)=>coast(c,i,dt));return}if(demo&&t>=5.6){demo=false;$('demo').textContent='▶ Demonstração';$('demo').classList.remove('on');$('pause').click();return}
+commands=rolling?[1,0,false]:demo?[+(t<3.6),+(t>=1.75&&t<2.48),t>=1.75&&t<2.72]:[keys.has('KeyW')-keys.has('KeyS'),keys.has('KeyD')-keys.has('KeyA'),keys.has('Space')];
+cars.forEach((c,i)=>advance(c,i,dt,...commands));t+=dt}
+function draw(){
+let c=cars[focusCar],a=rear?(c.a+c.s)*rad:0,cs=Math.cos(a),sn=Math.sin(a),scale=Math.min(W/23,H/20),C=ctx;
+let e=c.out,ox=c.x,oy=c.y;
+if(e){ox=(c.x+e.x)/2;oy=(c.y+e.y)/2;scale=Math.min(scale,(W-150)/(abs(c.x-e.x)+6),(H-285)/(abs(c.y-e.y)+6))}
+function project(x,y,z=0){let dx=x-ox,dy=y-oy,u=dx*cs-dy*sn,v=dx*sn+dy*cs;if(rear){let k=H/Math.max(.25,v+9);return [W/2+u*k,H*.27+(3.75-z)*k]}return [W/2+u*scale,H*(outside?.51:.57)-v*scale]}
+function line(pts,col,width=1,fill=false){C.beginPath();for(let point of pts)C.lineTo(...point);if(fill){C.closePath();C.fillStyle=col;C.fill()}else{C.strokeStyle=col;C.lineWidth=width;C.stroke()}}
+C.fillStyle='#303c40';C.fillRect(0,0,W,H);
+let span=rear?65:Math.ceil(W/scale+H/scale),X=Math.floor(c.x/5)*5,Y=Math.floor(c.y/5)*5;
+for(let i=-span;i<=span;i+=5){let x=X+i,y=Y+i;for(let j=-span;j<span;j+=5){let u=X+j,v=Y+j;
+
+for(let [x0,y0,x1,y1] of [[x,v,x,v+5],[u,y,u+5,y]]){if(rear&&((x0-c.x)*sn+(y0-c.y)*cs< -8||(x1-c.x)*sn+(y1-c.y)*cs< -8))continue;
+line([project(x0,y0),project(x1,y1)],'#435054',1)}
+}}
+for(let i=-20;i<=20;i++){let y=Y+i*5;for(let x of [-4,4]){if(rear&&(x-c.x)*sn+(y-c.y)*cs< -6)continue;line([project(x,y),project(x,y+2.5)],'#9da6a0',2)}}
+cars.forEach((v,i)=>{let path=[];for(let [x,y] of v.path){if(rear&&(x-c.x)*sn+(y-c.y)*cs< -8){path=[];continue}path.push(project(x,y))}line(path,i?mint:amber,3);let end=project(v.x,v.y);if(i!==focusCar){C.fillStyle=i?mint:amber;C.beginPath();C.arc(...end,5,0,7);C.fill()}});
+if(rear){let grad=C.createLinearGradient(0,0,0,H*.36);grad.addColorStop(0,'#628b99');grad.addColorStop(.8,'#c7d7ce');grad.addColorStop(1,'#303c40');C.fillStyle=grad;C.fillRect(0,0,W,H*.36)}
+if(e){
+ line(e.trail.map(q=>project(...q)),'#fff4a8',4);
+ let [x,y]=project(...e.start);C.strokeStyle='#fff4a8';C.lineWidth=2;C.beginPath();C.arc(x,y,9,0,7);C.stroke();
+ C.font='bold 13px system-ui';C.fillStyle='#fff4a8';C.fillText('F',x-4,y+5);
+ let [px,py]=project(e.x,e.y);C.save();C.translate(px,py);C.rotate(e.a*rad);
+ C.fillStyle='#17282c';C.strokeStyle='#64dcff';C.beginPath();C.arc(0,0,15,0,7);C.fill();C.stroke();
+ line([[-6,-17],[0,-25],[6,-17]],'#64dcff',1,true);
+ C.lineCap='round';line([[-9,2],[9,2]],'#64dcff',9);C.fillStyle='#ffcb99';C.beginPath();C.arc(0,-2,6,0,7);C.fill();C.restore();
+ C.fillStyle='#b4efff';C.textAlign='center';C.fillText('Tu',px,py+32);C.textAlign='left';
+}
+let ca=Math.cos(c.a*rad),sa=Math.sin(c.a*rad);
+function car(x,y,z=0){return project(c.x+ca*x+sa*y,c.y-sa*x+ca*y,z)}
+function poly(points,color){line(points.map(p=>car(...p)),color,1,true)}
+function box(w,y,l,z,col){poly([[-w,y-l,z],[w,y-l,z],[w,y+l,z],[-w,y+l,z]],col)}
+box(1.02,-.1,2.04,0,'#11191bd0');
+function wheels(y){for(let x of [-.82,.82]){let r=y>0?c.r*.54:0,pt=(u,v,z)=>car(x+u*Math.cos(r)+v*Math.sin(r),y-u*Math.sin(r)+v*Math.cos(r),z),locked=y<0&&commands[2];line([pt(-.155,-.33,0),pt(.155,-.33,0),pt(.155,-.33,.57),pt(-.155,-.33,.57)],locked?'#ff785f':'#101719',1,true);line([pt(-.155,-.33,.57),pt(.155,-.33,.57),pt(.155,.33,.57),pt(-.155,.33,.57)],locked?'#ff785f':'#0a1112',1,true);for(let n=0;n<3;n++){let v=((c.spin%1+1+n/3)%1-.5)*.59;if(!locked)line([pt(-.14,v,.58),pt(.14,v,.58)],'#8b9796',2)}}}
+wheels(1.21);wheels(-1.175);
+for(let s of [-1,1])poly([[s*.77,-1.84,.23],[s*.77,1.88,.23],[s*.77,1.88,.78],[s*.77,-1.84,.88]],'#859d99');
+poly([[-.77,-1.84,.23],[.77,-1.84,.23],[.77,-1.84,.88],[-.77,-1.84,.88]],'#adc7bf');
+box(.77,.02,1.86,.88,'#d9ece3');box(.67,-.39,1.15,.93,'#193239');
+poly([[-.65,-1.55,.91],[.65,-1.55,.91],[.58,-1.25,1.4],[-.58,-1.25,1.4]],'#203c44');
+box(.58,-.54,.71,1.42,'#e1f1e7');box(.49,-.55,.58,1.43,'#c8dfd7');
+for(let s of [-1,1]){poly([[s*.7,1.58,.9],[s*.37,1.66,.9],[s*.37,1.84,.9],[s*.7,1.8,.9]],'#fffac0');
+poly([[s*.72,-1.87,.59],[s*.36,-1.87,.59],[s*.36,-1.87,.91],[s*.72,-1.87,.91]],commands[2]||commands[0]<0?'#ff6045':'#ad4340');poly([[s*.72,-1.87,.91],[s*.36,-1.87,.91],[s*.36,-1.72,.91],[s*.72,-1.72,.91]],'#ff785f')}
+if(rear){poly([[-.29,-1.88,.46],[.29,-1.88,.46],[.29,-1.88,.62],[-.29,-1.88,.62]],'#f6edd6')}
+else{line([car(0,2.1),project(c.x+Math.sin((c.a+c.s)*rad)*4,c.y+Math.cos((c.a+c.s)*rad)*4)],focusCar?mint:amber,3)}
+}
+function ui(){let c=cars[focusCar],h=commands[2]||!!(c.out?.stop&&c.v);if(outside){let e=c.out,m=n=>n.toFixed(2).replace('.',',')+' m';$('report').innerHTML='<small style="color:#fff4a8">Saída pela '+(e.side<0?'esquerda':'direita')+'</small><br>Percurso desde F · <b>'+m(c.dist-e.dist)+'</b><br>Até ao centro do Bica · <b>'+m(Math.hypot(c.x-e.x,c.y-e.y))+'</b>'}$('speed').textContent=Math.round(abs(c.v)*.036);$('msg').textContent=paused?'Em pausa':outside?(!c.v?'Bica parado':c.out.slide?'A deslizar':c.out.stop?'A travar':'Em roda livre'):demo?'Demonstração · '+t.toFixed(1)+' s':rolling?'75 km/h · assume o controlo':c.braking&&!c.v?'Solta S para recuar':c.v<0?'Marcha-atrás':'Condução livre';$('rack').textContent=Math.round(c.r*100)+' %';$('slip').textContent=c.s.toFixed(1)+'°';$('lock').textContent=h?'Bloqueado':'Livre';$('lock').className=h?'lock':'';document.querySelectorAll('i').forEach((el,i)=>{el.style.transform='rotate('+(i<2?c.r*31:0)+'deg)';el.style.background=h&&i>=2?'#ff8869':mint});$('stats').innerHTML=[['Desvio máx.','max','°'],['Rotação máx.','yaw','°/s'],['Distância','dist',' m']].map(([n,k,u])=>'<tr><td>'+n+'</td>'+cars.map(v=>'<td>'+v[k].toFixed(1)+u+'</td>').join('')+'</tr>').join('');document.querySelectorAll('kbd').forEach((el,i)=>el.classList.toggle('on',[commands[0]>0,commands[0]<0,commands[1]<0,commands[1]>0,h][i]||false))}
+function resize(){let el=$('scene'),r=devicePixelRatio;W=el.clientWidth;H=el.clientHeight;el.width=W*r;el.height=H*r;ctx.setTransform(r,0,0,r,0,0)}
+onresize=resize;resize();let prev=performance.now(),last=0;
+function frame(now){if(!paused)acc+=Math.min(.1,(now-prev)/1000);prev=now;while(acc>=1/120&&!paused){acc-=1/120;tick(1/120)}draw();if(now-last>50){ui();last=now}requestAnimationFrame(frame)}requestAnimationFrame(frame)
+</script></html>
