@@ -97,6 +97,11 @@ void AFugaCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 void AFugaCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage)
 {
     Feedback.Show(Clock(),Damage,bHead,bDown);
+    if (Damage>0)
+    {
+        bLastCleared=bDown;
+        MarkerSeconds=bDown ? .25f : .14f;
+    }
     if (!bConfirmSound || !IsLocallyControlled() || !FugaSfx::CanPlay(GetWorld())) return;
     if (Damage>0) FugaSfx::PlayHitConfirmation(this,bHead);
 }

@@ -284,20 +284,18 @@ void AFugaHUD::DrawHUD()
         {
             const float Duration=P->bLastCleared ? .25f : .14f;
             const float Life=FMath::Clamp(P->MarkerSeconds/Duration,0.f,1.f);
-            const float Radius=(4+12*Life*Life)*Scale;
+            // Minimalist X hitmarker around the crosshair: compact, clean diagonals only.
+            const float Gap=(2.6f+1.4f*Life*Life)*Scale;
+            const float End=Gap+(P->bLastCleared ? 2.6f : 2.1f)*Scale;
+            const float Stroke=(P->bLastCleared ? 1.6f : 1.3f)*Scale;
+            const float Outline=Stroke+1.2f*Scale;
             const FLinearColor Signal=ReticleLight.CopyWithNewOpacity(FMath::Min(1.f,Life*3.5f));
+            const FLinearColor Shadow=ReticleShadow.CopyWithNewOpacity(Signal.A*.82f);
             for (int32 DX : {-1,1})
             for (int32 DY : {-1,1})
             {
-                const float End=Radius+(P->bLastCleared ? 12 : 7)*Scale;
-                DrawLine(X+DX*Radius,Y+DY*Radius,X+DX*End,Y+DY*End,ReticleShadow.CopyWithNewOpacity(Signal.A*.82f),5.f*Scale);
-                DrawLine(X+DX*Radius,Y+DY*Radius,X+DX*End,Y+DY*End,Signal,(P->bLastCleared ? 3.f : 2.f)*Scale);
-                if (P->bLastCleared)
-                {
-                    const float R=End+(1-Life)*12*Scale;
-                    DrawLine(X+DX*R,Y+DY*R,X+DX*(R+6*Scale),Y+DY*R,Signal,2*Scale);
-                    DrawLine(X+DX*R,Y+DY*R,X+DX*R,Y+DY*(R+6*Scale),Signal,2*Scale);
-                }
+                DrawLine(X+DX*Gap,Y+DY*Gap,X+DX*End,Y+DY*End,Shadow,Outline);
+                DrawLine(X+DX*Gap,Y+DY*Gap,X+DX*End,Y+DY*End,Signal,Stroke);
             }
         }
     }
