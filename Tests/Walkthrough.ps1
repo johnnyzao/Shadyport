@@ -19,6 +19,11 @@ param(
     [ValidateSet(30,60,120)][int]$Fps=60
 )
 $ErrorActionPreference='Stop'
+# The full shoulder check needs the mirrored pose update, which Unreal skips with NullRHI.
+if ($Scenario -eq 'PerspectiveTest' -and !$CarCamera -and !$Render) {
+    $Render=$true
+    if (!$CaptureDirectory) { $NoCapture=$true }
+}
 if ($RemoteMotion -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest' -or !$CaptureDirectory)) {
     throw 'RemoteMotion requires ViewTest -Pair -Render -CaptureDirectory.'
 }
