@@ -1,6 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [switch]$Pair,
+    [switch]$CarCamera,
     [switch]$DebugGame,
     [switch]$Render,
     [switch]$Atelier,
@@ -18,6 +19,11 @@ param(
     [ValidateSet(30,60,120)][int]$Fps=60
 )
 $ErrorActionPreference='Stop'
+# The full shoulder check needs the mirrored pose update, which Unreal skips with NullRHI.
+if ($Scenario -eq 'PerspectiveTest' -and !$CarCamera -and !$Render) {
+    $Render=$true
+    if (!$CaptureDirectory) { $NoCapture=$true }
+}
 if ($RemoteMotion -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest' -or !$CaptureDirectory)) {
     throw 'RemoteMotion requires ViewTest -Pair -Render -CaptureDirectory.'
 }
@@ -57,6 +63,10 @@ function Start-FugaTest([string]$Role,[string]$Travel) {
     if ($Atelier) {
         if (!$prefix -or !$Render) { throw 'Atelier requires rendering from editor sources.' }
         $flags+=' -FugaAtelier'
+    }
+    if ($CarCamera) {
+        if ($Scenario -ne 'PerspectiveTest') { throw 'CarCamera requires PerspectiveTest.' }
+        $flags+=' -FugaCarCamera'
     }
     if ($Scenario -ne 'Round') { $flags+=" -Fuga$Scenario" }
     if ($Scenario -eq 'FleetChain') { $flags+=' -FugaFleetNet' }

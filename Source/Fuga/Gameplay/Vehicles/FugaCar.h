@@ -80,7 +80,7 @@ public:
 #if !UE_BUILD_SHIPPING
     float TrialSpeed=0;
 #endif
-    void Follow(float Dt,FMinimalViewInfo& View);
+    void Follow(struct FFugaCarLook& Look,FMinimalViewInfo& View);
     int32 Seats() const;
     bool SelectFleetCar(int32 Variant);
     const TCHAR* FleetName() const;
