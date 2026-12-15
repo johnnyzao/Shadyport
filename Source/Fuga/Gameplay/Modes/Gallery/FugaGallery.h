@@ -72,6 +72,7 @@ private:
     float MenuTime=0;
     float MenuBootTime=0;
     bool bMenuBootDone=false;
+    bool IsMenuLoading() const { return View==EGalleryView::Menu && !bBase && !bMenuBootDone; }
     bool bMenuIdleLimit=false;
     double MenuOpenedAt=0;
     void SetMenuIdleLimit(bool Enable);

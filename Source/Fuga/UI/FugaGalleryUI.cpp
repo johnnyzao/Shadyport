@@ -157,7 +157,7 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
     }
 
     // Boot timeline: 0.0..3.2s = Lacre + Water Bubble + slow backdrop fade-in; 3.2..3.92s = wipe + staggered menu fade-in
-    const bool bShowBoot=!Player.bBase && !Player.bMenuBootDone;
+    const bool bShowBoot=Player.IsMenuLoading();
     const float BootT=bShowBoot ? Player.MenuBootTime : 10.f;
     const float BootP=FMath::Clamp(BootT/3.2f,0.f,1.f);
     const float RevealT=FMath::Max(0.f,BootT-3.2f);
@@ -477,6 +477,7 @@ FReply UFugaGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEvent&
 {
     auto* P=GetOwningPlayer<AFugaGallery>();
     HoverPos=(G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360);
+    if (P && P->IsMenuLoading()) return FReply::Handled();
     if (P && P->bFitting && bSpinning && E.IsMouseButtonDown(EKeys::LeftMouseButton))
     {
         P->Yaw+=E.GetCursorDelta().X*.34;
@@ -504,6 +505,7 @@ FReply UFugaGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEvent&
 FReply UFugaGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<AFugaGallery>();
+    if (P && P->IsMenuLoading()) return FReply::Handled();
     if (P && P->bSettings && P->View==EGalleryView::Menu)
     {
         // While a key is being captured any mouse button becomes the new key.
