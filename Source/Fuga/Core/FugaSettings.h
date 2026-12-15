@@ -7,7 +7,8 @@ enum class EFugaSetting : uint8
 {
     Fov, Sensitivity, Confirmation, Volume, Perspective, AimBehavior, Shoulder, AutoReload,
     Resolution, Borderless,
-    Environment, Weapons, Impacts, Eliminations, Effects, Interface, Count
+    Environment, Weapons, Impacts, Eliminations, Effects, Interface,
+    VSync, FrameCap, RenderScale, HudScale, Preset, Texture, Shadow, ViewDistance, Reflection, Shading, VisualEffect, Foliage, PostProcessing, AntiAliasing, Method, Sharpness, Blur, Bloom, Dof, Anisotropy, Count
 };
 
 namespace FugaSettings

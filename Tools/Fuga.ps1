@@ -207,7 +207,7 @@ if ($Action -eq 'Live') {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         $options+='/Game/Fuga/Maps/Baia -LiveCoding -FugaTraining -FugaAtelier -ModelContextProtocolPort=18487'
     }
-    if ($Simulation -or $Menu -or $Base -or $Training -or $Wardrobe) { $options+=' -game -ExecCmds="t.MaxFPS 60"' }
+    if ($Simulation -or $Menu -or $Base -or $Training -or $Wardrobe) { $options+=' -game' }
     Start-Process -FilePath $editor -ArgumentList $options -WorkingDirectory $root -WindowStyle Normal
     return
 }

@@ -6,7 +6,7 @@
 
 class FViewport;
 
-// Window mode and resolution chosen in Definições → Gráficos.
+// Window mode and resolution chosen in Definições → Vídeo.
 // A borderless window always covers the desktop, so there the resolution sets how many
 // pixels the 3D scene renders. In a normal window it is the size of the window.
 namespace FugaDisplay

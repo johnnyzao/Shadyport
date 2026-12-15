@@ -20,7 +20,28 @@ namespace FugaSettingsPanel
         EFugaSetting::Confirmation,EFugaSetting::Perspective,EFugaSetting::AimBehavior,
         EFugaSetting::Environment,EFugaSetting::Weapons,EFugaSetting::Impacts,
         EFugaSetting::Eliminations,EFugaSetting::Effects,EFugaSetting::Interface,EFugaSetting::Shoulder,
-        EFugaSetting::Resolution,EFugaSetting::Borderless,EFugaSetting::AutoReload
+        EFugaSetting::Resolution,EFugaSetting::Borderless,
+        EFugaSetting::VSync,
+        EFugaSetting::FrameCap,
+        EFugaSetting::RenderScale,
+        EFugaSetting::HudScale,
+        EFugaSetting::Preset,
+        EFugaSetting::Texture,
+        EFugaSetting::Shadow,
+        EFugaSetting::ViewDistance,
+        EFugaSetting::Reflection,
+        EFugaSetting::Shading,
+        EFugaSetting::VisualEffect,
+        EFugaSetting::Foliage,
+        EFugaSetting::PostProcessing,
+        EFugaSetting::AntiAliasing,
+        EFugaSetting::Method,
+        EFugaSetting::Sharpness,
+        EFugaSetting::Blur,
+        EFugaSetting::Bloom,
+        EFugaSetting::Dof,
+        EFugaSetting::Anisotropy,
+        EFugaSetting::AutoReload
     };
     inline constexpr int32 KeyExtras=2;
 
@@ -67,6 +88,7 @@ namespace FugaSettingsPanel
     {
         EContext Context=EContext::Menu;
         EPage Page=EPage::General;
+        uint8 VideoGroup=0;
         bool OnKeys() const { return Page==EPage::Keys; }
         bool OnCrosshair() const { return Page==EPage::Crosshair; }
         void Select(EPage InPage);

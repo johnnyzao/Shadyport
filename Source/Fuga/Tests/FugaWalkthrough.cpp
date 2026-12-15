@@ -683,6 +683,7 @@ namespace FugaWalkthrough
             {
             case 0:
                 if (GS->Elapsed()<500) break;
+                Photo(TEXT("HUD.png"));
                 Key(EKeys::RightMouseButton,IE_Pressed);
                 Advance();
                 break;
@@ -700,7 +701,8 @@ namespace FugaWalkthrough
                 Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
-                Tap(EKeys::Tab); Tap(EKeys::Down); Tap(EKeys::Down); Tap(EKeys::Right);
+                Tap(EKeys::Tab); Tap(EKeys::PageUp); // Vídeo > HUD e câmara
+                Tap(EKeys::Down); Tap(EKeys::Right);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First) return Finish(false);
                 Tap(EKeys::Right);

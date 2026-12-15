@@ -10,7 +10,7 @@ O ponto de contacto do FUGA é a conversa do líder no BitBuddies. Consulta a co
 
 ## Interface dos menus
 
-- Usa a entrada e o ecrã de carregamento como referências visuais. As Definições ocupam uma página inteira, com Geral, Gráficos, Controlos, Áudio, Teclas e Mira.
+- Usa a entrada e o ecrã de carregamento como referências visuais. As Definições ocupam uma página inteira, com Geral, Vídeo, Controlos, Áudio, Teclas e Mira.
 - Mantém o título FUGA sozinho. Até aprovação explícita da marca, não acrescentes grafismos ao título, slogans, subtítulos ou frases secundárias. Evita repetir a seleção em cartões ou etiquetas e nunca simules dados de estado. Conserva instruções necessárias, avisos e feedback das ações.
 
 ## Pasta de testes

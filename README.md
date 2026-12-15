@@ -200,7 +200,12 @@ Todas as teclas da partida estão em **Definições → Teclas** e podem ser tro
 | T | Voltar à garagem e repor as cargas |
 | B e H | Alternar som de confirmação e guia no ecrã |
 
-Em **Definições → Gráficos** escolhes a **Resolução** e a **Janela em ecrã inteiro**, ligada de origem. Em ecrã inteiro, a resolução define a imagem 3D e o HUD mantém a nitidez do monitor. Em janela, define o tamanho da janela.
+Abre **Definições → Vídeo** no menu ou durante a partida. Clica nos grupos ou usa **PgUp / PgDn**. As alterações ficam guardadas no perfil local.
+
+- **Ecrã** permite escolher a resolução, a janela em ecrã inteiro, a sincronização vertical, o limite de FPS e a escala 3D. Em janela, a resolução define o tamanho da janela. Em ecrã inteiro, o HUD mantém a resolução do monitor. Para a imagem mais nítida, escolhe a resolução nativa e 100% de escala 3D.
+- **Qualidade** inclui quatro predefinições e ajustes individuais de texturas, sombras, distância de visão, reflexos, iluminação e materiais, efeitos e vegetação.
+- **Imagem** permite escolher entre FXAA, TAA, TSR ou anti-aliasing desligado. Podes ajustar a qualidade do filtro, a filtragem anisotrópica, a nitidez, o pós-processamento, o desfoque de movimento, o brilho difuso e a profundidade de campo.
+- **HUD e câmara** permite ajustar o HUD da partida entre 80% e 110%, o campo de visão, a perspetiva e o ombro. A mira tem um separador próprio.
 
 O volume, a sensibilidade do rato e o campo de visão ajustam-se numa barra deslizante. Clica ou arrasta com o rato para um ajuste fino, ou usa as setas ← → para passos maiores. O valor aplica-se durante o arrasto e fica guardado quando largas.
 

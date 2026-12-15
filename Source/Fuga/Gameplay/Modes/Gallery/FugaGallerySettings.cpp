@@ -193,7 +193,7 @@ void AFugaGallery::SettingsProbe(const FString& Path)
 }
 
 // -FugaDisplayProbe=<path>: changes the resolution and the window mode with the real rows of
-// Gráficos and logs the window after each step. Needs a visible window and its own -UserDir.
+// Vídeo and logs the window after each step. Needs a visible window and its own -UserDir.
 // Rows are set directly because the pointer may hover another one after the window changes.
 void AFugaGallery::DisplayProbe(const FString& Path)
 {
@@ -227,7 +227,40 @@ void AFugaGallery::DisplayProbe(const FString& Path)
         {7.5f,[Report](AFugaGallery&){ Report(TEXT("window-lower")); }},
         {8.f,[](AFugaGallery& G){ G.SettingsPanel.Row=1; G.Action(EKeys::Enter); }},
         {9.5f,[Report](AFugaGallery&){ Report(TEXT("borderless")); }},
-        {10.f,[](AFugaGallery& G){ UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); }},
+        {10.f,[](AFugaGallery& G){
+            G.SettingsPanel.Row=2;
+            G.SettingsAction(EKeys::Enter);
+            G.SettingsPanel.Row=3;
+            G.SettingsAction(EKeys::Right);
+            G.SettingsPanel.Row=4;
+            G.SettingsAction(EKeys::Left);
+            G.SettingsAction(EKeys::PageDown);
+            G.SettingsAction(EKeys::Left);
+        }},
+        {11.f,[Path](AFugaGallery& G){
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".quality.png"),true,false);
+        }},
+        {11.5f,[](AFugaGallery& G){
+            G.SettingsPoint(FVector2D(560,190),true);
+            G.SettingsAction(EKeys::Left);
+            G.SettingsPanel.Row=5;
+            G.SettingsAction(EKeys::Right);
+        }},
+        {12.f,[Path](AFugaGallery&){
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".image.png"),true,false);
+        }},
+        {12.5f,[](AFugaGallery& G){
+            G.SettingsAction(EKeys::PageDown);
+            G.SettingsAction(EKeys::Right);
+            for (const TCHAR* Name : {TEXT("r.VSync"),TEXT("t.MaxFPS"),TEXT("r.ScreenPercentage"),
+                TEXT("sg.TextureQuality"),TEXT("r.AntiAliasingMethod"),TEXT("r.MotionBlur.Amount")})
+                if (auto* Var=IConsoleManager::Get().FindConsoleVariable(Name))
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_VIDEO_PROBE %s=%g"),Name,Var->GetFloat());
+        }},
+        {13.f,[Path](AFugaGallery&){
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".hud.png"),true,false);
+        }},
+        {14.f,[](AFugaGallery& G){ UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); }},
     };
     for (const FStep& Step : Steps)
     {
