@@ -6,7 +6,7 @@ A pé, podes jogar em primeira ou em terceira pessoa e mudar a qualquer momento.
 
 ## Câmara no carro
 
-Na Baía, move o rato sem carregar em nenhum botão para olhar em redor do carro. Podes rodar a vista 360° e ajustar a altura sem mudar a direção do veículo. A câmara usa a sensibilidade do rato definida nos controlos. A câmara acompanha a posição do carro e mantém a direção escolhida, mesmo em curvas, derrapagens e impactos. Só volta a rodar quando moves o rato.
+Na Baía, move o rato sem carregar em nenhum botão para olhar em redor do carro. Podes rodar a vista 360° e ajustar a altura sem mudar a direção do veículo. A câmara usa a sensibilidade do rato definida nos controlos. A câmara acompanha a posição do carro e mantém a direção escolhida, mesmo em curvas, derrapagens e impactos. Só volta a rodar quando moves o rato. Ao saíres do carro, a personagem vira-se para onde estavas a olhar e a vista mantém a inclinação, mesmo durante uma derrapagem.
 
 ## Como se joga
 

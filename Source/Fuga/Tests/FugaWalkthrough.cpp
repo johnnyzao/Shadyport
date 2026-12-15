@@ -47,6 +47,7 @@ namespace FugaWalkthrough
         static double Changed=Now;
         static UBoxComponent* Panel=nullptr;
         static AFugaCar* Car=nullptr;
+        static FRotator BeforeExit;
         static int32 AmmoBefore=0;
         static FRotator Firing;
         static bool bDone=false;
@@ -305,7 +306,7 @@ namespace FugaWalkthrough
                     Sent=true;
                     for (const FKey& Axis : {EKeys::MouseX,EKeys::MouseY})
                         PC.InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
-                            FInputDeviceId::CreateFromInternalId(0),Axis,80.f,World->GetDeltaSeconds(),1,FPlatformTime::Cycles64()));
+                            FInputDeviceId::CreateFromInternalId(0),Axis,Axis==EKeys::MouseX ? 9000.f : 80.f,World->GetDeltaSeconds(),1,FPlatformTime::Cycles64()));
                     return;
                 }
                 if (!Moved)
@@ -328,12 +329,17 @@ namespace FugaWalkthrough
         case 10:
             Key(EKeys::Z,false);
             if (Car->Speed<450.) return;
+            BeforeExit=View.Rotation;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_PERSPECTIVE exit_view=%s car_yaw=%.1f"),*BeforeExit.ToString(),Car->GetActorRotation().Yaw);
+            if (FMath::Abs(FRotator::NormalizeAxis(BeforeExit.Yaw-Car->GetActorRotation().Yaw))<5.) return Finish(false);
             Key(EKeys::F,true);
             return Next();
         case 11:
             Key(EKeys::F,false);
             Key(EKeys::W,false);
             if (Runner.Ride || Distance<170) return Finish(false);
+            if (!View.Rotation.Equals(BeforeExit,.1) ||
+                FMath::Abs(FRotator::NormalizeAxis(Runner.GetActorRotation().Yaw-BeforeExit.Yaw))>.1) return Finish(false);
             Report(TEXT("moving-exit-third"));
             Key(EKeys::F1,true);
             Key(EKeys::Z,true);
@@ -360,14 +366,19 @@ namespace FugaWalkthrough
         case 13:
             Key(EKeys::F,false);
             if (Runner.Ride!=Car || Car->Driver==&Runner || Distance<400) return Finish(false);
+            PC.InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                FInputDeviceId::CreateFromInternalId(0),EKeys::MouseX,-700.f,World->GetDeltaSeconds(),1,FPlatformTime::Cycles64()));
             Report(TEXT("passenger"));
             return Next();
         case 14:
+            BeforeExit=View.Rotation;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_PERSPECTIVE exit_view=%s car_yaw=%.1f"),*BeforeExit.ToString(),Car->GetActorRotation().Yaw);
             Key(EKeys::F,true);
             return Next();
         case 15:
             Key(EKeys::F,false);
             if (Runner.Ride || Distance>.5 || !Runner.ShowsFirstPerson()) return Finish(false);
+            if (!View.Rotation.Equals(BeforeExit,.1)) return Finish(false);
             Report(TEXT("passenger-exit-first"));
             Runner.PerspectiveOptions.bAimToggle=true;
             Key(EKeys::Z,true);
@@ -1198,12 +1209,21 @@ namespace FugaWalkthrough
             auto* Car=Runner.Ride.Get();
             static TWeakObjectPtr<AFugaCar> SlidingCar;
             static FVector ExitPoint,ExitPath;
+            static FRotator DriftView;
             const bool ExitTest=FParse::Param(FCommandLine::Get(),TEXT("FugaDriftExit"));
             if (Now-Changed>15 || (Step>1 && Step<6 && !Car)) return Finish(false);
             if (Step==6)
             {
                 if (!SlidingCar.IsValid()) return Finish(false);
-                if (Car || SlidingCar->Speed!=0) return;
+                if (Car) return;
+                FMinimalViewInfo FootView;
+                Runner.CalcCamera(0,FootView);
+                if (!FootView.Rotation.Equals(DriftView,.1) ||
+                    FMath::Abs(FRotator::NormalizeAxis(Runner.GetActorRotation().Yaw-DriftView.Yaw))>.1)
+                    return Finish(false);
+                if (SlidingCar->Speed!=0) return;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK drift_view before=%s after=%s"),
+                    *DriftView.ToString(),*FootView.Rotation.ToString());
                 const FVector Travel=SlidingCar->GetActorLocation()-ExitPoint;
                 const double Alignment=Travel.GetSafeNormal2D().Dot(ExitPath);
                 UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK drift_exit distance=%.1f alignment=%.3f elapsed=%.2f"),
@@ -1222,9 +1242,19 @@ namespace FugaWalkthrough
                 Key(EKeys::F,false); Key(EKeys::W,true); Next();
             }
             else if (Step==2 && Car->Speed>(ExitTest ? 1650.f : 1350.f))
-            { Key(EKeys::A,true); Key(EKeys::SpaceBar,true); Next(); }
+            {
+                if (ExitTest)
+                    PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                        FInputDeviceId::CreateFromInternalId(0),EKeys::MouseX,10000.f,World->GetDeltaSeconds(),1,FPlatformTime::Cycles64()));
+                Key(EKeys::A,true); Key(EKeys::SpaceBar,true); Next();
+            }
             else if (Step==3 && ExitTest && Car->Slip>36)
             {
+                FMinimalViewInfo DriverView;
+                Runner.CalcCamera(0,DriverView);
+                DriftView=DriverView.Rotation;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK drift_look view=%.1f car=%.1f slip=%.1f"),
+                    DriftView.Yaw,Car->GetActorRotation().Yaw,Car->Slip);
                 SlidingCar=Car;
                 ExitPoint=Car->GetActorLocation();
                 ExitPath=FRotator(0,Car->GetActorRotation().Yaw+Car->Slip,0).Vector();

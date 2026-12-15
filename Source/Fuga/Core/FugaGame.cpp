@@ -468,7 +468,7 @@ void AFugaGameMode::BeginPlay()
             auto* Player=PC ? Cast<AFugaCharacter>(PC->GetPawn()) : nullptr;
             if (Player && !Run->Mounted)
             {
-                Player->ServerUseCar();
+                Player->UseCar();
                 Run->Mounted=Player->Ride && FString(Player->Ride->FleetName())==AFugaCar::FleetName(GarageTest);
                 if (Run->Mounted)
                 {
@@ -476,7 +476,7 @@ void AFugaGameMode::BeginPlay()
                     PC->InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
                         EKeys::W,IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
                 }
-                else if (Player->Ride) Player->ServerUseCar();
+                else if (Player->Ride) Player->UseCar();
             }
             double Moved=0;
             if (Run->Mounted && Player && Player->Ride)

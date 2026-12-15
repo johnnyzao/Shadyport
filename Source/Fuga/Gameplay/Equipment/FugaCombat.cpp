@@ -143,6 +143,11 @@ void AFugaCharacter::UpdateState(float Dt)
     }
     if (Out()!=bRagdoll || bSeated!=(Ride!=nullptr))
     {
+        if (bSeated && !Ride && !Out() && IsLocallyControlled() && !HasAuthority() && Controller && CarLook.bInitialized)
+        {
+            Controller->SetControlRotation(CarLook.Rotation());
+            SetActorRotation(FRotator(0.,CarLook.Yaw,0.),ETeleportType::TeleportPhysics);
+        }
         CarLook={};
         bSeated=Ride!=nullptr;
         bRagdoll=Out();

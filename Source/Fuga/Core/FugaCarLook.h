@@ -14,6 +14,8 @@ struct FFugaCarLook
         bInitialized=true;
     }
 
+    FRotator Rotation() const { return FRotator(-13.f+Pitch,Yaw,0.f); }
+
     void Update(float X,float Y,float Sensitivity)
     {
         if (X!=0) Yaw=FRotator::NormalizeAxis(Yaw+X*Sensitivity);
