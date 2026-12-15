@@ -17,14 +17,14 @@ namespace FugaSettingsPanel
             int32 Rows[8]={-1,-1,-1,-1,-1,-1,-1,-1};
         };
         constexpr FSection Sections[]={
-            {TEXT("Geral"),{3,4,6,-1,-1,-1,-1,-1}},
-            {TEXT("Gráficos"),{2,5,13,3,-1,-1,-1,-1}},
-            {TEXT("Controlos"),{1,6,PingRow,-1,-1,-1,-1,-1}},
-            {TEXT("Áudio"),{0,7,8,9,10,11,12,4}},
+            {TEXT("Geral"),{3,5,-1,-1,-1,-1,-1,-1}},
+            {TEXT("Gráficos"),{2,4,12,-1,-1,-1,-1,-1}},
+            {TEXT("Controlos"),{1,5,PingRow,-1,-1,-1,-1,-1}},
+            {TEXT("Áudio"),{0,6,7,8,9,10,11,3}},
             {TEXT("Teclas"),{-1,-1,-1,-1,-1,-1,-1,-1}}
         };
         static_assert(UE_ARRAY_COUNT(Sections)==int32(EPage::Count));
-        static_assert(General[13]==EFugaSetting::Shoulder);
+        static_assert(General[12]==EFugaSetting::Shoulder);
         // Rows drawn as three choice buttons: Perspetiva and Ombro.
         bool IsPerspective(int32 Row)
         {
@@ -41,7 +41,7 @@ namespace FugaSettingsPanel
     {
         if (Row<0 || Row>=SettingCount) return false;
         const EFugaSetting Setting=General[Row];
-        return Setting==EFugaSetting::Motion || Setting==EFugaSetting::Confirmation || Setting==EFugaSetting::AimBehavior;
+        return Setting==EFugaSetting::Confirmation || Setting==EFugaSetting::AimBehavior;
     }
 
     void FPanel::Select(EPage InPage)
@@ -336,7 +336,7 @@ namespace FugaSettingsPanel
             Text(FixedLeft,FixedTop,10,TEXT("ATALHOS FIXOS"),Fog,FName("Bold"));
             Text(FixedLeft,FixedTop+15,10,TEXT("Esc  Menu      M  Mapa      Tab  Perfis"),Fog);
             Text(FixedLeft,FixedTop+30,10,TEXT("Y  Ping      1–5  Hotbar na Baía"),Fog);
-            Text(FixedLeft,FixedTop+45,10,TEXT("F1–F4  Definições rápidas      C  Denunciar"),Fog);
+            Text(FixedLeft,FixedTop+45,10,TEXT("F2–F4  Definições rápidas      C  Denunciar"),Fog);
             const bool bDefault=FugaKeys::IsDefault();
             const FString Extras[KeyExtras]={
                 bDefault ? TEXT("Teclas predefinidas") : TEXT("Repor predefinições"),

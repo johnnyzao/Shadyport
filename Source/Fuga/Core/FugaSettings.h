@@ -5,14 +5,13 @@
 
 enum class EFugaSetting : uint8
 {
-    Motion, Fov, Sensitivity, Confirmation, Volume, Perspective, AimBehavior, Shoulder,
+    Fov, Sensitivity, Confirmation, Volume, Perspective, AimBehavior, Shoulder,
     Environment, Weapons, Impacts, Eliminations, Effects, Interface, Count
 };
 
 namespace FugaSettings
 {
     inline constexpr TCHAR Section[]=TEXT("Fuga.MatchSettings");
-    inline constexpr TCHAR Motion[]=TEXT("ReducedMotion");
     inline constexpr TCHAR Fov[]=TEXT("FieldOfView");
     inline constexpr TCHAR Sensitivity[]=TEXT("MouseSensitivity");
     inline constexpr TCHAR Confirmation[]=TEXT("ConfirmationSound");
@@ -31,7 +30,6 @@ namespace FugaSettings
     // The same preferences as the match, edited from the main menu.
     struct FValues
     {
-        bool bReducedMotion=false;
         float Fov=94.f;
         float Sensitivity=.12f;
         bool bConfirm=true;
@@ -55,7 +53,6 @@ namespace FugaSettings
     struct FPerspectiveOptions
     {
         EPerspectiveMode Mode=EPerspectiveMode::Automatic;
-        bool bReducedMotion=false;
         bool bAimToggle=false;
         void Load();
         bool WantsFirstPerson(bool bAiming);

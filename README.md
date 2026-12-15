@@ -85,7 +85,7 @@ O [arquivo de marca de 12 de dezembro de 2026](Docs/Identidade/Marca/2026-12-12/
 
 O [guia visual da Baía](Docs/Identidade/Baia-em-jogo.md) orienta o jogo. O menu apresenta o Maré GT em movimento de câmara no Unreal. O HUD mostra o tempo, a equipa e o estado da mala. Na versão de desenvolvimento, mantém **M** para consultar a carta da Baía ou **Tab** para ver as classificações da ronda. No pacote Windows anterior, o mapa e as equipas ainda partilham a tecla **Tab**. Nas partidas, a Baía usa fachadas, toldos, azulejos, árvores, uma torre do relógio e um ferry em barro mate. Poente veste menta e Nascente veste coral. O Maré GT recupera a carroçaria, os vidros e as jantes da versão Impacto. A mala mantém o acabamento em barro mate.
 
-O menu abre com **Jogar** selecionado. Usa o rato ou as setas e Enter. **F1** reduz o movimento e os clarões. Os novos sons assinalam navegação, confirmação, lançamento, receção e ressalto da mala. O ambiente do cais acompanha a ronda. **=** alterna as confirmações em jogo.
+O menu abre com **Jogar** selecionado. Usa o rato ou as setas e Enter. Os novos sons assinalam navegação, confirmação, lançamento, receção e ressalto da mala. O ambiente do cais acompanha a ronda. **=** alterna as confirmações em jogo.
 
 Para reimportar a ilustração de `Assets/Interface/Menu`, executa `Tools/import_menu.py` no Python do Unreal. `Tools/fuga_sfx.py` gera os WAV originais em `Assets` e, quando executado no Unreal, também os importa e configura a repetição do ambiente. A fonte do título e a licença estão em `Content/Slate/Fonts`.
 
@@ -108,7 +108,7 @@ Os [modelos editáveis](Assets/README.md) incluem ficheiros GLB e um projeto Ble
 
 Na garagem, cada acerto apaga uma das três luzes da placa. Ao terceiro, o marcador fica dourado e a placa roda sobre a base. O servidor volta a aceitar acertos após 1,6 segundos. Experimenta os painéis laterais para comparar as faíscas do metal, os fragmentos de vidro, as lascas de madeira e os pedaços de betão.
 
-O movimento dos braços acompanha as mudanças de direção, a aterragem, a recarga e a troca entre os modelos do Estaleiro. O eco curto da garagem desvanece-se junto à saída. Carrega em F1 para reduzir os movimentos, os clarões e o número de partículas.
+O movimento dos braços acompanha as mudanças de direção, a aterragem, a recarga e a troca entre os modelos do Estaleiro. O eco curto da garagem desvanece-se junto à saída.
 
 ![Planta da Baía da Maré](Docs/Baia.svg)
 
@@ -189,7 +189,7 @@ No mapa, a última posição conhecida do portador ou do carro com a mala é atu
 | Esc na partida | Abrir definições e consultar Controlos. A partida continua. |
 | M | Manter para ver a carta da Baía na versão de desenvolvimento |
 | Tab | Manter para ver as classificações por equipa e os lugares livres |
-| F1, F2/F3, F4 a pé | Reduzir movimento e clarões, ajustar sensibilidade, alternar campo de visão |
+| F2/F3, F4 a pé | Ajustar sensibilidade, alternar campo de visão |
 | P em Solo -Training | Alternar a simulação de jogadores |
 | R, Q | Recarregar e alternar entre o modelo principal e a Brasa |
 | Ctrl durante o sprint | Deslizar para a frente ou de lado, conforme a trajetória |
@@ -258,7 +258,7 @@ Na próxima sessão de jogo, observar se as pessoas encontram o guarda-roupa e c
 | Arranque do pacote sem variante de teste | Modo local e catálogo do projeto | FugaGalleryMode, 10 modelos e 115 recursos, incluindo 11 animações | Confirmado |
 | Pesquisa no motor e no pacote | Cada nome devolve a respetiva entrada. Uma personagem adicional entra no grupo 3 | As 127 entradas de ensaio foram encontradas. Visitante usa o registo de Manny em memória. A pesquisa por mare gt devolveu os dois carros | Confirmado |
 | Inspeção e comparação | Manter a escala e a posição no regresso | Dois Maré GT à escala original, abertura das tampas, zoom e reposição. O regresso preservou a posição e a orientação | Confirmado |
-| Movimento e clarões | Reproduzir a pedido. F1 impede animação e efeito na placa | A personagem animou, a placa inclinou e o efeito foi criado. A redução bloqueou o movimento e o efeito da placa sem mudar o modo de renderização | Confirmado |
+| Movimento e clarões | Reproduzir a pedido | A personagem animou, a placa inclinou e o efeito foi criado. | Confirmado |
 | Duas visitas | Voltar ao menu sem criar a ronda | Os cinco grupos responderam. As duas visitas terminaram no menu sem estado de ronda, personagens jogáveis ou bots | Confirmado |
 | Ronda a solo no pacote | Entrada direta na Baía, entrega e reinício | Walkthrough terminou no passo 12 com vitória e regresso à garagem | Confirmado |
 | Audição e experiência humana | Avaliar volume, conforto e navegação sem instruções | Testes automáticos com som desligado e revisão de imagens a 1152 × 720. Sem sessão humana | Não verificado |

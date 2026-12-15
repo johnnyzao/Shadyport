@@ -95,7 +95,7 @@ O jogador dirige a visão criativa e aprova os estudos que mudam a identidade do
 | Assets | Catálogo, modelos, materiais, personagens, provador e origem/licença dos recursos. | Entrada acessível no Menu de Administrador (`K`), escala e materiais validados no Unreal. |
 | Veículos | Condução, derrapagem, saída, ocupantes, colisões, mala e replicação. | Testar ocupação, inércia, obstáculos e divergências em rede. Usar o Maré GT de Impacto como referência. |
 | Combate e física dos impactos | Regras fictícias da partida, resposta visual aos eventos, sincronização, conforto e acessibilidade. | Testes com alvos de jogo, consistência de eventos cliente/servidor e legibilidade. |
-| Animação | Mãos, rig, locomoção, transições e câmara. | Primeira e terceira pessoa em movimento e modo de movimento reduzido. Preservar o ragdoll aprovado. |
+| Animação | Mãos, rig, locomoção, transições e câmara. | Primeira e terceira pessoa em movimento. O jogo corre sempre com o movimento completo, sem opção de movimento reduzido. Preservar o ragdoll aprovado. |
 | Interface | Navegação, HUD, menu e definições. | Capturas nativas em formatos distintos, rato e teclado. Dicas de teclas da partida só em Definições. |
 | Áudio | Captação, licenças, mistura e variação. | Audição na partida. Não integrar as misturas de Assets/Partilhados/Audio/Estudos recusadas. |
 | Engenharia e rede | Arquitetura Unreal, autoridade do servidor, replicação, persistência, desempenho e ferramentas. | Testar ligações, reconexão, perfis antigos e compatibilidade da entrega quando aplicável. |

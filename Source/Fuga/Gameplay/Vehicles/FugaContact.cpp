@@ -125,13 +125,13 @@ namespace FugaContact
 
     void Prepare(UWorld* World) { Pool(World); }
     void Clear(UWorld* World) { if (auto* Fx=Pool(World,false)) Fx->ResetPool(); }
-    void ShowCar(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,float Strength,bool Reduced)
+    void ShowCar(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,float Strength)
     {
-        if (auto* Fx=Pool(World)) Fx->PlayContact(Point,Normal,Kind,Reduced,Kind==Glass,FMath::Clamp(Strength,0.f,1.f));
+        if (auto* Fx=Pool(World)) Fx->PlayContact(Point,Normal,Kind,Kind==Glass,FMath::Clamp(Strength,0.f,1.f));
     }
-    void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,bool Reduced,bool Fixed)
+    void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,bool Fixed)
     {
-        if (auto* Fx=Pool(World)) Fx->PlayContact(Point,Normal,Kind,Reduced,Fixed);
+        if (auto* Fx=Pool(World)) Fx->PlayContact(Point,Normal,Kind,Fixed);
     }
 }
 
@@ -204,7 +204,7 @@ void AFugaContactFX::ResetPool()
     SetActorTickEnabled(false);
 }
 
-void AFugaContactFX::PlayContact(FVector Point,FVector Normal,uint8 Kind,bool Reduced,bool Fixed,float CarStrength)
+void AFugaContactFX::PlayContact(FVector Point,FVector Normal,uint8 Kind,bool Fixed,float CarStrength)
 {
     if (Kind>=FugaContact::Count || Chips.IsEmpty() || !Normal.Normalize()) return;
     const auto& Style=Finishes[Kind];
@@ -250,7 +250,7 @@ void AFugaContactFX::PlayContact(FVector Point,FVector Normal,uint8 Kind,bool Re
             Mesh->SetVisibility(true);
         }
     }
-    const int32 Pieces=Reduced ? 2 : FMath::RoundToInt(Style.Count*Scale);
+    const int32 Pieces=FMath::RoundToInt(Style.Count*Scale);
     for (int32 N=0;N<Pieces;++N)
     {
         const int32 Slot=NextChip;
@@ -260,10 +260,10 @@ void AFugaContactFX::PlayContact(FVector Point,FVector Normal,uint8 Kind,bool Re
         const FVector Across=FVector::CrossProduct(Normal,FVector::UpVector);
         const FVector Spread=Car ? Across*Dice.FRandRange(-32.f,32.f)*CarStrength : FVector::ZeroVector;
         const FVector Out=(Tangent+Normal*Dice.FRandRange(.23f,.84f)+FVector(0,0,Car ? .62 : .32)).GetSafeNormal();
-        const float Speed=Style.Speed*Dice.FRandRange(.53f,1.16f)*(Reduced ? .42f : Scale);
-        const float Life=Reduced ? .16f : Style.Life*Dice.FRandRange(.8f,1.2f);
+        const float Speed=Style.Speed*Dice.FRandRange(.53f,1.16f)*Scale;
+        const float Life=Style.Life*Dice.FRandRange(.8f,1.2f);
         Flight[Slot]={Point+Normal*3+Spread,Out*Speed,Style.Dimensions*(Scale*Dice.FRandRange(.67f,1.2f)),
-            0,Life,Reduced ? 0.f : float(Dice.FRandRange(-380.f,380.f)),Kind==FugaContact::Metal};
+            0,Life,float(Dice.FRandRange(-380.f,380.f)),Kind==FugaContact::Metal};
         Chips[Slot]->SetMaterial(0,Paint[Kind*3+(Car ? N%3 : (N%3==2 ? 1 : 0))]);
     }
     SetActorTickEnabled(true);

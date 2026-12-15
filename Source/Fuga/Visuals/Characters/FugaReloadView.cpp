@@ -85,7 +85,7 @@ FVector FFugaReloadView::SupportOffset(const FVector& Palm,int32 Design) const
     return (Target-Palm)*Weight;
 }
 
-void FFugaReloadView::Update(UStaticMeshComponent& Model,int32 Design,float Phase,bool FirstPerson,bool Reduced)
+void FFugaReloadView::Update(UStaticMeshComponent& Model,int32 Design,float Phase,bool FirstPerson)
 {
     if (Phase<0 || Design!=Current)
     {
@@ -202,7 +202,7 @@ void FFugaReloadView::Update(UStaticMeshComponent& Model,int32 Design,float Phas
     else if (FalesiaFinish)
     {
         const double Sweep=Smooth(FalesiaFinishStart,.86)-Smooth(FalesiaFinishAccent,FalesiaFinishEnd);
-        const double AccentTravel=Reduced ? 2.4 : 3.8;
+        constexpr double AccentTravel=3.8;
         const FBox Bounds=Insert->GetStaticMesh()->GetBoundingBox();
         const FVector Scale=FVector(2.4,2.1+AccentTravel*Sweep,1.9)/Bounds.GetSize();
         const FRotator Turn(0,-11.*Sweep,8.*Sweep);
@@ -211,7 +211,7 @@ void FFugaReloadView::Update(UStaticMeshComponent& Model,int32 Design,float Phas
     }
     // Detached pieces fall in world space even if the camera turns.
     const double Fall=T-Release;
-    const bool Drop=Fall>=0 && Fall<(Design==Norte ? .32 : .55) && !Reduced;
+    const bool Drop=Fall>=0 && Fall<(Design==Norte ? .32 : .55);
     Loose->SetHiddenInGame(!Drop);
     if (Drop)
     {

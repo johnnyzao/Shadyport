@@ -19,7 +19,7 @@ Em **Ombro**, escolhes de que lado fica a câmara de terceira pessoa:
 - **Automático (predefinido).** Começa sobre o ombro direito. Se uma parede, um carro ou uma esquina fecharem esse lado, a câmara passa para o ombro esquerdo e volta à direita quando o lado direito fica livre durante um instante. Num corredor fechado dos dois lados, fica onde está.
 - **Direito** e **Esquerdo.** A câmara fica sempre sobre o ombro escolhido.
 
-**N**, por defeito, troca de ombro a qualquer momento, também a meio de um combate e com a mira ativa. A troca dura **180 ms** (**50 ms** com movimento reduzido) e mantém-se até ao fim da partida sem alterar a escolha guardada. Ao mudar de ombro, a mira continua sobre os alvos distantes. Junto a uma parede, a vista não roda para o obstáculo. O servidor recebe o lado da câmara com cada disparo.
+**N**, por defeito, troca de ombro a qualquer momento, também a meio de um combate e com a mira ativa. A troca dura **180 ms** e mantém-se até ao fim da partida sem alterar a escolha guardada. Ao mudar de ombro, a mira continua sobre os alvos distantes. Junto a uma parede, a vista não roda para o obstáculo. O servidor recebe o lado da câmara com cada disparo.
 
 Em terceira pessoa, a personagem segura a arma do lado da câmara. Sobre o ombro direito, dispara com a mão direita. Sobre o ombro esquerdo, todo o corpo passa para a pose espelhada e a arma vai para a mão esquerda, com a coronha no ombro esquerdo e o cano junto da mira. As armas não se invertem: o modelo é o mesmo, empunhado por um canhoto. A passagem acompanha os 180 ms da câmara. Os deslizes e o andar lateral continuam a ler-se para o lado certo. Os consumíveis e a mala mantêm as poses da mão direita. Os outros jogadores veem o mesmo lado.
 
@@ -31,7 +31,7 @@ A escolha de perspetiva aplica-se à Baía e à Zona de testes. **Z**, por defei
 
 Se pedires a outra vista durante uma troca, a câmara inverte o percurso no ponto em que vai.
 
-O percurso completo dura **150 ms para entrar** e **100 ms para voltar**. O rato continua ativo durante a troca. O movimento reduzido encurta o percurso e a transição, que dura **50 ms** em qualquer direção.
+O percurso completo dura **150 ms para entrar** e **100 ms para voltar**. O rato continua ativo durante a troca.
 
 ## Critérios de aceitação
 
@@ -40,16 +40,16 @@ O percurso completo dura **150 ms para entrar** e **100 ms para voltar**. O rato
 3. Experimentar **Alternar** com dois toques em **Automática**. Confirmar que **Primeira** conserva a vista ao terminar a mira e que **Terceira** continua sobre o ombro ao apontar. Alternar entre as duas com o atalho e recuperar **Automática** nas Definições.
 4. Entrar no carro a partir de cada vista e a meio da troca. Verificar condutor e passageiros, incluindo a saída em andamento e a recuperação da vista a pé.
 5. Encostar a personagem a uma parede do lado direito em **Ombro · Automático** e confirmar que a câmara passa para a esquerda sem atravessar a parede nem puxar a mira. Afastar e confirmar o regresso à direita. Trocar de ombro com **N** a pé, a correr e com a mira ativa. Confirmar que a arma muda para a mão do lado da câmara, parado, a andar, a correr e a deslizar, e que outro cliente vê a mesma mão. Sobre o ombro esquerdo, disparar em primeira pessoa e largar a mira: o retículo continua sobre o mesmo ponto.
-6. Repetir com movimento reduzido e a 30, 60 e 120 FPS. Medir a duração nos dois sentidos e avaliar com o jogador se consegue recuperar a visão lateral sem perder a orientação.
+6. Repetir a 30, 60 e 120 FPS. Medir a duração nos dois sentidos e avaliar com o jogador se consegue recuperar a visão lateral sem perder a orientação.
 
 ## Ensaios no Unreal 5.9
 
 O ensaio na Baía verificou a troca em movimento, o centro da vista, o recuo junto a uma parede, a inversão durante a mira, a saída do condutor em andamento e a vista do passageiro ao entrar e sair. As cadências da tabela são passos fixos de simulação. A medição vai do comando à primeira amostra da vista estabilizada.
 
-| Simulação | Entrar em primeira | Voltar à terceira | Entrar com movimento reduzido |
-| --- | ---: | ---: | ---: |
-| 30 FPS | 200 ms | 133 ms | 100 ms |
-| 60 FPS | 167 ms | 117 ms | 67 ms |
-| 120 FPS | 158 ms | 108 ms | 58 ms |
+| Simulação | Entrar em primeira | Voltar à terceira |
+| --- | ---: | ---: |
+| 30 FPS | 200 ms | 133 ms |
+| 60 FPS | 167 ms | 117 ms |
+| 120 FPS | 158 ms | 108 ms |
 
 Para repetir no projeto, usa `Tests/Walkthrough.ps1 -Scenario PerspectiveTest` na Baía. O ensaio confirma a mão da arma nos dois ombros e o ponto visado ao entrar e sair da primeira pessoa sobre o ombro esquerdo (deriva medida de 0,02 cm). Corre-o com `-Render`: sem renderização, a pose da personagem não é calculada. O ensaio de pose de mira (`-FugaAimPoseTest`) aceita `-AimLeft` para repetir as verificações sobre o ombro esquerdo. Os ensaios a 60 FPS passaram nos sete modelos, nas vistas fixas e na troca por **Z**. O ensaio `Tests/Walkthrough.ps1 -Scenario Settings` confirmou a seleção dos três modos e a gravação da preferência.

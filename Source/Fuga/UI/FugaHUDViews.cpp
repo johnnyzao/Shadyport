@@ -272,7 +272,7 @@ namespace FugaHUDCanvas
             const auto Q=Edge(Point(M.Point));
             const auto C=M.bOwn ? Sea : Mint;
             const float R=Mini ? 6 : 11;
-            const float Wave=Player.bComfort ? 0 : FMath::Frac(float(M.ExpiresAt-Player.Clock()));
+            const float Wave=FMath::Frac(float(M.ExpiresAt-Player.Clock()));
             B.Shape(Q.X,Q.Y,R+1,false,Night);
             B.Ring(Q.X,Q.Y,R,C,2.3f);
             B.Shape(Q.X,Q.Y,R*.47f,false,C);

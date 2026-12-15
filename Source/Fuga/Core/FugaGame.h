@@ -79,7 +79,7 @@ public:
     UPROPERTY(Replicated) double BeaconTime = 0;
     int32 Elapsed() const;
     FFugaRoster Roster() const;
-    void ShowTrail(FVector Start,FVector End,bool Reduced,int32 Design);
+    void ShowTrail(FVector Start,FVector End,int32 Design);
     UFUNCTION(NetMulticast,Unreliable)
     void CaseSound(uint8 Cue,FVector_NetQuantize At);
     double LastBounceAudio=-1.0;
@@ -238,7 +238,6 @@ public:
     float TuckBlend = 0;
     float Sensitivity = .12f;
     float BaseFov = 94;
-    bool bComfort = false;
     FugaSettings::FPerspectiveOptions PerspectiveOptions;
     bool ShowsFirstPerson() const { return bShowingFirstPerson; }
     int32 MasterVolume = 100;
@@ -489,9 +488,9 @@ private:
     void ResetPractice();
     UFUNCTION(Server, Reliable) void ServerInteract(int32 ExpectedRevision, bool bDrop);
     UFUNCTION(Server, Reliable) void ServerReset();
-    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,bool bReduced,int8 Side);
+    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,int8 Side);
     void ServerAttempt_Implementation();
-    void ResolveAttempt(FRotator View,float Third,float ShoulderAim,bool bReduced,float Side=1.f);
+    void ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side=1.f);
     UFUNCTION(Client, Reliable) void ClientFeedback(bool bCleared);
 };
 

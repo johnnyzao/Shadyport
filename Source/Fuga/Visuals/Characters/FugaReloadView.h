@@ -7,7 +7,7 @@ class UStaticMeshComponent;
 struct FFugaReloadView
 {
     static FVector Anchor(const UStaticMeshComponent& Model,int32 Design);
-    void Update(UStaticMeshComponent& Model,int32 Design,float Phase,bool FirstPerson,bool Reduced);
+    void Update(UStaticMeshComponent& Model,int32 Design,float Phase,bool FirstPerson);
     FVector SupportOffset(const FVector& Palm,int32 Design) const;
     bool Showing() const { return LastPhase>=0; }
 private:

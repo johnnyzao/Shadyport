@@ -3,17 +3,16 @@
 
 namespace
 {
-    FVector BoomOffset(float ShoulderAim,bool bReduced,float Side)
+    FVector BoomOffset(float ShoulderAim,float Side)
     {
-        return FVector(-FMath::Lerp(bReduced ? 220. : 257.,171.,double(ShoulderAim)),
+        return FVector(-FMath::Lerp(257.,171.,double(ShoulderAim)),
             FMath::Lerp(82.,65.,double(ShoulderAim))*Side,FMath::Lerp(21.,10.,double(ShoulderAim)));
     }
 }
 
-void FugaPerspective::FState::Update(float Dt,bool bReduced,bool bFirst)
+void FugaPerspective::FState::Update(float Dt,bool bFirst)
 {
-    const float Seconds=bFirst ? .15f : .10f;
-    const float Step=Dt/(bReduced ? .05f : Seconds);
+    const float Step=Dt/(bFirst ? .15f : .10f);
     Third=FMath::Clamp(Third+(bFirst ? -Step : Step),0.f,1.f);
 }
 
@@ -22,7 +21,7 @@ void FugaPerspective::FState::Restore(bool bFirst)
     Third=bFirst ? 0.f : 1.f;
 }
 
-void FugaPerspective::FShoulder::Update(float Dt,bool bReduced,float Preferred,bool bAvoid,float PreferredRoom,float OtherRoom)
+void FugaPerspective::FShoulder::Update(float Dt,float Preferred,bool bAvoid,float PreferredRoom,float OtherRoom)
 {
     Preferred=Preferred<0 ? -1.f : 1.f;
     if (Preferred!=LastPreferred || !bAvoid)
@@ -41,7 +40,7 @@ void FugaPerspective::FShoulder::Update(float Dt,bool bReduced,float Preferred,b
         ClearFor=PreferredRoom>=.95f ? ClearFor+Dt : 0.f;
         if (ClearFor>=.35f || PreferredRoom>OtherRoom+.2f) { Wanted=Preferred; ClearFor=0; }
     }
-    const float Seconds=bReduced ? .05f : .18f;
+    constexpr float Seconds=.18f;
     Blend=FMath::FInterpConstantTo(Blend,Wanted,Dt,2.f/Seconds);
 }
 
@@ -52,12 +51,12 @@ void FugaPerspective::FShoulder::Restore(float Preferred)
 }
 
 FVector FugaPerspective::Place(UWorld& World,const AActor* Ignore,const FVector& Eye,const FRotator& Look,
-    float ThirdWeight,float ShoulderAim,bool bReduced,FRotator& OutLook,float ShoulderHeightOffset,float Side)
+    float ThirdWeight,float ShoulderAim,FRotator& OutLook,float ShoulderHeightOffset,float Side)
 {
     OutLook=Look;
     if (ThirdWeight<=0) return Eye;
 
-    const FVector Offset=BoomOffset(ShoulderAim,bReduced,Side);
+    const FVector Offset=BoomOffset(ShoulderAim,Side);
     const FVector Wanted=Eye+(Look.RotateVector(Offset)+FVector(0,0,ShoulderHeightOffset))*ThirdWeight;
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(FugaShoulder),false,Ignore);
     FHitResult Hit;
@@ -80,9 +79,9 @@ FVector FugaPerspective::Focus(UWorld& World,const AActor* Ignore,const FVector&
 }
 
 float FugaPerspective::Room(UWorld& World,const AActor* Ignore,const FVector& Eye,const FRotator& Look,
-    float ShoulderAim,bool bReduced,float ShoulderHeightOffset,float Side)
+    float ShoulderAim,float ShoulderHeightOffset,float Side)
 {
-    const FVector Offset=BoomOffset(ShoulderAim,bReduced,Side);
+    const FVector Offset=BoomOffset(ShoulderAim,Side);
     const FVector Wanted=Eye+Look.RotateVector(Offset)+FVector(0,0,ShoulderHeightOffset);
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(FugaShoulderRoom),false,Ignore);
     FHitResult Hit;

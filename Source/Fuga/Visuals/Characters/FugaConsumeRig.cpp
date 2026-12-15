@@ -97,11 +97,10 @@ void AFugaCharacter::PoseConsumeView()
     if (Weight<=0.f) return;
     const auto View=FugaConsume::View(Gesture,FugaConsume::Progress(ConsumeStart,ConsumeEnd,Now),Now-ConsumeStart);
     // Same base as the Caldeira hold: the free hand pose of the compact clip, low in the frame.
-    const double Motion=bComfort && Gesture!=FugaConsume::EGesture::Plate ? .4 : 1.;
-    const FQuat Turn=FRotator(2+Motion*View.Turn.Pitch,-89-Sway*.45f+Motion*View.Turn.Yaw,Motion*View.Turn.Roll).Quaternion();
+    const FQuat Turn=FRotator(2+View.Turn.Pitch,-89-Sway*.45f+View.Turn.Yaw,View.Turn.Roll).Quaternion();
     // Rotate around the upper body, keeping the grip in frame during large turns.
     const FVector Pivot(0,0,145);
-    const FVector Place=FVector(-6-Inertia,2-Lean,-157-Dip)+View.Offset*Motion+Pivot-Turn.RotateVector(Pivot);
+    const FVector Place=FVector(-6-Inertia,2-Lean,-157-Dip)+View.Offset+Pivot-Turn.RotateVector(Pivot);
     const FTransform Current=Arms->GetRelativeTransform();
     Arms->SetRelativeLocationAndRotation(FMath::Lerp(Current.GetLocation(),Place,double(Weight)),
         FQuat::Slerp(Current.GetRotation(),Turn,Weight));

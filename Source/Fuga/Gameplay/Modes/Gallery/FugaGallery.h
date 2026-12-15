@@ -114,7 +114,6 @@ private:
     int32 MenuRow=0, Selected=INDEX_NONE, ClipIndex=-1;
     FString Status;
     double Radius=0, Lift=0, Yaw=0, Pitch=0, Zoom=1;
-    bool bReduced=false;
     UPROPERTY() TObjectPtr<class UFugaGalleryUI> Panel;
     UPROPERTY() TObjectPtr<class ACameraActor> Lens;
     UPROPERTY() TArray<TObjectPtr<AActor>> Display;

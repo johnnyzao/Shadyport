@@ -98,7 +98,6 @@ private:
     FugaDriving::Body CollisionBody() const;
     FVector SweepDrive(const FVector& From,const FVector& To,FRotator& Facing,const FVector& DriveDirection,
                        float Step);
-    bool ReducedMotion() const;
     void ResetDamage();
     void DamageBody(const FVector& Outward,int32 Amount,bool Ignition,float Along);
     void ApplyIntegrity(uint8 Next,bool Ignition);

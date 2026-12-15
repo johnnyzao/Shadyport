@@ -136,11 +136,11 @@ struct FFugaConsumeTest
                 const bool Switch=Id==Plate && Within>=.8;
                 const bool First=((Step/N)%2==0)!=Switch;
                 R.PerspectiveOptions.Mode=First ? FugaSettings::EPerspectiveMode::First : FugaSettings::EPerspectiveMode::Third;
-                R.bComfort=Step>=2*N;
+                const bool bStrafe=Step>=2*N;
                 R.ConsumeStart=Start+Pass*PassSeconds+Index*1.25+(Index ? Extra : 0.);
                 R.ConsumeEnd=R.ConsumeStart+(Id==Plate ? FugaRules::PlateSeconds : 1.);
                 R.Consuming=Now<R.ConsumeEnd ? Id : 0;
-                if (R.bComfort) R.AddMovementInput(R.GetActorRightVector(),Step%2 ? -.3f : .3f);
+                if (bStrafe) R.AddMovementInput(R.GetActorRightVector(),Step%2 ? -.3f : .3f);
                 if (Switch && R.BodySupply && R.ViewSupply && R.bShowingFirstPerson==First)
                 {
                     if (Within>=1.05 && Within<1.5 && R.BodySupply->IsVisible() &&
@@ -159,7 +159,7 @@ struct FFugaConsumeTest
                 Passed &= Ok;
                 UE_LOG(LogTemp,Display,TEXT("consume step %d id %d first %d ok %d"),Step,Id,R.bShowingFirstPerson,Ok);
                 FString Folder;
-                if (!R.bComfort && FParse::Value(FCommandLine::Get(),TEXT("ConsumeShots="),Folder))
+                if (!bStrafe && FParse::Value(FCommandLine::Get(),TEXT("ConsumeShots="),Folder))
                     FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("use%02d.png"),Step),false,false);
                 return;
             }

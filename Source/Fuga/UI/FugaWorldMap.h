@@ -35,9 +35,9 @@ namespace FugaWorldMap
     // Cria as texturas do relevo e do nevoeiro. O dono guarda-as num UPROPERTY.
     void Build(UTexture2D*& Terrain, UTexture2D*& Fog);
     void Open(FMap& Map);
-    EResult Tick(FMap& Map, float Dt, bool bReduced);
+    EResult Tick(FMap& Map, float Dt);
     int32 Paint(const FMap& Map, UTexture2D* Terrain, UTexture2D* Mist,
-        const FGeometry& G, FSlateWindowElementList& Out, int32 Layer, bool bReduced);
+        const FGeometry& G, FSlateWindowElementList& Out, int32 Layer);
 
     // Posições em píxeis locais do widget.
     EResult Key(FMap& Map, const FKey& Key);

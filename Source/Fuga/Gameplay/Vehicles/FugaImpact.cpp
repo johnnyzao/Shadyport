@@ -35,14 +35,14 @@ void AFugaGameState::PrepareEffects()
 
 }
 
-void AFugaGameState::ShowTrail(FVector Start,FVector End,bool Reduced,int32 Design)
+void AFugaGameState::ShowTrail(FVector Start,FVector End,int32 Design)
 {
     if (Trails.IsEmpty() || FVector::DistSquared(Start,End)<100) return;
     const int32 Slot=NextTrail;
     NextTrail=(NextTrail+1)%Trails.Num();
     // A short streak advances to the authoritative endpoint. No new actors or hit tests.
     if (TrailPaint.IsValidIndex(Design)) Trails[Slot]->SetMaterial(0,TrailPaint[Design]);
-    TrailState[Slot]={Start,End,Reduced ? .065f : .105f};
+    TrailState[Slot]={Start,End,.105f};
     SetActorTickEnabled(true);
 }
 

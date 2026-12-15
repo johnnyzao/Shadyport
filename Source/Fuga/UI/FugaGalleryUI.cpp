@@ -111,7 +111,7 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         Round(CX-1.8f,CY-1.8f,3.6f,3.6f,0,Tint);
     };
 
-    const float T=Player.bReduced ? 0.f : Player.MenuTime;
+    const float T=Player.MenuTime;
     const float NormX=HoverPos.X>=0.f ? FMath::Clamp((float(HoverPos.X)-640.f)/640.f,-1.f,1.f) : 0.f;
     const float NormY=HoverPos.Y>=0.f ? FMath::Clamp((float(HoverPos.Y)-360.f)/360.f,-1.f,1.f) : 0.f;
 
@@ -126,10 +126,10 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         const float ImgW=FMath::Max(1.f,float(Player.MenuArt->GetSizeX()));
         const float ImgH=FMath::Max(1.f,float(Player.MenuArt->GetSizeY()));
         const float Cover=FMath::Max(ViewSize.X/ImgW,ViewSize.Y/ImgH);
-        const float Zoom=Player.bReduced ? 1.02f : 1.035f+0.008f*FMath::Sin(T*.24f);
+        const float Zoom=1.035f+0.008f*FMath::Sin(T*.24f);
         const float DrawW=ImgW*Cover*Zoom, DrawH=ImgH*Cover*Zoom;
-        const float SwayX=Player.bReduced ? 0.f : NormX*12.f*S+FMath::Sin(T*.32f)*6.f*S;
-        const float SwayY=Player.bReduced ? 0.f : NormY*7.f*S+FMath::Cos(T*.23f)*3.5f*S;
+        const float SwayX=NormX*12.f*S+FMath::Sin(T*.32f)*6.f*S;
+        const float SwayY=NormY*7.f*S+FMath::Cos(T*.23f)*3.5f*S;
         const FVector2f Pos((ViewSize.X-DrawW)*.5f+SwayX,(ViewSize.Y-DrawH)*.5f+SwayY);
         FSlateDrawElement::MakeBox(Out,++Layer,G.ToPaintGeometry(FVector2f(DrawW,DrawH),FSlateLayoutTransform(Pos)),
             &BgBrush,ESlateDrawEffect::None,FLinearColor::White);
@@ -140,27 +140,24 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
     }
 
     // Subtle Sol da Foz coastal mist & sunlit dust motes
-    if (!Player.bReduced)
+    for (int32 M=0;M<4;++M)
     {
-        for (int32 M=0;M<4;++M)
-        {
-            const float MX=FMath::Fmod(T*(14.f+M*5.f)+M*390.f,1680.f)-200.f;
-            const float MY=360.f+(M%2)*115.f+FMath::Sin(T*.4f+M)*14.f;
-            Round(MX,MY,420.f,92.f,46.f,Color(224,242,250,.045f));
-        }
-        for (int32 P=0;P<18;++P)
-        {
-            const float Seed=float(P)*1.73f;
-            const float PX=FMath::Fmod(T*(9.f+(P%4)*4.f)+P*79.f,1320.f)-20.f;
-            const float PY=FMath::Fmod(740.f-T*(3.f+(P%3)*2.f)+P*47.f+FMath::Sin(T+Seed)*12.f,740.f);
-            const float Twinkle=.22f+.28f*FMath::Sin(T*1.6f+Seed);
-            const float Rad=1.4f+(P%3)*.8f;
-            Round(PX,PY,Rad*2.f,Rad*2.f,Rad,Color(255,252,240,Twinkle));
-        }
+        const float MX=FMath::Fmod(T*(14.f+M*5.f)+M*390.f,1680.f)-200.f;
+        const float MY=360.f+(M%2)*115.f+FMath::Sin(T*.4f+M)*14.f;
+        Round(MX,MY,420.f,92.f,46.f,Color(224,242,250,.045f));
+    }
+    for (int32 P=0;P<18;++P)
+    {
+        const float Seed=float(P)*1.73f;
+        const float PX=FMath::Fmod(T*(9.f+(P%4)*4.f)+P*79.f,1320.f)-20.f;
+        const float PY=FMath::Fmod(740.f-T*(3.f+(P%3)*2.f)+P*47.f+FMath::Sin(T+Seed)*12.f,740.f);
+        const float Twinkle=.22f+.28f*FMath::Sin(T*1.6f+Seed);
+        const float Rad=1.4f+(P%3)*.8f;
+        Round(PX,PY,Rad*2.f,Rad*2.f,Rad,Color(255,252,240,Twinkle));
     }
 
     // Boot timeline: 0.0..3.2s = Lacre + Water Bubble + slow backdrop fade-in; 3.2..3.92s = wipe + staggered menu fade-in
-    const bool bShowBoot=!Player.bBase && !Player.bMenuBootDone && !Player.bReduced;
+    const bool bShowBoot=!Player.bBase && !Player.bMenuBootDone;
     const float BootT=bShowBoot ? Player.MenuBootTime : 10.f;
     const float BootP=FMath::Clamp(BootT/3.2f,0.f,1.f);
     const float RevealT=FMath::Max(0.f,BootT-3.2f);
@@ -323,7 +320,7 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
 
         // Bottom subtle key hints
         const float HintA=bShowBoot ? EaseOut(.78f,1.72f,RevealT) : 1.f;
-        Text(X,666.f,10,TEXT("↑ ↓  NAVEGAR      ENTER  CONFIRMAR      F1  REDUZIDO"),Fog.CopyWithNewOpacity(.78f*HintA),FName("Bold"));
+        Text(X,666.f,10,TEXT("↑ ↓  NAVEGAR      ENTER  CONFIRMAR"),Fog.CopyWithNewOpacity(.78f*HintA),FName("Bold"));
     }
 
     // 3. Approved 1-to-1 Pre-loader: Slow radial backdrop fade-in + Hexagonal Lacre (FU|GA) + Pixel-Accurate Glass Water Bubble + Lacre Curtain Wipe
@@ -433,7 +430,7 @@ int32 UFugaGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
     if (!P) return Layer;
     if (P->bFitting) return PaintWardrobe(*P,G,Out,Layer);
     if (P->View==EGalleryView::Menu && P->bMap && !P->bBase && !P->bSettings)
-        return FugaWorldMap::Paint(P->WorldMap,P->MapTerrain,P->MapFog,G,Out,Layer,P->bReduced);
+        return FugaWorldMap::Paint(P->WorldMap,P->MapTerrain,P->MapFog,G,Out,Layer);
     if (P->View==EGalleryView::Menu) return PaintMenu(*P,G,Out,Layer);
     if (!P->Items.IsValidIndex(P->Selected)) return Layer;
     const auto& T=P->Items[P->Selected];

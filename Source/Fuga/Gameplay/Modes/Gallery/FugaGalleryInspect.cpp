@@ -91,7 +91,6 @@ void AFugaGallery::Inspect(int32 Id)
 
 void AFugaGallery::Play()
 {
-    if (bReduced) { Status=TEXT("F1   Desativa o movimento reduzido para animar"); return; }
     const bool FirstClip=ClipIndex<0;
     if (Clips.Num()) ClipIndex=(ClipIndex+1)%Clips.Num();
     if (FirstClip)

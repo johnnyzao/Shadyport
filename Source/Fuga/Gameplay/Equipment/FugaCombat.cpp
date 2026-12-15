@@ -227,7 +227,7 @@ FVector AFugaCharacter::ShoulderCamera(const FVector& Eye,const FRotator& Look,f
     const auto* Body=CastChecked<UFugaBodyMesh>(GetMesh());
     const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
     FRotator Unused;
-    return FugaPerspective::Place(*GetWorld(),this,Eye,Look,Third,ShoulderAim,bComfort,Unused,
+    return FugaPerspective::Place(*GetWorld(),this,Eye,Look,Third,ShoulderAim,Unused,
         Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet,Side);
 }
 
@@ -243,10 +243,10 @@ void AFugaCharacter::UpdateShoulder(float DeltaSeconds)
         const float Height=Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet;
         const FVector Eye=Eyes->GetComponentLocation();
         const FRotator Look=GetBaseAimRotation();
-        PreferredRoom=FugaPerspective::Room(*GetWorld(),this,Eye,Look,Aim,bComfort,Height,Preferred);
-        OtherRoom=FugaPerspective::Room(*GetWorld(),this,Eye,Look,Aim,bComfort,Height,-Preferred);
+        PreferredRoom=FugaPerspective::Room(*GetWorld(),this,Eye,Look,Aim,Height,Preferred);
+        OtherRoom=FugaPerspective::Room(*GetWorld(),this,Eye,Look,Aim,Height,-Preferred);
     }
-    Shoulder.Update(DeltaSeconds,bComfort,Preferred,PerspectiveOptions.AvoidsWalls(),PreferredRoom,OtherRoom);
+    Shoulder.Update(DeltaSeconds,Preferred,PerspectiveOptions.AvoidsWalls(),PreferredRoom,OtherRoom);
 }
 
 void AFugaCharacter::KeepAimPoint()

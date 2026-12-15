@@ -278,7 +278,7 @@ namespace FugaHUDCanvas
             }
             const float X=Q.X,Y=Q.Y;
             const float Age=float(FugaPings::Lifetime-(M.ExpiresAt-Player.Clock()));
-            if (!Player.bComfort && Age>=0 && Age<.55f)
+            if (Age>=0 && Age<.55f)
             {
                 const float Wave=Age/.55f;
                 B.Ring(X,Y,15+12*Wave,C.CopyWithNewOpacity(1-Wave),2);

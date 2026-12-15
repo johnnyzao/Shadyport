@@ -16,7 +16,7 @@ namespace FugaSettingsPanel
     inline constexpr int32 SettingCount=FugaSettings::Count;
     inline constexpr EFugaSetting General[SettingCount]={
         EFugaSetting::Volume,EFugaSetting::Sensitivity,EFugaSetting::Fov,
-        EFugaSetting::Motion,EFugaSetting::Confirmation,EFugaSetting::Perspective,EFugaSetting::AimBehavior,
+        EFugaSetting::Confirmation,EFugaSetting::Perspective,EFugaSetting::AimBehavior,
         EFugaSetting::Environment,EFugaSetting::Weapons,EFugaSetting::Impacts,
         EFugaSetting::Eliminations,EFugaSetting::Effects,EFugaSetting::Interface,EFugaSetting::Shoulder
     };

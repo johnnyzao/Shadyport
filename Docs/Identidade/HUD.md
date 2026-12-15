@@ -30,7 +30,7 @@ Para verificar no Unreal em modo autónomo, abre `/Game/Fuga/Maps/Patio?Admin?Pa
 
 Cada eliminação confirmada pelo servidor conta uma vez para o jogador que a conseguiu. A série recomeça ao renascer ou quando passam mais de cinco segundos entre eliminações. Um acerto sem eliminação não prolonga a janela. A Doca 07 simula uma eliminação por contacto na cabeça e reinicia a série ao repor o treino.
 
-A voz e a caveira avançam por **Elimination → Double Kill → Multi Kill → Ultra Kill → Fantastic → Unbelievable**. Da sexta em diante repetem-se a mesma gravação e animação, enquanto o contador continua a subir. A voz anterior desvanece-se em 25 ms quando começa outra. A pausa de 75 ms afeta apenas a animação. O movimento reduzido fixa a caveira, retira as partículas de acerto e fixa os algarismos.
+A voz e a caveira avançam por **Elimination → Double Kill → Multi Kill → Ultra Kill → Fantastic → Unbelievable**. Da sexta em diante repetem-se a mesma gravação e animação, enquanto o contador continua a subir. A voz anterior desvanece-se em 25 ms quando começa outra. A pausa de 75 ms afeta apenas a animação.
 
 A interpretação aprovada em 14/12/2026 é [Laura 1](../../Assets/Interface/HUD/Series13/Source/ElevenLabs/Laura-1.mp3). O jogo carrega as seis falas de `/Game/Fuga/Audio/Laura1`. Para gravar a sequência no Unreal em desenvolvimento, abre Menu com `-game -FugaWardrobe -FugaAudioProbe=<pasta-absoluta> -FugaAudioProbeSeries` e som ativo. A sessão de teste grava FugaAudioProbe.wav e termina. A opção `-FugaFirstKill` troca apenas a abertura do treino por «First Kill».
 
@@ -46,14 +46,14 @@ A [Baía aberta](../BaiaAberta.md) é a referência oficial do HUD. A cidade con
 
 A faixa no canto inferior direito identifica a seleção a ciano. Os itens sem munições mantêm o seu ícone. No campo da Doca 07 aparecem os dez modelos do catálogo de treino em duas filas de cinco. O arsenal do campo continua independente do equipamento da Baía. Na simulação da Doca 09, a faixa segue as escolhas da loja pela ordem dos atalhos. Na galeria, compara [um espaço](Bruma/EmJogo/index.html#primeira), [três escolhas no inventário](Bruma/EmJogo/index.html#inventario) e [dez atalhos](Bruma/EmJogo/index.html#atalhos).
 
-Quando o jogador perde vida, os quatro bordos do ecrã ficam coral e desvanecem em cerca de 0,65 s. O centro fica livre. O sinal aparece também com dano de granadas e continua visível com movimento reduzido, com menor intensidade.
+Quando o jogador perde vida, os quatro bordos do ecrã ficam coral e desvanecem em cerca de 0,65 s. O centro fica livre. O sinal aparece também com dano de granadas.
 
 ### Marcar um local
 
 Na Baía e na simulação da Doca 09, prime a roda do rato ou **Y** para marcar o ponto da mira. **M** abre o mapa e liberta o cursor. Clica com o botão esquerdo, usa o botão de ping escolhido ou prime **Y** sobre a carta. Volta com **M** ou **Esc**. Nas definições, abre **Controlos · Ping** e prime o botão pretendido, ou alterna entre a roda e os dois botões laterais pelas setas. A escolha fica no perfil local. No campo de tiro da Doca 07, **M** continua reservado aos alvos e **Tab** ao inventário.
 
 - Cada jogador pode manter uma marca durante 20 segundos. Um ponto novo substitui o anterior. Repetir a menos de 2,5 m apaga a marca. O servidor aplica um intervalo mínimo de 250 ms.
-- A posição é fixa. A seta lateral indica a direção quando o ponto sai do enquadramento. O movimento reduzido desativa o pulso.
+- A posição é fixa. A seta lateral indica a direção quando o ponto sai do enquadramento.
 - O servidor envia a posição ao autor e aos aliados autorizados. Na cidade, os polícias partilham entre si. Ladrões e civis têm marcas pessoais enquanto não existirem grupos privados.
 - O cenário e as métricas vêm da partida. O filtro da carta é aplicado quando se gera a textura. A sobreposição do Unreal usa sombreado e transparência. A demonstração HTML original usava desfoque CSS.
 

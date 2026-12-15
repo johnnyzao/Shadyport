@@ -10,7 +10,7 @@ namespace FugaPerspective
     struct FState
     {
         float ThirdWeight() const { return FMath::SmoothStep(0.f,1.f,Third); }
-        void Update(float Dt,bool bReduced,bool bFirst);
+        void Update(float Dt,bool bFirst);
         void Restore(bool bFirst);
 
     private:
@@ -24,7 +24,7 @@ namespace FugaPerspective
         float Target() const { return Wanted; }
         // Preferred is the side the player chose. With bAvoid, a side whose lens is boxed in
         // (score below 1, see Room) gives way to a clearly freer opposite side until it clears again.
-        void Update(float Dt,bool bReduced,float Preferred,bool bAvoid,float PreferredRoom,float OtherRoom);
+        void Update(float Dt,float Preferred,bool bAvoid,float PreferredRoom,float OtherRoom);
         void Restore(float Preferred);
 
     private:
@@ -32,10 +32,10 @@ namespace FugaPerspective
     };
 
     FVector Place(UWorld& World,const AActor* Ignore,const FVector& Eye,const FRotator& Look,
-        float ThirdWeight,float ShoulderAim,bool bReduced,FRotator& OutLook,float ShoulderHeightOffset=0.f,float Side=1.f);
+        float ThirdWeight,float ShoulderAim,FRotator& OutLook,float ShoulderHeightOffset=0.f,float Side=1.f);
     FVector Focus(UWorld& World,const AActor* Ignore,const FVector& Camera,const FRotator& Look);
     // 0..1: how much of the full shoulder boom on this side is free, and how far the lens
     // can see past the pawn before a wall or corner closes its view.
     float Room(UWorld& World,const AActor* Ignore,const FVector& Eye,const FRotator& Look,
-        float ShoulderAim,bool bReduced,float ShoulderHeightOffset,float Side);
+        float ShoulderAim,float ShoulderHeightOffset,float Side);
 }

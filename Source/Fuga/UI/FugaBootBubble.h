@@ -243,13 +243,13 @@ namespace FugaBootBubble
     }
 
     // Render 1-to-1 glass water bubble frame into BubbleTex
-    inline void RenderBubble(UTexture2D* BubbleTex, float BootP, float BootT, bool bReduced)
+    inline void RenderBubble(UTexture2D* BubbleTex, float BootP, float BootT)
     {
         if (!BubbleTex) return;
         TArray<uint8> Data;
         Data.SetNumZeroed(BubbleSize * BubbleSize * 4);
 
-        const float Appear = bReduced ? 1.f : SmoothStep(0.10f, 0.28f, BootP);
+        const float Appear = SmoothStep(0.10f, 0.28f, BootP);
         if (Appear <= 0.005f)
         {
             UploadTexture(BubbleTex, BubbleSize, BubbleSize, MoveTemp(Data));
@@ -262,8 +262,8 @@ namespace FugaBootBubble
         const float MasterA = FMath::Min(1.f, Appear * 1.2f);
         const float BaseY = FMath::Lerp(R + 12.f, -R - 12.f, WaterP);
         const float EdgeDamp = FMath::Sin(Clamp01(WaterP) * UE_PI);
-        const float Amp = bReduced ? 1.4f : (3.0f + EdgeDamp * 6.0f);
-        const float WT = bReduced ? 0.f : BootT;
+        const float Amp = 3.0f + EdgeDamp * 6.0f;
+        const float WT = BootT;
         const float CX = BubbleSize * 0.5f, CY = BubbleSize * 0.5f;
 
         // Precompute wave curves for every X column (super fast!)
@@ -289,7 +289,7 @@ namespace FugaBootBubble
         const auto& Bubbles = GetBubbles();
         struct FActiveBubble { float X, Y, R, A; };
         TArray<FActiveBubble> ActiveBubbles;
-        if (!bReduced && WaterP > 0.05f)
+        if (WaterP > 0.05f)
         {
             ActiveBubbles.Reserve(Bubbles.Num());
             for (const auto& B : Bubbles)
@@ -381,17 +381,14 @@ namespace FugaBootBubble
                             Cav.BlendOver(WR, WG, WB, WA * FrontA);
 
                             // Layer C: Soft underwater caustics shimmer
-                            if (!bReduced)
+                            for (int32 C = 0; C < 4; ++C)
                             {
-                                for (int32 C = 0; C < 4; ++C)
+                                const float DX = LX - CausticX[C], DY = LY - CausticY[C];
+                                const float CD2 = DX * DX + DY * DY;
+                                if (CD2 < 3844.f) // 62^2
                                 {
-                                    const float DX = LX - CausticX[C], DY = LY - CausticY[C];
-                                    const float CD2 = DX * DX + DY * DY;
-                                    if (CD2 < 3844.f) // 62^2
-                                    {
-                                        const float K = 1.f - FMath::Sqrt(CD2) / 62.f;
-                                        Cav.BlendOver(186.f / 255.f, 238.f / 255.f, 246.f / 255.f, K * K * 0.13f * FrontA);
-                                    }
+                                    const float K = 1.f - FMath::Sqrt(CD2) / 62.f;
+                                    Cav.BlendOver(186.f / 255.f, 238.f / 255.f, 246.f / 255.f, K * K * 0.13f * FrontA);
                                 }
                             }
                         }

@@ -229,7 +229,7 @@ void AFugaGallery::SwitchView(EGalleryView Next)
     {
         MenuOpenedAt=FSlateApplication::Get().GetCurrentTime();
         MenuRow=FugaMenu::Map;
-        const bool bAutoSkip=bMenuBootDone || GetWorld()->URL.HasOption(TEXT("WorldMap")) || bBase || bReduced ||
+        const bool bAutoSkip=bMenuBootDone || GetWorld()->URL.HasOption(TEXT("WorldMap")) || bBase ||
             FParse::Param(FCommandLine::Get(),TEXT("FugaBlockTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("BahiaMenuTest")) ||
@@ -274,7 +274,7 @@ bool AFugaGallery::InputKey(const FInputKeyEventArgs& Args)
 void AFugaGallery::Action(FKey K)
 {
     if (bSettings && View==EGalleryView::Menu) { SettingsAction(K); return; }
-    if (bFitting && K!=EKeys::MouseScrollDown && K!=EKeys::MouseScrollUp && K!=EKeys::R && K!=EKeys::F1 && K!=EKeys::SpaceBar)
+    if (bFitting && K!=EKeys::MouseScrollDown && K!=EKeys::MouseScrollUp && K!=EKeys::R && K!=EKeys::SpaceBar)
     {
         Dress(K);
         if (!bFitting && ReturnView==EGalleryView::Menu)
@@ -293,17 +293,6 @@ void AFugaGallery::Action(FKey K)
         return;
     }
 #endif
-    if (K==EKeys::F1)
-    {
-        bReduced=!bReduced;
-        if (bReduced && View==EGalleryView::Inspect)
-        {
-            if (!bFitting) Inspect(Selected);
-            else if (!Display.IsEmpty())
-                if (auto* Skin=Display[0]->FindComponentByClass<USkeletalMeshComponent>()) Skin->Stop();
-        }
-        return;
-    }
     if (View==EGalleryView::Menu)
     {
         if (bBase) { BaseAction(K); return; }
@@ -330,7 +319,7 @@ void AFugaGallery::Action(FKey K)
             {
                 UE_LOG(LogTemp,Display,TEXT("FUGA_BLOCK menu=1"));
                 UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Patio"),true,
-                    bReduced ? TEXT("Admin?Parque?Profile=1?Comfort") : TEXT("Admin?Parque?Profile=1"));
+                    TEXT("Admin?Parque?Profile=1"));
             }
             else if (MenuRow==FugaMenu::Map) OpenMap();
             else UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
@@ -360,13 +349,13 @@ void AFugaGallery::UpdateCamera(float Dt)
             const double LastActivity=FMath::Max(MenuOpenedAt,Slate.GetLastUserInteractionTime());
             SetMenuIdleLimit(Slate.GetCurrentTime()-LastActivity>=12.);
         }
-        if (!bReduced) MenuTime+=Dt;
+        MenuTime+=Dt;
         if (!bMenuBootDone)
         {
             MenuBootTime+=Dt;
             if (BootBubbleTex && MenuBootTime<3.95f)
             {
-                FugaBootBubble::RenderBubble(BootBubbleTex,FMath::Clamp(MenuBootTime/3.2f,0.f,1.f),MenuBootTime,bReduced);
+                FugaBootBubble::RenderBubble(BootBubbleTex,FMath::Clamp(MenuBootTime/3.2f,0.f,1.f),MenuBootTime);
             }
             if (MenuBootTime>=4.95f) bMenuBootDone=true;
         }
@@ -396,7 +385,7 @@ void AFugaGallery::UpdateCamera(float Dt)
     if (bFitting) DX=DY=0;
     const auto Axis=[this](FKey Plus,FKey Minus){ return int(IsInputKeyDown(Plus))-int(IsInputKeyDown(Minus)); };
     Cam->SetFieldOfView(54);
-    Yaw+=DX*(bReduced ? .16 : .38)+(bFitting ? 0. : Dt*65*Axis(EKeys::Right,EKeys::Left));
+    Yaw+=DX*.38+(bFitting ? 0. : Dt*65*Axis(EKeys::Right,EKeys::Left));
     const bool Portrait=bFitting && bFaceMode && Items.IsValidIndex(Selected) && FugaPeople::Supports(Items[Selected].Name);
     Pitch=FMath::Clamp(Pitch-DY*.2,Portrait ? -14. : 1.,76.);
     for (AActor* A : Display) A->SetActorRotation(FRotator(0,Yaw,0));
@@ -415,7 +404,7 @@ void AFugaGallery::PlayerTick(float Dt)
     Super::PlayerTick(Dt);
     if (!Panel || !Lens) return;
     UpdateCamera(Dt);
-    if (bMap && !bBase && View==EGalleryView::Menu) MapResult(FugaWorldMap::Tick(WorldMap,Dt,bReduced));
+    if (bMap && !bBase && View==EGalleryView::Menu) MapResult(FugaWorldMap::Tick(WorldMap,Dt));
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);
 #if !UE_BUILD_SHIPPING

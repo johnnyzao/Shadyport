@@ -13,13 +13,13 @@ namespace FugaContact
     uint8 Surface(const FHitResult& Hit,bool AudioDetail=false);
     void Resolve(UWorld* World,const FVector& Start,const FVector& End,FCollisionQueryParams Params,
                  FHitResult& Hit,uint8& Kind,uint64& Address,bool AudioDetail=false);
-    void ShowCar(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Surface,float Strength,bool Reduced);
+    void ShowCar(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Surface,float Strength);
     void Prepare(UWorld* World);
     void Clear(UWorld* World);
 
     // Refine only the cosmetic endpoint of an existing solid hit. No change to game rules.
     void Dress(UWorld* World,FHitResult& Hit,uint8& Kind,bool AudioDetail=false);
-    void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,bool Reduced,bool Fixed);
+    void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,bool Fixed);
 }
 
 // One local pool per game world. No debris actors, replicated particles or physics bodies.
@@ -32,7 +32,7 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float Dt) override;
     void ResetPool();
-    void PlayContact(FVector Point,FVector Normal,uint8 Kind,bool Reduced,bool Fixed,float CarStrength=-1.f);
+    void PlayContact(FVector Point,FVector Normal,uint8 Kind,bool Fixed,float CarStrength=-1.f);
 #if !UE_BUILD_SHIPPING
     int32 MarkCount() const;
     int32 ChipCount() const;

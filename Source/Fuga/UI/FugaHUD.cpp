@@ -27,17 +27,17 @@ namespace
     const TCHAR* TeamName(bool bEast) { return bEast ? TEXT("Nascente") : TEXT("Poente"); }
     const FLinearColor& TeamPaint(bool bEast) { return bEast ? Coral : Mint; }
 
-    void DrawDamageFeedback(UCanvas& Canvas,float Scale,double Age,bool bComfort)
+    void DrawDamageFeedback(UCanvas& Canvas,float Scale,double Age)
     {
         constexpr float Duration=.65f;
         if (Age<0 || Age>=Duration) return;
 
         const float W=Canvas.SizeX,H=Canvas.SizeY;
-        const float Inset=(bComfort ? 24.f : 48.f)*Scale;
+        const float Inset=48.f*Scale;
         const FVector2D Edge[]={{0,0},{W,0},{W,H},{0,H}};
         const FVector2D Inner[]={{Inset,Inset},{W-Inset,Inset},{W-Inset,H-Inset},{Inset,H-Inset}};
         const float Fade=1.f-FMath::SmoothStep(.14f,Duration,float(Age));
-        const auto Tint=Alarm.CopyWithNewOpacity((bComfort ? .64f : .94f)*Fade);
+        const auto Tint=Alarm.CopyWithNewOpacity(.94f*Fade);
         const auto Clear=Tint.CopyWithNewOpacity(0.f);
 
         FCanvasTriangleItem Frame(Edge[0],Edge[1],Inner[0],GWhiteTexture);
@@ -95,7 +95,7 @@ void AFugaHUD::DrawHUD()
     if (Menu && GS->Block && GS->Block->Shop.Open())
     {
         GS->Block->Shop.Draw(Board,*Menu);
-        DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt,P->bComfort);
+        DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
         return;
     }
     if (Menu && Menu->Admin && Menu->Admin->bOpen)
@@ -110,8 +110,7 @@ void AFugaHUD::DrawHUD()
     if (!P->Out() && Now<P->BlindUntil)
     {
         const float A=FMath::Clamp(float((P->BlindUntil-Now)/.6),0.f,1.f);
-        const auto Tint=P->bComfort ? FLinearColor(.12f,.15f,.17f) : FLinearColor::White;
-        DrawRect(Tint.CopyWithNewOpacity(A),0,0,W,H);
+        DrawRect(FLinearColor::White.CopyWithNewOpacity(A),0,0,W,H);
         bOccluded=true;
     }
     else if (!P->Out() && PC->PlayerCameraManager)
@@ -132,7 +131,7 @@ void AFugaHUD::DrawHUD()
         Board.Slab(CX-68,Height-151,136,35,Petrol,12);
         Board.Label(Hot?TEXT("A arder"):TEXT("Gás"),CX,Height-134,17,Tint,120,true,true);
     }
-    DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt,P->bComfort);
+    DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
     if (bOccluded && !bMenu && Menu && Menu->FieldOpen())
         FugaFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
     if (bOccluded || bMenu) return;
@@ -246,17 +245,17 @@ void AFugaHUD::DrawHUD()
     if (!bMap && !Menu->FieldOpen())
     {
         const float Unit=FMath::Min(W/960.f,H/540.f);
-        P->Feedback.Badge(Now,P->bComfort,[&](UTexture2D* Sheet,int32 Frame,const FString& Title,float Alpha)
+        P->Feedback.Badge(Now,[&](UTexture2D* Sheet,int32 Frame,const FString& Title,float Alpha)
         {
             DrawTexture(Sheet,X-64*Unit,Y+38*Unit,128*Unit,128*Unit,
                 (Frame%8)*.125f,(Frame/8)*.125f,.125f,.125f,
-                FLinearColor(1,1,1,P->bComfort ? Alpha : 1.f));
+                FLinearColor::White);
             if (Title.IsEmpty()) return;
             const float K=Unit/Scale;
             Board.Label(Title,CX,CY+154*K,14*K,FLinearColor(0,0,0,Alpha),300*K,true,true);
             Board.Label(Title,CX,CY+152*K,14*K,Ivory.CopyWithNewOpacity(Alpha),300*K,true,true);
         });
-        P->Feedback.Draw(Now,P->bComfort,[&](bool Mare,int32 Tile,float DX,float DY,float Side,float Alpha)
+        P->Feedback.Draw(Now,[&](bool Mare,int32 Tile,float DX,float DY,float Side,float Alpha)
         {
             UTexture2D* Sheet=Mare ? MareSheet.Get() : BrumaPoints.Get();
             if (!Sheet) return;

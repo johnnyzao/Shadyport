@@ -302,15 +302,13 @@ namespace FugaWalkthrough
             Key(EKeys::W,false);
             if (Runner.Ride || Distance<170) return Finish(false);
             Report(TEXT("moving-exit-third"));
-            Key(EKeys::F1,true);
             Key(EKeys::Z,true);
             return Next();
         case 12:
-            Key(EKeys::F1,false);
             Key(EKeys::Z,false);
             if (Distance>.5) return;
-            if (Age>.12 || !Runner.bComfort) return Finish(false);
-            Report(TEXT("reduced-first"));
+            if (Age>.25) return Finish(false);
+            Report(TEXT("moving-exit-first"));
             Car->Speed=0;
             Car->SetActorLocation(Runner.GetActorLocation()+FVector(0,220,-32),false,nullptr,ETeleportType::TeleportPhysics);
             {
@@ -374,7 +372,7 @@ namespace FugaWalkthrough
         static int32 Model=0, Stage=0;
         static double Changed=Now;
         static bool bFinished=false;
-        static FTransform ReadyPose, ReducedPose;
+        static FTransform ReadyPose;
         static float ReadyFov=0;
         static double AtSpeed=0;
         if (bFinished || GS.Elapsed()<0) return;
@@ -390,11 +388,11 @@ namespace FugaWalkthrough
         auto Finish=[&](bool bPass)
         {
             bFinished=true;
-            for (const FKey& K:{EKeys::W,EKeys::LeftAlt,EKeys::LeftShift,EKeys::LeftControl,EKeys::R,EKeys::F1,
+            for (const FKey& K:{EKeys::W,EKeys::LeftAlt,EKeys::LeftShift,EKeys::LeftControl,EKeys::R,
                     EKeys::RightMouseButton,EKeys::LeftMouseButton}) Key(K,false);
-            UE_LOG(LogTemp,Display,TEXT("FUGA_TEST %s handling model=%d stage=%d speed=%.1f aim=%.3f ammo=%d slide=%d crouch=%d comfort=%d"),
+            UE_LOG(LogTemp,Display,TEXT("FUGA_TEST %s handling model=%d stage=%d speed=%.1f aim=%.3f ammo=%d slide=%d crouch=%d"),
                 bPass ? TEXT("PASS") : TEXT("FAIL"),Model+1,Stage,Runner.GetVelocity().Size2D(),
-                Runner.Aim,Runner.Ammo(),Runner.Sliding(),Movement->IsCrouching(),Runner.bComfort);
+                Runner.Aim,Runner.Ammo(),Runner.Sliding(),Movement->IsCrouching());
         };
         if (World->GetNetMode()!=NM_Standalone || GS.Outcome || Now-Changed>15.)
             return Finish(false);
@@ -436,14 +434,12 @@ namespace FugaWalkthrough
         case 0:
             Runner.StartLife(FVector(-14200,-11500,105),FRotator::ZeroRotator);
             PC.SetControlRotation(FRotator::ZeroRotator);
-            if (Runner.bComfort) Key(EKeys::F1,true);
             // Keys 1/2 are rifle and pistol slots; Salina has no direct key.
             if (Model==2) Runner.SelectDesign(2); else Key(Estaleiro::Keys[Model],true);
             return Next();
         case 1:
-            Key(EKeys::F1,false);
             if (Model!=2) Key(Estaleiro::Keys[Model],false);
-            if (Age<.8 || Runner.DesignIndex()!=Model || Runner.bComfort || !Movement->IsMovingOnGround()) return;
+            if (Age<.8 || Runner.DesignIndex()!=Model || !Movement->IsMovingOnGround()) return;
             return Next();
         case 2:
             ReadyPose=Pose();
@@ -514,27 +510,19 @@ namespace FugaWalkthrough
         case 12:
             if (Runner.ReloadUntil>0 || Age<.25) return;
             if (Runner.Ammo()!=Runner.Capacity()) return Finish(false);
-            Key(EKeys::F1,true);
-            return Next();
-        case 13:
-            Key(EKeys::F1,false);
-            if (Age<.45 || !Runner.bComfort) return;
-            ReducedPose=Pose();
             Key(EKeys::W,true);
             Key(EKeys::LeftShift,true);
             return Next();
-        case 14:
+        case 13:
             if (Age<.4 || Speed<690.) return;
-            if (FMath::Abs(Eyes->FieldOfView-ReadyFov)>.2f || !Pose().Equals(ReducedPose,1.f)) return Finish(false);
-            Photo(TEXT("Reduced"));
             Key(EKeys::RightMouseButton,true);
             return Next();
-        case 15:
+        case 14:
             if (Age<.42 || Runner.Aim<.98f) return;
             if (Speed<100. || Speed>185. || Movement->MaxWalkSpeed!=175.f) return Finish(false);
             Key(EKeys::LeftMouseButton,true);
             return Next();
-        case 16:
+        case 15:
             if (Runner.Ammo()==Runner.Capacity()) return;
             Key(EKeys::LeftMouseButton,false);
             if (Age<.35) return;
@@ -543,12 +531,12 @@ namespace FugaWalkthrough
             Key(EKeys::RightMouseButton,false);
             Key(EKeys::LeftAlt,true);
             return Next();
-        case 17:
+        case 16:
             if (Age<.4) return;
             if (Speed<100. || Speed>185. || Movement->MaxWalkSpeed!=175.f || Runner.Aim>.01f) return Finish(false);
             Key(EKeys::LeftAlt,false);
             return Next();
-        case 18:
+        case 17:
             if (Age<.45 || Speed<480.) return;
             if (Movement->MaxWalkSpeed!=560.f) return Finish(false);
             UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK pace=%d ads_shift=slow alt=slow release=walk"),Model+1);
@@ -558,7 +546,7 @@ namespace FugaWalkthrough
             Stage=0;
             Changed=Now;
             return;
-        case 19:
+        case 18:
             if (Age>.2) Finish(true);
             return;
         }
@@ -651,7 +639,6 @@ namespace FugaWalkthrough
                 // General toggles, then camera, mouse and audio in their own tabs.
                 Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
-                Tap(EKeys::Down); Tap(EKeys::Enter);
                 Tap(EKeys::Tab); Tap(EKeys::Right);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First) return Finish(false);
@@ -666,11 +653,11 @@ namespace FugaWalkthrough
             case 2:
             {
                 if (Now-Changed<.75) break;
-                UE_LOG(LogTemp,Display,TEXT("FUGA_SETTINGS dist=%.2f ammo=%d aim=%.3f comfort=%d fov=%.2f sens=%.8f confirm=%d volume=%d time=%d w=%d mouse=%d"),
-                    FVector::Dist2D(Centre,P),Runner.Ammo()-Ammo,Runner.Aim,int32(Runner.bComfort),Runner.BaseFov,Runner.Sensitivity,
+                UE_LOG(LogTemp,Display,TEXT("FUGA_SETTINGS dist=%.2f ammo=%d aim=%.3f fov=%.2f sens=%.8f confirm=%d volume=%d time=%d w=%d mouse=%d"),
+                    FVector::Dist2D(Centre,P),Runner.Ammo()-Ammo,Runner.Aim,Runner.BaseFov,Runner.Sensitivity,
                     int32(Runner.bConfirmSound),Runner.MasterVolume,GS->Elapsed()-Elapsed,int32(PC->IsInputKeyDown(EKeys::W)),int32(PC->IsInputKeyDown(EKeys::LeftMouseButton)));
                 if (FVector::Dist2D(Centre,P)>10 || Runner.Ammo()!=Ammo || Runner.Aim>.05f ||
-                    !Runner.bComfort || Runner.BaseFov!=98 || !FMath::IsNearlyEqual(Runner.Sensitivity,.13f,.00001f) ||
+                    Runner.BaseFov!=98 || !FMath::IsNearlyEqual(Runner.Sensitivity,.13f,.00001f) ||
                     Runner.bConfirmSound || Runner.MasterVolume!=80 || Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First ||
                     !Runner.PerspectiveOptions.bAimToggle || GS->Elapsed()<Elapsed+500 ||
                     PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::LeftMouseButton))
@@ -680,11 +667,10 @@ namespace FugaWalkthrough
                 // to verify persistence independently of the in-memory GConfig cache.
                 const FString Filename=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
                 Saved.Read(Filename);
-                bool bMotion=false,bConfirmation=true,bToggle=false;
+                bool bConfirmation=true,bToggle=false;
                 float SavedFov=0,SavedSensitivity=0;
                 int32 SavedVolume=0,SavedMode=INDEX_NONE;
-                if (!Saved.GetBool(Section,Motion,bMotion) || !bMotion ||
-                    !Saved.GetFloat(Section,Fov,SavedFov) || SavedFov!=98 ||
+                if (!Saved.GetFloat(Section,Fov,SavedFov) || SavedFov!=98 ||
                     !Saved.GetFloat(Section,Sensitivity,SavedSensitivity) || !FMath::IsNearlyEqual(SavedSensitivity,.13f,.00001f) ||
                     !Saved.GetBool(Section,Confirmation,bConfirmation) || bConfirmation ||
                     !Saved.GetInt(Section,Volume,SavedVolume) || SavedVolume!=80 ||
@@ -1730,7 +1716,6 @@ namespace FugaWalkthrough
             else if (!PC->IsInputKeyDown(K)) Key(K,true);
         };
         const double Side = PS->bEast ? 1 : -1;
-        const bool bTestReduced=World->GetNetMode()==NM_Standalone;
         const auto PlaceBox=[&](FVector Centre,FVector Extent)
         {
             auto* Fixture=World->SpawnActor<AActor>();
@@ -1748,7 +1733,6 @@ namespace FugaWalkthrough
             if (Capture && !bCapturedMap && Now-Start>2.2 && !PC->IsInputKeyDown(EKeys::Tab))
             {
                 Key(EKeys::Tab,true);
-                if (bTestReduced) Key(EKeys::F1,true);
                 Key(EKeys::F2,true);
                 Key(EKeys::F4,true);
             }
@@ -1756,12 +1740,11 @@ namespace FugaWalkthrough
             {
                 FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("CityMap.png"),false,false);
                 bCapturedMap=true;
-                if (bTestReduced) Key(EKeys::F1,false);
                 Key(EKeys::F2,false);
                 Key(EKeys::F4,false);
-                UE_LOG(LogTemp,Display,TEXT("FUGA_TEST map comfort=%d sens=%.2f fov=%.0f"),
-                    int32(Runner.bComfort),Runner.Sensitivity,Runner.BaseFov);
-                if (Runner.bComfort!=bTestReduced || Runner.Sensitivity>=.12f || Runner.BaseFov!=98) {Finish(false);return;}
+                UE_LOG(LogTemp,Display,TEXT("FUGA_TEST map sens=%.2f fov=%.0f"),
+                    Runner.Sensitivity,Runner.BaseFov);
+                if (Runner.Sensitivity>=.12f || Runner.BaseFov!=98) {Finish(false);return;}
             }
             if (Now-Start>3.1 && !bZoomStarted)
             {

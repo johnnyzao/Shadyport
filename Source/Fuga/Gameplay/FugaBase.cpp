@@ -223,9 +223,8 @@ void AFugaGallery::BaseAction(FKey Key)
     Link->LastProfile=BaseProfile;
     Link->Notice.Reset();
     const bool bAdmin=BaseRow==6;
-    const FString Options=FString::Printf(TEXT("Profile=%d%s%s"),BaseProfile,
-        bAdmin ? TEXT("?Admin") : TEXT(""),
-        bReduced ? TEXT("?Comfort") : TEXT(""));
+    const FString Options=FString::Printf(TEXT("Profile=%d%s"),BaseProfile,
+        bAdmin ? TEXT("?Admin") : TEXT(""));
     if (BaseRow==5)
     {
         Status=TEXT("A ligar à Baía…");

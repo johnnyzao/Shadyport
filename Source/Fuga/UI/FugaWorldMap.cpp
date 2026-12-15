@@ -239,9 +239,9 @@ void Open(FMap& Map)
     Map.FromY = Map.ToY = Map.CY;
 }
 
-EResult Tick(FMap& M, float Dt, bool bReduced)
+EResult Tick(FMap& M, float Dt)
 {
-    if (!bReduced) M.Time += Dt;
+    M.Time += Dt;
     if (M.TweenT < 1)
     {
         M.TweenT = FMath::Min(1., M.TweenT + Dt / M.TweenLength);
@@ -260,7 +260,7 @@ EResult Tick(FMap& M, float Dt, bool bReduced)
     return EResult::None;
 }
 
-int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometry& G, FSlateWindowElementList& Out, int32 Layer, bool bReduced)
+int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometry& G, FSlateWindowElementList& Out, int32 Layer)
 {
     using namespace FugaBruma;
     const FVector2D View = G.GetLocalSize();
@@ -324,7 +324,7 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
         const bool Sel = M.Focus == I, Hov = M.Hover == I;
         const double R = (Sel ? 22 : Hov ? 19 : 16) * S;
         const double Pulse = FMath::Fmod(M.Time * 1.2 + I * .5, 1.);
-        if (!bReduced) Disc(C, R * (1 + Pulse * 1.6), FLinearColor::Transparent, Tint.CopyWithNewOpacity(float((1 - Pulse) * .7)), 2 * S);
+        Disc(C, R * (1 + Pulse * 1.6), FLinearColor::Transparent, Tint.CopyWithNewOpacity(float((1 - Pulse) * .7)), 2 * S);
         Disc(C, R * 1.05, RGB(0x060D18, .72f));
         if (Sel) Disc(C, R * 1.25, RGB(0x060D18, .92f), Gold, 2.5f * S);
         if (I == Bay)

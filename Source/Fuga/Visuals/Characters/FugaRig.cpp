@@ -366,8 +366,8 @@ void AFugaCharacter::UpdateRig(float Dt)
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
         const float State=bGun && Action==2 ? Phase : -1.f;
-        if (Local) ViewReload.Update(*Prop,Design,State,true,bComfort);
-        WorldReload.Update(*OuterProp,WorldDesign,State,false,Local && bComfort);
+        if (Local) ViewReload.Update(*Prop,Design,State,true);
+        WorldReload.Update(*OuterProp,WorldDesign,State,false);
     }
     if (Running && Action==1 && !HasCase()) GetMesh()->SetPlayRate(FMath::Clamp(float(Speed/450.),.55f,1.85f));
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
@@ -443,11 +443,11 @@ void AFugaCharacter::UpdateRig(float Dt)
     const float Stride=Grounded ? FMath::Min(1.f,float(Speed/640.)) : 0.f;
     FootWeight=FMath::Lerp(FootWeight,Stride,1.f-FMath::Exp(-12*Dt));
     if(Grounded) Gait=FMath::Fmod(Gait+Dt*FMath::Min(Speed,860.f)*(.016f+.004f*CrouchBlend),2*PI);
-    const float Weight=bComfort ? 0.f : FootWeight*(1-Aim)*(1-SlideBlend)*(1-.47f*CrouchBlend);
+    const float Weight=FootWeight*(1-Aim)*(1-SlideBlend)*(1-.47f*CrouchBlend);
     const float Bob=Weight*(FMath::Sin(Gait)+.14f*FMath::Sin(3*Gait));
     const float Lift=Weight*(FMath::Cos(2*Gait)-.18f*FMath::Sin(4*Gait));
-    const float Settle=bComfort ? 0.f : (SlideBlend+.014f*SlideSpeed)*(1-Aim);
-    const float Duck=bComfort ? 0.f : CrouchBlend*(1-SlideBlend)*(1-Aim);
+    const float Settle=(SlideBlend+.014f*SlideSpeed)*(1-Aim);
+    const float Duck=CrouchBlend*(1-SlideBlend)*(1-Aim);
     // Critically damped return, integrated analytically so the kick survives low frame rates.
     const float Frequency=4.08f/Style.Recovery;
     const float Impulse=KickSpeed+Frequency*Kick;
@@ -455,13 +455,13 @@ void AFugaCharacter::UpdateRig(float Dt)
     Kick=(Kick+Impulse*Dt)*Damping;
     KickSpeed=(KickSpeed-Frequency*Impulse*Dt)*Damping;
     const float Sprint=FMath::SmoothStep(.875f,1.f,FootWeight)*(1.f-Aim)*(1.f-SlideBlend)*(1.f-CrouchBlend);
-    const float Run=bComfort || !bGun ? 0.f : Sprint*(1.f-FMath::Clamp(Kick*1.6f,0.f,1.f));
+    const float Run=bGun ? Sprint*(1.f-FMath::Clamp(Kick*1.6f,0.f,1.f)) : 0.f;
     Eyes->SetFieldOfView(FMath::FInterpTo(Eyes->FieldOfView,BaseFov-(Style.Zoom+FugaAccessories::Zoom(Kit))*Aim+
-        (bComfort ? 0.f : 5.f*SlideBlend+4.f*(bGun ? Run : float(Running))),Dt,17));
+        5.f*SlideBlend+4.f*(bGun ? Run : float(Running)),Dt,17));
     Eyes->SetRelativeLocation(FVector(0,0,FMath::FInterpTo(float(Eyes->GetRelativeLocation().Z),
-        LowEyeHeight()+(MovementSpread()>0 ? Lift*.7f+(bComfort ? 0 : Kick*.7f) : 0.f),Dt,20)));
+        LowEyeHeight()+(MovementSpread()>0 ? Lift*.7f+Kick*.7f : 0.f),Dt,20)));
     const FVector Velocity=GetActorTransform().InverseTransformVectorNoScale(GetVelocity());
-    const float Free=bComfort ? 0.f : 1.f-Aim;
+    const float Free=1.f-Aim;
     Lean=FMath::FInterpTo(Lean,float(Velocity.Y/560.)*Free,Dt,10);
     Inertia=FMath::FInterpTo(Inertia,float(Velocity.X/860.)*Free,Dt,8);
     if (PrevVertical<-180 && GetCharacterMovement()->IsMovingOnGround())
@@ -470,14 +470,14 @@ void AFugaCharacter::UpdateRig(float Dt)
     Dip*=FMath::Exp(-11*Dt);
     const auto& View=FugaViewHandling::Profiles[Design];
     const float ActionWeight=Action>=2 ? FMath::Square(FMath::Sin(PI*Phase)) : 0.f;
-    const float Handling=bComfort ? 0.f : ActionWeight*(1.f-.26f*FMath::Sin(2*PI*Phase));
+    const float Handling=ActionWeight*(1.f-.26f*FMath::Sin(2*PI*Phase));
     const float Empty=Action==2 && Ammo()==0 ? Handling : 0.f;
     const float SprintPose=Run*(1.f-ActionWeight);
     const float Ready=1.f-Aim;
     const float Tilt=(Settle*(bGun ? View.SlideRoll : 12.f)+Duck*2.7f+Bob*1.6f-2.7f*Lean)*Ready+
         Handling*6.f+(bGun ? View.ReadyRoll*Ready+SprintPose*6.f : 0.f);
-    const float Recoil=Kick*(1-.90f*Aim)*(bComfort ? .32f : 1.f);
-    const float FollowThrough=bComfort ? 0.f : FMath::Clamp(-KickSpeed*.018f,-.5f,.5f)*(1-Aim);
+    const float Recoil=Kick*(1-.90f*Aim);
+    const float FollowThrough=FMath::Clamp(-KickSpeed*.018f,-.5f,.5f)*(1-Aim);
     const FRotator Rotation(2+Recoil*View.RecoilPitch-Aim*2-Dip*.9f-Inertia*1.7f-Settle*4+FollowThrough-
         SprintPose*View.RunPitch-Empty*1.8f,
         (bCompact ? -94.f : -95.f)+(bCompact ? 3.94f : 8.67f)*Aim-Sway*.45f*Free-Lean*1.2f-SprintPose*5.f,Tilt);
@@ -500,8 +500,8 @@ void AFugaCharacter::UpdateRig(float Dt)
         FVector(-17,5,4)*TuckBlend,Fold*Alignment*Rotation.Quaternion());
     if (Utility || Releasing)
     {
-        const float Raise=bComfort ? 0.f : FMath::Clamp(float(EquipUntil-Now)*4.f,0.f,1.f);
-        const float Travel=Releasing && !bComfort ? float((Now-ThrowAt)/.19) : 0.f;
+        const float Raise=FMath::Clamp(float(EquipUntil-Now)*4.f,0.f,1.f);
+        const float Travel=Releasing ? float((Now-ThrowAt)/.19) : 0.f;
         const float Reach=FMath::Sin(PI*Travel);
         const float Lower=Releasing ? 18*Travel*Travel : 7*Raise;
         Arms->SetRelativeLocationAndRotation(FVector(-6-Inertia+Bob+10*Reach,2-Lean-5*Reach,-163+Lift-Dip-Lower+7*Reach),
@@ -509,7 +509,7 @@ void AFugaCharacter::UpdateRig(float Dt)
     }
     PoseConsumeView();
     if (bGun) Flash->SetWorldLocation(MuzzlePoint(bShowingFirstPerson));
-    Flash->SetIntensity(!bComfort ? 7.f*FMath::Square(FMath::Max(0.f,(Pulse-.44f)/.56f)) : 0.f);
+    Flash->SetIntensity(7.f*FMath::Square(FMath::Max(0.f,(Pulse-.44f)/.56f)));
 }
 
 void AFugaCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
@@ -626,7 +626,7 @@ void AFugaCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuantize
             // Start at the barrel the viewer actually sees: the camera model in first person,
             // the model in the body's hands in the shoulder view and for everyone else.
             const FVector Origin=MuzzlePoint(Local && bShowingFirstPerson);
-            for (const auto& EndPoint:EndPoints) State->ShowTrail(Origin,EndPoint,Viewer->bComfort,DesignIndex());
+            for (const auto& EndPoint:EndPoints) State->ShowTrail(Origin,EndPoint,DesignIndex());
         }
     }
     if (Local) return;
@@ -652,7 +652,7 @@ void AFugaCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_N
     auto* PC=GetWorld()->GetFirstPlayerController();
     const auto* Viewer=PC ? Cast<AFugaCharacter>(PC->GetPawn()) : nullptr;
     if (!Viewer || FVector::DistSquared(Viewer->GetActorLocation(),Point)>FMath::Square(5400.)) return;
-    FugaContact::Show(GetWorld(),Point,Normal,Visual,Viewer->bComfort,bFixed);
+    FugaContact::Show(GetWorld(),Point,Normal,Visual,bFixed);
     if (!IsLocallyControlled()) return;
     UFugaPanelAudio::Play(this,Surface,bTyre,bLamp,bCarPanel);
 }

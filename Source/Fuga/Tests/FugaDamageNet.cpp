@@ -202,7 +202,7 @@ void FFugaDamageNet::Tick(AFugaCharacter& Runner)
                 if (Runner.DesignIndex()!=C.Model || !Has(TEXT("ready"))) return;
                 PreviousHit=Runner.Feedback.HitAt;
                 StartFrame=GFrameCounter;
-                Runner.ServerViewAttempt(Look,C.Third ? 255 : 0,0,false,127);
+                Runner.ServerViewAttempt(Look,C.Third ? 255 : 0,0,127);
                 Signal(TEXT("sent"));
             }
             Since=Now;

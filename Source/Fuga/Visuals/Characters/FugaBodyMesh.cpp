@@ -616,7 +616,7 @@ void UFugaBodyMesh::FinalizeBoneTransform()
         if (bOutside && !Runner->ShowConsumeGesture() && !Runner->HasCase() &&
             Runner->GetCharacterMovement()->IsMovingOnGround())
         {
-            const double Weight=(Runner->bComfort ? .4 : 1.)*(1.-ShootWeight)*(1.-Runner->TuckBlend)*
+            const double Weight=(1.-ShootWeight)*(1.-Runner->TuckBlend)*
                 (1.-FMath::Max(CrouchWeight,SlideWeight));
             const double Idle=Weight*(1.-RunWeight)*(1.-FMath::SmoothStep(0.,110.,Runner->GetVelocity().Size2D()));
             if (Idle+Weight*RunWeight>.001)
@@ -661,7 +661,7 @@ void UFugaBodyMesh::FinalizeBoneTransform()
                 const auto Gait=Capture::Read(Capture::Sprint,RunPhase);
                 // Opposite leg leads. A quicker reversal at toe-off keeps one cycle per stride.
                 const double Drive=FMath::Clamp((Gait.Legs[1].Foot.Y-Gait.Legs[0].Foot.Y)/78.,-1.,1.);
-                const double Pump=RunWeight*Drive*(1.38-.38*Drive*Drive)*(Runner->bComfort ? .4 : 1.);
+                const double Pump=RunWeight*Drive*(1.38-.38*Drive*Drive);
                 const FVector Base=Pose[Pelvis].GetLocation();
                 const FQuat Lean=FQuat(FVector::UpVector,FMath::DegreesToRadians(10.*Pump*Swing))*
                     FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-10.*RunWeight*Swing));

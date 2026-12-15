@@ -208,8 +208,8 @@ try {
     if ($CaptureDirectory) {
         if (!$shots) { throw 'No screenshots found.' }
         if ($Scenario -eq 'HandlingTest' -and
-            @($shots | Where-Object { $_.Name -like 'Handling-*.png' -and $_.Length -gt 10000 }).Count -ne 42) {
-            throw 'Expected six handling samples for each of the seven models.'
+            @($shots | Where-Object { $_.Name -like 'Handling-*.png' -and $_.Length -gt 10000 }).Count -ne 35) {
+            throw 'Expected five handling samples for each of the seven models.'
         }
         if ($RemoteMotion) {
             if (@($shots | Where-Object { $_.Name -like 'Motion-*.png' -and $_.Length -gt 10000 }).Count -ne 12) {

@@ -253,11 +253,9 @@ void AFugaCar::WreckBurst_Implementation()
     if (GetNetMode()==NM_DedicatedServer) return;
     BurstAge=0;
     const FVector Centre=GetActorLocation()+FVector(0,0,50);
-    const bool Calm=ReducedMotion();
-    if (!Calm)
-        for (double Side:{-1.,1.})
-            FugaContact::ShowCar(GetWorld(),Centre+GetActorRightVector()*Side*76,
-                (GetActorRightVector()*Side+FVector::UpVector).GetSafeNormal(),FugaContact::Metal,.95f,false);
+    for (double Side:{-1.,1.})
+        FugaContact::ShowCar(GetWorld(),Centre+GetActorRightVector()*Side*76,
+            (GetActorRightVector()*Side+FVector::UpVector).GetSafeNormal(),FugaContact::Metal,.95f);
     if (!FugaSfx::CanPlay(GetWorld())) return;
     const auto* PC=GetWorld()->GetFirstPlayerController();
     const float DistanceGain=PC && PC->GetPawn() ?
@@ -330,10 +328,9 @@ void AFugaCar::UpdateBodyDamage(float Dt)
             Plume.Add(Cloud);
         }
     }
-    const bool Calm=ReducedMotion();
     if (auto* Light=FindComponentByClass<UPointLightComponent>())
     {
-        const bool Lit=!Calm && BurstAge<.54f;
+        const bool Lit=BurstAge<.54f;
         if (Lit) Light->SetIntensity(55000.f*FMath::Square(1.f-BurstAge/.54f));
         if (Light->IsVisible()!=Lit) Light->SetVisibility(Lit);
     }
@@ -348,7 +345,7 @@ void AFugaCar::UpdateBodyDamage(float Dt)
         const bool Flame=I<9;
         const bool Smoke=I>=16 && I<24;
         const bool Spark=I>=24;
-        if ((!Smoke && (Calm || BurstAge>1.8f)) || (Smoke && (Calm || Running()) && I%2))
+        if ((!Smoke && BurstAge>1.8f) || (Smoke && Running() && I%2))
         {
             if (Cloud->IsVisible()) Cloud->SetVisibility(false);
             continue;
@@ -374,9 +371,9 @@ void AFugaCar::UpdateBodyDamage(float Dt)
         else
         {
             const double Width=Smoke ? (Running()?88.:142.) : Flame ? (I<2?240.:152.+I%4*21.) : 154.+I%3*36.;
-            const double Size=Width*(Smoke ? .25+T : .26+.84*Ease)*(Calm?.62:1.);
+            const double Size=Width*(Smoke ? .25+T : .26+.84*Ease);
             const double Span=Flame ? (I<2 ? 47. : 147.) : 166.+12.*(I%4);
-            const FVector P=Smoke ? Hood+Radial*(6.+10.*T)+FVector(-58*T,0,7+T*(Calm ? 72. : 198.))
+            const FVector P=Smoke ? Hood+Radial*(6.+10.*T)+FVector(-58*T,0,7+T*198.)
                     -GetActorForwardVector()*(Speed*.23*T) :
                 Base+Radial*Ease*Span+FVector(0,0,T*(Flame ? 74.+31*(I%4) : 235.+42*(I%4)));
             const FQuat Look=FRotationMatrix::MakeFromZ((Eye-P).GetSafeNormal()).ToQuat();
@@ -389,7 +386,7 @@ void AFugaCar::UpdateBodyDamage(float Dt)
                     FLinearColor(3.1f, .22f+.085f*(I%4),.038f)) :
                     FLinearColor(.028f,.044f,.058f)*(I%3==0 ? 2.3f : 1.f);
                 Tint.A=Flame ? FMath::Min(1.f,float(Bloom*1.35)) :
-                    float(Bloom*(Smoke ? (Running()?.32:.66) : .90)*(Calm?.48:1.));
+                    float(Bloom*(Smoke ? (Running()?.32:.66) : .90));
                 Mat->SetVectorParameterValue(TEXT("TintColorAndOpacity"),Tint);
             }
         }

@@ -114,7 +114,6 @@ void FugaSettings::FValues::Load()
 {
     if (UseMatchSettingsConfig())
     {
-        GConfig->GetBool(Section,Motion,bReducedMotion,GGameUserSettingsIni);
         GConfig->GetFloat(Section,FugaSettings::Fov,Fov,GGameUserSettingsIni);
         GConfig->GetFloat(Section,FugaSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirm,GGameUserSettingsIni);
@@ -132,7 +131,6 @@ const TCHAR* FugaSettings::FValues::Label(EFugaSetting Setting)
 {
     switch (Setting)
     {
-    case EFugaSetting::Motion: return TEXT("Movimento reduzido");
     case EFugaSetting::Fov: return TEXT("Campo de visão");
     case EFugaSetting::Sensitivity: return TEXT("Sensibilidade do rato");
     case EFugaSetting::Confirmation: return TEXT("Som de confirmação");
@@ -152,7 +150,7 @@ const TCHAR* FugaSettings::FValues::Label(EFugaSetting Setting)
 
 bool FugaSettings::FValues::Enabled(EFugaSetting Setting) const
 {
-    return Setting==EFugaSetting::Motion ? bReducedMotion : Setting==EFugaSetting::Confirmation && bConfirm;
+    return Setting==EFugaSetting::Confirmation && bConfirm;
 }
 
 FString FugaSettings::FValues::Text(EFugaSetting Setting) const
@@ -195,11 +193,6 @@ bool FugaSettings::FValues::Step(EFugaSetting Setting,int32 Direction,UWorld* Wo
     FString Value;
     switch (Setting)
     {
-    case EFugaSetting::Motion:
-        bReducedMotion=!bReducedMotion;
-        Name=Motion;
-        Value=bReducedMotion ? TEXT("True") : TEXT("False");
-        break;
     case EFugaSetting::Fov:
     {
         const float Next=FMath::Clamp(Fov+4*Direction,82.f,110.f);
@@ -265,7 +258,6 @@ void FugaSettings::FPerspectiveOptions::Load()
     ShoulderMode=LoadShoulderMode();
     Mode=LoadPerspectiveMode();
     GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
-    GConfig->GetBool(Section,Motion,bReducedMotion,GGameUserSettingsIni);
 }
 
 bool FugaSettings::FPerspectiveOptions::WantsFirstPerson(bool bAiming)
@@ -288,7 +280,6 @@ void AFugaCharacter::LoadMatchSettings()
     PerspectiveOptions.Load();
     Perspective.Restore(PerspectiveOptions.WantsFirstPerson(bAiming));
     Shoulder.Restore(PerspectiveOptions.PreferredSide());
-    bComfort=PerspectiveOptions.bReducedMotion;
     if (UseMatchSettingsConfig())
     {
         GConfig->GetFloat(Section,Fov,BaseFov,GGameUserSettingsIni);
@@ -296,7 +287,6 @@ void AFugaCharacter::LoadMatchSettings()
         GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
         GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
     }
-    if (GetWorld()->URL.HasOption(TEXT("Comfort"))) bComfort=true;
     BaseFov=FMath::IsFinite(BaseFov) ? FMath::Clamp(BaseFov,82.f,110.f) : 94.f;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
     MasterVolume=FMath::Clamp(MasterVolume,0,100);
@@ -312,11 +302,6 @@ bool AFugaCharacter::AdjustMatchSetting(EFugaSetting Setting,int32 Direction)
     FString Value;
     switch (Setting)
     {
-    case EFugaSetting::Motion:
-        bComfort=!bComfort;
-        Name=Motion;
-        Value=bComfort ? TEXT("True") : TEXT("False");
-        break;
     case EFugaSetting::Fov:
     {
         const float Next=FMath::Clamp(BaseFov+4*Direction,82.f,110.f);
@@ -575,7 +560,6 @@ FugaSettings::FValues AFugaPlayerController::MatchPrefs() const
     FugaSettings::FValues Prefs;
     if (const auto* Runner=Cast<AFugaCharacter>(GetPawn()))
     {
-        Prefs.bReducedMotion=Runner->bComfort;
         Prefs.Fov=Runner->BaseFov;
         Prefs.Sensitivity=Runner->Sensitivity;
         Prefs.bConfirm=Runner->bConfirmSound;
