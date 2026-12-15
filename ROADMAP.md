@@ -1,5 +1,10 @@
 # FUGA · Roadmap
 
+## Por integrar · 15 de dezembro de 2026
+
+- [ ] **Aplicar no jogo o Gesto 11 exatamente como foi aprovado na preview.** A animação do braço esquerdo com pistolas e espingardas está concluída. Transpor as poses, a cadência e as transições sem as refazer nem afinar de novo. Manter a arma em baixo e a animação de sacar. Confirmar lado a lado com a preview que o movimento coincide em repouso, na marcha, na corrida e ao alternar rapidamente entre correr e apontar.
+  - **Versão aprovada** · [Preview de interação com itens](.runtime/previews/gesto-11/itens/index.html) · [Código e recursos no commit b93e534](https://github.com/johnnyzao/FUGA/tree/b93e534bde6a8002139061fac83b55f4356410a8/.runtime/previews/gesto-11)
+
 ## Testar · 15 de dezembro de 2026
 
 - [ ] **Testar a mão esquerda no ombro esquerdo (já integrada na `main`).** Em terceira pessoa, trocar de ombro com **N** e em **Definições → Ombro** (Esquerdo, e Automático junto a uma parede à direita). Confirmar a pose espelhada parado, a andar, a correr, a deslizar e a recarregar, com espingarda e pistola, e que outro cliente vê a mesma mão. Sobre o ombro esquerdo, disparar em primeira pessoa e largar a mira: o retículo deve continuar no mesmo ponto. Rever a passagem de mão durante a troca (180 ms) e confirmar que os consumíveis e a mala continuam na mão direita.
