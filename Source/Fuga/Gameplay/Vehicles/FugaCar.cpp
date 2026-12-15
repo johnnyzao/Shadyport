@@ -119,6 +119,7 @@ void AFugaCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetime
     DOREPLIFETIME(AFugaCar,Integrity);
     DOREPLIFETIME(AFugaCar,Crumple);
     DOREPLIFETIME(AFugaCar,SideFolds);
+    DOREPLIFETIME(AFugaCar,BrokenPanes);
     DOREPLIFETIME(AFugaCar,Pits);
     DOREPLIFETIME(AFugaCar,bBurnt);
 }
@@ -364,7 +365,7 @@ void AFugaCar::Tick(float Dt)
         {
             Driver=nullptr;
             for (TActorIterator<AFugaCharacter> It(GetWorld());It;++It)
-                if (It->Ride==this) {Driver=*It; break;}
+                if (It->Ride==this) {Driver=*It; Driver->RideSeat=0; Driver->ForceNetUpdate(); break;}
         }
         const bool bActiveRound=GS && !GS->Outcome && GS->Elapsed()>=0;
         bSlidingExit=bSlidingExit && !Driver && Speed>0 && bActiveRound;
@@ -528,6 +529,13 @@ void AFugaCharacter::ServerUseCar_Implementation(FRotator ExitView)
     }
     if (GetWorld()->LineTraceSingleByChannel(Check,GetActorLocation(),Car->GetActorLocation(),ECC_Visibility,Q) &&
         Check.GetActor()!=Car) return;
+    RideSeat=0;
+    if (Car->Driver)
+    {
+        RideSeat=1;
+        for (TActorIterator<AFugaCharacter> It(GetWorld());It;++It)
+            if (It->Ride==Car && It->RideSeat==1) { RideSeat=2; break; }
+    }
     Ride=Car;
     if (!Car->Driver) Car->Driver=this;
     UseStart=ReloadUntil=0;
@@ -564,6 +572,7 @@ void AFugaCharacter::Dismount(bool bForce,FRotator ExitView)
             && !GetWorld()->LineTraceTestByChannel(Exit,Pos,ECC_Visibility,Query)) {Exit=Pos; Free=true; break;}
     }
     if (!Free && !bForce) return;
+    RideSeat=0;
     Ride=nullptr;
 #if !UE_BUILD_SHIPPING
     if (!bForce && Car->Driver==this && GetNetMode()==NM_Standalone &&
@@ -645,6 +654,6 @@ bool AFugaCar::HasSmoke() const
 bool AFugaCar::HasDentMesh() const
 {
     const auto* Original=FleetVariant ? FleetOriginal.Get() : OriginalBody.Get();
-    return Original && PanelMesh()!=Original;
+    return (Crumple || SideFolds) && Original && PanelMesh()!=Original;
 }
 #endif

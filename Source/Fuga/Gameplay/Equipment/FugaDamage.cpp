@@ -50,7 +50,7 @@ namespace
 
 bool AFugaCar::RepairInPlace()
 {
-    if (!HasAuthority() || !Integrity || (Integrity>=100 && Pits.IsEmpty()) || bBurnt || FMath::Abs(Speed)>5) return false;
+    if (!HasAuthority() || !Integrity || (Integrity>=100 && Pits.IsEmpty() && !BrokenPanes) || bBurnt || FMath::Abs(Speed)>5) return false;
     ResetDamage();
     ForceNetUpdate();
     return true;
@@ -63,6 +63,7 @@ void AFugaCar::ResetDamage()
     Crumple=0;
     SideFolds=0;
     Contacts.Reset();
+    BrokenPanes=0;
     Pits.Reset();
     MotorHits=ReserveHits=0;
     OnRep_Pits();
@@ -273,11 +274,12 @@ void AFugaCar::UpdateBodyDamage(float Dt)
 {
     if (FleetVariant) UpdateFleetDamage();
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
-    const bool Bent=VisibleDents!=Crumple || VisibleSideFolds!=SideFolds;
+    const bool Bent=VisiblePanes!=BrokenPanes || VisibleDents!=Crumple || VisibleSideFolds!=SideFolds;
     if (Bent || VisibleIntegrity!=Integrity)
     {
         if (!Dents) Dents=MakeShared<FFugaDents>();
-        if (!FleetVariant) Dents->Apply(Body,Crumple,Integrity,SideFolds);
+        if (!FleetVariant) Dents->Apply(Body,Crumple,Integrity,SideFolds,BrokenPanes);
+        VisiblePanes=BrokenPanes;
         VisibleSideFolds=SideFolds;
         VisibleDents=Crumple;
         VisibleIntegrity=Integrity;

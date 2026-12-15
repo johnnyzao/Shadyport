@@ -1,4 +1,6 @@
 #include "FugaDents.h"
+#include "FugaFleetMeshes.h"
+#include "MeshElementRemappings.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -7,6 +9,7 @@
 #include "MeshDescription.h"
 #include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
+#include "FugaMareCabin.inl"
 
 namespace
 {
@@ -18,15 +21,16 @@ namespace
     {
         uint32 Packed=0;
         uint64 SideFolds=0;
+        uint8 Broken=0;
 
         bool operator==(const FDamageSignature& Other) const
         {
-            return Packed==Other.Packed && SideFolds==Other.SideFolds;
+            return Packed==Other.Packed && SideFolds==Other.SideFolds && Broken==Other.Broken;
         }
 
         friend uint32 GetTypeHash(const FDamageSignature& Value)
         {
-            return HashCombine(::GetTypeHash(Value.Packed),::GetTypeHash(Value.SideFolds));
+            return HashCombine(HashCombine(::GetTypeHash(Value.Packed),::GetTypeHash(Value.Broken)),::GetTypeHash(Value.SideFolds));
         }
 
         bool HasSideFolds(uint32 Side) const
@@ -264,7 +268,7 @@ namespace
         if (auto* Ready=Cache.Built.FindRef(Damage).Get()) return Ready;
         const auto* Rest=FFugaDents::RestMesh(Source);
         if (!Rest) return nullptr;
-        if (Damage==FDamageSignature{}) return &Source;
+        if (&Source!=&Body && Damage==FDamageSignature{}) return &Source;
         FMeshDescription Description(*Rest);
         const auto Bounds=Body.GetBounds();
         const FDeformation Shape{Bounds.Origin,Bounds.BoxExtent.ComponentMax(FVector(1.)),Damage};
@@ -293,11 +297,58 @@ namespace
 
         auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
         Mesh->GetStaticMaterials()=Source.GetStaticMaterials();
+        if (&Source==&Body)
+        {
+            FPolygonGroupID Windows=FPolygonGroupID(INDEX_NONE);
+            TArray<FTriangleID> Remove;
+            const auto UV=Attr.GetVertexInstanceUVs();
+            const auto RestPositions=Rest->GetVertexPositions();
+            for (const auto T:Description.Triangles().GetElementIDs())
+            {
+                const auto V=Description.GetTriangleVertices(T);
+                const auto C=Description.GetTriangleVertexInstances(T);
+                const uint8 Pane=FFugaDents::GTPane(
+                    (RestPositions[V[0]]+RestPositions[V[1]]+RestPositions[V[2]])/3.f,
+                    (UV.Get(C[0],0)+UV.Get(C[1],0)+UV.Get(C[2],0))/3.f);
+                if (!Pane) continue;
+                if (Pane & Damage.Broken) { Remove.Add(T); continue; }
+                if (Windows==FPolygonGroupID(INDEX_NONE))
+                {
+                    Windows=Description.CreatePolygonGroup();
+                    Attr.GetPolygonGroupMaterialSlotNames()[Windows]=TEXT("CabinGlass");
+                }
+                Description.SetPolygonPolygonGroup(Description.GetTrianglePolygon(T),Windows);
+            }
+            if (!Remove.IsEmpty())
+            {
+                Description.DeleteTriangles(Remove);
+                FElementIDRemappings Remap;
+                Description.Compact(Remap);
+            }
+        }
         auto GroupNames=Attr.GetPolygonGroupMaterialSlotNames();
         for (const FPolygonGroupID Group:Description.PolygonGroups().GetElementIDs())
         {
             FName& Name=GroupNames[Group];
             if (Mesh->GetMaterialIndex(Name)!=INDEX_NONE) continue;
+            // Fast-built sections use polygon group order. Install the glass
+            // after all cabin materials, matching its final group index.
+            if (Name==TEXT("CabinGlass"))
+            {
+                auto* Surface=FugaFleetMeshes::WindowMaterial();
+                if (!Surface) return nullptr;
+                Mesh->GetStaticMaterials().Emplace_GetRef(Surface,Name).UVChannelData=FMeshUVChannelInfo(100.f);
+                continue;
+            }
+            FString Finish=Name.ToString();
+            if (Finish.RemoveFromStart(TEXT("GT_")))
+            {
+                const FString Path=FString::Printf(TEXT("/Game/Fuga/Art/Palette/M_%s.M_%s"),*Finish,*Finish);
+                auto* Surface=LoadObject<UMaterialInterface>(nullptr,*Path);
+                if (!Surface) return nullptr;
+                Mesh->GetStaticMaterials().Emplace_GetRef(Surface,Name).UVChannelData=FMeshUVChannelInfo(100.f);
+                continue;
+            }
 #if WITH_EDITORONLY_DATA
             const auto* Slot=Mesh->GetStaticMaterials().FindByPredicate(
                 [Name](const FStaticMaterial& Entry){return Entry.ImportedMaterialSlotName==Name;});
@@ -317,6 +368,16 @@ namespace
         Cache.Built.Add(Damage,Mesh);
         return Mesh;
     }
+}
+
+uint8 FFugaDents::GTPane(const FVector3f& Centre,const FVector2f& Mid)
+{
+    // Four islands on the GT paint atlas. Keep seals and pillars opaque.
+    if (Centre.Z<76.f) return 0;
+    if (Mid.X>.008f && Mid.X<.089f && Mid.Y>.005f && Mid.Y<.155f) return Centre.Y<0 ? 4 : 8;
+    if (Mid.X>.091f && Mid.X<.22f && Mid.Y>.005f && Mid.Y<.094f) return 1;
+    if (Mid.X>.23f && Mid.X<.315f && Mid.Y>.021f && Mid.Y<.086f) return 2;
+    return 0;
 }
 
 const FMeshDescription* FFugaDents::RestMesh(UStaticMesh& Source)
@@ -340,6 +401,7 @@ const FMeshDescription* FFugaDents::RestMesh(UStaticMesh& Source)
         return nullptr;
 #endif
     }
+    if (Source.GetFName()==TEXT("SM_SportsCar")) MareCabin::Install(*Base);
     return Bases.Add(&Source,MoveTemp(Base)).Get();
 }
 
@@ -361,7 +423,7 @@ void FFugaDents::Prepare(UStaticMeshComponent* Body,UStaticMeshComponent* Lenses
     if (!FApp::CanEverRender() || !Body || !Body->GetStaticMesh()) return;
     Original=Body->GetStaticMesh();
     // Read the shared vertex buffers at map load, outside the collision frame.
-    BuildDentedMesh(*Original.Get(),*Original.Get(),{});
+    if (auto* Ready=BuildDentedMesh(*Original.Get(),*Original.Get(),{})) Body->SetStaticMesh(Ready);
     if (Lenses && Lenses->GetStaticMesh())
     {
         Glass=Lenses;
@@ -370,12 +432,13 @@ void FFugaDents::Prepare(UStaticMeshComponent* Body,UStaticMeshComponent* Lenses
     }
 }
 
-void FFugaDents::Apply(UStaticMeshComponent* Body,uint32 Packed,uint8 /*Integrity*/,uint64 SideFolds)
+void FFugaDents::Apply(UStaticMeshComponent* Body,uint32 Packed,uint8 /*Integrity*/,uint64 SideFolds,uint8 Broken)
 {
     if (!IsValid(Body) || !FApp::CanEverRender() || !Body->GetStaticMesh()) return;
     if (!Original.IsValid()) Original=Body->GetStaticMesh();
-    const FDamageSignature Next{Packed,SideFolds&0xffffffffffffull};
-    if (Next==FDamageSignature{VisibleDamage,VisibleSideFolds}) return;
+    const FDamageSignature Next{Packed,SideFolds&0xffffffffffffull,Broken};
+    if (Next==FDamageSignature{VisibleDamage,VisibleSideFolds,VisibleBroken}) return;
+    VisibleBroken=Broken;
     VisibleDamage=Next.Packed;
     VisibleSideFolds=Next.SideFolds;
     const bool Dented=Next.Packed || Next.SideFolds;
@@ -383,10 +446,10 @@ void FFugaDents::Apply(UStaticMeshComponent* Body,uint32 Packed,uint8 /*Integrit
 #if !UE_BUILD_SHIPPING
     const double Start=FPlatformTime::Seconds();
 #endif
-    UStaticMesh* Mesh=Dented ? BuildDentedMesh(*Original.Get(),*Original.Get(),Next) : Original.Get();
+    UStaticMesh* Mesh=BuildDentedMesh(*Original.Get(),*Original.Get(),Next);
     if (Mesh && Glass.IsValid() && OriginalGlass.IsValid())
     {
-        auto* Lenses=Dented ? BuildDentedMesh(*OriginalGlass.Get(),*Original.Get(),Next) : OriginalGlass.Get();
+        auto* Lenses=Dented ? BuildDentedMesh(*OriginalGlass.Get(),*Original.Get(),{Next.Packed,Next.SideFolds}) : OriginalGlass.Get();
         if (Lenses) Glass->SetStaticMesh(Lenses);
     }
 #if !UE_BUILD_SHIPPING

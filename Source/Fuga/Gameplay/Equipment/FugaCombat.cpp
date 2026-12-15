@@ -1,4 +1,5 @@
 #include "FugaGame.h"
+#include "Animation/AnimSequence.h"
 #include "FugaCity.h"
 #include "FugaSfx.h"
 #include "TimerManager.h"
@@ -19,6 +20,21 @@
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
 
+FVector AFugaCharacter::SeatedHead() const
+{
+    if (!Ride) return GetActorLocation();
+    // Cabin coordinates relative to each chassis pivot, in garage order.
+    static const FVector FrontLeft[]={
+        {-22,-35,35}, {-4,-33,45}, {57,-40,87},
+        {83,-50,153}, {4,-42,70}, {-1,-40,58}
+    };
+    static_assert(UE_ARRAY_COUNT(FrontLeft)==AFugaCar::LastGarageCar+1);
+    FVector Seat=FrontLeft[Ride->FleetIndex()];
+    if (RideSeat==1) Seat.Y=-Seat.Y;
+    if (RideSeat==2) Seat=FVector(Seat.X-65.,0.,Seat.Z-5.);
+    return Ride->GetActorTransform().TransformPosition(Seat);
+}
+
 bool AFugaCharacter::East() const
 {
     const auto* PS=GetPlayerState<AFugaPlayerState>();
@@ -26,7 +42,7 @@ bool AFugaCharacter::East() const
 }
 void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask)
 {
-    if (!HasAuthority() || !Other || Other==this || !Other->OnFootNow() || Points.IsEmpty()) return;
+    if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty()) return;
     if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>(); GS && GS->bCity)
     {
         const auto* A=GetPlayerState<AFugaPlayerState>();
@@ -47,7 +63,8 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Po
             const FVector Offset=Contact-Capsule->GetComponentLocation();
             const double Along=Offset.Z/Capsule->GetScaledCapsuleHalfHeight();
             const bool bHead=HeadMask==0x80 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
-            const auto Zone=bHead ? FugaRules::HitZone::Head : FugaRules::BodyZoneAt(Along,Offset.Dot(Right)/Radius);
+            const auto Zone=bHead ? FugaRules::HitZone::Head :
+                Other->Ride ? FugaRules::HitZone::Torso : FugaRules::BodyZoneAt(Along,Offset.Dot(Right)/Radius);
             if (bHead && !Event.Head) Point=Contact;
             Event.Add(Profile,Zone,FVector::Dist(GetActorLocation(),Contact)*.01);
         }
@@ -86,6 +103,7 @@ void AFugaCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 
 void AFugaGameMode::Eliminate(AFugaCharacter* Victim)
 {
     if (!Victim || Victim->Out()) return;
+    if (Victim->Ride) Victim->Dismount(true);
     if (auto* PC=Cast<AFugaPlayerController>(Victim->GetController()); PC && PC->bHasBase)
         PC->LoseGoods(Victim,true);
     if (Holder.Get()==Victim) DropCase(false);
@@ -163,10 +181,20 @@ void AFugaCharacter::UpdateState(float Dt)
             const FVector Velocity=GetVelocity();
             Move->DisableMovement();
             GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            BodyMesh->SetVisibility(!bSeated,true);
+            BodyMesh->SetVisibility(true,true);
+            if (bSeated)
+            {
+                SetPerspectiveVisibility(false);
+                if (Motions.IsValidIndex(8) && Motions[8]) BodyMesh->PlayAnimation(Motions[8],true);
+            }
             OuterProp->SetVisibility(false,true);
             if (Out())
             {
+                if (BodyMesh->GetAttachParent()!=GetCapsuleComponent())
+                {
+                    BodyMesh->AttachToComponent(GetCapsuleComponent(),FAttachmentTransformRules::KeepRelativeTransform);
+                    BodyMesh->SetRelativeLocationAndRotation(FVector(0,0,-92),FRotator(0,-90,0));
+                }
                 BodyMesh->SetOwnerNoSee(false);
                 FugaRunnerAppearance::UpdateOwnerVisibility(*BodyMesh);
                 BodyMesh->SetCollisionProfileName(TEXT("Ragdoll"));
@@ -198,6 +226,11 @@ void AFugaCharacter::UpdateState(float Dt)
     if (Ride)
     {
         SetActorLocation(Ride->GetActorLocation()+FVector(0,0,28),false,nullptr,ETeleportType::TeleportPhysics);
+        // The chassis moves in PostPhysics, after characters have updated.
+        if (BodyMesh->GetAttachParent()!=Ride->GetRootComponent())
+            BodyMesh->AttachToComponent(Ride->GetRootComponent(),FAttachmentTransformRules::KeepWorldTransform);
+        BodyMesh->SetWorldLocationAndRotation(SeatedHead()-FVector(0,0,SeatMeshHeight),
+            Ride->GetActorQuat()*FRotator(0,-90,0).Quaternion(),false,nullptr,ETeleportType::TeleportPhysics);
         if (auto* LocalPC=Cast<AFugaPlayerController>(Controller); LocalPC && IsLocallyControlled() &&
             !LocalPC->SettingsOpen() && !LocalPC->MapOpen() && !LocalPC->FieldOpen() && !LocalPC->Trading())
         {

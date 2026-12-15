@@ -53,3 +53,22 @@ Em terceira pessoa, o servidor reconstrói a vista com a orientação enviada no
 O ensaio `Tests/DamageNet.ps1` compara a vida no servidor, a confirmação no HUD e a vida replicada em dois clientes. Inclui alvos parados a 5, 44, 46, 80 e 120 m, desníveis e falhas laterais. O parâmetro `-LagMs` pede latência simulada ao Unreal.
 
 Ao acrescentar um modelo, registar o perfil em [FugaRules.h](../Source/Fuga/Gameplay/FugaRules.h) pela ordem do Estaleiro e atualizar o [teste no motor](../Source/Fuga/Tests/FugaDamageZonesTest.cpp). Abrir a Baía em desenvolvimento numa sessão local isolada com `-game -FugaTraining -NoBots` e executar `Fuga.TestDamageZones`. O resultado esperado é `FUGA_DAMAGE PASS checks=155/155`. O teste usa 200 pontos temporários para medir o dano bruto de 150 e testa a limitação pela vida restante separadamente.
+
+## Vidros dos veículos
+
+Cada vidro do habitáculo parte ao primeiro impacto. A simulação repete a consulta após a quebra e preserva os obstáculos entre a câmara, a personagem e o alvo. Os ocupantes têm volumes de cabeça e tronco ligados ao lugar. A reparação e a reposição restauram os vidros. A máscara replicada pertence ao carro e é independente do histórico das marcas.
+
+| Modelo | Vidros do habitáculo |
+| --- | --- |
+| Maré GT | 4 |
+| Bica | 6 |
+| Cais | 3, sem vidro traseiro |
+| Trovão | 6 |
+| Vértice | 8, incluindo as duas pequenas janelas laterais traseiras |
+| Regente | 6, separados pelo pilar central |
+
+Com a compilação DebugGame, executar em PowerShell a partir da raiz do projeto.
+
+- `./Tests/GlassNet.ps1 -DebugGame -AllPanes` compara 45 estados por cliente, incluindo cada quebra e a reparação dos seis modelos. O servidor usa um segmento curto sobre cada painel para verificar a colisão. Os ficheiros sincronizam as etapas e cada cliente lê o seu próprio carro replicado.
+- `./Tests/GlassNet.ps1 -DebugGame` e `./Tests/GlassNet.ps1 -DebugGame -Windshield` exercitam o disparo na janela do condutor e no para-brisas, respetivamente.
+- Se o motor estiver fora do registo do Windows, indicar a pasta de instalação com `-EngineRoot`. As capturas e os registos ficam em `output/glass-net-*`.
