@@ -1,6 +1,7 @@
 #include "FugaSfx.h"
 #include "FugaPanelAudio.h"
 #include "FugaContact.h"
+#include "FugaWindowsVolume.h"
 #include "AudioDeviceManager.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "AudioMixerDevice.h"
@@ -264,6 +265,7 @@ namespace FugaSfx
 
     void ApplyStoredMaster(UWorld* World)
     {
+        if (CanPlay(World)) FugaWindowsVolume::RestoreChannels();
         int32 Percent=100;
         if (GConfig && !GGameUserSettingsIni.IsEmpty())
             GConfig->GetInt(FugaSettings::Section,FugaSettings::Volume,Percent,GGameUserSettingsIni);
