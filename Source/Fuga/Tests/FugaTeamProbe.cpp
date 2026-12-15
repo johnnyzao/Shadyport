@@ -338,7 +338,9 @@ void AFugaPlayerController::Probe()
                 const bool bDrag=Arg==TEXT("drag"),bVolume=bDrag || Arg==TEXT("volume");
                 if (bVolume) SettingsPanel.Select(EPage::Audio);
                 const auto Track=[](float Fraction){ return FVector2D(GeneralLeft+SliderLeft+SliderWidth*Fraction,GeneralRowTop(0)+19); };
+                const int32 Ping=int32(EFugaAction::Ping);
                 const FVector2D Menu=bVolume ? Track(bDrag ? .7f : .95f) :
+                    Arg==TEXT("ping") ? FVector2D(KeyLeft(Ping)+60,KeyRowTop(Ping)+KeyHeight*.5f) :
                     FVector2D(TabLeft(Arg==TEXT("controls") ? EPage::Keys : Arg==TEXT("crosshair") ? EPage::Crosshair : EPage::General)+60,TabTop+20);
                 const double Scale=FMath::Min(Size.X/1280.,Size.Y/720.);
                 const FGeometry Geo=View->GetCachedGeometry();

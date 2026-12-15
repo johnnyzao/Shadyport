@@ -50,7 +50,7 @@ function Save-HUD([string]$Title) {
     Move-Item -LiteralPath "$probe.png" -Destination (Join-Path $dest "$Title.png") -Force
 }
 try {
-    $opts='"'+$project+'" /Game/Fuga/Maps/Baia -game -FugaTraining -FugaHUDProbe -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -windowed -RenderOffscreen -ModelContextProtocolPort=18486 -ExecCmds="t.MaxFPS 45"'
+    $opts='"'+$project+'" /Game/Fuga/Maps/Baia -game -FugaTraining -FugaHUDProbe -FugaKeys -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -windowed -RenderOffscreen -ModelContextProtocolPort=18486 -ExecCmds="t.MaxFPS 45"'
     if ($City) { $opts=$opts.Replace('/Maps/Baia -game -FugaTraining','/Maps/Baia?Profile=0 -game') }
     $probeFlag=if ($City){'FugaBayProbe'} else {'FugaTeamProbe'}
     $opts+=" -Multiprocess -MultiprocessSaveConfig -NoAssetRegistryCacheWrite -ResX=$Width -ResY=$Height -$probeFlag=`"$probe`" -abslog=`"$log`" -UserDir=`"$($run.FullName)`""
@@ -108,18 +108,20 @@ try {
     Send-HUD 'bruma aim'
     Wait-HUD 'FUGA_HUD map=0 .*count=1 own=1'
     Save-HUD 'Ping'
+    # The same two chart points cover a larger area in the city than in training.
+    $east,$west=if ($City) {'-109..,5[67]...','-109..,1[78]...'} else {'4[1234]..,2[6789]..','4[1234]..,-9[45678]..'}
     Send-HUD 'map on'
     Wait-HUD 'FUGA_HUD map=1 tab=0 settings=0'
     Send-HUD 'bruma point'
-    Wait-HUD 'FUGA_HUD map=1 .*count=1 own=1 xy=4[1234]..,2[6789].. ammo=24'
+    Wait-HUD "FUGA_HUD map=1 .*count=1 own=1 xy=$east ammo=24"
     Save-HUD 'Mapa'
     Send-HUD 'bruma point mouse'
     Wait-HUD 'FUGA_HUD map=1 .*count=0 own=0'
     Save-HUD 'Carta'
     Send-HUD 'bruma point west'
-    Wait-HUD 'FUGA_HUD map=1 .*count=1 own=1 xy=4[1234]..,-9[45678].. ammo=24'
+    Wait-HUD "FUGA_HUD map=1 .*count=1 own=1 xy=$west ammo=24"
     Send-HUD 'map off'
-    Wait-HUD 'FUGA_HUD map=0 .*count=1 own=1 xy=4[1234]..,-9[45678].. ammo=24'
+    Wait-HUD "FUGA_HUD map=0 .*count=1 own=1 xy=$west ammo=24"
     Save-HUD 'Marcador'
     Send-HUD 'tab on'
     Wait-HUD 'FUGA_HUD map=0 tab=1 settings=0'
@@ -137,10 +139,12 @@ try {
     Send-HUD 'hudclick controls'
     Wait-HUD 'FUGA_CLICK action=controls controls=1 volume=95'
     Save-HUD 'Controlos'
+    Send-HUD 'hudclick ping'
+    Wait-HUD 'FUGA_CLICK action=ping controls=1 volume=95'
     Send-HUD 'bruma side'
     Wait-HUD 'FUGA_HUD .*settings=1 .*bind=1'
     $saved=Get-ChildItem -LiteralPath $run.FullName -Recurse -Filter GameUserSettings.ini -File |
-        Select-String -Pattern '^PingMouseButton=1$'
+        Select-String -Pattern '^Ping=ThumbMouseButton$'
     if (!$saved) { throw 'The local mouse button preference was not saved' }
     Write-Output 'Ping button persisted in isolated profile'
     Send-HUD 'hudclick back'
