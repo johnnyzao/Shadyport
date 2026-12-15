@@ -200,6 +200,8 @@ class AFugaCharacter : public ACharacter
 public:
     AFugaCharacter(const FObjectInitializer& ObjectInitializer);
     int32 VisiblePack=0;
+    virtual void Landed(const FHitResult& Hit) override;
+    void ApplyImpactLoss(int32 Loss);
     float SprintSpeed() const;
     virtual void BeginPlay() override;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;

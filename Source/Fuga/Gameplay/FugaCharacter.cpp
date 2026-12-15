@@ -1,6 +1,27 @@
 #include "FugaGame.h"
+#include "FugaImpactRules.h"
 #include "FugaSfx.h"
 #include "FugaTradeRules.h"
+
+void AFugaCharacter::Landed(const FHitResult& Hit)
+{
+    const int32 Loss = HasAuthority() && OnFootNow() ? FugaImpact::Landing(GetVelocity().Z) : 0;
+    Super::Landed(Hit);
+    ApplyImpactLoss(Loss);
+}
+
+void AFugaCharacter::ApplyImpactLoss(int32 Loss)
+{
+    if (!HasAuthority() || Loss <= 0 || !OnFootNow() || HP <= 0) return;
+    auto* Mode = GetWorld()->GetAuthGameMode<AFugaGameMode>();
+    if (!Mode) return;
+    HP = FMath::Max(0, HP - Loss);
+    HealAt = Clock() + 4;
+    UseStart = 0;
+    React(FVector::UpVector);
+    if (!HP) Mode->Eliminate(this);
+    ForceNetUpdate();
+}
 
 void AFugaCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
 {
