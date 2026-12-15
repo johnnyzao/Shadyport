@@ -196,6 +196,53 @@ bool FugaSettings::FValues::AtLimit(EFugaSetting Setting,int32 Direction) const
     }
 }
 
+bool FugaSettings::FValues::IsRange(EFugaSetting Setting)
+{
+    return Setting==EFugaSetting::Fov || Setting==EFugaSetting::Sensitivity || Setting==EFugaSetting::Volume ||
+        (Setting>=EFugaSetting::Environment && Setting<EFugaSetting::Count);
+}
+
+float FugaSettings::FValues::Fraction(EFugaSetting Setting) const
+{
+    switch (Setting)
+    {
+    case EFugaSetting::Fov: return FMath::Clamp((Fov-82.f)/28.f,0.f,1.f);
+    case EFugaSetting::Sensitivity: return FMath::Clamp((Sensitivity-.03f)/.29f,0.f,1.f);
+    case EFugaSetting::Volume: return Volume*.01f;
+    default: return FugaSfx::CategoryVolume(Setting)*.01f;
+    }
+}
+
+bool FugaSettings::FValues::Slide(EFugaSetting Setting,float Fraction,UWorld* World)
+{
+    if (!IsRange(Setting)) return false;
+    Fraction=FMath::Clamp(Fraction,0.f,1.f);
+    const int32 Percent=FMath::RoundToInt(Fraction*100.f);
+    if (Setting>=EFugaSetting::Environment) return FugaSfx::SetCategory(Setting,Percent);
+    const bool bStore=UseMatchSettingsConfig();
+    if (Setting==EFugaSetting::Volume)
+    {
+        if (Percent==Volume) return false;
+        Volume=Percent;
+        if (World) ApplyMasterVolume(*World,Volume);
+        if (bStore) GConfig->SetInt(Section,FugaSettings::Volume,Volume,GGameUserSettingsIni);
+        return true;
+    }
+    const bool bFov=Setting==EFugaSetting::Fov;
+    float& Value=bFov ? Fov : Sensitivity;
+    const float Next=bFov ? 82.f+FMath::RoundToInt(Fraction*28.f) : .01f*(3+FMath::RoundToInt(Fraction*29.f));
+    if (FMath::IsNearlyEqual(Next,Value,.0001f)) return false;
+    Value=Next;
+    if (bStore) GConfig->SetString(Section,bFov ? FugaSettings::Fov : FugaSettings::Sensitivity,
+        *FString::SanitizeFloat(Value),GGameUserSettingsIni);
+    return true;
+}
+
+void FugaSettings::Save()
+{
+    if (UseMatchSettingsConfig()) GConfig->Flush(false,GGameUserSettingsIni);
+}
+
 bool FugaSettings::FValues::Step(EFugaSetting Setting,int32 Direction,UWorld* World)
 {
     if (Setting>=EFugaSetting::Environment) return FugaSfx::StepCategory(Setting,Direction);
@@ -422,6 +469,7 @@ bool AFugaPlayerController::InputKey(const FInputKeyEventArgs& Args)
     if (IsLocalController())
     {
         const FKey& Key=Args.Key;
+        if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
         if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>(); GS && GS->Block && GS->Block->Shop.Open())
         {
@@ -510,7 +558,8 @@ bool AFugaPlayerController::InputKey(const FInputKeyEventArgs& Args)
         {
             if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick) MenuKeys.Add(Key);
             if (!bSettingsOpen) SetSettingsOpen(true);
-            else if (Runner && (Args.Event==IE_Pressed || Args.Event==IE_Repeat))
+            else if (Runner && (Args.Event==IE_Pressed || Args.Event==IE_Repeat ||
+                (Args.Event==IE_DoubleClick && Key==EKeys::LeftMouseButton)))
                 SettingsInput(*Runner,Key,Args.Event==IE_Repeat);
             else if (Key==EKeys::Escape && Args.Event==IE_Pressed) SetSettingsOpen(false);
             return true;
@@ -623,11 +672,25 @@ bool AFugaPlayerController::SettingsStep(int32 Row,int32 Direction)
         Runner->AdjustMatchSetting(FugaSettingsPanel::General[Row],Direction);
 }
 
+bool AFugaPlayerController::SettingsSlide(int32 Row,float Fraction)
+{
+    auto* Runner=Cast<AFugaCharacter>(GetPawn());
+    auto Prefs=MatchPrefs();
+    if (!Runner || !Prefs.Slide(FugaSettingsPanel::General[Row],Fraction,GetWorld())) return false;
+    Runner->BaseFov=Prefs.Fov;
+    Runner->Sensitivity=Prefs.Sensitivity;
+    Runner->MasterVolume=Prefs.Volume;
+    return true;
+}
+
+void AFugaPlayerController::SettingsRelease() { SettingsResult(SettingsPanel.Release()); }
+
 void AFugaPlayerController::SettingsPoint(FVector2D MenuPosition,bool bClick)
 {
     if (!bSettingsOpen) return;
     const auto Prefs=MatchPrefs();
-    SettingsResult(SettingsPanel.Point(MenuPosition,bClick,Prefs,[this](int32 Row,int32 Direction){ return SettingsStep(Row,Direction); }));
+    SettingsResult(SettingsPanel.Point(MenuPosition,bClick,Prefs,[this](int32 Row,int32 Direction){ return SettingsStep(Row,Direction); },
+        [this](int32 Row,float Fraction){ return SettingsSlide(Row,Fraction); }));
 }
 
 bool AFugaPlayerController::SettingsMouse(FVector2D& MenuPosition) const

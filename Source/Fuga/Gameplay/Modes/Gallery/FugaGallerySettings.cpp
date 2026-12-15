@@ -55,7 +55,8 @@ void AFugaGallery::SettingsAction(FKey Key)
 void AFugaGallery::SettingsPoint(FVector2D Position,bool bClick)
 {
     using FugaSettingsPanel::EResult;
-    const EResult Result=SettingsPanel.Point(Position,bClick,Prefs,[this](int32 StepRow,int32 Direction){ return SettingsStep(StepRow,Direction); });
+    const EResult Result=SettingsPanel.Point(Position,bClick,Prefs,[this](int32 StepRow,int32 Direction){ return SettingsStep(StepRow,Direction); },
+        [this](int32 StepRow,float Fraction){ return Prefs.Slide(FugaSettingsPanel::General[StepRow],Fraction,GetWorld()); });
     if (Result==EResult::Back)
     {
         bSettings=false;
@@ -65,6 +66,8 @@ void AFugaGallery::SettingsPoint(FVector2D Position,bool bClick)
     }
     Answer(*this,Result);
 }
+
+void AFugaGallery::SettingsRelease() { Answer(*this,SettingsPanel.Release()); }
 
 #if !UE_BUILD_SHIPPING
 #include "TimerManager.h"
@@ -102,6 +105,35 @@ void AFugaGallery::SettingsProbe(const FString& Path)
         {2.85f,[Path](AFugaGallery& G){
             G.Action(EKeys::Tab);
             FScreenshotRequest::RequestScreenshot(Path+TEXT(".audio.png"),true,false);
+        }},
+        {2.92f,[](AFugaGallery& G){
+            // Drags Volume geral through the real widget handlers: press at 80 %, move to 35 %, far past the end, then 60 %.
+            using namespace FugaSettingsPanel;
+            const TSharedRef<SWidget> Widget=G.Panel->TakeWidget();
+            const FGeometry Geo=Widget->GetCachedGeometry();
+            const FVector2D Size(Geo.GetLocalSize());
+            const double Scale=FMath::Min(Size.X/1280.,Size.Y/720.);
+            const TSet<FKey> Held={EKeys::LeftMouseButton};
+            const auto Event=[&](float Fraction,float Y)
+            {
+                const FVector2D Local=(FVector2D(GeneralLeft+SliderLeft+SliderWidth*Fraction,Y)-FVector2D(640,360))*Scale+Size*.5;
+                const FVector2D At(Geo.LocalToAbsolute(Local));
+                return FPointerEvent(0,At,At,Held,EKeys::LeftMouseButton,0,FModifierKeysState());
+            };
+            const float Y=GeneralTop+19;
+            FString Values;
+            Widget->OnMouseButtonDown(Geo,Event(.8f,Y));
+            Values+=FString::FromInt(G.Prefs.Volume);
+            for (const FVector2f Move : {FVector2f(.35f,Y),FVector2f(1.6f,Y+200),FVector2f(-1.f,Y),FVector2f(.6f,Y+90)})
+            {
+                Widget->OnMouseMove(Geo,Event(Move.X,Move.Y));
+                Values+=FString::Printf(TEXT(",%d"),G.Prefs.Volume);
+            }
+            Widget->OnMouseButtonUp(Geo,Event(.6f,Y+90));
+            Widget->OnMouseMove(Geo,Event(.1f,Y));
+            UE_LOG(LogTemp,Display,TEXT("FUGA_MENU_SLIDER %s values=%s after=%d row=%d"),
+                Values==TEXT("80,35,100,0,60") && G.Prefs.Volume==60 && !G.SettingsPanel.Dragging() ? TEXT("PASS") : TEXT("FAIL"),
+                *Values,G.Prefs.Volume,G.SettingsPanel.Row);
         }},
         {3.0f,[Path](AFugaGallery& G){
             G.Action(EKeys::Tab);

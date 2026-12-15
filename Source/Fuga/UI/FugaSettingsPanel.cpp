@@ -45,8 +45,22 @@ namespace FugaSettingsPanel
             Setting==EFugaSetting::Borderless;
     }
 
+    bool IsSlider(int32 Row)
+    {
+        return Row>=0 && Row<SettingCount && FugaSettings::FValues::IsRange(General[Row]);
+    }
+
+    EResult FPanel::Release()
+    {
+        if (!Dragging()) return EResult::None;
+        DragRow=INDEX_NONE;
+        FugaSettings::Save();
+        return EResult::Changed;
+    }
+
     void FPanel::Select(EPage InPage)
     {
+        Release();
         Page=InPage;
         Row=0;
     }
@@ -67,6 +81,7 @@ namespace FugaSettingsPanel
 
     EResult FPanel::Input(const FKey& Key,bool bRepeat,const FugaSettings::FValues& Prefs,FStep Step)
     {
+        Release();
         if (Keys.bCapture)
         {
             if (bRepeat) return EResult::None;
@@ -119,9 +134,18 @@ namespace FugaSettingsPanel
         return Step(Id,Direction) ? EResult::Changed : EResult::None;
     }
 
-    EResult FPanel::Point(FVector2D P,bool bClick,const FugaSettings::FValues& Prefs,FStep Step)
+    EResult FPanel::Point(FVector2D P,bool bClick,const FugaSettings::FValues& Prefs,FStep Step,FSlide Slide)
     {
         if (Keys.bCapture) return EResult::None;
+        const auto Follow=[&]
+        {
+            return Slide(DragRow,FMath::Clamp(float(P.X-GeneralLeft-SliderLeft)/SliderWidth,0.f,1.f)) ? EResult::Slid : EResult::None;
+        };
+        if (Dragging())
+        {
+            if (!bClick) return Follow();
+            Release();
+        }
         const auto Hit=[&](float X,float Y,float W,float H)
         {
             return P.X>=X && P.X<X+W && P.Y>=Y && P.Y<Y+H;
@@ -170,6 +194,13 @@ namespace FugaSettingsPanel
             return Direction && Step(Id,Direction) ? EResult::Changed : EResult::Moved;
         }
         if (IsToggle(Id)) return Step(Id,1) ? EResult::Changed : EResult::None;
+        if (IsSlider(Id))
+        {
+            const float Along=P.X-GeneralLeft-SliderLeft;
+            if (Along<-SliderGrip || Along>SliderWidth+SliderGrip) return EResult::Moved;
+            DragRow=Id;
+            return Follow();
+        }
         if (P.X<GeneralLeft+StepperLeft-10.f) return EResult::Moved;
         return Step(Id,P.X<GeneralLeft+StepperCentre ? -1 : 1) ? EResult::Changed : EResult::None;
     }
@@ -295,15 +326,25 @@ namespace FugaSettingsPanel
                     Round(CX+(On ? 4 : -28),Y+9,24,24,12,Cobalt);
                     continue;
                 }
+                if (IsSlider(Row))
+                {
+                    const float Fraction=Prefs.Fraction(Setting),Middle=Y+21,Left=X+SliderLeft;
+                    const float Knob=Panel.DragRow==Row ? 22.f : 18.f;
+                    Round(Left,Middle-3,SliderWidth,6,3,Color(255,255,255,.2f));
+                    if (Fraction>0.f) Round(Left,Middle-3,FMath::Max(6.f,SliderWidth*Fraction),6,3,Cyan);
+                    Round(Left+SliderWidth*Fraction-Knob*.5f,Middle-Knob*.5f,Knob,Knob,Knob*.5f,White,Cyan,Focus ? 3.f : 0.f);
+                    Text(X+SliderValue,Y+11,14,Prefs.Text(Setting),Cyan,Bold);
+                    continue;
+                }
                 const auto Stepper=[&](float Left,const TCHAR* Sign,bool bLimit)
                 {
                     const auto Tint=bLimit ? Ink.CopyWithNewOpacity(.3f) : Ink;
                     Text(X+Left+13,Y+7,16,Sign,Tint,FName("Bold"));
                 };
                 const FString Value=bPing ? View.PingName : Prefs.Text(Setting);
-                Stepper(StepperLeft-10,bPing ? TEXT("‹") : TEXT("−"),!bPing && Prefs.AtLimit(Setting,-1));
+                Stepper(StepperLeft-10,TEXT("‹"),!bPing && Prefs.AtLimit(Setting,-1));
                 Text(X+StepperCentre-(bPing ? 3.4f : 4.f)*Value.Len()-2,Y+11,bPing ? 12 : 14,Value,Cyan,FName("Bold"));
-                Stepper(StepperRight-StepperButton+6,bPing ? TEXT("›") : TEXT("+"),!bPing && Prefs.AtLimit(Setting,1));
+                Stepper(StepperRight-StepperButton+6,TEXT("›"),!bPing && Prefs.AtLimit(Setting,1));
             }
             if (bMatch)
             {

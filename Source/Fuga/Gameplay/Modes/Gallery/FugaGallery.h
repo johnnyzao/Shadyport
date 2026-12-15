@@ -94,6 +94,7 @@ private:
     void OpenSettings();
     void SettingsAction(FKey Key);
     void SettingsPoint(FVector2D Position,bool bClick);
+    void SettingsRelease();
 #if !UE_BUILD_SHIPPING
     void SettingsProbe(const FString& Path);
     void DisplayProbe(const FString& Path);

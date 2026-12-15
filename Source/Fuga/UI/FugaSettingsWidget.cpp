@@ -4,6 +4,7 @@
 #include "FugaHUDViews.h"
 #include "FugaSettingsPanel.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Widgets/Layout/SBox.h"
 
 TSharedRef<SWidget> UFugaSettingsWidget::RebuildWidget() { return SNew(SBox); }
@@ -12,8 +13,12 @@ void UFugaSettingsWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
 {
     Super::NativeTick(Geometry,DeltaTime);
     auto* PC=GetOwningPlayer<AFugaPlayerController>();
+    if (!PC || !PC->SettingsOpen()) return;
+    // The release never reaches the game when the window loses focus during a drag.
+    if (PC->Settings().Dragging() && !FSlateApplication::Get().GetPressedMouseButtons().Contains(EKeys::LeftMouseButton))
+        PC->SettingsRelease();
     FVector2D Mouse;
-    if (!PC || !PC->SettingsOpen() || !PC->SettingsMouse(Mouse)) return;
+    if (!PC->SettingsMouse(Mouse)) return;
     if (Mouse.Equals(LastMouse,.5)) return;
     // Hover follows the pointer like in the main menu (no click).
     if (LastMouse.X>=0) PC->SettingsPoint(Mouse,false);

@@ -322,16 +322,28 @@ void AFugaPlayerController::Probe()
             {
                 using namespace FugaSettingsPanel;
                 const FIntPoint Size=View->GetSizeXY();
-                if (Arg==TEXT("volume")) SettingsPanel.Select(EPage::Audio);
-                const FVector2D Menu=Arg==TEXT("volume") ? FVector2D(GeneralLeft+StepperLeft,GeneralRowTop(0)+19) :
+                const bool bDrag=Arg==TEXT("drag"),bVolume=bDrag || Arg==TEXT("volume");
+                if (bVolume) SettingsPanel.Select(EPage::Audio);
+                const auto Track=[](float Fraction){ return FVector2D(GeneralLeft+SliderLeft+SliderWidth*Fraction,GeneralRowTop(0)+19); };
+                const FVector2D Menu=bVolume ? Track(bDrag ? .7f : .95f) :
                     FVector2D(TabLeft(Arg==TEXT("controls") ? EPage::Keys : EPage::General)+60,TabTop+20);
                 const double Scale=FMath::Min(Size.X/1280.,Size.Y/720.);
                 const FGeometry Geo=View->GetCachedGeometry();
-                const FVector2D Local=(Menu-FVector2D(640,360))*Scale+FVector2D(Size)*.5;
-                const FVector2D Pos=Geo.LocalToAbsolute(Local*Geo.GetLocalSize()/FVector2D(Size));
-                const TSet<FKey> Buttons;
-                View->OnMouseMove(Geo,FPointerEvent(0,Pos,Pos,Buttons,EKeys::Invalid,0,FModifierKeysState()));
+                const auto Move=[&](FVector2D Target)
+                {
+                    const FVector2D Local=(Target-FVector2D(640,360))*Scale+FVector2D(Size)*.5;
+                    const FVector2D Pos=Geo.LocalToAbsolute(Local*Geo.GetLocalSize()/FVector2D(Size));
+                    const TSet<FKey> Buttons;
+                    View->OnMouseMove(Geo,FPointerEvent(0,Pos,Pos,Buttons,EKeys::Invalid,0,FModifierKeysState()));
+                };
+                Move(Menu);
                 Key(EKeys::LeftMouseButton,true);
+                if (bDrag)
+                {
+                    Move(Track(.3f));
+                    FVector2D Mouse;
+                    if (SettingsMouse(Mouse)) SettingsPoint(Mouse,false);
+                }
                 Key(EKeys::LeftMouseButton,false);
                 UE_LOG(LogTemp,Display,TEXT("FUGA_CLICK action=%s controls=%d volume=%d"),*Arg,
                     int32(ControlsOpen()),CastChecked<AFugaCharacter>(GetPawn())->MasterVolume);

@@ -32,6 +32,8 @@ namespace FugaSfx
 
     void Route(USoundBase* Sound);
     int32 CategoryVolume(EFugaSetting Setting);
+    // Changes the level heard now. The settings file is written by FugaSettings::Save.
+    bool SetCategory(EFugaSetting Setting,int32 Level);
     bool StepCategory(EFugaSetting Setting,int32 Direction);
 
     FString WavePath(const TCHAR* Name);

@@ -124,6 +124,7 @@ public:
     // Position in the 1280 × 720 menu space of the shared Definições panel.
     bool SettingsMouse(FVector2D& MenuPosition) const;
     void SettingsPoint(FVector2D MenuPosition,bool bClick);
+    void SettingsRelease();
 private:
     UPROPERTY(Replicated)
     bool bFieldReady=false;
@@ -167,6 +168,7 @@ private:
     UPROPERTY() TObjectPtr<class UFugaSettingsWidget> SettingsView;
     void SettingsResult(FugaSettingsPanel::EResult Result);
     bool SettingsStep(int32 Row,int32 Direction);
+    bool SettingsSlide(int32 Row,float Fraction);
     TSet<FKey> MenuKeys;
 #if !UE_BUILD_SHIPPING
     void Probe();

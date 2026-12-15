@@ -11,7 +11,7 @@ struct FGeometry;
 namespace FugaSettingsPanel
 {
     enum class EContext : uint8 { Menu, Match };
-    enum class EResult : uint8 { None, Moved, Changed, Back, ExitToMenu };
+    enum class EResult : uint8 { None, Moved, Changed, Slid, Back, ExitToMenu };
 
     inline constexpr int32 SettingCount=FugaSettings::Count;
     inline constexpr EFugaSetting General[SettingCount]={
@@ -30,6 +30,8 @@ namespace FugaSettingsPanel
     inline float TabLeft(EPage Page) { return 80.f+TabWidth*int32(Page); }
     inline constexpr float GeneralLeft=80,GeneralTop=226,GeneralStep=104,GeneralHeight=94,GeneralWidth=1120;
     inline constexpr float StepperLeft=798,StepperCentre=940,StepperRight=1080,StepperButton=46;
+    // Continuous values: a click anywhere on the track jumps there and the drag follows the mouse.
+    inline constexpr float SliderLeft=620,SliderWidth=380,SliderGrip=14,SliderValue=1032;
     inline constexpr float ExitTop=609,ExitHeight=44;
     inline constexpr float KeyTop=196,KeyStep=27,KeyHeight=25,KeyWidth=548;
     inline constexpr float ExtraTop=586,ExtraHeight=38;
@@ -44,6 +46,7 @@ namespace FugaSettingsPanel
     inline float GeneralRowTop(int32 Row,int32 Rows) { return GeneralTop+(Rows>4 ? DenseStep : Rows>3 ? TightStep : GeneralStep)*Row; }
     inline float GeneralRowHeight(int32 Rows) { return Rows>4 ? DenseHeight : Rows>3 ? TightHeight : GeneralHeight; }
     bool IsToggle(int32 Row);
+    bool IsSlider(int32 Row);
 
     // Converts a position inside a widget or viewport to the 1280 × 720 menu space.
     inline FVector2D ToMenu(FVector2D Position,FVector2D Size)
@@ -65,10 +68,17 @@ namespace FugaSettingsPanel
         // Applies a general preference: rows 0..SettingCount-1 follow General, PingRow cycles the ping button.
         using FStep=TFunctionRef<bool(int32 Row,int32 Direction)>;
 
+        // Sets a slider row to a 0..1 position along its range.
+        using FSlide=TFunctionRef<bool(int32 Row,float Fraction)>;
+        int32 DragRow=INDEX_NONE;
+        bool Dragging() const { return DragRow!=INDEX_NONE; }
+        // Ends the drag and writes the value to the settings file.
+        EResult Release();
+
         void Open(EContext InContext);
         bool ExitSelected() const { return !OnKeys() && Row==Count(); }
         EResult Input(const FKey& Key,bool bRepeat,const FugaSettings::FValues& Prefs,FStep Step);
-        EResult Point(FVector2D Position,bool bClick,const FugaSettings::FValues& Prefs,FStep Step);
+        EResult Point(FVector2D Position,bool bClick,const FugaSettings::FValues& Prefs,FStep Step,FSlide Slide);
     };
 
     struct FView

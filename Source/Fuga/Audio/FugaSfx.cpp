@@ -187,17 +187,23 @@ namespace FugaSfx
         return FMath::Clamp(Level,0,100);
     }
 
-    bool StepCategory(E Setting,int32 Direction)
+    bool SetCategory(E Setting,int32 Level)
     {
         if (Setting<E::Environment || Setting>=E::Count || !GConfig || GGameUserSettingsIni.IsEmpty()) return false;
         const int32 Current=CategoryVolume(Setting);
-        const int32 Next=FMath::Clamp(Current+Direction*5,0,100);
+        const int32 Next=FMath::Clamp(Level,0,100);
         if (Current==Next) return false;
         const auto& Channel=Channels[Index(Setting)];
         GConfig->SetInt(FugaSettings::Section,Channel.Key,Next,GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
         USoundClass* Class=ChannelClass(Setting);
         FAudioThread::RunCommandOnAudioThread([Class,Gain=Next*.01f*Channel.Trim](){ Class->Properties.Volume=Gain; });
+        return true;
+    }
+
+    bool StepCategory(E Setting,int32 Direction)
+    {
+        if (!SetCategory(Setting,CategoryVolume(Setting)+Direction*5)) return false;
+        GConfig->Flush(false,GGameUserSettingsIni);
         return true;
     }
 

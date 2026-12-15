@@ -482,7 +482,11 @@ FReply UFugaGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEvent&
         P->Yaw+=E.GetCursorDelta().X*.34;
         P->Pitch=FMath::Clamp(P->Pitch+E.GetCursorDelta().Y*.14,P->bFaceMode?-14.:1.,76.);
     }
-    else if (P && P->bSettings && P->View==EGalleryView::Menu) P->SettingsPoint(HoverPos,false);
+    else if (P && P->bSettings && P->View==EGalleryView::Menu)
+    {
+        if (!E.IsMouseButtonDown(EKeys::LeftMouseButton)) P->SettingsRelease();
+        P->SettingsPoint(HoverPos,false);
+    }
     else if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu)
         FugaWorldMap::MouseMove(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition()));
     else if (P && !P->bBase && P->View==EGalleryView::Menu)
@@ -506,7 +510,8 @@ FReply UFugaGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointer
         if (P->SettingsPanel.Keys.bCapture) P->SettingsAction(E.GetEffectingButton());
         else if (E.GetEffectingButton()==EKeys::LeftMouseButton)
             P->SettingsPoint((G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360),true);
-        return FReply::Handled();
+        // The drag continues outside the bar and the window.
+        return P->SettingsPanel.Dragging() ? FReply::Handled().CaptureMouse(TakeWidget()) : FReply::Handled();
     }
     if (!P || E.GetEffectingButton()!=EKeys::LeftMouseButton) return FReply::Unhandled();
     const FVector2D V=(G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360);
@@ -572,6 +577,7 @@ FReply UFugaGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointer
 FReply UFugaGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<AFugaGallery>();
+    if (P && E.GetEffectingButton()==EKeys::LeftMouseButton) P->SettingsRelease();
     if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu && E.GetEffectingButton()==EKeys::LeftMouseButton)
         P->MapResult(FugaWorldMap::MouseUp(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition())));
     return FReply::Handled().ReleaseMouseCapture();

@@ -40,11 +40,18 @@ namespace FugaSettings
         EShoulderMode ShoulderMode=EShoulderMode::Automatic;
         void Load();
         bool Step(EFugaSetting Setting,int32 Direction,class UWorld* World);
+        // Continuous values drawn as a slider. Slide applies the value at once and
+        // FugaSettings::Save writes it when the drag ends.
+        static bool IsRange(EFugaSetting Setting);
+        float Fraction(EFugaSetting Setting) const;
+        bool Slide(EFugaSetting Setting,float Fraction,class UWorld* World);
         FString Text(EFugaSetting Setting) const;
         bool Enabled(EFugaSetting Setting) const;
         bool AtLimit(EFugaSetting Setting,int32 Direction) const;
         static const TCHAR* Label(EFugaSetting Setting);
     };
+
+    void Save();
 
     // Mouse button used for pings: 0 wheel click, 1 and 2 the side buttons.
     const TCHAR* PingName(int32 Choice);
