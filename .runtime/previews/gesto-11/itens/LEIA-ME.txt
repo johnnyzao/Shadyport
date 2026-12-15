@@ -1,0 +1,39 @@
+﻿FUGA · Gesto 11  |  Interação com itens
+Preview provisória em WebGL. As poses foram capturadas em Unreal Engine 5.9. A composição, a iluminação, a mistura e a simulação de bloqueio junto ao Vértice correm no browser. Falta validar o resultado composto no jogo. A pré-visualização não altera o jogo.
+
+Abrir no Chrome
+Extrai o ZIP e corre python -m http.server 8751 --bind 127.0.0.1 na pasta do index.html principal.
+http://127.0.0.1:8751/itens/index.html#vaga
+http://127.0.0.1:8751/itens/index.html?ensaio=carro#brasa
+
+Escolhe um cartão ou usa a Coleção. A roda percorre a faixa. O botão esquerdo roda a vista. O direito mantém a pose de mira. O painel permite controlar a reprodução, o tempo e as onze sequências. O ensaio do carro alterna A e D a cada 120 ms e aproxima o limite de deslocamento junto à porta. Não calcula colisões da malha nem física do veículo.
+
+W corre, Shift acelera, Alt abranda, A e D deslocam lateralmente e S recua. C agacha. Usa C em vez de Ctrl para evitar atalhos do Chrome, sobretudo Ctrl+W. Espaço salta. P pausa. F e G controlam a apresentação e a recolha. Q alterna com Brasa. 1 a 7 selecionam a série Estaleiro. R reproduz a ação indicada no painel.
+
+Catálogo
+Sete itens do Estaleiro, sete utilitários, sete objetos de consumo ou proteção e a mala do portador. Acrescem o gesto de colete sem objeto e as mãos livres. Os utilitários mostram o transporte, sem lançamento ou efeitos. Escuta e Norteiro apenas apresentam avisos no jogo e não têm gesto de mão próprio.
+
+Reprodução
+Ver captura/LEIA-ME.md para reconstruir as capturas na cópia do projeto. Executa extrair_modelos.py pelo Python do editor nessa cópia com a pasta modelos presente para exportar a geometria LOD0. O Vértice usa o GLB da Garagem. As cores e as composições com primitivas estão em modelos/cores.json e modelos.js. O motor web usa o Ladrão e os ciclos da pasta principal. poses.js aplica rotações em espaço de componente e um encaixe constante por item. As passagens entre gestos, os estados interrompidos e os movimentos sem captura própria são misturas da preview. Os materiais e as miniaturas são aproximações web. As fontes, o Three.js e as licenças estão na pasta principal.
+
+Ensaio de reversões · 120 ms
+http://127.0.0.1:8751/itens/index.html?ensaio=mira#vaga
+http://127.0.0.1:8751/itens/index.html?ensaio=mira#brasa
+A sequência alterna o botão direito e termina com uma transição completa. Em modo livre, mantém W e alterna o botão direito. No carro, mantém C e alterna A e D.
+O gesto isolado de mira conserva os 215 ms. Ao interrompê-lo, as mudanças de direção sobrepõem-se com amortecimento progressivo. A filtragem cíclica de corrida e sprint incide nos canais do lado esquerdo. Em repouso, a palma esquerda desce junto ao cinto. Em marcha, o braço fica solto. Na corrida, o cotovelo e o pulso acompanham a passada da perna oposta. A saída da recarga regressa à cinta durante 235 ms após o contacto. O movimento junto ao carro mantém a fase entre inversões e mistura o apoio lateral pela velocidade.
+
+
+Braço esquerdo livre
+http://127.0.0.1:8751/itens/index.html?ensaio=corrida#vaga
+http://127.0.0.1:8751/itens/index.html?ensaio=repouso#brasa
+A camada em poses.js usa os comprimentos reais dos ossos e os pontos de referência da palma. Não há simulação de contacto de tecido. O movimento de referência do motor e as capturas mantêm-se inalterados.
+
+http://127.0.0.1:8751/itens/index.html?ensaio=corrida#brasa
+http://127.0.0.1:8751/itens/index.html?ensaio=marcha#brasa
+http://127.0.0.1:8751/itens/index.html?ensaio=passada#brasa
+Movimento original sincronizado com Eco (0,60 s por ciclo, 0,51 s em sprint). Referência visual de ritmo e amplitude observada entre 14 e 24 segundos em https://www.youtube.com/watch?v=gMr8q4sqTRI&t=14s . Nenhum fotograma ou recurso do vídeo integra o estudo.
+
+Estudo da passada do braço livre
+A corrida usa doze poses de controlo originais, interpoladas por uma curva B-spline cúbica periódica. O cotovelo afasta-se do tronco atrás e o pulso vem para dentro ao subir. A orientação da mão e a flexão dos dedos variam ao longo da passada. O braço acompanha a perna oposta. A referência serviu para comparar a silhueta e a sequência dos extremos de movimento. A cadência continua a ser a da locomoção aprovada.
+
+Na verificação de costas, usámos sete posições estimadas do cotovelo e cinco do pulso entre 16,05 s e 16,49 s. Considerámos um cinto com largura aproximada de 34 cm projetado em 65 píxeis, 8 cm acima da bacia. É uma comparação bidimensional aproximada, sensível à perspetiva, à viragem e às proporções da personagem. Não é uma captura de movimento.
