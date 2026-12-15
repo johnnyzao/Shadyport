@@ -18,13 +18,13 @@ namespace FugaSettingsPanel
         };
         constexpr FSection Sections[]={
             {TEXT("Geral"),{3,5,-1,-1,-1,-1,-1,-1}},
-            {TEXT("Gráficos"),{2,4,12,-1,-1,-1,-1,-1}},
+            {TEXT("Gráficos"),{13,14,2,4,12,-1,-1,-1}},
             {TEXT("Controlos"),{1,5,PingRow,-1,-1,-1,-1,-1}},
             {TEXT("Áudio"),{0,6,7,8,9,10,11,3}},
             {TEXT("Teclas"),{-1,-1,-1,-1,-1,-1,-1,-1}}
         };
         static_assert(UE_ARRAY_COUNT(Sections)==int32(EPage::Count));
-        static_assert(General[12]==EFugaSetting::Shoulder);
+        static_assert(General[12]==EFugaSetting::Shoulder && General[13]==EFugaSetting::Resolution && General[14]==EFugaSetting::Borderless);
         // Rows drawn as three choice buttons: Perspetiva and Ombro.
         bool IsPerspective(int32 Row)
         {
@@ -41,7 +41,8 @@ namespace FugaSettingsPanel
     {
         if (Row<0 || Row>=SettingCount) return false;
         const EFugaSetting Setting=General[Row];
-        return Setting==EFugaSetting::Confirmation || Setting==EFugaSetting::AimBehavior;
+        return Setting==EFugaSetting::Confirmation || Setting==EFugaSetting::AimBehavior ||
+            Setting==EFugaSetting::Borderless;
     }
 
     void FPanel::Select(EPage InPage)
@@ -255,7 +256,7 @@ namespace FugaSettingsPanel
             {
                 const int32 Row=Section.Rows[Index];
                 const bool Audio=Panel.Page==EPage::Audio;
-                const float Top=Audio ? GeneralTop+Index*40.f : GeneralRowTop(Index,Panel.Count()),Y=Top+(Audio ? -2.f : Panel.Count()>3 ? 18.f : 26.f);
+                const float Top=Audio ? GeneralTop+Index*40.f : GeneralRowTop(Index,Panel.Count()),Y=Top+(Audio ? -2.f : Panel.Count()>4 ? 13.f : Panel.Count()>3 ? 18.f : 26.f);
                 const bool Focus=Panel.Row==Index;
                 const float Height=Audio ? 38.f : GeneralRowHeight(Panel.Count());
                 Round(X,Top+Height-1,GeneralWidth,1,0,Line);

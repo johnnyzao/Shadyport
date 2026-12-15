@@ -26,7 +26,7 @@ public class Fuga : ModuleRules
         PublicDependencyModuleNames.AddRange(new[] {
             "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "NetCore", "Niagara",
             "AssetRegistry", "UMG", "Slate", "SlateCore", "MeshDescription", "StaticMeshDescription",
-            "AudioMixer"
+            "AudioMixer", "ApplicationCore"
         });
     }
 }

@@ -82,7 +82,7 @@ try {
     $launch = $runs[0]
     Confirm ((Split-Path -Leaf $launch.FilePath) -eq 'UnrealEditor-Win64-DebugGame.exe') 'Expected the DebugGame executable.'
     Confirm ($launch.WorkingDirectory -eq $fixture) 'Wrong Unreal working directory.'
-    $expected = '"{0}" /Game/Fuga/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593 -game -windowed -ResX=1280 -ResY=800 -ExecCmds="t.MaxFPS 60"' -f $project
+    $expected = '"{0}" /Game/Fuga/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593 -game -ExecCmds="t.MaxFPS 60"' -f $project
     Confirm ($launch.Arguments -eq $expected) "Unexpected Menu arguments: $($launch.Arguments)"
 
     & $launcher Live -Base -EngineRoot $engine -WarningAction SilentlyContinue

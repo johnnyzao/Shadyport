@@ -172,6 +172,8 @@ void AFugaGallery::BeginPlay()
     FString SettingsShots;
     if (FParse::Value(FCommandLine::Get(),TEXT("FugaSettingsProbe="),SettingsShots) && !SettingsShots.IsEmpty())
         SettingsProbe(SettingsShots);
+    if (FParse::Value(FCommandLine::Get(),TEXT("FugaDisplayProbe="),SettingsShots) && !SettingsShots.IsEmpty())
+        DisplayProbe(SettingsShots);
 #endif
     if (FParse::Param(FCommandLine::Get(),TEXT("FugaWardrobe")))
     {

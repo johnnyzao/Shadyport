@@ -96,6 +96,7 @@ private:
     void SettingsPoint(FVector2D Position,bool bClick);
 #if !UE_BUILD_SHIPPING
     void SettingsProbe(const FString& Path);
+    void DisplayProbe(const FString& Path);
 #endif
     int32 BaseRow=0;
     int32 BaseProfile=0;

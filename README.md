@@ -196,6 +196,8 @@ No mapa, a última posição conhecida do portador ou do carro com a mala é atu
 | T | Voltar à garagem e repor as cargas |
 | B e H | Alternar som de confirmação e guia no ecrã |
 
+Em **Definições → Gráficos** escolhes a **Resolução** e a **Janela em ecrã inteiro**, ligada de origem. Em ecrã inteiro, a resolução define a imagem 3D e o HUD mantém a nitidez do monitor. Em janela, define o tamanho da janela.
+
 A locomoção baixa é jogável na Baía e pode ser reatribuída em **Definições → Teclas**. [Ficha de seleção e ensaio](Docs/Locomocao.md)
 
 Cada placa cai ao terceiro acerto e regressa após 1,6 s. Derruba a próxima em menos de três segundos para aumentar o multiplicador. O contador é individual e dura até saíres da partida. Na Baía, as teclas 1–7 escolhem o modelo e J muda o pendente. As seis opções principais partilham as 24 cargas. A Brasa mantém a sua reserva de 10. A troca conserva a contagem de cada reserva. A recarga começa automaticamente se mantiveres o botão premido quando esgotas as cargas. Experimenta os painéis laterais para comparar os sons de vidro, madeira, metal e betão.

@@ -639,7 +639,7 @@ namespace FugaWalkthrough
                 // General toggles, then camera, mouse and audio in their own tabs.
                 Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
-                Tap(EKeys::Tab); Tap(EKeys::Right);
+                Tap(EKeys::Tab); Tap(EKeys::Down); Tap(EKeys::Down); Tap(EKeys::Right);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First) return Finish(false);
                 Tap(EKeys::Right);

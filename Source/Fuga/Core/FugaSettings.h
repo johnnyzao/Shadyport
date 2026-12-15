@@ -6,6 +6,7 @@
 enum class EFugaSetting : uint8
 {
     Fov, Sensitivity, Confirmation, Volume, Perspective, AimBehavior, Shoulder,
+    Resolution, Borderless,
     Environment, Weapons, Impacts, Eliminations, Effects, Interface, Count
 };
 

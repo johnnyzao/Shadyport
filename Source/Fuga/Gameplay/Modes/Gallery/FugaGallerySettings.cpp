@@ -1,6 +1,7 @@
 #include "FugaGallery.h"
 #include "FugaMenu.h"
 #include "FugaSettingsPanel.h"
+#include "FugaDisplay.h"
 #include "FugaSfx.h"
 #include "Engine/World.h"
 
@@ -68,6 +69,9 @@ void AFugaGallery::SettingsPoint(FVector2D Position,bool bClick)
 #if !UE_BUILD_SHIPPING
 #include "TimerManager.h"
 #include "UnrealClient.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
 
 // -FugaSettingsProbe=<path>: opens Definições from the menu row, rejects a reserved key,
@@ -130,6 +134,50 @@ void AFugaGallery::SettingsProbe(const FString& Path)
             FScreenshotRequest::RequestScreenshot(Path+TEXT(".menu.png"),true,false);
         }},
         {6.4f,[](AFugaGallery& G){ UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); }},
+    };
+    for (const FStep& Step : Steps)
+    {
+        FTimerHandle Handle;
+        GetWorldTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(this,[this,Run=Step.Run](){ Run(*this); }),Step.At,false);
+    }
+}
+
+// -FugaDisplayProbe=<path>: changes the resolution and the window mode with the real rows of
+// Gráficos and logs the window after each step. Needs a visible window and its own -UserDir.
+// Rows are set directly because the pointer may hover another one after the window changes.
+void AFugaGallery::DisplayProbe(const FString& Path)
+{
+    const auto Report=[](const TCHAR* Step)
+    {
+        const auto* View=GEngine->GameViewport->Viewport;
+        const FIntPoint Size=View ? View->GetSizeXY() : FIntPoint::ZeroValue,Choice=FugaDisplay::Resolution();
+        const auto* Scale=IConsoleManager::Get().FindConsoleVariable(TEXT("r.SecondaryScreenPercentage.GameViewport"));
+        UE_LOG(LogTemp,Display,TEXT("FUGA_DISPLAY_PROBE %s borderless=%d viewport=%dx%d choice=%dx%d scale=%.2f"),Step,
+            int32(FugaDisplay::Borderless()),Size.X,Size.Y,Choice.X,Choice.Y,Scale ? Scale->GetFloat() : -1.f);
+    };
+    struct FStep { float At; TFunction<void(AFugaGallery&)> Run; };
+    const TArray<FStep> Steps={
+        {2.f,[Report](AFugaGallery& G){
+            Report(TEXT("start"));
+            G.OpenSettings();
+            G.SettingsPanel.Select(FugaSettingsPanel::EPage::Graphics);
+        }},
+        {2.5f,[Path](AFugaGallery&){ FScreenshotRequest::RequestScreenshot(Path+TEXT(".native.png"),true,false); }},
+        {3.f,[](AFugaGallery& G){ G.SettingsPanel.Row=0; G.Action(EKeys::Left); }},
+        {4.f,[Report,Path](AFugaGallery&){
+            Report(TEXT("lower"));
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".lower.png"),true,false);
+        }},
+        {4.5f,[](AFugaGallery& G){ G.SettingsPanel.Row=1; G.Action(EKeys::Enter); }},
+        {6.f,[Report,Path](AFugaGallery&){
+            Report(TEXT("window"));
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".window.png"),true,false);
+        }},
+        {6.5f,[](AFugaGallery& G){ G.SettingsPanel.Row=0; G.Action(EKeys::Left); }},
+        {7.5f,[Report](AFugaGallery&){ Report(TEXT("window-lower")); }},
+        {8.f,[](AFugaGallery& G){ G.SettingsPanel.Row=1; G.Action(EKeys::Enter); }},
+        {9.5f,[Report](AFugaGallery&){ Report(TEXT("borderless")); }},
+        {10.f,[](AFugaGallery& G){ UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); }},
     };
     for (const FStep& Step : Steps)
     {

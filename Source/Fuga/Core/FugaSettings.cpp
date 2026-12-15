@@ -1,4 +1,5 @@
 #include "FugaSettings.h"
+#include "FugaDisplay.h"
 #include "FugaHomeMode.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "FugaSettingsPanel.h"
@@ -144,12 +145,15 @@ const TCHAR* FugaSettings::FValues::Label(EFugaSetting Setting)
     case EFugaSetting::Perspective: return TEXT("Perspetiva");
     case EFugaSetting::AimBehavior: return TEXT("Modo de mira");
     case EFugaSetting::Shoulder: return TEXT("Ombro");
+    case EFugaSetting::Resolution: return TEXT("Resolução");
+    case EFugaSetting::Borderless: return TEXT("Janela em ecrã inteiro");
     default: return TEXT("");
     }
 }
 
 bool FugaSettings::FValues::Enabled(EFugaSetting Setting) const
 {
+    if (Setting==EFugaSetting::Borderless) return FugaDisplay::Borderless();
     return Setting==EFugaSetting::Confirmation && bConfirm;
 }
 
@@ -159,6 +163,11 @@ FString FugaSettings::FValues::Text(EFugaSetting Setting) const
         return FString::Printf(TEXT("%d%%"),FugaSfx::CategoryVolume(Setting));
     switch (Setting)
     {
+    case EFugaSetting::Resolution:
+    {
+        const FIntPoint Size=FugaDisplay::Resolution();
+        return FString::Printf(TEXT("%d × %d"),Size.X,Size.Y);
+    }
     case EFugaSetting::Fov: return FString::Printf(TEXT("%.0f°"),Fov);
     case EFugaSetting::Sensitivity: return FString::Printf(TEXT("%.2f"),Sensitivity).Replace(TEXT("."),TEXT(","));
     case EFugaSetting::Volume: return FString::Printf(TEXT("%d%%"),Volume);
@@ -179,6 +188,7 @@ bool FugaSettings::FValues::AtLimit(EFugaSetting Setting,int32 Direction) const
         return FugaSfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
     switch (Setting)
     {
+    case EFugaSetting::Resolution: return FugaDisplay::AtLimit(Direction);
     case EFugaSetting::Fov: return Direction<0 ? Fov<=82.f : Fov>=110.f;
     case EFugaSetting::Sensitivity: return Direction<0 ? Sensitivity<=.0301f : Sensitivity>=.3199f;
     case EFugaSetting::Volume: return Direction<0 ? Volume<=0 : Volume>=100;
@@ -189,6 +199,8 @@ bool FugaSettings::FValues::AtLimit(EFugaSetting Setting,int32 Direction) const
 bool FugaSettings::FValues::Step(EFugaSetting Setting,int32 Direction,UWorld* World)
 {
     if (Setting>=EFugaSetting::Environment) return FugaSfx::StepCategory(Setting,Direction);
+    if (Setting==EFugaSetting::Resolution) return FugaDisplay::StepResolution(Direction);
+    if (Setting==EFugaSetting::Borderless) { FugaDisplay::ToggleBorderless(); return true; }
     const TCHAR* Name=nullptr;
     FString Value;
     switch (Setting)
@@ -298,6 +310,8 @@ bool AFugaCharacter::AdjustMatchSetting(EFugaSetting Setting,int32 Direction)
     using namespace FugaSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
     if (Setting>=EFugaSetting::Environment) return FugaSfx::StepCategory(Setting,Direction);
+    if (Setting==EFugaSetting::Resolution) return FugaDisplay::StepResolution(Direction);
+    if (Setting==EFugaSetting::Borderless) { FugaDisplay::ToggleBorderless(); return true; }
     const TCHAR* Name=nullptr;
     FString Value;
     switch (Setting)

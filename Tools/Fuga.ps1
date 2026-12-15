@@ -104,7 +104,9 @@ function New-FugaMap {
 function Start-FugaGame([string]$Travel,[int]$Left) {
     $app=if($usePackage){$game}else{$editor}
     $prefix=if($usePackage){''}else{'"' + $project + '" '}
-    $opts=$prefix + $Travel + ' -game -windowed -ResX=900 -ResY=600 -WinX=' + $Left + ' -WinY=70 -nosplash -NoSteam'
+    $opts=$prefix + $Travel + ' -game -nosplash -NoSteam'
+    # Two windows side by side. Every other launch follows the window chosen in Definições.
+    if ($Action -eq 'Pair') { $opts+=' -windowed -ResX=900 -ResY=600 -WinX=' + $Left + ' -WinY=70' }
     if ($Action -eq 'Varanda') { $opts+=' -FugaVaranda' }
     if ($Training) { $opts+=' -FugaTraining' }
     Start-Process -FilePath $app -ArgumentList $opts -WorkingDirectory $root -PassThru -WindowStyle Normal
@@ -205,7 +207,7 @@ if ($Action -eq 'Live') {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         $options+='/Game/Fuga/Maps/Baia -LiveCoding -FugaTraining -FugaAtelier -ModelContextProtocolPort=18487'
     }
-    if ($Simulation -or $Menu -or $Base -or $Training -or $Wardrobe) { $options+=' -game -windowed -ResX=1280 -ResY=800 -ExecCmds="t.MaxFPS 60"' }
+    if ($Simulation -or $Menu -or $Base -or $Training -or $Wardrobe) { $options+=' -game -ExecCmds="t.MaxFPS 60"' }
     Start-Process -FilePath $editor -ArgumentList $options -WorkingDirectory $root -WindowStyle Normal
     return
 }
