@@ -1,6 +1,11 @@
 #include "FugaGame.h"
 
 #if !UE_BUILD_SHIPPING
+#include "FugaCar.h"
+#include "FugaContact.h"
+#include "FugaShot.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/BoxComponent.h"
 #include "Engine/World.h"
@@ -167,6 +172,95 @@ struct FFugaDamageTest
         Source->StartLife(Centre+FVector(500,0,0),Facing);
         if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
         UE_LOG(LogTemp,Display,TEXT("FUGA_DAMAGE %s checks=%d/154"),Passed==154 && BodyOnly && ThroughVest && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        // Drive the same server path as regular play, away from level geometry.
+        const FVector Garage=Centre+FVector(2500,0,0);
+        auto* Car=World->SpawnActor<AFugaCar>(Garage,FRotator::ZeroRotator);
+        bool Door=false, Through=false, Restored=false;
+        if (Car)
+        {
+            GS->StartSeconds=-1;
+            for (int32 Model=AFugaCar::LastGarageCar;Model>=0;--Model)
+            {
+                if (!Car->SelectFleetCar(Model)) { UE_LOG(LogTemp,Error,TEXT("FUGA_GLASS_MODEL FAIL select=%d"),Model); continue; }
+                Target->Ride=Car;
+                const FVector Head=Target->SeatedHead();
+                const FVector From=Head-FVector(0,400,0);
+                FHitResult First,Second;
+                uint8 Surface=0;
+                uint64 Anchor=0;
+                FugaShot::Resolve(World,From,Head,FCollisionQueryParams::DefaultQueryParam,First,Surface,Anchor);
+                const bool Pane=First.GetActor()==Car && Surface==FugaContact::Glass && Car->BreakPane(Anchor);
+                Car->UpdateBodyDamage(0.f);
+                FugaShot::Resolve(World,From,Head,FCollisionQueryParams::DefaultQueryParam,Second,Surface,Anchor);
+                const bool Clear=Second.GetActor()==Target && FugaShot::IsHead(Second);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_GLASS_MODEL %s model=%d bit=%d first=%s second=%s"),
+                    Pane && Clear ? TEXT("PASS") : TEXT("FAIL"),Model,int(Car->BrokenPanes),
+                    *(First.ImpactPoint-Garage).ToString(),*(Second.ImpactPoint-Garage).ToString());
+                Target->Ride=nullptr;
+                FHitResult RepairedHit;
+                const bool Repaired=Car->RepairInPlace() && !Car->BrokenPanes && Car->Pits.IsEmpty();
+                if (!Repaired || !Car->PanelContact(From,Head,RepairedHit,Anchor,Surface) || Surface!=FugaContact::Glass)
+                    UE_LOG(LogTemp,Error,TEXT("FUGA_GLASS_MODEL FAIL restore=%d"),Model);
+            }
+            Target->Ride=Car;
+            Car->Driver=Target;
+            Target->HP=1;
+            Target->Armor=0;
+            Target->ShieldUntil=0;
+            Source->BotNumber=1;
+            Source->bBotEast=false;
+            Source->PrimaryDesign=0;
+            Source->bCompact=false;
+            Source->AimBot=FVector::RightVector;
+            const auto Fire=[&](double Height)
+            {
+                Source->SetActorLocation(Garage+FVector(-22,-400,Height-Source->LowEyeHeight()));
+                Source->Charge=Source->Capacity();
+                Source->ServerReady=Source->EquipUntil=Source->ReloadUntil=0;
+                Source->ServerAttempt_Implementation();
+            };
+            Fire(-8.);
+            Door=Target->HP==1 && Car->BrokenPanes==0 && !Car->Pits.IsEmpty();
+            const auto* Before=Car->PanelMesh();
+            Fire(35.);
+            Car->UpdateBodyDamage(0.f);
+            if (FApp::CanEverRender())
+            {
+                const auto* After=Car->PanelMesh();
+                const int32 Slot=Before ? Before->GetMaterialIndex(TEXT("CabinGlass")) : INDEX_NONE;
+                const auto* Tint=Slot==INDEX_NONE ? nullptr : Before->GetMaterial(Slot);
+                const bool Rendered=Tint && Tint->GetBlendMode()==BLEND_Translucent &&
+                    After && After!=Before && After->GetNumTriangles(0)<Before->GetNumTriangles(0);
+                UE_LOG(LogTemp,Display,TEXT("FUGA_GLASS_RENDER %s slot=%d before=%d after=%d"),
+                    Rendered ? TEXT("PASS") : TEXT("FAIL"),Slot,Before ? Before->GetNumTriangles(0) : 0,
+                    After ? After->GetNumTriangles(0) : 0);
+            }
+            // Former track checks on the GT's atlas islands, frame and roof.
+            const auto CheckSurface=[&](FVector Begin,FVector End,uint8 Expected)
+            {
+                FHitResult Contact;
+                uint8 Surface=0;
+                uint64 Anchor=0;
+                return Car->PanelContact(Garage+Begin,Garage+End,Contact,Anchor,Surface) && Surface==Expected;
+            };
+            const bool Intact=CheckSurface({-22,310,37},{-22,0,37},FugaContact::Glass) &&
+                CheckSurface({65,0,180},{65,0,0},FugaContact::Glass) &&
+                CheckSurface({-114,0,180},{-114,0,0},FugaContact::Glass) &&
+                CheckSurface({-38,0,180},{-38,0,0},FugaContact::Metal) &&
+                CheckSurface({-22,-310,48},{-22,0,48},FugaContact::Metal) &&
+                !CheckSurface({-22,-310,37},{-22,0,37},FugaContact::Glass);
+            Through=Intact && Car->BrokenPanes==4 && Target->Out() && !Target->Ride && !Car->Driver;
+            FHitResult Face;
+            uint8 Kind=0;
+            uint64 Address=0;
+            Restored=Car->RepairInPlace() && !Car->BrokenPanes &&
+                Car->PanelContact(Garage+FVector(-22,-300,35),Garage+FVector(-22,0,35),Face,Address,Kind) &&
+                Kind==FugaContact::Glass;
+            GS->StartSeconds=SavedStart;
+            Car->Destroy();
+        }
+        UE_LOG(LogTemp,Display,TEXT("FUGA_GLASS %s door=%d through=%d repair=%d"),
+            Door && Through && Restored ? TEXT("PASS") : TEXT("FAIL"),int(Door),int(Through),int(Restored));
         Target->Destroy();
         Source->Destroy();
     }

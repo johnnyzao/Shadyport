@@ -478,6 +478,35 @@ void UFugaBodyMesh::FinalizeBoneTransform()
         for (int I=0;I<2;++I) Knees[I].bValid=false;
     const auto* Mesh=GetSkeletalMeshAsset();
     const auto* Runner=Cast<AFugaCharacter>(GetOwner());
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->Ride &&
+        !Runner->Out() && !IsSimulatingPhysics())
+    {
+        const auto& Ref=Mesh->GetRefSkeleton();
+        auto& Pose=GetEditableComponentSpaceTransforms();
+        const int32 Hips=Ref.FindBoneIndex(TEXT("pelvis")), HeadIndex=Ref.FindBoneIndex(TEXT("head"));
+        if (Pose.IsValidIndex(Hips) && Pose.IsValidIndex(HeadIndex))
+        {
+            // Centre the visible face on the same seat anchor used by the server, including on idle frames.
+            const auto Bind=FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,HeadIndex);
+            const auto SeatMeshBounds=Mesh->GetImportedBounds();
+            const double Scale=FMath::Clamp(SeatMeshBounds.BoxExtent.Z/91.,.86,1.15);
+            FVector Face=Bind.GetLocation();
+            Face.Z=SeatMeshBounds.Origin.Z+SeatMeshBounds.BoxExtent.Z-11.2*Scale;
+            const FVector Offset=FVector(0,0,AFugaCharacter::SeatMeshHeight)-
+                Pose[HeadIndex].TransformPosition(Bind.InverseTransformPosition(Face));
+            const FVector Base=Pose[Hips].GetLocation()+Offset;
+            TransformBranch(Pose,Ref,Hips,FQuat::Identity,Base);
+            for (int32 I=0;I<2;++I)
+            {
+                FBendMemory Memory;
+                const double Side=Legs[I].Side;
+                Reach(Pose,Ref,Legs[I],Base+FVector(Side*14.,69.,-9.)*Scale,
+                    FVector(0,1,1),1.f,0.,0.,Memory,0.);
+                const FVector Hand=Runner->RideSeat==0 ? FVector(Side*16.,46.,39.) : FVector(Side*13.,28.,14.);
+                Reach(Pose,Ref,Arms[I],Base+Hand*Scale,FVector(Side*.5,-.4,-1.),1.f,0.,0.,Memory,0.,true);
+            }
+        }
+    }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() &&
         !IsSimulatingPhysics() && (RunWeight>.001f || PreviousStride.Num()>0 || FMath::Max(CrouchWeight,SlideWeight)>.001f || FMath::Abs(LegYaw)>.15f))
     {

@@ -3,6 +3,14 @@
 
 #if !UE_BUILD_SHIPPING
 #include "Engine/World.h"
+#include "FugaCar.h"
+#include "FugaContact.h"
+#include "FugaShot.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/HUD.h"
+#include "Engine/StaticMesh.h"
+#include "UnrealClient.h"
 #include "EngineUtils.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -89,6 +97,154 @@ void FFugaDamageNet::Tick(AFugaCharacter& Runner)
     if (!PS || PS->Seat<0 || !GS || GS->Elapsed()<0 || !Runner.GetController()) return;
     const bool Victim=PS->bEast;
     if (Server && Victim) return;
+    if (FParse::Param(FCommandLine::Get(),TEXT("FugaGlassNet")))
+    {
+        static const bool AllPanes=FParse::Param(FCommandLine::Get(),TEXT("FugaAllPanes"));
+        static const bool Front=FParse::Param(FCommandLine::Get(),TEXT("FugaWindshield"));
+        const FVector Offset=Front ? FVector(600,0,0) : FVector(0,-600,0);
+        static int32 Model=0, Stage=0, Triangles=0;
+        static double Ready=0;
+        static TWeakObjectPtr<ACameraActor> Camera;
+        if (Model>AFugaCar::LastGarageCar) return;
+        // Independent expected inventory. Cais has no rear window, Vértice has two quarter panes.
+        constexpr uint8 Inventory[]={15,63,13,63,255,63};
+        static_assert(UE_ARRAY_COUNT(Inventory)==AFugaCar::LastGarageCar+1);
+        const uint8 TargetMask=AllPanes ? Inventory[Model] : (Front ? 1 : 4);
+        uint8 Masks[10]={};
+        int32 Last=0;
+        for (int32 Bit=1;Bit<=128;Bit<<=1)
+            if (TargetMask&Bit)
+            {
+                Masks[Last+1]=uint8(Masks[Last]|Bit);
+                ++Last;
+            }
+        const int32 RepairStage=Last+1;
+        const bool Capture=!AllPanes || Stage==0 || Stage==Last;
+        FString Log;
+        FParse::Value(FCommandLine::Get(),TEXT("abslog="),Log);
+        FPaths::NormalizeFilename(Log);
+        const FString Folder=FPaths::GetPath(Log);
+        if (!FPaths::GetCleanFilename(Folder).StartsWith(TEXT("glass-net-"))) return;
+        const FVector At(-12000+Model*900,-11500,5000);
+        const auto File=[&](int32 Side){return Folder/FString::Printf(TEXT("car%d-%d-%d"),Model,Stage,Side);};
+        AFugaCar* Car=nullptr;
+        for (TActorIterator<AFugaCar> It(World);It;++It)
+            if (It->GetActorLocation().Equals(At,2.)) { Car=*It; break; }
+        if (Server)
+        {
+            AFugaCharacter* Driver=nullptr;
+            for (TActorIterator<AFugaCharacter> It(World);It;++It)
+                if (It->GetController() && !It->IsBot() && It->East()) { Driver=*It; break; }
+            if (!Driver) return;
+            if (!Car)
+            {
+                Car=World->SpawnActor<AFugaCar>(At,FRotator::ZeroRotator);
+                if (!Car || !Car->SelectFleetCar(Model)) return;
+                Driver->Ride=Car;
+                Car->Driver=Driver;
+                Driver->ShieldUntil=Driver->Clock()+120;
+                Driver->ForceNetUpdate();
+                Runner.GetCharacterMovement()->DisableMovement();
+                Runner.SetActorLocation(Driver->SeatedHead()+Offset-FVector(0,0,Runner.LowEyeHeight()));
+                Runner.ForceNetUpdate();
+                Car->ForceNetUpdate();
+                return;
+            }
+            if (!FPaths::FileExists(File(0)) || !FPaths::FileExists(File(1))) return;
+            if (AllPanes && Stage<Last)
+            {
+                uint64 Anchor=0;
+                const uint8 NextBit=Masks[Stage+1]^Masks[Stage];
+                if (!Stage)
+                {
+                    uint8 Found=0;
+                    for (int32 Bit=1;Bit<=128;Bit<<=1)
+                        if (Car->TestPaneAnchor(uint8(Bit),Anchor)) Found|=uint8(Bit);
+                    if (Found!=TargetMask)
+                    {
+                        UE_LOG(LogTemp,Error,TEXT("GLASS_SERVER FAIL inventory model=%d found=%d expected=%d"),Model,int(Found),int(TargetMask));
+                        return;
+                    }
+                }
+                if (!Car->TestPaneAnchor(NextBit,Anchor) || !Car->BreakPane(Anchor) ||
+                    Car->BrokenPanes!=Masks[Stage+1] || Car->BreakPane(Anchor) || Car->TestPaneAnchor(NextBit,Anchor))
+                {
+                    UE_LOG(LogTemp,Error,TEXT("GLASS_SERVER FAIL model=%d step=%d bit=%d mask=%d"),Model,Stage,int(NextBit),int(Car->BrokenPanes));
+                    return;
+                }
+            }
+            else if (!Stage)
+            {
+                Runner.Utility=0;
+                Runner.PrimaryDesign=0;
+                Runner.bCompact=false;
+                Runner.Charge=Runner.Capacity();
+                Runner.ReloadUntil=Runner.EquipUntil=Runner.ServerReady=0;
+                Runner.ResolveAttempt((-Offset).Rotation(),0,0,false);
+            }
+            else if (Stage==Last && (!Car->RepairInPlace() || Car->BrokenPanes))
+            {
+                UE_LOG(LogTemp,Error,TEXT("GLASS_SERVER FAIL repair model=%d"),Model);
+                return;
+            }
+            UE_LOG(LogTemp,Display,TEXT("GLASS_SERVER model=%d step=%d mask=%d"),Model,Stage,int(Car->BrokenPanes));
+            if (++Stage>RepairStage)
+            {
+                Driver->Ride=nullptr;
+                Car->Destroy();
+                ++Model;
+                Stage=0;
+                if (Model>AFugaCar::LastGarageCar) UE_LOG(LogTemp,Display,TEXT("GLASS_NET PASS"));
+            }
+            return;
+        }
+        if (!Car || Car->FleetIndex()!=Model || !Car->Driver || Car->Driver->Ride!=Car ||
+            Car->BrokenPanes!=Masks[Stage] || !Car->PanelMesh()) return;
+        auto* PC=Cast<APlayerController>(Runner.GetController());
+        if (!PC) return;
+        if (!Camera.IsValid()) Camera=World->SpawnActor<ACameraActor>();
+        if (!Camera.IsValid()) return;
+        if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
+        const FVector Head=Car->Driver->SeatedHead();
+        const FVector Aim=Head+FVector(0,20,-7);
+        const FVector Eye=Aim+(Victim ? (AllPanes ? FVector(445,20,36) : FVector(405,-115,40)) : Front ? FVector(445,20,36) : FVector(37,-330,20))*(Model==3 ? 1.4 : 1.);
+        Camera->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
+        Camera->GetCameraComponent()->FieldOfView=Victim ? 34 : 37;
+        Camera->GetCameraComponent()->bConstrainAspectRatio=false;
+        if (PC->GetViewTarget()!=Camera.Get()) PC->SetViewTarget(Camera.Get());
+        if (!Ready) Ready=World->GetTimeSeconds()+(Capture ? 1.3 : .20);
+        if (World->GetTimeSeconds()<Ready) return;
+        FHitResult Contact;
+        uint8 Surface=0;
+        uint64 Anchor=0;
+        const bool Hit=Car->PanelContact(Head+Offset*.7,Head,Contact,Anchor,Surface);
+        const int32 Count=Car->PanelMesh()->GetNumTriangles(0);
+        static int32 Previous=0;
+        if (!Stage) Triangles=Count;
+        FHitResult PathHit;
+        uint8 PathKind=0;
+        uint64 PathAddress=0;
+        FugaShot::Resolve(World,Head+Offset*.7,Head,FCollisionQueryParams::DefaultQueryParam,PathHit,PathKind,PathAddress);
+        const bool ReachesDriver=PathHit.GetActor()==Car->Driver && FugaShot::IsHead(PathHit);
+        const bool Open=(Masks[Stage]&(Front ? 1 : 4))!=0;
+        const bool PathOk=Open ? !Hit && ReachesDriver : Hit && PathHit.GetActor()==Car && Surface==FugaContact::Glass;
+        const bool Ok=PathOk && Count>0 && (Masks[Stage] ? Count<Previous : Count==Triangles);
+        const FString Image=File(int(Victim))+TEXT(".png");
+        if (Capture && !FPaths::FileExists(Image))
+        {
+            if (!FScreenshotRequest::IsScreenshotRequested()) FScreenshotRequest::RequestScreenshot(Image,false,false);
+            return;
+        }
+        UE_LOG(LogTemp,Display,TEXT("GLASS_CLIENT %s model=%d step=%d mask=%d triangles=%d hit=%d"),
+            Ok ? TEXT("OK") : TEXT("FAIL"),Model,Stage,int(Car->BrokenPanes),Count,int(Hit));
+        if (!Ok) return;
+        Previous=Count;
+        FFileHelper::SaveStringToFile(TEXT("ok"),*File(int(Victim)));
+        Ready=0;
+        if (++Stage>RepairStage) { ++Model; Stage=0; }
+        if (Model>AFugaCar::LastGarageCar) UE_LOG(LogTemp,Display,TEXT("GLASS_NET PASS"));
+        return;
+    }
     static const auto Cases=DamageCases();
     static int Index=0,Phase=0,Before=0;
     static double Since=0,PreviousHit=0;

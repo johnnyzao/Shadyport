@@ -178,6 +178,7 @@ bool AFugaCar::ApplyFleetVariant(int32 Variant)
         }
     }
     if (!FleetReady) return true;
+    if (!Variant) VisibleIntegrity=255;
     Body->SetVisibility(!Variant);
     if (Lenses) Lenses->SetVisibility(!Variant);
     if (Lid) Lid->SetVisibility(!Variant);

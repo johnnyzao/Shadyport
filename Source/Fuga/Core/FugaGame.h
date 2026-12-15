@@ -269,6 +269,9 @@ public:
     UPROPERTY(Replicated) double ConsumeStart = 0;
     UPROPERTY(Replicated) double ConsumeEnd = 0;
     UPROPERTY(Replicated) TObjectPtr<AFugaCar> Ride;
+    UPROPERTY(Replicated) uint8 RideSeat=0;
+    FVector SeatedHead() const;
+    static constexpr double SeatMeshHeight=172.;
     bool East() const;
     bool Out() const { return ReturnAt>0; }
     bool OnFootNow() const { return !Out() && !Ride; }

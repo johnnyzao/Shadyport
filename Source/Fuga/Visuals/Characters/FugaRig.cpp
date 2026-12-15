@@ -91,6 +91,7 @@ void AFugaCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
     DOREPLIFETIME(AFugaCharacter,ConsumeStart);
     DOREPLIFETIME(AFugaCharacter,ConsumeEnd);
     DOREPLIFETIME(AFugaCharacter,Ride);
+    DOREPLIFETIME(AFugaCharacter,RideSeat);
     DOREPLIFETIME(AFugaCharacter,NetworkLowMove);
 }
 

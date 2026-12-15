@@ -642,29 +642,42 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
         FHitResult Hit;
         uint8 Kind=FugaContact::Stone;
         uint64 Address=0;
-        FugaShot::Resolve(GetWorld(),Camera,End,Params,Hit,Kind,Address);
-        if (!Camera.Equals(Start))
+        // Recheck both the camera ray and the path from the eyes after each
+        // pane breaks. A pillar or another occupant can still obstruct the shot.
+        bool Blocked=false;
+        for (;;)
         {
-            // The camera selects the visible point. Cover between the eyes and that point wins.
-            const FVector Visible=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
-            if (FVector::DotProduct(Visible-Start,Direction)<=0) continue;
-            FHitResult Cover;
-            uint8 CoverKind=FugaContact::Stone;
-            uint64 CoverAddress=0;
-            FugaShot::Resolve(GetWorld(),Start,Visible,Params,Cover,CoverKind,CoverAddress);
-            // An off-reticle character can obstruct the path, never turn a miss into damage.
-            if (Cover.bBlockingHit && Cover.GetActor()!=Hit.GetActor() && Cast<AFugaCharacter>(Cover.GetActor()))
+            Hit=FHitResult();
+            Address=0;
+            FugaShot::Resolve(GetWorld(),Camera,End,Params,Hit,Kind,Address);
+            if (!Camera.Equals(Start))
             {
-                Ends.Emplace(Cover.ImpactPoint);
-                continue;
+                // The camera selects the visible point. Cover between the eyes and that point wins.
+                const FVector Visible=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
+                if (FVector::DotProduct(Visible-Start,Direction)<=0) { Blocked=true; break; }
+                FHitResult Cover;
+                uint8 CoverKind=FugaContact::Stone;
+                uint64 CoverAddress=0;
+                FugaShot::Resolve(GetWorld(),Start,Visible,Params,Cover,CoverKind,CoverAddress);
+                // An off-reticle character can obstruct the path, never turn a miss into damage.
+                if (Cover.bBlockingHit && Cover.GetActor()!=Hit.GetActor() && Cast<AFugaCharacter>(Cover.GetActor()))
+                {
+                    Ends.Emplace(Cover.ImpactPoint);
+                    Blocked=true; break;
+                }
+                if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() || (CoverKind!=Kind && Cover.Distance+0.1f<FVector::Distance(Start,Visible))))
+                {
+                    Hit=Cover;
+                    Kind=CoverKind;
+                    Address=CoverAddress;
+                }
             }
-            if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor()))
-            {
-                Hit=Cover;
-                Kind=CoverKind;
-                Address=CoverAddress;
-            }
+            if (!Hit.bBlockingHit || Kind!=FugaContact::Glass) break;
+            auto* Car=Cast<AFugaCar>(Hit.GetActor());
+            if (!Car || !Car->BreakPane(Address)) break;
+            Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,false,true,false,false);
         }
+        if (Blocked) continue;
         const FVector Contact=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
         Ends.Emplace(Contact);
         Caldeira::Cut(GetWorld(),Start,Contact);

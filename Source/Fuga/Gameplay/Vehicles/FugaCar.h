@@ -53,6 +53,8 @@ public:
     bool IsAudioLamp(uint64 Anchor) const;
     bool IsAudioTyre(const UPrimitiveComponent* Part) const;
     bool IsAudioPanel(const UPrimitiveComponent* Part) const;
+    UPROPERTY(Replicated) uint8 BrokenPanes=0;
+    bool BreakPane(uint64 Anchor);
     void RegisterPulse(uint64 Anchor,bool CountDamage=true);
     int32 CriticalCount() const { return MotorHits+ReserveHits; }
     bool ReadPit(uint64 Anchor,FVector& Point,FVector& Normal,bool& Glass) const;
@@ -122,6 +124,7 @@ private:
                         const FRotator& Facing,FVector Velocity,FVector Normal);
     UFUNCTION(NetMulticast,Unreliable) void WreckBurst();
     TSharedPtr<struct FFugaDents> Dents;
+    uint8 VisiblePanes=0;
     uint32 VisibleDents=0;
     uint64 VisibleSideFolds=0;
     uint8 VisibleIntegrity=100;
@@ -144,6 +147,8 @@ private:
     UPROPERTY() TObjectPtr<class UStaticMesh> OriginalGlass;
 #if !UE_BUILD_SHIPPING
 public:
+    friend struct FFugaDamageTest;
+    bool TestPaneAnchor(uint8 Bit,uint64& Anchor);
     bool HasDentMesh() const;
     const UStaticMesh* PanelMesh() const;
     bool HasSmoke() const;
