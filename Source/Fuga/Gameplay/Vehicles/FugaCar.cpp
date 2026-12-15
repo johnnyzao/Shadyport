@@ -479,26 +479,18 @@ void AFugaCar::Tick(float Dt)
     Mix(RoadAudio,.25f*FMath::Sqrt(V),.32f+1.5f*V);
     Mix(SlipAudio,.33f*AudioSlide,1.f);
 }
-void AFugaCar::Follow(float Dt,FMinimalViewInfo& View)
+void AFugaCar::Follow(FFugaCarLook& Look,FMinimalViewInfo& View)
 {
     const FVector Pivot=Smooth+FVector(0,0,121);
-    const bool Calm=ReducedMotion();
-    const float ChaseYaw=SmoothYaw+(Calm ? 0.f : Slip*.46f);
-    const FVector Back=Pivot-FRotator(0,ChaseYaw,0).Vector()*690+FVector(0,0,165);
+    Look.BeginView(SmoothYaw);
+    const float ChaseYaw=Look.Yaw;
+    const FVector Back=Pivot+FRotator(Look.Pitch,ChaseYaw,0).RotateVector(FVector(-690,0,165));
     FHitResult Hit;
     FCollisionQueryParams Q(SCENE_QUERY_STAT(Chase),false,this);
     View.Location=GetWorld()->SweepSingleByChannel(Hit,Pivot,Back,FQuat::Identity,ECC_Camera,
         FCollisionShape::MakeSphere(15),Q) ? Hit.Location : Back;
-    View.Rotation=FRotator(-13,ChaseYaw,0);
-    View.FOV=Calm ? 87 : 87+FMath::Abs(Speed)*.0035f;
-    if (!Calm && ImpactAge<.38f)
-    {
-        const float Kick=ImpactStrength*FMath::Exp(-11.f*ImpactAge)*FMath::Sin(28.f*ImpactAge);
-        const FVector Local=GetActorRotation().UnrotateVector(ImpactDirection);
-        View.Rotation.Pitch+=2.6f*Kick*Local.X;
-        View.Rotation.Roll-=3.4f*Kick*Local.Y;
-        View.FOV-=2.2f*Kick;
-    }
+    View.Rotation=FRotator(-13+Look.Pitch,ChaseYaw,0);
+    View.FOV=87.f;
 }
 void AFugaCharacter::UseCar()
 {

@@ -17,6 +17,7 @@
 #include "FugaLocomotion.h"
 #include "FugaHitFeedback.h"
 #include "FugaFootAudio.h"
+#include "FugaCarLook.h"
 #include "FugaGame.generated.h"
 
 class UAudioComponent;
@@ -236,6 +237,7 @@ public:
     float Aim = 0;
     UPROPERTY(Replicated) bool bTucked = false;
     float TuckBlend = 0;
+    FFugaCarLook CarLook;
     float Sensitivity = .12f;
     float BaseFov = 94;
     bool bComfort = false;

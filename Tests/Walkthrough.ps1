@@ -1,6 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [switch]$Pair,
+    [switch]$CarCamera,
     [switch]$DebugGame,
     [switch]$Render,
     [switch]$Atelier,
@@ -57,6 +58,10 @@ function Start-FugaTest([string]$Role,[string]$Travel) {
     if ($Atelier) {
         if (!$prefix -or !$Render) { throw 'Atelier requires rendering from editor sources.' }
         $flags+=' -FugaAtelier'
+    }
+    if ($CarCamera) {
+        if ($Scenario -ne 'PerspectiveTest') { throw 'CarCamera requires PerspectiveTest.' }
+        $flags+=' -FugaCarCamera'
     }
     if ($Scenario -ne 'Round') { $flags+=" -Fuga$Scenario" }
     if ($Scenario -eq 'FleetChain') { $flags+=' -FugaFleetNet' }

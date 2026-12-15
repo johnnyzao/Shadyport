@@ -130,6 +130,12 @@ namespace FugaWalkthrough
             PlaceBox(Start-FVector(0,0,118),FVector(2600,900,20));
             Runner.StartLife(Start,FRotator::ZeroRotator);
             PC.SetControlRotation(FRotator::ZeroRotator);
+            if (FParse::Param(FCommandLine::Get(),TEXT("FugaCarCamera")))
+            {
+                Step=107;
+                Changed=Now;
+                return;
+            }
             Panel=PlaceBox(Start+FVector(1000,0,45),FVector(10,110,130));
             return Next();
         }
@@ -273,6 +279,9 @@ namespace FugaWalkthrough
             if (Age<.4) return;
             if (Lateral<40 || !Holds(TEXT("hold-right-again"),false)) return Finish(false);
             Report(TEXT("shoulder-key-right"));
+            [[fallthrough]];
+        case 107:
+            if (Age<.4) return;
             Car=World->SpawnActor<AFugaCar>(Runner.GetActorLocation()+FVector(0,220,-32),FRotator::ZeroRotator);
             if (!Car) return Finish(false);
             Car->bEast=Runner.East();
@@ -287,6 +296,30 @@ namespace FugaWalkthrough
         case 9:
             Key(EKeys::F,false);
             if (Runner.Ride!=Car || Car->Driver!=&Runner || Distance<400) return Finish(false);
+            {
+                static FRotator Initial, HeldCamera;
+                static bool Sent=false, Moved=false;
+                if (!Sent)
+                {
+                    Initial=View.Rotation;
+                    Sent=true;
+                    for (const FKey& Axis : {EKeys::MouseX,EKeys::MouseY})
+                        PC.InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                            FInputDeviceId::CreateFromInternalId(0),Axis,80.f,World->GetDeltaSeconds(),1,FPlatformTime::Cycles64()));
+                    return;
+                }
+                if (!Moved)
+                {
+                    if (FMath::Abs(FRotator::NormalizeAxis(View.Rotation.Yaw-Initial.Yaw))<.1 ||
+                        FMath::Abs(View.Rotation.Pitch-Initial.Pitch)<.1) return;
+                    HeldCamera=View.Rotation;
+                    Moved=true;
+                    Report(TEXT("driver_mouse"));
+                }
+                if (!View.Rotation.Equals(HeldCamera,.01)) return Finish(false);
+                if (Age<1.65) return;
+                Report(TEXT("driver_no_recenter"));
+            }
             Report(TEXT("driver"));
             Key(EKeys::RightMouseButton,false);
             Key(EKeys::Z,true);
