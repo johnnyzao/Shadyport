@@ -472,34 +472,27 @@ void AFugaCar::Tick(float Dt)
     Mix(RoadAudio,.25f*FMath::Sqrt(V),.32f+1.5f*V);
     Mix(SlipAudio,.33f*AudioSlide,1.f);
 }
-void AFugaCar::Follow(float Dt,FMinimalViewInfo& View)
+void AFugaCar::Follow(FFugaCarLook& Look,FMinimalViewInfo& View)
 {
     const FVector Pivot=Smooth+FVector(0,0,121);
-    const float ChaseYaw=SmoothYaw+Slip*.46f;
-    const FVector Back=Pivot-FRotator(0,ChaseYaw,0).Vector()*690+FVector(0,0,165);
+    Look.BeginView(SmoothYaw);
+    const float ChaseYaw=Look.Yaw;
+    const FVector Back=Pivot+FRotator(Look.Pitch,ChaseYaw,0).RotateVector(FVector(-690,0,165));
     FHitResult Hit;
     FCollisionQueryParams Q(SCENE_QUERY_STAT(Chase),false,this);
     View.Location=GetWorld()->SweepSingleByChannel(Hit,Pivot,Back,FQuat::Identity,ECC_Camera,
         FCollisionShape::MakeSphere(15),Q) ? Hit.Location : Back;
-    View.Rotation=FRotator(-13,ChaseYaw,0);
-    View.FOV=87+FMath::Abs(Speed)*.0035f;
-    if (ImpactAge<.38f)
-    {
-        const float Kick=ImpactStrength*FMath::Exp(-11.f*ImpactAge)*FMath::Sin(28.f*ImpactAge);
-        const FVector Local=GetActorRotation().UnrotateVector(ImpactDirection);
-        View.Rotation.Pitch+=2.6f*Kick*Local.X;
-        View.Rotation.Roll-=3.4f*Kick*Local.Y;
-        View.FOV-=2.2f*Kick;
-    }
+    View.Rotation=Look.Rotation();
+    View.FOV=87.f;
 }
 void AFugaCharacter::UseCar()
 {
-    ServerUseCar();
+    ServerUseCar(Ride && CarLook.bInitialized ? CarLook.Rotation() : GetControlRotation());
 }
-void AFugaCharacter::ServerUseCar_Implementation()
+void AFugaCharacter::ServerUseCar_Implementation(FRotator ExitView)
 {
     if (Out()) return;
-    if (Ride) { Dismount(false); return; }
+    if (Ride) { Dismount(false,ExitView); return; }
     if (HasCase()) return;
     auto* Car=AFugaCar::Near(this);
     const auto* Bay=GetWorld()->GetGameState<AFugaGameState>();
@@ -534,7 +527,7 @@ void AFugaCharacter::ServerHatch_Implementation()
     if (!Out() && Car && Car->Running() && (!Ride || Car->Driver==this) && GetWorld()->GetGameState<AFugaGameState>()->Cargo!=Car)
     { Car->bOpen=!Car->bOpen; Car->ForceNetUpdate(); }
 }
-void AFugaCharacter::Dismount(bool bForce)
+void AFugaCharacter::Dismount(bool bForce,FRotator ExitView)
 {
     if (!Ride) return;
     auto* Car=Ride.Get();
@@ -571,8 +564,13 @@ void AFugaCharacter::Dismount(bool bForce)
     ResetView(Exit);
     if (auto* PC=Cast<APlayerController>(Controller))
     {
-        PC->SetControlRotation(Car->GetActorRotation());
-        PC->ClientSetRotation(Car->GetActorRotation(),true);
+        if (bForce || ExitView.ContainsNaN()) ExitView=Car->GetActorRotation();
+        const FRotator Facing(FMath::ClampAngle(ExitView.Pitch,-84.,84.),
+            FRotator::NormalizeAxis(ExitView.Yaw),0.);
+        PC->SetControlRotation(Facing);
+        SetActorRotation(FRotator(0.,Facing.Yaw,0.),ETeleportType::TeleportPhysics);
+        // The owning client retains its latest local camera while waiting for Ride to replicate.
+        if (bForce) PC->ClientSetRotation(Facing,true);
     }
     ForceNetUpdate();
 }

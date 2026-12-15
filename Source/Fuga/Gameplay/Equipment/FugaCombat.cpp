@@ -143,6 +143,12 @@ void AFugaCharacter::UpdateState(float Dt)
     }
     if (Out()!=bRagdoll || bSeated!=(Ride!=nullptr))
     {
+        if (bSeated && !Ride && !Out() && IsLocallyControlled() && !HasAuthority() && Controller && CarLook.bInitialized)
+        {
+            Controller->SetControlRotation(CarLook.Rotation());
+            SetActorRotation(FRotator(0.,CarLook.Yaw,0.),ETeleportType::TeleportPhysics);
+        }
+        CarLook={};
         bSeated=Ride!=nullptr;
         bRagdoll=Out();
         bFiring=bAiming=false;
@@ -192,6 +198,13 @@ void AFugaCharacter::UpdateState(float Dt)
     if (Ride)
     {
         SetActorLocation(Ride->GetActorLocation()+FVector(0,0,28),false,nullptr,ETeleportType::TeleportPhysics);
+        if (auto* LocalPC=Cast<AFugaPlayerController>(Controller); LocalPC && IsLocallyControlled() &&
+            !LocalPC->SettingsOpen() && !LocalPC->MapOpen() && !LocalPC->FieldOpen() && !LocalPC->Trading())
+        {
+            float DX=0,DY=0;
+            LocalPC->GetInputMouseDelta(DX,DY);
+            CarLook.Update(DX,DY,Sensitivity);
+        }
         if (IsLocallyControlled() && Ride->Driver==this && Now>=SendAt)
         {
             SendAt=Now+.03;
@@ -290,7 +303,7 @@ void AFugaCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
     if (Ride)
     {
         bShowingFirstPerson=false;
-        Ride->Follow(Dt,View);
+        Ride->Follow(CarLook,View);
         return;
     }
     if (!Out())
