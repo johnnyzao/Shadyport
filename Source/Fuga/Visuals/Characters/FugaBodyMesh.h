@@ -29,6 +29,8 @@ public:
     TWeakObjectPtr<USceneComponent> HeldModel;
     // The model's own transform relative to the HandGrip_R socket.
     FTransform HeldGrip=FTransform::Identity;
+    bool bWasTuckedProxy=false;
+    virtual void TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* TickFunction) override;
     virtual void FinalizeBoneTransform() override;
 
 private:

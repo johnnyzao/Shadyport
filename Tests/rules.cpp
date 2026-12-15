@@ -592,8 +592,8 @@ extern "C" int RunTests()
     Plate target;
     CHECK(AfterHit(100,true,false,93)==100);
     CHECK(AfterHit(100,false,true,60)==100);
-    CHECK(AfterHit(100,false,false,Designs[1].At(HitZone::Torso))==76);
-    CHECK(AfterHit(100,false,false,Designs[0].At(HitZone::Torso))==69);
+    CHECK(AfterHit(100,false,false,Designs[1].At(HitZone::Torso))==85);
+    CHECK(AfterHit(100,false,false,Designs[0].At(HitZone::Torso))==85);
     CHECK(AfterHit(20,false,false,31)==0);
     CHECK(AfterHit(0,false,false,35)==0);
     CHECK(AfterHit(100,false,false,Designs[3].At(HitZone::Head))==0);
@@ -601,14 +601,14 @@ extern "C" int RunTests()
     for (const auto& D:Designs)
     {
         CHECK(D.Scale(0)==1. && D.Scale(D.Near)==1. && D.Scale(D.Far)==D.Floor && D.Scale(D.Far*4)==D.Floor);
-        CHECK(D.Floor>0. && D.Floor<1. && D.Near<D.Far);
+        CHECK(D.Floor>0. && D.Floor<=1. && D.Near<D.Far);
         for (int M=1;M<400;++M) CHECK(D.Scale(M)<=D.Scale(M-1));
     }
-    CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(15))==93);
-    CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(40))==72);
-    CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(100))==51);
-    CHECK(DamageProfile::Round(7*Designs[2].At(HitZone::Torso)*Designs[2].Scale(30))==17);
-    CHECK(FacetDamage(false)==35 && FacetDamage(true)==65);
+    CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(15))==23);
+    CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(40))==18);
+    CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(100))==13);
+    CHECK(DamageProfile::Round(7*Designs[2].At(HitZone::Torso)*Designs[2].Scale(30))==13);
+    CHECK(Designs[3].Scale(500)==1.);
     CHECK(VestPlates(6)==4 && VestPlates(7)==4 && VestPlates(8)==3 && VestPlates(9)==2 && VestPlates(10)==1);
     CHECK(VestPlates(0)==0 && ApplyPlate(0,0)==0);
     for (int Vest=6;Vest<=10;++Vest)

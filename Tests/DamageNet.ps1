@@ -60,6 +60,15 @@ try {
         $v=$matrix["server-$i"]
         if ($null -eq $v -or $v -ne $matrix["attacker-$i"] -or $v -ne $matrix["victim-$i"]) { throw "Mismatch $i" }
     }
+    foreach ($peer in 'first','second') {
+        $frames=@(Select-String -LiteralPath (Join-Path $dir "$peer.log") -Pattern 'FUGA_FOLD role=(attacker|victim) down=([-.0-9]+) yaw=([-.0-9]+)')
+        if ($frames.Count -ne 6) { throw "Expected three pose frames per obstruction on $peer, got $($frames.Count)" }
+        Write-Output $frames[0].Line
+        $side=$frames[0].Matches[0].Groups[1].Value
+        $axis=if ($side -eq 'victim') { 2 } else { 3 }
+        $samples=$frames | ForEach-Object { $_.Matches[0].Groups[$axis].Value }
+        Write-Output "FOLD $side $($samples -join ',')"
+    }
     Write-Output "PASS 66/66 server = HUD = victim, requested lag $LagMs ms"
     Write-Output ((0..65 | ForEach-Object { $matrix["server-$_"] }) -join ',')
 } catch {
