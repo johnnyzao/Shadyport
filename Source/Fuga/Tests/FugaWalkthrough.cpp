@@ -122,6 +122,7 @@ namespace FugaWalkthrough
             Box->SetWorldLocation(Centre);
             return Box;
         };
+        static double StandingZ=0.;
         switch (Step)
         {
         case 0:
@@ -143,6 +144,21 @@ namespace FugaWalkthrough
         case 1:
             if (Age<.20) return;
             if (Distance<235 || Runner.GetMesh()->bOwnerNoSee) return Finish(false);
+            StandingZ=View.Location.Z;
+            Runner.Crouch();
+            Step=201;
+            Changed=Now;
+            return;
+        case 201:
+            if (!Runner.bIsCrouched || Age<.5) return;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_PERSPECTIVE crouch_delta_cm=%.3f"),View.Location.Z-StandingZ);
+            if (FMath::Abs(View.Location.Z-StandingZ)>1.) return Finish(false);
+            Runner.UnCrouch();
+            return Next();
+        case 202:
+            if (Runner.bIsCrouched || Age<.5) return;
+            if (FMath::Abs(View.Location.Z-StandingZ)>1.) return Finish(false);
+            Step=1;
             Held=Aimed();
             Key(EKeys::W,true);
             Key(EKeys::Z,true);

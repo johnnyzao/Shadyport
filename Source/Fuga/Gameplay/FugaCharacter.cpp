@@ -625,7 +625,7 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
     if (Third>0)
     {
         const float Height=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+LowEyeHeight();
-        const float Offset=CastChecked<UFugaBodyMesh>(GetMesh())->ShoulderHeight(Height)-Height;
+        const float Offset=CastChecked<UFugaBodyMesh>(GetMesh())->ShoulderHeight()-Height;
         FRotator Rotation;
         Camera=FugaPerspective::Place(*GetWorld(),this,Start,View,Third,ShoulderAim,Rotation,Offset,Side);
     }

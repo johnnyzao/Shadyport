@@ -280,7 +280,7 @@ FVector AFugaCharacter::ShoulderCamera(const FVector& Eye,const FRotator& Look,f
     const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
     FRotator Unused;
     return FugaPerspective::Place(*GetWorld(),this,Eye,Look,Third,ShoulderAim,Unused,
-        Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet,Side);
+        Body->ShoulderHeight()-EyeAboveFeet,Side);
 }
 
 void AFugaCharacter::UpdateShoulder(float DeltaSeconds)
@@ -292,7 +292,7 @@ void AFugaCharacter::UpdateShoulder(float DeltaSeconds)
     {
         const auto* Body=CastChecked<UFugaBodyMesh>(GetMesh());
         const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
-        const float Height=Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet;
+        const float Height=Body->ShoulderHeight()-EyeAboveFeet;
         const FVector Eye=Eyes->GetComponentLocation();
         const FRotator Look=GetBaseAimRotation();
         PreferredRoom=FugaPerspective::Room(*GetWorld(),this,Eye,Look,Aim,Height,Preferred);

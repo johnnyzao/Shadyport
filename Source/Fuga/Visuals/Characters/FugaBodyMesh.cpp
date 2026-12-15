@@ -238,12 +238,12 @@ void UFugaBodyMesh::UpdateLocomotion(EFugaLowMove Move,bool bCrouched,double Ela
     if (!Travel.IsZero()) Cycle=FMath::Fmod(Cycle+Speed*Dt*.042f,2.f*PI);
 }
 
-float UFugaBodyMesh::ShoulderHeight(float PhysicalEyeHeight) const
+float UFugaBodyMesh::ShoulderHeight() const
 {
-    const float Standing=FMath::Clamp(PhysicalEyeHeight,158.5f,161.5f);
-    const float Crouched=FMath::Lerp(Standing,113.f,CrouchWeight);
+    // Same feet-relative reference for standing and crouching.
+    constexpr float Standing=92.f+68.f;
     const float Slide=FMath::IsNearlyZero(SlideSide) ? 92.f : 82.f;
-    return FMath::Lerp(Crouched,Slide,SlideWeight);
+    return FMath::Lerp(Standing,Slide,SlideWeight);
 }
 
 void UFugaBodyMesh::SetAim(float Pitch,float Weight,const FQuat& Grip,float Dt,bool bInstant)
