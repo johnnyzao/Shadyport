@@ -34,14 +34,10 @@ if ($Tecnicos) {
     [void][IO.Directory]::CreateDirectory($folder)
     $modes = [ordered]@{
         'Live' = 'Live -Base'
-        'Editor' = 'Live'
+        'Pátio da Foz' = 'Live -Patio'
         'Vestuário' = 'Live -Wardrobe'
-        'Simulação' = 'Live -Simulation'
-        'Treino de equipas' = 'Live -Training'
-        '- Caldeira na Baia' = 'Live -Simulation -SimulationProfile 0'
     }
     foreach ($entry in $modes.GetEnumerator()) {
         New-FugaShortcut $folder "FUGA $($entry.Key)" 'Fuga.ps1' $entry.Value
     }
-    New-FugaShortcut $folder 'FUGA Caldeira' 'Caldeira/Caldeira.ps1' 'Jogar'
 }

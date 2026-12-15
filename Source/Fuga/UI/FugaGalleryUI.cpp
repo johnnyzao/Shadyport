@@ -209,7 +209,7 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
         Text(X-3,92,42,TEXT("A minha base"),White,FName("Black"));
         Text(X,172,13,TEXT("ESCOLHE UM PERFIL"),Fog,FName("Bold"));
         const TCHAR* Descriptions[]={
-            TEXT("Procura caixas na Bahia e vende no ferry."),
+            TEXT("Procura caixas na Bahia e vende no cais."),
             TEXT("Responde às denúncias e detém suspeitos."),
             TEXT("Entrega encomendas e denuncia assaltos.")
         };

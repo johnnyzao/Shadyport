@@ -13,6 +13,7 @@ from fuga_output import OUTPUT, capture_directory
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
+parser.add_argument("--development", action="store_true", help="Use the same editor module as Live")
 parser.add_argument("--capture", type=capture_directory)
 parser.add_argument("--port", type=int, default=18338)
 parser.add_argument("--executable", type=Path, help="Packaged Fuga/Binaries/Win64/Fuga.exe")
@@ -25,7 +26,8 @@ else:
     if not engine:
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\EpicGames\Unreal Engine\5.9") as key:
             engine = winreg.QueryValueEx(key, "InstalledDirectory")[0]
-    launch = [Path(engine) / "Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe",
+    editor = "UnrealEditor-Cmd.exe" if args.development else "UnrealEditor-Win64-DebugGame-Cmd.exe"
+    launch = [Path(engine) / "Engine/Binaries/Win64" / editor,
               ROOT / "Fuga.uproject"]
 endpoint = f"127.0.0.1:{args.port}"
 sessions = {}
@@ -120,9 +122,13 @@ def exercise():
     wait("thief", "x=880 ")
     use("thief")
     wait("thief", "seal=0 code=0 solved=0 bag=0 locked=1")
-    send("civil", "place card")
+    send("civil", "place silk")
+    wait("thief", "x=-2875 ")
     use("thief")
-    wait("thief", "card=1 wanted=1")
+    wait("thief", "wanted=1")
+    # Bring the suspect within sight of the witness at the dispatch office.
+    send("civil", "place card")
+    wait("thief", "x=-1300 ")
     send("civil", "tap report")
     wait("police", "report=1")
     send("civil", "place arrest")
@@ -133,36 +139,23 @@ def exercise():
     use("civil")
     wait("civil", "FUGA_CITY payout=2 saved=1 credits=300")
     wait("thief", "out=0")
-    send("civil", "place card2")
+    send("civil", "place watch")
+    wait("thief", "x=4525 ")
     use("thief")
-    wait("thief", "card=1 wanted=1")
-    send("civil", "place safe2")
-    use("thief")
-    wait("thief", "seal=1")
-    use("thief")
-    state = wait("thief", "code=[123]{3}")
-    cipher = re.search(r"code=(\d+)", state)[1]
-    frame("Cifra")
-    keys = ["left", "up", "right"]
-    send("thief", "tap "+keys[int(cipher[-1]) % 3]+"-bad")
-    wait("thief", "FUGA_CITY notice=Sequ")
-    for step, digit in enumerate(reversed(cipher), 1):
-        send("thief", f"tap {keys[int(digit)-1]}-{step}")
-        if step < 3:
-            wait("thief", f"solved={step}")
-    wait("thief", "bag=1 locked=0")
+    wait("thief", "wanted=1")
     send("civil", "place quay")
     time.sleep(3)
-    wait("thief", "bag=1 locked=0 out=0 x=15700")
+    wait("thief", "wanted=1 .*out=0 x=14600")
+    send("thief", "face quay")
     frame("Cais")
     send("thief", "walk on")
-    wait("thief", r"x=16[5-9]\d\d")
+    wait("thief", r"x=15[0-4]\d\d")
     send("thief", "walk off")
-    wait("thief", "FUGA_CITY payout=0 saved=1 credits=1200")
+    wait("thief", "FUGA_CITY payout=0 saved=1 credits=950")
     wait("civil", "players=2 .*locked=1", 65)
-    assert (folder / "thief.cmd.base").read_text() == "1200,1,0,0"
+    assert (folder / "thief.cmd.base").read_text() == "950,0,0,0"
     if args.capture:
-        wait("thief", "FUGA_BASE credits=1200 hauls=1", 120)
+        wait("thief", "FUGA_BASE credits=950 hauls=0", 120)
         home = folder / "thief.cmd.home.png"
         for _ in range(120):
             if home.exists():
@@ -172,7 +165,7 @@ def exercise():
             time.sleep(.2)
         else:
             raise TimeoutError("Base")
-    print("PASS / three roles, report, arrest, delivery, cipher, boarding, continuity")
+    print("PASS / three roles, report, arrest, delivery, shop theft, quay sale, continuity")
 
 
 if __name__ == "__main__":

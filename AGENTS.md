@@ -1,5 +1,10 @@
 # FUGA
 
+## Git e entregas
+
+- Trabalha sempre na `main`. Faz os commits autorizados diretamente na `main` e envia-os para `origin/main`. Não cries nem publiques branches paralelas.
+- Antes de enviar, atualiza as referências remotas e integra na `main` o trabalho entretanto publicado pelos colegas. Preserva as alterações locais e confirma no remoto que a `main` contém os commits entregues. Nunca forces a escrita na `main`.
+
 O ponto de contacto do FUGA é a conversa do líder no BitBuddies. Consulta a conversa e a documentação da área para recuperar decisões, entregas e dependências. Confirma o estado atual antes de retomar trabalho e dá precedência às instruções mais recentes do utilizador.
 
 - O orquestrador recebe pedidos e responde a dúvidas, mudanças de prioridade e pedidos de estado durante a execução. Mantém a conversa disponível, delega trabalho independente em segundo plano e reúne os resultados aqui. Evita pedir ao utilizador que transporte mensagens entre agentes.
@@ -44,7 +49,7 @@ Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-aç
 
 ## Direção do jogo · 12 de dezembro de 2026
 
-A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. Um assalto termina a bordo do ferry pelo cais de descarga. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. O antigo 3×3 é apenas treino e regressão. Abre o menu com `Tools/Fuga.ps1 Live -Menu` ou o atalho **Jogar FUGA**. Usa `Tools/Fuga.ps1 Live -Base` para entrar diretamente na base.
+A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. O saque vende-se na faixa marcada do cais de carga ou no balcão lateral. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. O 3×3 fica limitado a testes automáticos. Os únicos destinos jogáveis são a base privada, a Bahia, o Vestuário e o Pátio da Foz. Abre o menu com `Tools/Fuga.ps1 Live -Menu` ou o atalho **Jogar FUGA**. Usa `Tools/Fuga.ps1 Live -Base` para entrar diretamente na base.
 
 ## Identidade obrigatória da câmara
 
@@ -65,7 +70,7 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 
 - Segue a [organização do projeto](Docs/Organizacao-FUGA.md). Guarda os originais em `Assets/` por família e o código em `Source/Fuga/` por responsabilidade. Mantém só `Jogar FUGA` na raiz. Os atalhos técnicos são opcionais e pertencem a `Tools/Atalhos/`.
 
-- A revisão habitual é no Unreal. Em desenvolvimento usa a sessão nativa do projeto. Usa por defeito UnrealEditor em modo de jogo com Live Coding. Abre o Vestuário com `Tools/Fuga.ps1 Live -Wardrobe` ou a Baía com o atelier com `Live -Training`. O jogo usa apenas três mapas: `Menu` (menu, base e Vestuário), `Baia` e `Patio` (Zona de testes). O antigo Treino (campo de tiro e pista), o Mostruário e o nível de inspeção da Foz foram retirados a 14 de dezembro de 2026. Abre a interface completa do editor apenas a pedido. As janelas em modo de jogo usam UnrealEditor.exe com Live Coding. A Baía com `-Training` lê o perfil do atelier e pode ter um aspeto diferente do jogo. Para comparar com a entrega, abre o menu com `Live -Menu`.
+- A revisão habitual é no Unreal. Em desenvolvimento usa a sessão nativa do projeto. Usa por defeito UnrealEditor em modo de jogo com Live Coding. Abre o Vestuário com `Tools/Fuga.ps1 Live -Wardrobe` ou o Pátio da Foz com `Live -Patio`. O jogo usa apenas três mapas: `Menu` (menu, base e Vestuário), `Baia` e `Patio` (Zona de testes). O antigo Treino (campo de tiro e pista), o Mostruário e o nível de inspeção da Foz foram retirados a 14 de dezembro de 2026. Abre a interface completa do editor apenas a pedido. As janelas em modo de jogo usam UnrealEditor.exe com Live Coding. Para comparar com a entrega, abre o menu com `Live -Menu`.
 - Para cada alteração escolhe a atualização mínima compatível. Usa o perfil do atelier para os parâmetros suportados, Live Coding para C++ compatível e reinicia apenas a sessão necessária para alterações estruturais. Verifica no motor o resultado e diz qual a janela atualizada. Preserva as sessões do utilizador. Não abras o browser por rotina para mostrar o jogo. Reserva capturas web para pedidos explícitos ou para consulta remota.
 - Não empacotes por cada ajuste. O pacote Windows fica para entregas conjuntas, distribuição ou testes que precisem dele.
 

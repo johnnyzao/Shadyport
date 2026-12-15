@@ -6,9 +6,9 @@
 
 O mapa oficial da Baía é a **Foz**. O circuito liga Porto, Gaia, Marina e Ilha do Meio. Abre o jogo pela base com `Tools/Fuga.ps1 Live -Base`.
 
-A tua base fica fora dos servidores. Entra na Baía como **ladrão, polícia ou civil**. Assalta o banco e foge pelo cais de descarga para dentro do ferry, investiga denúncias ou trabalha nas entregas. Cada jogador entra e sai ao seu ritmo.
+A tua base fica fora dos servidores. Entra na Baía como **ladrão, polícia ou civil**. Explora as caixas e vende o saque no cais de carga, investiga denúncias ou trabalha nas entregas. Cada jogador entra e sai ao seu ritmo.
 
-Consulta a [economia da Baía](Docs/Economia.md) para os assaltos, a venda no ferry, os preços da Casa da Maré e o equipamento aprovado.
+Consulta a [economia da Baía](Docs/Economia.md) para os assaltos, a venda no cais, os preços da Casa da Maré e o equipamento aprovado.
 
 ## Primeira instalação no Windows
 
@@ -36,46 +36,25 @@ Começa cada tarefa com a branch main atualizada. Cria uma branch por alteraçã
 
 Abre a base com `Tools/Fuga.ps1 Live -Base`. Para criar um servidor independente neste PC, usa primeiro `Tools/Fuga.ps1 Live -CityServer`. Consulta [A base e a Baía](Docs/BaiaAberta.md) para os comandos, a persistência e os limites desta versão.
 
-## Simulação local · Doca 09
+## Zona de Testes
 
-Para experimentar os sete utilitários com personagens, abre o atalho local **FUGA - Caldeira na Baia** ou escolhe o perfil de ladrão na simulação da Doca 09. A pé e de mãos livres, carrega em **U** para abrir o inventário. Consulta os [controlos e efeitos da Caldeira](Docs/BaiaAberta.md#caldeira).
+Escolhe **Zona de Testes** no menu ou usa `Tools/Fuga.ps1 Live -Patio` para entrar no Pátio da Foz. O mapa dá acesso à base privada e à cidade da Bahia, com Porto, Cais de Gaia e Marina. O Vestuário continua no menu.
 
-Escolhe **Simulação** no menu ou na base, abre o atalho **FUGA Simulação** ou usa `Tools/Fuga.ps1 Live -Simulation`. Entras como polícia. Há cinco bots, dois carros em rota de colisão e um terceiro estacionado ao teu lado. A atividade começa sozinha. Os resultados só contam até reiniciares o cenário ou saíres.
-
-Logo a seguir ao carro estacionado, à direita, tens a **loja de treino**. Começas de mãos vazias. Aproxima-te a pé como polícia ou ladrão, sem a mala, e carrega em **E**. Compra com o rato ou com as setas e **Enter**. As sete armas têm preço e o saldo é ilimitado. As compras ficam só na simulação e desaparecem ao repor o cenário, mudar de perfil ou sair.
-
-Cada compra equipa a peça e ocupa o próximo atalho de **1 a 9** e depois **0**. Para reorganizar, seleciona uma peça comprada na loja e prime outro número ocupado. **Esc** fecha o painel. A roda percorre as tuas compras e **Q** volta à peça anterior. **B** abre o inventário das compras. **U** dá acesso aos utilitários.
-
-| Tecla | Ação |
-| --- | --- |
-| F | Entrar ou sair do carro |
-| F5 | Repor carros, bots, banco, contadores e compras da loja |
-| F6 | Mudar entre polícia, civil e ladrão e recomeçar |
-| F7 | Repetir a colisão com os dois carros livres |
-| F8 | Provocar a queda do bot não civil mais próximo |
-| P | Suspender ou retomar a atividade automática. Continuas a poder andar e conduzir |
-| Tab ou M | Manter premida para ver posições e contadores |
-| Home | Voltar ao menu |
-
-Usa **E** junto dos pontos de interação. Como civil podes fazer entregas e denunciar um suspeito visível com **C**. Como polícia podes detê-lo de perto. Como ladrão tens o cofre para ti. Recolhe o cartão, quebra o lacre e liga o descodificador. Lê as setas da direita para a esquerda e leva a mala para a área marcada do ferry.
+Na cidade, vende o saque a pé na faixa marcada do cais de carga. As mercadorias também podem ser vendidas no balcão ao lado.
 
 ## Pacote Windows · Win64 Development 0.4.0
 
 [**Abrir FUGA para Windows**](Builds/FUGA/Windows/Fuga.exe) · [Jogar com amigos](Docs/Equipa.md) · [Roadmap](ROADMAP.md)
 
-Mantém as pastas Engine e Fuga junto ao Fuga.exe. No menu, escolhe **Jogar** para abrir a base e entrar na Baía ou **Vestuário** para mudar a personagem. O treino de equipas e os ensaios da varanda usam o mesmo executável.
+Mantém as pastas Engine e Fuga junto ao Fuga.exe. No menu, escolhe **Jogar** para abrir a base e entrar na Baía ou **Vestuário** para mudar a personagem.
 
 Na raiz do projeto, abre o PowerShell. Cada linha inicia um modo independente.
 
 ```powershell
 .\Tools\Fuga.ps1 Play
 .\Tools\Fuga.ps1 Solo
-.\Tools\Fuga.ps1 Solo -Training
-.\Tools\Fuga.ps1 Varanda
 .\Tools\Fuga.ps1 Pair -Port 17931
 ```
-
-**Varanda** coloca-te no ponto de lançamento. Espera pela contagem e carrega em V sem mexer na mira. F5 repete a receção pelo colega, F6 ensaia a interceção e F7 o ressalto. F8 antecipa a partida do carro para treinares o momento do passe. H oculta o guia. **Pair** abre duas janelas neste computador. Para ligações entre computadores usa Host e Join com o mesmo pacote.
 
 ## Nome e ícone
 
@@ -83,7 +62,7 @@ O [arquivo de marca de 12 de dezembro de 2026](Docs/Identidade/Marca/2026-12-12/
 
 ## C2 · Barro mate
 
-O [guia visual da Baía](Docs/Identidade/Baia-em-jogo.md) orienta o jogo. O menu apresenta o Maré GT em movimento de câmara no Unreal. O HUD mostra o tempo, a equipa e o estado da mala. Na versão de desenvolvimento, mantém **M** para consultar a carta da Baía ou **Tab** para ver as classificações da ronda. No pacote Windows anterior, o mapa e as equipas ainda partilham a tecla **Tab**. Nas partidas, a Baía usa fachadas, toldos, azulejos, árvores, uma torre do relógio e um ferry em barro mate. Poente veste menta e Nascente veste coral. O Maré GT recupera a carroçaria, os vidros e as jantes da versão Impacto. A mala mantém o acabamento em barro mate.
+O [guia visual da Baía](Docs/Identidade/Baia-em-jogo.md) orienta o jogo. O menu apresenta o Maré GT em movimento de câmara no Unreal. O HUD mostra o tempo, a equipa e o estado da mala. Na versão de desenvolvimento, mantém **M** para consultar a carta da Baía ou **Tab** para ver as classificações da ronda. No pacote Windows anterior, o mapa e as equipas ainda partilham a tecla **Tab**. Nas partidas, a Baía usa fachadas, toldos, azulejos, árvores, uma torre do relógio e um cais de carga em barro mate. Poente veste menta e Nascente veste coral. O Maré GT recupera a carroçaria, os vidros e as jantes da versão Impacto. A mala mantém o acabamento em barro mate.
 
 O menu abre com **Jogar** selecionado. Usa o rato ou as setas e Enter. Os novos sons assinalam navegação, confirmação, lançamento, receção e ressalto da mala. O ambiente do cais acompanha a ronda. **=** alterna as confirmações em jogo.
 
@@ -130,15 +109,14 @@ O projeto Windows desativa o plugin Android File Server, que grava um token loca
 
 ### Testes adicionais no pacote
 
-Para validar a Baía aberta, a economia, a loja de treino, o HUD e a simulação em perfis temporários, executa estes comandos a partir da raiz. A simulação usa renderização fora do ecrã para verificar a geometria do carro. As capturas são opcionais.
+Para validar a cidade e o Pátio da Foz, executa estes comandos a partir da raiz com um pacote atualizado. Para usar o módulo do Live, substitui `--executable $jogo` por `--development` nos ensaios da cidade e do Pátio.
 
 ```powershell
 $jogo = '.\Builds\FUGA\Windows\Fuga\Binaries\Win64\Fuga.exe'
 python -B Tests/baia_aberta.py --executable $jogo --port 19948
 python -B Tests/economia.py --executable $jogo --port 19951
-python -B Tests/loja_doca09.py --executable $jogo
+python -B Tests/patio_foz.py --executable $jogo
 python -B Tests/bruma_pings.py --executable $jogo
-python -B Tests/simulacao.py --executable $jogo
 ```
 
 ### Ferramentas de desenvolvimento
@@ -153,14 +131,13 @@ Para desenvolver, usa Unreal Engine 5.9.0, Visual Studio Build Tools 2022 com MS
 | Build | Compilar FugaEditor Win64 Development |
 | Editor | Abrir o editor |
 | Live -Menu | Abrir o menu do jogo em desenvolvimento |
-| Live -Base | Abrir a garagem privada |
-| Live -Training | Abrir o treino na Baía com o [atelier](Docs/Identidade/Atelier.md) |
-| Live | Abrir a interface do editor com o perfil do atelier |
+| Live -Base | Abrir a base privada |
+| Live | Abrir o menu de desenvolvimento |
 | Map | Regenerar a Baía e importar os recursos gerados pelo projeto |
-| Play -FromSource | Compilar o editor e abrir a versão das fontes. A mesma opção funciona com Solo, Varanda, Pair, Host e Join |
+| Play -FromSource | Compilar o editor e abrir a versão das fontes. A mesma opção funciona com Solo, Pair, Host e Join |
 | Package | Compilar o jogo e empacotar a Baía, o Menu e o Pátio em Builds/FUGA/Windows |
 | Test -Suite Rules | Testar as regras C++ e os dados sem abrir o Unreal |
-| Test -Suite All | Validar a versão comum completa, incluindo o 3v3 local |
+| Test -Suite All | Validar a versão comum completa, incluindo as regressões técnicas |
 
 Sem `-FromSource`, os comandos de jogo usam exclusivamente a versão empacotada. O lançador portátil na pasta Windows aceita os mesmos modos de jogo. Se o motor estiver fora do registo da Epic, usa `-EngineRoot 'E:\EpicGames\UE_5.9'`. Fecha a versão comum antes de voltar a empacotar e evita abrir o projeto em simultâneo durante a regeneração do mapa.
 
@@ -168,14 +145,7 @@ Em caso de erro no editor, consulta `Saved/Logs/Fuga.log`. A fase atual é de tr
 
 Os provadores web são opcionais. Para repor as dependências do Bruma, executa `npm install --prefix .artifacts/bruma-provador @resvg/resvg-js@2.6.2 esbuild@0.25.12 playwright-core@1.56.1 three@0.180.0`. O gerador histórico do Atelier usa uma pasta npm com Three.js e esbuild e requer os recursos locais de `../.runtime/previews/fuga-identidade-02` e `fuga-barro-mate`.
 
-## Percurso para experimentar
-
-1. Carrega em F para entrar no Maré GT ou segue a pé. Sai em frente e vira para o centro, conforme o letreiro junto à garagem. O câmbio fica no topo da escadaria. O carro pode contornar a praça e parar junto à varanda.
-2. Mantém E durante dois segundos ao lado do cofre. Um impacto, a saída da zona ou largar a tecla interrompem a abertura. O primeiro jogador a completar a ação fica com a mala. O alarme avisa os dois lados.
-3. Quem leva a mala tem as mãos ocupadas. Podes largá-la, lançá-la ou guardá-la junto à traseira do carro parado. Uma bagageira aberta pode intercetar o passe, mesmo que seja do adversário. Para a retirar, mantém E durante um segundo junto à traseira do carro parado.
-4. Contorna o mercado por um dos dois lados, atravessa a passadeira a pé e permanece dois segundos no convés com a mala. Só conta uma entrega iniciada dentro do tempo. Se já estiver em curso quando o relógio chegar a zero, mantém-te no convés até terminar.
-
-No mapa, a última posição conhecida do portador ou do carro com a mala é atualizada a cada cinco segundos. Os carros e os colegas da tua equipa aparecem em tempo real. O mapa não interrompe a partida.
+## Controlos
 
 Cada ação admite dois atalhos independentes. Seleciona **+** para adicionar o segundo e **×** para remover apenas a atribuição escolhida. Se o atalho já estiver em uso, confirma a troca ou transferência com **Enter**, ou cancela com **Esc**.
 
@@ -194,7 +164,6 @@ Todas as teclas da partida estão em **Definições → Teclas** e podem ser tro
 | M | Manter para ver a carta da Baía na versão de desenvolvimento |
 | Tab | Manter para ver as classificações por equipa e os lugares livres |
 | F2/F3, F4 a pé | Ajustar sensibilidade, alternar campo de visão |
-| P em Solo -Training | Alternar a simulação de jogadores |
 | R, Q | Recarregar e alternar entre o modelo principal e a Brasa |
 | Ctrl durante o sprint | Deslizar para a frente ou de lado, conforme a trajetória. **Agachar** e **Deslizar** podem ter teclas diferentes. |
 | T | Voltar à garagem e repor as cargas |

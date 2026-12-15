@@ -403,16 +403,19 @@ void AFugaGameMode::InitGameState()
     Super::InitGameState();
     const TCHAR* Args=FCommandLine::Get();
     auto* GS=GetGameState<AFugaGameState>();
+    GS->bCity=true;
+#if !UE_BUILD_SHIPPING
+    // Only the automated regression harness can start the old round rules.
     FString TeamProbePath;
-    GS->bCity=!FParse::Param(Args,TEXT("FugaTraining")) && !FParse::Param(Args,TEXT("FugaVaranda"))
-        && !FParse::Param(Args,TEXT("FugaWalkthrough")) && !FParse::Value(Args,TEXT("FugaTeamProbe="),TeamProbePath);
+    GS->bCity=!FParse::Param(Args,TEXT("FugaWalkthrough")) &&
+        !FParse::Value(Args,TEXT("FugaTeamProbe="),TeamProbePath);
+#endif
     const bool Patio=GetWorld()->GetMapName().EndsWith(TEXT("Patio"));
-    if (GetNetMode()==NM_Standalone && GetWorld()->URL.HasOption(TEXT("Admin")) &&
-        ((Patio && GetWorld()->URL.HasOption(TEXT("Parque"))) || (!Patio && GetWorld()->URL.HasOption(TEXT("Simulacao")))))
+    if (GetNetMode()==NM_Standalone && Patio)
     {
         GS->bCity=true;
         GS->Block=MakeShared<FFugaBlock>();
-        GS->Block->Shop.bLab=Patio;
+        GS->Block->Shop.bLab=true;
         GS->Pier=FFugaBlock::Ferry;
         GS->Bag=CaseStart=FFugaBlock::Vault;
     }
@@ -494,8 +497,8 @@ void AFugaGameMode::BeginPlay()
             }
         }),.10f,true,1.5f);
     }
-    bVaranda=FParse::Param(Args,TEXT("FugaVaranda"));
-    bSimulationAllowed=GetNetMode()==NM_Standalone && !bVaranda && !FParse::Param(Args,TEXT("NoBots")) &&
+    bVaranda=!GS->bCity && FParse::Param(Args,TEXT("FugaVaranda"));
+    bSimulationAllowed=!GS->bCity && GetNetMode()==NM_Standalone && !bVaranda && !FParse::Param(Args,TEXT("NoBots")) &&
         (FParse::Param(Args,TEXT("FugaTraining")) ||
          (FParse::Param(Args,TEXT("FugaWalkthrough")) && FParse::Param(Args,TEXT("FugaCity"))));
     bBots=bSimulationAllowed;

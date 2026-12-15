@@ -374,16 +374,16 @@ void AFugaHUD::DrawHUD()
         else if (bOwn || bTransport)
         {
             Goal=GS->Pier;
-            GoalIcon=EBrumaIcon::Ferry;
-            Task=bTransport ? TEXT("Estaciona no cais") : TEXT("Entra no ferry");
+            GoalIcon=EBrumaIcon::Luggage;
+            Task=bTransport ? TEXT("Estaciona no cais") : TEXT("Entrega no cais");
             Detail=bTransport ? TEXT("Retira a mala e segue a pé") : TEXT("Cais de descarga");
         }
         else if (User->Goods().Value()+User->FieldLootValue()>0 && !User->bCard)
         {
             Goal=GS->Pier;
-            GoalIcon=EBrumaIcon::Ferry;
-            Task=TEXT("Vende o saque no ferry");
-            Detail=TEXT("Convés de carga");
+            GoalIcon=EBrumaIcon::Luggage;
+            Task=TEXT("Vende o saque no cais");
+            Detail=TEXT("Cais de carga");
         }
         else
         {
@@ -466,7 +466,7 @@ void AFugaHUD::DrawHUD()
     const FVector Goal=(bOwn || bTransport) ? GS->Pier : (GS->Courier || GS->Cargo) ? GS->Beacon : GS->Bag;
     const FVector Delta=Goal-P->GetActorLocation();
     const bool AllyHas=(GS->Cargo && GS->Cargo->bEast==bEast) || (GS->Courier && GS->Courier->East()==bEast);
-    const TCHAR* Task=bOwn ? TEXT("Leva a mala ao ferry") : bTransport ? TEXT("Vai até ao cais") :
+    const TCHAR* Task=bOwn ? TEXT("Leva a mala ao cais") : bTransport ? TEXT("Vai até ao cais") :
         GS->bLocked ? TEXT("Abre o cofre") : GS->bFlying ? TEXT("Segue a mala") :
         AllyHas ? TEXT("Escolta a mala") : GS->Cargo || GS->Courier ? TEXT("Recupera a mala") : TEXT("Apanha a mala");
     const TCHAR* Destination=(bOwn || bTransport) ? TEXT("Ferry") : GS->bLocked ? TEXT("Varanda") :

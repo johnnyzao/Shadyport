@@ -85,7 +85,7 @@ void AFugaPlayerController::StartUse(AFugaCharacter& Runner,int32 Id)
     using namespace FugaTrade;
     const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
     if (Id==Escuta) { CityNotice(TEXT("Voz de grupo ainda indisponível")); return; }
-    if (Id==Norteiro) { CityNotice(TEXT("Rumo ao ferry ativo")); return; }
+    if (Id==Norteiro) { CityNotice(TEXT("Rumo ao cais ativo")); return; }
     if (Id==Dobra || Id==Posto || Id==Conserva)
     {
         if (Runner.HP>=100) { CityNotice(TEXT("Vida completa")); return; }

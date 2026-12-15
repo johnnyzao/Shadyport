@@ -18,7 +18,7 @@ namespace
     struct FPlace { double U, V; const TCHAR* Name; const TCHAR* Sub; const TCHAR* Line1; const TCHAR* Line2; const TCHAR* Cta; };
     const FPlace Places[PlaceCount] = {
         {.585, .405, TEXT("Baía"), TEXT("CIDADE DE COMBATE"),
-            TEXT("Cidade aberta a ladrões, polícias e civis."), TEXT("Os assaltos terminam a bordo do ferry."), TEXT("Entrar na Baía")},
+            TEXT("Cidade aberta a ladrões, polícias e civis."), TEXT("Vende o saque no cais de carga."), TEXT("Entrar na Baía")},
         {.255, .33, TEXT("A minha base"), TEXT("TERRENO VAZIO"),
             TEXT("Base privada, fora dos servidores."), TEXT("O local ainda está por escolher."), TEXT("Entrar na base")},
     };
