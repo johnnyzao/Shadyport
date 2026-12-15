@@ -1,0 +1,29 @@
+FUGA · GESTO 11 | Marcha e postura · Chrome de desktop
+Serve a pasta com python -m http.server 8751 --bind 127.0.0.1 e abre http://127.0.0.1:8751/index.html#salto-corrida.
+Uma versão por movimento. Os cartões escolhem movimentos. Frente → Trás reproduz as duas direções de marcha ou de corrida por ordem. O botão Individual mantém apenas a direção selecionada. Espaço pausa e as setas percorrem a linha de tempo.
+
+Origem dos ciclos
+Gesto 07 definiu os perfis Lastro e Eco. Gesto 10 adotou a pose inicial de MM_Idle e a corrida MF_Unarmed_Jog_Fwd com a raiz de repouso. ciclos.py recupera as funções de output/gesto-10/render.py sem adereços, calcula as transformações globais pela hierarquia e guarda a diferença para a referência do esqueleto.
+Lastro — pose inicial e modulação de coluna e pescoço de Gesto 10, avaliada 84 vezes em 1,4 s. Eco — 18 fotogramas a 30 Hz, ciclo de 0,6 s. A marcha frontal tem 1,28 s. O recuo a andar tem 1,32 s e uma fase de duplo apoio, com contacto inicial do antepé e saída pelo calcanhar. A corrida atrás tem 0,78 s, apoios mais curtos, elevação do joelho e voo. Os três ciclos são procedimentais e independentes do clip Eco. As laterais e diagonais seguem percursos de apoio no chão com abertura e avanço próprios. solas.json contém os 121 pontos de FugaSoles.h usados para calcular a altura de contacto.
+O salto completo dura 1,71 s. Saltar, Queda e Aterrar reproduzem intervalos contíguos da mesma trajetória. A ação isolada repete o intervalo escolhido por corte. Desativa Repetir para manter a última pose. Arrancar e travar usa uma curva de distância que estabiliza nos extremos. Ao mudar de marcha, a transição usa uma pose estática da ação anterior durante 0,16 s. O salto e as suas fases arrancam diretamente. Não existe um segundo ciclo de marcha em fundo.
+
+Referências de movimento e implementação
+Epic Games, Lyra e Game Animation Sample, separação por direção, estados de movimento e aterragem.
+https://dev.epicgames.com/documentation/unreal-engine/animation-in-lyra-sample-game-in-unreal-engine
+https://dev.epicgames.com/documentation/en-us/unreal-engine/game-animation-sample-project-in-unreal-engine
+Forward and Backward Walking: Multifactorial Characterization of Gait Parameters — https://www.mdpi.com/1424-8220/23/10/4671
+Corrida atrás — https://pmc.ncbi.nlm.nih.gov/articles/PMC3013407/
+Os ciclos de recuo foram desenhados para este estudo. Não há clips de marcha ou corrida para trás no conjunto local de animações sem equipamento.
+
+Frontal — função basePose e dados da versão anterior preservados. 36 amostras reais de bacia, joelhos e tornozelos de Tests/Fixtures/Locomotion/FrontBefore8065.csv. O ficheiro lastro.json mantém as posições da base anterior usadas exclusivamente no frontal. Laterais — a bacia desloca-se para o lado da perna estendida, a outra recolhe, o calcanhar entra primeiro e a ponta do pé fica elevada. O braço oposto desce para equilibrar o tronco. A recuperação transfere o peso antes de voltar a juntar os apoios. O trecho de deslize de 0,54 s integra uma ação de 1,54 s. O frontal mantém a base anterior.
+Referências fotográficas de silhueta e transferência de peso
+https://timely-web.jp/article/216/
+https://cdn2.sportngin.com/attachments/document/aeaa-2281637/chp8.pdf#page=26
+
+Saltar a correr — #salto-corrida. Eco entra no apoio esquerdo e retoma no direito. A ação dura aproximadamente 2,26 s. A impulsão ocorre aos 0,71 s e a receção aos 1,31 s. A curva de posição relativa da grelha em apoio.json usa 273 amostras da trajetória dos pontos inferiores das solas. Integra a deslocação do ponto de contacto mais baixo entre amostras e mantém velocidade constante em voo. São 12 m visuais por ciclo, com a grelha a deslocar-se sob o modelo.
+A postura baixa usa pés desfasados, inclinação à frente e braços fletidos.
+Captura CMU Graphics Lab, financiamento NSF EIA-0196217 e conversão BVH por Bruce Hahne. As outras ações são estudos procedimentais, incluindo duas explorações de natação e subida de obstáculo.
+
+Reprodução
+O modelo Ladrao.glb foi convertido a partir de SK_Ladrao.fbx e dos mapas de cor do projeto pelo Blender 4.5.15. Para regenerar, executa blender -b -P rig.py nesta pasta do repositório, com Assets/Personagens/Modelos/Ladrao1024 disponível. Com o projeto FUGA e Unreal 5.9, passa o caminho absoluto de ciclos.py a UnrealEditor-Cmd.exe Fuga.uproject -run=pythonscript -script=CAMINHO -NullRHI -unattended -NoSound. O código de visualização está em galeria.js. Three.js sob licença MIT.
+Estudo provisório no browser. A adaptação de rotações às proporções do Ladrão, os apoios e as transições são aproximações. A reprodução é no lugar, sem simulação de deslocamento ou colisão. Falta comparar o render final e as transições no Unreal 5.9.
