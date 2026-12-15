@@ -36,7 +36,7 @@ void FFugaBlock::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController&
             Label(FugaKeys::Name(EFugaAction::Use)+(Shop.AtCars(P) ? TEXT("   Comprar carro") : TEXT("   Comprar equipamento")),Mid,H*.5f+80,20,Light,420,true);
         if (Now<NoticeUntil || Now<PC.MessageUntil)
             Label(Now<PC.MessageUntil ? PC.CityMessage : Bulletin,Mid,H-190,20,Light,520,true);
-        if (PC.IsInputKeyDown(FugaKeys::Get(EFugaAction::Scores)) || PC.MapOpen())
+        if (FugaKeys::Down(&PC,EFugaAction::Scores) || PC.MapOpen())
         {
             UI.Panel(Mid-326,H*.5f-217,652,434,Paint(0x0C1726,.98f),12);
             UI.Say(TEXT("PÁTIO DA FOZ     /     CIRCUITO"),Mid-290,H*.5f-184,19,Paper);
@@ -65,7 +65,7 @@ void FFugaBlock::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController&
         }
         return;
     }
-    if (PC.IsInputKeyDown(FugaKeys::Get(EFugaAction::Scores)) || PC.MapOpen())
+    if (FugaKeys::Down(&PC,EFugaAction::Scores) || PC.MapOpen())
     {
         FBruma{B}.Veil(Mid,H*.5f-238,476,1070);
         const float L=Mid-436,T=H*.5f-210;

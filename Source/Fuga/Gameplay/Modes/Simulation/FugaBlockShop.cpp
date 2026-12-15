@@ -202,7 +202,7 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
             SetView(PC,View==Target ? EView::Closed : Target);
             return true;
         }
-        if (!Open() && AtCars(*P) && Key==FugaKeys::Get(EFugaAction::Use))
+        if (!Open() && AtCars(*P) && FugaKeys::Is(EFugaAction::Use,Key))
         {
             SetView(PC,EView::Cars);
             return true;
@@ -210,7 +210,7 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
         if (View==EView::Cars)
         {
             constexpr int32 Count=AFugaCar::LastGarageCar+1;
-            if (Key==EKeys::Escape || Key==FugaKeys::Get(EFugaAction::Use)) SetView(PC,EView::Closed);
+            if (Key==EKeys::Escape || FugaKeys::Is(EFugaAction::Use,Key)) SetView(PC,EView::Closed);
             else if (Key==EKeys::Left || Key==EKeys::Up || Key==EKeys::MouseScrollUp) Row=(Row+Count-1)%Count;
             else if (Key==EKeys::Right || Key==EKeys::Down || Key==EKeys::MouseScrollDown) Row=(Row+1)%Count;
             else if (Key==EKeys::Enter) BuyCar(PC);
@@ -230,9 +230,9 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
     const bool Back=Open() ? Key==EKeys::MouseScrollUp : FugaKeys::Is(EFugaAction::PreviousItem,Key);
     if (!Open())
     {
-        if (Key==FugaKeys::Get(EFugaAction::Use) && Near(*P)) SetView(PC,EView::Shop);
+        if (FugaKeys::Is(EFugaAction::Use,Key) && Near(*P)) SetView(PC,EView::Shop);
         else if (bLab) return false;
-        else if (Key==FugaKeys::Get(EFugaAction::Inventory)) SetView(PC,EView::Inventory);
+        else if (FugaKeys::Is(EFugaAction::Inventory,Key)) SetView(PC,EView::Inventory);
         else if (P->Utility) return false; // Caldeira handles its own selection.
         else if (Slot!=INDEX_NONE)
         {
@@ -245,7 +245,7 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
                     P->SelectDesign(uint8(Id),bSame);
             }
         }
-        else if (Key==FugaKeys::Get(EFugaAction::Swap)) Select(Previous,*P);
+        else if (FugaKeys::Is(EFugaAction::Swap,Key)) Select(Previous,*P);
         else if (Next || Back)
         {
             const int32 I=Slots.IndexOfByKey(Selected);
@@ -256,8 +256,8 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
     }
 
     const bool Buying=View==EView::Shop;
-    if (Key==EKeys::Escape || Key==FugaKeys::Get(EFugaAction::Use) ||
-        Key==FugaKeys::Get(EFugaAction::Inventory) || (Buying && !bLab && !Near(*P)))
+    if (Key==EKeys::Escape || FugaKeys::Is(EFugaAction::Use,Key) ||
+        FugaKeys::Is(EFugaAction::Inventory,Key) || (Buying && !bLab && !Near(*P)))
         SetView(PC,EView::Closed);
     else if (Key==EKeys::Down || Next) Row=(Row+1)%ShopItemCount;
     else if (Key==EKeys::Up || Back) Row=(Row+ShopItemCount-1)%ShopItemCount;

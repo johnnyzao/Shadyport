@@ -161,7 +161,7 @@ namespace
             if ((Part->GetFName()==TEXT("SupplyView") || Part->GetFName()==TEXT("SupplyBody")) &&
                 Part->GetStaticMesh()) ++Props;
         UE_LOG(LogTemp,Display,TEXT("FUGA_FIELD_PROBE seq=%d ok=%d ready=%d view=%d cursor=%d ")
-            TEXT("w=%d shift=%d pawn_speed=%d sliding=%d vz=%d ride=%d car_speed=%d driver=%d boot_open=%d ammo=%d design=%d ")
+            TEXT("w=%d shift=%d pawn_speed=%d sliding=%d crouched=%d vz=%d ride=%d car_speed=%d driver=%d boot_open=%d ammo=%d design=%d ")
             TEXT("pack=%d external=%d weapon=%d weapon_cell=%d primary=%d hot3=%d selected=%d dragged=%d can_drop=%d ")
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d dobra=%d dobra_cell=%d ")
@@ -169,7 +169,7 @@ namespace
             TEXT("coffee=%d water=%d meals=%d integrity=%d"),
             Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
             int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
-            FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.Sliding()),
+            FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.Sliding()),int32(Runner.bIsCrouched),
             FMath::RoundToInt32(Runner.GetVelocity().Z),int32(Runner.Ride!=nullptr),
             Runner.Ride ? FMath::RoundToInt(Runner.Ride->Speed) : 0,int32(Runner.Ride && Runner.Ride->Driver==&Runner),
             int32(Boot && Boot->bOpen),Runner.Ammo(),int32(Runner.DesignIndex()),
@@ -252,16 +252,61 @@ void FugaFieldProbe::Run(AFugaPlayerController& Controller,const FString& Comman
     else if (Verb==TEXT("house") && Parts.Num()==2) bOk=PlaceAtHouse(Controller,*Runner);
     else if ((Verb==TEXT("car") || Verb==TEXT("carfront")) && Parts.Num()==2)
         bOk=PlaceCar(Controller,*Runner,Verb==TEXT("car"));
-    else if (Verb==TEXT("bind") && Parts.Num()==3)
+    else if (Verb==TEXT("dual") && Parts.Num()==2)
+    {
+        using A=EFugaAction;
+        FugaKeys::FEditor Editor;
+        Editor.bAlt=true;
+        bOk=true;
+        for (int32 I=0;I<FugaKeys::Count;++I)
+        {
+            Editor.Row=I;
+            const FKey Original=FugaKeys::Get(A(I));
+            Editor.Begin();
+            Editor.Capture(EKeys::O);
+            bOk &= FugaKeys::Get(A(I),true)==EKeys::O && FugaKeys::Get(A(I))==Original;
+            Editor.Clear();
+            bOk &= !FugaKeys::Get(A(I),true).IsValid();
+        }
+        Editor.Row=int32(A::Forward);
+        Editor.Begin();
+        Editor.Capture(EKeys::S);
+        bOk &= Editor.bConfirm;
+        Editor.Capture(EKeys::Escape);
+        bOk &= FugaKeys::Get(A::Backward)==EKeys::S;
+        for (const A Action : {A::Forward,A::Inventory,A::Map})
+        {
+            Editor.Row=int32(Action);
+            Editor.Begin();
+            Editor.Capture(Action==A::Forward ? EKeys::O : Action==A::Inventory ? EKeys::RightControl : EKeys::RightShift);
+        }
+        FugaKeys::Load();
+        bOk &= FugaKeys::Get(A::Forward,true)==EKeys::O && FugaKeys::Get(A::Forward)==EKeys::W &&
+            FugaKeys::Is(A::Inventory,EKeys::RightControl) && FugaKeys::Is(A::Map,EKeys::RightShift);
+    }
+    else if ((Verb==TEXT("bind") || Verb==TEXT("fast") || Verb==TEXT("altfast")) && Parts.Num()==3)
     {
         FugaKeys::FEditor Editor;
-        Editor.Row=int32(EFugaAction::Inventory);
+        const auto Binding=Verb==TEXT("bind") ? EFugaAction::Inventory : EFugaAction::FastMove;
+        Editor.bAlt=Verb==TEXT("altfast");
+        Editor.Row=int32(Binding);
         Editor.Begin();
         const FKey Key=KeyByName(Parts[2]);
-        bOk=Editor.Capture(Key) && !Editor.bWarning && FugaKeys::Get(EFugaAction::Inventory)==Key;
+        bOk=Editor.Capture(Key) && !Editor.bWarning && FugaKeys::Get(Binding,Editor.bAlt)==Key;
     }
     else if (Verb==TEXT("point") && Parts.Num()==4)
         bOk=PointAt(Controller,ZoneByName(Parts[2]),FCString::Atoi(*Parts[3]));
+    else if (Verb==TEXT("wheel") && Parts.Num()==5)
+    {
+        const FKey Direction=KeyByName(Parts[4]);
+        bOk=(Direction==EKeys::MouseScrollUp || Direction==EKeys::MouseScrollDown) &&
+            PointAt(Controller,ZoneByName(Parts[2]),FCString::Atoi(*Parts[3]));
+        if (bOk)
+        {
+            SendKey(Controller,*Client->Viewport,Direction,true);
+            SendKey(Controller,*Client->Viewport,Direction,false);
+        }
+    }
     else if (Verb==TEXT("pointer") && Parts.Num()==5)
     {
         bOk=PointAt(Controller,ZoneByName(Parts[2]),FCString::Atoi(*Parts[3]));

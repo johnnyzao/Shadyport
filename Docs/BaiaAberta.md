@@ -55,6 +55,8 @@ A saída principal é a bordo do ferry. Estar na margem, na passadeira, em cima 
 
 **B** abre a mochila, o equipamento e a Hotbar. Usa **Interagir** (**E** por defeito) junto de uma casa, armário, caixa ou carga largada por outro jogador para consultar o saque. Para abrir a bagageira, usa a mesma interação a pé junto à traseira do Maré GT parado. Podes depois entrar e conduzir com o painel aberto. O rato fica disponível para escolher e arrastar, e **Esc** fecha o painel. As teclas de **Inventário pessoal** e **Interagir** são editáveis em **Definições → Controlos**.
 
+Em **Definições → Teclas**, cada ação tem um atalho principal e um secundário opcional. Com o inventário aberto, Ctrl não inicia agachamento nem deslize. Usa **Ctrl + clique esquerdo** para transferir um objeto entre a mochila e o recipiente aberto. Em **Mover rapidamente**, podes atribuir os dois sentidos da roda para transferir diretamente sobre o objeto.
+
 A mochila e as origens têm 24 células cada. As peças ocupam uma área contínua. Um Calafate ocupa duas células lado a lado. Se preferires, seleciona um objeto e usa a ação de transferência para encontrar espaço automaticamente. A Hotbar no canto inferior direito mostra os cinco atalhos escolhidos. Arrasta um objeto para atribuir o número e usa o botão direito sobre um atalho para o libertar. O atalho acompanha a peça enquanto a transportas.
 
 O mapa tem recipientes com conteúdo próprio e a bagageira guarda os objetos que lhe forem carregados. A cidade valida alcance, espaço e posse. A venda de seda e relógios mantém os valores da economia da Baía. O saque solto e o conteúdo de uma bagageira pertencem à visita em curso.

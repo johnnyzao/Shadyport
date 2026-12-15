@@ -138,12 +138,16 @@ void AFugaGallery::SettingsProbe(const FString& Path)
             const auto Edit=[&](EFugaAction Action) { G.SettingsPanel.Keys.Row=int32(Action); G.Action(EKeys::Enter); };
             Edit(EFugaAction::Slide);
             Widget->OnMouseButtonDown(Geo,Pointer(EKeys::ThumbMouseButton2,0));
+            if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             Edit(EFugaAction::Reload);
             Widget->OnMouseWheel(Geo,Pointer(EKeys::Invalid,-1));
+            if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             Edit(EFugaAction::Map);
             G.Action(EKeys::One);
+            if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             Edit(EFugaAction::Menu);
             G.Action(EKeys::F10);
+            if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             const bool bPass=FugaKeys::Get(EFugaAction::Slide)==EKeys::ThumbMouseButton2 &&
                 FugaKeys::Get(EFugaAction::Crouch)==EKeys::LeftControl &&
                 FugaKeys::Get(EFugaAction::Reload)==EKeys::MouseScrollDown && FugaKeys::Get(EFugaAction::NextItem)==EKeys::R &&
@@ -157,6 +161,7 @@ void AFugaGallery::SettingsProbe(const FString& Path)
         }},
         {3.8f,[Path](AFugaGallery& G){
             G.Action(EKeys::S);
+            if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             UE_LOG(LogTemp,Display,TEXT("FUGA_MENU_KEYS forward=%s backward=%s capture=%d"),
                 *FugaKeys::Get(EFugaAction::Forward).ToString(),*FugaKeys::Get(EFugaAction::Backward).ToString(),int32(G.SettingsPanel.Keys.bCapture));
             FScreenshotRequest::RequestScreenshot(Path+TEXT(".troca.png"),true,false);

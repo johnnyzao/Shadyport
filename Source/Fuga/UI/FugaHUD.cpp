@@ -201,7 +201,7 @@ void AFugaHUD::DrawHUD()
         FugaFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
     if (bOccluded || bMenu) return;
     const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr,bEast=P->East();
-    const bool bTeams=PC->IsInputKeyDown(FugaKeys::Get(EFugaAction::Scores));
+    const bool bTeams=FugaKeys::Down(PC,EFugaAction::Scores);
     const bool bTransport=bDriving && GS->Cargo==P->Ride;
     if (!Menu) return;
     const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
@@ -212,7 +212,7 @@ void AFugaHUD::DrawHUD()
         if (GetNetMode()!=NM_Standalone) return;
         auto* Link=World->GetGameInstance()->GetSubsystem<UFugaConnection>();
         if (!Link || Link->Notice.IsEmpty()) return;
-        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Trial4)))
+        if (FugaKeys::Pressed(PC,EFugaAction::Trial4))
         {
             Link->Notice.Reset();
             return;

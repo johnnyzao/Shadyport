@@ -32,15 +32,22 @@ namespace FugaSettingsPanel
     // Continuous values: a click anywhere on the track jumps there and the drag follows the mouse.
     inline constexpr float SliderLeft=620,SliderWidth=380,SliderGrip=14,SliderValue=1032;
     inline constexpr float ExitTop=609,ExitHeight=44;
-    inline constexpr float KeyTop=196,KeyStep=25.5f,KeyHeight=24,KeyWidth=270,KeyColumn=850.f/3.f;
-    inline constexpr float ExtraTop=586,ExtraHeight=38;
-    inline float KeyLeft(int32 Index) { return 80.f+KeyColumn*(Index/FugaKeys::Rows); }
-    inline constexpr float ExtraWidth=KeyColumn+KeyWidth;
-    inline float ExtraLeft(int32 Slot) { return 80.f+2.f*KeyColumn*Slot; }
-    inline float KeyRowTop(int32 Index)
+    inline constexpr float KeyTop=199,KeyStep=24,KeyHeight=22,KeyWidth=548;
+    inline constexpr float ExtraTop=590,ExtraHeight=36,ExtraWidth=KeyWidth;
+    inline float ExtraLeft(int32 Slot) { return Slot ? 652.f : 80.f; }
+    inline constexpr int32 MaxScroll=16;
+    inline float KeyLeft(int32 I)
     {
-        return KeyTop+KeyStep*(Index%FugaKeys::Rows);
+        return I==int32(EFugaAction::FastMove) || (I/15)%2 ? 652.f : 80.f;
     }
+    inline int32 KeyLine(int32 I)
+    {
+        if (I==int32(EFugaAction::FastMove)) return 15;
+        return I%15+(I>=30 ? 17 : 0);
+    }
+    inline float KeyRowTop(int32 I) { return KeyTop+KeyLine(I)*KeyStep; }
+    inline float ChipLeft(float Left,bool Alt) { return Left+(Alt ? 398.f : 242.f); }
+    inline constexpr float ChipWidth=150.f;
     inline float GeneralRowTop(int32 Row) { return GeneralTop+GeneralStep*Row; }
     // Longer pages tighten the spacing so the last row clears "Sair para o menu".
     inline constexpr float TightStep=86,TightHeight=78,DenseStep=74,DenseHeight=68;
@@ -66,6 +73,8 @@ namespace FugaSettingsPanel
         int32 Count() const;
         int32 Row=0;
         FugaKeys::FEditor Keys;
+        int32 Scroll=0;
+        bool bResetPrompt=false;
         FugaCrosshairPage::FEditor Crosshair;
 
         // Applies a general preference: rows 0..SettingCount-1 follow General.

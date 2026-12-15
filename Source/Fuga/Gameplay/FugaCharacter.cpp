@@ -155,12 +155,17 @@ void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Enhanced->ClearActionBindings();
     OnFoot = NewObject<UInputMappingContext>(this);
     using Fn = void (AFugaCharacter::*)();
-    auto Bind = [&](FKey Key, Fn Press, Fn Release=nullptr, bool bContinuous=false, Fn Cancel=nullptr)
+    auto Bind = [&](EFugaAction Binding, Fn Press, Fn Release=nullptr, bool bContinuous=false, Fn Cancel=nullptr)
     {
-        if (!Key.IsValid()) return;
+        const FKey Primary=FugaKeys::Get(Binding),Secondary=FugaKeys::Get(Binding,true);
+        if (!Primary.IsValid() && !Secondary.IsValid()) return;
         auto* Action = NewObject<UInputAction>(OnFoot);
         Action->ValueType = EInputActionValueType::Boolean;
-        OnFoot->MapKey(Action, Key);
+        // Crouch and slide may overlap on just one of the two bindings.
+        if (Binding==EFugaAction::Crouch || Binding==EFugaAction::Slide) Action->bConsumeInput=false;
+        // A shared action keeps a hold active until both keys are up.
+        if (Primary.IsValid()) OnFoot->MapKey(Action,Primary);
+        if (Secondary.IsValid() && Secondary!=Primary) OnFoot->MapKey(Action,Secondary);
         Enhanced->BindAction(Action,bContinuous ? ETriggerEvent::Triggered : ETriggerEvent::Started,this,Press);
         if (Release)
         {
@@ -169,29 +174,27 @@ void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         }
     };
     using A=EFugaAction;
-    Bind(FugaKeys::Get(A::Forward),&AFugaCharacter::Forward,nullptr,true);
-    Bind(FugaKeys::Get(A::Backward),&AFugaCharacter::Backward,nullptr,true);
-    Bind(FugaKeys::Get(A::Left),&AFugaCharacter::Left,nullptr,true);
-    Bind(FugaKeys::Get(A::Right),&AFugaCharacter::Right,nullptr,true);
-    Bind(FugaKeys::Get(A::Jump),&AFugaCharacter::Jump,&AFugaCharacter::StopJumping);
-    Bind(FugaKeys::Get(A::Run),&AFugaCharacter::Run,&AFugaCharacter::Walk);
-    // Two mappings on one key would consume each other, so a shared key gets one combined action.
-    const FKey CrouchKey=FugaKeys::Get(A::Crouch),SlideKey=FugaKeys::Get(A::Slide);
-    Bind(CrouchKey,CrouchKey==SlideKey ? &AFugaCharacter::DuckOrSlide : &AFugaCharacter::Duck,&AFugaCharacter::Stand);
-    if (CrouchKey!=SlideKey) Bind(SlideKey,&AFugaCharacter::StartSlide);
-    Bind(FugaKeys::Get(A::Fire),&AFugaCharacter::StartFire,&AFugaCharacter::StopFire);
-    Bind(FugaKeys::Get(A::Aim),&AFugaCharacter::StartAim,&AFugaCharacter::ReleaseAim,false,&AFugaCharacter::EndAim);
-    Bind(FugaKeys::Get(A::Use),&AFugaCharacter::TryPickup,&AFugaCharacter::ReleaseUse);
-    Bind(FugaKeys::Get(A::Car),&AFugaCharacter::UseCar);
-    Bind(FugaKeys::Get(A::Hatch),&AFugaCharacter::Hatch);
-    Bind(FugaKeys::Get(A::Pass),&AFugaCharacter::Pass);
-    Bind(FugaKeys::Get(A::Practice),&AFugaCharacter::PracticeMode);
-    Bind(FugaKeys::Get(A::Drop),&AFugaCharacter::LeaveCase);
-    Bind(FugaKeys::Get(A::Reload),&AFugaCharacter::Reload);
-    Bind(FugaKeys::Get(A::Swap),&AFugaCharacter::Swap);
-    Bind(FugaKeys::Get(A::Garage),&AFugaCharacter::ResetPractice);
-    Bind(FugaKeys::Get(A::Guide),&AFugaCharacter::ToggleGuide);
-    Bind(FugaKeys::Get(A::Sound),&AFugaCharacter::ToggleSound);
+    Bind(A::Forward,&AFugaCharacter::Forward,nullptr,true);
+    Bind(A::Backward,&AFugaCharacter::Backward,nullptr,true);
+    Bind(A::Left,&AFugaCharacter::Left,nullptr,true);
+    Bind(A::Right,&AFugaCharacter::Right,nullptr,true);
+    Bind(A::Jump,&AFugaCharacter::Jump,&AFugaCharacter::StopJumping);
+    Bind(A::Run,&AFugaCharacter::Run,&AFugaCharacter::Walk);
+    Bind(A::Slide,&AFugaCharacter::StartSlide);
+    Bind(A::Crouch,&AFugaCharacter::Duck,&AFugaCharacter::Stand);
+    Bind(A::Fire,&AFugaCharacter::StartFire,&AFugaCharacter::StopFire);
+    Bind(A::Aim,&AFugaCharacter::StartAim,&AFugaCharacter::ReleaseAim,false,&AFugaCharacter::EndAim);
+    Bind(A::Use,&AFugaCharacter::TryPickup,&AFugaCharacter::ReleaseUse);
+    Bind(A::Car,&AFugaCharacter::UseCar);
+    Bind(A::Hatch,&AFugaCharacter::Hatch);
+    Bind(A::Pass,&AFugaCharacter::Pass);
+    Bind(A::Practice,&AFugaCharacter::PracticeMode);
+    Bind(A::Drop,&AFugaCharacter::LeaveCase);
+    Bind(A::Reload,&AFugaCharacter::Reload);
+    Bind(A::Swap,&AFugaCharacter::Swap);
+    Bind(A::Garage,&AFugaCharacter::ResetPractice);
+    Bind(A::Guide,&AFugaCharacter::ToggleGuide);
+    Bind(A::Sound,&AFugaCharacter::ToggleSound);
     KeyRevision=FugaKeys::Revision();
     Local->AddMappingContext(OnFoot,0);
 }
@@ -215,12 +218,14 @@ void AFugaCharacter::Right(){ AddMovementInput(ViewHeading(*this,true)); }
 void AFugaCharacter::Left(){ AddMovementInput(ViewHeading(*this,true),-1); }
 void AFugaCharacter::Duck()
 {
+    if (const auto* PC=Cast<AFugaPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (!OnFootNow()) return;
     bDuckHeld=true;
     Crouch();
 }
 void AFugaCharacter::StartSlide()
 {
+    if (const auto* PC=Cast<AFugaPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (bShiftHeld && TrySlide() && !HasAuthority()) ServerLowMove(++LowMoveRequest);
 }
 void AFugaCharacter::DuckOrSlide()
@@ -426,10 +431,10 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         auto* GM=GetWorld()->GetAuthGameMode<AFugaGameMode>();
         if (GM && GM->bVaranda)
         {
-            if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Trial1))) GM->PrepareTrial(1);
-            if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Trial2))) GM->PrepareTrial(2);
-            if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Trial3))) GM->PrepareTrial(3);
-            if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Trial4)) && HasCase()) GM->StartTrial(true);
+            if (FugaKeys::Pressed(PC,EFugaAction::Trial1)) GM->PrepareTrial(1);
+            if (FugaKeys::Pressed(PC,EFugaAction::Trial2)) GM->PrepareTrial(2);
+            if (FugaKeys::Pressed(PC,EFugaAction::Trial3)) GM->PrepareTrial(3);
+            if (FugaKeys::Pressed(PC,EFugaAction::Trial4) && HasCase()) GM->StartTrial(true);
         }
     }
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("FugaWalkthrough")))
@@ -482,22 +487,22 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     if (bCanLook)
     {
         float X=0,Y=0;
-        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::SensitivityDown))) AdjustMatchSetting(EFugaSetting::Sensitivity,-1);
-        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::SensitivityUp))) AdjustMatchSetting(EFugaSetting::Sensitivity,1);
-        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::FieldOfView))) AdjustMatchSetting(EFugaSetting::Fov,BaseFov>=110 ? -7 : 1);
+        if (FugaKeys::Pressed(PC,EFugaAction::SensitivityDown)) AdjustMatchSetting(EFugaSetting::Sensitivity,-1);
+        if (FugaKeys::Pressed(PC,EFugaAction::SensitivityUp)) AdjustMatchSetting(EFugaSetting::Sensitivity,1);
+        if (FugaKeys::Pressed(PC,EFugaAction::FieldOfView)) AdjustMatchSetting(EFugaSetting::Fov,BaseFov>=110 ? -7 : 1);
         UtilityInput();
         if (!Shop && !PC->FieldReady())
         {
             // Slots: 1 rifle (last primary chosen), 2 pistol. 3–7 pick a rifle model directly.
             if (!Utility)
             {
-                if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Slot1))) ServerDesign(PrimaryDesign,true);
-                else if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Slot2))) ServerDesign(1,true);
+                if (FugaKeys::Pressed(PC,EFugaAction::Slot1)) ServerDesign(PrimaryDesign,true);
+                else if (FugaKeys::Pressed(PC,EFugaAction::Slot2)) ServerDesign(1,true);
                 for(int32 I=2;I<Estaleiro::Count;++I)
-                    if (PC->WasInputKeyJustPressed(FugaKeys::Get(FugaKeys::Slot(I)))) ServerDesign(uint8(I),true);
+                    if (FugaKeys::Pressed(PC,FugaKeys::Slot(I))) ServerDesign(uint8(I),true);
             }
         }
-        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Pendant))) ServerPendant();
+        if (FugaKeys::Pressed(PC,EFugaAction::Pendant)) ServerPendant();
         PC->GetInputMouseDelta(X,Y);
         Sway=FMath::FInterpTo(Sway,FMath::Clamp(X*.14f,-2.f,2.f),DeltaSeconds,12);
         PC->SetControlRotation(FRotator(
@@ -513,10 +518,10 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     }
     if (bHolstered && !Utility) EndAim();
     const bool bSightActive=bCanLook && bAiming;
-    if (bCanLook && PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Perspective)))
+    if (bCanLook && FugaKeys::Pressed(PC,EFugaAction::Perspective))
         PerspectiveOptions.ToggleView(bSightActive);
     Perspective.Update(DeltaSeconds,PerspectiveOptions.WantsFirstPerson(bSightActive));
-    if (bCanLook && PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Shoulder)))
+    if (bCanLook && FugaKeys::Pressed(PC,EFugaAction::Shoulder))
         PerspectiveOptions.bShoulderFlipped=!PerspectiveOptions.bShoulderFlipped;
     UpdateShoulder(DeltaSeconds);
     if (const bool bLeft=Shoulder.Side()<0.f; bLeft!=bLeftHold)
@@ -526,7 +531,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         else ForceNetUpdate();
     }
     KeepAimPoint();
-    bSlowHeld=PC && !PC->SettingsOpen() && PC->IsInputKeyDown(FugaKeys::Get(EFugaAction::Slow));
+    bSlowHeld=PC && !PC->SettingsOpen() && FugaKeys::Down(PC,EFugaAction::Slow);
     UpdatePace();
     MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
     Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);

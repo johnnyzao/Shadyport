@@ -113,7 +113,7 @@ void AFugaCharacter::UtilityInput()
     PrepareKit();
     auto* PC=Cast<APlayerController>(Controller);
     if (!PC || !Eligible(*this)) return;
-    if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Caldeira)))
+    if (FugaKeys::Pressed(PC,EFugaAction::Caldeira))
     {
         StopFire(); EndAim();
         ServerUtility(Utility ? 0 : LastUtility);
@@ -122,9 +122,9 @@ void AFugaCharacter::UtilityInput()
     {
         LastUtility=Utility;
         for (int32 I=0;I<Caldeira::Count;I++)
-            if (PC->WasInputKeyJustPressed(FugaKeys::Get(FugaKeys::Slot(I)))) { ServerUtility(I+1); return; }
-        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::NextItem))) ServerUtility(Utility%7+1);
-        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::PreviousItem))) ServerUtility((Utility+5)%7+1);
+            if (FugaKeys::Pressed(PC,FugaKeys::Slot(I))) { ServerUtility(I+1); return; }
+        if (FugaKeys::Pressed(PC,EFugaAction::NextItem)) ServerUtility(Utility%7+1);
+        if (FugaKeys::Pressed(PC,EFugaAction::PreviousItem)) ServerUtility((Utility+5)%7+1);
     }
 }
 void AFugaCharacter::ServerUtility_Implementation(uint8 Slot)

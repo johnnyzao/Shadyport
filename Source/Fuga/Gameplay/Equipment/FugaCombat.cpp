@@ -210,7 +210,7 @@ void AFugaCharacter::UpdateState(float Dt)
             SendAt=Now+.03;
             if (auto* PC=Cast<AFugaPlayerController>(Controller); PC && !PC->SettingsOpen())
             {
-                const auto Down=[PC](EFugaAction Action){ return PC->IsInputKeyDown(FugaKeys::Get(Action)); };
+                const auto Down=[PC](EFugaAction Action){ return FugaKeys::Down(PC,Action); };
                 ServerDrive(int(Down(EFugaAction::Forward))-int(Down(EFugaAction::Backward)),
                     int(Down(EFugaAction::Right))-int(Down(EFugaAction::Left)),Down(EFugaAction::Jump));
             }

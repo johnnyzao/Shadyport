@@ -177,6 +177,8 @@ Os provadores web são opcionais. Para repor as dependências do Bruma, executa 
 
 No mapa, a última posição conhecida do portador ou do carro com a mala é atualizada a cada cinco segundos. Os carros e os colegas da tua equipa aparecem em tempo real. O mapa não interrompe a partida.
 
+Cada ação admite dois atalhos independentes. Seleciona **+** para adicionar o segundo e **×** para remover apenas a atribuição escolhida. Se o atalho já estiver em uso, confirma a troca ou transferência com **Enter**, ou cancela com **Esc**.
+
 Todas as teclas da partida estão em **Definições → Teclas** e podem ser trocadas, incluindo os botões laterais e a roda do rato. A tabela mostra as predefinições. Dentro dos menus, as setas, Enter, Esc e o rato servem só para navegar e não impedem nenhuma escolha.
 
 | Comando | Ação neste protótipo |

@@ -320,7 +320,7 @@ bool FFugaBlock::Input(AFugaPlayerController& PC,const FKey& Key)
     auto* GM=World->GetAuthGameMode<AFugaGameMode>();
     if (!GM || !bReady) return false;
     if (Shop.Input(PC,Key)) return true;
-    if (PC.AdminMode() && Key==FugaKeys::Get(EFugaAction::Flight))
+    if (PC.AdminMode() && FugaKeys::Is(EFugaAction::Flight,Key))
     {
         auto* P=Visitor(World);
         if (!P || P->Ride || P->Out()) return true;
@@ -377,7 +377,7 @@ bool FFugaBlock::Input(AFugaPlayerController& PC,const FKey& Key)
         }
         if (Nearest) GM->Eliminate(Nearest);
     }
-    else if (Key==FugaKeys::Get(EFugaAction::Practice))
+    else if (FugaKeys::Is(EFugaAction::Practice,Key))
     {
         bPaused=!bPaused;
         if (bPaused)

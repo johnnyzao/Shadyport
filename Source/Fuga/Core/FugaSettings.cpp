@@ -465,7 +465,7 @@ bool AFugaPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() && Args.Event==IE_Pressed)
         {
             const auto* State=GetWorld()->GetGameState<AFugaGameState>();
-            if (bAdminMode && State && !State->Block && Key==FugaKeys::Get(EFugaAction::Flight))
+            if (bAdminMode && State && !State->Block && FugaKeys::Is(EFugaAction::Flight,Key))
             {
                 MenuKeys.Add(Key);
                 if (!Runner->Ride && !Runner->Out())
@@ -666,7 +666,7 @@ bool AFugaPlayerController::SettingsMouse(FVector2D& MenuPosition) const
 
 void AFugaPlayerController::SettingsInput(AFugaCharacter& Runner,const FKey& Key,bool bRepeat)
 {
-    if (!SettingsPanel.Keys.bCapture && !bRepeat)
+    if ((!SettingsPanel.Keys.bCapture || SettingsPanel.Keys.bConfirm) && !bRepeat)
     {
         if (Key==EKeys::LeftMouseButton)
         {

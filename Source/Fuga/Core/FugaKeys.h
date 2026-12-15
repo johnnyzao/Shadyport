@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
 
+class APlayerController;
+
 // Player-editable key map shared by the match, the vehicles, the Doca 07,
 // the test track and the Definições screens of the main menu and the match.
 // Every key the match listens to lives here. Only the navigation inside an open
@@ -13,7 +15,7 @@ enum class EFugaAction : uint8
     Forward, Backward, Left, Right, Jump, Run, Crouch, Slide, Slow, Fire, Aim, Reload, Swap, Perspective, Shoulder,
     Use, Inventory, Car, Hatch, Drop, Pass, Caldeira, Pendant, Ping, PingSecond, Map, Scores, Report, Guide, Menu,
     Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10, NextItem, PreviousItem, CipherLeft, CipherUp, CipherRight,
-    Sound, SensitivityDown, SensitivityUp, FieldOfView, Practice, Garage, Flight, Admin, YardCars, YardShop, Trial1, Trial2, Trial3, Trial4, Leave,
+    Sound, SensitivityDown, SensitivityUp, FieldOfView, Practice, Garage, Flight, Admin, YardCars, YardShop, Trial1, Trial2, Trial3, Trial4, Leave, FastMove,
     Count
 };
 
@@ -21,7 +23,7 @@ namespace FugaKeys
 {
     inline constexpr int32 Count=int32(EFugaAction::Count);
     inline constexpr int32 Rows=15,Columns=4;
-    static_assert(Count==Rows*Columns);
+    static_assert(Count==Rows*Columns+1);
     inline constexpr int32 SlotCount=10;
     inline EFugaAction Slot(int32 Index) { return EFugaAction(int32(EFugaAction::Slot1)+Index); }
 
@@ -29,7 +31,9 @@ namespace FugaKeys
 
     const TCHAR* Label(EFugaAction Action);
     FKey Default(EFugaAction Action);
-    FKey Get(EFugaAction Action);
+    FKey Get(EFugaAction Action,bool Alt=false);
+    bool Down(const APlayerController* PC,EFugaAction Action);
+    bool Pressed(const APlayerController* PC,EFugaAction Action);
     // Assigns Key to Action. A key already used by another action swaps with it.
     // Agachar and Deslizar may share a key, as they do by default. So may the quick
     // sensitivity keys and the Pátio shops, where the shops take priority.
@@ -45,7 +49,7 @@ namespace FugaKeys
     int32 SlotOf(const FKey& Key);
     // Short Portuguese name for the interface.
     FString Name(const FKey& Key);
-    inline FString Name(EFugaAction Action) { return Name(Get(Action)); }
+    inline FString Name(EFugaAction Action,bool Alt=false) { return Name(Get(Action,Alt)); }
     // Bumped on every change so live pawns can rebuild their mappings.
     uint32 Revision();
     // Re-reads the saved map (used by tests and after Reset).
@@ -56,13 +60,16 @@ namespace FugaKeys
     struct FEditor
     {
         int32 Row=0;
+        bool bAlt=false,bConfirm=false;
+        FKey Pending;
+        void Clear();
         bool bCapture=false;
         bool bWarning=false;
         FString Notice;
 
         bool IsAction() const { return Row>=0 && Row<Count; }
         EFugaAction Action() const { return EFugaAction(FMath::Clamp(Row,0,Count-1)); }
-        void Open() { Row=0; bCapture=false; bWarning=false; Notice.Reset(); }
+        void Open() { Row=0; bAlt=bConfirm=false; bCapture=false; bWarning=false; Notice.Reset(); }
         // Arrow navigation between the columns and the buttons below them.
         void Move(const FKey& Key,int32 Extras);
         void Begin();

@@ -89,7 +89,7 @@ void AFugaPlayerController::TradeMenu(bool Shop,bool Bag)
 
 void AFugaPlayerController::TradeInput(FKey Key)
 {
-    if (Key==EKeys::Escape || Key==FugaKeys::Get(EFugaAction::Inventory) || Key==FugaKeys::Get(EFugaAction::Use))
+    if (Key==EKeys::Escape || FugaKeys::Is(EFugaAction::Inventory,Key) || FugaKeys::Is(EFugaAction::Use,Key))
     {
         TradeMenu(false,false); return;
     }

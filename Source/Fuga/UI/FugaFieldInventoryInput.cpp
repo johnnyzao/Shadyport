@@ -231,12 +231,15 @@ bool AFugaPlayerController::FieldInput(const FInputKeyEventArgs& Args,AFugaChara
     const bool Press=Args.Event==IE_Pressed || Args.Event==IE_DoubleClick;
     if (FieldSelected && !Find(FieldPack,FieldSelected) && !Find(FieldEquipment,FieldSelected) &&
         !Find(FieldExternal,FieldSelected)) FieldSelected=0;
-    if (Press && Key==FugaKeys::Get(EFugaAction::Inventory) && !Runner.Out())
+    const bool DirectMove=FieldLocalMode>Mode(EMode::Player) &&
+        (Key.IsMouseButton() || Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown) &&
+        FugaKeys::Is(EFugaAction::FastMove,Key);
+    if (!DirectMove && Press && FugaKeys::Is(EFugaAction::Inventory,Key) && !Runner.Out())
     {
         RequestField(FieldLocalMode==Mode(EMode::Player) ? 0 : Mode(EMode::Player));
         return true;
     }
-    if (Press && Key==FugaKeys::Get(EFugaAction::Use))
+    if (!DirectMove && Press && FugaKeys::Is(EFugaAction::Use,Key))
     {
         if (FieldLocalMode>Mode(EMode::Player)) return true;
         if (auto* Box=AFugaFieldCache::Nearby(Runner))
@@ -280,7 +283,7 @@ bool AFugaPlayerController::FieldInput(const FInputKeyEventArgs& Args,AFugaChara
     }
     if (!FieldOpen()) return false;
     if (Key!=EKeys::LeftMouseButton && Key!=EKeys::RightMouseButton &&
-        (Key==FugaKeys::Get(EFugaAction::Fire) || Key==FugaKeys::Get(EFugaAction::Aim))) return true;
+        !DirectMove && (FugaKeys::Is(EFugaAction::Fire,Key) || FugaKeys::Is(EFugaAction::Aim,Key))) return true;
     if (Key!=EKeys::LeftMouseButton && Key!=EKeys::RightMouseButton &&
         Key!=EKeys::MouseScrollUp && Key!=EKeys::MouseScrollDown &&
         Key!=EKeys::MiddleMouseButton && Key!=EKeys::ThumbMouseButton && Key!=EKeys::ThumbMouseButton2)
@@ -290,6 +293,21 @@ bool AFugaPlayerController::FieldInput(const FInputKeyEventArgs& Args,AFugaChara
     if (!FieldMouse(Position,Width,Height)) { bFieldPointerDown=false; return true; }
     const FView V=FieldView();
     const FHit Target=Hit(V,Width,Height,Position);
+    if (Press && FieldLocalMode>Mode(EMode::Player) && !bFieldPointerDown &&
+        Target.Id && (Target.Zone==EZone::Pack || Target.Zone==EZone::External))
+    {
+        for (bool Alt : {false,true})
+        {
+            const FKey Shortcut=FugaKeys::Get(EFugaAction::FastMove,Alt);
+            if (!Shortcut.IsValid()) continue;
+            const bool Direct=Shortcut.IsMouseButton() || Shortcut==EKeys::MouseScrollUp || Shortcut==EKeys::MouseScrollDown;
+            if (Direct ? Key!=Shortcut : (Key!=EKeys::LeftMouseButton || !IsInputKeyDown(Shortcut))) continue;
+            FieldSelected=FieldPressed=0;
+            const EZone Destination=Target.Zone==EZone::Pack ? EZone::External : EZone::Pack;
+            ServerFieldMove(FieldRequest,Target.Id,Zone(Destination),INDEX_NONE);
+            return true;
+        }
+    }
     if (Key==EKeys::RightMouseButton && Press && Target.Zone==EZone::Hotbar && Target.Id)
         ServerFieldMove(FieldRequest,Target.Id,Zone(EZone::Hotbar),INDEX_NONE);
     if (Key!=EKeys::LeftMouseButton) return true;

@@ -332,11 +332,52 @@ def exercise_consumables(probe):
     assert finish(13, probe.click("action", 0))["integrity"] == 100
 
 
+def exercise_fast_move(probe):
+    probe.run("state", timeout=180)
+    probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+    probe.run("house")
+    state = probe.tap("E")
+    assert state["view"] == 2, state
+    wide = state["source_wide"]
+    assert wide > 0, state
+    pack_count, source_count = state["pack"], state["external"]
+    probe.key("LeftControl", True)
+    state = probe.click("external", state["source_cell"])
+    assert state["pack_wide"] == wide and state["pack"] == pack_count + 1, state
+    assert not state["crouched"] and not state["sliding"], state
+    state = probe.click("pack", state["pack_cell"])
+    assert state["source_wide"] == wide and state["pack"] == pack_count, state
+    state = probe.click("external", state["source_cell"])
+    probe.key("LeftControl", False)
+    assert state["pack_wide"] == wide and state["external"] == source_count - 1, state
+    probe.run("fast MouseScrollUp")
+    probe.run("altfast MouseScrollDown")
+    state = probe.run(f"wheel pack {state['pack_cell']} MouseScrollDown")
+    assert state["source_wide"] == wide and state["pack"] == pack_count, state
+    state = probe.run(f"wheel external {state['source_cell']} MouseScrollUp")
+    assert state["pack_wide"] == wide and state["external"] == source_count - 1, state
+    probe.tap("Escape")
+    assert probe.tap("B")["view"] == 1
+    probe.key("LeftControl", True)
+    time.sleep(.25)
+    state = probe.run("state")
+    assert not state["crouched"] and not state["sliding"], state
+    probe.key("LeftControl", False)
+    assert probe.tap("Escape")["view"] == 0
+    probe.key("LeftControl", True)
+    probe.until(lambda state: state["crouched"], "crouch after closing inventory")
+    probe.key("LeftControl", False)
+    probe.until(lambda state: not state["crouched"], "stand after releasing Ctrl")
+    print("PASS / Ctrl + clique, roda e agachamento apenas fora do inventário", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--consumables", action="store_true", help="Exercise inventory use and cleanup after zoom")
     parser.add_argument("--capture", type=capture_directory)
     parser.add_argument("--editor", type=Path, help="Override the Unreal Editor command-line executable")
+    parser.add_argument("--dual", action="store_true")
+    parser.add_argument("--fast-move", action="store_true")
     args = parser.parse_args()
     editor = (args.editor or engine_editor()).resolve(strict=True)
     if args.capture:
@@ -356,17 +397,36 @@ def main():
             f"-ModelContextProtocolPort={probe_port}", f"-UserDir={folder / 'user'}",
             f"-abslog={folder / 'field.log'}", f"-FugaBayProbe={folder / 'field.cmd'}", "-FugaFieldTest",
         ]
+        if args.dual:
+            command.append("-FugaKeys")
         process = subprocess.Popen(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
         probe = Probe(process, folder)
         try:
-            if args.consumables:
+            if args.dual:
+                probe.run("state", timeout=180)
+                probe.until(lambda state: state["ready"], "inventory ready")
+                probe.run("road")
+                probe.run("dual")
+                assert probe.tap("RightControl")["view"] == 1
+                assert probe.tap("B")["view"] == 0
+                probe.key("O", True)
+                probe.until(lambda state: state["pawn_speed"] > 100, "secondary movement")
+                probe.key("W", True)
+                probe.key("O", False)
+                time.sleep(.4)
+                assert probe.run("state")["pawn_speed"] > 100
+                probe.key("W", False)
+                print("PASS / dual slots, reload, inventory and movement")
+            elif args.fast_move:
+                exercise_fast_move(probe)
+            elif args.consumables:
                 exercise_consumables(probe)
             else:
                 exercise(probe, args.capture)
         except Exception:
             log_lines = [line for line in probe.tail().splitlines()
                          if any(marker in line for marker in (PROBE_LINE, "Error:", "Fatal", "FUGA_CITY"))]
-            print("\n".join(log_lines[-12:]), flush=True)
+            print("\n".join(log_lines[-12:] or probe.tail().splitlines()[-24:]), flush=True)
             raise
         finally:
             if process.poll() is None:

@@ -507,7 +507,7 @@ FReply UFugaGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointer
     if (P && P->bSettings && P->View==EGalleryView::Menu)
     {
         // While a key is being captured any mouse button becomes the new key.
-        if (P->SettingsPanel.Keys.bCapture) P->SettingsAction(E.GetEffectingButton());
+        if (P->SettingsPanel.Keys.bCapture && !P->SettingsPanel.Keys.bConfirm) P->SettingsAction(E.GetEffectingButton());
         else if (E.GetEffectingButton()==EKeys::LeftMouseButton)
             P->SettingsPoint((G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360),true);
         // The drag continues outside the bar and the window.
@@ -585,7 +585,7 @@ FReply UFugaGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPointerEv
 
 FReply UFugaGalleryUI::NativeOnMouseWheel(const FGeometry&,const FPointerEvent& E)
 {
-    if (auto* P=GetOwningPlayer<AFugaGallery>(); P && (!(P->bSettings && P->View==EGalleryView::Menu) || P->SettingsPanel.Keys.bCapture))
+    if (auto* P=GetOwningPlayer<AFugaGallery>(); P && (!(P->bSettings && P->View==EGalleryView::Menu) || P->SettingsPanel.OnKeys()))
         P->Action(E.GetWheelDelta()>0 ? EKeys::MouseScrollUp : EKeys::MouseScrollDown);
     return FReply::Handled();
 }

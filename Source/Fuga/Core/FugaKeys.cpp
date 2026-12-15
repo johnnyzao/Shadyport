@@ -1,4 +1,5 @@
 #include "FugaKeys.h"
+#include "GameFramework/PlayerController.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
@@ -83,13 +84,14 @@ namespace
             {TEXT("Trial3"),TEXT("Treino · alvos e carros"),EKeys::F7},
             {TEXT("Trial4"),TEXT("Treino · eliminar bot"),EKeys::F8},
             {TEXT("Leave"),TEXT("Sair para a base"),EKeys::Home},
+            {TEXT("FastMove"),TEXT("Mover rapidamente"),EKeys::LeftControl},
         };
         return Actions[FMath::Clamp(int32(Action),0,FugaKeys::Count-1)];
     }
 
     struct FState
     {
-        FKey Keys[FugaKeys::Count];
+        FKey Keys[2*FugaKeys::Count];
         uint32 Revision=1;
         bool bLoaded=false;
     };
@@ -119,12 +121,26 @@ namespace
         return true;
     }
 
+    constexpr int32 KeyActionCount=FugaKeys::Count;
+    constexpr int32 Fast=int32(EFugaAction::FastMove);
+    FString SlotId(int32 I)
+    {
+        return FString(Entry(EFugaAction(I%KeyActionCount)).Id)+(I>=KeyActionCount ? TEXT("Alt") : TEXT(""));
+    }
+
     void Save()
     {
         if (!UseConfig()) return;
-        for (int32 I=0;I<FugaKeys::Count;++I)
-            GConfig->SetString(Section,Entry(EFugaAction(I)).Id,*State().Keys[I].GetFName().ToString(),GGameUserSettingsIni);
+        for (int32 I=0;I<2*KeyActionCount;++I)
+            GConfig->SetString(Section,*SlotId(I),*State().Keys[I].GetFName().ToString(),GGameUserSettingsIni);
         GConfig->Flush(false,GGameUserSettingsIni);
+    }
+
+    bool Allowed(int32 I,const FKey& Key)
+    {
+        if (Key==FKey()) return true;
+        if (I%KeyActionCount==Fast && (Key==EKeys::LeftMouseButton || Key==EKeys::RightMouseButton)) return false;
+        return !FugaKeys::Reserved(Key);
     }
 
     bool Bindable(const FKey& Key)
@@ -134,6 +150,8 @@ namespace
 
     bool MayShare(int32 A,int32 B)
     {
+        A%=FugaKeys::Count; B%=FugaKeys::Count;
+        if ((A==Fast)!=(B==Fast)) return true;
         static constexpr EFugaAction Pairs[][2]={
             {EFugaAction::Crouch,EFugaAction::Slide},
             {EFugaAction::SensitivityDown,EFugaAction::YardCars},
@@ -149,13 +167,6 @@ namespace
         return A!=B && S.Keys[A].IsValid() && S.Keys[A]==S.Keys[B] && !MayShare(A,B);
     }
 
-    FString Displaced(EFugaAction Action)
-    {
-        return FugaKeys::Get(Action).IsValid() ?
-            FString::Printf(TEXT("%s passou para %s."),FugaKeys::Label(Action),*FugaKeys::Name(Action)) :
-            FString::Printf(TEXT("%s ficou sem tecla."),FugaKeys::Label(Action));
-    }
-
     FState& Ready()
     {
         FState& S=State();
@@ -166,14 +177,29 @@ namespace
 
 const TCHAR* FugaKeys::Label(EFugaAction Action) { return Entry(Action).Label; }
 FKey FugaKeys::Default(EFugaAction Action) { return Entry(Action).Default; }
-FKey FugaKeys::Get(EFugaAction Action) { return Ready().Keys[FMath::Clamp(int32(Action),0,Count-1)]; }
+FKey FugaKeys::Get(EFugaAction Action,bool Alt)
+{
+    return Ready().Keys[FMath::Clamp(int32(Action),0,Count-1)+(Alt ? Count : 0)];
+}
+bool FugaKeys::Down(const APlayerController* PC,EFugaAction Action)
+{
+    for (bool Alt : {false,true})
+        if (const FKey K=Get(Action,Alt); PC && K.IsValid() && PC->IsInputKeyDown(K)) return true;
+    return false;
+}
+bool FugaKeys::Pressed(const APlayerController* PC,EFugaAction Action)
+{
+    for (bool Alt : {false,true})
+        if (const FKey K=Get(Action,Alt); PC && K.IsValid() && PC->WasInputKeyJustPressed(K)) return true;
+    return false;
+}
 uint32 FugaKeys::Revision() { return Ready().Revision; }
 
 void FugaKeys::Load()
 {
     FState& S=State();
     S.bLoaded=true;
-    for (int32 I=0;I<Count;++I) S.Keys[I]=Entry(EFugaAction(I)).Default;
+    for (int32 I=0;I<2*Count;++I) S.Keys[I]=I<Count ? Default(EFugaAction(I)) : FKey();
     if (UseConfig())
     {
         // Keep the perspective key chosen before the full key map existed.
@@ -189,12 +215,12 @@ void FugaKeys::Load()
             S.Keys[int32(EFugaAction::Ping)]=PingChoice==1 ? EKeys::ThumbMouseButton : EKeys::ThumbMouseButton2;
         const int32 Inventory=int32(EFugaAction::Inventory);
         bool bSavedInventory=false,bSavedSlide=false;
-        for (int32 I=0;I<Count;++I)
-            if (GConfig->GetString(Section,Entry(EFugaAction(I)).Id,Stored,GGameUserSettingsIni))
+        for (int32 I=0;I<2*Count;++I)
+            if (GConfig->GetString(Section,*SlotId(I),Stored,GGameUserSettingsIni))
             {
                 const FKey Key{FName(*Stored)};
                 const bool bUnbound=Stored==TEXT("None");
-                if (bUnbound || Bindable(Key))
+                if (bUnbound || (Bindable(Key) && Allowed(I,Key)))
                 {
                     S.Keys[I]=bUnbound ? FKey() : Key;
                     if (I==Inventory) bSavedInventory=true;
@@ -208,11 +234,11 @@ void FugaKeys::Load()
         // Profiles saved before the split used the crouch key for both.
         if (!bSavedSlide) S.Keys[int32(EFugaAction::Slide)]=S.Keys[int32(EFugaAction::Crouch)];
         // A hand-edited file may repeat a key. The first action keeps it.
-        for (int32 I=0;I<Count;++I)
+        for (int32 I=0;I<2*Count;++I)
             for (int32 J=0;J<I;++J)
                 if (Clash(S,I,J))
                 {
-                    S.Keys[I]=Entry(EFugaAction(I)).Default;
+                    S.Keys[I]=I<Count ? Default(EFugaAction(I)) : FKey();
                     for (int32 K=0;K<Count;++K)
                         if (Clash(S,I,K)) { S.Keys[I]=FKey(); break; }
                     break;
@@ -221,33 +247,42 @@ void FugaKeys::Load()
     ++S.Revision;
 }
 
-FugaKeys::EResult FugaKeys::Set(EFugaAction Action,const FKey& Key,EFugaAction* Swapped)
+namespace
 {
-    FState& S=Ready();
-    const int32 Index=FMath::Clamp(int32(Action),0,Count-1);
-    if (!Bindable(Key)) return EResult::Reserved;
-    if (S.Keys[Index]==Key) return EResult::Same;
-    EResult Result=EResult::Bound;
-    FKey Old=S.Keys[Index];
-    for (int32 I=0;I<Count;++I)
-        if (MayShare(I,Index) && S.Keys[I]==Old) Old=FKey();
-    for (int32 I=0;I<Count;++I)
-        if (I!=Index && S.Keys[I]==Key && !MayShare(I,Index))
+    FugaKeys::EResult AssignSlot(int32 Index,const FKey& Key,EFugaAction* Swapped=nullptr)
+    {
+        using FugaKeys::EResult;
+        FState& S=Ready();
+        if (!Allowed(Index,Key)) return EResult::Reserved;
+        if (S.Keys[Index]==Key) return EResult::Same;
+        FKey Old=S.Keys[Index];
+        S.Keys[Index]=Key;
+        EResult Result=EResult::Bound;
+        for (int32 I=0;I<2*FugaKeys::Count;++I)
         {
+            if (!Clash(S,I,Index)) continue;
             S.Keys[I]=Old;
-            if (Swapped && Result==EResult::Bound) *Swapped=EFugaAction(I);
+            for (int32 J=0;J<2*FugaKeys::Count;++J)
+                if (Clash(S,I,J)) { S.Keys[I]=FKey(); break; }
+            if (Swapped && Result==EResult::Bound) *Swapped=EFugaAction(I%FugaKeys::Count);
             Result=EResult::Swapped;
         }
-    S.Keys[Index]=Key;
-    ++S.Revision;
-    Save();
-    return Result;
+        ++S.Revision;
+        Save();
+        return Result;
+    }
+}
+
+FugaKeys::EResult FugaKeys::Set(EFugaAction Action,const FKey& Key,EFugaAction* Swapped)
+{
+    if (!Bindable(Key)) return EResult::Reserved;
+    return AssignSlot(int32(Action),Key,Swapped);
 }
 
 void FugaKeys::Reset()
 {
     FState& S=Ready();
-    for (int32 I=0;I<Count;++I) S.Keys[I]=Entry(EFugaAction(I)).Default;
+    for (int32 I=0;I<2*Count;++I) S.Keys[I]=I<Count ? Default(EFugaAction(I)) : FKey();
     ++S.Revision;
     Save();
 }
@@ -256,7 +291,7 @@ bool FugaKeys::IsDefault()
 {
     const FState& S=Ready();
     for (int32 I=0;I<Count;++I)
-        if (S.Keys[I]!=Entry(EFugaAction(I)).Default) return false;
+        if (S.Keys[I+Count].IsValid() || S.Keys[I]!=Entry(EFugaAction(I)).Default) return false;
     return true;
 }
 
@@ -269,6 +304,8 @@ bool FugaKeys::Reserved(const FKey& Key)
 bool FugaKeys::Is(EFugaAction Action,const FKey& Key)
 {
     const FKey Bound=Get(Action);
+    if (!Key.IsValid()) return false;
+    if (Key==Get(Action,true)) return true;
     if (!Bound.IsValid()) return Action==EFugaAction::Menu && Key==EKeys::Escape;
     return Bound==Key;
 }
@@ -277,7 +314,7 @@ int32 FugaKeys::SlotOf(const FKey& Key)
 {
     if (Key.IsValid())
         for (int32 I=0;I<SlotCount;++I)
-            if (Get(Slot(I))==Key) return I;
+            if (Is(Slot(I),Key)) return I;
     return INDEX_NONE;
 }
 
@@ -314,74 +351,93 @@ void FugaKeys::FEditor::Move(const FKey& Key,int32 Extras)
 {
     const int32 Side=Key==EKeys::Right ? 1 : Key==EKeys::Left ? -1 : 0;
     const int32 Step=Key==EKeys::Down ? 1 : Key==EKeys::Up ? -1 : 0;
-    // Each button below the list spans an equal share of the columns.
-    const int32 Span=Extras>0 ? Columns/Extras : Columns;
-    if (Row>=Count && Extras>0)
+    if (Row>=Count)
     {
-        const int32 Extra=Row-Count;
-        if (Side) Row=Count+(Extra+Extras+Side)%Extras;
-        else if (Step) Row=Extra*Span*Rows+(Step>0 ? 0 : Rows-1);
+        if (Side && Extras) Row=Count+(Row-Count+Side+Extras)%Extras;
+        else if (Step) Row=(Row==Count ? 0 : Rows)+(Step>0 ? 0 : 3*Rows-1);
         return;
     }
-    const int32 Column=Row/Rows,Line=Row%Rows;
-    if (Side) Row=(Column+Columns+Side)%Columns*Rows+Line;
-    else if (Step && Line+Step>=0 && Line+Step<Rows) Row+=Step;
-    else if (Step) Row=Extras>0 ? Count+FMath::Min(Column/Span,Extras-1) : Column*Rows+(Step>0 ? 0 : Rows-1);
+    const int32 Special=int32(EFugaAction::FastMove);
+    const bool Right=Row==Special || (Row/Rows)%2==1;
+    if (Side)
+    {
+        if (bAlt==(Side>0)) Row=Row==Special ? Rows-1 : Row+(Right ? -Rows : Rows);
+        bAlt=!bAlt;
+    }
+    else if (Step)
+    {
+        if (Row==Special) Row=Step>0 ? 3*Rows : 2*Rows-1;
+        else if (Step>0 && Row%Rows==Rows-1)
+            Row=Row<Rows ? 2*Rows : Row<2*Rows ? Special : Extras ? Count+int32(Right) : Right ? Rows : 0;
+        else if (Step<0 && Row%Rows==0)
+            Row=Row==3*Rows ? Special : Row==2*Rows ? Rows-1 : Extras ? Count+int32(Right) : (Right ? 4 : 3)*Rows-1;
+        else Row+=Step;
+    }
 }
 
 void FugaKeys::FEditor::Begin()
 {
     if (!IsAction()) return;
     bCapture=true;
-    bWarning=false;
-    Notice=FString(Label(Action()))+(Action()==EFugaAction::Menu ? TEXT("  ·  prime a nova tecla.") :
-        TEXT("  ·  prime a nova tecla ou Esc para cancelar."));
+    bConfirm=bWarning=false;
+    Notice=FString::Printf(TEXT("%s · Prime uma tecla ou usa o rato."),Label(Action()));
 }
 
 bool FugaKeys::FEditor::Capture(const FKey& Key)
 {
     if (!bCapture) return false;
-    if (Key==EKeys::Escape && Action()!=EFugaAction::Menu)
+    if (Key==EKeys::Escape && (bConfirm || Action()!=EFugaAction::Menu))
     {
-        bCapture=false;
-        bWarning=false;
+        bCapture=bConfirm=bWarning=false;
         Notice=TEXT("Alteração cancelada.");
         return true;
     }
-    const EFugaAction Current=Action();
-    EFugaAction Other=Current;
-    const EResult Result=Set(Current,Key,&Other);
-    if (Result==EResult::Reserved)
+    if (bConfirm && Key!=EKeys::Enter) return true;
+    const FKey Value=bConfirm ? Pending : Key;
+    const int32 Slot=Row+(bAlt ? Count : 0);
+    const auto& S=Ready();
+    int32 Other=INDEX_NONE;
+    for (int32 I=0;I<2*Count;++I)
+        if (I!=Slot && S.Keys[I]==Value && !MayShare(Slot,I)) { Other=I; break; }
+    if (!bConfirm && Value.IsValid() && Allowed(Slot,Value) && Other!=INDEX_NONE)
     {
-        bWarning=true;
-        Notice=FString::Printf(TEXT("%s não é uma tecla nem um botão do rato. Escolhe outra ou prime Esc."),*Name(Key));
+        Pending=Value;
+        bConfirm=true;
+        bWarning=false;
+        Notice=FString::Printf(TEXT("%s já está em «%s». %s"),*Name(Value),Label(EFugaAction(Other%Count)),
+            Get(Action(),bAlt).IsValid() ? TEXT("Trocar os atalhos?") : TEXT("Transferir o atalho?"));
         return true;
     }
-    bCapture=false;
-    bWarning=false;
-    Notice=Result==EResult::Swapped ?
-        FString::Printf(TEXT("%s  ·  %s.   %s"),Label(Current),*Name(Key),*Displaced(Other)) :
-        FString::Printf(TEXT("%s  ·  %s"),Label(Current),*Name(Key));
+    bConfirm=false;
+    if (AssignSlot(Slot,Value)==EResult::Reserved)
+    {
+        bWarning=true;
+        Notice=TEXT("Atalho reservado. Escolhe outro ou prime Esc.");
+        return true;
+    }
+    bCapture=bWarning=false;
+    Notice=FString::Printf(TEXT("%s · %s"),Label(Action()),*Name(Value));
     return true;
+}
+
+void FugaKeys::FEditor::Clear()
+{
+    if (!IsAction()) return;
+    bConfirm=bCapture=bWarning=false;
+    Notice=AssignSlot(Row+(bAlt ? Count : 0),FKey())==EResult::Reserved ?
+        TEXT("O atalho principal é fixo.") : TEXT("Atalho removido.");
 }
 
 void FugaKeys::FEditor::ResetRow()
 {
-    if (!IsAction()) return;
-    bCapture=false;
-    bWarning=false;
-    const EFugaAction Current=Action();
-    EFugaAction Other=Current;
-    const EResult Result=Set(Current,Default(Current),&Other);
-    Notice=Result==EResult::Swapped ?
-        FString::Printf(TEXT("%s voltou a %s.   %s"),Label(Current),*Name(Current),*Displaced(Other)) :
-        FString::Printf(TEXT("%s voltou a %s."),Label(Current),*Name(Current));
+    if (bAlt) { Clear(); return; }
+    Begin();
+    if (bCapture) Capture(Default(Action()));
 }
 
 void FugaKeys::FEditor::ResetAll()
 {
-    bCapture=false;
-    bWarning=false;
+    bConfirm=bCapture=bWarning=false;
     Reset();
     Notice=TEXT("Todas as teclas voltaram às predefinições.");
 }
