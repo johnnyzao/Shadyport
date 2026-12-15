@@ -557,8 +557,24 @@ void AFugaCharacter::Tick(float DeltaSeconds)
             ServerViewAttempt(GetBaseAimRotation(),FMath::RoundToInt(255*Perspective.ThirdWeight()),FMath::RoundToInt(255*Aim),
                 FMath::RoundToInt(127*Shoulder.Side()));
         }
-        else { BurstLeft=0; Reload(); }
+        else
+        {
+            BurstLeft=0;
+            if (bAutoReload)
+            {
+                Reload();
+                NextAutoReload=Now+.25;
+            }
+        }
         NextAttempt=Now+(BurstLeft ? FugaFps::BurstInterval : Pattern.Interval);
+    }
+    if (bAutoReload && Ammo()==0 && !ReloadUntil && Now>=EquipUntil && Now>=NextAutoReload &&
+        bCanLook && !bHolstered && !Utility && !HasCase() && !FFugaBlockShop::EmptyHands(*this) &&
+        !(Identity && Identity->Profile==FugaCity::Civil) && !FugaTrade::Wear(Consuming) &&
+        Now-LastShotAt>=FMath::Min(Pattern.Interval,.22))
+    {
+        Reload();
+        NextAutoReload=Now+.25;
     }
     UpdateRig(DeltaSeconds);
     KeepAimPoint();

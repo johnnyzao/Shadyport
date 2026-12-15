@@ -20,7 +20,7 @@ namespace FugaSettingsPanel
         EFugaSetting::Confirmation,EFugaSetting::Perspective,EFugaSetting::AimBehavior,
         EFugaSetting::Environment,EFugaSetting::Weapons,EFugaSetting::Impacts,
         EFugaSetting::Eliminations,EFugaSetting::Effects,EFugaSetting::Interface,EFugaSetting::Shoulder,
-        EFugaSetting::Resolution,EFugaSetting::Borderless
+        EFugaSetting::Resolution,EFugaSetting::Borderless,EFugaSetting::AutoReload
     };
     inline constexpr int32 KeyExtras=2;
 

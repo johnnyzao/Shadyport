@@ -102,6 +102,7 @@ void FugaSettings::FValues::Load()
         PerspectiveMode=LoadPerspectiveMode();
         GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
         ShoulderMode=LoadShoulderMode();
+        GConfig->GetBool(Section,FugaSettings::AutoReload,bAutoReload,GGameUserSettingsIni);
     }
     Fov=FMath::IsFinite(Fov) ? FMath::Clamp(Fov,82.f,110.f) : 94.f;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
@@ -125,6 +126,7 @@ const TCHAR* FugaSettings::FValues::Label(EFugaSetting Setting)
     case EFugaSetting::Perspective: return TEXT("Perspetiva");
     case EFugaSetting::AimBehavior: return TEXT("Modo de mira");
     case EFugaSetting::Shoulder: return TEXT("Ombro");
+    case EFugaSetting::AutoReload: return TEXT("Recarga automática");
     case EFugaSetting::Resolution: return TEXT("Resolução");
     case EFugaSetting::Borderless: return TEXT("Janela em ecrã inteiro");
     default: return TEXT("");
@@ -134,6 +136,7 @@ const TCHAR* FugaSettings::FValues::Label(EFugaSetting Setting)
 bool FugaSettings::FValues::Enabled(EFugaSetting Setting) const
 {
     if (Setting==EFugaSetting::Borderless) return FugaDisplay::Borderless();
+    if (Setting==EFugaSetting::AutoReload) return bAutoReload;
     return Setting==EFugaSetting::Confirmation && bConfirm;
 }
 
@@ -280,6 +283,11 @@ bool FugaSettings::FValues::Step(EFugaSetting Setting,int32 Direction,UWorld* Wo
         Name=AimToggle;
         Value=bAimToggle ? TEXT("True") : TEXT("False");
         break;
+    case EFugaSetting::AutoReload:
+        bAutoReload=!bAutoReload;
+        Name=FugaSettings::AutoReload;
+        Value=bAutoReload ? TEXT("True") : TEXT("False");
+        break;
     default:
         return false;
     }
@@ -327,6 +335,7 @@ void AFugaCharacter::LoadMatchSettings()
         GConfig->GetFloat(Section,FugaSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
         GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
+        GConfig->GetBool(Section,AutoReload,bAutoReload,GGameUserSettingsIni);
     }
     BaseFov=FMath::IsFinite(BaseFov) ? FMath::Clamp(BaseFov,82.f,110.f) : 94.f;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
@@ -394,6 +403,11 @@ bool AFugaCharacter::AdjustMatchSetting(EFugaSetting Setting,int32 Direction)
         PerspectiveOptions.bAimToggle=!PerspectiveOptions.bAimToggle;
         Name=AimToggle;
         Value=PerspectiveOptions.bAimToggle ? TEXT("True") : TEXT("False");
+        break;
+    case EFugaSetting::AutoReload:
+        bAutoReload=!bAutoReload;
+        Name=AutoReload;
+        Value=bAutoReload ? TEXT("True") : TEXT("False");
         break;
     default:
         return false;
@@ -597,6 +611,7 @@ FugaSettings::FValues AFugaPlayerController::MatchPrefs() const
         Prefs.PerspectiveMode=Runner->PerspectiveOptions.Mode;
         Prefs.bAimToggle=Runner->PerspectiveOptions.bAimToggle;
         Prefs.ShoulderMode=Runner->PerspectiveOptions.ShoulderMode;
+        Prefs.bAutoReload=Runner->bAutoReload;
     }
     return Prefs;
 }

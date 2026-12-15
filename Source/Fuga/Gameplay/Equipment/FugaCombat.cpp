@@ -122,6 +122,7 @@ void AFugaCharacter::ResetView_Implementation(FVector Place)
 {
     Feedback.Reset();
     NextAttempt=0;
+    NextAutoReload=0;
     ResetLowMove();
     StopFire();
     EndAim();

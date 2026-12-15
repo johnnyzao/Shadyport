@@ -5,7 +5,7 @@
 
 enum class EFugaSetting : uint8
 {
-    Fov, Sensitivity, Confirmation, Volume, Perspective, AimBehavior, Shoulder,
+    Fov, Sensitivity, Confirmation, Volume, Perspective, AimBehavior, Shoulder, AutoReload,
     Resolution, Borderless,
     Environment, Weapons, Impacts, Eliminations, Effects, Interface, Count
 };
@@ -20,6 +20,7 @@ namespace FugaSettings
     inline constexpr TCHAR PerspectiveKey[]=TEXT("PerspectiveMode");
     inline constexpr TCHAR AimToggle[]=TEXT("ToggleAim");
     inline constexpr TCHAR ShoulderKey[]=TEXT("ShoulderMode");
+    inline constexpr TCHAR AutoReload[]=TEXT("AutoReload");
     inline constexpr int32 Count=int32(EFugaSetting::Count);
 
     enum class EPerspectiveMode : uint8 { Automatic, First, Third };
@@ -38,6 +39,7 @@ namespace FugaSettings
         EPerspectiveMode PerspectiveMode=EPerspectiveMode::Automatic;
         bool bAimToggle=false;
         EShoulderMode ShoulderMode=EShoulderMode::Automatic;
+        bool bAutoReload=true;
         void Load();
         bool Step(EFugaSetting Setting,int32 Direction,class UWorld* World);
         // Continuous values drawn as a slider. Slide applies the value at once and
