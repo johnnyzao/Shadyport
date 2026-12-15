@@ -123,6 +123,7 @@ def exercise(probe, capture):
     probe.run("road")
     for key in ("E", "K"):
         assert probe.tap(key)["view"] == 0, key
+    probe.tap("Escape")  # K opens the administrator menu in a local match.
     probe.run("bind O")
     assert probe.tap("B")["view"] == 0
     assert probe.tap("O")["view"] == 1

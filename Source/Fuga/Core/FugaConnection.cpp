@@ -77,9 +77,6 @@ void AFugaPlayerController::BeginPlay()
 {
     Super::BeginPlay();
     if (!IsLocalController()) return;
-    if (GConfig && !GGameUserSettingsIni.IsEmpty())
-        GConfig->GetInt(FugaSettings::Section,TEXT("PingMouseButton"),PingChoice,GGameUserSettingsIni);
-    PingChoice=FMath::Clamp(PingChoice,0,2);
     bShowMouseCursor=false;
     SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
 #if !UE_BUILD_SHIPPING

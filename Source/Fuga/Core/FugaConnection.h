@@ -113,8 +113,6 @@ public:
     bool MapOpen() const { return bMapOpen; }
     bool AdminMode() const { return bAdminMode; }
     TSharedPtr<struct FFugaAdminMenu> Admin;
-    FKey PingButton() const;
-    const TCHAR* PingButtonName() const;
     bool ControlsOpen() const { return SettingsPanel.OnKeys(); }
     bool CapturingKey() const { return SettingsPanel.Keys.bCapture; }
     const FugaKeys::FEditor& Keys() const { return SettingsPanel.Keys; }
@@ -159,8 +157,6 @@ private:
     bool bAdminMode=false;
     void SetSettingsOpen(bool bOpen);
     void SetMapOpen(bool bOpen);
-    void SelectPingButton(int32 Step);
-    int32 PingChoice=0;
     bool bMapOpen=false;
     void SettingsInput(AFugaCharacter& Runner,const FKey& Key,bool bRepeat);
     bool bSettingsOpen=false;

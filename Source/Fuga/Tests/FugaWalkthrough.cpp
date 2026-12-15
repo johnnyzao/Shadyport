@@ -435,10 +435,10 @@ namespace FugaWalkthrough
             Runner.StartLife(FVector(-14200,-11500,105),FRotator::ZeroRotator);
             PC.SetControlRotation(FRotator::ZeroRotator);
             // Keys 1/2 are rifle and pistol slots; Salina has no direct key.
-            if (Model==2) Runner.SelectDesign(2); else Key(Estaleiro::Keys[Model],true);
+            if (Model==2) Runner.SelectDesign(2); else Key(FugaKeys::Get(FugaKeys::Slot(Model)),true);
             return Next();
         case 1:
-            if (Model!=2) Key(Estaleiro::Keys[Model],false);
+            if (Model!=2) Key(FugaKeys::Get(FugaKeys::Slot(Model)),false);
             if (Age<.8 || Runner.DesignIndex()!=Model || !Movement->IsMovingOnGround()) return;
             return Next();
         case 2:
@@ -690,13 +690,24 @@ namespace FugaWalkthrough
                 for (int32 I=0;I<int32(EFugaAction::Perspective);++I) Tap(EKeys::Down);
                 if (Controller->Keys().Action()!=EFugaAction::Perspective) return Finish(false);
                 Tap(EKeys::Enter);
-                Tap(EKeys::M);
+                Tap(EKeys::Gamepad_FaceButton_Bottom);
                 if (!Controller->Keys().bWarning || !Controller->CapturingKey()) return Finish(false);
                 Tap(EKeys::O);
                 if (Controller->CapturingKey() || FugaKeys::Get(EFugaAction::Perspective)!=EKeys::O) return Finish(false);
+                // Agachar and Deslizar start on one key. Moving Deslizar leaves Agachar on Ctrl.
+                if (FugaKeys::Get(EFugaAction::Slide)!=FugaKeys::Get(EFugaAction::Crouch)) return Finish(false);
+                while (Controller->Keys().Row>int32(EFugaAction::Slide)) Tap(EKeys::Up);
+                Tap(EKeys::Enter);
+                Tap(EKeys::ThumbMouseButton2);
+                // A key that used to be fixed takes part in the normal swap.
+                while (Controller->Keys().Row<int32(EFugaAction::Reload)) Tap(EKeys::Down);
+                Tap(EKeys::Enter);
+                Tap(EKeys::M);
                 FPerspectiveOptions SavedPerspective;
                 SavedPerspective.Load();
                 FugaKeys::Load();
+                if (FugaKeys::Get(EFugaAction::Slide)!=EKeys::ThumbMouseButton2 || FugaKeys::Get(EFugaAction::Crouch)!=EKeys::LeftControl ||
+                    FugaKeys::Get(EFugaAction::Reload)!=EKeys::M || FugaKeys::Get(EFugaAction::Map)!=EKeys::R) return Finish(false);
                 if (SavedPerspective.Mode!=EPerspectiveMode::First ||
                     !SavedPerspective.bAimToggle || FugaKeys::Get(EFugaAction::Perspective)!=EKeys::O)
                     return Finish(false);
@@ -1428,12 +1439,12 @@ namespace FugaWalkthrough
                 {
                     if (Now-Changed<.55 || (bObserver && Other->DesignIndex()!=Index)) return;
                     if (Index==2) Runner.SelectDesign(2);
-                    else Key(Estaleiro::Keys[Index],true);
+                    else Key(FugaKeys::Get(FugaKeys::Slot(Index)),true);
                     Sent=true;
                     Changed=Now;
                     return;
                 }
-                if (Index!=2) Key(Estaleiro::Keys[Index],false);
+                if (Index!=2) Key(FugaKeys::Get(FugaKeys::Slot(Index)),false);
                 if (Now-Changed<.80) return;
                 if (Runner.DesignIndex()!=Index || Other->DesignIndex()!=Index) return;
                 // Charges are owner-only. Only the server can inspect both players.

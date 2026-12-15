@@ -88,8 +88,6 @@ private:
     bool bSettings=false;
     FugaSettingsPanel::FPanel SettingsPanel;
     FugaSettings::FValues Prefs;
-    int32 PingChoice=0;
-    FString PingName() const;
     bool SettingsStep(int32 StepRow,int32 Direction);
     void OpenSettings();
     void SettingsAction(FKey Key);
@@ -98,6 +96,7 @@ private:
 #if !UE_BUILD_SHIPPING
     void SettingsProbe(const FString& Path);
     void DisplayProbe(const FString& Path);
+    void CrosshairProbe(const FString& Path);
 #endif
     int32 BaseRow=0;
     int32 BaseProfile=0;

@@ -10,21 +10,12 @@ void AFugaGallery::OpenSettings()
     bSettings=true;
     Prefs=FugaSettings::FValues();
     Prefs.Load();
-    PingChoice=FugaSettings::LoadPing();
     SettingsPanel.Open(FugaSettingsPanel::EContext::Menu);
     UE_LOG(LogTemp,Display,TEXT("FUGA_MENU settings=1 keys=%d"),FugaKeys::Count);
 }
 
-FString AFugaGallery::PingName() const { return FugaSettings::PingName(PingChoice); }
-
 bool AFugaGallery::SettingsStep(int32 StepRow,int32 Direction)
 {
-    if (StepRow==FugaSettingsPanel::PingRow)
-    {
-        PingChoice=(PingChoice+Direction+3)%3;
-        FugaSettings::SavePing(PingChoice);
-        return true;
-    }
     return Prefs.Step(FugaSettingsPanel::General[StepRow],Direction,GetWorld());
 }
 
@@ -77,8 +68,8 @@ void AFugaGallery::SettingsRelease() { Answer(*this,SettingsPanel.Release()); }
 #include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
 
-// -FugaSettingsProbe=<path>: opens Definições from the menu row, rejects a reserved key,
-// swaps two actions, captures both states and restores the defaults. The probe never
+// -FugaSettingsProbe=<path>: opens Definições from the menu row, binds a side button and
+// the wheel, rejects a gamepad key, swaps two actions, captures both states and restores the defaults. The probe never
 // writes the player's key map (automated switches use the default map).
 void AFugaGallery::SettingsProbe(const FString& Path)
 {
@@ -137,8 +128,30 @@ void AFugaGallery::SettingsProbe(const FString& Path)
         }},
         {3.0f,[Path](AFugaGallery& G){
             G.Action(EKeys::Tab);
-            G.Action(EKeys::Enter);
-            G.Action(EKeys::M);
+            // Mouse buttons and the wheel go through the same widget handlers as the player's input.
+            const TSharedRef<SWidget> Widget=G.Panel->TakeWidget();
+            const FGeometry Geo=Widget->GetCachedGeometry();
+            const auto Pointer=[](const FKey& Button,float Wheel)
+            {
+                return FPointerEvent(0,FVector2D::ZeroVector,FVector2D::ZeroVector,TSet<FKey>(),Button,Wheel,FModifierKeysState());
+            };
+            const auto Edit=[&](EFugaAction Action) { G.SettingsPanel.Keys.Row=int32(Action); G.Action(EKeys::Enter); };
+            Edit(EFugaAction::Slide);
+            Widget->OnMouseButtonDown(Geo,Pointer(EKeys::ThumbMouseButton2,0));
+            Edit(EFugaAction::Reload);
+            Widget->OnMouseWheel(Geo,Pointer(EKeys::Invalid,-1));
+            Edit(EFugaAction::Map);
+            G.Action(EKeys::One);
+            Edit(EFugaAction::Menu);
+            G.Action(EKeys::F10);
+            const bool bPass=FugaKeys::Get(EFugaAction::Slide)==EKeys::ThumbMouseButton2 &&
+                FugaKeys::Get(EFugaAction::Crouch)==EKeys::LeftControl &&
+                FugaKeys::Get(EFugaAction::Reload)==EKeys::MouseScrollDown && FugaKeys::Get(EFugaAction::NextItem)==EKeys::R &&
+                FugaKeys::Get(EFugaAction::Map)==EKeys::One && FugaKeys::Get(EFugaAction::Slot1)==EKeys::M &&
+                FugaKeys::Get(EFugaAction::Menu)==EKeys::F10;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_MENU_KEYS any=%s"),bPass ? TEXT("PASS") : TEXT("FAIL"));
+            Edit(EFugaAction::Forward);
+            G.Action(EKeys::Gamepad_FaceButton_Bottom);
             UE_LOG(LogTemp,Display,TEXT("FUGA_MENU_KEYS reserved=%d capture=%d"),int32(G.SettingsPanel.Keys.bWarning),int32(G.SettingsPanel.Keys.bCapture));
             FScreenshotRequest::RequestScreenshot(Path+TEXT(".reservada.png"),true,false);
         }},

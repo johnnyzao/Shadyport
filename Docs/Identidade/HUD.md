@@ -12,6 +12,10 @@
 - **Letra e cor.** Usar Bricolage Grotesque com a [paleta oficial Sal & Cobalto](Paleta-Sal-Cobalto.md): Branco Sal (`#FFFFFF`) para texto principal, Ciano Sinal (`#4AD8E8`) para orientação e foco, Laranja Alerta (`#FF6B3D`) para vida crítica, Lima Tático (`#B8F25A`) para estado ativo/Poente, Névoa (`#A8BDD0`) para metadados e Cobalto Noite (`#0C1726`) para superfícies. Distinguir o valor principal da legenda pelo tamanho e pelo peso.
 - **Mapa, classificações e definições.** Conservar a cena visível nas margens, com fundo translúcido e uma hierarquia clara de títulos, valores e seleção. Na demonstração, experimentar **M**, **Tab** e **Esc**.
 
+## Mira
+
+A [mira original](Mira.md) é a bolinha sem apontar e o ponto mais pequeno ao apontar pela mira da arma. Cada jogador pode editar a sua em **Definições → Mira**.
+
 ## Barras inferiores · 13 de dezembro de 2026
 
 À esquerda, cada aliado tem nome, ponto de cor, vida e estado de regresso. A cruz identifica a vida do jogador. O grupo indica quantos estão ativos. O escudo surge durante a proteção de regresso e a exclamação indica que o jogador é procurado. Na Baía, a moeda mostra o saldo e o café indica o bónus de movimento enquanto dura.
@@ -50,7 +54,7 @@ Quando o jogador perde vida, os quatro bordos do ecrã ficam coral e desvanecem 
 
 ### Marcar um local
 
-Na Baía e na simulação da Doca 09, prime a roda do rato ou **Y** para marcar o ponto da mira. **M** abre o mapa e liberta o cursor. Clica com o botão esquerdo, usa o botão de ping escolhido ou prime **Y** sobre a carta. Volta com **M** ou **Esc**. Nas definições, abre **Controlos · Ping** e prime o botão pretendido, ou alterna entre a roda e os dois botões laterais pelas setas. A escolha fica no perfil local. No campo de tiro da Doca 07, **M** continua reservado aos alvos e **Tab** ao inventário.
+Na Baía e na simulação da Doca 09, prime a roda do rato ou **Y** (predefinições de **Ping** e **Ping · 2.ª tecla**) para marcar o ponto da mira. **M** abre o mapa e liberta o cursor. Clica com o botão esquerdo, ou usa uma das teclas de ping sobre a carta. Volta com **M** ou **Esc**. As duas teclas escolhem-se em **Definições → Teclas**, incluindo os botões laterais do rato. O botão escolhido antes em Controlos é recuperado. No campo de tiro da Doca 07, **M** continua reservado aos alvos e **Tab** ao inventário.
 
 - Cada jogador pode manter uma marca durante 20 segundos. Um ponto novo substitui o anterior. Repetir a menos de 2,5 m apaga a marca. O servidor aplica um intervalo mínimo de 250 ms.
 - A posição é fixa. A seta lateral indica a direção quando o ponto sai do enquadramento.
@@ -59,7 +63,7 @@ Na Baía e na simulação da Doca 09, prime a roda do rato ou **Y** para marcar 
 
 ### Reproduzir no Unreal 5.9
 
-A projeção comum fica em `FugaChart.h`, o desenho em `FugaBrumaHUD.cpp` e `FugaHUDViews.cpp`, a marcação em `FugaPings.cpp` e a escolha do botão em `FugaSettings.cpp`. Para regenerar a carta, executar `python -B Tools/hud_baia.py --bruma` e depois o comando de importação histórico com `-BrumaChart`. A textura importada é `Content/Fuga/Art/Barro/HUD/CartaBruma.uasset`.
+A projeção comum fica em `FugaChart.h`, o desenho em `FugaBrumaHUD.cpp` e `FugaHUDViews.cpp`, a marcação em `FugaPings.cpp` e as teclas em `FugaKeys.cpp`. Para regenerar a carta, executar `python -B Tools/hud_baia.py --bruma` e depois o comando de importação histórico com `-BrumaChart`. A textura importada é `Content/Fuga/Art/Barro/HUD/CartaBruma.uasset`.
 
 Compilar FugaEditor Win64 DebugGame. Executar `Tests/HUD.ps1 -DebugGame -City -CaptureDirectory Bruma/Baia -Width 1600 -Height 900` para captar o HUD de referência. Executar `python -B Tests/bruma_pings.py` para a prova local em rede, com `--engine` se a instalação estiver noutro disco. Para os dez espaços da Doca 07, usar `Tests/Gallery.ps1 -DebugGame -Range -FixedStep -Fps 30 -Width 1600 -Height 900 -CaptureDirectory Bruma/Arsenal`. Cada captura abre no visor através de um endereço próprio.
 
@@ -91,7 +95,7 @@ Mantém **M** para consultar o mapa. O norte corresponde ao eixo +X do jogo, com
 
 Mantém **Tab** para consultar as classificações da ronda por equipa. Os lugares ocupados aparecem por KO decrescente. A vida dos rivais fica oculta. O ping só aparece para pessoas em rede. A vitória continua a depender da entrega no ferry.
 
-**Esc** abre as definições. Usa o rato ou as setas e Enter. A partida continua a decorrer. O menu **Controlos** reúne as teclas da partida.
+**Esc** abre as definições. Usa o rato ou as setas e Enter. A partida continua a decorrer. A página **Teclas** reúne todas as teclas da partida.
 
 ### Reprodução e verificação
 

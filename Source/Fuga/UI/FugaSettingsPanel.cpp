@@ -19,9 +19,10 @@ namespace FugaSettingsPanel
         constexpr FSection Sections[]={
             {TEXT("Geral"),{3,5,-1,-1,-1,-1,-1,-1}},
             {TEXT("Gráficos"),{13,14,2,4,12,-1,-1,-1}},
-            {TEXT("Controlos"),{1,5,PingRow,-1,-1,-1,-1,-1}},
+            {TEXT("Controlos"),{1,5,-1,-1,-1,-1,-1,-1}},
             {TEXT("Áudio"),{0,6,7,8,9,10,11,3}},
-            {TEXT("Teclas"),{-1,-1,-1,-1,-1,-1,-1,-1}}
+            {TEXT("Teclas"),{-1,-1,-1,-1,-1,-1,-1,-1}},
+            {TEXT("Mira"),{-1,-1,-1,-1,-1,-1,-1,-1}}
         };
         static_assert(UE_ARRAY_COUNT(Sections)==int32(EPage::Count));
         static_assert(General[12]==EFugaSetting::Shoulder && General[13]==EFugaSetting::Resolution && General[14]==EFugaSetting::Borderless);
@@ -34,6 +35,18 @@ namespace FugaSettingsPanel
         int32 Chosen(EFugaSetting Setting,const FugaSettings::FValues& Prefs)
         {
             return Setting==EFugaSetting::Shoulder ? int32(Prefs.ShoulderMode) : int32(Prefs.PerspectiveMode);
+        }
+        EResult Result(FugaCrosshairPage::EAnswer Answer)
+        {
+            using FugaCrosshairPage::EAnswer;
+            switch (Answer)
+            {
+            case EAnswer::Moved: return EResult::Moved;
+            case EAnswer::Changed: return EResult::Changed;
+            case EAnswer::Slid: return EResult::Slid;
+            case EAnswer::Exit: return EResult::ExitToMenu;
+            default: return EResult::None;
+            }
         }
     }
 
@@ -52,6 +65,7 @@ namespace FugaSettingsPanel
 
     EResult FPanel::Release()
     {
+        if (Crosshair.Release()) return EResult::Changed;
         if (!Dragging()) return EResult::None;
         DragRow=INDEX_NONE;
         FugaSettings::Save();
@@ -61,6 +75,7 @@ namespace FugaSettingsPanel
     void FPanel::Select(EPage InPage)
     {
         Release();
+        Crosshair.Dismiss();
         Page=InPage;
         Row=0;
     }
@@ -77,6 +92,7 @@ namespace FugaSettingsPanel
         Context=InContext;
         Select(EPage::General);
         Keys.Open();
+        Crosshair.Open();
     }
 
     EResult FPanel::Input(const FKey& Key,bool bRepeat,const FugaSettings::FValues& Prefs,FStep Step)
@@ -85,19 +101,20 @@ namespace FugaSettingsPanel
         if (Keys.bCapture)
         {
             if (bRepeat) return EResult::None;
-            const bool bCancel=Key==EKeys::Escape;
+            const bool bCancel=Key==EKeys::Escape && Keys.Action()!=EFugaAction::Menu;
             Keys.Capture(Key);
             return bCancel || Keys.bWarning ? EResult::Moved : EResult::Changed;
         }
         const bool bArrow=Key==EKeys::Up || Key==EKeys::Down || Key==EKeys::Left || Key==EKeys::Right;
         if (bRepeat && !bArrow) return EResult::None;
         const bool bConfirm=Key==EKeys::Enter || Key==EKeys::SpaceBar;
-        if (Key==EKeys::Escape) return EResult::Back;
+        if (Key==EKeys::Escape) return OnCrosshair() && Crosshair.Dismiss() ? EResult::Moved : EResult::Back;
         if (Key==EKeys::Tab)
         {
             Select(EPage((int32(Page)+1)%int32(EPage::Count)));
             return EResult::Moved;
         }
+        if (OnCrosshair()) return Result(Crosshair.Input(Key,bRepeat,Context==EContext::Match));
         if (OnKeys())
         {
             if (bArrow)
@@ -129,8 +146,8 @@ namespace FugaSettingsPanel
         const bool bToggle=IsToggle(Id);
         int32 Direction=0;
         if (Key==EKeys::Left) Direction=-1;
-        else if (Key==EKeys::Right || (bConfirm && (bToggle || Id==PingRow || IsPerspective(Id)))) Direction=1;
-        if (!Direction || (bRepeat && (bToggle || Id==PingRow || IsPerspective(Id)))) return EResult::None;
+        else if (Key==EKeys::Right || (bConfirm && (bToggle || IsPerspective(Id)))) Direction=1;
+        if (!Direction || (bRepeat && (bToggle || IsPerspective(Id)))) return EResult::None;
         return Step(Id,Direction) ? EResult::Changed : EResult::None;
     }
 
@@ -141,7 +158,7 @@ namespace FugaSettingsPanel
         {
             return Slide(DragRow,FMath::Clamp(float(P.X-GeneralLeft-SliderLeft)/SliderWidth,0.f,1.f)) ? EResult::Slid : EResult::None;
         };
-        if (Dragging())
+        if (DragRow!=INDEX_NONE)
         {
             if (!bClick) return Follow();
             Release();
@@ -160,13 +177,14 @@ namespace FugaSettingsPanel
                     return EResult::Moved;
                 }
         }
+        if (OnCrosshair()) return Result(Crosshair.Point(P,bClick,Context==EContext::Match));
         if (OnKeys())
         {
             for (int32 I=0;I<FugaKeys::Count+KeyExtras;++I)
             {
                 const bool Extra=I>=FugaKeys::Count;
-                const float X=KeyLeft(Extra && I==FugaKeys::Count ? 0 : I);
-                if (!Hit(X,Extra ? ExtraTop : KeyRowTop(I),KeyWidth,Extra ? ExtraHeight : KeyHeight)) continue;
+                const float X=Extra ? ExtraLeft(I-FugaKeys::Count) : KeyLeft(I);
+                if (!Hit(X,Extra ? ExtraTop : KeyRowTop(I),Extra ? ExtraWidth : KeyWidth,Extra ? ExtraHeight : KeyHeight)) continue;
                 const bool Changed=Keys.Row!=I;
                 Keys.Row=I;
                 return bClick ? Input(EKeys::Enter,false,Prefs,Step) : Changed ? EResult::Moved : EResult::None;
@@ -280,7 +298,8 @@ namespace FugaSettingsPanel
             if (Active) Round(L,TabTop+TabHeight-2,TabWidth-24,3,0,Cyan);
             Text(L,TabTop+7,17,FString(Sections[I].Name).ToUpper(),Active ? Cyan : White,Bold);
         }
-        if (!Panel.OnKeys())
+        if (Panel.OnCrosshair()) Layer=FugaCrosshairPage::Paint(Panel.Crosshair,bMatch,G,Out,Layer);
+        else if (!Panel.OnKeys())
         {
             const auto& Section=Sections[int32(Panel.Page)];
             for (int32 Index=0;Index<Panel.Count();++Index)
@@ -297,9 +316,8 @@ namespace FugaSettingsPanel
                     Round(X,Top+6,3,Height-12,0,Cyan);
                 }
                 const auto Ink=Focus ? Cyan : White;
-                const bool bPing=Row==PingRow;
-                const EFugaSetting Setting=bPing ? EFugaSetting::Count : General[Row];
-                Text(X+28,Audio ? Top+7 : Y+6,Audio ? 15 : 17,bPing ? TEXT("Botão de ping") : FugaSettings::FValues::Label(Setting),Ink,FName("Bold"));
+                const EFugaSetting Setting=General[Row];
+                Text(X+28,Audio ? Top+7 : Y+6,Audio ? 15 : 17,FugaSettings::FValues::Label(Setting),Ink,FName("Bold"));
                 if (Setting==EFugaSetting::Perspective || Setting==EFugaSetting::Shoulder)
                 {
                     constexpr const TCHAR* Views[]={TEXT("Auto"),TEXT("1.ª"),TEXT("3.ª")};
@@ -341,10 +359,10 @@ namespace FugaSettingsPanel
                     const auto Tint=bLimit ? Ink.CopyWithNewOpacity(.3f) : Ink;
                     Text(X+Left+13,Y+7,16,Sign,Tint,FName("Bold"));
                 };
-                const FString Value=bPing ? View.PingName : Prefs.Text(Setting);
-                Stepper(StepperLeft-10,TEXT("‹"),!bPing && Prefs.AtLimit(Setting,-1));
-                Text(X+StepperCentre-(bPing ? 3.4f : 4.f)*Value.Len()-2,Y+11,bPing ? 12 : 14,Value,Cyan,FName("Bold"));
-                Stepper(StepperRight-StepperButton+6,TEXT("›"),!bPing && Prefs.AtLimit(Setting,1));
+                const FString Value=Prefs.Text(Setting);
+                Stepper(StepperLeft-10,TEXT("‹"),Prefs.AtLimit(Setting,-1));
+                Text(X+StepperCentre-4.f*Value.Len()-2,Y+11,14,Value,Cyan,FName("Bold"));
+                Stepper(StepperRight-StepperButton+6,TEXT("›"),Prefs.AtLimit(Setting,1));
             }
             if (bMatch)
             {
@@ -356,8 +374,10 @@ namespace FugaSettingsPanel
         }
         else
         {
-            Text(KeyLeft(0)+10,KeyTop-19,10,TEXT("A PÉ E ARMAS"),Fog,FName("Bold"));
-            Text(KeyLeft(FugaKeys::SecondGroup)+10,KeyTop-19,10,TEXT("MALA, CARRO E PARTIDA"),Fog,FName("Bold"));
+            constexpr const TCHAR* Groups[]={TEXT("A PÉ E ARMAS"),TEXT("MALA, CARRO E PARTIDA"),TEXT("HOTBAR E CIFRA"),TEXT("AJUSTES E TREINO")};
+            static_assert(UE_ARRAY_COUNT(Groups)==FugaKeys::Columns);
+            for (int32 Column=0;Column<FugaKeys::Columns;++Column)
+                Text(KeyLeft(Column*FugaKeys::Rows)+10,KeyTop-19,10,Groups[Column],Fog,FName("Bold"));
             const auto& Keys=Panel.Keys;
             for (int32 Index=0;Index<FugaKeys::Count;++Index)
             {
@@ -370,28 +390,22 @@ namespace FugaSettingsPanel
                 Text(KL+10,KT+5,11,FugaKeys::Label(Action),Ink.CopyWithNewOpacity(Focus ? 1.f : .86f),FName("Bold"));
                 const bool Changed=FugaKeys::Get(Action)!=FugaKeys::Default(Action);
                 const FString Name=Capturing ? FString(TEXT("Prime…")) : FugaKeys::Name(Action);
-                const float ChipW=96.f,ChipX=KL+KeyWidth-ChipW-4;
+                const float ChipW=82.f,ChipX=KL+KeyWidth-ChipW-4;
                 Text(ChipX+ChipW*.5f-3.6f*FMath::Min(Name.Len(),12),KT+5,11,Name,Focus ? Cobalt : Changed ? Lime : White,FName("Bold"));
             }
-            const float FixedTop=KeyRowTop(FugaKeys::Count-1)+KeyStep+1;
-            const float FixedLeft=KeyLeft(FugaKeys::SecondGroup)+10;
-            Text(FixedLeft,FixedTop,10,TEXT("ATALHOS FIXOS"),Fog,FName("Bold"));
-            Text(FixedLeft,FixedTop+15,10,TEXT("Esc  Menu      M  Mapa      Tab  Perfis"),Fog);
-            Text(FixedLeft,FixedTop+30,10,TEXT("Y  Ping      1–5  Hotbar na Baía"),Fog);
-            Text(FixedLeft,FixedTop+45,10,TEXT("F2–F4  Definições rápidas      C  Denunciar"),Fog);
             const bool bDefault=FugaKeys::IsDefault();
             const FString Extras[KeyExtras]={
                 bDefault ? TEXT("Teclas predefinidas") : TEXT("Repor predefinições"),
                 bMatch ? TEXT("Voltar à partida") : TEXT("Voltar ao menu")};
             for (int32 Slot=0;Slot<KeyExtras;++Slot)
             {
-                const float L=KeyLeft(Slot ? FugaKeys::SecondGroup : 0);
+                const float L=ExtraLeft(Slot);
                 const bool Focus=Keys.Row==FugaKeys::Count+Slot;
-                Round(L,ExtraTop,KeyWidth,ExtraHeight,0,Focus ? Cyan : Dark,Slot==0 && !bDefault && !Focus ? Lime : Line,1.f);
+                Round(L,ExtraTop,ExtraWidth,ExtraHeight,0,Focus ? Cyan : Dark,Slot==0 && !bDefault && !Focus ? Lime : Line,1.f);
                 Text(L+20,ExtraTop+9,13,Extras[Slot],Focus ? Cobalt : Slot==0 && !bDefault ? Lime : White,FName("Bold"));
             }
             const FString Notice=!Keys.Notice.IsEmpty() ? Keys.Notice :
-                FString(TEXT("Uma tecla já usada troca com a ação que a tinha. Backspace repõe a linha."));
+                FString(TEXT("Uma tecla já usada troca com a ação que a tinha. Agachar e Deslizar podem partilhar a mesma. Backspace repõe a linha."));
             Text(X,635,11,Notice,Keys.bWarning ? Alert : Keys.bCapture ? Lime : Fog,
                 Keys.bCapture || Keys.bWarning ? FName("Bold") : FName("Regular"));
         }

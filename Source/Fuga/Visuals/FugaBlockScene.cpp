@@ -145,7 +145,7 @@ void FugaBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
             for (int I=0;I<(Cars?1:3);++I)
                 Paint(Desk+FVector(77,Cars?0.:(I-1)*222.,160),{8,Cars?634.:202.,135},TEXT("glass"));
             Paint(Desk+FVector(-210,0,302),{10,803,78},TEXT("ivory"));
-            Sign(Desk+FVector(-218,0,302),180,Cars ? TEXT("F2    /    CARROS") : TEXT("F3    /    EQUIPAMENTO"),50);
+            Sign(Desk+FVector(-218,0,302),180,Cars ? TEXT("CARROS") : TEXT("EQUIPAMENTO"),50);
             for (double Edge : {-1.,1.})
                 Solid(Desk+FVector(-12,Edge*348,177),{48,30,215},Trim);
             for (int I=0;I<12;++I)

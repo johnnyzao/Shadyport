@@ -35,7 +35,7 @@ int32 UFugaSettingsWidget::NativePaint(const FPaintArgs& Args,const FGeometry& G
     const auto* State=GetWorld() ? GetWorld()->GetGameState<AFugaGameState>() : nullptr;
     const FString Status=State && !State->bCity ? FugaHUDCanvas::RoundClock(*State) : FString(TEXT("Baía aberta"));
     Out.PushClip(FSlateClippingZone(Geometry));
-    Layer=FugaSettingsPanel::Paint({PC->Settings(),Prefs,PC->PingButtonName(),Status,true},Geometry,Out,Layer);
+    Layer=FugaSettingsPanel::Paint({PC->Settings(),Prefs,Status,true},Geometry,Out,Layer);
     Out.PopClip();
     return Layer;
 }

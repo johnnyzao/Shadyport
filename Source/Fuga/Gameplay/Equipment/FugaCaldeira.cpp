@@ -122,9 +122,9 @@ void AFugaCharacter::UtilityInput()
     {
         LastUtility=Utility;
         for (int32 I=0;I<Caldeira::Count;I++)
-            if (PC->WasInputKeyJustPressed(Estaleiro::Keys[I])) { ServerUtility(I+1); return; }
-        if (PC->WasInputKeyJustPressed(EKeys::MouseScrollDown)) ServerUtility(Utility%7+1);
-        if (PC->WasInputKeyJustPressed(EKeys::MouseScrollUp)) ServerUtility((Utility+5)%7+1);
+            if (PC->WasInputKeyJustPressed(FugaKeys::Get(FugaKeys::Slot(I)))) { ServerUtility(I+1); return; }
+        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::NextItem))) ServerUtility(Utility%7+1);
+        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::PreviousItem))) ServerUtility((Utility+5)%7+1);
     }
 }
 void AFugaCharacter::ServerUtility_Implementation(uint8 Slot)

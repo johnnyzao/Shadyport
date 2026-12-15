@@ -178,7 +178,7 @@ int32 UFugaGalleryUI::PaintMenu(const AFugaGallery& Player,const FGeometry& G,FS
     const float X=FugaMenu::Left;
     if (Player.bSettings)
     {
-        Layer=FugaSettingsPanel::Paint({Player.SettingsPanel,Player.Prefs,Player.PingName()},G,Out,Layer);
+        Layer=FugaSettingsPanel::Paint({Player.SettingsPanel,Player.Prefs},G,Out,Layer);
         Out.PopClip();
         return Layer;
     }
@@ -585,7 +585,7 @@ FReply UFugaGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPointerEv
 
 FReply UFugaGalleryUI::NativeOnMouseWheel(const FGeometry&,const FPointerEvent& E)
 {
-    if (auto* P=GetOwningPlayer<AFugaGallery>(); P && !(P->bSettings && P->View==EGalleryView::Menu))
+    if (auto* P=GetOwningPlayer<AFugaGallery>(); P && (!(P->bSettings && P->View==EGalleryView::Menu) || P->SettingsPanel.Keys.bCapture))
         P->Action(E.GetWheelDelta()>0 ? EKeys::MouseScrollUp : EKeys::MouseScrollDown);
     return FReply::Handled();
 }

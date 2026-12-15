@@ -267,11 +267,8 @@ bool AFugaPlayerController::FieldInput(const FInputKeyEventArgs& Args,AFugaChara
         }
         return true;
     }
-    const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,
-        EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
-    for (int32 I=0;I<UE_ARRAY_COUNT(Keys);++I)
+    if (const int32 I=FugaKeys::SlotOf(Key); I!=INDEX_NONE)
     {
-        if (Key!=Keys[I]) continue;
         if (!FieldOpen() && Runner.Utility) return false;
         if (Press && FieldShortcuts.IsValidIndex(I))
         {

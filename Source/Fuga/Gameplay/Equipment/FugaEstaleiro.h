@@ -26,8 +26,6 @@ namespace Estaleiro
     };
     inline constexpr int32 Count=UE_ARRAY_COUNT(Designs);
     inline const TCHAR* Tags[]={TEXT("Sem pendente"),TEXT("Farol"),TEXT("Maré")};
-    inline const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven};
-    static_assert(UE_ARRAY_COUNT(Keys)==Count);
     // The model's transform relative to the HandGrip_R socket.
     inline FTransform ModelGrip(int32 Model)
     {

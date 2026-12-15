@@ -174,6 +174,8 @@ void AFugaGallery::BeginPlay()
         SettingsProbe(SettingsShots);
     if (FParse::Value(FCommandLine::Get(),TEXT("FugaDisplayProbe="),SettingsShots) && !SettingsShots.IsEmpty())
         DisplayProbe(SettingsShots);
+    if (FParse::Value(FCommandLine::Get(),TEXT("FugaCrosshairProbe="),SettingsShots) && !SettingsShots.IsEmpty())
+        CrosshairProbe(SettingsShots);
 #endif
     if (FParse::Param(FCommandLine::Get(),TEXT("FugaWardrobe")))
     {

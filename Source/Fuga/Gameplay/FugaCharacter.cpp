@@ -175,7 +175,10 @@ void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(FugaKeys::Get(A::Right),&AFugaCharacter::Right,nullptr,true);
     Bind(FugaKeys::Get(A::Jump),&AFugaCharacter::Jump,&AFugaCharacter::StopJumping);
     Bind(FugaKeys::Get(A::Run),&AFugaCharacter::Run,&AFugaCharacter::Walk);
-    Bind(FugaKeys::Get(A::Crouch),&AFugaCharacter::Duck,&AFugaCharacter::Stand);
+    // Two mappings on one key would consume each other, so a shared key gets one combined action.
+    const FKey CrouchKey=FugaKeys::Get(A::Crouch),SlideKey=FugaKeys::Get(A::Slide);
+    Bind(CrouchKey,CrouchKey==SlideKey ? &AFugaCharacter::DuckOrSlide : &AFugaCharacter::Duck,&AFugaCharacter::Stand);
+    if (CrouchKey!=SlideKey) Bind(SlideKey,&AFugaCharacter::StartSlide);
     Bind(FugaKeys::Get(A::Fire),&AFugaCharacter::StartFire,&AFugaCharacter::StopFire);
     Bind(FugaKeys::Get(A::Aim),&AFugaCharacter::StartAim,&AFugaCharacter::ReleaseAim,false,&AFugaCharacter::EndAim);
     Bind(FugaKeys::Get(A::Use),&AFugaCharacter::TryPickup,&AFugaCharacter::ReleaseUse);
@@ -214,8 +217,16 @@ void AFugaCharacter::Duck()
 {
     if (!OnFootNow()) return;
     bDuckHeld=true;
-    if (bShiftHeld && TrySlide() && !HasAuthority()) ServerLowMove(++LowMoveRequest);
     Crouch();
+}
+void AFugaCharacter::StartSlide()
+{
+    if (bShiftHeld && TrySlide() && !HasAuthority()) ServerLowMove(++LowMoveRequest);
+}
+void AFugaCharacter::DuckOrSlide()
+{
+    StartSlide();
+    Duck();
 }
 void AFugaCharacter::Stand(){ bDuckHeld=false; if (LowMove.Kind==EFugaLowMove::None) UnCrouch(); }
 void AFugaCharacter::Run(){ bShiftHeld=true; UpdatePace(); }
@@ -415,10 +426,10 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         auto* GM=GetWorld()->GetAuthGameMode<AFugaGameMode>();
         if (GM && GM->bVaranda)
         {
-            if (PC->WasInputKeyJustPressed(EKeys::F5)) GM->PrepareTrial(1);
-            if (PC->WasInputKeyJustPressed(EKeys::F6)) GM->PrepareTrial(2);
-            if (PC->WasInputKeyJustPressed(EKeys::F7)) GM->PrepareTrial(3);
-            if (PC->WasInputKeyJustPressed(EKeys::F8) && HasCase()) GM->StartTrial(true);
+            if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Trial1))) GM->PrepareTrial(1);
+            if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Trial2))) GM->PrepareTrial(2);
+            if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Trial3))) GM->PrepareTrial(3);
+            if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Trial4)) && HasCase()) GM->StartTrial(true);
         }
     }
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("FugaWalkthrough")))
@@ -471,22 +482,22 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     if (bCanLook)
     {
         float X=0,Y=0;
-        if (PC->WasInputKeyJustPressed(EKeys::F2)) AdjustMatchSetting(EFugaSetting::Sensitivity,-1);
-        if (PC->WasInputKeyJustPressed(EKeys::F3)) AdjustMatchSetting(EFugaSetting::Sensitivity,1);
-        if (PC->WasInputKeyJustPressed(EKeys::F4)) AdjustMatchSetting(EFugaSetting::Fov,BaseFov>=110 ? -7 : 1);
+        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::SensitivityDown))) AdjustMatchSetting(EFugaSetting::Sensitivity,-1);
+        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::SensitivityUp))) AdjustMatchSetting(EFugaSetting::Sensitivity,1);
+        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::FieldOfView))) AdjustMatchSetting(EFugaSetting::Fov,BaseFov>=110 ? -7 : 1);
         UtilityInput();
         if (!Shop && !PC->FieldReady())
         {
-            // Fixed slots: 1 rifle (last primary chosen), 2 pistol. 3–7 pick a rifle model directly.
+            // Slots: 1 rifle (last primary chosen), 2 pistol. 3–7 pick a rifle model directly.
             if (!Utility)
             {
-                if (PC->WasInputKeyJustPressed(EKeys::One)) ServerDesign(PrimaryDesign,true);
-                else if (PC->WasInputKeyJustPressed(EKeys::Two)) ServerDesign(1,true);
+                if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Slot1))) ServerDesign(PrimaryDesign,true);
+                else if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Slot2))) ServerDesign(1,true);
                 for(int32 I=2;I<Estaleiro::Count;++I)
-                    if (PC->WasInputKeyJustPressed(Estaleiro::Keys[I])) ServerDesign(uint8(I),true);
+                    if (PC->WasInputKeyJustPressed(FugaKeys::Get(FugaKeys::Slot(I)))) ServerDesign(uint8(I),true);
             }
         }
-        if (PC->WasInputKeyJustPressed(EKeys::J)) ServerPendant();
+        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Pendant))) ServerPendant();
         PC->GetInputMouseDelta(X,Y);
         Sway=FMath::FInterpTo(Sway,FMath::Clamp(X*.14f,-2.f,2.f),DeltaSeconds,12);
         PC->SetControlRotation(FRotator(

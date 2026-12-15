@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "FugaKeys.h"
 #include "FugaSettings.h"
+#include "FugaCrosshairPage.h"
 
 class FSlateWindowElementList;
 struct FGeometry;
@@ -21,24 +22,24 @@ namespace FugaSettingsPanel
         EFugaSetting::Eliminations,EFugaSetting::Effects,EFugaSetting::Interface,EFugaSetting::Shoulder,
         EFugaSetting::Resolution,EFugaSetting::Borderless
     };
-    inline constexpr int32 PingRow=SettingCount;
-    inline constexpr int32 GeneralCount=SettingCount+1;
     inline constexpr int32 KeyExtras=2;
 
-    enum class EPage : uint8 { General, Graphics, Controls, Audio, Keys, Count };
-    inline constexpr float TabTop=118,TabWidth=224,TabHeight=46;
+    enum class EPage : uint8 { General, Graphics, Controls, Audio, Keys, Crosshair, Count };
+    inline constexpr float TabTop=118,TabWidth=186,TabHeight=46;
     inline float TabLeft(EPage Page) { return 80.f+TabWidth*int32(Page); }
     inline constexpr float GeneralLeft=80,GeneralTop=226,GeneralStep=104,GeneralHeight=94,GeneralWidth=1120;
     inline constexpr float StepperLeft=798,StepperCentre=940,StepperRight=1080,StepperButton=46;
     // Continuous values: a click anywhere on the track jumps there and the drag follows the mouse.
     inline constexpr float SliderLeft=620,SliderWidth=380,SliderGrip=14,SliderValue=1032;
     inline constexpr float ExitTop=609,ExitHeight=44;
-    inline constexpr float KeyTop=196,KeyStep=27,KeyHeight=25,KeyWidth=548;
+    inline constexpr float KeyTop=196,KeyStep=25.5f,KeyHeight=24,KeyWidth=270,KeyColumn=850.f/3.f;
     inline constexpr float ExtraTop=586,ExtraHeight=38;
-    inline float KeyLeft(int32 Index) { return Index<FugaKeys::SecondGroup ? 80.f : 652.f; }
+    inline float KeyLeft(int32 Index) { return 80.f+KeyColumn*(Index/FugaKeys::Rows); }
+    inline constexpr float ExtraWidth=KeyColumn+KeyWidth;
+    inline float ExtraLeft(int32 Slot) { return 80.f+2.f*KeyColumn*Slot; }
     inline float KeyRowTop(int32 Index)
     {
-        return KeyTop+KeyStep*(Index<FugaKeys::SecondGroup ? Index : Index-FugaKeys::SecondGroup);
+        return KeyTop+KeyStep*(Index%FugaKeys::Rows);
     }
     inline float GeneralRowTop(int32 Row) { return GeneralTop+GeneralStep*Row; }
     // Longer pages tighten the spacing so the last row clears "Sair para o menu".
@@ -60,23 +61,25 @@ namespace FugaSettingsPanel
         EContext Context=EContext::Menu;
         EPage Page=EPage::General;
         bool OnKeys() const { return Page==EPage::Keys; }
+        bool OnCrosshair() const { return Page==EPage::Crosshair; }
         void Select(EPage InPage);
         int32 Count() const;
         int32 Row=0;
         FugaKeys::FEditor Keys;
+        FugaCrosshairPage::FEditor Crosshair;
 
-        // Applies a general preference: rows 0..SettingCount-1 follow General, PingRow cycles the ping button.
+        // Applies a general preference: rows 0..SettingCount-1 follow General.
         using FStep=TFunctionRef<bool(int32 Row,int32 Direction)>;
 
         // Sets a slider row to a 0..1 position along its range.
         using FSlide=TFunctionRef<bool(int32 Row,float Fraction)>;
         int32 DragRow=INDEX_NONE;
-        bool Dragging() const { return DragRow!=INDEX_NONE; }
+        bool Dragging() const { return DragRow!=INDEX_NONE || Crosshair.Drag!=INDEX_NONE; }
         // Ends the drag and writes the value to the settings file.
         EResult Release();
 
         void Open(EContext InContext);
-        bool ExitSelected() const { return !OnKeys() && Row==Count(); }
+        bool ExitSelected() const { return !OnKeys() && !OnCrosshair() && Row==Count(); }
         EResult Input(const FKey& Key,bool bRepeat,const FugaSettings::FValues& Prefs,FStep Step);
         EResult Point(FVector2D Position,bool bClick,const FugaSettings::FValues& Prefs,FStep Step,FSlide Slide);
     };
@@ -85,7 +88,6 @@ namespace FugaSettingsPanel
     {
         const FPanel& Panel;
         const FugaSettings::FValues& Prefs;
-        FString PingName;
         FString Status;        // top-right line: round clock or "Baía aberta" in the match
         bool bVeil=false;      // the match draws over the live game
     };

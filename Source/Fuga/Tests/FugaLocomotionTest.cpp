@@ -482,8 +482,45 @@ namespace FugaWalkthrough
             Key(EKeys::LeftControl,false);
             return Next();
         case 22:
-            if (Age>.75) return Finish(!Runner.Sliding() && !Runner.bIsCrouched && Speed<10.);
-            return;
+            if (Age<=.75) return;
+            if (Runner.Sliding() || Runner.bIsCrouched || Speed>=10.) return Finish(false);
+            // Separate keys: Ctrl only crouches and the slide key only slides.
+            FugaKeys::Set(EFugaAction::Slide,EKeys::ThumbMouseButton2);
+            return Next();
+        case 23:
+            // Keys held while the pawn rebuilds its mappings are ignored until released.
+            if (Age<.2) return;
+            Key(EKeys::A,true);
+            Key(EKeys::LeftShift,true);
+            return Next();
+        case 24:
+            if (Speed<675.) return;
+            Key(EKeys::LeftControl,true);
+            return Next();
+        case 25:
+            if (Runner.Sliding()) return Finish(false);
+            if (Age<.3) return;
+            if (!Runner.bIsCrouched) return Finish(false);
+            Key(EKeys::LeftControl,false);
+            return Next();
+        case 26:
+            if (Runner.bIsCrouched || Speed<675. || Age<.3) return;
+            Entry=Position;
+            Key(EKeys::ThumbMouseButton2,true);
+            return Next();
+        case 27:
+            if (Age<.16) return;
+            if (!Runner.Sliding() || Entry.Y-Position.Y<45.) return Finish(false);
+            Key(EKeys::A,false);
+            Key(EKeys::LeftShift,false);
+            return Next();
+        case 28:
+            // The slide button is still held: it must not keep the runner crouched.
+            if (Age<1.2) return;
+            Key(EKeys::ThumbMouseButton2,false);
+            FugaKeys::Reset();
+            UE_LOG(LogTemp,Display,TEXT("FUGA_LOCOMOTION separate_keys crouched=%d sliding=%d"),Runner.bIsCrouched,Runner.Sliding());
+            return Finish(!Runner.Sliding() && !Runner.bIsCrouched && Speed<10.);
         }
     }
 }

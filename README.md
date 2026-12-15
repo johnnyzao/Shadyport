@@ -177,6 +177,8 @@ Os provadores web são opcionais. Para repor as dependências do Bruma, executa 
 
 No mapa, a última posição conhecida do portador ou do carro com a mala é atualizada a cada cinco segundos. Os carros e os colegas da tua equipa aparecem em tempo real. O mapa não interrompe a partida.
 
+Todas as teclas da partida estão em **Definições → Teclas** e podem ser trocadas, incluindo os botões laterais e a roda do rato. A tabela mostra as predefinições. Dentro dos menus, as setas, Enter, Esc e o rato servem só para navegar e não impedem nenhuma escolha.
+
 | Comando | Ação neste protótipo |
 |---|---|
 | WASD, rato | Movimento e vista |
@@ -186,13 +188,13 @@ No mapa, a última posição conhecida do portador ou do carro com a mala é atu
 | G, V | Largar ou lançar a mala |
 | F, X | Entrar ou sair do carro e alternar a tampa da bagageira |
 | W/S, A/D, Espaço no carro | Acelerar ou recuar e virar. Com velocidade, Espaço em curva inicia a derrapagem. Em linha reta trava. |
-| Esc na partida | Abrir definições e consultar Controlos. A partida continua. |
+| Esc na partida | Abrir definições e consultar as Teclas. A partida continua. |
 | M | Manter para ver a carta da Baía na versão de desenvolvimento |
 | Tab | Manter para ver as classificações por equipa e os lugares livres |
 | F2/F3, F4 a pé | Ajustar sensibilidade, alternar campo de visão |
 | P em Solo -Training | Alternar a simulação de jogadores |
 | R, Q | Recarregar e alternar entre o modelo principal e a Brasa |
-| Ctrl durante o sprint | Deslizar para a frente ou de lado, conforme a trajetória |
+| Ctrl durante o sprint | Deslizar para a frente ou de lado, conforme a trajetória. **Agachar** e **Deslizar** podem ter teclas diferentes. |
 | T | Voltar à garagem e repor as cargas |
 | B e H | Alternar som de confirmação e guia no ecrã |
 

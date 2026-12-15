@@ -1,4 +1,5 @@
 #include "FugaFieldInventoryUI.h"
+#include "FugaKeys.h"
 #include "FugaHUDClay.h"
 
 namespace FugaFieldInventoryUI
@@ -230,7 +231,7 @@ namespace
     void Badge(const FClay& B,float X,float Y,int32 Key,bool Active=false)
     {
         B.Panel(X,Y,19,18,Active ? White : Gold,4);
-        B.Label(FString::FromInt(Key+1),X+9.5f,Y+9,13,Deep,17,true);
+        B.Label(FugaKeys::Name(FugaKeys::Slot(Key)),X+9.5f,Y+9,13,Deep,17,true);
     }
 
     void Plus(const FClay& B,const FArea& A,bool Hover)
@@ -425,7 +426,7 @@ namespace
                 {
                     // Hotbar key, top right, so the slot reads as the key that selects it.
                     B.Panel(A.X+A.W-19,A.Y+4,15,15,Paint(0x0c1726,.82f),4);
-                    B.Label(FString::FromInt(N+1),A.X+A.W-11.5f,A.Y+11.5f,12,Active ? Tint : White,14,true);
+                    B.Label(FugaKeys::Name(FugaKeys::Slot(N)),A.X+A.W-11.5f,A.Y+11.5f,12,Active ? Tint : White,14,true);
                 }
                 continue;
             }

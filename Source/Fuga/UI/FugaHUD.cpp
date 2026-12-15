@@ -15,6 +15,10 @@
 #include "FugaConnection.h"
 #include "FugaAdminMenu.h"
 #include "FugaHUDViews.h"
+#include "FugaCrosshair.h"
+#include "FugaFpsRules.h"
+#include "FugaPings.h"
+#include "FugaShot.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -26,6 +30,67 @@ namespace
 
     const TCHAR* TeamName(bool bEast) { return bEast ? TEXT("Nascente") : TEXT("Poente"); }
     const FLinearColor& TeamPaint(bool bEast) { return bEast ? Coral : Mint; }
+
+    // Only the local player has a crosshair, so one state per process is enough.
+    struct FCrosshairState
+    {
+        float Move=0;
+        bool bAlly=false;
+        double NextLook=0;
+    };
+
+    void DrawCrosshair(UCanvas& Canvas,const APlayerController& PC,const AFugaCharacter& P,bool bThroughSight,float MoveSpread,double ShotAge)
+    {
+        static FCrosshairState State;
+        const FugaCrosshair::FStyle& Style=FugaCrosshair::Current();
+        UWorld* World=P.GetWorld();
+        const double Now=World->GetTimeSeconds();
+        const float Pixel=FMath::Min(Canvas.SizeX/1920.f,Canvas.SizeY/1080.f);
+        const float Dot=FMath::Min(Canvas.SizeX/1152.f,Canvas.SizeY/684.f);
+
+        // The same spread the server applies to the shot, projected with the current field of view.
+        const double Spread=MoveSpread*FMath::Max(.012,FugaFps::Patterns[P.DesignIndex()].Drift);
+        const float Fov=PC.PlayerCameraManager ? PC.PlayerCameraManager->GetFOVAngle() : 94.f;
+        const float Target=float(Spread/FMath::Tan(FMath::DegreesToRadians(Fov*.5f))*Canvas.SizeX*.5/FMath::Max(.01f,Pixel));
+        State.Move=FMath::FInterpTo(State.Move,Target,World->GetDeltaSeconds(),18.f);
+
+        if (!Style.bAllyWarning) State.bAlly=false;
+        else if (Now>=State.NextLook || Now<State.NextLook-1.)
+        {
+            State.NextLook=Now+.08;
+            FVector Eye;
+            FRotator Look;
+            PC.GetPlayerViewPoint(Eye,Look);
+            FHitResult Hit;
+            uint8 Kind=0;
+            uint64 Address=0;
+            FugaShot::Resolve(World,Eye,Eye+Look.Vector()*20000.,FCollisionQueryParams(SCENE_QUERY_STAT(FugaCrosshair),false,&P),Hit,Kind,Address);
+            const auto* Other=Cast<AFugaCharacter>(Hit.GetActor());
+            State.bAlly=Other && FugaPings::AreAllies(P,*Other);
+        }
+
+        TArray<FugaCrosshair::FVertex> Points;
+        if (State.bAlly) FugaCrosshair::BuildWarning(Pixel,Points);
+        else FugaCrosshair::Build(Style,bThroughSight,Pixel,Dot,FugaCrosshair::Opening(Style,State.Move,ShotAge),Points);
+        if (Points.Num()<3) return;
+        const FVector2f Centre(Canvas.SizeX*.5f,Canvas.SizeY*.5f);
+        FCanvasTriangleItem Item(FVector2D::ZeroVector,FVector2D::ZeroVector,FVector2D::ZeroVector,GWhiteTexture);
+        Item.TriangleList.SetNum(Points.Num()/3);
+        Item.BlendMode=SE_BLEND_Translucent;
+        for (int32 I=0;I<Item.TriangleList.Num();++I)
+        {
+            FCanvasUVTri& Tri=Item.TriangleList[I];
+            const FugaCrosshair::FVertex* V=&Points[I*3];
+            Tri.V0_Pos=FVector2D(Centre+V[0].At);
+            Tri.V1_Pos=FVector2D(Centre+V[1].At);
+            Tri.V2_Pos=FVector2D(Centre+V[2].At);
+            Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+            Tri.V0_Color=V[0].Color;
+            Tri.V1_Color=V[1].Color;
+            Tri.V2_Color=V[2].Color;
+        }
+        Canvas.DrawItem(Item);
+    }
 
     void DrawDamageFeedback(UCanvas& Canvas,float Scale,double Age)
     {
@@ -136,7 +201,7 @@ void AFugaHUD::DrawHUD()
         FugaFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
     if (bOccluded || bMenu) return;
     const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr,bEast=P->East();
-    const bool bTeams=PC->IsInputKeyDown(EKeys::Tab);
+    const bool bTeams=PC->IsInputKeyDown(FugaKeys::Get(EFugaAction::Scores));
     const bool bTransport=bDriving && GS->Cargo==P->Ride;
     if (!Menu) return;
     const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
@@ -147,7 +212,7 @@ void AFugaHUD::DrawHUD()
         if (GetNetMode()!=NM_Standalone) return;
         auto* Link=World->GetGameInstance()->GetSubsystem<UFugaConnection>();
         if (!Link || Link->Notice.IsEmpty()) return;
-        if (PC->WasInputKeyJustPressed(EKeys::F8))
+        if (PC->WasInputKeyJustPressed(FugaKeys::Get(EFugaAction::Trial4)))
         {
             Link->Notice.Reset();
             return;
@@ -207,19 +272,14 @@ void AFugaHUD::DrawHUD()
         !(GS->bCity && LocalProfile && LocalProfile->Profile==FugaCity::Civil))
     {
         // Keep the centre clear when looking through the sight.
-        if (P->ShowsFirstPerson() && P->Aim>.8f)
+        const bool bThroughSight=P->ShowsFirstPerson() && P->Aim>.8f;
+        if (bThroughSight)
         {
             Estaleiro::Lens(P->DesignIndex(),P->Aim,[&](float A,float B,float C,float D,float W,FLinearColor Color){
                 DrawLine(X+A*Scale,Y+B*Scale,X+C*Scale,Y+D*Scale,Color,W*Scale);
             });
-            DrawRect(ReticleShadow,X-2*Scale,Y-2*Scale,4*Scale,4*Scale);
-            DrawRect(ReticleLight,X-Scale,Y-Scale,2*Scale,2*Scale);
         }
-        else
-        {
-            Board.Shape(CX,CY,4.2f,false,ReticleShadow);
-            Board.Shape(CX,CY,2.4f,false,ReticleLight);
-        }
+        DrawCrosshair(*Canvas,*PC,*P,bThroughSight,P->CrosshairSpread(),P->ShotAge());
         if (P->MarkerSeconds>0)
         {
             const float Duration=P->bLastCleared ? .25f : .14f;

@@ -163,7 +163,7 @@ namespace FugaHUDCanvas
             {
                 B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
                 B.Ring(X,Bottom,12,Sea,2);
-                B.Say(TEXT("C"),X,Bottom,17,Sea,0,1);
+                B.Say(FugaKeys::Name(EFugaAction::Report),X,Bottom,17,Sea,20,1);
                 B.Say(FString::Printf(TEXT("%d cr"),PC.Wallet.Credits),X+27,Bottom,18,Paper,85);
                 X+=124;
                 const double Coffee=PC.CoffeeUntil-GS.GetServerWorldTimeSeconds();

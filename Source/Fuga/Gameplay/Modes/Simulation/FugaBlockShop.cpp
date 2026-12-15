@@ -20,11 +20,11 @@ namespace FugaDockStore
     constexpr int32 ShopItemCount=Estaleiro::Count;
     constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900};
     static_assert(ShopItemCount==7 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
-    int32 Digit(int32 I) { return (I+1)%10; }
+    FString Digit(int32 I) { return FugaKeys::Name(FugaKeys::Slot(I)); }
     int32 Shortcut(const FKey& Key)
     {
-        for (int32 I=0;I<Estaleiro::Count;++I) if (Key==Estaleiro::Keys[I]) return I;
-        return INDEX_NONE;
+        const int32 Slot=FugaKeys::SlotOf(Key);
+        return Slot<Estaleiro::Count ? Slot : INDEX_NONE;
     }
     const TCHAR* ItemName(int32 Id)
     {
@@ -124,7 +124,7 @@ void FFugaBlockShop::BuyCar(AFugaPlayerController& PC)
         return;
     }
     SetView(PC,EView::Closed);
-    Lab.Announce(World,TEXT("Lugares ocupados   /   F6 para limpar"));
+    Lab.Announce(World,TEXT("Lugares ocupados   /   ")+FugaKeys::Name(EFugaAction::Trial2)+TEXT(" para limpar"));
 }
 
 bool FFugaBlockShop::Available(const AFugaCharacter& P)
@@ -196,9 +196,9 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
     }
     if (bLab && PC.AdminMode())
     {
-        if (Key==EKeys::F2 || Key==EKeys::F3)
+        if (FugaKeys::Is(EFugaAction::YardCars,Key) || FugaKeys::Is(EFugaAction::YardShop,Key))
         {
-            const EView Target=Key==EKeys::F2 ? EView::Cars : EView::Shop;
+            const EView Target=FugaKeys::Is(EFugaAction::YardCars,Key) ? EView::Cars : EView::Shop;
             SetView(PC,View==Target ? EView::Closed : Target);
             return true;
         }
@@ -225,7 +225,9 @@ bool FFugaBlockShop::Input(AFugaPlayerController& PC,const FKey& Key)
         }
     }
     const int32 Slot=Shortcut(Key);
-    const bool Next=Key==EKeys::MouseScrollDown,Back=Key==EKeys::MouseScrollUp;
+    // The wheel always scrolls an open panel. Outside, the chosen keys cycle the gear.
+    const bool Next=Open() ? Key==EKeys::MouseScrollDown : FugaKeys::Is(EFugaAction::NextItem,Key);
+    const bool Back=Open() ? Key==EKeys::MouseScrollUp : FugaKeys::Is(EFugaAction::PreviousItem,Key);
     if (!Open())
     {
         if (Key==FugaKeys::Get(EFugaAction::Use) && Near(*P)) SetView(PC,EView::Shop);
@@ -342,7 +344,7 @@ void FFugaBlockShop::Draw(const FugaHUDCanvas::FClay& Board,const AFugaPlayerCon
             B.Panel(L+12,Y+396,CarWidth-24,38,Focus ? Cyan : Night,6);
             B.Say(TEXT("Comprar"),U,Y+415,17,Focus ? Night : Paper,CarWidth-30,1);
         }
-        B.Say(TEXT("Entrega no primeiro lugar livre.   F6   Limpar carros"),X+136,Y+490,17,Paper,860);
+        B.Say(TEXT("Entrega no primeiro lugar livre.   ")+FugaKeys::Name(EFugaAction::Trial2)+TEXT("   Limpar carros"),X+136,Y+490,17,Paper,860);
         B.Say(TEXT("Setas e Enter ou clique para comprar"),X+136,Y+576,16,Haze,590);
         B.Panel(X+776,Y+552,240,48,Inside(Pt,776,552,240,48) ? Paper : Cyan,5);
         B.Say(TEXT("Fechar     Esc"),X+896,Y+576,18,Night,215,1);
@@ -363,7 +365,7 @@ void FFugaBlockShop::Draw(const FugaHUDCanvas::FClay& Board,const AFugaPlayerCon
         if (I==Mouse) B.Frame(L,T,432,51,Sand,1.5f);
         if (Id==INDEX_NONE)
         {
-            B.Say(FString::Printf(TEXT("%d     Livre"),Digit(I)),L+15,T+25,17,Color);
+            B.Say(FString::Printf(TEXT("%s     Livre"),*Digit(I)),L+15,T+25,17,Color);
             continue;
         }
         const int32 Slot=Slots.IndexOfByKey(Id);
@@ -373,7 +375,7 @@ void FFugaBlockShop::Draw(const FugaHUDCanvas::FClay& Board,const AFugaPlayerCon
             L+85,T+36,12,On ? Night : Haze,134);
         if (Buying) B.Say(FString::Printf(TEXT("%d cr"),Prices[Id]),L+261,T+25,15,Color,80,1);
         const FString Action=Slot==INDEX_NONE ? TEXT("Comprar") : bLab ? (PC.FieldOwnsDesign(Id) ? TEXT("Equipado") : TEXT("Equipar")) :
-            FString::Printf(TEXT("%s   ·   %d"),Id==Selected ? TEXT("Em uso") : TEXT("Equipar"),Digit(Slot));
+            FString::Printf(TEXT("%s   ·   %s"),Id==Selected ? TEXT("Em uso") : TEXT("Equipar"),*Digit(Slot));
         if (Slot==INDEX_NONE) B.Panel(L+307,T+10,112,31,On ? Night : Paint(0x354D59),4);
         B.Say(Action,L+363,T+25,16,On && Slot!=INDEX_NONE ? Night : Sand,108,1);
     }
@@ -386,21 +388,21 @@ void FFugaBlockShop::Draw(const FugaHUDCanvas::FClay& Board,const AFugaPlayerCon
     else
     {
     B.Say(Buying && Slots.Contains(Row) && Slots.Num()>1 ?
-        TEXT("Para trocar a peça destacada de lugar, prime outro número ocupado.") :
+        TEXT("Para trocar a peça destacada de lugar, prime a tecla de outro lugar ocupado.") :
         Buying ? TEXT("Cada compra ocupa o próximo atalho livre.") :
-        bLab ? TEXT("F3   Comprar equipamento") : TEXT("Para comprar mais peças, visita a loja à direita, depois do carro."),X+136,Y+456,16,Paper,850);
+        bLab ? FugaKeys::Name(EFugaAction::YardShop)+TEXT("   Comprar equipamento") : TEXT("Para comprar mais peças, visita a loja à direita, depois do carro."),X+136,Y+456,16,Paper,850);
     for (int32 I=0;I<ShopItemCount;++I)
     {
         const int32 Id=Slots.IsValidIndex(I) ? Slots[I] : INDEX_NONE;
         const bool Active=Id!=INDEX_NONE && Id==Selected;
         const float L=X+136+89*I;
         B.Panel(L,Y+476,79,51,Active ? Sand : Paint(0x081722),4);
-        B.Say(FString::FromInt(Digit(I)),L+39,Y+490,16,Active ? Night : Sand,0,1);
+        B.Say(Digit(I),L+39,Y+490,16,Active ? Night : Sand,74,1);
         B.Say(Id==INDEX_NONE ? TEXT("Livre") : ItemName(Id),L+39,Y+511,15,Active ? Night : Haze,74,1);
     }
     }
     B.Say(Buying ? TEXT("Usa o rato ou as setas e Enter para comprar ou equipar.") :
-        TEXT("Seleciona uma peça com o rato ou com o seu número."),X+136,Y+576,16,Haze,600);
+        TEXT("Seleciona uma peça com o rato ou com a sua tecla."),X+136,Y+576,16,Haze,600);
     B.Panel(X+776,Y+552,240,48,Inside(Pt,776,552,240,48) ? Paper : Sand,5);
     B.Say(TEXT("Fechar     Esc"),X+896,Y+576,18,Night,215,1);
 }
@@ -414,7 +416,7 @@ void FFugaBlockShop::DrawGear(const FugaHUDCanvas::FBruma& B,const AFugaCharacte
     if (Slots.IsEmpty())
     {
         B.Say(TEXT("Mãos vazias"),W-72,H-93,24,Paper,260,2);
-        B.Say(bLab ? TEXT("F3   Equipamento") : TEXT("Loja à direita, depois do carro"),W-72,H-63,18,Sand,320,2);
+        B.Say(bLab ? FugaKeys::Name(EFugaAction::YardShop)+TEXT("   Equipamento") : TEXT("Loja à direita, depois do carro"),W-72,H-63,18,Sand,320,2);
         return;
     }
     for (int32 I=0;I<Slots.Num();++I)

@@ -52,11 +52,9 @@ namespace FugaSettings
     };
 
     void Save();
+    // False in automated runs that must not read or write the player's file.
+    bool UsesFile();
 
-    // Mouse button used for pings: 0 wheel click, 1 and 2 the side buttons.
-    const TCHAR* PingName(int32 Choice);
-    int32 LoadPing();
-    void SavePing(int32 Choice);
 
     struct FPerspectiveOptions
     {

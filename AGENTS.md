@@ -10,7 +10,7 @@ O ponto de contacto do FUGA é a conversa do líder no BitBuddies. Consulta a co
 
 ## Interface dos menus
 
-- Usa a entrada e o ecrã de carregamento como referências visuais. As Definições ocupam uma página inteira, com Geral, Gráficos, Controlos, Áudio e Teclas.
+- Usa a entrada e o ecrã de carregamento como referências visuais. As Definições ocupam uma página inteira, com Geral, Gráficos, Controlos, Áudio, Teclas e Mira.
 - Mantém o título FUGA sozinho. Até aprovação explícita da marca, não acrescentes grafismos ao título, slogans, subtítulos ou frases secundárias. Evita repetir a seleção em cartões ou etiquetas e nunca simules dados de estado. Conserva instruções necessárias, avisos e feedback das ações.
 
 ## Pasta de testes
@@ -51,6 +51,10 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 - Preserva a [regra aprovada da câmara](Docs/Identidade/Camera.md) em todas as funcionalidades novas. A pé, **Z** por defeito, reatribuível em **Teclas**, alterna entre as vistas fixas de primeira e terceira pessoa. Mantém disponíveis em **Definições** as três escolhas de **Perspetiva**, **Automática**, **Primeira** e **Terceira**.
 - **Automática** é a predefinição do FUGA. Fora da mira, a câmara fica em terceira pessoa. Ao apontar com o botão direito, passa para primeira pessoa pela mira e regressa à terceira ao sair da mira. O botão esquerdo, sozinho, dispara com a vista e o campo de visão atuais. Preserva **Segurar** como modo de mira predefinido e **Alternar** como opção. Em **Ombro**, **Automático** é a predefinição: a câmara de terceira pessoa fica sobre o ombro direito e passa para o esquerdo quando uma parede ou esquina fecha esse lado. **Direito** e **Esquerdo** fixam o lado. **N**, reatribuível em **Teclas**, troca de ombro durante a partida.
 - **Primeira** mantém a primeira pessoa e a mira do modelo. **Terceira** mantém a terceira pessoa, com aproximação sobre o ombro ao apontar. Os veículos usam a vista exterior para todos os lugares e recuperam a perspetiva escolhida ao sair. Ao alterar a câmara, mira, controlos, HUD de mira, veículos ou Definições, verifica a parte afetada destes comportamentos no Unreal, incluindo o ensaio de perspetiva da Baía.
+
+## Identidade da mira
+
+- Preserva a [mira original](Docs/Identidade/Mira.md) como predefinição: a bolinha sem apontar e o ponto mais pequeno ao apontar pela mira da arma. O jogador pode trocá-la em **Definições → Mira**. Ao alterar o HUD, a câmara ou as armas, não mudes a predefinição nem a escolha guardada, e mantém válidos os códigos `FUGA…` já partilhados.
 
 ## Inventário de Administrador e nomes de pastas
 

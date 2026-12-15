@@ -234,6 +234,9 @@ public:
     int32 Chain = 0;
     double LastClear = -10;
     float Aim = 0;
+    // What opens a dynamic crosshair: the movement spread and the time since the last local shot.
+    float CrosshairSpread() const { return MovementSpread(); }
+    double ShotAge() const { return Clock()-LastShotAt; }
     UPROPERTY(Replicated) bool bTucked = false;
     float TuckBlend = 0;
     float Sensitivity = .12f;
@@ -474,6 +477,8 @@ private:
     void Run();
     void Walk();
     void Duck();
+    void StartSlide();
+    void DuckOrSlide();
     void Stand();
     void StartFire();
     void UpdateClearance(FRotator Look);

@@ -132,6 +132,8 @@ try {
     Save-HUD 'Volume'
     Send-HUD 'hudclick volume'
     Wait-HUD 'FUGA_CLICK action=volume controls=0 volume=95'
+    Send-HUD 'hudclick crosshair'
+    Wait-HUD 'FUGA_CLICK action=crosshair controls=0 volume=95'
     Send-HUD 'hudclick controls'
     Wait-HUD 'FUGA_CLICK action=controls controls=1 volume=95'
     Save-HUD 'Controlos'

@@ -333,7 +333,7 @@ bool FFugaAdminMenu::Input(AFugaPlayerController& PC, const FKey& Key)
     auto* Runner = Cast<AFugaCharacter>(PC.GetPawn());
     if (!Runner) { SetOpen(PC, false); return true; }
 
-    if (Key == EKeys::Escape || Key == EKeys::K)
+    if (Key == EKeys::Escape || FugaKeys::Is(EFugaAction::Admin, Key))
     {
         SetOpen(PC, false);
         return true;
@@ -489,7 +489,7 @@ void FFugaAdminMenu::Draw(const FugaHUDCanvas::FClay& Board, const AFugaPlayerCo
     }
 
     const FString Foot = Status.IsEmpty()
-        ? TEXT("Enter / Clique: equipar ou gerar   ·   Espaço (armas e placa): gerar 3D   ·   K / Esc: fechar")
+        ? TEXT("Enter / Clique: equipar ou gerar   ·   Espaço (armas e placa): gerar 3D   ·   ") + FugaKeys::Name(EFugaAction::Admin) + TEXT(" / Esc: fechar")
         : Status;
     B.Say(Foot, X + 32.f, Y + 506.f, 14.f, Status.IsEmpty() ? Haze : Mint, 876.f);
 

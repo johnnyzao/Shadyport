@@ -14,6 +14,7 @@
 #include "FugaContact.h"
 #include "FugaCar.h"
 #include "FugaSettings.h"
+#include "FugaCrosshair.h"
 #include "FugaChart.h"
 #include "Slate/SceneViewport.h"
 #include "Engine/GameInstance.h"
@@ -310,10 +311,22 @@ void AFugaPlayerController::Probe()
                     const FVector2D Pos=Geo.LocalToAbsolute(Local*Geo.GetLocalSize()/FVector2D(Size));
                     const TSet<FKey> Buttons;
                     View->OnMouseMove(Geo,FPointerEvent(0,Pos,Pos,Buttons,EKeys::Invalid,0,FModifierKeysState()));
-                    Tap(Arg.Contains(TEXT("mouse")) ? PingButton() : EKeys::LeftMouseButton);
+                    Tap(Arg.Contains(TEXT("mouse")) ? FugaKeys::Get(EFugaAction::Ping) : EKeys::LeftMouseButton);
                 }
             }
         }
+        // Local crosshair for captures: "crosshair 3" is a preset, "crosshair FUGA..." a shared code.
+        if (Verb==TEXT("crosshair"))
+        {
+            FugaCrosshair::FStyle Style;
+            const bool bCode=FugaCrosshair::FStyle::Decode(Arg,Style);
+            const int32 Index=FCString::Atoi(*Arg);
+            if (!bCode && Arg.IsNumeric() && FugaCrosshair::Presets().IsValidIndex(Index)) Style=FugaCrosshair::Presets()[Index].Style;
+            FugaCrosshair::Set(Style,false);
+            UE_LOG(LogTemp,Display,TEXT("FUGA_CROSSHAIR code=%s"),*FugaCrosshair::Current().Encode());
+        }
+        if (Verb==TEXT("sight")) Key(EKeys::RightMouseButton,Arg==TEXT("on"));
+        if (Verb==TEXT("run")) Key(EKeys::W,Arg==TEXT("on"));
         if (Verb==TEXT("settings")) { Key(EKeys::Escape,true); Key(EKeys::Escape,false); }
         if (Verb==TEXT("hudclick") && SettingsOpen() && FParse::Param(FCommandLine::Get(),TEXT("FugaHUDProbe")))
         {
@@ -326,7 +339,7 @@ void AFugaPlayerController::Probe()
                 if (bVolume) SettingsPanel.Select(EPage::Audio);
                 const auto Track=[](float Fraction){ return FVector2D(GeneralLeft+SliderLeft+SliderWidth*Fraction,GeneralRowTop(0)+19); };
                 const FVector2D Menu=bVolume ? Track(bDrag ? .7f : .95f) :
-                    FVector2D(TabLeft(Arg==TEXT("controls") ? EPage::Keys : EPage::General)+60,TabTop+20);
+                    FVector2D(TabLeft(Arg==TEXT("controls") ? EPage::Keys : Arg==TEXT("crosshair") ? EPage::Crosshair : EPage::General)+60,TabTop+20);
                 const double Scale=FMath::Min(Size.X/1280.,Size.Y/720.);
                 const FGeometry Geo=View->GetCachedGeometry();
                 const auto Move=[&](FVector2D Target)
@@ -351,6 +364,8 @@ void AFugaPlayerController::Probe()
         }
         if (Verb==TEXT("practice")) Key(EKeys::P,Arg==TEXT("on"));
         if (Verb==TEXT("shot")) FScreenshotRequest::RequestScreenshot(ProbePath+TEXT(".png"),false,false);
+        // With the Slate panels, which "shot" leaves out.
+        if (Verb==TEXT("shotui")) FScreenshotRequest::RequestScreenshot(ProbePath+TEXT(".png"),true,false);
         if (Verb==TEXT("quit")) ConsoleCommand(TEXT("quit"));
         if (Verb==TEXT("join") && Arg.IsNumeric())
             ClientTravel(TEXT("127.0.0.1:")+Arg,TRAVEL_Absolute);
@@ -373,7 +388,7 @@ void AFugaPlayerController::Probe()
         const FVector At=Marks.Num() ? Marks[0].Point : FVector::ZeroVector;
         UE_LOG(LogTemp,Display,TEXT("FUGA_HUD map=%d tab=%d settings=%d count=%d own=%d xy=%.0f,%.0f ammo=%d design=%d bind=%d city=%d yaw=%.0f"),
             int32(MapOpen()),int32(IsInputKeyDown(EKeys::Tab)),int32(SettingsOpen()),Marks.Num(),
-            int32(Marks.Num() && Marks[0].bOwn),At.X,At.Y,Runner->Ammo(),Runner->DesignIndex(),PingChoice,int32(GS->bCity),FRotator::NormalizeAxis(GetControlRotation().Yaw));
+            int32(Marks.Num() && Marks[0].bOwn),At.X,At.Y,Runner->Ammo(),Runner->DesignIndex(),int32(FugaKeys::Get(EFugaAction::Ping)==EKeys::ThumbMouseButton),int32(GS->bCity),FRotator::NormalizeAxis(GetControlRotation().Yaw));
     }
     if (GS->bCity)
     {
