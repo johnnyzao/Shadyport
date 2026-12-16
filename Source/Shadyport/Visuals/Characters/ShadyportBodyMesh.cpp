@@ -245,10 +245,10 @@ void UShadyportBodyMesh::UpdateLocomotion(EShadyportLowMove Move,bool bCrouched,
 
 float UShadyportBodyMesh::ShoulderHeight() const
 {
-    // Same feet-relative reference for standing and crouching.
-    constexpr float Standing=92.f+68.f;
+    // Feet-relative. The shoulder camera sits 21 cm above it, so a crouched view is at 150 cm.
+    constexpr float Standing=92.f+68.f, Crouched=129.f;
     const float Slide=FMath::IsNearlyZero(SlideSide) ? 92.f : 82.f;
-    return FMath::Lerp(Standing,Slide,SlideWeight);
+    return FMath::Lerp(FMath::Lerp(Standing,Crouched,CrouchWeight),Slide,SlideWeight);
 }
 
 void UShadyportBodyMesh::SetAim(float Pitch,float Weight,const FQuat& Grip,float Dt,bool bInstant)

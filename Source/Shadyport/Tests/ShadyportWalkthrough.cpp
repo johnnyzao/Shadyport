@@ -152,7 +152,7 @@ namespace ShadyportWalkthrough
         case 201:
             if (!Runner.bIsCrouched || Age<.5) return;
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE crouch_delta_cm=%.3f"),View.Location.Z-StandingZ);
-            if (FMath::Abs(View.Location.Z-StandingZ)>1.) return Finish(false);
+            if (FMath::Abs(View.Location.Z-StandingZ+31.)>1.) return Finish(false);
             Runner.UnCrouch();
             return Next();
         case 202:

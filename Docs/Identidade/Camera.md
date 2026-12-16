@@ -29,6 +29,8 @@ Em terceira pessoa, a personagem segura a arma do lado da câmara. Sobre o ombro
 
 No carro, o condutor e os passageiros usam a vista exterior. Entrar cancela a mira, mesmo a meio da transição, e sair recupera a perspetiva escolhida a pé.
 
+**Desde 16 de dezembro de 2026.** Ao agachar em terceira pessoa, a câmara desce de 181 para 150 cm do chão, com uma transição de cerca de 150 ms. A apontar sobre o ombro, desce para 136 cm. Assim, quem se abriga atrás de um carro vê e dispara menos por cima dele. O tiro acompanha a altura da câmara.
+
 ## Controlos no Unreal
 
 A escolha de perspetiva aplica-se à Baía e à Zona de testes. **Z**, por defeito, alterna diretamente entre as duas vistas fixas e guarda a escolha. Podes reatribuir o atalho em **Teclas** e voltar a **Automática** em **Perspetiva**. **Trocar de ombro** também se reatribui em **Teclas**.

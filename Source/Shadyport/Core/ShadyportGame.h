@@ -275,6 +275,7 @@ public:
     void HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask=0x80);
     friend struct FShadyportDamageTest;
     friend struct FShadyportDamageNet;
+    friend struct FShadyportLowShotTest;
     friend struct FShadyportAimPoseTest;
     friend struct FShadyportConsumeTest;
     // Caldeira. Slot zero leaves the previous loadout in the player's hands.

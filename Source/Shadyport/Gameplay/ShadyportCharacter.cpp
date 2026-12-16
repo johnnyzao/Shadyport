@@ -660,17 +660,28 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
     if (!IsLocallyControlled()) LastShotAt=Clock();
     const int32 Sequence=Capacity()-Ammo();
     --(bCompact ? SpareCharge : Charge);
-    const FVector Start=GetActorLocation()+FVector(0,0,LowEyeHeight());
+    FVector Start=GetActorLocation()+FVector(0,0,LowEyeHeight());
     const double Reach=IsBot() ? 4500. : 20000.;
-    FVector Camera=Start;
+    FVector Camera=Start, Shoulders=Start;
     if (Third>0)
     {
         const float Height=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+LowEyeHeight();
         const float Offset=CastChecked<UShadyportBodyMesh>(GetMesh())->ShoulderHeight()-Height;
         FRotator Rotation;
         Camera=ShadyportPerspective::Place(*GetWorld(),this,Start,View,Third,ShoulderAim,Rotation,Offset,Side);
+        Shoulders.Z+=Offset*Third;
     }
     FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
+    if (!Camera.Equals(Start))
+    {
+        // The shoulder camera is higher than the eyes, most of all while crouched. Start the cover path on the
+        // reticle's ray, moved sideways onto the body, or a car below the reticle would take the shot.
+        // Corners still cover the body. A ceiling keeps the path at the eyes.
+        const FVector Ahead=View.Vector(), Right=FRotationMatrix(View).GetUnitAxis(EAxis::Y);
+        const FVector Beside=Camera+Ahead*FVector::DotProduct(Shoulders-Camera,Ahead);
+        const FVector Level=Beside-Right*FVector::DotProduct(Beside-Shoulders,Right);
+        if (Level.Z>Start.Z && !GetWorld()->LineTraceTestByChannel(Start,Level,ECC_Visibility,Params)) Start=Level;
+    }
     static_assert(UE_ARRAY_COUNT(ShadyportRules::Designs)==Estaleiro::Count);
     static_assert(UE_ARRAY_COUNT(ShadyportFps::Patterns)==Estaleiro::Count);
     struct FContacts

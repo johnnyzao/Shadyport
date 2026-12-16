@@ -40,6 +40,10 @@ Em [ShadyportCharacter.cpp](../Source/Shadyport/Gameplay/ShadyportCharacter.cpp)
 
 O bloqueio é imediato e termina na primeira avaliação livre além da margem, dispensando os dois passos propostos acima. A animação demora cerca de 83 ms por sentido. A margem de 10 cm evita oscilações sem acrescentar espera ao comando. Um clique largado ou uma série interrompida não ficam em fila. O modo contínuo volta a responder se o botão continuar premido. O servidor repete a prova com a orientação do pedido antes de gastar munição, retirar proteção ou alterar cadência. O dono prevê a recolha e os observadores recebem o estado do servidor.
 
+## Origem do tiro em terceira pessoa
+
+A câmara de ombro fica a 181 cm do chão de pé e a 150 cm agachada, sempre acima dos olhos. A mira escolhe o ponto visado e o servidor verifica a cobertura a partir do corpo, à altura do raio da mira, de pé ou agachado. Um carro ou um muro baixo que fique por baixo da mira não recebe o tiro. O desvio lateral do ombro continua a contar, por isso uma esquina que tape o corpo também tapa o tiro. Com um teto logo acima da cabeça, a verificação parte dos olhos. Para repetir o ensaio, abrir o Pátio e executar `Shadyport.TestLowShot`. Esperar SHADYPORT_LOWSHOT PASS.
+
 ## Dano efetivo integrado
 
 Valores de [Designs](../Source/Shadyport/Gameplay/ShadyportRules.h) mantidos por compatibilidade com [DanoPorZona](DanoPorZona.md). Esta tabela complementa a anterior com a queda por distância e a proteção atuais. Valores por contacto até ao primeiro limite. Entre limites, interpolação linear até à percentagem mínima, mantida daí em diante.
