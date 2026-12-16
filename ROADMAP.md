@@ -36,14 +36,3 @@
 
 - [ ] **Gesto 10 · Suavizar a passagem da arma baixa para a mira em terceira pessoa.** A subida é quase instantânea e parece pouco natural. Dar continuidade ao movimento dos braços e dos ombros ao entrar e sair da mira, mantendo a resposta ao comando. Preservar o Pulso aprovado e a posição baixa ao equipar sem mirar. Validar com armas pequenas e grandes, parado e em movimento, na vista do jogador e na de outro cliente.
   - **Referência** · [Sessão Codex de 14/12/2026](codex://threads/01a27666-3a7e-79a2-b93a-692aa246b1f9) · [Animação da personagem](Source/Fuga/Visuals/Characters/FugaBodyMesh.cpp) · [Teste em rede do Gesto 10](Source/Fuga/Tests/FugaGestoNet.cpp)
-
-- [ ] **Som de eliminação junto à caveira.** Criar e testar um som próprio de confirmação de eliminação para tocar no instante em que a caveira aparece no HUD, coordenado com a confirmação de dano e a entrada da voz de série.
-
-## Por fazer · 13 de dezembro de 2026
-
-- [ ] **Unbelievable ×∞.** A voz já se repete desde a sexta eliminação. O HUD mostra ∞ desde a oitava. Manter ×8 e passar a ×∞ da nona em diante até a sequência terminar. Confirmar texto e voz em partida.
-- [ ] **Tempo entre eliminações.** O jogo já reinicia a sequência após 5 s desde a última eliminação em todas as etapas. Manter 5 s da primeira para a segunda, experimentar 10 s da segunda para a terceira e afinar os restantes prazos em partida.
-- [ ] **Validar recarga em terceira pessoa.** O cartão de munições já desenha a barra de recarga na parte inferior do HUD. Confirmar em partida que os indicadores ficam fixos e que nenhum acompanha a arma ou tapa o centro da vista.
-- [ ] **Qualidade das personagens.** Melhorar as poses, as animações e as transições entre movimentos. Avaliar a geometria depois de rever as animações e mantê-la se já funcionar bem.
-- [ ] **Animar a colocação da placa Carvão no colete.** Em primeira e terceira pessoa, mostrar a personagem a pegar na placa e a inseri-la no colete. Sincronizar o gesto com os dois segundos de preenchimento da barra Cápsula. A placa deve ficar encaixada no instante em que o segmento fica cheio. Se a aplicação for interrompida, cancelar o gesto e o preenchimento sem consumir a placa.
-- [ ] **Integrar e validar o conjunto depois de concluir as duas animações.** Ligar as animações à [mecânica dos coletes](Docs/Economia.md#proteção-dos-coletes), à Carvão com a inscrição Porto e ao HUD Cápsula já implementados. Testar no Unreal em solo e em rede, incluindo a perspetiva de outro jogador, a troca de câmara a meio do gesto e a interrupção por dano. Confirmar que a mesma placa enche um segmento por aplicação e que todos os coletes chegam a 100 de proteção com 4, 3, 2 ou 1 placas, conforme a raridade.
