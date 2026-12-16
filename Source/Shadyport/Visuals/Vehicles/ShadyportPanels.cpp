@@ -3,6 +3,7 @@
 #include "ShadyportDents.h"
 #include "ShadyportPitting.h"
 #include "ShadyportFleetMeshes.h"
+#include "ShadyportFleetHeight.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
@@ -37,7 +38,12 @@ namespace
             }
             const auto P=Rest->GetVertexPositions();
             Points.SetNum(Rest->Vertices().GetArraySize());
-            for (auto V:Rest->Vertices().GetElementIDs()) Points[V.GetValue()]=P[V];
+            Bounds=FBox(ForceInit);
+            for (auto V:Rest->Vertices().GetElementIDs())
+            {
+                Points[V.GetValue()]=P[V];
+                Bounds+=FVector(P[V]);
+            }
             Faces.Reserve(Rest->Triangles().Num());
             Glazing.Init(false,Rest->Triangles().Num());
             Upholstery.Init(false,Rest->Triangles().Num());
@@ -57,7 +63,10 @@ namespace
 
                 const auto Corners=Rest->GetTriangleVertexInstances(T);
                 const auto Mid=(UV.Get(Corners[0],0)+UV.Get(Corners[1],0)+UV.Get(Corners[2],0))/3.f;
-                PaneBits.Add(FShadyportDents::GTPane((Points[F.X]+Points[F.Y]+Points[F.Z])/3.f,Mid));
+                using namespace ShadyportFleetHeight;
+                FVector3f Centre=(Points[F.X]+Points[F.Y]+Points[F.Z])/3.f;
+                Centre.Z=float(Restore(0,Centre.Z+GTBase)-GTBase);
+                PaneBits.Add(FShadyportDents::GTPane(Centre,Mid));
                 Glazing[Index]=PaneBits.Last()!=0;
                 const FName Slot=Slots[Rest->GetTrianglePolygonGroup(T)];
                 Upholstery[Index]=Slot==TEXT("GT_rubber") || Slot==TEXT("GT_slate");
@@ -377,6 +386,7 @@ void AShadyportCar::RegisterPulse(uint64 Anchor,bool CountDamage)
             const FVector Local=(P-Shape.Bounds.GetCenter())/Shape.Bounds.GetExtent();
             P=FVector(Local.X*ShadyportDriving::HalfLength,Local.Y*ShadyportDriving::HalfWidth,59.+Local.Z*48.);
         }
+        else P.Z=ShadyportFleetHeight::Restore(0,P.Z+ShadyportFleetHeight::GTBase)-ShadyportFleetHeight::GTBase;
         if (RegisterModuleHit(ShadyportDriving::ModuleAt(P.X,P.Y,P.Z))) return;
     }
     ForceNetUpdate();

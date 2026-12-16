@@ -9,7 +9,9 @@ class UStaticMeshComponent;
 struct FShadyportDents
 {
     static uint8 GTPane(const FVector3f& Centre,const FVector2f& MidUV);
+    // GT body and lenses are raised to the height of their class.
     static const struct FMeshDescription* RestMesh(UStaticMesh& Source);
+    static FBox RaisedBounds(const UStaticMesh& Body);
     static void Bend(TArray<FVector3f>& Points,const UStaticMesh& Body,uint32 Packed,uint64 SideFolds);
     static void Bend(TArray<FVector3f>& Points,const FBox& Bounds,uint32 Packed,uint64 SideFolds);
     void Prepare(UStaticMeshComponent* Body,UStaticMeshComponent* Lenses);

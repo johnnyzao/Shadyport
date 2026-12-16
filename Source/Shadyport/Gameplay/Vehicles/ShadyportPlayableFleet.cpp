@@ -1,5 +1,6 @@
 #include "ShadyportCar.h"
 #include "ShadyportFleetMeshes.h"
+#include "ShadyportFleetHeight.h"
 
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -19,6 +20,7 @@ namespace
 
     // Fit the bumper, shoulders and glasshouse separately in the centred FVC
     // coordinates. The actor pivot is 73 cm above the wheel contact plane.
+    // These are the original heights. CollisionShapes raises them with the mesh.
     FShadyportCarShape Section(double Rear,double Front,double HalfWidth,double Bottom,double Top)
     {
         return {{(Front+Rear)*.5,0,(Bottom+Top)*.5-73}, {(Front-Rear)*.5,HalfWidth,(Top-Bottom)*.5}};
@@ -53,6 +55,24 @@ namespace
         {TEXT("regente"),TEXT("Regent"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSedan,256.,Regente},
     };
     static_assert(UE_ARRAY_COUNT(Variants)==AShadyportCar::LastGarageCar+1);
+    static_assert(UE_ARRAY_COUNT(ShadyportFleetHeight::Profiles)==UE_ARRAY_COUNT(Variants));
+
+    struct FRaisedShapes
+    {
+        TArray<FShadyportCarShape> Shapes[UE_ARRAY_COUNT(Variants)];
+        FRaisedShapes()
+        {
+            for (int32 I=0;I<UE_ARRAY_COUNT(Variants);++I)
+                for (auto Shape:Variants[I].Shapes)
+                {
+                    const double Bottom=ShadyportFleetHeight::Raise(I,73.+Shape.Centre.Z-Shape.Extent.Z);
+                    const double Top=ShadyportFleetHeight::Raise(I,73.+Shape.Centre.Z+Shape.Extent.Z);
+                    Shape.Centre.Z=(Bottom+Top)*.5-73.;
+                    Shape.Extent.Z=(Top-Bottom)*.5;
+                    Shapes[I].Add(Shape);
+                }
+        }
+    };
 }
 
 const TCHAR* AShadyportCar::FleetName() const { return FleetName(FleetVariant); }
@@ -77,7 +97,8 @@ FVector AShadyportCar::FleetExtent(int32 Variant)
 
 TConstArrayView<FShadyportCarShape> AShadyportCar::CollisionShapes(int32 Variant)
 {
-    return Variants[Variant>=0 && Variant<=LastGarageCar ? Variant : 0].Shapes;
+    static const FRaisedShapes Raised;
+    return Raised.Shapes[Variant>=0 && Variant<=LastGarageCar ? Variant : 0];
 }
 
 ShadyportDriving::Body AShadyportCar::CollisionBody() const
@@ -125,7 +146,7 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
     const auto& Entry=Variants[Variant];
     // Dedicated and headless instances simulate the same footprint without creating render resources.
     const bool bRender=FleetReady && GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender();
-    if (Variant && !ShadyportFleetMeshes::Load(Entry.Slug,Entry.Paint,Parts))
+    if (Variant && !ShadyportFleetMeshes::LoadRaised(Variant,Entry.Slug,Entry.Paint,Parts))
     {
         UE_LOG(LogTemp,Error,TEXT("SHADYPORT_FLEET missing or invalid model %s"),Entry.Slug);
         return false;
@@ -151,9 +172,8 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
     FleetDoors.Reset();
     const FVector Extent=FleetExtent(Variant);
     BootDistance=Entry.Boot;
-    Hull->SetCollisionEnabled(Variant ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
+    Hull->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     for (const auto& Component:FleetCollision) Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    if (Variant)
     {
         const auto Shapes=CollisionShapes(Variant);
         for (int32 I=0;I<Shapes.Num();++I)

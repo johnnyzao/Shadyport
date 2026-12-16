@@ -1,5 +1,6 @@
 #include "ShadyportDents.h"
 #include "ShadyportFleetMeshes.h"
+#include "ShadyportFleetHeight.h"
 #include "MeshElementRemappings.h"
 
 #include "Components/StaticMeshComponent.h"
@@ -16,6 +17,40 @@ namespace
     constexpr uint32 Zones=4;
     constexpr uint32 PanelsPerSide=3;
     constexpr double PanelCentres[]={-.73,0.,.73};
+
+    FVector3f RaiseGT(FVector3f P)
+    {
+        using namespace ShadyportFleetHeight;
+        P.Z=float(Raise(0,P.Z+GTBase)-GTBase);
+        return P;
+    }
+
+    FVector3f RestoreGT(FVector3f P)
+    {
+        using namespace ShadyportFleetHeight;
+        P.Z=float(Restore(0,P.Z+GTBase)-GTBase);
+        return P;
+    }
+
+    void RaiseGT(FMeshDescription& Mesh)
+    {
+        FStaticMeshAttributes Attributes(Mesh);
+        auto Positions=Attributes.GetVertexPositions();
+        auto Normals=Attributes.GetVertexInstanceNormals();
+        auto Tangents=Attributes.GetVertexInstanceTangents();
+        for (const FVertexID Vertex:Mesh.Vertices().GetElementIDs())
+        {
+            const double Z=Positions[Vertex].Z+ShadyportFleetHeight::GTBase;
+            for (const FVertexInstanceID Corner:Mesh.GetVertexVertexInstanceIDs(Vertex))
+            {
+                const FVector3f N=ShadyportFleetHeight::RaiseNormal(0,Z,Normals[Corner]);
+                const FVector3f T=Tangents[Corner];
+                Normals[Corner]=N;
+                Tangents[Corner]=(T-N*N.Dot(T)).GetSafeNormal();
+            }
+            Positions[Vertex]=RaiseGT(Positions[Vertex]);
+        }
+    }
 
     struct FDamageSignature
     {
@@ -268,10 +303,9 @@ namespace
         if (auto* Ready=Cache.Built.FindRef(Damage).Get()) return Ready;
         const auto* Rest=FShadyportDents::RestMesh(Source);
         if (!Rest) return nullptr;
-        if (&Source!=&Body && Damage==FDamageSignature{}) return &Source;
         FMeshDescription Description(*Rest);
-        const auto Bounds=Body.GetBounds();
-        const FDeformation Shape{Bounds.Origin,Bounds.BoxExtent.ComponentMax(FVector(1.)),Damage};
+        const FBox Bounds=FShadyportDents::RaisedBounds(Body);
+        const FDeformation Shape{Bounds.GetCenter(),Bounds.GetExtent().ComponentMax(FVector(1.)),Damage};
         FStaticMeshAttributes Attr(Description);
         auto Positions=Attr.GetVertexPositions();
         auto Normals=Attr.GetVertexInstanceNormals();
@@ -308,7 +342,7 @@ namespace
                 const auto V=Description.GetTriangleVertices(T);
                 const auto C=Description.GetTriangleVertexInstances(T);
                 const uint8 Pane=FShadyportDents::GTPane(
-                    (RestPositions[V[0]]+RestPositions[V[1]]+RestPositions[V[2]])/3.f,
+                    RestoreGT((RestPositions[V[0]]+RestPositions[V[1]]+RestPositions[V[2]])/3.f),
                     (UV.Get(C[0],0)+UV.Get(C[1],0)+UV.Get(C[2],0))/3.f);
                 if (!Pane) continue;
                 if (Pane & Damage.Broken) { Remove.Add(T); continue; }
@@ -401,15 +435,23 @@ const FMeshDescription* FShadyportDents::RestMesh(UStaticMesh& Source)
         return nullptr;
 #endif
     }
-    if (Source.GetFName()==TEXT("SM_SportsCar")) MareCabin::Install(*Base);
+    const bool Shell=Source.GetFName()==TEXT("SM_SportsCar");
+    if (Shell) MareCabin::Install(*Base);
+    if (Shell || Source.GetFName()==TEXT("SM_SportsCar_Glass")) RaiseGT(*Base);
     return Bases.Add(&Source,MoveTemp(Base)).Get();
+}
+
+FBox FShadyportDents::RaisedBounds(const UStaticMesh& Body)
+{
+    FBox Box=Body.GetBoundingBox();
+    Box.Min.Z=RaiseGT(FVector3f(Box.Min)).Z;
+    Box.Max.Z=RaiseGT(FVector3f(Box.Max)).Z;
+    return Box;
 }
 
 void FShadyportDents::Bend(TArray<FVector3f>& Points,const UStaticMesh& Body,uint32 Packed,uint64 SideFolds)
 {
-    const auto Bounds=Body.GetBounds();
-    const FDeformation Shape{Bounds.Origin,Bounds.BoxExtent.ComponentMax(FVector(1.)),{Packed,SideFolds}};
-    for (auto& P:Points) P=FVector3f(Shape.Evaluate(FVector(P)));
+    Bend(Points,RaisedBounds(Body),Packed,SideFolds);
 }
 
 void FShadyportDents::Bend(TArray<FVector3f>& Points,const FBox& Bounds,uint32 Packed,uint64 SideFolds)
@@ -428,7 +470,7 @@ void FShadyportDents::Prepare(UStaticMeshComponent* Body,UStaticMeshComponent* L
     {
         Glass=Lenses;
         OriginalGlass.Reset(Lenses->GetStaticMesh());
-        BuildDentedMesh(*OriginalGlass.Get(),*Original.Get(),{});
+        if (auto* Ready=BuildDentedMesh(*OriginalGlass.Get(),*Original.Get(),{})) Lenses->SetStaticMesh(Ready);
     }
 }
 
@@ -441,7 +483,6 @@ void FShadyportDents::Apply(UStaticMeshComponent* Body,uint32 Packed,uint8 /*Int
     VisibleBroken=Broken;
     VisibleDamage=Next.Packed;
     VisibleSideFolds=Next.SideFolds;
-    const bool Dented=Next.Packed || Next.SideFolds;
 
 #if !UE_BUILD_SHIPPING
     const double Start=FPlatformTime::Seconds();
@@ -449,7 +490,7 @@ void FShadyportDents::Apply(UStaticMeshComponent* Body,uint32 Packed,uint8 /*Int
     UStaticMesh* Mesh=BuildDentedMesh(*Original.Get(),*Original.Get(),Next);
     if (Mesh && Glass.IsValid() && OriginalGlass.IsValid())
     {
-        auto* Lenses=Dented ? BuildDentedMesh(*OriginalGlass.Get(),*Original.Get(),{Next.Packed,Next.SideFolds}) : OriginalGlass.Get();
+        auto* Lenses=BuildDentedMesh(*OriginalGlass.Get(),*Original.Get(),{Next.Packed,Next.SideFolds});
         if (Lenses) Glass->SetStaticMesh(Lenses);
     }
 #if !UE_BUILD_SHIPPING

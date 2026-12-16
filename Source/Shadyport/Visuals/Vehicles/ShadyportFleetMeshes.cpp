@@ -1,4 +1,5 @@
 #include "ShadyportFleetMeshes.h"
+#include "ShadyportFleetHeight.h"
 
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
@@ -383,6 +384,44 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
             const bool Soft=!Part.Name.ToString().StartsWith(TEXT("Roda_")) && IsUpholstery(Section.Slot);
             for (;Face<Section.End/3;++Face) Geometry.Upholstery[Face]=Soft;
         }
+    }
+    Cache.Add(FName(Slug),Loaded);
+    Parts=MoveTemp(Loaded);
+    return true;
+}
+
+bool ShadyportFleetMeshes::LoadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts)
+{
+    static TMap<FName,TArray<FPart>> Cache;
+    if (const auto* Existing=Cache.Find(FName(Slug)))
+    {
+        Parts=*Existing;
+        return true;
+    }
+    TArray<FPart> Loaded;
+    if (!Load(Slug,Paint,Loaded)) return false;
+    for (auto& Part:Loaded)
+    {
+        // Wheels keep their size and stay on the road.
+        if (Part.Name.ToString().StartsWith(TEXT("Roda_"))) continue;
+        const double Base=Part.Offset.Z;
+        const double Raised=ShadyportFleetHeight::Raise(Variant,Base);
+        // Donor cabins still need the original points.
+        auto Geometry=MakeShared<FGeometry>(*Part.Geometry);
+        Geometry->Bounds=FBox(ForceInit);
+        for (auto& Batch:Geometry->Batches) Batch=FBox(ForceInit);
+        for (int32 I=0;I<Geometry->Points.Num();++I)
+        {
+            auto& P=Geometry->Points[I];
+            const double Z=P.Z+Base;
+            Geometry->Normals[I]=ShadyportFleetHeight::RaiseNormal(Variant,Z,Geometry->Normals[I]);
+            P.Z=float(ShadyportFleetHeight::Raise(Variant,Z)-Raised);
+            Geometry->Bounds+=FVector(P);
+            // Every face owns three consecutive points.
+            Geometry->Batches[I/(3*FShadyportPanelSource::BatchSize)]+=FVector(P);
+        }
+        Part.Offset.Z=Raised;
+        Part.Geometry=Geometry;
     }
     Cache.Add(FName(Slug),Loaded);
     Parts=MoveTemp(Loaded);

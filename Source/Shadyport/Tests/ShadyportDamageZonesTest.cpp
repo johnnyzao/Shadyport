@@ -346,7 +346,7 @@ struct FShadyportDamageTest
                 CheckSurface({65,0,180},{65,0,0},ShadyportContact::Glass) &&
                 CheckSurface({-114,0,180},{-114,0,0},ShadyportContact::Glass) &&
                 CheckSurface({-38,0,180},{-38,0,0},ShadyportContact::Metal) &&
-                CheckSurface({-22,-310,48},{-22,0,48},ShadyportContact::Metal) &&
+                CheckSurface({-22,-310,58},{-22,0,58},ShadyportContact::Metal) &&
                 !CheckSurface({-22,-310,37},{-22,0,37},ShadyportContact::Glass);
             Through=Intact && Car->BrokenPanes==4 && Target->Out() && !Target->Ride && !Car->Driver;
             FHitResult Face;

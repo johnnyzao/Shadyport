@@ -37,6 +37,9 @@ namespace ShadyportFleetMeshes
     };
 
     UMaterialInterface* WindowMaterial();
+    // Original proportions. The GT and the Apex borrow cabin parts from these.
     bool Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts);
+    // The drivable model, raised to the height of its class.
+    bool LoadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts);
     UStaticMesh* Build(const FGeometry& Geometry,const TArray<FVector3f>& Points,uint8 Broken=0);
 }
