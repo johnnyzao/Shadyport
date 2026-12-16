@@ -3,6 +3,7 @@
 #include "ShadyportTyreMeshes.h"
 
 #include "Engine/StaticMesh.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -267,9 +268,10 @@ namespace
     }
 }
 
-UMaterialInterface* ShadyportFleetMeshes::WindowMaterial()
+UMaterialInterface* ShadyportFleetMeshes::WindowMaterial(bool Open)
 {
-    static TWeakObjectPtr<UMaterialInstanceDynamic> Cached;
+    static TWeakObjectPtr<UMaterialInstanceDynamic> Materials[2];
+    auto& Cached=Materials[Open];
     if (Cached.IsValid()) return Cached.Get();
     auto* Pass=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineMaterials/Widget3DPassThrough_Translucent"));
     auto* White=LoadObject<UTexture2D>(nullptr,TEXT("/Engine/EngineResources/WhiteSquareTexture"));
@@ -277,13 +279,27 @@ UMaterialInterface* ShadyportFleetMeshes::WindowMaterial()
     auto* Tint=UMaterialInstanceDynamic::Create(Pass,GetTransientPackage());
     Tint->SetTextureParameterValue(TEXT("SlateUI"),White);
     Tint->SetVectorParameterValue(TEXT("BackColor"),FLinearColor::Transparent);
-    Tint->SetVectorParameterValue(TEXT("TintColorAndOpacity"),FLinearColor(.12f,.25f,.31f,.16f));
+    Tint->SetVectorParameterValue(TEXT("TintColorAndOpacity"),Open ? FLinearColor::Transparent : FLinearColor(.12f,.25f,.31f,.16f));
     Tint->SetScalarParameterValue(TEXT("OpacityFromTexture"),1.f);
     Cached=Tint;
     return Tint;
 }
 
-UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<FVector3f>& Points,uint8 Broken)
+// Shared meshes stay immutable. Only the affected vehicle loses its tint.
+void ShadyportFleetMeshes::ShowPanes(UStaticMeshComponent& Part,uint8 Broken)
+{
+    const UStaticMesh* Mesh=Part.GetStaticMesh();
+    if (!Mesh) return;
+    for (int32 Bit=1;Bit<=128;Bit<<=1)
+    {
+        const int32 Slot=Mesh->GetMaterialIndex(PaneSlot(Bit));
+        if (Slot==INDEX_NONE) continue;
+        auto* Surface=(Broken&Bit) ? WindowMaterial(true) : Mesh->GetMaterial(Slot);
+        if (Surface && Part.GetMaterial(Slot)!=Surface) Part.SetMaterial(Slot,Surface);
+    }
+}
+
+UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<FVector3f>& Points)
 {
     const FString Paint=Geometry.Paint.ToString();
     FMeshDescription Description;
@@ -291,7 +307,7 @@ UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<
     Fields.Register();
     Fields.GetVertexInstanceUVs().SetNumChannels(1);
     TArray<FStaticMaterial> Materials;
-    FPolygonGroupID Windows=FPolygonGroupID(INDEX_NONE);
+    TMap<uint8,FPolygonGroupID> Windows;
     int32 Index=0;
     for (const auto& Section:Geometry.Sections)
     {
@@ -301,11 +317,10 @@ UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<
         for (;Index<Section.End;Index+=3)
         {
             const uint8 Pane=Geometry.Pane(Index/3);
-            if (Pane & Broken) continue;
-            auto& Group=Pane ? Windows : Solid;
+            auto& Group=Pane ? Windows.FindOrAdd(Pane,FPolygonGroupID(INDEX_NONE)) : Solid;
             if (Group==FPolygonGroupID(INDEX_NONE))
             {
-                const FName Name=Pane ? FName(TEXT("CabinGlass")) : Slot;
+                const FName Name=Pane ? PaneSlot(Pane) : Slot;
                 Group=Description.CreatePolygonGroup();
                 Fields.GetPolygonGroupMaterialSlotNames()[Group]=Name;
                 const TCHAR* Colour=Finish(Slot,*Paint);

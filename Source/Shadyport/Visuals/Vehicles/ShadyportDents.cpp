@@ -56,16 +56,15 @@ namespace
     {
         uint32 Packed=0;
         uint64 SideFolds=0;
-        uint8 Broken=0;
 
         bool operator==(const FDamageSignature& Other) const
         {
-            return Packed==Other.Packed && SideFolds==Other.SideFolds && Broken==Other.Broken;
+            return Packed==Other.Packed && SideFolds==Other.SideFolds;
         }
 
         friend uint32 GetTypeHash(const FDamageSignature& Value)
         {
-            return HashCombine(HashCombine(::GetTypeHash(Value.Packed),::GetTypeHash(Value.Broken)),::GetTypeHash(Value.SideFolds));
+            return HashCombine(::GetTypeHash(Value.Packed),::GetTypeHash(Value.SideFolds));
         }
 
         bool HasSideFolds(uint32 Side) const
@@ -333,8 +332,7 @@ namespace
         Mesh->GetStaticMaterials()=Source.GetStaticMaterials();
         if (&Source==&Body)
         {
-            FPolygonGroupID Windows=FPolygonGroupID(INDEX_NONE);
-            TArray<FTriangleID> Remove;
+            TMap<uint8,FPolygonGroupID> Groups;
             const auto UV=Attr.GetVertexInstanceUVs();
             const auto RestPositions=Rest->GetVertexPositions();
             for (const auto T:Description.Triangles().GetElementIDs())
@@ -345,19 +343,13 @@ namespace
                     RestoreGT((RestPositions[V[0]]+RestPositions[V[1]]+RestPositions[V[2]])/3.f),
                     (UV.Get(C[0],0)+UV.Get(C[1],0)+UV.Get(C[2],0))/3.f);
                 if (!Pane) continue;
-                if (Pane & Damage.Broken) { Remove.Add(T); continue; }
+                auto& Windows=Groups.FindOrAdd(Pane,FPolygonGroupID(INDEX_NONE));
                 if (Windows==FPolygonGroupID(INDEX_NONE))
                 {
                     Windows=Description.CreatePolygonGroup();
-                    Attr.GetPolygonGroupMaterialSlotNames()[Windows]=TEXT("CabinGlass");
+                    Attr.GetPolygonGroupMaterialSlotNames()[Windows]=ShadyportFleetMeshes::PaneSlot(Pane);
                 }
                 Description.SetPolygonPolygonGroup(Description.GetTrianglePolygon(T),Windows);
-            }
-            if (!Remove.IsEmpty())
-            {
-                Description.DeleteTriangles(Remove);
-                FElementIDRemappings Remap;
-                Description.Compact(Remap);
             }
         }
         auto GroupNames=Attr.GetPolygonGroupMaterialSlotNames();
@@ -367,7 +359,7 @@ namespace
             if (Mesh->GetMaterialIndex(Name)!=INDEX_NONE) continue;
             // Fast-built sections use polygon group order. Install the glass
             // after all cabin materials, matching its final group index.
-            if (Name==TEXT("CabinGlass"))
+            if (Name.GetPlainNameString()==TEXT("CabinGlass"))
             {
                 auto* Surface=ShadyportFleetMeshes::WindowMaterial();
                 if (!Surface) return nullptr;
@@ -478,9 +470,13 @@ void FShadyportDents::Apply(UStaticMeshComponent* Body,uint32 Packed,uint8 /*Int
 {
     if (!IsValid(Body) || !FApp::CanEverRender() || !Body->GetStaticMesh()) return;
     if (!Original.IsValid()) Original=Body->GetStaticMesh();
-    const FDamageSignature Next{Packed,SideFolds&0xffffffffffffull,Broken};
-    if (Next==FDamageSignature{VisibleDamage,VisibleSideFolds,VisibleBroken}) return;
-    VisibleBroken=Broken;
+    const FDamageSignature Next{Packed,SideFolds&0xffffffffffffull};
+    if (VisibleBroken!=Broken)
+    {
+        ShadyportFleetMeshes::ShowPanes(*Body,Broken);
+        VisibleBroken=Broken;
+    }
+    if (Next==FDamageSignature{VisibleDamage,VisibleSideFolds}) return;
     VisibleDamage=Next.Packed;
     VisibleSideFolds=Next.SideFolds;
 
@@ -490,7 +486,7 @@ void FShadyportDents::Apply(UStaticMeshComponent* Body,uint32 Packed,uint8 /*Int
     UStaticMesh* Mesh=BuildDentedMesh(*Original.Get(),*Original.Get(),Next);
     if (Mesh && Glass.IsValid() && OriginalGlass.IsValid())
     {
-        auto* Lenses=BuildDentedMesh(*OriginalGlass.Get(),*Original.Get(),{Next.Packed,Next.SideFolds});
+        auto* Lenses=BuildDentedMesh(*OriginalGlass.Get(),*Original.Get(),Next);
         if (Lenses) Glass->SetStaticMesh(Lenses);
     }
 #if !UE_BUILD_SHIPPING
@@ -500,6 +496,7 @@ void FShadyportDents::Apply(UStaticMeshComponent* Body,uint32 Packed,uint8 /*Int
     if (Mesh)
     {
         Body->SetStaticMesh(Mesh);
+        ShadyportFleetMeshes::ShowPanes(*Body,Broken);
         for (auto& Part:Fallback)
             if (Part.IsValid()) Part->SetVisibility(false);
         return;

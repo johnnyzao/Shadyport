@@ -2,6 +2,8 @@
 
 #if !UE_BUILD_SHIPPING
 #include "ShadyportCar.h"
+#include "Components/StaticMeshComponent.h"
+#include "ShadyportFleetMeshes.h"
 #include "ShadyportContact.h"
 #include "ShadyportShot.h"
 #include "Engine/StaticMesh.h"
@@ -326,10 +328,10 @@ struct FShadyportDamageTest
             if (FApp::CanEverRender())
             {
                 const auto* After=Car->PanelMesh();
-                const int32 Slot=Before ? Before->GetMaterialIndex(TEXT("CabinGlass")) : INDEX_NONE;
+                const int32 Slot=Before ? Before->GetMaterialIndex(ShadyportFleetMeshes::PaneSlot(4)) : INDEX_NONE;
                 const auto* Tint=Slot==INDEX_NONE ? nullptr : Before->GetMaterial(Slot);
                 const bool Rendered=Tint && Tint->GetBlendMode()==BLEND_Translucent &&
-                    After && After!=Before && After->GetNumTriangles(0)<Before->GetNumTriangles(0);
+                    After==Before && Car->Body->GetMaterial(Slot)==ShadyportFleetMeshes::WindowMaterial(true);
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GLASS_RENDER %s slot=%d before=%d after=%d"),
                     Rendered ? TEXT("PASS") : TEXT("FAIL"),Slot,Before ? Before->GetNumTriangles(0) : 0,
                     After ? After->GetNumTriangles(0) : 0);

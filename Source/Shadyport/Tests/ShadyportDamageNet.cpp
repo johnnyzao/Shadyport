@@ -10,6 +10,8 @@
 #include "Camera/CameraComponent.h"
 #include "GameFramework/HUD.h"
 #include "Engine/StaticMesh.h"
+#include "Components/StaticMeshComponent.h"
+#include "ShadyportFleetMeshes.h"
 #include "UnrealClient.h"
 #include "EngineUtils.h"
 #include "Components/BoxComponent.h"
@@ -227,8 +229,23 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         uint64 Anchor=0;
         const bool Hit=Car->PanelContact(Head+Offset*.7,Head,Contact,Anchor,Surface);
         const int32 Count=Car->PanelMesh()->GetNumTriangles(0);
-        static int32 Previous=0;
-        if (!Stage) Triangles=Count;
+        static TWeakObjectPtr<const UStaticMesh> Intact;
+        if (!Stage) { Triangles=Count; Intact=Car->PanelMesh(); }
+        uint8 Found=0;
+        bool MaterialsOk=true;
+        TInlineComponentArray<UStaticMeshComponent*> Parts(Car);
+        for (auto* Part:Parts)
+        {
+            const UStaticMesh* Mesh=Part->GetStaticMesh();
+            if (!Mesh || !Part->IsVisible()) continue;
+            for (int32 Bit=1;Bit<=128;Bit<<=1)
+            {
+                const int32 Slot=Mesh->GetMaterialIndex(ShadyportFleetMeshes::PaneSlot(Bit));
+                if (Slot==INDEX_NONE) continue;
+                Found|=Bit;
+                MaterialsOk&=Part->GetMaterial(Slot)==ShadyportFleetMeshes::WindowMaterial((Masks[Stage]&Bit)!=0);
+            }
+        }
         FHitResult PathHit;
         uint8 PathKind=0;
         uint64 PathAddress=0;
@@ -236,7 +253,8 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         const bool ReachesDriver=PathHit.GetActor()==Car->Driver && ShadyportShot::IsHead(PathHit);
         const bool Open=(Masks[Stage]&(Front ? 1 : 4))!=0;
         const bool PathOk=Open ? !Hit && ReachesDriver : Hit && PathHit.GetActor()==Car && Surface==ShadyportContact::Glass;
-        const bool Ok=PathOk && Count>0 && (Masks[Stage] ? Count<Previous : Count==Triangles);
+        const bool Ok=PathOk && Count>0 && Count==Triangles && Intact.Get()==Car->PanelMesh() &&
+            MaterialsOk && Found==Inventory[Model];
         const FString Image=File(int(Victim))+TEXT(".png");
         if (Capture && !FPaths::FileExists(Image))
         {
@@ -246,7 +264,6 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         UE_LOG(LogTemp,Display,TEXT("GLASS_CLIENT %s model=%d step=%d mask=%d triangles=%d hit=%d"),
             Ok ? TEXT("OK") : TEXT("FAIL"),Model,Stage,int(Car->BrokenPanes),Count,int(Hit));
         if (!Ok) return;
-        Previous=Count;
         FFileHelper::SaveStringToFile(TEXT("ok"),*File(int(Victim)));
         Ready=0;
         if (++Stage>RepairStage) { ++Model; Stage=0; }

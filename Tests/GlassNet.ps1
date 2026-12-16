@@ -71,9 +71,7 @@ try {
                     }
                     $count=[int]$Matches[1]
                     if (!$stage) { $intact=$count }
-                    elseif ($masks[$stage] -and $count -ge $previous) { throw "$role model $model stage $stage no mesh loss" }
-                    elseif (!$masks[$stage] -and $count -ne $intact) { throw "$role model $model incomplete repair" }
-                    $previous=$count
+                    elseif ($count -ne $intact) { throw "$role model $model stage $stage changed body geometry" }
                     $index++
                 }
             }

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 class UStaticMesh;
+class UStaticMeshComponent;
 class UMaterialInterface;
 
 struct FShadyportPanelSource
@@ -37,10 +38,12 @@ namespace ShadyportFleetMeshes
         TSharedPtr<FGeometry> Geometry;
     };
 
-    UMaterialInterface* WindowMaterial();
+    inline FName PaneSlot(uint8 Bit) { return FName(TEXT("CabinGlass"),int32(Bit)); }
+    UMaterialInterface* WindowMaterial(bool Open=false);
+    void ShowPanes(UStaticMeshComponent& Part,uint8 Broken);
     // Original proportions. The GT and the Apex borrow cabin parts from these.
     bool Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts);
     // The drivable model, raised to the height of its class.
     bool LoadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts);
-    UStaticMesh* Build(const FGeometry& Geometry,const TArray<FVector3f>& Points,uint8 Broken=0);
+    UStaticMesh* Build(const FGeometry& Geometry,const TArray<FVector3f>& Points);
 }
