@@ -93,6 +93,7 @@ void AFugaCharacter::Think(float Dt)
     const auto* GS=GetWorld()->GetGameState<AFugaGameState>();
     if (GS->Block)
     {
+        if (GS->Block->Shop.bLab) { GS->Block->Roam(*this); return; }
         if (BotNumber>=6 || GS->Block->bPaused) return;
         if (BotNumber<4) { GS->Block->Walk(*this); return; }
     }

@@ -1,11 +1,33 @@
 """Pátio da Foz integration test using the real menu and viewport."""
+import math
+import re
 import tempfile
+import time
 import baia_aberta as b
 from loja_doca09 import key, state, send
+from simulacao import check
+
+# Same posts as FFugaBlock::Spawn, in bot order.
+POSTS = [(7900, y) for y in (-740, 0, 740, -1480, 1480)] + \
+        [(7200, y) for y in (-1110, -370, 370, 1110)] + [(8600, y) for y in (-1110, 0, 1110)]
+
+def roaming():
+    """Every bot wears a full vest, moves and stays inside its own circle."""
+    travel = [set() for _ in POSTS]
+    for _ in range(14):
+        line = check("vests=12 ", 5)
+        bots = [tuple(map(int, p)) for p in re.findall(r"\[(-?\d+),(-?\d+),-?\d+:\d\]", line)]
+        assert len(bots) == len(POSTS), line
+        for seen, (x, y), home in zip(travel, bots, POSTS):
+            assert math.dist((x, y), home) < 260, (home, x, y)
+            seen.add((x, y))
+        time.sleep(.5)
+    for seen, home in zip(travel, POSTS):
+        assert max(math.dist(a, c) for a in seen for c in seen) > 60, (home, seen)
 
 def run():
     b.start("thief", "/Game/Fuga/Maps/Menu", "-multiprocess", "-FugaBlockTest", "-DockShopTest", render=True)
-    b.wait("thief", "FUGA_PATIO bots=3 cars=0", 120)
+    b.wait("thief", "FUGA_PATIO bots=12 cars=0", 120)
     state("view=0 .*slots=0 .*pos=-5120,0", 30)
     b.frame("entrada")
     key("F3")
@@ -45,7 +67,6 @@ def run():
     send("walk off")
     send("car on")
     send("car off")
-    from simulacao import check
     check("ride=1", 6)
     b.frame("volante")
     key("F5")
@@ -59,9 +80,10 @@ def run():
     key("F7")
     state("pos=6550,0")
     b.frame("bots")
+    roaming()
     send("patio reset-bot")
-    check(r"falls=1 .*7900,0,94:1", 5)
-    check(r"falls=1 .*7900,0,94:0", 12)
+    check(r"falls=1 .*:1\]", 5)
+    check(r"falls=1 .*vests=12 (?!.*:1\])", 12)
     send("tap home")
     b.wait("thief","FUGA_BLOCK menu_return=1")
     print("PASS Patio da Foz")

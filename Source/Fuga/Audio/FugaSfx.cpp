@@ -400,6 +400,7 @@ namespace FugaSfx
                             const FVector Point=Player->GetActorLocation()+Player->GetActorForwardVector()*(I%2 ? 6500.f : 300.f);
                             It->SetActorLocation(Point,false,nullptr,ETeleportType::TeleportPhysics);
                             It->HP=100;
+                            It->Armor=0;
                             const int32 Before=It->HP;
                             Player->HitRunner(*It,MakeArrayView(&Point,1),(I%4>=2) ? 1 : 0);
                             UE_LOG(LogTemp,Display,TEXT("FUGA_DISTANCE bot=%d metres=%.1f damage=%d confirm=%d"),It->BotNumber,

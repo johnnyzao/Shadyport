@@ -138,6 +138,12 @@ void AFugaCharacter::StartLife(FVector Where,FRotator Facing)
     UseStart=ReturnAt=0;
     HP=100;
     Armor=0;
+    // Every target in Pátio da Foz returns with a full vest.
+    if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>(); IsBot() && GS && GS->Block && GS->Block->Shop.bLab)
+    {
+        SetPlateVest(FugaTrade::Lota,true);
+        Armor=FugaRules::PlateCapacity(PlateVest);
+    }
 #if !UE_BUILD_SHIPPING
     if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FugaTraining")) &&
         FParse::Param(FCommandLine::Get(),TEXT("FugaPlateTest")))

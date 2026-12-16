@@ -437,15 +437,17 @@ void AFugaPlayerController::Probe()
                     int32(S.EmptyHands(*P)),P->Ammo(),int32(bShowMouseCursor),Local.X,Local.Y);
             }
             FString Positions;
-            for (int32 I=1;I<=8;++I)
-                if (auto* Bot=D->Agents[I].Pawn.Get())
+            int32 Vests=0;
+            for (const auto& Agent:D->Agents)
+                if (auto* Bot=Agent.Pawn.Get())
                 {
+                    Vests+=int32(Bot->Plates()>0 && Bot->Armor==FugaRules::PlateCapacity(Bot->PlateVest));
                     const auto Delta=Bot->GetActorLocation()-D->Origin;
                     Positions+=FString::Printf(TEXT(" [%.0f,%.0f,%.0f:%d]"),Delta.X,Delta.Y,Delta.Z,int32(Bot->Out()));
                 }
-            UE_LOG(LogTemp,Display,TEXT("FUGA_BLOCK_STATE job=%d ride=%d paused=%d crashes=%d falls=%d reports=%d arrests=%d deliveries=%d hauls=%d tab=%d bots=%s"),
+            UE_LOG(LogTemp,Display,TEXT("FUGA_BLOCK_STATE job=%d ride=%d paused=%d crashes=%d falls=%d reports=%d arrests=%d deliveries=%d hauls=%d tab=%d vests=%d bots=%s"),
                 int32(PS->Profile),int32(!!P->Ride),int32(D->bPaused),D->Crashes,D->Falls,D->Reports,
-                D->Arrests,D->Deliveries,D->Hauls,int32(IsInputKeyDown(EKeys::Tab)),*Positions);
+                D->Arrests,D->Deliveries,D->Hauls,int32(IsInputKeyDown(EKeys::Tab)),Vests,*Positions);
         }
         if (FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
         {

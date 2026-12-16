@@ -34,7 +34,14 @@ FVector FFugaBlock::Spawn(int32 Id) const
 {
     if (Shop.bLab)
     {
-        if (Id>=6 && Id<=8) return Origin+FVector(7900,(Id-7)*740,100);
+        // Staggered rows leave clear lines of fire and keep the roaming circles apart.
+        static const FVector2D Posts[]={
+            {7900,-740},{7900,0},{7900,740},{7900,-1480},{7900,1480},
+            {7200,-1110},{7200,-370},{7200,370},{7200,1110},
+            {8600,-1110},{8600,0},{8600,1110}
+        };
+        static_assert(UE_ARRAY_COUNT(Posts)==LabLast-LabFirst+1);
+        if (Id>=LabFirst && Id<=LabLast) return Origin+FVector(Posts[Id-LabFirst],100);
         return Origin+FVector(-5120,0,100);
     }
     static const FVector Starts[]={
@@ -48,7 +55,7 @@ FVector FFugaBlock::Spawn(int32 Id) const
 void FFugaBlock::Begin(AFugaGameMode& GM)
 {
     UWorld* World=GM.GetWorld();
-    for (int32 I=Shop.bLab ? 6 : 1;I<=8;++I)
+    for (int32 I=Shop.bLab ? LabFirst : 1;I<=(Shop.bLab ? LabLast : 8);++I)
     {
         const FTransform T(FRotator::ZeroRotator,Spawn(I));
         auto* Bot=World->SpawnActorDeferred<AFugaCharacter>(AFugaCharacter::StaticClass(),T,nullptr,nullptr,
@@ -64,7 +71,7 @@ void FFugaBlock::Begin(AFugaGameMode& GM)
         Bot->SetPlayerState(PS);
         auto* Movement=Bot->GetCharacterMovement();
         Movement->bRunPhysicsWithNoController=true;
-        Movement->MaxWalkSpeed=I==3 ? 250.f : I==2 ? 430.f : 370.f;
+        Movement->MaxWalkSpeed=Shop.bLab ? 230.f+I%4*45.f : I==3 ? 250.f : I==2 ? 430.f : 370.f;
         Movement->SetMovementMode(MOVE_Walking);
         Bot->FinishSpawning(T);
         Agents[I].Pawn=Bot;
@@ -314,6 +321,26 @@ void FFugaBlock::Walk(AFugaCharacter& Bot)
     }
 }
 
+void FFugaBlock::Roam(AFugaCharacter& Bot)
+{
+    if (!bReady || bPaused || Bot.Out()) return;
+    const double Now=Bot.GetWorld()->GetTimeSeconds();
+    auto& A=Agents[Bot.BotNumber];
+    // The deadline also covers a blocked path, so a bot never pushes against a parked car for long.
+    if (Now>=A.NextAction)
+    {
+        const double Radius=LabRoam*FMath::Sqrt(FMath::FRand());
+        A.Goal=Spawn(Bot.BotNumber)+FRotator(0,FMath::FRandRange(0.,360.),0).Vector()*Radius;
+        A.NextAction=Now+FMath::FRandRange(.9,2.2);
+    }
+    const FVector Way=A.Goal-Bot.GetActorLocation();
+    if (Way.SizeSquared2D()<900) return;
+    const FRotator Facing(0,Way.Rotation().Yaw,0);
+    Bot.SetActorRotation(FMath::RInterpConstantTo(Bot.GetActorRotation(),Facing,Bot.GetWorld()->GetDeltaSeconds(),540));
+    // Ease into the goal, otherwise the stopping distance carries the bot out of its circle.
+    Bot.AddMovementInput(Way.GetSafeNormal2D(),FMath::Clamp(Way.Size2D()/150.,.25,1.),true);
+}
+
 bool FFugaBlock::Input(AFugaPlayerController& PC,const FKey& Key)
 {
     auto* World=PC.GetWorld();
@@ -346,7 +373,7 @@ bool FFugaBlock::Input(AFugaPlayerController& PC,const FKey& Key)
             if (P->TeleportTo(Origin+FVector(6550,0,100),FRotator::ZeroRotator))
             {
                 PC.SetControlRotation(FRotator::ZeroRotator);
-                Announce(World,TEXT("Alvos   /   3 bots imóveis"));
+                Announce(World,FString::Printf(TEXT("Alvos   /   %d bots com colete"),LabLast-LabFirst+1));
             }
             else Announce(World,TEXT("Acesso aos alvos ocupado"));
         }

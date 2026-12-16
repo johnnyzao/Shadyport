@@ -18,14 +18,18 @@ struct FFugaBlock
     inline static const FVector Dispatch=Origin+FVector(-1650,1250,95);
     inline static const FVector Depot=Origin+FVector(1850,1250,95);
     inline static const FVector Ferry=Origin+FVector(2550,650,95);
+    // Pátio da Foz targets keep the ids after the five street bots.
+    static constexpr int32 LabFirst=6, LabLast=17;
+    static constexpr double LabRoam=220;
     struct FAgent
     {
         TWeakObjectPtr<AFugaCharacter> Pawn;
         bool bParcel=false,bCard=false;
         int32 Cipher=0,Decoded=0;
         double NextReport=0,NextAction=0;
+        FVector Goal=FVector::ZeroVector;
     };
-    FAgent Agents[9];
+    FAgent Agents[LabLast+1];
     FFugaBlockShop Shop;
     TWeakObjectPtr<AFugaCar> Cars[3];
     double TrafficAt=0,PatrolAt=0,EnterAt=0,StepAt=0,NoticeUntil=0;
@@ -39,6 +43,7 @@ struct FFugaBlock
     void Traffic(AFugaGameMode& GM,bool Force);
     void Step(AFugaGameMode& GM);
     void Walk(AFugaCharacter& Bot);
+    void Roam(AFugaCharacter& Bot);
     void Announce(UWorld* World,const FString& Line);
     void Reward(AFugaGameMode& GM,uint8 Profile);
     void ReportCrime(UWorld* World);
