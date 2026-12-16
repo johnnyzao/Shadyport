@@ -2,6 +2,8 @@
 
 O jogador e o Mostruário usam `/Game/Shadyport/Pessoas/Ladrao1024/Alfaiataria/SK_Ladrao` através de `FugaPeople::MainMesh`. A seleção de personagens apresenta uma entrada. Os ficheiros anteriores `SK_Ladrao` e `SK_Ladrao1024` na pasta superior ficam fora dessa seleção. A versão estática `SM_Ladrao1024` serve de referência.
 
+O ficheiro SK_Ladrao1024.fbx é uma reexportação da malha histórica /Game/Shadyport/Pessoas/Ladrao1024/SK_Ladrao1024 pelo Unreal 5.9. O FBX original não consta do Git. O hash de importação guardado no .uasset corresponde ao original. Para preparar a malha jogável, mantém o fluxo com SK_Ladrao.fbx descrito abaixo.
+
 O original `Ladrao1024.glb` reúne o corpo Rodin Gen-2.5 High e a cabeça TRELLIS.2 1024. SHA-256 `03cd85e967922f661e85109a62f39584b21a45f87fb8e0f35e364ec32698e6d7`. Os pontos de referência e as coordenadas de textura do script de preparação correspondem a esta montagem.
 
 ## Preparação
