@@ -21,11 +21,4 @@ namespace FugaImpact
     {
         return Forced || HorizontalCmSec <= MaxExitSpeed;
     }
-
-    constexpr int Exit(double HorizontalCmSec, bool Forced)
-    {
-        if (Forced || !CanExit(HorizontalCmSec, false)) return 0;
-        const double Excess = HorizontalCmSec * .036 - 15.;
-        return Excess > 0 ? static_cast<int>(Excess + .5) : 0;
-    }
 }

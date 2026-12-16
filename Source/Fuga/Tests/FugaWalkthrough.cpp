@@ -1143,6 +1143,37 @@ namespace FugaWalkthrough
                 TestCar->ForceNetUpdate();
                 Runner.StartLife(StartOnRoad+FVector(-300,0,32),FRotator::ZeroRotator);
                 if (Observer) Observer->StartLife(FVector(800,0,105),FRotator::ZeroRotator);
+                if (!bObserver)
+                {
+                    TestCar->SetGarageHome(StartOnRoad);
+                    auto* User=CastChecked<AFugaPlayerController>(Runner.GetController());
+                    for (int Seat : {0,1,2})
+                    for (float Kmh : {0.f,20.f,29.9f,30.f,30.1f})
+                    {
+                        TestCar->Park();
+                        TestCar->Speed=float(Kmh/.036);
+                        TestCar->Driver=Seat==0 ? &Runner : nullptr;
+                        Runner.Ride=TestCar.Get();
+                        Runner.RideSeat=Seat;
+                        Runner.CarLook={67,5,true};
+                        Runner.UseCar();
+                        const bool Blocked=Kmh>30;
+                        if (!!Runner.Ride!=Blocked || Runner.HP!=100)
+                            return Fail(TEXT("exit gate or health"));
+                        if (!Blocked && ((Runner.GetActorLocation().Y>StartOnRoad.Y)!=(Seat==1) ||
+                            !User->GetControlRotation().Equals(FRotator(-8,67,0),.1) ||
+                            !Runner.GetActorRotation().Equals(FRotator(0,67,0),.1)))
+                            return Fail(TEXT("exit side or view"));
+                    }
+                    TestCar->Park();
+                    Runner.Ride=nullptr;
+                    Runner.RideSeat=0;
+                    Runner.CarLook={};
+                    TestCar->Driver=nullptr;
+                    TestCar->ResetMotion();
+                    Runner.StartLife(StartOnRoad+FVector(-300,0,32),FRotator::ZeroRotator);
+                    UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK Coast 15 seat/speed exits passed"));
+                }
                 Next();
                 return;
             }
@@ -1151,7 +1182,12 @@ namespace FugaWalkthrough
             if (!Car || !Driver) return Fail(TEXT("missing car or driver"));
             if (Step==1 && Now-Changed>(bObserver ? 2.5 : .5))
             {
-                Key(EKeys::F,true);
+                // Start seated so the exit test is independent of nearby parked cars.
+                Driver->Ride=Car;
+                Driver->RideSeat=0;
+                Car->Driver=Driver;
+                Driver->ForceNetUpdate();
+                Car->ForceNetUpdate();
                 Next();
             }
             else if (Step==2 && Driver->Ride==Car && Car->Driver==Driver)
@@ -1187,11 +1223,11 @@ namespace FugaWalkthrough
                 if (Car->Speed<(bReplica ? 400.f : 700.f) || Car->Speed>834 || FMath::Abs(Car->Slip)>2)
                     return Fail(TEXT("car failed to roll immediately after exit"));
                 if (!bReplica) Key(EKeys::F,false);
-                // Retry at 30 km/h after a blocked fast exit. Check the server before regeneration.
+                // Retry at 30 km/h after a blocked fast exit. Check health immediately.
                 if (!bReplica)
                 {
                     UE_LOG(LogTemp,Display,TEXT("FUGA_CHECK Coast exit HP=%d"),Driver->HP);
-                    if (Driver->HP != 85) return Fail(TEXT("expected nonlethal exit damage"));
+                    if (Driver->HP != 100) return Fail(TEXT("exit changed health"));
                 }
                 CoastStart=Car->GetActorLocation();
                 CoastHeading=Car->GetActorForwardVector();

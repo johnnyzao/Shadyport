@@ -554,13 +554,12 @@ void AFugaCharacter::Dismount(bool bForce,FRotator ExitView)
 {
     if (!Ride) return;
     auto* Car=Ride.Get();
-    const double ExitSpeed = Car->ExitSpeedCmSec();
-    if (!FugaImpact::CanExit(ExitSpeed, bForce)) return;
+    if (!FugaImpact::CanExit(Car->ExitSpeedCmSec(), bForce)) return;
     FVector Exit=Car->GetActorLocation();
     bool Free=false;
     const bool bRollingExit=!bForce && FMath::Abs(Car->Speed)>420;
     const FVector Extent=Car->CollisionExtent();
-    const double Side=Extent.Y+88., End=Extent.X+102.;
+    const double Side=(RideSeat==1 ? -1. : 1.)*(Extent.Y+88.), End=Extent.X+102.;
     for (FVector Offset : {FVector(0,-Side,0),FVector(0,Side,0),FVector(-End,0,0),FVector(End+1.,0,0)})
     {
         // Avoid stepping directly into the path of a rolling chassis.
@@ -577,7 +576,6 @@ void AFugaCharacter::Dismount(bool bForce,FRotator ExitView)
             && !GetWorld()->LineTraceTestByChannel(Exit,Pos,ECC_Visibility,Query)) {Exit=Pos; Free=true; break;}
     }
     if (!Free && !bForce) return;
-    const int32 ExitLoss = FugaImpact::Exit(ExitSpeed, bForce);
     RideSeat=0;
     Ride=nullptr;
 #if !UE_BUILD_SHIPPING
@@ -636,7 +634,6 @@ void AFugaCharacter::Dismount(bool bForce,FRotator ExitView)
         // The owning client retains its latest local camera while waiting for Ride to replicate.
         if (bForce) PC->ClientSetRotation(Facing,true);
     }
-    ApplyImpactLoss(ExitLoss);
     ForceNetUpdate();
 }
 void AFugaCharacter::ServerDrive_Implementation(int8 Throttle,int8 Steer,bool bBrake)
