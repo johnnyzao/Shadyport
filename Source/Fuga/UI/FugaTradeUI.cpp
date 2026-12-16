@@ -19,7 +19,7 @@ namespace
         TEXT("Raro · proteção máxima em 3 placas"),TEXT("Épico · proteção máxima em 2 placas"),
         TEXT("Lendário · proteção máxima numa placa"),
         TEXT("Sinal de grupo ainda indisponível"),TEXT("Voz de grupo ainda indisponível"),
-        TEXT("Indica o rumo ao ferry fora do mapa"),TEXT("Repara um carro parado em 6 s"),
+        TEXT("Indica o rumo ao cais fora do mapa"),TEXT("Repara um carro parado em 6 s"),
         TEXT("Reduz a espera entre cafés em 15 s"),TEXT("Recupera 15 de vida em 2 s"),
         TEXT("Recupera 30 de vida ao longo de 12 s"),TEXT("Recupera a vida toda em 5 s"),
         TEXT("Mais 8% de velocidade a correr durante 15 s"),TEXT("Uma placa para qualquer colete")
@@ -163,11 +163,11 @@ void FugaTrade::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController& 
         {
             const FVector Delta=User.GetWorld()->GetGameState<AFugaGameState>()->Pier-Here;
             B.Icon(Pointer,CX-51,96,32,Delta.Rotation().Yaw-User.GetControlRotation().Yaw);
-            B.Label(FString::Printf(TEXT("Ferry  %.0f m"),Delta.Size()/100),CX-28,96,16,Mint,124);
+            B.Label(FString::Printf(TEXT("Cais  %.0f m"),Delta.Size()/100),CX-28,96,16,Mint,124);
         }
         FString Prompt;
         if (User.Applying) Prompt=FString::Printf(TEXT("%s   /   %.1f s"),ItemName(User.Applying),FMath::Max(0.,User.ApplyEnd-Now));
-        else if (User.SaleStart>=0) Prompt=FString::Printf(TEXT("A vender no ferry   /   %d cr"),G.Value());
+        else if (User.SaleStart>=0) Prompt=FString::Printf(TEXT("A vender no cais   /   %d cr"),G.Value());
         else if (FugaCity::AtCounter(Here,FugaCity::Market)) Prompt=TEXT("Casa da Maré   /   Comprar equipamento");
         else if (Thief && AFugaConsignment::Nearby(Runner)) Prompt=TEXT("Recolher mercadoria largada");
         else if (Thief && FugaCity::AtCounter(Here,FugaCity::Raids[0])) Prompt=TEXT("Assaltar a retrosaria   /   Seda   ·   1 espaço");
@@ -232,7 +232,7 @@ void FugaTrade::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController& 
     for (int I=0;I<A.Capacity();++I)
         B.Panel(X+516+I*31,Y+349,26,10,I<A.Used() ? Mint : I<Used ? Yellow : Slate,3);
     B.Label(FString::Printf(TEXT("Seda × %d     Relógios × %d"),G.Cloth,G.Watches),X+516,Y+391,16,Muted,290);
-    B.Label(FString::Printf(TEXT("Venda no ferry   ·   %d cr"),G.Value()),X+516,Y+421,18,Yellow,295);
+    B.Label(FString::Printf(TEXT("Venda no cais   ·   %d cr"),G.Value()),X+516,Y+421,18,Yellow,295);
     B.Line(X+32,Y+451,X+818,Y+451,Slate,1);
     B.Label(TEXT("Equipamento pessoal protegido"),X+33,Y+489,16,Muted,268);
     if (Shop)
@@ -251,7 +251,7 @@ void FugaTrade::DrawMap(const FugaHUDCanvas::FClay& B,const AFugaPlayerControlle
 {
     using namespace FugaHUDCanvas;
     const FVector Places[]={FugaCity::Market,FugaCity::Raids[0],FugaCity::Raids[1],FugaCity::Exchange};
-    const TCHAR* const Names[]={TEXT("Casa da Maré"),TEXT("Retrosaria"),TEXT("Ourivesaria"),TEXT("Ferry · Venda")};
+    const TCHAR* const Names[]={TEXT("Casa da Maré"),TEXT("Retrosaria"),TEXT("Ourivesaria"),TEXT("Cais · Venda")};
     for (int I=0;I<4;++I)
     {
         const auto& At=Places[I];

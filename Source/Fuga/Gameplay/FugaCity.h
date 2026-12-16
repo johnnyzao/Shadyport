@@ -19,7 +19,7 @@ namespace FugaCity
     // Locations are the front edges of real counters, not pickup spawn points.
     inline const FVector Market(-8950,-11500,105);
     inline const FVector Raids[]={{-2730,-5300,110},{4670,4300,110}};
-    inline const FVector Exchange(16800,420,105);
+    inline const FVector Exchange(15300,420,95);
     inline bool AtCounter(const FVector& Here,const FVector& Point)
     {
         return Here.X<Point.X+18 && FVector::DistSquared(Here,Point)<=Reach*Reach;

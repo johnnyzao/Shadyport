@@ -10,18 +10,17 @@ A visita começa com o equipamento do teu cofre. Um jogador novo tem dois bolsos
 
 ## A primeira mochila
 
-1. Na base, entra na Baía como ladrão. A mala do banco vale 1 200 créditos. Também podes juntar saldo com os assaltos menores, as detenções ou as entregas.
-2. Embarca a pé com o saque. Na faixa central, dois segundos completos vendem a mala e a mercadoria em conjunto. Só a mercadoria das lojas também pode ser vendida ao balcão lateral do convés, à direita de quem embarca. O cais não paga. O anfitrião de uma sessão partilhada fica na cidade e o cliente regressa à base.
+1. Entra na Bahia como ladrão. A seda e o relógio rendem 1 400 créditos em duas visitas. Também podes juntar saldo com detenções ou entregas.
+2. Permanece a pé durante dois segundos na faixa marcada do cais de carga ou junto ao balcão lateral. O anfitrião fica na cidade e o cliente regressa à base.
 3. Na próxima visita encontra a **Casa da Maré** em frente à garagem de Poente. Aproxima-te do balcão verde e usa **E**. Escolhe a Bica e confirma a compra. O saldo desce 1 200 créditos e os dois espaços passam a quatro. A mochila acompanha a personagem.
 4. Consulta a carga com **B**. Podes usar artigos de consumo. Na loja, **← →** alternam as categorias, **↑ ↓** escolhem a peça e **Enter** confirma. **Backspace** guarda um artigo na reserva ou desequipa a peça. **Esc** fecha. Podes também clicar no artigo e na ação.
 
 ## Saque e venda
 
-| Origem | Carga | Espaços | Venda no ferry |
+| Origem | Carga | Espaços | Venda no cais |
 | --- | --- | ---: | ---: |
 | Retrosaria | Seda | 1 | 450 cr |
 | Ourivesaria | Relógio | 2 | 950 cr |
-| Banco da Baía | Mala de missão | À parte | 1 200 cr |
 
 Usa **E** ao balcão de uma loja assaltável com o perfil de ladrão. O servidor só atribui a mercadoria se couber. O assalto marca o jogador como procurado e esgota o balcão por 60 segundos para toda a cidade. Um relógio e seda juntos ocupam três espaços e valem 1 400 créditos. A Bica consegue transportar ambos e uma Dobra.
 
@@ -66,7 +65,7 @@ O preço de 180 créditos é um valor inicial de teste. A [Carvão](../Assets/Eq
 
 O HUD Cápsula mostra a proteção acima da vida, com a mesma largura. Cada colete divide a barra no número de segmentos indicado na tabela. O preenchimento ciano avança durante dois segundos. A proteção só entra em vigor quando o servidor confirma a aplicação. O dano desconta de imediato e a zona perdida mostra uma fratura vermelha durante 0,6 segundos.
 
-O equipamento fica associado ao jogador. Os artigos de uso único saem da carga quando o uso termina com sucesso. Podes começar e terminar o uso de qualquer consumível enquanto corres, saltas, deslizas ou atacas. O dano recebido interrompe a aplicação. Para vestir coletes abaixo de épico, fica parado. Ao vestir Vigia ou Ribeira podes andar junto ao balcão. As regras gerais de regeneração do jogo mantêm-se. O café dá mais 8% de velocidade a correr durante 15 segundos. O Norteiro indica o ferry e a Estiva repara um carro danificado e parado, antes do regresso à garagem.
+O equipamento fica associado ao jogador. Os artigos de uso único saem da carga quando o uso termina com sucesso. Podes começar e terminar o uso de qualquer consumível enquanto corres, saltas, deslizas ou atacas. O dano recebido interrompe a aplicação. Para vestir coletes abaixo de épico, fica parado. Ao vestir Vigia ou Ribeira podes andar junto ao balcão. As regras gerais de regeneração do jogo mantêm-se. O café dá mais 8% de velocidade a correr durante 15 segundos. O Norteiro indica o cais de carga e a Estiva repara um carro danificado e parado, antes do regresso à garagem.
 
 **Limites desta fase.** As cinco mochilas usam as malhas aprovadas. A aquisição e a carga dos restantes artigos são funcionais. Ainda faltam a apresentação dos coletes no corpo, os grupos privados e a voz do Escuta, o sinal do Ribeira, a flutuação do Barra e a proteção rodoviária do Vigia. Estes efeitos aparecem identificados na loja. A regra antiga de uma Vazante a boiar como loot foi retirada. Facho e Volta permanecem fora da venda.
 
@@ -92,7 +91,7 @@ Quantas extrações bem-sucedidas deve exigir cada melhoria? A primeira Bica cus
 
 ## Persistência e ensaios
 
-Cada visita lê uma vez o perfil do cofre local. O servidor valida o balcão, o perfil, os preços, a capacidade, a aplicação dos artigos e a permanência no convés. A base grava o extrato recebido pelo canal do dono e recusa substituir um ficheiro que mudou noutra janela. O formato aceita o cofre original com quatro campos. As compras acrescentam propriedade, mochila, colete, carga e reserva. A conta inicial depende do ficheiro local. Uma economia pública requer ainda autenticação e armazenamento fora do PC do jogador.
+Cada visita lê uma vez o perfil do cofre local. O servidor valida o balcão, o perfil, os preços, a capacidade, a aplicação dos artigos e a permanência no cais. A base grava o extrato recebido pelo canal do dono e recusa substituir um ficheiro que mudou noutra janela. O formato aceita o cofre original com quatro campos. As compras acrescentam propriedade, mochila, colete, carga e reserva. A conta inicial depende do ficheiro local. Uma economia pública requer ainda autenticação e armazenamento fora do PC do jogador.
 
 Em Unreal 5.9 DebugGame, executa estes testes em sequência. Usam perfis descartáveis, posicionamento controlado e comandos do jogo. A queda é induzida no servidor de teste.
 

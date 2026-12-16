@@ -13,7 +13,7 @@
 namespace
 {
     const FName PortDressingTag(TEXT("FugaPortDressing"));
-    const FBox BoardingZone(FVector(16500, -175, 65), FVector(17000, 175, 250));
+    const FBox QuayZone(FVector(15000, -175, 45), FVector(15500, 175, 180));
 
     void AddSign(AActor* Owner, const FVector& Position, const TCHAR* Label, float Size)
     {
@@ -32,12 +32,12 @@ namespace
 
 FVector FugaPort::Destination()
 {
-    return FVector(16800, 0, 105);
+    return FVector(15250, 0, 95);
 }
 
-bool FugaPort::Aboard(const FVector& Position)
+bool FugaPort::AtQuay(const FVector& Position)
 {
-    return BoardingZone.IsInsideOrOn(Position);
+    return QuayZone.IsInsideOrOn(Position);
 }
 
 void FugaPort::Build(UWorld* World)
@@ -107,72 +107,22 @@ void FugaPort::Build(UWorld* World)
     Counter(FugaCity::Market,TEXT("CASA DA MARÉ"),TEXT("mint"));
     Counter(FugaCity::Raids[0],TEXT("RETROSARIA"),TEXT("terracotta"));
     Counter(FugaCity::Raids[1],TEXT("OURIVESARIA"),TEXT("salmon"));
-    Block({16988,420,58},{86,210,100},TEXT("petrol"),true);
-    Block({16988,420,112},{96,222,10},TEXT("mint"));
-    Block({17080,420,210},{22,265,80},TEXT("petrol"));
-    AddSign(Owner,{17065,420,210},TEXT("VENDA"),36);
-    Block({16800,420,8.7},{245,235,1},TEXT("mint"));
-
-    // The existing loading ramp is 4 m wide, then the deck rises by 8 cm.
-    // The canopy starts past the ramp and meets the existing cabin at X=17150.
-    Block({16750, 0, 427}, {800, 1320, 42}, TEXT("ivory"), true);
-    Block({16750, 0, 454}, {820, 1350, 16}, TEXT("petrol"));
-    Block({16362, 0, 356}, {24, 1320, 102}, TEXT("petrol"), true);
-
+    // A ground-level delivery lane and a separate counter on the paved quay.
+    Block({15488,420,50},{86,210,100},TEXT("petrol"),true);
+    Block({15488,420,104},{96,222,10},TEXT("mint"));
+    Block({15580,420,210},{22,265,80},TEXT("petrol"));
+    AddSign(Owner,{15565,420,210},TEXT("VENDA"),36);
+    Block({15300,420,0.7},{245,235,1},TEXT("mint"));
     for (const double Side : {-1.0, 1.0})
     {
-        // Leave 420 cm clear in front of the ferry and a wide interior for both sides.
-        Block({16358, Side * 436, 182.5}, {30, 452, 349}, TEXT("ivory"), true);
-        Block({16750, Side * 650, 207}, {800, 30, 398}, TEXT("ivory"), true);
-        Block({16340, Side * 436, 75}, {4, 452, 38}, TEXT("petrol"));
-        Block({16750, Side * 633, 70}, {800, 4, 62}, TEXT("petrol"));
-
-        for (const double X : {16550.0, 16950.0})
-        {
-            Block({X, Side * 632, 235}, {224, 8, 102}, TEXT("petrol"));
-            Block({X, Side * 626, 235}, {202, 5, 80}, TEXT("glass"));
-            Block({X, Side * 622, 235}, {8, 5, 80}, TEXT("ivory"));
-        }
-
-        // Guide paint is cosmetic so the same approach works at a run.
-        for (int32 Index = 0; Index < 4; ++Index)
-        {
-            Block({15943.0 + 92.0 * Index, Side * 168, 0.6}, {58, 12, 1}, TEXT("mint"));
-        }
-        Block({16750, Side * 175, 8.6}, {512, 10, 1}, TEXT("mint"));
-        Block({16500, Side * 222, 8.6}, {12, 49, 1}, TEXT("ivory"));
-        Block({17000, Side * 222, 8.6}, {12, 49, 1}, TEXT("ivory"));
-    }
-
-    Block({16500, 0, 8.6}, {10, 350, 1}, TEXT("mint"));
-    Block({17000, 0, 8.6}, {10, 350, 1}, TEXT("mint"));
-    Block({17146, 0, 244}, {6, 480, 78}, TEXT("petrol"));
-    AddSign(Owner, {17140, 0, 244}, TEXT("CONVÉS DE CARGA"), 36);
-
-    for (const double X : {16505.0, 16995.0})
-    {
-        Block({X, 0, 400}, {156, 42, 12}, TEXT("cloud"));
-        auto* Light = NewObject<UPointLightComponent>(Owner);
-        Light->SetupAttachment(Root);
-        Light->SetRelativeLocation({X, 0, 372});
-        Light->SetAttenuationRadius(650);
-        Light->SetIntensity(1300);
-        Light->SetLightColor(FColor(255, 222, 181));
-        Light->SetCastShadows(false);
-        Light->RegisterComponent();
-    }
-
-    // Mark the approach from the quay without placing a barrier across the walkway.
-    for (const double Side : {-1.0, 1.0})
-    {
-        Block({15640, Side * 388, 181}, {34, 34, 362}, TEXT("petrol"));
-        Block({15620, Side * 388, 312}, {12, 274, 90}, TEXT("petrol"));
-        Block({15612, Side * 388, 274}, {6, 274, 16}, TEXT("salmon"));
-        AddSign(Owner, {15612, Side * 388, 315}, TEXT("CAIS DE CARGA"), 31);
+        Block({15250,Side*175,0.7},{500,10,1},TEXT("mint"));
+        Block({15250,Side*265,181},{34,34,362},TEXT("petrol"));
+        Block({15230,Side*265,312},{12,274,90},TEXT("petrol"));
+        AddSign(Owner,{15222,Side*265,315},TEXT("CAIS DE CARGA"),31);
     }
 
     // Bollard study (Assets/Ambientes/Foz/Modelos/Estudos/CabecoPolyHaven): Poly Haven
-    // finish to the west, Barro mate to the east, outside the walkway to the ferry.
+    // finish to the west, Barro mate to the east, outside the delivery lane.
     for (const auto& [Side, Variant] : {TPair<double, const TCHAR*>(-1.0, TEXT("PolyHaven")),
                                         TPair<double, const TCHAR*>(1.0, TEXT("BarroMate"))})
     {

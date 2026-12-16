@@ -1,5 +1,6 @@
 #include "FugaSettings.h"
 #include "FugaDisplay.h"
+#include "FugaVideo.h"
 #include "FugaHomeMode.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "FugaSettingsPanel.h"
@@ -102,6 +103,7 @@ void FugaSettings::FValues::Load()
         PerspectiveMode=LoadPerspectiveMode();
         GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
         ShoulderMode=LoadShoulderMode();
+        GConfig->GetBool(Section,FugaSettings::AutoReload,bAutoReload,GGameUserSettingsIni);
     }
     Fov=FMath::IsFinite(Fov) ? FMath::Clamp(Fov,82.f,110.f) : 94.f;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
@@ -110,6 +112,7 @@ void FugaSettings::FValues::Load()
 
 const TCHAR* FugaSettings::FValues::Label(EFugaSetting Setting)
 {
+    if (Setting>=EFugaSetting::VSync) return FugaVideo::Label(Setting);
     switch (Setting)
     {
     case EFugaSetting::Fov: return TEXT("Campo de visão");
@@ -125,6 +128,7 @@ const TCHAR* FugaSettings::FValues::Label(EFugaSetting Setting)
     case EFugaSetting::Perspective: return TEXT("Perspetiva");
     case EFugaSetting::AimBehavior: return TEXT("Modo de mira");
     case EFugaSetting::Shoulder: return TEXT("Ombro");
+    case EFugaSetting::AutoReload: return TEXT("Recarga automática");
     case EFugaSetting::Resolution: return TEXT("Resolução");
     case EFugaSetting::Borderless: return TEXT("Janela em ecrã inteiro");
     default: return TEXT("");
@@ -133,13 +137,16 @@ const TCHAR* FugaSettings::FValues::Label(EFugaSetting Setting)
 
 bool FugaSettings::FValues::Enabled(EFugaSetting Setting) const
 {
+    if (Setting>=EFugaSetting::VSync) return FugaVideo::Enabled(Setting);
     if (Setting==EFugaSetting::Borderless) return FugaDisplay::Borderless();
+    if (Setting==EFugaSetting::AutoReload) return bAutoReload;
     return Setting==EFugaSetting::Confirmation && bConfirm;
 }
 
 FString FugaSettings::FValues::Text(EFugaSetting Setting) const
 {
-    if (Setting>=EFugaSetting::Environment && Setting<EFugaSetting::Count)
+    if (Setting>=EFugaSetting::VSync) return FugaVideo::Text(Setting);
+    if (Setting>=EFugaSetting::Environment && Setting<=EFugaSetting::Interface)
         return FString::Printf(TEXT("%d%%"),FugaSfx::CategoryVolume(Setting));
     switch (Setting)
     {
@@ -164,7 +171,8 @@ FString FugaSettings::FValues::Text(EFugaSetting Setting) const
 
 bool FugaSettings::FValues::AtLimit(EFugaSetting Setting,int32 Direction) const
 {
-    if (Setting>=EFugaSetting::Environment && Setting<EFugaSetting::Count)
+    if (Setting>=EFugaSetting::VSync) return FugaVideo::AtLimit(Setting,Direction);
+    if (Setting>=EFugaSetting::Environment && Setting<=EFugaSetting::Interface)
         return FugaSfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
     switch (Setting)
     {
@@ -179,7 +187,7 @@ bool FugaSettings::FValues::AtLimit(EFugaSetting Setting,int32 Direction) const
 bool FugaSettings::FValues::IsRange(EFugaSetting Setting)
 {
     return Setting==EFugaSetting::Fov || Setting==EFugaSetting::Sensitivity || Setting==EFugaSetting::Volume ||
-        (Setting>=EFugaSetting::Environment && Setting<EFugaSetting::Count);
+        (Setting>=EFugaSetting::Environment && Setting<=EFugaSetting::Interface);
 }
 
 float FugaSettings::FValues::Fraction(EFugaSetting Setting) const
@@ -198,7 +206,7 @@ bool FugaSettings::FValues::Slide(EFugaSetting Setting,float Fraction,UWorld* Wo
     if (!IsRange(Setting)) return false;
     Fraction=FMath::Clamp(Fraction,0.f,1.f);
     const int32 Percent=FMath::RoundToInt(Fraction*100.f);
-    if (Setting>=EFugaSetting::Environment) return FugaSfx::SetCategory(Setting,Percent);
+    if (Setting>=EFugaSetting::Environment && Setting<=EFugaSetting::Interface) return FugaSfx::SetCategory(Setting,Percent);
     const bool bStore=UseMatchSettingsConfig();
     if (Setting==EFugaSetting::Volume)
     {
@@ -227,6 +235,7 @@ void FugaSettings::Save()
 
 bool FugaSettings::FValues::Step(EFugaSetting Setting,int32 Direction,UWorld* World)
 {
+    if (Setting>=EFugaSetting::VSync) return FugaVideo::Step(Setting,Direction);
     if (Setting>=EFugaSetting::Environment) return FugaSfx::StepCategory(Setting,Direction);
     if (Setting==EFugaSetting::Resolution) return FugaDisplay::StepResolution(Direction);
     if (Setting==EFugaSetting::Borderless) { FugaDisplay::ToggleBorderless(); return true; }
@@ -280,6 +289,11 @@ bool FugaSettings::FValues::Step(EFugaSetting Setting,int32 Direction,UWorld* Wo
         Name=AimToggle;
         Value=bAimToggle ? TEXT("True") : TEXT("False");
         break;
+    case EFugaSetting::AutoReload:
+        bAutoReload=!bAutoReload;
+        Name=FugaSettings::AutoReload;
+        Value=bAutoReload ? TEXT("True") : TEXT("False");
+        break;
     default:
         return false;
     }
@@ -327,6 +341,7 @@ void AFugaCharacter::LoadMatchSettings()
         GConfig->GetFloat(Section,FugaSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
         GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
+        GConfig->GetBool(Section,AutoReload,bAutoReload,GGameUserSettingsIni);
     }
     BaseFov=FMath::IsFinite(BaseFov) ? FMath::Clamp(BaseFov,82.f,110.f) : 94.f;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
@@ -338,6 +353,7 @@ bool AFugaCharacter::AdjustMatchSetting(EFugaSetting Setting,int32 Direction)
 {
     using namespace FugaSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
+    if (Setting>=EFugaSetting::VSync) return FugaVideo::Step(Setting,Direction);
     if (Setting>=EFugaSetting::Environment) return FugaSfx::StepCategory(Setting,Direction);
     if (Setting==EFugaSetting::Resolution) return FugaDisplay::StepResolution(Direction);
     if (Setting==EFugaSetting::Borderless) { FugaDisplay::ToggleBorderless(); return true; }
@@ -394,6 +410,11 @@ bool AFugaCharacter::AdjustMatchSetting(EFugaSetting Setting,int32 Direction)
         PerspectiveOptions.bAimToggle=!PerspectiveOptions.bAimToggle;
         Name=AimToggle;
         Value=PerspectiveOptions.bAimToggle ? TEXT("True") : TEXT("False");
+        break;
+    case EFugaSetting::AutoReload:
+        bAutoReload=!bAutoReload;
+        Name=AutoReload;
+        Value=bAutoReload ? TEXT("True") : TEXT("False");
         break;
     default:
         return false;
@@ -597,6 +618,7 @@ FugaSettings::FValues AFugaPlayerController::MatchPrefs() const
         Prefs.PerspectiveMode=Runner->PerspectiveOptions.Mode;
         Prefs.bAimToggle=Runner->PerspectiveOptions.bAimToggle;
         Prefs.ShoulderMode=Runner->PerspectiveOptions.ShoulderMode;
+        Prefs.bAutoReload=Runner->bAutoReload;
     }
     return Prefs;
 }

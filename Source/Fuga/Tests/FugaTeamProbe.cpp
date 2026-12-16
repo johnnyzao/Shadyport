@@ -205,7 +205,7 @@ void AFugaPlayerController::Probe()
                     {
                         if (Arg.StartsWith(TEXT("card"))) It->StartLife({-1300,410,300},FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("safe"))) It->StartLife({880,0,300},FRotator::ZeroRotator);
-                        if (Arg.StartsWith(TEXT("quay"))) It->StartLife({15700,0,100},FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("quay"))) It->StartLife({14600,0,100},FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("deck"))) It->StartLife(GS->Pier,FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("market"))) It->StartLife(FugaCity::Market-FVector(145,0,-12),FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("silk"))) It->StartLife(FugaCity::Raids[0]-FVector(145,0,-12),FRotator::ZeroRotator);
@@ -278,6 +278,9 @@ void AFugaPlayerController::Probe()
                     *Arg,int32(Own),int32(Car && Car->Driver==Runner),Car ? Car->Speed : 0.f,
                     Location.X,Location.Y,Car ? Car->FleetName() : TEXT("none"));
             }
+            // The respawn camera follows the randomly selected Bahia entry.
+            if (Verb==TEXT("face") && Arg==TEXT("quay"))
+                SetControlRotation((GS->Pier-GetPawn()->GetActorLocation()).Rotation());
             if (Verb==TEXT("walk")) Key(EKeys::W,Arg==TEXT("on"));
         }
         if (Verb==TEXT("use")) Key(EKeys::E,Arg==TEXT("on"));

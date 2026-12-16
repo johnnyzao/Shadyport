@@ -122,6 +122,7 @@ namespace FugaWalkthrough
             Box->SetWorldLocation(Centre);
             return Box;
         };
+        static double StandingZ=0.;
         switch (Step)
         {
         case 0:
@@ -143,6 +144,21 @@ namespace FugaWalkthrough
         case 1:
             if (Age<.20) return;
             if (Distance<235 || Runner.GetMesh()->bOwnerNoSee) return Finish(false);
+            StandingZ=View.Location.Z;
+            Runner.Crouch();
+            Step=201;
+            Changed=Now;
+            return;
+        case 201:
+            if (!Runner.bIsCrouched || Age<.5) return;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_PERSPECTIVE crouch_delta_cm=%.3f"),View.Location.Z-StandingZ);
+            if (FMath::Abs(View.Location.Z-StandingZ)>1.) return Finish(false);
+            Runner.UnCrouch();
+            return Next();
+        case 202:
+            if (Runner.bIsCrouched || Age<.5) return;
+            if (FMath::Abs(View.Location.Z-StandingZ)>1.) return Finish(false);
+            Step=1;
             Held=Aimed();
             Key(EKeys::W,true);
             Key(EKeys::Z,true);
@@ -667,6 +683,7 @@ namespace FugaWalkthrough
             {
             case 0:
                 if (GS->Elapsed()<500) break;
+                Photo(TEXT("HUD.png"));
                 Key(EKeys::RightMouseButton,IE_Pressed);
                 Advance();
                 break;
@@ -683,7 +700,9 @@ namespace FugaWalkthrough
                 // General toggles, then camera, mouse and audio in their own tabs.
                 Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
-                Tap(EKeys::Tab); Tap(EKeys::Down); Tap(EKeys::Down); Tap(EKeys::Right);
+                Tap(EKeys::Down); Tap(EKeys::Enter);
+                Tap(EKeys::Tab); Tap(EKeys::PageUp); // Vídeo > HUD e câmara
+                Tap(EKeys::Down); Tap(EKeys::Right);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First) return Finish(false);
                 Tap(EKeys::Right);
@@ -702,7 +721,7 @@ namespace FugaWalkthrough
                     int32(Runner.bConfirmSound),Runner.MasterVolume,GS->Elapsed()-Elapsed,int32(PC->IsInputKeyDown(EKeys::W)),int32(PC->IsInputKeyDown(EKeys::LeftMouseButton)));
                 if (FVector::Dist2D(Centre,P)>10 || Runner.Ammo()!=Ammo || Runner.Aim>.05f ||
                     Runner.BaseFov!=98 || !FMath::IsNearlyEqual(Runner.Sensitivity,.13f,.00001f) ||
-                    Runner.bConfirmSound || Runner.MasterVolume!=80 || Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First ||
+                    Runner.bConfirmSound || Runner.bAutoReload || Runner.MasterVolume!=80 || Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First ||
                     !Runner.PerspectiveOptions.bAimToggle || GS->Elapsed()<Elapsed+500 ||
                     PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::LeftMouseButton))
                     return Finish(false);
@@ -711,7 +730,7 @@ namespace FugaWalkthrough
                 // to verify persistence independently of the in-memory GConfig cache.
                 const FString Filename=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
                 Saved.Read(Filename);
-                bool bConfirmation=true,bToggle=false;
+                bool bConfirmation=true,bToggle=false,bAutoReloadSaved=true;
                 float SavedFov=0,SavedSensitivity=0;
                 int32 SavedVolume=0,SavedMode=INDEX_NONE;
                 if (!Saved.GetFloat(Section,Fov,SavedFov) || SavedFov!=98 ||
@@ -719,7 +738,8 @@ namespace FugaWalkthrough
                     !Saved.GetBool(Section,Confirmation,bConfirmation) || bConfirmation ||
                     !Saved.GetInt(Section,Volume,SavedVolume) || SavedVolume!=80 ||
                     !Saved.GetInt(Section,PerspectiveKey,SavedMode) || SavedMode!=int32(EPerspectiveMode::First) ||
-                    !Saved.GetBool(Section,AimToggle,bToggle) || !bToggle)
+                    !Saved.GetBool(Section,AimToggle,bToggle) || !bToggle ||
+                    !Saved.GetBool(Section,AutoReload,bAutoReloadSaved) || bAutoReloadSaved)
                     return Finish(false);
                 UE_LOG(LogTemp,Display,TEXT("FUGA_SETTINGS input bloqueado, ronda ativa e preferências gravadas"));
                 Photo(TEXT("Definicoes.png"));

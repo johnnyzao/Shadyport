@@ -142,7 +142,7 @@ namespace FugaSfx
             {TEXT("EffectsVolume"),100,1.f}, {TEXT("InterfaceVolume"),75,1.f}
         };
         constexpr int32 Index(E Setting) { return int32(Setting)-int32(E::Environment); }
-        static_assert(Index(E::Count)==UE_ARRAY_COUNT(Channels));
+        static_assert(Index(E::Interface)+1==UE_ARRAY_COUNT(Channels));
 
         E Category(const FString& Name)
         {
@@ -180,7 +180,7 @@ namespace FugaSfx
 
     int32 CategoryVolume(E Setting)
     {
-        if (Setting<E::Environment || Setting>=E::Count) return 0;
+        if (Setting<E::Environment || Setting>E::Interface) return 0;
         const auto& Channel=Channels[Index(Setting)];
         int32 Level=Channel.Default;
         if (GConfig && !GGameUserSettingsIni.IsEmpty())
@@ -190,7 +190,7 @@ namespace FugaSfx
 
     bool SetCategory(E Setting,int32 Level)
     {
-        if (Setting<E::Environment || Setting>=E::Count || !GConfig || GGameUserSettingsIni.IsEmpty()) return false;
+        if (Setting<E::Environment || Setting>E::Interface || !GConfig || GGameUserSettingsIni.IsEmpty()) return false;
         const int32 Current=CategoryVolume(Setting);
         const int32 Next=FMath::Clamp(Level,0,100);
         if (Current==Next) return false;

@@ -1,4 +1,5 @@
 #include "FugaHUDViews.h"
+#include "FugaVideo.h"
 #include "FugaSlotArt.h"
 #include "FugaAmmoCard.h"
 #include "FugaAccessories.h"
@@ -303,9 +304,11 @@ namespace FugaHUDCanvas
         }
     }
 
-    void DrawBruma(const FBruma& B,UTexture2D* Map,const AFugaCharacter& P,
+    void DrawBruma(const FBruma& BaseHUD,UTexture2D* Map,const AFugaCharacter& P,
         const AFugaPlayerController& PC,const AFugaGameState& GS,const FObjective& Target)
     {
+        FBruma B=BaseHUD;
+        B.Scale*=FugaVideo::HudScale();
         const float W=B.Canvas.SizeX/B.Scale,H=B.Canvas.SizeY/B.Scale;
         if (PC.FieldOpen())
         {

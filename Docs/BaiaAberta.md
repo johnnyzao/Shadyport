@@ -36,20 +36,20 @@ Ao adicionar um modelo em [FugaPlayableFleet.cpp](../Source/Fuga/Gameplay/Vehicl
 
 ## Uma ida à cidade
 
-O [guia de comércio e equipamento](Economia.md) reúne a loja da garagem de Poente, os preços, a carga e a venda no convés. As compras ficam com o jogador mesmo após queda ou detenção.
+O [guia de comércio e equipamento](Economia.md) reúne a loja da garagem de Poente, os preços, a carga e a venda no cais. As compras ficam com o jogador mesmo após queda ou detenção.
 
 Na base, escolhe um perfil e entra num servidor pelo IPv4 e pela porta. Podes também experimentar a Baía a solo. O saldo, as malas extraídas, as detenções e as entregas ficam no cofre deste PC. A encomenda e o saque por extrair pertencem à visita em curso. **Home** abandona a visita sem os depositar. **Esc → Controlos** mostra os comandos. Mantém **M** para te orientares ou **Tab** para consultar a população.
 
 | Perfil | O que fazes | Quando recebes |
 | --- | --- | --- |
-| Ladrão | Explora as duas margens, a ilha e a Marina. Recolhe saque nas caixas com **E**. | Vende a seda e os relógios no ferry. |
-| Ladrão nas lojas | Usa **E** na retrosaria ou na ourivesaria. Consulta a carga com **B**. | Recebes 450 por seda e 950 por relógio após dois segundos de venda no ferry. |
+| Ladrão | Explora as duas margens, a ilha e a Marina. Recolhe saque nas caixas com **E**. | Vende a seda e os relógios no cais. |
+| Ladrão nas lojas | Usa **E** na retrosaria ou na ourivesaria. Consulta a carga com **B**. | Recebes 450 por seda e 950 por relógio após dois segundos de venda no cais. |
 | Polícia | Patrulha o banco e as lojas, investiga as últimas posições denunciadas e usa **E** junto de um suspeito visível a pé, até 2,1 m. A detenção só apreende o saque da visita. | Cada detenção vale 450 créditos. Não é preciso haver uma denúncia para deter um procurado. |
 | Civil | Usa **E** no balcão verde do banco para aceitar a encomenda e outra vez no posto verde do cais para a entregar. Usa **C** para denunciar um suspeito visível a pé até 25 m. A polícia recebe uma posição fixa durante 30 segundos. | A entrega vale 300 créditos. O trabalho continua disponível mesmo sem crime ou polícia na cidade. |
 
 A carga pode viajar na bagageira. **F** entra ou sai do carro e **X** move a tampa. Usa **E** na traseira do carro para transferir objetos entre a mochila e a bagageira.
 
-A saída principal é a bordo do ferry. Estar na margem, na passadeira, em cima do teto ou dentro de um veículo não conta. Sair da zona antes dos dois segundos interrompe o embarque. A ponte pode existir na paisagem e na circulação da cidade. Atravessá-la nunca deposita o saque.
+Vende o saque a pé na faixa marcada do cais de carga. Estar fora da faixa ou dentro de um veículo não conta. Sair da zona antes dos dois segundos interrompe a entrega. A ponte pode existir na paisagem e na circulação da cidade. Atravessá-la nunca deposita o saque.
 
 ## Transferir inventário durante a visita
 
@@ -71,11 +71,11 @@ Para jogar em LAN com anfitrião, inicia `UnrealEditor-Win64-DebugGame.exe` com 
 
 ## Limites atuais e testes
 
-O banco mantém o trabalho civil e o ferry continua atracado. O limite configurado de 24 ligações é provisório. Os valores de pagamento e os tempos são parâmetros de ensaio. A base atual é a interface privada da garagem com cofre local em `Saved/SaveGames/Base-v1.txt`. A cidade valida as ações. A gravação é local e editável, sem contas nem economia online protegida. Ficam por desenvolver uma base mobilável, armazenamento persistente de objetos individuais, outros alvos e trabalhos, destruição extensa e animação de partida do ferry.
+O banco mantém o trabalho civil. O limite configurado de 24 ligações é provisório. Os valores de pagamento e os tempos são parâmetros de ensaio. A base atual é a interface privada da garagem com cofre local em `Saved/SaveGames/Base-v1.txt`. A cidade valida as ações. A gravação é local e editável, sem contas nem economia online protegida. Ficam por desenvolver uma base mobilável, armazenamento persistente de objetos individuais, outros alvos e trabalhos, destruição extensa.
 
 **Hipótese de jogo.** Um civil que vai entregar uma encomenda pode ver o roubo do cartão, avisar a polícia e ainda assim ganhar o salário. Se o civil precisar de um crime para trabalhar, se o agente puder seguir o ladrão através de paredes ou se o embarque de um jogador reiniciar o trabalho dos outros, a experiência falha.
 
-**Regressão.** `Tests/check.ps1` verifica as regras puras. `python -B Tests/baia_aberta.py` usa três instâncias DebugGame do Unreal com perfis isolados. A prova coloca os jogadores em pontos de encontro, injeta input e observa estado replicado e os depósitos. Para ver a cifra, a entrada no ferry e o regresso à base, usa `--capture` com uma pasta temporária existente. A prova humana deve incluir encontrar o banco desde a garagem, escolher o caminho com o mercado a bloquear a reta do cais e decidir se vale a pena denunciar.
+**Regressão.** `Tests/check.ps1` verifica as regras puras. `python -B Tests/baia_aberta.py` usa três instâncias DebugGame do Unreal com perfis isolados. A prova coloca os jogadores em pontos de encontro, injeta input e observa estado replicado e os depósitos. Para ver a cifra, a entrada no cais e o regresso à base, usa `--capture` com uma pasta temporária existente. A prova humana deve incluir encontrar o banco desde a garagem, escolher o caminho com o mercado a bloquear a reta do cais e decidir se vale a pena denunciar.
 
 ## Caldeira
 

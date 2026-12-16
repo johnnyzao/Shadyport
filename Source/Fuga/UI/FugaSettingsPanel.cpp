@@ -17,15 +17,27 @@ namespace FugaSettingsPanel
             int32 Rows[8]={-1,-1,-1,-1,-1,-1,-1,-1};
         };
         constexpr FSection Sections[]={
-            {TEXT("Geral"),{3,5,-1,-1,-1,-1,-1,-1}},
-            {TEXT("Gráficos"),{13,14,2,4,12,-1,-1,-1}},
-            {TEXT("Controlos"),{1,5,-1,-1,-1,-1,-1,-1}},
+            {TEXT("Geral"),{3,5,35,-1,-1,-1,-1,-1}},
+            {TEXT("VÍDEO"),{13,14,15,16,17,-1,-1,-1}},
+            {TEXT("Controlos"),{1,5,35,-1,-1,-1,-1,-1}},
             {TEXT("Áudio"),{0,6,7,8,9,10,11,3}},
             {TEXT("Teclas"),{-1,-1,-1,-1,-1,-1,-1,-1}},
             {TEXT("Mira"),{-1,-1,-1,-1,-1,-1,-1,-1}}
         };
+        constexpr FSection Video[]={
+            Sections[int32(EPage::Graphics)],
+            {TEXT("Qualidade"),{19,20,21,22,23,24,25,26}},
+            {TEXT("Imagem"),{29,28,34,30,27,31,32,33}},
+            {TEXT("HUD e câmara"),{18,2,4,12,-1,-1,-1,-1}}
+        };
+        constexpr float GroupWidth=220;
+        const FSection& Current(const FPanel& Panel)
+        {
+            return Panel.Page==EPage::Graphics ? Video[Panel.VideoGroup] : Sections[int32(Panel.Page)];
+        }
         static_assert(UE_ARRAY_COUNT(Sections)==int32(EPage::Count));
         static_assert(General[12]==EFugaSetting::Shoulder && General[13]==EFugaSetting::Resolution && General[14]==EFugaSetting::Borderless);
+        static_assert(General[35]==EFugaSetting::AutoReload);
         // Rows drawn as three choice buttons: Perspetiva and Ombro.
         bool IsPerspective(int32 Row)
         {
@@ -55,7 +67,8 @@ namespace FugaSettingsPanel
         if (Row<0 || Row>=SettingCount) return false;
         const EFugaSetting Setting=General[Row];
         return Setting==EFugaSetting::Confirmation || Setting==EFugaSetting::AimBehavior ||
-            Setting==EFugaSetting::Borderless;
+            Setting==EFugaSetting::AutoReload || Setting==EFugaSetting::Borderless ||
+            Setting==EFugaSetting::VSync || Setting==EFugaSetting::Bloom || Setting==EFugaSetting::Dof;
     }
 
     bool IsSlider(int32 Row)
@@ -77,13 +90,14 @@ namespace FugaSettingsPanel
         Release();
         Crosshair.Dismiss();
         Page=InPage;
+        VideoGroup=0;
         Row=0;
     }
 
     int32 FPanel::Count() const
     {
         int32 N=0;
-        for (int32 Id : Sections[int32(Page)].Rows) if (Id>=0) ++N;
+        for (int32 Id : Current(*this).Rows) if (Id>=0) ++N;
         return N;
     }
 
@@ -120,6 +134,13 @@ namespace FugaSettingsPanel
         if (bRepeat && !bArrow) return EResult::None;
         const bool bConfirm=Key==EKeys::Enter || Key==EKeys::SpaceBar;
         if (Key==EKeys::Escape) return OnCrosshair() && Crosshair.Dismiss() ? EResult::Moved : EResult::Back;
+        if (Page==EPage::Graphics && (Key==EKeys::PageUp || Key==EKeys::PageDown))
+        {
+            constexpr int32 N=UE_ARRAY_COUNT(Video);
+            VideoGroup=(VideoGroup+N+(Key==EKeys::PageDown ? 1 : -1))%N;
+            Row=0;
+            return EResult::Moved;
+        }
         if (Key==EKeys::Tab)
         {
             Select(EPage((int32(Page)+1)%int32(EPage::Count)));
@@ -165,7 +186,7 @@ namespace FugaSettingsPanel
             return EResult::Moved;
         }
         if (ExitSelected()) return bConfirm ? EResult::ExitToMenu : EResult::None;
-        const int32 Id=Sections[int32(Page)].Rows[Row];
+        const int32 Id=Current(*this).Rows[Row];
         const bool bToggle=IsToggle(Id);
         int32 Direction=0;
         if (Key==EKeys::Left) Direction=-1;
@@ -198,6 +219,14 @@ namespace FugaSettingsPanel
         if (Keys.bCapture) return EResult::None;
         if (bClick)
         {
+            if (Page==EPage::Graphics)
+                for (int32 I=0;I<UE_ARRAY_COUNT(Video);++I)
+                    if (Hit(GeneralLeft+GroupWidth*I,174,GroupWidth-8,40))
+                    {
+                        VideoGroup=I;
+                        Row=0;
+                        return EResult::Moved;
+                    }
             if (Hit(BackLeft,BackTop,BackWidth,BackHeight)) return EResult::Back;
             for (int32 I=0;I<int32(EPage::Count);++I)
                 if (Hit(TabLeft(EPage(I)),TabTop,TabWidth,TabHeight))
@@ -236,14 +265,14 @@ namespace FugaSettingsPanel
         }
         int32 Index=INDEX_NONE;
         for (int32 I=0;I<Count();++I)
-            if (Hit(GeneralLeft,Page==EPage::Audio ? GeneralTop+I*40.f : GeneralRowTop(I,Count()),GeneralWidth,Page==EPage::Audio ? 38.f : GeneralRowHeight(Count()))) Index=I;
+            if (Hit(GeneralLeft,Count()>5 ? GeneralTop+I*40.f : GeneralRowTop(I,Count()),GeneralWidth,Count()>5 ? 38.f : GeneralRowHeight(Count()))) Index=I;
         if (Context==EContext::Match && Hit(80,ExitTop,360,ExitHeight)) Index=Count();
         if (Index==INDEX_NONE) return EResult::None;
         const bool Changed=Row!=Index;
         Row=Index;
         if (!bClick) return Changed ? EResult::Moved : EResult::None;
         if (ExitSelected()) return EResult::ExitToMenu;
-        const int32 Id=Sections[int32(Page)].Rows[Row];
+        const int32 Id=Current(*this).Rows[Row];
         if (IsPerspective(Id))
         {
             const float X=P.X-GeneralLeft-StepperLeft;
@@ -344,14 +373,25 @@ namespace FugaSettingsPanel
         if (Panel.OnCrosshair()) Layer=FugaCrosshairPage::Paint(Panel.Crosshair,bMatch,G,Out,Layer);
         else if (!Panel.OnKeys())
         {
-            const auto& Section=Sections[int32(Panel.Page)];
+            const auto& Section=Current(Panel);
+            if (Panel.Page==EPage::Graphics)
+            {
+                for (int32 I=0;I<UE_ARRAY_COUNT(Video);++I)
+                {
+                    const float Left=X+GroupWidth*I;
+                    const bool Active=Panel.VideoGroup==I;
+                    Round(Left,174,GroupWidth-8,40,5,Active ? Cyan : Dark);
+                    Text(Left+16,182,15,I ? Video[I].Name : TEXT("Ecrã"),Active ? Cobalt : White,Bold);
+                }
+                Text(X+906,185,12,TEXT("PgUp / PgDn"),Fog,Bold);
+            }
             for (int32 Index=0;Index<Panel.Count();++Index)
             {
                 const int32 Row=Section.Rows[Index];
-                const bool Audio=Panel.Page==EPage::Audio;
-                const float Top=Audio ? GeneralTop+Index*40.f : GeneralRowTop(Index,Panel.Count()),Y=Top+(Audio ? -2.f : Panel.Count()>4 ? 13.f : Panel.Count()>3 ? 18.f : 26.f);
+                const bool Compact=Panel.Count()>5;
+                const float Top=Compact ? GeneralTop+Index*40.f : GeneralRowTop(Index,Panel.Count()),Y=Top+(Compact ? -2.f : Panel.Count()>4 ? 13.f : Panel.Count()>3 ? 18.f : 26.f);
                 const bool Focus=Panel.Row==Index;
-                const float Height=Audio ? 38.f : GeneralRowHeight(Panel.Count());
+                const float Height=Compact ? 38.f : GeneralRowHeight(Panel.Count());
                 Round(X,Top+Height-1,GeneralWidth,1,0,Line);
                 if (Focus)
                 {
@@ -360,7 +400,7 @@ namespace FugaSettingsPanel
                 }
                 const auto Ink=Focus ? Cyan : White;
                 const EFugaSetting Setting=General[Row];
-                Text(X+28,Audio ? Top+7 : Y+6,Audio ? 15 : 17,FugaSettings::FValues::Label(Setting),Ink,FName("Bold"));
+                Text(X+28,Compact ? Top+7 : Y+6,Compact ? 15 : 17,FugaSettings::FValues::Label(Setting),Ink,FName("Bold"));
                 if (Setting==EFugaSetting::Perspective || Setting==EFugaSetting::Shoulder)
                 {
                     constexpr const TCHAR* Views[]={TEXT("Auto"),TEXT("1.ª"),TEXT("3.ª")};

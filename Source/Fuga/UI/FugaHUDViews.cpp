@@ -18,7 +18,7 @@ namespace FugaHUDCanvas
         if (Position.Y>50000) return TEXT("Gaia");
         if (Position.Y>26000) return TEXT("Porto");
         if (X>=163 && Y<18) return TEXT("Convés");
-        if (X>=147 && Y<61) return TEXT("Cais do ferry");
+        if (X>=147 && Y<61) return TEXT("Cais de carga");
         if (X>112 || Y>202) return TEXT("Marginal");
         if (X<-114 && Y>=102 && Y<128)
             return Position.Y<0 ? TEXT("Garagem Poente") : TEXT("Garagem Nascente");
@@ -196,7 +196,7 @@ namespace FugaHUDCanvas
             };
             if (Chart.Bahia)
             {
-                Place(.18f,.09f,90,TEXT("Ferry"),EBrumaIcon::Ferry);
+                Place(.18f,.09f,90,TEXT("Cais"),EBrumaIcon::Luggage);
                 Place(.40f,.25f,88,TEXT("Porto")); Place(.64f,.38f,85,TEXT("Gaia"));
                 Place(.85f,.68f,99,TEXT("Marina")); Place(.61f,.84f,135,TEXT("Ilha do Meio"));
             }

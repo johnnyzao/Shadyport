@@ -286,20 +286,18 @@ void AFugaHUD::DrawHUD()
         {
             const float Duration=P->bLastCleared ? .25f : .14f;
             const float Life=FMath::Clamp(P->MarkerSeconds/Duration,0.f,1.f);
-            const float Radius=(4+12*Life*Life)*Scale;
+            // Minimalist X hitmarker around the crosshair: compact, clean diagonals only.
+            const float Gap=(2.6f+1.4f*Life*Life)*Scale;
+            const float End=Gap+(P->bLastCleared ? 2.6f : 2.1f)*Scale;
+            const float Stroke=(P->bLastCleared ? 1.6f : 1.3f)*Scale;
+            const float Outline=Stroke+1.2f*Scale;
             const FLinearColor Signal=ReticleLight.CopyWithNewOpacity(FMath::Min(1.f,Life*3.5f));
+            const FLinearColor Shadow=ReticleShadow.CopyWithNewOpacity(Signal.A*.82f);
             for (int32 DX : {-1,1})
             for (int32 DY : {-1,1})
             {
-                const float End=Radius+(P->bLastCleared ? 12 : 7)*Scale;
-                DrawLine(X+DX*Radius,Y+DY*Radius,X+DX*End,Y+DY*End,ReticleShadow.CopyWithNewOpacity(Signal.A*.82f),5.f*Scale);
-                DrawLine(X+DX*Radius,Y+DY*Radius,X+DX*End,Y+DY*End,Signal,(P->bLastCleared ? 3.f : 2.f)*Scale);
-                if (P->bLastCleared)
-                {
-                    const float R=End+(1-Life)*12*Scale;
-                    DrawLine(X+DX*R,Y+DY*R,X+DX*(R+6*Scale),Y+DY*R,Signal,2*Scale);
-                    DrawLine(X+DX*R,Y+DY*R,X+DX*R,Y+DY*(R+6*Scale),Signal,2*Scale);
-                }
+                DrawLine(X+DX*Gap,Y+DY*Gap,X+DX*End,Y+DY*End,Shadow,Outline);
+                DrawLine(X+DX*Gap,Y+DY*Gap,X+DX*End,Y+DY*End,Signal,Stroke);
             }
         }
     }
@@ -399,16 +397,16 @@ void AFugaHUD::DrawHUD()
         else if (bOwn || bTransport)
         {
             Goal=GS->Pier;
-            GoalIcon=EBrumaIcon::Ferry;
-            Task=bTransport ? TEXT("Estaciona no cais") : TEXT("Entra no ferry");
+            GoalIcon=EBrumaIcon::Luggage;
+            Task=bTransport ? TEXT("Estaciona no cais") : TEXT("Entrega no cais");
             Detail=bTransport ? TEXT("Retira a mala e segue a pé") : TEXT("Cais de descarga");
         }
         else if (User->Goods().Value()+User->FieldLootValue()>0 && !User->bCard)
         {
             Goal=GS->Pier;
-            GoalIcon=EBrumaIcon::Ferry;
-            Task=TEXT("Vende o saque no ferry");
-            Detail=TEXT("Convés de carga");
+            GoalIcon=EBrumaIcon::Luggage;
+            Task=TEXT("Vende o saque no cais");
+            Detail=TEXT("Cais de carga");
         }
         else
         {
@@ -491,7 +489,7 @@ void AFugaHUD::DrawHUD()
     const FVector Goal=(bOwn || bTransport) ? GS->Pier : (GS->Courier || GS->Cargo) ? GS->Beacon : GS->Bag;
     const FVector Delta=Goal-P->GetActorLocation();
     const bool AllyHas=(GS->Cargo && GS->Cargo->bEast==bEast) || (GS->Courier && GS->Courier->East()==bEast);
-    const TCHAR* Task=bOwn ? TEXT("Leva a mala ao ferry") : bTransport ? TEXT("Vai até ao cais") :
+    const TCHAR* Task=bOwn ? TEXT("Leva a mala ao cais") : bTransport ? TEXT("Vai até ao cais") :
         GS->bLocked ? TEXT("Abre o cofre") : GS->bFlying ? TEXT("Segue a mala") :
         AllyHas ? TEXT("Escolta a mala") : GS->Cargo || GS->Courier ? TEXT("Recupera a mala") : TEXT("Apanha a mala");
     const TCHAR* Destination=(bOwn || bTransport) ? TEXT("Ferry") : GS->bLocked ? TEXT("Varanda") :

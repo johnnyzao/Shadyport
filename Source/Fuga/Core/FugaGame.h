@@ -200,10 +200,10 @@ class AFugaCharacter : public ACharacter
 public:
     AFugaCharacter(const FObjectInitializer& ObjectInitializer);
     int32 VisiblePack=0;
-    float SprintSpeed() const;
-    float ApplyPaceLimit(uint8 Mode);
     virtual void Landed(const FHitResult& Hit) override;
     void ApplyImpactLoss(int32 Loss);
+    float SprintSpeed() const;
+    float ApplyPaceLimit(uint8 Mode);
     virtual void BeginPlay() override;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void Tick(float DeltaSeconds) override;
@@ -212,6 +212,7 @@ public:
     bool bLastCleared = false;
     bool bShowGuide = true;
     bool bConfirmSound = true;
+    bool bAutoReload = true;
     float Pulse = 0;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UPROPERTY(Replicated) bool bHolstered = false;
@@ -399,6 +400,7 @@ private:
     UPROPERTY() TObjectPtr<USoundBase> Ping;
     UPROPERTY() TObjectPtr<USoundBase> Chime;
     double NextAttempt = 0;
+    double NextAutoReload = 0;
     double ServerReady = 0;
     bool bFiring = false;
     bool bPressPending = false;

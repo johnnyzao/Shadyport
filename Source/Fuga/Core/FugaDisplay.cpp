@@ -1,4 +1,5 @@
 #include "FugaDisplay.h"
+#include "FugaVideo.h"
 #include "FugaSettings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -191,6 +192,7 @@ void UFugaDisplay::Initialize(FSubsystemCollectionBase& Collection)
     FViewport::ViewportResizedEvent.AddWeakLambda(this,[](FViewport*,uint32){ RefreshScale(); });
     FCoreUObjectDelegates::PostLoadMapWithWorld.AddWeakLambda(this,[](UWorld*){ RefreshScale(); });
     if (!WindowFromCommandLine()) Apply();
+    FugaVideo::Initialize();
 }
 
 void UFugaDisplay::Deinitialize()

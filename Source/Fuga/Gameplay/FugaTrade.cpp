@@ -84,12 +84,12 @@ void AFugaPlayerController::ClientStatement_Implementation(const FString& Data,i
     if (Job==FugaCity::Thief && GetNetMode()!=NM_ListenServer)
     {
         GetGameInstance()->GetSubsystem<UFugaConnection>()->LastSale=
-            FString::Printf(TEXT("Venda no ferry   +%d créditos   ·   Saldo atualizado"),Value);
+            FString::Printf(TEXT("Venda no cais   +%d créditos   ·   Saldo atualizado"),Value);
         UGameplayStatics::OpenLevel(this,TEXT("/Game/Fuga/Maps/Menu"),true,TEXT("Base"));
         return;
     }
     CityNotice(FString::Printf(TEXT("%s   +%d"),Job==FugaCity::Civil ? TEXT("Encomenda entregue") :
-        Job==FugaCity::Police ? TEXT("Detenção confirmada") : TEXT("Venda no ferry"),Value));
+        Job==FugaCity::Police ? TEXT("Detenção confirmada") : TEXT("Venda no cais"),Value));
 }
 
 void AFugaPlayerController::CityReward(uint8 Job,int32 Sale,bool Bank)
@@ -166,7 +166,7 @@ bool AFugaGameMode::TradeAction(AFugaCharacter* Player,bool Drop)
         Box->Contents.Cloth-=C;
         if (!Box->Contents.Any()) Box->Destroy();
         PS->bWanted=true;
-        PC->CityNotice(TEXT("Mercadoria recolhida   /   Vende no ferry"));
+        PC->CityNotice(TEXT("Mercadoria recolhida   /   Vende no cais"));
         return true;
     }
     for (int32 I=0;I<2;++I)
@@ -179,7 +179,7 @@ bool AFugaGameMode::TradeAction(AFugaCharacter* Player,bool Drop)
             ++(I ? PC->Watches : PC->Cloth);
             PS->bWanted=true;
             RefillAt[I]=Now+60.;
-            PC->CityNotice(I ? TEXT("Relógio   /   Vale 950 no ferry") : TEXT("Seda   /   Vale 450 no ferry"));
+            PC->CityNotice(I ? TEXT("Relógio   /   Vale 950 no cais") : TEXT("Seda   /   Vale 450 no cais"));
         }
         return true;
     }
@@ -203,10 +203,10 @@ void AFugaGameMode::TradeStep()
         It->FieldTick(*Runner);
         const FVector Here=Runner->GetActorLocation();
         // Goods alone can be sold at the side desk or in the main extraction strip.
-        // The bank case always uses the existing central boarding rule.
+        // The bank case always uses the central delivery lane.
         const bool Desk=FVector::DistSquared(Here,FugaCity::Exchange)<FMath::Square(135.);
         if (It->Goods().Value()+It->FieldLootValue()<=0 || Holder.Get()==Runner || !Runner->OnFootNow() ||
-            !Runner->GetCharacterMovement()->IsMovingOnGround() || (!Desk && !FugaPort::Aboard(Here)))
+            !Runner->GetCharacterMovement()->IsMovingOnGround() || (!Desk && !FugaPort::AtQuay(Here)))
         {
             It->SaleStart=-1;
             continue;

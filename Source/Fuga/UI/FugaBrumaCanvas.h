@@ -35,22 +35,38 @@ namespace FugaHUDCanvas
         void Say(const FString& Value,float X,float Y,float Size,FLinearColor C,float Limit=0,
                  int Align=0,int Spacing=0) const
         {
-            if (Value.IsEmpty()) return;
-            static const auto Face=MakeShared<FCompositeFont>(NAME_None,
-                FPaths::ProjectContentDir()/TEXT("Slate/Fonts/Bricolage-SemiBold.ttf"),
-                EFontHinting::Auto,EFontLoadingPolicy::LazyLoad);
-            FSlateFontInfo Font(Face,FMath::Max(7.f,Size*.75f*Scale));
-            Font.LetterSpacing=Spacing;
-            const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-            const auto Extent=Measure->Measure(Value,Font);
-            const float FitWidth=Limit>0 && Extent.X>Limit*Scale ? Limit*Scale/Extent.X : 1.f;
-            const FVector2D Pos(FMath::RoundToFloat(X*Scale-Align*.5f*Extent.X*FitWidth),
-                FMath::RoundToFloat(Y*Scale-Extent.Y*.5f*FitWidth));
-            FCanvasTextStringViewItem Item(Pos,FStringView(Value),UEngine::GetMediumFont(),C);
-            Item.SlateFontInfo=Font;
-            Item.Scale=FVector2D(FitWidth,FitWidth);
-            if (C!=Night) Item.EnableShadow(Paint(0x071323,.92f),FVector2D(0,FMath::Max(1.f,1.8f*Scale)));
-            Canvas.DrawItem(Item);
+            DrawLabel(Value,X,Y,Size,C,Limit,Align,false,Spacing,
+                C!=Night ? Paint(0x071323,.92f) : FLinearColor::Transparent);
+        }
+        // AHUD runs after temporal AA. Fade each edge across one output pixel.
+        void Line(float X1,float Y1,float X2,float Y2,FLinearColor Color,float Width=2.f) const
+        {
+            const FVector2D A(X1*Scale,Y1*Scale),B(X2*Scale,Y2*Scale);
+            const FVector2D D=(B-A).GetSafeNormal();
+            if (D.IsNearlyZero() || Width<=0.f) return;
+            const FVector2D N(-D.Y,D.X);
+            const float Pixels=Width*Scale;
+            const float Inner=FMath::Max(0.f,(Pixels-1.f)*.5f);
+            Color.A*=FMath::Min(1.f,Pixels);
+            const auto Clear=Color.CopyWithNewOpacity(0);
+            FCanvasTriangleItem Strip(A,B,A+N,GWhiteTexture);
+            Strip.BlendMode=SE_BLEND_Translucent;
+            Strip.TriangleList.Reset(6);
+            const auto Band=[&](float From,float To,FLinearColor NearColor,FLinearColor FarColor)
+            {
+                const auto P=A+N*From,Q=B+N*From,R=B+N*To,S=A+N*To;
+                FCanvasUVTri T;
+                T.V0_UV=T.V1_UV=T.V2_UV=FVector2D::ZeroVector;
+                T.V0_Pos=P; T.V1_Pos=Q; T.V2_Pos=R;
+                T.V0_Color=T.V1_Color=NearColor; T.V2_Color=FarColor;
+                Strip.TriangleList.Add(T);
+                T.V1_Pos=R; T.V2_Pos=S; T.V1_Color=FarColor;
+                Strip.TriangleList.Add(T);
+            };
+            Band(-Inner-1,-Inner,Clear,Color);
+            if (Inner>0) Band(-Inner,Inner,Color,Color);
+            Band(Inner,Inner+1,Color,Clear);
+            Canvas.DrawItem(Strip);
         }
         void Ring(float X,float Y,float Radius,FLinearColor C,float Stroke=2,int Sides=20) const
         {
