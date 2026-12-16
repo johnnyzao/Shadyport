@@ -47,6 +47,7 @@ namespace
         case FShadyportAdminMenu::CaldeiraUtility: return Utility(Entry.Index);
         case FShadyportAdminMenu::TradeItem: return ShadyportStudio::Gear(Entry.Index);
         case FShadyportAdminMenu::DrivableCar: return Car(Entry.Index);
+        case FShadyportAdminMenu::CarOption: return Mesh(TEXT("/Game/Shadyport/Art/Mare/SM_MareWheel"));
         case FShadyportAdminMenu::BuiltInProp:
             return {Entry.Index == 0 ? FSubject::Bag : Entry.Index == 1 ? FSubject::Safe : FSubject::Plate};
         default: return Mesh(Entry.AssetPath);
@@ -55,7 +56,7 @@ namespace
 
     const TCHAR* Verb(const FShadyportAdminMenu::FEntry& Entry)
     {
-        return Entry.Kind <= FShadyportAdminMenu::TradeItem ? TEXT("Equip") : TEXT("Spawn");
+        return Entry.Kind <= FShadyportAdminMenu::TradeItem || Entry.Kind == FShadyportAdminMenu::CarOption ? TEXT("Equip") : TEXT("Spawn");
     }
 
     FVector SpawnPointInFront(const AShadyportCharacter& Runner, float Distance, float Lift = 0.f)
@@ -120,6 +121,7 @@ void FShadyportAdminMenu::RefreshCatalog()
     Items.Add({TEXT("Tidal GT · East"), TEXT("Drivable · Orange"), {}, Vehicles, DrivableCar, 1});
     for (int32 Variant=AShadyportCar::FirstGarageCar; Variant<=AShadyportCar::LastGarageCar; ++Variant)
         Items.Add({AShadyportCar::FleetName(Variant), TEXT("Drivable · Garage"), {}, Vehicles, DrivableCar, Variant+1});
+    Items.Add({TEXT("Armored tires"), TEXT("Nearest car · Fit or remove"), {}, Vehicles, CarOption, 0});
 
     // 5. Built-in props + auto-discovered /Game/Shadyport meshes from AssetRegistry.
     Items.Add({TEXT("Bag"), TEXT("Game object"), {}, Objects, BuiltInProp, 0});
@@ -324,6 +326,18 @@ void FShadyportAdminMenu::Execute(AShadyportPlayerController& PC, AShadyportChar
         break;
     }
 
+    case CarOption:
+    {
+        auto* Car = Runner.Ride ? Runner.Ride.Get() : AShadyportCar::Near(&Runner);
+        if (!Car)
+        {
+            Status = TEXT("Move closer to a car first.");
+            break;
+        }
+        Car->SetArmouredTyres(!Car->bArmouredTyres);
+        Status = Car->bArmouredTyres ? TEXT("Armored tires fitted.") : TEXT("Standard tires fitted.");
+        break;
+    }
 
     case BuiltInProp:
     {

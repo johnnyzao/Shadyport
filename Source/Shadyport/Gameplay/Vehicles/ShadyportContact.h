@@ -14,6 +14,10 @@ namespace ShadyportContact
     void Resolve(UWorld* World,const FVector& Start,const FVector& End,FCollisionQueryParams Params,
                  FHitResult& Hit,uint8& Kind,uint64& Address,bool AudioDetail=false);
     void ShowCar(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Surface,float Strength);
+    // A tyre bursts and throws its casing off the rim.
+    void BurstTyre(UWorld* World,const FVector& Hub,const FVector& Side,const FVector& Velocity,float Radius);
+    // Sparks that a bare rim leaves behind as it rolls.
+    void DragTyre(UWorld* World,const FVector& Ground,const FVector& Side,const FVector& Velocity);
     void Prepare(UWorld* World);
     void Clear(UWorld* World);
 
@@ -33,6 +37,8 @@ public:
     virtual void Tick(float Dt) override;
     void ResetPool();
     void PlayContact(FVector Point,FVector Normal,uint8 Kind,bool Fixed,float CarStrength=-1.f);
+    void PlayBurst(const FVector& Hub,const FVector& Side,const FVector& Velocity,float Radius);
+    void PlayDrag(const FVector& Ground,const FVector& Side,const FVector& Velocity);
 #if !UE_BUILD_SHIPPING
     int32 MarkCount() const;
     int32 ChipCount() const;
@@ -45,6 +51,7 @@ private:
         FVector Origin,Velocity,Size;
         float Age=0,Life=0,Spin=0;
         bool Streak=false;
+        float Floor=-UE_BIG_NUMBER;
     };
     struct FMark
     {
@@ -53,6 +60,12 @@ private:
     };
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> Chips;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> Marks;
+    // Tyres keep their own pieces, so sparks never steal the chips of an impact.
+    UPROPERTY() TArray<TObjectPtr<class UMaterialInterface>> TyrePaint;
+    void PrepareTyres();
+    void Fling(int32 Colour,const FChip& Piece);
+    class UStaticMeshComponent* MakePiece(class UStaticMesh* Mesh);
+    int32 NextTyre=0;
     UPROPERTY() TArray<TObjectPtr<class UMaterialInterface>> Paint;
     TArray<FChip> Flight;
     TArray<FMark> Prints;

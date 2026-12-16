@@ -113,7 +113,7 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
         RepairTarget.Reset();
         for (TActorIterator<AShadyportCar> It(GetWorld());It;++It)
         {
-            if (!It->Integrity || It->Integrity>=100 || It->bBurnt || FMath::Abs(It->Speed)>5) continue;
+            if (!It->Integrity || (It->Integrity>=100 && !It->TyreHits) || It->bBurnt || FMath::Abs(It->Speed)>5) continue;
             const double D=It->GetDistanceTo(&Runner);
             if (D<Best) { Best=D; RepairTarget=*It; }
         }
@@ -169,7 +169,7 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
     if (!PaceAllowed(*Runner,Applying) || Runner->HP<HealthAtUse || Runner->Armor<ArmorAtUse ||
         (Wear(Applying) && !ShadyportCity::AtCounter(Runner->GetActorLocation(),ShadyportCity::Market)) ||
         (Applying==Estiva && (!Car || Car->GetDistanceTo(Runner)>360 || Car->Integrity==0 ||
-            Car->Integrity>=100 || FMath::Abs(Car->Speed)>5)))
+            (Car->Integrity>=100 && !Car->TyreHits) || FMath::Abs(Car->Speed)>5)))
     {
         Applying=FieldApplying=0;
         FinishGesture();

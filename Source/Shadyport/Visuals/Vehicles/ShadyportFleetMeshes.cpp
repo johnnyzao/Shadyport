@@ -1,5 +1,6 @@
 #include "ShadyportFleetMeshes.h"
 #include "ShadyportFleetHeight.h"
+#include "ShadyportTyreMeshes.h"
 
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
@@ -384,6 +385,17 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
             const bool Soft=!Part.Name.ToString().StartsWith(TEXT("Roda_")) && IsUpholstery(Section.Slot);
             for (;Face<Section.End/3;++Face) Geometry.Upholstery[Face]=Soft;
         }
+        if (!Part.Name.ToString().StartsWith(TEXT("Roda_"))) continue;
+        TBitArray<> Rubber(false,Geometry.Faces.Num()),Trim(false,Geometry.Faces.Num());
+        Face=0;
+        for (const auto& Section:Geometry.Sections)
+            for (;Face<Section.End/3;++Face)
+            {
+                Rubber[Face]=Section.Slot==TEXT("rubber");
+                Trim[Face]=Section.Slot==TEXT("gasket");
+            }
+        Geometry.Tyre=ShadyportTyreMeshes::Shape(Geometry,Rubber,Trim);
+        if (!Geometry.Tyre) return false;
     }
     Cache.Add(FName(Slug),Loaded);
     Parts=MoveTemp(Loaded);

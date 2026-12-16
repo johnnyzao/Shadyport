@@ -22,6 +22,41 @@ Valores calculados com o modelo do jogo em linha reta, com passos de 1/120 s. As
 - **S.** Trava até parar e continua em marcha-atrás.
 - **Carroçaria.** Levanta a frente ao acelerar, mergulha ao travar e inclina para fora nas curvas. O efeito é visual.
 
+## Pneus furados
+
+Cada roda conta os seus tiros no servidor. O pneu aguenta inteiro até ao último tiro e então estoura em tiras de borracha e pó. Sobra logo a jante, que raspa e faz faíscas. Não há pneu murcho nem desgaste a rolar. Cada disparo gasta no máximo um tiro por pneu, seja qual for a arma ou o número de bagos, e a chapa não perde vida.
+
+| Pneu | Estoura ao |
+| --- | ---: |
+| Normal | 4.º tiro |
+| Blindado | 12.º tiro |
+
+A blindagem só aumenta o número de tiros. O cubo desce até o aro tocar no chão e a carroçaria inclina para esse lado. As marcas e os tiros ignoram o pneu que já saiu.
+
+O carro anda sempre, mesmo com as rodas todas em jante. Valores do Maré GT, com o acelerador a fundo.
+
+| Rodas em jante | Desvio num segundo, sem mãos, a 60 km/h | Viragem num segundo | Derrapagem sozinho | Máxima |
+| --- | ---: | ---: | ---: | ---: |
+| Nenhuma | 0° | 80° | — | 194 km/h |
+| Uma da frente | 7,1° | 65° para o lado furado, 68° para o outro | — | 174 km/h |
+| Uma de trás | 4,7° | 83° | — | 174 km/h |
+| Duas de trás | 4,3° | 68° a 88° | Até 6° | 154 km/h |
+| Quatro | Varia | 44° a 71° | Até 21° | 112 km/h |
+
+- **Condução.** A roda furada arrasta, puxa a direção para o seu lado e perde aderência. Com um só pneu furado o carro foge, mas não derrapa sozinho.
+- **Quatro furos.** A traseira solta-se sozinha, ora para um lado ora para o outro. A derrapagem máxima vai de 11° no Trovão a 29° no Bica. Quem corrigir a direção mantém o rumo a menos de 5°.
+- **Derrapagem com Espaço.** Mantém-se entre 42° e 44°. O andamento baixa de 53 para 39 km/h com as quatro em jante.
+- **Trovão.** As duas rodas de trás de cada lado dividem o efeito.
+- **Som.** O tiro num pneu inteiro dá só a pancada na borracha. O ar sai apenas no estouro. Depois disso, os tiros na jante soam a chapa. A jante nua ouve-se do lado que furou. Na gravação da saída do jogo, esse lado ficou 5 a 6,5 dB acima do outro entre 1 e 9 kHz. Com as quatro em jante, os lados diferem 0,1 dB. A [origem do som](../../Assets/Veiculos/Audio/Rim/README.md) está junto do ficheiro. O chiar dos pneus baixa com cada roda perdida. O estouro sai da posição da roda e alterna entre quatro variantes.
+- **Blindagem.** Pertence ao carro. Monta-se e retira-se em **K → Veículos → Pneus blindados**, no carro mais próximo. Mudar de jogo de pneus repõe os quatro. Nenhum carro vem blindado de origem.
+- **Reparação.** O kit de reparação, o regresso à garagem e a troca de modelo repõem os pneus. Os dois primeiros conservam a blindagem.
+
+**O que vem do GTA V.** Cada pneu tem a sua vida. Conta como furado abaixo de 1000 e como rebentado a 0 ([ScriptHookVDotNet](https://github.com/scripthookvdotnet/scripthookvdotnet/blob/main/source/scripting_v3/GTA/Entities/Vehicles/VehicleWheel.cs)). O jogo distingue o pneu furado da roda em jante ([SET_VEHICLE_TYRE_BURST](https://github.com/citizenfx/natives/blob/master/VEHICLE/SetVehicleTyreBurst.md), [IS_VEHICLE_TYRE_BURST](https://github.com/citizenfx/natives/blob/master/VEHICLE/IsVehicleTyreBurst.md)). Os pneus à prova de bala são uma opção do veículo ([SET_VEHICLE_TYRES_CAN_BURST](https://github.com/citizenfx/natives/blob/master/VEHICLE/SetVehicleTyresCanBurst.md)). Há servidores de FiveM que usam [um script à parte](https://forum.cfx.re/t/free-release-tyre-damage-force-vehicle-to-stop-when-tyres-have-popped/4818319) para parar os carros furados. Daí concluímos que, por defeito, continuam a andar. No Shadyport não existe o estado intermédio, por decisão do jogador.
+
+**O que é estimativa nossa.** Não encontrámos documentação sobre o número de tiros nem sobre as forças que o GTA V aplica à roda furada. Os 4 e 12 tiros, as percentagens e o desvio foram afinados no nosso modelo. A derrapagem com quatro furos segue a descrição do jogador. Os nossos pneus blindados acabam por ceder, porque o pedido era que durassem mais.
+
+As regras estão em [ShadyportTyres.h](../../Source/Shadyport/Gameplay/Vehicles/ShadyportTyres.h). O ensaio de rede corre com `Tests/PneusRede.ps1` e a gravação do som com `-ShadyportRimProbe -ShadyportAudioProbe=<pasta>`.
+
 ## Alturas por categoria
 
 Altura total acima do chão, em centímetros, com antenas e asas incluídas. As carroçarias do jogo são mais largas do que as reais, por isso cada alvo parte da proporção da referência e fica ajustado ao tamanho do modelo.

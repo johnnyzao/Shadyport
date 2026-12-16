@@ -129,6 +129,14 @@ namespace ShadyportContact
     {
         if (auto* Fx=Pool(World)) Fx->PlayContact(Point,Normal,Kind,Kind==Glass,FMath::Clamp(Strength,0.f,1.f));
     }
+    void BurstTyre(UWorld* World,const FVector& Hub,const FVector& Side,const FVector& Velocity,float Radius)
+    {
+        if (auto* Fx=Pool(World)) Fx->PlayBurst(Hub,Side,Velocity,Radius);
+    }
+    void DragTyre(UWorld* World,const FVector& Ground,const FVector& Side,const FVector& Velocity)
+    {
+        if (auto* Fx=Pool(World)) Fx->PlayDrag(Ground,Side,Velocity);
+    }
     void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,bool Fixed)
     {
         if (auto* Fx=Pool(World)) Fx->PlayContact(Point,Normal,Kind,Fixed);
@@ -148,7 +156,7 @@ namespace
         float Life;
         int32 Count;
     };
-    constexpr int32 MaxMarks=24,MaxChips=64;
+    constexpr int32 MaxMarks=24,MaxChips=64,MaxTyrePieces=96;
     const FFinishStyle Finishes[]={
         {TEXT("biscuit"),TEXT("sand"),TEXT("shale"),{5.8,4.1,3.8},{13,11},216,.36f,10},
         {TEXT("light"),TEXT("sky"),TEXT("ink"),{16,1.3,1.3},{16,5.3},510,.24f,13},
@@ -177,21 +185,89 @@ void AShadyportContactFX::BeginPlay()
             Paint.Add(LoadObject<UMaterialInterface>(nullptr,
                 *FString::Printf(TEXT("/Game/Shadyport/Art/%s/M_%s"),Folder,Key)));
         }
-    auto Make=[this](UStaticMesh* Mesh)
-    {
-        auto* Piece=NewObject<UStaticMeshComponent>(this);
-        Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Piece->SetCanEverAffectNavigation(false);
-        Piece->SetCastShadow(false);
-        Piece->SetStaticMesh(Mesh);
-        Piece->SetVisibility(false);
-        Piece->RegisterComponent();
-        return Piece;
-    };
     Flight.SetNum(MaxChips);
     Prints.SetNum(MaxMarks);
-    for (int32 I=0;I<MaxChips;++I) Chips.Add(Make(Bevel));
-    for (int32 I=0;I<MaxMarks*2;++I) Marks.Add(Make(Soap));
+    for (int32 I=0;I<MaxChips;++I) Chips.Add(MakePiece(Bevel));
+    for (int32 I=0;I<MaxMarks*2;++I) Marks.Add(MakePiece(Soap));
+}
+
+UStaticMeshComponent* AShadyportContactFX::MakePiece(UStaticMesh* Mesh)
+{
+    auto* Piece=NewObject<UStaticMeshComponent>(this);
+    Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Piece->SetCanEverAffectNavigation(false);
+    Piece->SetCastShadow(false);
+    Piece->SetStaticMesh(Mesh);
+    Piece->SetVisibility(false);
+    Piece->RegisterComponent();
+    return Piece;
+}
+
+namespace
+{
+    enum ETyreColour : int32 { Rubber, Dust, Spark, Ember };
+}
+
+void AShadyportContactFX::PrepareTyres()
+{
+    if (!TyrePaint.IsEmpty()) return;
+    for (const TCHAR* Path:{TEXT("/Game/Shadyport/Art/Palette/M_rubber"),TEXT("/Game/Shadyport/Art/Barro/M_sand"),
+                            TEXT("/Game/Shadyport/Art/Palette/M_light"),TEXT("/Game/Shadyport/Art/Palette/M_amber")})
+        TyrePaint.Add(LoadObject<UMaterialInterface>(nullptr,Path));
+    for (int32 I=0;I<MaxTyrePieces;++I) Chips.Add(MakePiece(Chips[0]->GetStaticMesh()));
+    Flight.SetNum(MaxChips+MaxTyrePieces);
+}
+
+void AShadyportContactFX::Fling(int32 Colour,const FChip& Piece)
+{
+    const int32 Slot=MaxChips+NextTyre;
+    NextTyre=(NextTyre+1)%MaxTyrePieces;
+    Flight[Slot]=Piece;
+    // Dust uses the rounded clay of the impact prints.
+    Chips[Slot]->SetStaticMesh(Colour==Dust ? Marks[1]->GetStaticMesh() : Chips[0]->GetStaticMesh());
+    Chips[Slot]->SetMaterial(0,TyrePaint[Colour]);
+    SetActorTickEnabled(true);
+}
+
+void AShadyportContactFX::PlayBurst(const FVector& Hub,const FVector& Side,const FVector& Velocity,float Radius)
+{
+    if (Chips.IsEmpty()) return;
+    PrepareTyres();
+    FRandomStream Dice(int32(Hub.X)+int32(Hub.Y)*31+NextTyre);
+    const float Floor=float(Hub.Z)-Radius+1.5f;
+    const FVector Ahead=FVector::CrossProduct(Side,FVector::UpVector);
+    constexpr int32 Strips=22;
+    for (int32 I=0;I<Strips;++I)
+    {
+        // Pieces leave the tread all around the wheel and carry part of the car's speed.
+        const float Turn=2.f*PI*(I+Dice.FRand())/Strips;
+        const FVector Out=Ahead*FMath::Cos(Turn)+FVector(0,0,FMath::Sin(Turn));
+        const FVector Origin=Hub+Out*Radius*.8f+Side*Dice.FRandRange(2.f,12.f);
+        const FVector Kick=Out*Dice.FRandRange(110.f,290.f)+Side*Dice.FRandRange(90.f,240.f)+FVector(0,0,Dice.FRandRange(60.f,230.f));
+        const float Scale=Radius/39.f*Dice.FRandRange(.7f,1.2f);
+        Fling(Rubber,{Origin,Kick+Velocity*Dice.FRandRange(.25f,.6f),FVector(17.,6.5,1.8)*Scale,
+            0,float(Dice.FRandRange(.7f,1.5f)),float(Dice.FRandRange(-620.f,620.f)),false,Floor});
+    }
+    // The air leaves low and outwards, taking the dust of the road with it.
+    for (int32 I=0;I<12;++I)
+    {
+        const FVector Out=(Side*Dice.FRandRange(.5f,1.f)+Ahead*Dice.FRandRange(-1.f,1.f)+FVector(0,0,Dice.FRandRange(.05f,.45f))).GetSafeNormal();
+        Fling(Dust,{Hub+Side*10.f-FVector(0,0,Radius*.75f),Out*Dice.FRandRange(150.f,330.f)+Velocity*.3f,
+            FVector(1.,1.,.8)*Dice.FRandRange(8.f,19.f),0,float(Dice.FRandRange(.35f,.6f)),float(Dice.FRandRange(-120.f,120.f)),false,Floor});
+    }
+}
+
+void AShadyportContactFX::PlayDrag(const FVector& Ground,const FVector& Side,const FVector& Velocity)
+{
+    if (Chips.IsEmpty()) return;
+    PrepareTyres();
+    FRandomStream Dice(int32(Ground.X)+int32(Ground.Y)*31+NextTyre);
+    const float Pace=float(Velocity.Size());
+    // Pieces keep part of the speed of the car, so they trail it instead of vanishing behind.
+    const FVector Spread(Dice.FRandRange(-1.f,1.f),Dice.FRandRange(-1.f,1.f),0);
+    Fling(Dice.FRand()<.6f ? Ember : Spark,{Ground+FVector(0,0,2)+Spread*5.f,
+            Velocity*Dice.FRandRange(.35f,.8f)+Side*Dice.FRandRange(30.f,230.f)+Spread*60.f+FVector(0,0,Dice.FRandRange(60.f,150.f)+Pace*.06f),
+            FVector(Dice.FRandRange(10.f,24.f),1.5,1.5),0,float(Dice.FRandRange(.22f,.48f)),0,true,float(Ground.Z)});
 }
 
 void AShadyportContactFX::ResetPool()
@@ -283,7 +359,16 @@ void AShadyportContactFX::Tick(float Dt)
         const FVector V=C.Velocity-FVector(0,0,980*T);
         FRotator R=V.Rotation();
         if (!C.Streak) R+=FRotator(C.Spin*T,0,C.Spin*T*2);
-        Mesh->SetWorldTransform(FTransform(R,C.Origin+C.Velocity*T-FVector(0,0,490*T*T),
+        FVector At=C.Origin+C.Velocity*T-FVector(0,0,490*T*T);
+        if (At.Z<C.Floor)
+        {
+            // Come to rest where the piece met the ground.
+            const double Fall=(C.Velocity.Z+FMath::Sqrt(FMath::Max(0.,C.Velocity.Z*C.Velocity.Z+1960.*(C.Origin.Z-C.Floor))))/980.;
+            At=C.Origin+C.Velocity*Fall;
+            At.Z=C.Floor;
+            R=FRotator(0,C.Spin*float(Fall)*2.f,0);
+        }
+        Mesh->SetWorldTransform(FTransform(R,At,
             C.Size*(.01*FMath::Square(1-FMath::Square(T/C.Life)))));
         if (!Mesh->IsVisible()) Mesh->SetVisibility(true);
         C.Age+=FMath::Min(Dt,.065f);

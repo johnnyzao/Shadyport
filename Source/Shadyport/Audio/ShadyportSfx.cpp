@@ -18,6 +18,7 @@
 namespace ShadyportMaterialsTest { void Start(UWorld* World); }
 #include "ISubmixBufferListener.h"
 #include "ShadyportCar.h"
+#include "ShadyportDamageNet.h"
 #include "ShadyportGame.h"
 #include "EngineUtils.h"
 #include "Misc/FileHelper.h"
@@ -316,6 +317,7 @@ namespace ShadyportSfx
                 }),Time,false);
             };
             const bool bSupport=FParse::Param(FCommandLine::Get(),TEXT("ShadyportAudioProbeSupport"));
+            const bool bRims=FParse::Param(FCommandLine::Get(),TEXT("ShadyportRimProbe"));
             const bool bPanels=FParse::Param(FCommandLine::Get(),TEXT("ShadyportPanelProbe"));
             const bool bPanelMix=FParse::Param(FCommandLine::Get(),TEXT("ShadyportPanelMix"));
             const bool bTyreMix=FParse::Param(FCommandLine::Get(),TEXT("ShadyportTyreMix"));
@@ -458,6 +460,7 @@ namespace ShadyportSfx
                 for (int32 I=0;I<UE_ARRAY_COUNT(SeriesVoices);++I)
                     Play(.5f+1.8f*I,SeriesVoices[I],.59f);
             }
+            else if (bRims) FShadyportDamageNet::ProbeRims(World);
             else if (bPanelMix || bTyreMix || bLampMix)
             {
                 // Reference, then the same shot with the actual panel playback path.
@@ -521,7 +524,7 @@ namespace ShadyportSfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bMovement ? 14.5f : bFarol ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bRims ? 24.f : bMovement ? 14.5f : bFarol ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }

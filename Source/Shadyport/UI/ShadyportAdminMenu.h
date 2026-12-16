@@ -17,6 +17,7 @@ struct FShadyportAdminMenu
         CaldeiraUtility,
         TradeItem,
         DrivableCar,
+        CarOption,
         BuiltInProp,
         AssetMesh
     };

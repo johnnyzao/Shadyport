@@ -87,6 +87,119 @@ extern "C" int RunTests()
         Run(2,1,1,true);
         CHECK(!speed && !slip);
     }
+    for (float radius=28;radius<64;radius+=3)
+    {
+        using namespace ShadyportTyres;
+        const float rim=radius*.6f;
+        CHECK(!Sink(State::Sound,radius,rim) && ShadyportDriving::Abs(Sink(State::Rim,radius,rim)-(radius-rim))<.001f);
+    }
+    // Gunfire wears each tyre on its own, until it bursts and only the rim is left.
+    for (int armoured=0;armoured<2;++armoured)
+    for (int wheel=0;wheel<ShadyportTyres::MaxWheels;++wheel)
+    {
+        using namespace ShadyportTyres;
+        const bool tough=armoured!=0;
+        unsigned hits=0;
+        for (int shot=1;shot<=40;++shot)
+        {
+            hits=Hit(hits,wheel,tough);
+            const State expected=shot<(tough ? 12 : 4) ? State::Sound : State::Rim;
+            CHECK(At(hits,wheel,tough)==expected);
+            for (int other=0;other<MaxWheels;++other)
+                CHECK(other==wheel || (!Count(hits,other) && At(hits,other,tough)==State::Sound));
+        }
+        CHECK(Hit(hits,-1,tough)==hits && Hit(hits,MaxWheels,tough)==hits);
+    }
+    // Bare rims pull towards their own side and slow the car, but it can always be driven.
+    for (int model=0;model<int(ShadyportDriving::VehicleClass::Count);++model)
+    for (int hz=30;hz<=240;hz*=2)
+    {
+        using namespace ShadyportDriving;
+        const auto tune=Profile(VehicleClass(model));
+        const float dt=1.f/hz;
+        float speed=0,rack=0,slip=0,heading=0;
+        Motion motion;
+        const auto Run=[&](float start,float seconds,float throttle,float steering,bool handbrake,Flats flats) {
+            if (start>=0) { speed=start/.036f; rack=slip=heading=0; motion={}; }
+            for (int i=0;i<int(seconds*hz+.5f);++i)
+                heading+=Advance(dt,throttle,steering,handbrake,speed,rack,slip,tune,motion,flats);
+        };
+        Run(0,40,1,0,false,{});
+        const float top=speed;
+        Run(60,1,1,1,false,{});
+        const float tail=slip;
+        const float loss=ShadyportTyres::Loss(ShadyportTyres::State::Rim);
+        // Left front, right front, left rear, right rear. Hands off the wheel.
+        const Flats one[]={{loss,0,0,0},{0,loss,0,0},{0,0,loss,0},{0,0,0,loss}};
+        float pull[4]={};
+        for (int wheel=0;wheel<4;++wheel)
+        {
+            const float side=wheel%2 ? 1.f : -1.f;
+            Run(60,1,.4f,0,false,one[wheel]);
+            pull[wheel]=heading*side;
+            CHECK(pull[wheel]>2.5f && pull[wheel]<11 && Abs(slip)<3);
+            // A light touch of opposite steering is enough to go the other way.
+            Run(60,1,.4f,-side,false,one[wheel]);
+            CHECK(heading*side<-35 && speed>45/.036f);
+            // Reversing, the drag still turns the car around the flat corner.
+            Run(-30,1,-1,0,false,one[wheel]);
+            CHECK(heading*side<0);
+        }
+        CHECK(Abs(pull[0]-pull[1])<.01f && Abs(pull[2]-pull[3])<.01f && pull[0]>pull[2]);
+        // Flats on the rear axle let the tail step out further than on sound tyres.
+        float widest=0;
+        for (int side=-1;side<=1;side+=2)
+        {
+            Run(60,1,1,float(side),false,{0,0,loss,loss});
+            widest=Abs(slip)>widest ? Abs(slip) : widest;
+        }
+        // The six wheeled car understeers here either way.
+        CHECK((tail>0 || widest>Abs(tail)+.2f) && widest<60);
+        Run(60,10,1,1,true,{0,0,loss,loss});
+        CHECK(slip<-42.5f);
+        const Flats sets[]={one[1],one[3],{0,loss,0,loss},{0,0,loss,loss},{loss,loss,loss,loss}};
+        float previous=top;
+        for (const auto& flats : sets)
+        {
+            const bool all=flats.Lean()==0 && flats.Front()>0;
+            Run(0,3,1,0,false,flats);
+            CHECK(speed>1400);
+            Run(-1,37,1,0,false,flats);
+            CHECK(speed<top*.97f && speed>top*.5f && speed<=previous+60);
+            if (all) CHECK(speed<top*.78f);
+            previous=speed;
+            for (int side=-1;side<=1;side+=2)
+            {
+                Run(60,1,1,float(side),false,flats);
+                CHECK(heading*side>25 && Abs(slip)<70);
+                Run(-1,1.5f,1,0,false,flats);
+                CHECK(Abs(slip)<(all ? 15 : 5));
+                // The approved slide keeps its angle.
+                Run(60,10,1,float(side),true,flats);
+                CHECK(slip*side<-38 && slip*side>-46 && speed>34/.036f && speed<65/.036f && heading*side>360);
+            }
+            Run(60,6,-1,0,false,flats);
+            CHECK(speed<0);
+            Run(60,6,0,0,true,flats);
+            CHECK(!speed && !slip);
+        }
+        // On four flats the car slides by itself, without ever turning round,
+        // and a player who corrects the heading keeps it on the road.
+        for (int held=0;held<2;++held)
+        {
+            Run(80,0,1,0,false,{});
+            float most=0,away=0;
+            for (int i=0;i<10*hz;++i)
+            {
+                const float steer=!held || Abs(heading)<4 ? 0.f : heading>0 ? -1.f : 1.f;
+                Run(-1,dt,1,steer,false,{loss,loss,loss,loss});
+                most=Abs(slip)>most ? Abs(slip) : most;
+                away=Abs(heading)>away ? Abs(heading) : away;
+            }
+            CHECK(most>(held ? 4 : 7) && most<45);
+            if (held) CHECK(away<8);
+        }
+    }
     // Scaled head volume, finite segment, independent of movement collision.
     for (int Metres=5;Metres<=195;Metres+=5)
     {

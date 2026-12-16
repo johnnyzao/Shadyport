@@ -15,7 +15,7 @@ namespace
     };
     constexpr FImpactSet MaterialSets[]={
         {TEXT("Glass"),4,1.f,true}, {TEXT("Panel"),4,.55f,false},
-        {TEXT("Tyre"),4,2.f,true}, {TEXT("Lamp"),4,.78f,false},
+        {TEXT("TyreHit"),4,2.f,true}, {TEXT("Lamp"),4,.78f,false},
         {TEXT("Metal"),2,.72f,false}, {TEXT("Wood"),3,.76f,false},
         {TEXT("Brick"),3,.95f,false}, {TEXT("Stone"),3,.95f,false}
     };
@@ -47,8 +47,9 @@ void UShadyportPanelAudio::Prepare()
         const auto& Set=MaterialSets[Group];
         for (int32 I=0;I<Set.Count;++I)
         {
+            // Only the knock on the rubber. The air leaves with the burst, in AShadyportCar::PlayBurst.
             const FString Path=FString::Printf(TEXT("%s%s%d.%s%d"),
-                Set.Original ? TEXT("/Game/Shadyport/Audio/PaineisV4/") : TEXT("/Game/Shadyport/Audio/Materiais11/"),
+                Group==Rubber ? TEXT("/Game/Shadyport/Audio/Rim/") : Set.Original ? TEXT("/Game/Shadyport/Audio/PaineisV4/") : TEXT("/Game/Shadyport/Audio/Materiais11/"),
                 Set.Stem,I+1,Set.Stem,I+1);
             auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
             ShadyportSfx::Route(Wave);

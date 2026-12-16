@@ -75,6 +75,7 @@ void AShadyportCar::BeginPlay()
         return C;
     };
     auto* Wheel=SportsCarMesh(TEXT("_Wheel"));
+    OriginalWheel=Wheel;
     for (double X : {151.,-141.})
         for (int32 Side : {-1,1}) Wheels.Add(Part(Wheel,FVector(X,Side*87,26)));
     OriginalGlass=SportsCarMesh(TEXT("_Glass"));
@@ -128,6 +129,8 @@ void AShadyportCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
     DOREPLIFETIME(AShadyportCar,Crumple);
     DOREPLIFETIME(AShadyportCar,SideFolds);
     DOREPLIFETIME(AShadyportCar,BrokenPanes);
+    DOREPLIFETIME(AShadyportCar,TyreHits);
+    DOREPLIFETIME(AShadyportCar,bArmouredTyres);
     DOREPLIFETIME(AShadyportCar,Pits);
     DOREPLIFETIME(AShadyportCar,bBurnt);
 }
@@ -196,18 +199,16 @@ void AShadyportCar::ClearContact()
 
 bool AShadyportCar::IsAudioTyre(const UPrimitiveComponent* Part) const
 {
-    if (!Part) return false;
-    for (const auto& Wheel : (FleetVariant ? FleetWheels : Wheels))
-        if (Part==Wheel.Get()) return true;
-    return false;
+    // A bare rim rings like the rest of the bodywork.
+    const int32 Wheel=TyreIndex(Part);
+    return Wheel!=INDEX_NONE && TyreState(Wheel)==ShadyportTyres::State::Sound;
 }
 
 bool AShadyportCar::IsAudioPanel(const UPrimitiveComponent* Part) const
 {
-    if (!Part) return false;
-    // The GT has a separate lens mesh. Lights and wheels are separate from the body.
-    if (!FleetVariant) return Part==Body.Get() || Part==Lid.Get();
-    if (IsAudioTyre(Part)) return false;
+    if (!Part || IsAudioTyre(Part)) return false;
+    // The GT has a separate lens mesh.
+    if (!FleetVariant) return Part==Body.Get() || Part==Lid.Get() || TyreIndex(Part)!=INDEX_NONE;
     for (const auto& Panel:FleetParts) if (Part==Panel.Get()) return true;
     return false;
 }
@@ -386,6 +387,7 @@ void AShadyportCar::Tick(float Dt)
 #endif
         if (!Running()) { Gas=Turn=0; Brake=true; }
         bRearLocked=Brake && Gas<=0 && !bSlidingExit && Speed!=0;
+        const auto Flats=TyreFlats();
         float Left=FMath::Min(Dt,.15f);
         while (Left>0 && (Gas!=0 || Speed!=0 || YawKick!=0 || !ContactVelocity.IsZero()))
         {
@@ -393,7 +395,7 @@ void AShadyportCar::Tick(float Dt)
             Left-=Step;
             float Yaw=0.f;
             if (bSlidingExit) ShadyportDriving::CoastSideways(Step,Speed,Rack,Slip);
-            else Yaw=ShadyportDriving::Advance(Step,Gas*ShadyportDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip,DriveTune(),DriveMotion);
+            else Yaw=ShadyportDriving::Advance(Step,Gas*ShadyportDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip,DriveTune(),DriveMotion,Flats);
             Yaw+=RotatePush(Step);
             FRotator Face=GetActorRotation()+FRotator(0,Yaw,0);
             const FVector From=GetActorLocation();
@@ -422,6 +424,7 @@ void AShadyportCar::Tick(float Dt)
         Paint->SetVectorParameterValue(TEXT("Paint Tint"),bBurnt ? FLinearColor(.036f,.047f,.060f) : bEast ? FLinearColor(1,.094f,.008f) : FLinearColor(.025f,.52f,.47f));
     }
     const float K=FMath::Abs(Speed)/DriveTune().ForwardSpeed;
+    UpdateTyres(Dt);
     Spin=FMath::Fmod(Spin-Speed*Dt*1.46f,360.f);
     for (int32 I=0; I<Wheels.Num(); ++I)
     {
@@ -430,7 +433,7 @@ void AShadyportCar::Tick(float Dt)
         const double Side=I%2 ? 1. : -1.;
         const int32 Panel=(I%2 ? 3 : 0)+(I<2 ? 2 : 0);
         const double SideDamage=((SideFolds>>(8*Panel))&255ull)*.01;
-        const FVector Centre(I<2 ? 151.-23.*Damage : -141.+17.*Damage,Side*(87.-6.*Damage-23.*SideDamage),26.);
+        const FVector Centre(I<2 ? 151.-23.*Damage : -141.+17.*Damage,Side*(87.-6.*Damage-23.*SideDamage),26.+(FleetVariant ? 0.f : TyreLift[I]));
         const double Yaw=(I%2 ? 0 : 180)+(I<2 ? Rack*24 : 0)+Side*(Buckled*(I%2 ? 13. : 20.)+SideDamage*(I<2 ? 14. : -14.));
         Wheels[I]->SetRelativeLocationAndRotation(Centre,FRotator(I%2 ? -Spin : Spin,Yaw,Buckled*10.));
     }
@@ -445,6 +448,8 @@ void AShadyportCar::Tick(float Dt)
     const bool bMala=bOpen || (GS && (GS->bFlying || GS->Cargo==this));
     const bool Precise=bMala || HasAuthority();
     FRotator BodyAngle=Precise ? GetActorRotation() : FRotator(0,SmoothYaw,0);
+    BodyAngle.Pitch+=TyrePitch;
+    BodyAngle.Roll+=TyreRoll;
     UpdateLean(Dt);
     if (!bMala)
     {
@@ -459,7 +464,7 @@ void AShadyportCar::Tick(float Dt)
         BodyAngle.Roll-=8.f*Local.Y*Rock;
     }
     ImpactAge=FMath::Min(1.f,ImpactAge+Dt);
-    Body->SetWorldLocationAndRotation((Precise ? GetActorLocation() : Smooth)-FVector(0,0,59),BodyAngle);
+    Body->SetWorldLocationAndRotation((Precise ? GetActorLocation() : Smooth)-FVector(0,0,59.+TyreHeave),BodyAngle);
     auto* PC=GetWorld()->GetFirstPlayerController();
     const float Distance=PC && PC->GetPawn() ? FVector::Distance(PC->GetPawn()->GetActorLocation(),GetActorLocation()) : 1e5;
     if (!Motor->GetSound()) return;
@@ -493,7 +498,9 @@ void AShadyportCar::Tick(float Dt)
         .97f+1.07f*V+.48f*AudioLoad+.21f*FMath::Frac(3.f*V));
     // Tyres still roll when the driver jumps out of a moving car.
     Mix(RoadAudio,.25f*FMath::Sqrt(V),.32f+1.5f*V);
-    Mix(SlipAudio,.33f*AudioSlide,1.f);
+    // Only rubber squeals.
+    const auto Lost=TyreFlats();
+    Mix(SlipAudio,.33f*AudioSlide*(1.f-.5f*(Lost.Front()+Lost.Rear())),1.f);
 }
 void AShadyportCar::UpdateLean(float Dt)
 {

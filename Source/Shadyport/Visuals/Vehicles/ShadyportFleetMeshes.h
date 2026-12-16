@@ -18,6 +18,7 @@ struct FShadyportPanelSource
     FBox Bounds{ForceInit};
     static constexpr int32 BatchSize=64;
     TArray<FBox> Batches;
+    TSharedPtr<struct FShadyportTyreShape> Tyre; // wheels only
 };
 
 namespace ShadyportFleetMeshes

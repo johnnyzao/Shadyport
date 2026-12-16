@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ShadyportTyres.h"
+
 #ifndef SHADYPORT_NO_CRT
 #include <cmath>
 #endif
@@ -195,12 +197,13 @@ namespace ShadyportDriving
     }
 
     // Yaw rate in rad/s. It survives between steps, so the body keeps rotating in a slide.
-    struct Motion { float Spin=0; };
+    // Sway is the phase of the tail's wander on flat tyres. It stays put on sound ones.
+    struct Motion { float Spin=0, SwaySlow=0, SwayFast=0; };
 
     // Returns the yaw of this step in degrees. speed and slip describe the velocity
     // against the chassis. Beyond a quarter turn the car travels backwards.
     inline float Advance(float dt,float throttle,float steering,bool handbrake,
-                         float& speed,float& rack,float& slip,Tune tune,Motion& motion)
+                         float& speed,float& rack,float& slip,Tune tune,Motion& motion,Flats flats={})
     {
         if (!speed) { slip=0; motion.Spin=0; }
         float forward=.01f*speed*Cos(slip*Degree), side=.01f*speed*Sin(slip*Degree);
@@ -208,6 +211,15 @@ namespace ShadyportDriving
         const float base=.01f*tune.Wheelbase, arm=base*.5f;
         const float inertia=base*base*.07f*tune.YawInertia;
         const float axle=.5f*Gravity;
+        // A flat corner drags and grips less. The car stays drivable and pulls to that side.
+        const float frontGrip=1.f-.30f*flats.Front(), rearGrip=1.f-.18f*flats.Rear();
+        const float burden=.5f*(flats.Front()+flats.Rear());
+        const float scrape=burden*.42f*tune.Drive*Gravity, pull=flats.Lean();
+        const float limp=1.f-.42f*burden;
+        // Once both rear tyres are gone the tail steps out by itself, and more so on four.
+        const float gone=flats.Rear()*(.35f+.65f*flats.Front()), loose=Cap(3.f*(gone-.18f),0.f,1.07f);
+        // A loose tail slides early, but the steering eases off before it can swap ends.
+        const float ease=1.f-.4f*flats.Rear(), settle=2.2f*(1.f+1.2f*flats.Rear());
         for (float left=dt;left>0;)
         {
             const float h=Cap(left,0.f,1.f/240);
@@ -223,20 +235,22 @@ namespace ShadyportDriving
             // Keep the front tyres near their peak instead of letting a key press wash wide.
             // A slide already adds tyre slip, so the same key then asks for less lock.
             const float into=locked ? 0.f : Cap(-drift*rack,0.f,.6f*tune.Peak*Degree);
-            const float most=Cap(Angle(base*CorneringAid*tune.Grip*Gravity,v*v)+.8f*tune.Peak*Degree-into,0.f,tune.Lock*Degree);
+            const float most=Cap(Angle(base*CorneringAid*tune.Grip*Gravity,v*v)+.8f*tune.Peak*Degree-into,0.f,tune.Lock*Degree)*ease;
             // With no key pressed the front wheels follow the slide and straighten the car.
             const float wanted=steering!=0 ? steering : Cap(.75f*drift/most,-1.f,1.f);
             rack=Approach(rack,wanted,h*(wanted*rack<=0 ? 20.f : 15.f));
-            const float wheel=rack*most, c=Cos(wheel), s=Sin(wheel);
+            // The dragging corner tugs the front wheels, less as the bend tightens with speed.
+            const float tug=pull*Cap(v*.2f,0.f,1.f)*Angle(base*.36f,v>5.f ? v : 5.f);
+            const float wheel=rack*most+tug, c=Cos(wheel), s=Sin(wheel);
 
             if (powered)
             {
                 // Hold a wide, steady angle that the player opens, closes and reverses with the
                 // steering keys. Pace settles near 50 km/h, so a slide can last as long as the throttle.
                 const float lean=steering!=0 ? rack : 0.f;
-                const float pace=throttle*Cap(2.5f*(1.f-v/14.f),-1.5f,2.5f);
+                const float pace=throttle*Cap(2.5f*(1.f-v/14.f),-1.5f,2.5f)-.9f*burden*Cap(v*.2f,0.f,1.f);
                 const float turn=lean*Cap(1.9f*v,0.f,.95f*tune.SlideGrip*Gravity);
-                const float wide=-.73f*lean*Cap(v*.1f,0.f,1.f);
+                const float wide=-.73f*(1.f+.05f*flats.Rear())*lean*Cap(v*.1f,0.f,1.f);
                 const float want=(v>.5f ? turn/v : 0.f)+3.5f*(drift-wide);
                 const float ahead=forward/v, across=side/v;
                 const float next=forward+(pace*ahead-turn*across+side*spin)*h;
@@ -255,13 +269,13 @@ namespace ShadyportDriving
             if (braking)
             {
                 const float stop=-direction*tune.BrakeForce();
-                frontForce=stop*.6f;
-                rearForce=stop*.4f;
+                frontForce=stop*.6f*frontGrip;
+                rearForce=stop*.4f*rearGrip;
             }
             else if (throttle!=0 && !handbrake)
             {
                 // Damage lowers the throttle, and with it both the pull and the top speed.
-                const float pedal=Abs(throttle), top=.01f*pedal*(throttle>0 ? tune.ForwardSpeed : tune.ReverseSpeed);
+                const float pedal=Abs(throttle), top=.01f*pedal*limp*(throttle>0 ? tune.ForwardSpeed : tune.ReverseSpeed);
                 const float drive=(throttle>0 ? 1.f : -1.f)*(.6f+.4f*pedal)*tune.DriveForce(v)*Cap((top-v)*.8f,0.f,1.f);
                 frontForce=drive*tune.FrontDrive;
                 rearForce=drive-frontForce;
@@ -271,15 +285,23 @@ namespace ShadyportDriving
             rearForce=Cap(rearForce,-most2,most2);
             // Driving or braking takes a little of the lateral grip.
             const auto Left=[most2](float force) { return Sqrt(1.f-.35f*(force/most2)*(force/most2)); };
-            const float frontSide=-CorneringAid*tune.Curve(Slip(frontAcross,frontAlong))*axle*Left(frontForce);
+            const float frontSide=-CorneringAid*tune.Curve(Slip(frontAcross,frontAlong))*axle*Left(frontForce)*frontGrip;
             // The rear tyres bite earlier than the front ones, which keeps fast bends stable.
-            float rearSide=-CorneringAid*tune.Curve(1.35f*Slip(tail,forward))*axle*Left(rearForce);
+            float rearSide=-CorneringAid*tune.Curve(1.35f*Slip(tail,forward))*axle*Left(rearForce)*rearGrip;
             if (locked)
             {
                 const float scrub=Sqrt(forward*forward+tail*tail);
-                const float drag=tune.SlideGrip*axle*Cap(scrub,0.f,1.f)/(scrub>.01f ? scrub : .01f);
+                const float drag=tune.SlideGrip*axle*rearGrip*Cap(scrub,0.f,1.f)/(scrub>.01f ? scrub : .01f);
                 rearForce=-drag*forward*.7f;
                 rearSide=-drag*tail;
+            }
+
+            if (loose>0)
+            {
+                const auto Turn=[](float& phase,float step) { phase+=step; if (phase>Pi) phase-=2.f*Pi; return Sin(phase); };
+                const float wander=.62f*Turn(motion.SwaySlow,2.1f*h)+.38f*Turn(motion.SwayFast,3.7f*h);
+                const float pace=Cap((v-4.f)*.1f,0.f,1.f), load=(throttle!=0 ? 1.f : .6f)*(steering!=0 ? .5f : 1.f);
+                rearSide+=loose*load*pace*wander*tune.Grip*axle;
             }
 
             // Bends cost little pace: only part of the front scrub slows the car.
@@ -288,12 +310,12 @@ namespace ShadyportDriving
             const float air=tune.Drag*.0001f*v;
             // Lifting off lets the engine hold the car back.
             const float roll=throttle!=0 ? 0.f : 2.6f*Cap(Abs(forward),0.f,1.f)*direction;
-            along-=roll;
+            along-=roll+scrape*Cap(Abs(forward),0.f,1.f)*direction;
             const float turn=arm*(frontForce*s+frontSide*c-rearSide)/inertia;
             const float nextForward=forward+(along-air*forward+side*spin)*h;
             side+=(across-air*side-forward*spin)*h;
             forward=nextForward;
-            spin=Cap(spin+(turn-2.2f*spin)*h,-4.5f,4.5f);
+            spin=Cap(spin+(turn-settle*spin)*h,-4.5f,4.5f);
             if ((throttle==0 || locked) && forward*forward+side*side<.01f)
             {
                 forward=side=spin=0;

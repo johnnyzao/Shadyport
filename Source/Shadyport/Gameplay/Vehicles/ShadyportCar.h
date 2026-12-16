@@ -58,6 +58,16 @@ public:
     bool IsAudioLamp(uint64 Anchor) const;
     bool IsAudioTyre(const UPrimitiveComponent* Part) const;
     bool IsAudioPanel(const UPrimitiveComponent* Part) const;
+    // Packed shots per wheel. The condition of each tyre follows from the count and the armour.
+    UPROPERTY(Replicated) uint32 TyreHits=0;
+    UPROPERTY(Replicated) bool bArmouredTyres=false;
+    int32 TyreIndex(const UPrimitiveComponent* Part) const;
+    ShadyportTyres::State TyreState(int32 Wheel) const;
+    ShadyportDriving::Flats TyreFlats() const;
+    bool HitTyre(const UPrimitiveComponent* Part);
+    void SetArmouredTyres(bool bArmoured);
+    // How far the hub of this wheel sits below its sound height, once settled.
+    float TyreDrop(int32 Wheel);
     UPROPERTY(Replicated) uint8 BrokenPanes=0;
     bool BreakPane(uint64 Anchor);
     void RegisterPulse(uint64 Anchor,bool CountDamage=true);
@@ -158,6 +168,7 @@ public:
     bool BodyMatchesDamage() const;
     bool HasDentMesh() const;
     const UStaticMesh* PanelMesh() const;
+    const class UAudioComponent* RimVoice(bool bRight) const { return RimAudio[bRight]; }
     bool HasSmoke() const;
     bool HasBurst() const { return BurstAge<2.f; }
 private:
@@ -171,6 +182,29 @@ private:
     float AudioSlide=0.f;
     UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Paint;
     void MoveFleetParts(float Dt);
+    // Resting hub in body space, before any flat.
+    FVector WheelHub(int32 Wheel) const;
+    void UpdateTyres(float Dt);
+    void PoseTyres();
+    void UpdateRims(float Dt);
+    void PlayBurst(int32 Wheel);
+    class UStaticMesh* WornWheel(int32 Wheel) const;
+    float WheelRim(int32 Wheel);
+    // Hits and bullet marks ignore a tyre that is gone.
+    ShadyportTyres::State PanelTyre(int32 Part) const;
+    UPROPERTY() TObjectPtr<class UStaticMesh> OriginalWheel;
+    UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> SoundWheels;
+    // Bare metal on the road, one voice on each side of the car.
+    UPROPERTY() TObjectPtr<class UAudioComponent> RimAudio[2];
+    // Loaded with the first shot on a tyre, before it can give way.
+    UPROPERTY() TArray<TObjectPtr<class USoundWave>> Bursts;
+    UPROPERTY() TObjectPtr<class USoundAttenuation> BurstSpace;
+    TArray<float> TyreTrail;
+    TArray<FVector> FleetHubs;
+    TArray<float> TyreSink,TyreLift;
+    float TyreHeave=0,TyrePitch=0,TyreRoll=0;
+    uint32 ShownTyreHits=0;
+    bool bTyresShown=false,bShownArmour=false;
     void PrepareFleetPanels(const TArray<TSharedPtr<struct FShadyportPanelSource>>& Sources);
     void UpdateFleetDamage();
     UPROPERTY() TObjectPtr<class UStaticMesh> FleetOriginal;

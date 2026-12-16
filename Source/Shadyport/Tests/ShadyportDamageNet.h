@@ -7,6 +7,8 @@ struct FShadyportDamageNet
 {
     static bool Enabled();
     static void Tick(AShadyportCharacter& Runner);
+    static void TickTyres(AShadyportCharacter& Runner);
+    static void ProbeRims(UWorld* World);
     static void ObserveTile(bool Mare,int Tile,double HitAt);
 };
 #endif

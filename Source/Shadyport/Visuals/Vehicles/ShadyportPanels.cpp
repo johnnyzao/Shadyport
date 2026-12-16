@@ -4,6 +4,7 @@
 #include "ShadyportPitting.h"
 #include "ShadyportFleetMeshes.h"
 #include "ShadyportFleetHeight.h"
+#include "ShadyportTyreMeshes.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
@@ -51,10 +52,12 @@ namespace
             FStaticMeshConstAttributes Attributes(*Rest);
             const auto UV=Attributes.GetVertexInstanceUVs();
             const auto Slots=Attributes.GetPolygonGroupMaterialSlotNames();
+            TBitArray<> Rubber(false,Rest->Triangles().Num());
             for (auto T:Rest->Triangles().GetElementIDs())
             {
                 const auto V=Rest->GetTriangleVertices(T);
                 const int32 Index=Faces.Emplace(V[0].GetValue(),V[1].GetValue(),V[2].GetValue());
+                Rubber[Index]=Slots[Rest->GetTrianglePolygonGroup(T)].ToString().Contains(TEXT("Tire"));
                 if (!Shell) continue;
                 // The four tinted panes occupy separate UV islands in the GT
                 // paint atlas. The surrounding seals, roof and pillars belong
@@ -71,6 +74,7 @@ namespace
                 const FName Slot=Slots[Rest->GetTrianglePolygonGroup(T)];
                 Upholstery[Index]=Slot==TEXT("GT_rubber") || Slot==TEXT("GT_slate");
             }
+            if (Rubber.Contains(true)) Tyre=ShadyportTyreMeshes::Shape(*this,Rubber,TBitArray<>(false,Faces.Num()));
             UE_LOG(LogTemp,Verbose,TEXT("SHADYPORT_GT mesh=%s triangles=%d"),*Mesh->GetName(),Faces.Num());
         }
     };
@@ -216,7 +220,7 @@ void AShadyportCar::PreparePanels()
         Panels->Shapes[0]=GTSource(0,OriginalBody);
         Panels->Shapes[1]=GTSource(1,OriginalGlass);
         Panels->Shapes[2]=GTSource(2,Lid->GetStaticMesh());
-        Panels->Shapes[3]=GTSource(3,Wheels[0]->GetStaticMesh());
+        Panels->Shapes[3]=GTSource(3,OriginalWheel);
     }
     if (OriginalBody) Panels->Update(*OriginalBody,Crumple,SideFolds);
 }
@@ -253,6 +257,30 @@ bool AShadyportCar::TestPaneAnchor(uint8 Bit,uint64& Anchor)
 }
 #endif
 
+ShadyportTyres::State AShadyportCar::PanelTyre(int32 Part) const
+{
+    if (!TyreHits || !Panels || !Panels->Source(Part).Tyre) return ShadyportTyres::State::Sound;
+    return TyreState(TyreIndex(ContactPart(Part)));
+}
+
+UStaticMesh* AShadyportCar::WornWheel(int32 Wheel) const
+{
+    if (TyreState(Wheel)==ShadyportTyres::State::Sound) return nullptr;
+    if (!FleetVariant) return OriginalWheel ? ShadyportTyreMeshes::GT(*OriginalWheel,*GTSource(WheelPart,OriginalWheel)) : nullptr;
+    const int32 Part=FleetParts.IndexOfByKey(FleetWheels[Wheel]);
+    return Panels && Part!=INDEX_NONE
+        ? ShadyportTyreMeshes::Fleet(static_cast<const ShadyportFleetMeshes::FGeometry&>(Panels->Source(Part))) : nullptr;
+}
+
+float AShadyportCar::WheelRim(int32 Wheel)
+{
+    if (!FleetVariant && OriginalWheel)
+        if (const auto& Tyre=GTSource(WheelPart,OriginalWheel)->Tyre) return Tyre->Rim;
+    const int32 Part=FleetVariant ? FleetParts.IndexOfByKey(FleetWheels[Wheel]) : INDEX_NONE;
+    if (Panels && Part!=INDEX_NONE && Panels->Source(Part).Tyre) return Panels->Source(Part).Tyre->Rim;
+    return float(WheelHub(Wheel).Z+14.)*.75f;
+}
+
 bool AShadyportCar::PanelContact(const FVector& Start,const FVector& End,FHitResult& Hit,uint64& Anchor,uint8& Kind)
 {
     const FVector Ray=End-Start;
@@ -274,6 +302,7 @@ bool AShadyportCar::PanelContact(const FVector& Start,const FVector& End,FHitRes
         const auto& Shape=Panels->Source(Part);
         if (Shape.Faces.IsEmpty()) continue;
         const FVector Local=Pose.InverseTransformPosition(Start),Delta=Pose.InverseTransformVector(Ray);
+        const auto Tyre=PanelTyre(Part);
         const auto Bounds=Shape.Bounds.ExpandBy(Part<2 && (Crumple || SideFolds) ? 120. : .05);
         if (!FMath::LineBoxIntersection(Bounds,Local,Local+Delta*Best,Delta*Best)) continue;
         const auto& Points=Panels->Vertices(Part);
@@ -287,6 +316,7 @@ bool AShadyportCar::PanelContact(const FVector& Start,const FVector& End,FHitRes
                 I+=FShadyportPanelSource::BatchSize-1;
                 continue;
             }
+            if (Tyre==ShadyportTyres::State::Rim && Shape.Tyre->Gone[I]) continue;
             const bool Open=(BrokenPanes & Shape.Pane(I))!=0;
             const auto Tri=Shape.Faces[I];
             const FVector3f A=Points[Tri.X],AB=Points[Tri.Y]-A,AC=Points[Tri.Z]-A;
@@ -414,6 +444,7 @@ void AShadyportCar::RefreshPits(bool Rebuild)
         const auto& Faces=Panels->Source(Part).Faces;
         if (!Faces.IsValidIndex(PitFace(Address))) continue;
         FVector N;
+        if (PanelTyre(Part)==ShadyportTyres::State::Rim && Panels->Source(Part).Tyre->Gone[PitFace(Address)]) continue;
         const FVector P=Barycentre(Panels->Vertices(Part),Faces[PitFace(Address)],Address,N);
         const bool Glass=Panels->Glass(Part,PitFace(Address));
         if (BrokenPanes & Panels->Source(Part).Pane(PitFace(Address))) continue;

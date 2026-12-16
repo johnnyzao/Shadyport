@@ -129,6 +129,7 @@ bool AShadyportCar::SelectFleetCar(int32 Variant)
     if (Variant==FleetVariant) return true;
     if (!ApplyFleetVariant(Variant)) return false;
     FleetVariant=Variant;
+    bArmouredTyres=false;
     ResetDamage();
     ForceNetUpdate();
     return true;
@@ -161,6 +162,8 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
     for (const auto& Part:FleetParts) Part->DestroyComponent();
     FleetParts.Reset();
     FleetWheels.Reset();
+    FleetHubs.Reset();
+    TyreSink.Reset();
     DriveMotion={};
     WheelAngles.Reset();
     WheelLastYaw=GetActorRotation().Yaw;
@@ -209,7 +212,11 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         Component->RegisterComponent();
         FleetParts.Add(Component);
         const FString Name=Part.Name.ToString();
-        if (Name.StartsWith(TEXT("Roda_"))) FleetWheels.Add(Component);
+        if (Name.StartsWith(TEXT("Roda_")))
+        {
+            FleetWheels.Add(Component);
+            FleetHubs.Add(Component->GetRelativeLocation());
+        }
         if (Name.StartsWith(TEXT("Porta_"))) FleetDoors.Add(Component);
     }
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FLEET selected=%s wheels=%d doors=%d length=%.0f width=%.0f speed=%.0f net=%d"),
@@ -226,17 +233,17 @@ void AShadyportCar::MoveFleetParts(float Dt)
     for (int32 Index=0;Index<FleetWheels.Num();++Index)
     {
         const auto& Wheel=FleetWheels[Index];
-        const FVector Hub=Wheel->GetRelativeLocation();
+        const FVector Hub=WheelHub(Index);
         const bool bFront=Hub.X>0;
         const double Steer=bFront ? Rack*.54 : 0.;
-        const double RadiusCm=FMath::Max(20.,Hub.Z+14.);
+        const double RadiusCm=FMath::Max(15.,Hub.Z+14.-TyreSink[Index]);
         // Project chassis translation and rotation onto this tyre's rolling direction.
         const double Travel=Speed*Dt*FMath::Cos(FMath::DegreesToRadians(double(Slip))-Steer)
             +DeltaYaw*(Hub.X*FMath::Sin(Steer)-Hub.Y*FMath::Cos(Steer));
         double& Pitch=WheelAngles[Index];
         if ((bFront || !bRearLocked) && Speed!=0)
             Pitch=FMath::Fmod(Pitch-FMath::RadiansToDegrees(Travel/RadiusCm),360.);
-        Wheel->SetRelativeRotation(FRotator(Pitch,FMath::RadiansToDegrees(Steer),0));
+        Wheel->SetRelativeLocationAndRotation(Hub+FVector(0,0,TyreLift[Index]),FRotator(Pitch,FMath::RadiansToDegrees(Steer),0));
     }
     for (const auto& Door:FleetDoors)
     {
