@@ -1,4 +1,5 @@
 #include "FugaKeys.h"
+#include "FugaSettings.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
@@ -133,7 +134,7 @@ namespace
         if (!UseConfig()) return;
         for (int32 I=0;I<2*KeyActionCount;++I)
             GConfig->SetString(Section,*SlotId(I),*State().Keys[I].GetFName().ToString(),GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
+        FugaSettings::Commit();
     }
 
     bool Allowed(int32 I,const FKey& Key)

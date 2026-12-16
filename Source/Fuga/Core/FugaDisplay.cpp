@@ -113,6 +113,7 @@ namespace
         Settings->ConfirmVideoMode();
         // The engine reads these before the module loads, so the next launch opens the right window at once.
         Settings->SaveSettings();
+        FugaSettings::Commit();
         RefreshScale();
         UE_LOG(LogTemp,Display,TEXT("FUGA_DISPLAY borderless=%d chosen=%dx%d"),int32(bBorderless),
             Chosen(bBorderless).X,Chosen(bBorderless).Y);
@@ -123,7 +124,7 @@ namespace
         if (!GConfig || GGameUserSettingsIni.IsEmpty()) return;
         GConfig->SetBool(FugaSettings::Section,BorderlessKey,bBorderless,GGameUserSettingsIni);
         GConfig->SetInt(FugaSettings::Section,HeightKey,Height,GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
+        FugaSettings::Commit();
     }
 
     bool WindowFromCommandLine()
@@ -184,6 +185,7 @@ bool UFugaDisplay::ShouldCreateSubsystem(UObject* Outer) const
 void UFugaDisplay::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
+    FugaSettings::Protect();
     if (GConfig && !GGameUserSettingsIni.IsEmpty())
     {
         GConfig->GetBool(FugaSettings::Section,BorderlessKey,bBorderless,GGameUserSettingsIni);
@@ -197,6 +199,7 @@ void UFugaDisplay::Initialize(FSubsystemCollectionBase& Collection)
 
 void UFugaDisplay::Deinitialize()
 {
+    FugaSettings::Commit();
     FViewport::ViewportResizedEvent.RemoveAll(this);
     FCoreUObjectDelegates::PostLoadMapWithWorld.RemoveAll(this);
     Super::Deinitialize();

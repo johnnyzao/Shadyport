@@ -1,6 +1,7 @@
 #include "FugaAccessories.h"
 #include "FugaEstaleiro.h"
 #include "FugaGame.h"
+#include "FugaSettings.h"
 #include "Misc/ConfigCacheIni.h"
 
 namespace FugaAccessories
@@ -34,7 +35,7 @@ namespace FugaAccessories
         if (!GConfig || GGameUserSettingsIni.IsEmpty()) return;
         for (int32 I=0;I<Models;++I)
             GConfig->SetInt(Section,Estaleiro::Designs[I].Asset,Kit(Selection,I),GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
+        FugaSettings::Commit();
     }
 
     // Display meshes have centred pivots and no sockets. These art offsets are in

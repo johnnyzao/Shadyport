@@ -18,6 +18,8 @@
 #include "GameFramework/PlayerInput.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/DelayedAutoRegister.h"
+#include "Misc/Paths.h"
 
 namespace
 {
@@ -86,7 +88,7 @@ namespace
         using namespace FugaSettings;
         if (!UseMatchSettingsConfig()) return;
         GConfig->SetInt(Section,ShoulderKey,int32(Mode),GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
+        FugaSettings::Commit();
     }
 
     void SavePerspectiveMode(EPerspectiveMode Mode)
@@ -94,9 +96,100 @@ namespace
         using namespace FugaSettings;
         if (!UseMatchSettingsConfig()) return;
         GConfig->SetInt(Section,PerspectiveKey,int32(Mode),GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
+        FugaSettings::Commit();
     }
 
+}
+
+namespace
+{
+    using FStored=TMap<TPair<FString,FName>,FString>;
+    FStored Known; // player values as this window last read or wrote them
+    bool bProtected=false;
+
+    FStored PlayerValues(const FConfigFile& File)
+    {
+        FStored Result;
+        TArray<FString> Names;
+        File.GetKeys(Names);
+        for (const FString& Name : Names)
+            if (const FConfigSection* Values=Name.StartsWith(TEXT("Fuga.")) ? File.FindSection(Name) : nullptr)
+                for (FConfigSection::TConstIterator It(*Values);It;++It)
+                    Result.Add({Name,It.Key()},It.Value().GetSavedValueForWriting());
+        return Result;
+    }
+
+    // A test without its own -UserDir shares the player's file and must leave it alone.
+    bool OwnsFile()
+    {
+        const TCHAR* Line=FCommandLine::Get();
+        FString Folder;
+        return FParse::Value(Line,TEXT("UserDir="),Folder) ||
+            !(FApp::IsUnattended() || FParse::Param(Line,TEXT("RenderOffscreen")));
+    }
+
+    void PutValue(const TPair<FString,FName>& Key,const FString* Value)
+    {
+        const FString Name=Key.Value.ToString();
+        if (Value) GConfig->SetString(*Key.Key,*Name,**Value,GGameUserSettingsIni);
+        else GConfig->RemoveKey(*Key.Key,*Name,GGameUserSettingsIni);
+    }
+
+    // Servers skip the display subsystem but also save on exit.
+    FDelayedAutoRegisterHelper ProtectAtStart(EDelayedRegisterRunPhase::EndOfEngineInit,[](){ FugaSettings::Protect(); });
+}
+
+void FugaSettings::Protect()
+{
+    if (bProtected || GIsEditor || !GConfig || GGameUserSettingsIni.IsEmpty()) return;
+    FConfigFile* File=GConfig->FindConfigFile(GGameUserSettingsIni);
+    if (!File) return;
+    File->NoSave=true;
+    Known=PlayerValues(*File);
+    bProtected=true;
+}
+
+void FugaSettings::Commit()
+{
+    if (!GConfig || GGameUserSettingsIni.IsEmpty()) return;
+    Protect();
+    if (!bProtected)
+    {
+        GConfig->Flush(false,GGameUserSettingsIni);
+        return;
+    }
+    FConfigFile* File=GConfig->FindConfigFile(GGameUserSettingsIni);
+    if (!File || !OwnsFile()) return;
+    const FStored Mine=PlayerValues(*File);
+
+    // Keep what another window saved in the meantime, except where this one changed the same value.
+    FStored Merged;
+    FConfigFile Disk;
+    const FString Path=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
+    if (FPaths::FileExists(Path)) Disk.Read(Path);
+    if (Disk.Num()>0)
+    {
+        const FStored Theirs=PlayerValues(Disk);
+        TSet<TPair<FString,FName>> Keys;
+        for (const auto& Entry : Mine) Keys.Add(Entry.Key);
+        for (const auto& Entry : Theirs) Keys.Add(Entry.Key);
+        const auto Same=[](const FString* A,const FString* B){ return A && B ? A->Equals(*B) : A==B; };
+        for (const auto& Key : Keys)
+        {
+            const FString* Own=Mine.Find(Key);
+            const FString* Other=Theirs.Find(Key);
+            if (!Same(Own,Known.Find(Key)) || Same(Own,Other)) continue;
+            Merged.Add(Key,Own ? *Own : FString());
+            PutValue(Key,Other);
+        }
+    }
+    File->NoSave=false;
+    const bool bSaved=GConfig->Flush(false,GGameUserSettingsIni);
+    File->NoSave=true;
+    // This window keeps showing its own values, so a later save does not mistake them for a change.
+    for (const auto& Entry : Merged) PutValue(Entry.Key,Mine.Find(Entry.Key));
+    if (bSaved) Known=Mine;
+    UE_LOG(LogTemp,Display,TEXT("FUGA_SETTINGS saved=%d merged=%d"),int32(bSaved),Merged.Num());
 }
 
 void FugaSettings::FValues::Load()
@@ -236,7 +329,7 @@ bool FugaSettings::UsesFile() { return UseMatchSettingsConfig(); }
 
 void FugaSettings::Save()
 {
-    if (UseMatchSettingsConfig()) GConfig->Flush(false,GGameUserSettingsIni);
+    if (UseMatchSettingsConfig()) Commit();
 }
 
 bool FugaSettings::FValues::Step(EFugaSetting Setting,int32 Direction,UWorld* World)
@@ -306,7 +399,7 @@ bool FugaSettings::FValues::Step(EFugaSetting Setting,int32 Direction,UWorld* Wo
     if (UseMatchSettingsConfig())
     {
         GConfig->SetString(Section,Name,*Value,GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
+        FugaSettings::Commit();
     }
     return true;
 }
@@ -428,7 +521,7 @@ bool AFugaCharacter::AdjustMatchSetting(EFugaSetting Setting,int32 Direction)
     if (UseMatchSettingsConfig())
     {
         GConfig->SetString(Section,Name,*Value,GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
+        FugaSettings::Commit();
     }
     return true;
 }

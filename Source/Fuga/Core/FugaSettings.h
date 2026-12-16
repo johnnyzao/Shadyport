@@ -55,6 +55,10 @@ namespace FugaSettings
     };
 
     void Save();
+    // Every window shares one settings file and the engine rewrites all of it on exit.
+    // Protect leaves the writing to Commit, which stores only what this window changed.
+    void Protect();
+    void Commit();
     // False in automated runs that must not read or write the player's file.
     bool UsesFile();
 
