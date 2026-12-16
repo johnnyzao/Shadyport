@@ -694,12 +694,14 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
     TArray<AActor*,TInlineAllocator<7>> Counted;
     TArray<FVector_NetQuantize> Ends;
     Ends.Reserve(Pattern.Samples);
-    // Only the reticle selects characters. The eye path still checks scenery and vehicles,
-    // including cover behind a character that is outside the reticle.
+    // Only the reticle selects characters and vehicles. The body sits beside the lens, so its own path would
+    // clip a pillar or bumper while the reticle is clear through the window. Scenery still covers the body.
     FCollisionQueryParams CoverParams=Params;
     if (!Camera.Equals(Start))
     {
         for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
+            CoverParams.AddIgnoredActor(*It);
+        for (TActorIterator<AShadyportCar> It(GetWorld());It;++It)
             CoverParams.AddIgnoredActor(*It);
     }
     const float MoveSpread=IsBot() ? 0.f : MovementSpread();
@@ -719,7 +721,7 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
         uint8 Kind=ShadyportContact::Stone;
         uint64 Address=0;
         // Recheck both the camera ray and the path from the eyes after each
-        // pane breaks. A pillar or another occupant can still obstruct the shot.
+        // pane breaks. A pillar or occupant under the reticle can still obstruct the shot.
         bool Blocked=false;
         for (;;)
         {
