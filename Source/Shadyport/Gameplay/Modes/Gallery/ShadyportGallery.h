@@ -8,6 +8,7 @@
 #include "ShadyportKeys.h"
 #include "ShadyportSettings.h"
 #include "ShadyportSettingsPanel.h"
+#include "ShadyportStreet.h"
 #include "ShadyportTambor.h"
 #include "ShadyportWorldMap.h"
 #include "ShadyportGallery.generated.h"
@@ -21,18 +22,7 @@ public:
 };
 
 enum class EGalleryView { Menu, Inspect };
-enum class EExhibit { Person, Clip };
-
-struct FShadyportEntry
-{
-    FString Name, Variant, Place;
-    int32 Group;
-    EExhibit Kind;
-    FString Path, Audio;
-    FVector Base = FVector::ZeroVector;
-    double Width = 0, Height = 0;
-    FString Title() const { return Group ? Name + TEXT("  /  ") + Variant : Name; }
-};
+struct FShadyportClip { FString Name, Path; };
 
 UCLASS()
 class AShadyportGallery : public APlayerController
@@ -47,30 +37,21 @@ private:
     friend class UShadyportGalleryUI;
     friend struct FShadyportAlphaNet;
     friend class UShadyportPlayTime;
-    EGalleryView View=EGalleryView::Menu, ReturnView=EGalleryView::Menu;
-    TArray<FShadyportEntry> Items;
-    TArray<int32> Clips;
-    TArray<int32> Outfit;
-    int32 Slot=0;
+    EGalleryView View=EGalleryView::Menu;
+    TArray<FShadyportClip> Clips;
+    // Vestuário. See ShadyportGalleryStreet.cpp.
     bool bFitting=false;
-    bool bFaceMode=false;
-    int32 FaceSlot=0;
-    bool bSets=false;
-    TArray<TArray<int32>> DressHistory;
-    void RememberLook();
-    void UndoLook();
-    void DressCategory(int32 Id);
-    int32 DressValue(int32 Id) const;
-    void OpenCollection(int32 Mode);
-    TArray<int32> FaceDraft,SavedFace;
-    void ChooseFace(int32 Category,int32 Choice);
-    void PreviewDraft(int32 ChangedSlot=INDEX_NONE);
-    TArray<int32> SavedOutfit;
-    FString EquippedAvatar;
-    void DressChoice(int32 InSlot,int32 Choice);
-    void DressPreset(int32 Preset);
-    void FrameWardrobe();
-    void Dress(FKey Key);
+    int32 StreetSection=0, StreetArea=INDEX_NONE;
+    ShadyportStreet::FLook Street, StreetSaved;
+    TArray<ShadyportStreet::FLook> StreetHistory;
+    UPROPERTY(Transient) TObjectPtr<class USkeletalMeshComponent> StreetRig;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> StreetSheet;
+    void OpenWardrobe();
+    void FrameStreet();
+    void OpenStreetSection(int32 Section);
+    void WearStreet(const ShadyportStreet::FLook& Next);
+    void ChooseStreet(int32 Field,int32 Choice);
+    bool StreetKey(FKey Key);
     float MenuTime=0;
     // Cylinder, rounds and shots of the menu. Only the painting advances it.
     mutable ShadyportTambor::FMenu Stage;
@@ -125,8 +106,7 @@ private:
     ShadyportCity::FBase Home;
     void BaseAction(FKey Key);
     void SetCursorMode(bool bEnable);
-    bool Customizable() const;
-    int32 MenuRow=0, Selected=INDEX_NONE, ClipIndex=-1;
+    int32 MenuRow=0, ClipIndex=-1;
     FString Status;
     double Radius=0, Lift=0, Yaw=0, Pitch=0, Zoom=1;
     UPROPERTY() TObjectPtr<class UShadyportGalleryUI> Panel;
@@ -136,22 +116,17 @@ private:
     UPROPERTY() TObjectPtr<class UTexture2D> MenuArt;
     UPROPERTY() TObjectPtr<class UTexture2D> NameArt;
     UPROPERTY() TObjectPtr<class AShadyportIntro> Intro;
-    UPROPERTY() TObjectPtr<class UTexture2D> ClothingArt;
-    UPROPERTY() TObjectPtr<class UTexture2D> Portraits;
-    UPROPERTY() TObjectPtr<class UTexture2D> CategoryArt;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> MareSheet;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaPoints;
     void Catalog();
-    AActor* Model(const FShadyportEntry& Item, FVector Base);
     void SwitchView(EGalleryView Next);
     void Action(FKey Key);
-    void Inspect(int32 Id);
     void ClearStage();
     void Play();
     void UpdateCamera(float Dt);
 #if !UE_BUILD_SHIPPING
     void Test();
-    void WardrobeTest();
+    void StreetProbe();
 #endif
 };
 
@@ -173,7 +148,7 @@ private:
     FVector2D HoverPos=FVector2D(-1,-1);
     bool bSpinning=false;
     mutable ShadyportTambor::FClock ShotClock;
-    int32 PaintWardrobe(const AShadyportGallery& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer) const;
-    bool WardrobeClick(AShadyportGallery& P,FVector2D V);
+    int32 PaintStreet(const AShadyportGallery& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer) const;
+    bool StreetClick(AShadyportGallery& P,FVector2D V);
     int32 PaintMenu(const AShadyportGallery& Player, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer) const;
 };

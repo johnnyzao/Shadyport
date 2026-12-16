@@ -39,6 +39,9 @@ class AShadyportPlayerState : public APlayerState
 public:
     UPROPERTY(Replicated) uint8 Profile = 0;
     UPROPERTY(Replicated) uint8 MarketPack = 0;
+    // Saved street look of this player, one byte per field of ShadyportStreet::EField.
+    UPROPERTY(Replicated) TArray<uint8> Street;
+    UFUNCTION(Server,Reliable) void ServerStreet(const TArray<uint8>& Look);
     UPROPERTY(Replicated) bool bWanted = false;
     UPROPERTY(Replicated) bool bEast = false;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
@@ -275,6 +278,7 @@ public:
     void HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask=0x80);
     friend struct FShadyportDamageTest;
     friend struct FShadyportDamageNet;
+    friend struct FShadyportStreetRun;
     friend struct FShadyportLowShotTest;
     friend struct FShadyportAimPoseTest;
     friend struct FShadyportPoseMotionTest;
@@ -397,11 +401,14 @@ private:
     FShadyportReloadView ViewReload, WorldReload;
     int32 LastPose = -1;
     int32 LastModel = -1, LastPendant = -1;
-    TArray<int32> SoloOutfit;
-    TArray<int32> SoloFace;
+    // Street character worn by this runner (ShadyportStreetRunner.cpp).
+    TArray<uint8> StreetWorn;
+    bool bStreetSent=false;
+    double StreetSince=0;
+    void UpdateStreet(bool bLocal);
     float FootWeight=0, CrouchBlend=0, SlideSpeed=0;
     int32 LastBodyLook = INDEX_NONE;
-    int32 LastViewLook = INDEX_NONE;
+    bool bPlainArms = false;
     float Gait = 0;
     float Sway = 0;
     float Kick = 0;

@@ -7,10 +7,12 @@
 #include "ShadyportCity.h"
 #include "ShadyportEstaleiro.h"
 #include "ShadyportViewHandling.h"
-#include "ShadyportWardrobe.h"
-#include "ShadyportPeople.h"
 #include "ShadyportWearPack.h"
 #include "ShadyportRunnerAppearance.h"
+#include "ShadyportStreet.h"
+#if !UE_BUILD_SHIPPING
+void ShadyportStreetRunTick(class AShadyportCharacter& Runner);
+#endif
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Camera/CameraComponent.h"
@@ -196,10 +198,10 @@ void AShadyportCharacter::LoadRig()
                 PolpaImpacts.Add(ShadyportSfx::Load(Key));
     }
     auto* Body=LoadObject<USkeletalMesh>(nullptr,
-        ShadyportPeople::MainMesh);
+        ShadyportStreet::Driver);
     GetMesh()->SetSkeletalMesh(Body);
-    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
-        ShadyportWardrobe::Attach(*GetMesh(),0,0);
+    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender() && ShadyportStreet::Available())
+        ShadyportStreet::Hide(*GetMesh());
     Arms->SetSkeletalMesh(Body);
     Prop->AttachToComponent(Arms,FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
     OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
@@ -234,12 +236,10 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (bTestAim && Local && GetNetMode()==NM_Standalone) ShadyportAimPoseTest::Tick(*this);
     static const bool bTestMotion=FParse::Param(FCommandLine::Get(),TEXT("ShadyportPoseMotionTest"));
     if (bTestMotion && Local && GetNetMode()==NM_Standalone) ShadyportPoseMotionTest::Tick(*this);
+    if (Local && GetNetMode()==NM_Standalone) ShadyportStreetRunTick(*this);
 #endif
-    if (Local && LastPose<0 && GetNetMode()==NM_Standalone && ShadyportPeople::Supports(ShadyportLook::Active()))
-    {
-        SoloOutfit=ShadyportLook::EquipSolo(GetMesh(),Arms,SoloFace);
-        if (!SoloOutfit.IsEmpty()) ShadyportPeople::Apply(*GetMesh(),SoloOutfit,SoloFace);
-    }
+    const bool bStreet=ShadyportStreet::Available();
+    if (bStreet) UpdateStreet(Local);
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
         if (Identity && VisiblePack!=Identity->MarketPack)
@@ -249,12 +249,10 @@ void AShadyportCharacter::UpdateRig(float Dt)
             if (Local && VisiblePack && FootAudio.Started)
                 FootAudio.Play(this,FShadyportFootAudio::Pack);
         }
-        // The camera uses its own arms. The world mesh already includes the entire outfit.
         if (Local)
         {
-            const int32 Look=ShadyportRunnerAppearance::Atelier(Eyes.Get());
-            if (LastViewLook!=Look && ShadyportRunnerAppearance::Apply(*Arms,false,true,false,0,SoloOutfit,SoloFace))
-                LastViewLook=Look;
+            ShadyportRunnerAppearance::Atelier(Eyes.Get());
+            if (!bStreet && !bPlainArms) bPlainArms=ShadyportRunnerAppearance::PlainArms(*Arms);
         }
     }
     const double Now=Clock();

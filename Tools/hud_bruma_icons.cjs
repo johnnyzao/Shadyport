@@ -1,4 +1,4 @@
-// node Tools/hud_bruma_icons.cjs — use the same resvg installation as bruma_retrato.cjs.
+// node Tools/hud_bruma_icons.cjs — needs `npm install --prefix .artifacts/bruma-provador @resvg/resvg-js@2.6.2`.
 const fs = require('node:fs');
 const path = require('node:path');
 const { Resvg } = require(require.resolve('@resvg/resvg-js', {

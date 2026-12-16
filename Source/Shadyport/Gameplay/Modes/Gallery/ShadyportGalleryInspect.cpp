@@ -1,12 +1,12 @@
 #include "ShadyportGallery.h"
-#include "ShadyportLook.h"
-#include "ShadyportPeople.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "Components/PointLightComponent.h"
 #include "Animation/AnimSequence.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/Texture2D.h"
+#include "Engine/World.h"
 
 namespace
 {
@@ -34,58 +34,52 @@ void AShadyportGallery::ClearStage()
     for (AActor* A : Display) A->Destroy();
     Display.Reset();
     bFitting=false;
+    StreetRig=nullptr;
     Status.Reset();
     ClipIndex=-1;
 }
 
-void AShadyportGallery::Inspect(int32 Id)
+void AShadyportGallery::OpenWardrobe()
 {
-    if (!Items.IsValidIndex(Id)) return;
-    if (View!=EGalleryView::Inspect) ReturnView=View;
     ClearStage();
-    Selected=Id;
-    const auto& T=Items[Id];
-    Zoom=1;
-    Pitch=12;
-    Yaw=0;
-    // Native scale on the inspection deck, framed by its bounds.
-    auto* A=Model(T,FVector(12000,0,0));
+    auto* A=GetWorld()->SpawnActor<AActor>();
+    auto* Root=NewObject<USceneComponent>(A);
+    A->SetRootComponent(Root);
+    Root->RegisterComponent();
+    A->SetActorLocation(FVector(12000,0,0));
     Display.Add(A);
-    if (T.Kind==EExhibit::Person)
-    {
-        // A fixed soft fill at eye height keeps the eyes legible under the overhead sun.
-        auto* Fill=NewObject<UPointLightComponent>(A);
-        Fill->SetupAttachment(A->GetRootComponent());
-        Fill->SetAbsolute(true,true,false);
-        Fill->SetWorldLocation({11888,52,157});
-        Fill->SetMobility(EComponentMobility::Movable);
-        Fill->SetCastShadows(false);
-        Fill->SetIntensityUnits(ELightUnits::Candelas);
-        Fill->SetIntensity(2.25f);
-        Fill->SetSourceRadius(26.f);
-        Fill->SetAttenuationRadius(345.f);
-        Fill->SetLightColor(FLinearColor(.91f,.95f,1.f));
-        Fill->SetSpecularScale(.45f);
-        Fill->RegisterComponent();
-        if (auto* Skin=A->FindComponentByClass<USkeletalMeshComponent>())
-            Skin->PrestreamTextures(8.f,true);
-    }
-    FVector Origin,Half;
-    A->GetActorBounds(false,Origin,Half);
-    const double Span=FMath::Max(20.,2*Half.Size2D());
-    const double Heights=T.Height>0 ? T.Height : 2*Half.Z;
+    // A fixed soft fill at eye height keeps the eyes legible under the overhead sun.
+    auto* Fill=NewObject<UPointLightComponent>(A);
+    Fill->SetupAttachment(Root);
+    Fill->SetAbsolute(true,true,false);
+    Fill->SetWorldLocation({11888,52,157});
+    Fill->SetMobility(EComponentMobility::Movable);
+    Fill->SetCastShadows(false);
+    Fill->SetIntensityUnits(ELightUnits::Candelas);
+    Fill->SetIntensity(2.25f);
+    Fill->SetSourceRadius(26.f);
+    Fill->SetAttenuationRadius(345.f);
+    Fill->SetLightColor(FLinearColor(.91f,.95f,1.f));
+    Fill->SetSpecularScale(.45f);
+    Fill->RegisterComponent();
+    FittingRoom(A);
     int32 W,H;
     GetViewportSize(W,H);
     const double Aspect=H>0 ? double(W)/H : 1.78;
-    Lift=Heights*.5;
-    Radius=FMath::Max(Span*1.35,Heights*FMath::Max(Aspect,1.78)*1.79+Span*.38);
-    if (Customizable())
+    // Room for the tallest character with the arms away from the body.
+    Radius=182*FMath::Max(Aspect,1.78)*1.79+57;
+    bFitting=true;
+    StreetSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Pessoas/Rua/Texturas/T_Rua_UI.T_Rua_UI"),nullptr,LOAD_NoWarn);
+    Street=StreetSaved=ShadyportStreet::Read();
+    StreetHistory.Reset();
+    OpenStreetSection(0);
+    if (ShadyportStreet::Available())
     {
-        if (ShadyportPeople::Supports(T.Name)) FittingRoom(A);
-        SavedOutfit = ShadyportLook::Read(T.Name);
-        Outfit = SavedOutfit;
-        EquippedAvatar = ShadyportLook::Active();
+        StreetRig=ShadyportStreet::Spawn(*A);
+        ShadyportStreet::Apply(*StreetRig,Street);
+        StreetRig->PrestreamTextures(10.f,true);
     }
+    else Status=TEXT("The characters are not installed on this PC");
     SwitchView(EGalleryView::Inspect);
 }
 
@@ -95,15 +89,13 @@ void AShadyportGallery::Play()
     if (Clips.Num()) ClipIndex=(ClipIndex+1)%Clips.Num();
     if (FirstClip)
     {
-        const int32 Jog=Clips.IndexOfByPredicate([&](int32 I){return Items[I].Path.EndsWith(TEXT("MF_Unarmed_Jog_Fwd"));});
+        const int32 Jog=Clips.IndexOfByPredicate([](const FShadyportClip& Clip){return Clip.Path.EndsWith(TEXT("MF_Unarmed_Jog_Fwd"));});
         if (Jog!=INDEX_NONE) ClipIndex=Jog;
     }
-    if (ClipIndex<0) return;
-    for (AActor* A : Display)
-        if (auto* Skin=A->FindComponentByClass<USkeletalMeshComponent>())
-            if (auto* Clip=LoadObject<UAnimSequence>(nullptr,*Items[Clips[ClipIndex]].Path))
-            {
-                Skin->PlayAnimation(Clip,false);
-                Status=Items[Clips[ClipIndex]].Name;
-            }
+    if (ClipIndex<0 || !StreetRig) return;
+    if (auto* Clip=LoadObject<UAnimSequence>(nullptr,*Clips[ClipIndex].Path))
+    {
+        StreetRig->PlayAnimation(Clip,false);
+        Status=Clips[ClipIndex].Name;
+    }
 }

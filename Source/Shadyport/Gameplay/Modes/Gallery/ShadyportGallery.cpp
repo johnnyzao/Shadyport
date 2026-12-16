@@ -1,13 +1,11 @@
 #include "ShadyportGallery.h"
 #include "ShadyportCar.h"
-#include "ShadyportPeople.h"
 #include "UnrealClient.h"
 #include "TimerManager.h"
 #include "ShadyportMenu.h"
 #include "ShadyportIntro.h"
 #include "ShadyportConnection.h"
 #include "Engine/GameInstance.h"
-#include "ShadyportLook.h"
 #include "Components/AudioComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "ShadyportSfx.h"
@@ -45,9 +43,6 @@ void AShadyportGallery::BeginPlay()
     ShadyportSfx::WarmMenu(GetWorld());
     MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/T_Baia.T_Baia"), nullptr, LOAD_NoWarn);
     NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/Tambor/T_Shadyport.T_Shadyport"), nullptr, LOAD_NoWarn);
-    ClothingArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Pessoas/Ladrao1024/Cais/T_Cais_UI.T_Cais_UI"));
-    Portraits=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Bruma/RostosLadrao.RostosLadrao"),nullptr,LOAD_NoWarn);
-    CategoryArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Bruma/CategoriasBruma.CategoriasBruma"));
     Panel=CreateWidget<UShadyportGalleryUI>(this,UShadyportGalleryUI::StaticClass());
     Panel->SetIsFocusable(true);
     Panel->AddToViewport();
@@ -182,8 +177,7 @@ void AShadyportGallery::BeginPlay()
     {
         MenuRow=ShadyportMenu::Outfit;
         Action(EKeys::Enter);
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_WARDROBE ready=%d avatar=%s"),int32(View==EGalleryView::Inspect && bFitting),
-            Items.IsValidIndex(Selected) ? *Items[Selected].Name : TEXT("none"));
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_WARDROBE ready=%d"),int32(View==EGalleryView::Inspect && bFitting));
     }
 #if !UE_BUILD_SHIPPING
     if (View==EGalleryView::Inspect)
@@ -305,15 +299,14 @@ void AShadyportGallery::Action(FKey K)
         return;
     }
     if (bSettings && View==EGalleryView::Menu) { SettingsAction(K); return; }
-    if (bFitting && K!=EKeys::MouseScrollDown && K!=EKeys::MouseScrollUp && K!=EKeys::R && K!=EKeys::SpaceBar)
+    if (bFitting)
     {
-        Dress(K);
-        if (!bFitting && ReturnView==EGalleryView::Menu)
+        if (!StreetKey(K))
         {
-            ClearStage();
-            SwitchView(EGalleryView::Menu);
+            if (K==EKeys::MouseScrollUp) Zoom=FMath::Max(.135,Zoom/1.12);
+            else if (K==EKeys::MouseScrollDown) Zoom=FMath::Min(2.6,Zoom*1.12);
+            else if (K==EKeys::SpaceBar) Play();
         }
-        else if (!bFitting) SetCursorMode(false);
         return;
     }
 #if WITH_EDITOR
@@ -346,15 +339,7 @@ void AShadyportGallery::Action(FKey K)
         {
             FireRow();
             ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Fire,true);
-            if (MenuRow==ShadyportMenu::Outfit)
-            {
-                const int32 Id=Items.IndexOfByPredicate([&](const FShadyportEntry& Item)
-                {
-                    return Item.Kind==EExhibit::Person && Item.Path==ShadyportPeople::MainMesh;
-                });
-                Inspect(Id);
-                if (Customizable()) Action(EKeys::V);
-            }
+            if (MenuRow==ShadyportMenu::Outfit) OpenWardrobe();
             else if (MenuRow==ShadyportMenu::Settings) OpenSettings();
             else if (MenuRow==ShadyportMenu::Lab)
             {
@@ -369,18 +354,7 @@ void AShadyportGallery::Action(FKey K)
             else if (MenuRow==ShadyportMenu::Map) OpenMap();
             else LeaveMenu([](AShadyportGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });
         }
-        return;
     }
-    if (K==EKeys::V && Customizable()) { Dress(K); SetCursorMode(bFitting); }
-    else if (K==EKeys::Escape || K==EKeys::RightMouseButton)
-    {
-        ClearStage();
-        SwitchView(ReturnView);
-    }
-    else if (K==EKeys::MouseScrollUp || K==EKeys::Up) Zoom=FMath::Max(bFitting ? .135 : .32,Zoom/1.12);
-    else if (K==EKeys::MouseScrollDown || K==EKeys::Down) Zoom=FMath::Min(2.6,Zoom*1.12);
-    else if (K==EKeys::R) { Zoom=1; Yaw=0; Pitch=12; if (bFitting) FrameWardrobe(); }
-    else if (K==EKeys::SpaceBar) Play();
 }
 
 void AShadyportGallery::UpdateCamera(float Dt)
@@ -451,22 +425,16 @@ void AShadyportGallery::UpdateCamera(float Dt)
         Lens->SetActorLocationAndRotation(Eye,Aim);
         return;
     }
-    float DX,DY;
-    GetInputMouseDelta(DX,DY);
-    if (bFitting) DX=DY=0;
-    const auto Axis=[this](FKey Plus,FKey Minus){ return int(IsInputKeyDown(Plus))-int(IsInputKeyDown(Minus)); };
     Cam->SetFieldOfView(54);
-    Yaw+=DX*.38+(bFitting ? 0. : Dt*65*Axis(EKeys::Right,EKeys::Left));
-    const bool Portrait=bFitting && bFaceMode && Items.IsValidIndex(Selected) && ShadyportPeople::Supports(Items[Selected].Name);
-    Pitch=FMath::Clamp(Pitch-DY*.2,Portrait ? -14. : 1.,76.);
+    Pitch=FMath::Clamp(Pitch,1.,76.);
     for (AActor* A : Display) A->SetActorRotation(FRotator(0,Yaw,0));
     const FRotator Rot(-Pitch,0,0);
     int32 W=0,H=0;
     GetViewportSize(W,H);
     const double Aspect=W>0 && H>0 ? double(W)/H : 16./9.;
-    const double Frame=bFitting ? FMath::Max(1.,Aspect/(16./9.)) : 1.;
+    const double Frame=FMath::Max(1.,Aspect/(16./9.));
     const double Distance=Radius*Zoom*Frame;
-    const double Centre=bFitting ? -Distance*(Portrait ? .185 : .191)/Frame : 0.;
+    const double Centre=-Distance*.191/Frame;
     Lens->SetActorLocationAndRotation(FVector(12000,Centre,Lift)-Rot.Vector()*Distance,Rot);
 }
 
@@ -480,7 +448,7 @@ void AShadyportGallery::PlayerTick(float Dt)
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);
 #if !UE_BUILD_SHIPPING
-    if (FParse::Param(FCommandLine::Get(),TEXT("WardrobeTest"))) WardrobeTest();
-    else if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest"))) Test();
+    if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest"))) Test();
+    else StreetProbe();
 #endif
 }

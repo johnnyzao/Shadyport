@@ -1,16 +1,13 @@
 #include "ShadyportGallery.h"
 #include "ShadyportKeys.h"
-#include "ShadyportPeople.h"
 #include "ShadyportTrade.h"
 #include "ShadyportBruma.h"
 #include "ShadyportMenu.h"
 #include "ShadyportTambor.h"
 #include "ShadyportSettingsPanel.h"
 #include "ShadyportCar.h"
-#include "ShadyportLook.h"
 #include "ShadyportPlayTime.h"
 #include "ShadyportSfx.h"
-#include "ShadyportWardrobe.h"
 #include "ShadyportWorldMap.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/AudioComponent.h"
@@ -376,7 +373,7 @@ int32 UShadyportGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G
     using namespace GalleryUI;
     const auto* P=GetOwningPlayer<AShadyportGallery>();
     if (!P) return Layer;
-    if (P->bFitting) return PaintWardrobe(*P,G,Out,Layer);
+    if (P->bFitting) return PaintStreet(*P,G,Out,Layer);
     if (P->View==EGalleryView::Menu)
     {
         auto& Shot=P->Stage.Shot;
@@ -396,21 +393,6 @@ int32 UShadyportGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G
         Shot.Paint(Pen);
         return Layer;
     }
-    if (!P->Items.IsValidIndex(P->Selected)) return Layer;
-    const auto& T=P->Items[P->Selected];
-    const FVector2D Extent=(G.GetLocalSize()*.5)/Scale(G)-FVector2D(640,360);
-    const ShadyportBruma::FPaper B(G,Out,Layer,Scale(G),P->ClothingArt);
-    using namespace ShadyportBruma;
-    B.Shade(-Extent.X,-Extent.Y,1280+Extent.X*2,185+Extent.Y,RGB(0x06121B,.78f),RGB(0x06121B,0));
-    B.Shade(-Extent.X,508,1280+Extent.X*2,212+Extent.Y,RGB(0x06121B,0),RGB(0x06121B,.94f));
-    B.Box(44,40,26,3,ShadyportBruma::Gold);
-    B.Label(81,41,13,TEXT("T H E   B A Y     /     F I T T I N G   R O O M"),Ivory,245,false,true);
-    B.Label(44,87,36,T.Name,Ivory,290,false,true);
-    B.Label(44,126,17,T.Place,Fog,485,false,true);
-    if (!P->Status.IsEmpty() && !P->Status.Contains(TEXT("_"))) B.Label(44,600,18,P->Status,ShadyportBruma::Gold,420,false,true);
-    if (P->Customizable()) B.Label(44,655,18,TEXT("V    Customize"),ShadyportBruma::Gold,235,false,true);
-    B.Label(270,655,16,TEXT("Space    Animate      /      Mouse    Rotate and zoom"),Ivory,744,false,true);
-    B.Label(1093,655,16,TEXT("Esc    Back"),Ivory,130,false,true);
     return Layer;
 }
 
@@ -463,7 +445,7 @@ FReply UShadyportGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerE
     if (P && P->bFitting && bSpinning && E.IsMouseButtonDown(EKeys::LeftMouseButton))
     {
         P->Yaw+=E.GetCursorDelta().X*.34;
-        P->Pitch=FMath::Clamp(P->Pitch+E.GetCursorDelta().Y*.14,P->bFaceMode?-14.:1.,76.);
+        P->Pitch=FMath::Clamp(P->Pitch+E.GetCursorDelta().Y*.14,1.,76.);
     }
     else if (P && P->bSettings && P->View==EGalleryView::Menu)
     {
@@ -559,7 +541,7 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
     }
     if (P->bFitting)
     {
-        bSpinning=!WardrobeClick(*P,V);
+        bSpinning=!StreetClick(*P,V);
         return FReply::Handled();
     }
     const int32 I=GalleryUI::Hit(G,E,P->View);

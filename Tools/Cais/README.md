@@ -1,10 +1,12 @@
-# Coleção Cais
+# Mochilas Cais
+
+O jogo usa só as cinco mochilas. A roupa, os chapéus e os extras desta coleção saíram em dezembro de 2026. O gerador ainda os modela, porque partilham o atlas de cor, mas o importador ignora-os.
 
 A coleção usa o esqueleto e o espaço de referência do Ladrão 1024. As peças são geradas pelo Blender 4.5 em centímetros. O ficheiro de origem é `Assets/Personagens/Modelos/Ladrao1024/SK_Ladrao.fbx`. O modelo jogável usa as costas corrigidas pelo exportador do Vestuário.
 
 ## Reconstrução
 
-Na raiz do Shadyport, com Blender, Python, NumPy, OpenCV, Pillow e Unreal 5.9 disponíveis, executa este bloco em PowerShell. A importação substitui os 31 recursos em `/Game/Shadyport/Pessoas/Ladrao1024/Cais`. Não substitui o esqueleto partilhado nem o corpo.
+Na raiz do Shadyport, com Blender, Python, NumPy, OpenCV, Pillow e Unreal 5.9 disponíveis, executa este bloco em PowerShell. A importação substitui as mochilas, as miniaturas, o material e a textura em `/Game/Shadyport/Pessoas/Ladrao1024/Cais`. Não substitui o esqueleto partilhado nem o corpo.
 
 ```powershell
 $ue = 'E:/EpicGames/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
@@ -29,8 +31,7 @@ try {
 
 ## Encaixe e verificação
 
-- `SK_Roupa01…06` acompanha a pose do corpo. Cada peça inclui gola, peito, flancos e costas. O blusão original fornece mangas, base e vincos.
-- As malhas estáticas usam a inversa da transformação do osso na pose de referência. Os seis chapéus e os extras 02 e 04 acompanham a cabeça. Os outros extras e as cinco mochilas acompanham `spine_05`. As alças estão incorporadas em cada mochila.
+- As malhas estáticas usam a inversa da transformação do osso na pose de referência. As cinco mochilas acompanham `spine_05`. As alças estão incorporadas em cada mochila.
 - Os UV de `M_Cais` escolhem uma amostra de tecido pigmentado em `T_Cais`. A semente fixa mantém a trama entre reconstruções.
-- Os ícones são projeções ortográficas das malhas com teste de profundidade. `T_Cais_UI` reserva as primeiras seis linhas para roupa, cabeça, extras, mochilas, luvas e sapatos. A célula 56 representa a opção vazia. As texturas `T_Mochila01…05` repetem as células das mochilas para o inventário.
-- A importação verifica escala, orientação das mochilas, materiais e esqueleto. O importador FBX do Unreal pode reconstruir a pose de referência das peças de roupa. Confirma o resultado no Mostruário, em particular os ombros e a gola de perfil e de costas, e em movimento no jogo.
+- Os ícones são projeções ortográficas das malhas com teste de profundidade. O inventário usa `T_Mochila01…05`.
+- A importação verifica a escala, a orientação e os materiais. Confirma o encaixe nas costas em movimento no jogo.

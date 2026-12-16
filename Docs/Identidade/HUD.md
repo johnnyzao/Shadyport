@@ -96,8 +96,8 @@ Compilar ShadyportEditor Win64 DebugGame. Executar `Tests/HUD.ps1 -DebugGame -Ci
 
 ## Inventário e provador
 
-[Editor de personagem aprovado](Bruma/Personagem/index.html) · [Duarte no Unreal](Bruma/Personagem/Capturas/Bruma-Unreal-Duarte.png) · [Leonor no Unreal](Bruma/Personagem/Capturas/Bruma-Unreal-Leonor.png)
+O [Vestuário](../../Assets/Personagens/Modelos/Rua/README.md) abre pelo menu e mostra só as personagens de rua. À esquerda ficam as secções e as opções, com a personagem à direita.
 
-No inventário, **F2** abre o editor de personagem. A composição segue a captura enviada pelo jogador. À esquerda, a barra vertical dá acesso a Rosto, Cabelo, Vestuário, Acessórios e Conjuntos. A grelha mostra oito cabeças em quatro colunas e duas linhas. As opções de pele, olhos e sobrancelhas ficam ao lado da grelha. A personagem ocupa a direita em plano de peito, sobre um fundo de estúdio. Os dois perfis no canto superior direito alternam entre Duarte e Leonor. A miniatura ativa recebe o contorno dourado e uma marca de seleção.
+O primeiro [editor de personagem](Bruma/Personagem/index.html), com Duarte e Leonor, fica como registo. Esses modelos saíram do jogo em dezembro de 2026.
 
-A [base partilhada de Bruma](../../Source/Shadyport/UI/ShadyportBruma.h) reúne a paleta, a tipografia e o desenho dos controlos do inventário e do provador. Os [modelos e controlos](../../Assets/Personagens/Modelos/README.md), as [miniaturas dos rostos](../../Assets/Interface/Bruma/Rostos.png) e os [ícones de vestuário](../../Assets/Interface/Bruma/Estilos.svg) acompanham a implementação nativa.
+A [base partilhada de Bruma](../../Source/Shadyport/UI/ShadyportBruma.h) reúne a paleta, a tipografia e o desenho dos controlos do inventário e do Vestuário.

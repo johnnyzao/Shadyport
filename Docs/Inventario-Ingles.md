@@ -205,55 +205,16 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 
 ### 2.8 Vestuário
 
-No vestuário, «Salina» passa a **Salt Flats** e «Expedição» a **Expedition**.
-
 | Português | Inglês |
 | --- | --- |
-| Roupa | Clothing |
 | Cabeça | Head |
-| Acessório | Accessory |
 | Mochila | Backpack |
-| Luvas | Gloves |
 | Rosto | Face |
 | Cabelo | Hair |
-| Vestuário | Wardrobe |
-| Acessórios | Accessories |
-| Conjuntos | Outfits |
 | Extras | Extras |
 | Mochilas | Backpacks |
-| Calçado | Footwear |
-| Chuva de verão | Summer Rain |
-| Mar profundo | Deep Sea |
-| Terracota | Terracotta |
-| Alfândega | Customs House |
-| Vindima | Grape Harvest |
-| Sem chapéu | No hat |
-| Boné de vela | Sailing cap |
-| Chapéu de chuva | Rain hat |
-| Boina da Sé | Old Town beret |
-| Gorro canelado | Ribbed beanie |
-| Panamá | Panama hat |
-| Quepe de piloto | Pilot cap |
-| Sem acessório | No accessory |
-| Auscultadores | Headphones |
-| Estojo | Pouch |
-| Brincos | Earrings |
-| Máquina fotográfica | Camera |
-| Sem mochila | No backpack |
-| Sem luvas | No gloves |
-| Menta | Mint |
-| Couro | Leather |
 | Coral | Coral |
-| Marfim | Ivory |
-| Ardósia | Slate |
-| Petróleo | Petrol |
-| Caramelo | Caramel |
 | Telha | Brick |
-| Vela | Sailing |
-| Fim de tarde | Late Afternoon |
-| Jogável | Playable |
-| Blusão amarelo · Personagem principal | Yellow jacket · Main character |
-| Animação | Animation |
 
 ## 3. Interface
 
@@ -317,29 +278,21 @@ No vestuário, «Salina» passa a **Salt Flats** e «Expedição» a **Expeditio
 
 | Português | Inglês |
 | --- | --- |
-| Rosto %02d | Face %02d |
 | PELE | SKIN |
 | OLHOS | EYES |
 | SOBRANCELHAS | EYEBROWS |
 | COR DO CABELO | HAIR COLOR |
 | Baixo | Low |
 | Alto | High |
-| De lado | Side |
 | Retirar | Remove |
 | Repor original | Restore original |
 | Em movimento | In motion |
-| A mochila é para experimentar. Na Baía usas a do inventário. | This backpack is a preview. In the Bay you wear the one from your inventory. |
 | Alterações por guardar | Unsaved changes |
-| Guardar e usar | Save and wear |
 | Desfazer | Undo |
 | Repor | Reset |
 | Rodar | Rotate |
 | Animar | Animate |
 | Erro ao guardar o visual | Could not save the look |
-| Guardado · equipado em solo | Saved · equipped in solo |
-| V    Personalizar | V    Customize |
-| Espaço    Animar      /      Rato    Rodar e ampliar | Space    Animate      /      Mouse    Rotate and zoom |
-| Esc    Voltar | Esc    Back |
 
 ### 3.3 Definições
 

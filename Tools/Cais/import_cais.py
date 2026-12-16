@@ -1,4 +1,4 @@
-"""Unreal 5.9 Python commandlet. Import the original Cais wardrobe into a dedicated package."""
+"""Unreal 5.9 Python commandlet. Import the five Cais backpacks. The old clothes are no longer part of the game."""
 from pathlib import Path
 import os
 import unreal as u
@@ -92,13 +92,12 @@ def import_mesh(file,mat):
     save(mesh)
 
 
-icon('T_Cais_UI.png')
 for n in range(1,6):
     icon(f'T_Mochila{n:02}.png')
 if not os.environ.get('SHADYPORT_CAIS_ICONS'):
     mat=material()
-    files=sorted(src.glob('*.fbx'))
-    assert len(files)==23
+    files=sorted(src.glob('SM_Mochila*.fbx'))
+    assert len(files)==5
     for file in files:
         import_mesh(file,mat)
 u.log('CAIS_OK')

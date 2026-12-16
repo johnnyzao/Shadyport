@@ -1,0 +1,324 @@
+#include "ShadyportGallery.h"
+#include "ShadyportBruma.h"
+#include "ShadyportStreet.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/Texture2D.h"
+
+// Page of the Vestuário: the street characters and everything that can be changed on them.
+namespace StreetPage
+{
+    using namespace ShadyportStreet;
+    enum ESection : int32 { Characters, Physique, Faces, Haircut, BeardCut, Paint, Scars, Tattoos, Sections };
+    const TCHAR* const Names[Sections]={TEXT("Characters"),TEXT("Body"),TEXT("Face"),TEXT("Hair"),TEXT("Beard"),TEXT("Makeup"),TEXT("Marks"),TEXT("Tattoos")};
+    // The field shown as cards in each section.
+    constexpr int32 Main[Sections]={INDEX_NONE,Body,Face,Cut,Beard,Makeup,Mark,INDEX_NONE};
+    constexpr float Rail=24, RailW=112, Top=167, Grid=152, StepX=100, StepY=80, W=94, H=74;
+    constexpr int32 SheetRows=11;
+
+    struct FSwatchBox { int32 Field,Value; float X,Y,Side; };
+    struct FPalette { int32 Field; const TCHAR* Name; float X,Y; int32 Columns; float Side,Step; };
+
+    float Bottom(int32 Section,int32 Sex)
+    {
+        const int32 Field=Main[Section];
+        const int32 Cards=Field==INDEX_NONE ? Heroes : Limit(Field,Sex);
+        return Top+FMath::DivideAndRoundUp(Cards,4)*StepY;
+    }
+    TArray<FPalette> Palettes(int32 Section,int32 Sex)
+    {
+        const float Y=Bottom(Section,Sex)+12;
+        switch (Section)
+        {
+            case Physique: return {{Skin,TEXT("SKIN"),Grid,Y+56,6,30,34}};
+            case Faces: return {{Eyes,TEXT("EYES"),Grid,Y,6,30,34},{Brows,TEXT("EYEBROWS"),Grid,Y+62,15,22,26}};
+            case Haircut: return {{Hair,TEXT("HAIR COLOR"),Grid,Y,15,22,26},{Tips,TEXT("TIPS"),Grid,Y+78,15,22,26}};
+            case BeardCut: if (Sex) return {}; return {{BeardColor,TEXT("BEARD COLOR"),Grid,Y,15,22,26}};
+            case Paint: return {{Shadow,TEXT("EYESHADOW"),Grid+412,Top-3,1,30,34},{Lips,TEXT("LIPSTICK"),Grid+412,Top+232,1,30,34}};
+            default: return {};
+        }
+    }
+    template<class F> void Swatches(int32 Section,int32 Sex,F Visit)
+    {
+        for (const FPalette& P : Palettes(Section,Sex))
+            for (int32 I=0;I<Limit(P.Field,Sex);++I)
+                Visit(FSwatchBox{P.Field,I,P.X+(I%P.Columns)*P.Step,P.Y+18+(I/P.Columns)*P.Step,P.Side});
+    }
+    struct FChip { int32 Area,Choice; float X,Y,Width; };
+    // Area INDEX_NONE holds the complete sets.
+    template<class F> void Chips(F Visit)
+    {
+        for (int32 I=0;I<=InkSets;++I) Visit(FChip{INDEX_NONE,I-1,Grid+I*104.f,Top+18,98});
+        for (int32 A=0;A<InkAreas;++A)
+            for (int32 I=0;I<Limit(InkFace+A,0);++I) Visit(FChip{A,I,Grid+I*84.f,Top+76+A*56.f,80});
+    }
+    // Position in the sheet of thumbnails. See ShadyportStreetProbe.
+    int32 Thumb(int32 Field,int32 Sex,int32 Choice)
+    {
+        if (Field==INDEX_NONE) return Choice;
+        int32 Base=Heroes;
+        for (const int32 F : {Body,Face,Cut,Beard,Makeup,Mark})
+        {
+            const int32 Skip=F==Body || F==Face ? 0 : 1;
+            for (int32 S=0;S<2;++S)
+            {
+                const int32 N=Limit(F,S)-Skip;
+                const bool bShared=F==Makeup || F==Mark;
+                if (F==Field && (S==Sex || bShared)) return Choice<Skip ? INDEX_NONE : Base+Choice-Skip;
+                Base+=N;
+                if (bShared) break;
+            }
+        }
+        return INDEX_NONE;
+    }
+}
+
+void AShadyportGallery::FrameStreet()
+{
+    using namespace StreetPage;
+    const double Tall=ShadyportStreet::Height(Street);
+    struct FFrame { double Lift,Zoom,Yaw,Pitch; };
+    static constexpr FFrame Frames[Sections]={{.475,.812,17,3},{.475,.812,17,3},{.905,.2,12,1},{.925,.225,28,2},{.895,.19,14,1},{.912,.18,6,1},{.905,.195,10,1},{.70,.49,14,2}};
+    FFrame F=Frames[StreetSection];
+    if (StreetSection==Tattoos)
+    {
+        static constexpr FFrame Areas[InkAreas]={{.905,.195,8,1},{.845,.2,12,1},{.75,.31,6,1},{.75,.33,186,1},{.62,.42,48,1},{.62,.42,-48,1}};
+        if (StreetArea>=0 && StreetArea<InkAreas) F=Areas[StreetArea];
+    }
+    Lift=Tall*F.Lift;
+    Zoom=F.Zoom;
+    Yaw=F.Yaw;
+    Pitch=F.Pitch;
+}
+
+void AShadyportGallery::OpenStreetSection(int32 Section)
+{
+    StreetSection=(Section+StreetPage::Sections)%StreetPage::Sections;
+    StreetArea=INDEX_NONE;
+    Status.Reset();
+    FrameStreet();
+}
+
+void AShadyportGallery::WearStreet(const ShadyportStreet::FLook& Next)
+{
+    if (!StreetRig || Next==Street) return;
+    if (StreetHistory.Num()>=24) StreetHistory.RemoveAt(0);
+    StreetHistory.Add(Street);
+    Street=Next;
+    ShadyportStreet::Check(Street);
+    Status.Reset();
+    ShadyportStreet::Apply(*StreetRig,Street);
+}
+
+void AShadyportGallery::ChooseStreet(int32 Field,int32 Choice)
+{
+    auto Next=Street;
+    if (Field==ShadyportStreet::Sex) ShadyportStreet::SetSex(Next,Choice);
+    else
+    {
+        // Tips that match the hair keep following its colour.
+        if (Field==ShadyportStreet::Hair && Next[ShadyportStreet::Tips]==Next[ShadyportStreet::Hair]) Next[ShadyportStreet::Tips]=Choice;
+        Next[Field]=Choice;
+    }
+    WearStreet(Next);
+}
+
+// Returns false for the shared camera and animation keys.
+bool AShadyportGallery::StreetKey(FKey Key)
+{
+    using namespace StreetPage;
+    if (Key==EKeys::Escape || Key==EKeys::RightMouseButton)
+    {
+        ClearStage();
+        SwitchView(EGalleryView::Menu);
+    }
+    else if (Key==EKeys::Enter)
+    {
+        const bool bDone=ShadyportStreet::Save(Street);
+        if (bDone) StreetSaved=Street;
+        Status=bDone ? TEXT("Look saved") : TEXT("Could not save the look");
+    }
+    else if (Key==EKeys::Z)
+    {
+        if (StreetHistory.IsEmpty() || !StreetRig) return true;
+        Street=StreetHistory.Pop();
+        Status.Reset();
+        ShadyportStreet::Apply(*StreetRig,Street);
+    }
+    else if (Key==EKeys::BackSpace) WearStreet(StreetSaved);
+    else if (Key==EKeys::Up || Key==EKeys::Down) OpenStreetSection(StreetSection+(Key==EKeys::Up ? -1 : 1));
+    else if (Key==EKeys::Left || Key==EKeys::Right)
+    {
+        const int32 Step=Key==EKeys::Left ? -1 : 1, Field=Main[StreetSection];
+        if (Field!=INDEX_NONE)
+        {
+            const int32 N=Limit(Field,Street[Sex]);
+            if (N>0) ChooseStreet(Field,(Street[Field]+N+Step)%N);
+            return true;
+        }
+        const bool bInk=StreetSection==Tattoos;
+        const int32 N=bInk ? InkSets : Heroes;
+        auto Try=[&](int32 I){ auto Next=Street; if (bInk) InkSet(Next,I); else Next=Hero(I); return Next; };
+        int32 Now=0;
+        while (Now<N && Try(Now)!=Street) ++Now;
+        WearStreet(Try(Now==N ? 0 : (Now+N+Step)%N));
+    }
+    else if (Key==EKeys::R) FrameStreet();
+    else return Key==EKeys::Tab;
+    return true;
+}
+
+int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer) const
+{
+    using namespace ShadyportBruma;
+    using namespace StreetPage;
+    const auto Size=G.GetLocalSize();
+    const FPaper D(G,Out,Layer,FMath::Max(.01f,float(FMath::Min(Size.X/1280.,Size.Y/720.))),nullptr);
+    const float Ex=D.Origin.X/D.S,Ey=D.Origin.Y/D.S;
+    const auto Clear=Night.CopyWithNewOpacity(0),Line=Ivory.CopyWithNewOpacity(.12f);
+    const auto Hot=[&](float X,float Y,float Wide,float Tall){return In(HoverPos,X,Y,Wide,Tall);};
+    const int32 Section=P.StreetSection,Sex=P.Street[ShadyportStreet::Sex];
+    D.Shade(-Ex,-Ey,790+Ex,720+2*Ey,RGB(0x060D18,.88f),Clear,true);
+    D.Shade(-Ex,-Ey,1280+2*Ex,132+Ey,RGB(0x08111E,.65f),Clear);
+    D.Shade(-Ex,565,1280+2*Ex,155+Ey,Clear,RGB(0x060D18,.83f));
+    D.Chevron(37,54,-1,Hot(20,30,169,45) ? Gold : Ivory);
+    D.Label(56,54,17,TEXT("BACK"),Hot(20,30,169,45) ? Gold : Ivory,147);
+    D.Title(26,113,29,ShadyportType::Upper(Names[Section]),Ivory,265);
+    D.Box(26,144,544,1,Line);
+    D.Box(26,142,38,3,Gold);
+    for (int32 I=0;I<Sections;++I)
+    {
+        const float Y=Top+I*40;
+        const bool On=I==Section,Over=Hot(Rail,Y,RailW,34);
+        D.Box(Rail,Y,RailW,34,On ? Gold : Over ? RGB(0x21405A) : Night.CopyWithNewOpacity(.92f),4);
+        D.Label(Rail+13,Y+17,15,Names[I],On ? Night : Ivory,RailW-22);
+    }
+    const auto Panel=[&](float X,float Y,float Wide,float Tall,bool On)
+    {
+        const bool Over=Hot(X,Y,Wide,Tall);
+        D.Box(X-1,Y-1,Wide+2,Tall+2,On ? Gold : Over ? Ivory.CopyWithNewOpacity(.5f) : Line,4);
+        D.Box(X,Y,Wide,Tall,RGB(0x15263A),3);
+    };
+    const auto Card=[&](int32 Field,int32 I,const TCHAR* Name,bool On)
+    {
+        const float X=Grid+I%4*StepX,Y=Top+I/4*StepY;
+        Panel(X,Y,W,H,On);
+        const int32 Image=Thumb(Field,Sex,I);
+        if (P.StreetSheet && Image!=INDEX_NONE)
+        {
+            D.Sprite(P.StreetSheet,Image,SheetRows,X,Y,W,H);
+            D.Shade(X,Y+H-27,W,27,Clear,Night.CopyWithNewOpacity(.94f));
+            D.Label(X+W*.5f,Y+H-9,12,Name,On ? Gold : Ivory,W-8,true,true);
+        }
+        else D.Label(X+W*.5f,Y+H*.5f,14,Name,On ? Gold : Ivory,W-10,true);
+        if (On)
+        {
+            D.Box(X+4,Y+4,14,14,Gold,7);
+            D.Line({{X+7.5f,Y+10.5f},{X+10.5f,Y+13.5f},{X+15.f,Y+8.5f}},Night,1.8f);
+        }
+    };
+    const auto Chip=[&](float X,float Y,float Wide,const TCHAR* Name,bool On)
+    {
+        const bool Over=Hot(X,Y,Wide,28);
+        D.Box(X,Y,Wide,28,On ? Gold : Over ? RGB(0x21405A) : RGB(0x15263A,.95f),4);
+        D.Label(X+Wide*.5f,Y+14,13,Name,On ? Night : Ivory,Wide-10,true);
+    };
+    const int32 Field=Main[Section];
+    if (Section==Characters)
+    {
+        for (int32 I=0;I<Heroes;++I) Card(INDEX_NONE,I,HeroName(I),P.Street==Hero(I));
+        Chip(Grid,Top+StepY+10,W,TEXT("Shuffle"),false);
+    }
+    else if (Section==Tattoos)
+    {
+        D.Label(Grid,Top+6,12,TEXT("COMPLETE SETS"),Ivory);
+        for (int32 A=0;A<InkAreas;++A) D.Label(Grid,Top+64+A*56,12,InkAreaName(A),Ivory);
+        Chips([&](const FChip& C)
+        {
+            if (C.Area!=INDEX_NONE)
+            {
+                Chip(C.X,C.Y,C.Width,Options(InkFace+C.Area,Sex)[C.Choice].Name,P.Street[InkFace+C.Area]==C.Choice);
+                return;
+            }
+            auto Set=P.Street;
+            InkSet(Set,C.Choice);
+            Chip(C.X,C.Y,C.Width,C.Choice<0 ? TEXT("None") : InkSetName(C.Choice),Set==P.Street);
+        });
+    }
+    else if (Section==BeardCut && Sex) D.Note(Grid,Top+18,16,TEXT("Beards need a man's body."),Fog,400);
+    else
+    {
+        const auto List=Options(Field,Sex);
+        for (int32 I=0;I<List.Num();++I) Card(Field,I,List[I].Name,P.Street[Field]==I);
+    }
+    if (Section==Physique)
+        for (int32 I=0;I<2;++I) Chip(Grid+I*104,Bottom(Section,Sex)+14,98,I ? TEXT("Woman") : TEXT("Man"),Sex==I);
+    for (const FPalette& Item : Palettes(Section,Sex)) D.Label(Item.X,Item.Y+6,12,Item.Name,Ivory,110);
+    Swatches(Section,Sex,[&](const FSwatchBox& S)
+    {
+        const bool On=P.Street[S.Field]==S.Value;
+        if (On || Hot(S.X,S.Y,S.Side,S.Side)) D.Box(S.X-2,S.Y-2,S.Side+4,S.Side+4,On ? Gold : Ivory,4);
+        D.Box(S.X,S.Y,S.Side,S.Side,Swatch(S.Field,S.Value),3);
+    });
+    const bool Dirty=P.Street!=P.StreetSaved;
+    if (!P.Status.IsEmpty()) D.Note(27,595,16,P.Status.Contains(TEXT("_")) ? FString(TEXT("In motion")) : P.Status,Gold,530,false,true);
+    else if (Dirty) D.Note(27,595,15,TEXT("Unsaved changes"),Ivory,410,false,true);
+    D.Box(27,612,386,1,Line);
+    D.Box(27,624,174,44,Hot(27,624,174,44) ? Ivory : Gold,4);
+    D.Label(114,646,17,TEXT("Save look"),Night,159,true);
+    D.Label(267,646,16,TEXT("Undo"),P.StreetHistory.IsEmpty() ? Fog : Hot(219,624,96,44) ? Gold : Ivory,75,true);
+    D.Label(370,646,16,TEXT("Reset"),Hot(327,624,86,44) ? Gold : Ivory,81,true);
+    D.Label(1163,645,15,TEXT("Rotate"),Hot(1125,624,75,43) ? Gold : Ivory,70,true,true);
+    D.Label(1234,645,15,TEXT("Animate"),Hot(1200,624,74,43) ? Gold : Ivory,72,true,true);
+    return Layer;
+}
+
+// Returns true when the click belongs to the page. Elsewhere it starts a rotation.
+bool UShadyportGalleryUI::StreetClick(AShadyportGallery& P,FVector2D V)
+{
+    using namespace StreetPage;
+    const auto Hit=[&](float X,float Y,float Wide,float Tall){return ShadyportBruma::In(V,X,Y,Wide,Tall);};
+    const int32 Section=P.StreetSection,Sex=P.Street[ShadyportStreet::Sex];
+    if (Hit(20,30,169,45)) { P.Action(EKeys::Escape); return true; }
+    if (Hit(27,624,174,44)) { P.Action(EKeys::Enter); return true; }
+    if (Hit(219,624,96,44)) { P.Action(EKeys::Z); return true; }
+    if (Hit(327,624,86,44)) { P.Action(EKeys::BackSpace); return true; }
+    if (Hit(1125,624,75,43)) { P.Yaw=FMath::UnwindDegrees(P.Yaw+45.); return true; }
+    if (Hit(1200,624,74,43)) { P.Action(EKeys::SpaceBar); return true; }
+    for (int32 I=0;I<Sections;++I)
+        if (Hit(Rail,Top+I*40,RailW,34)) { P.OpenStreetSection(I); return true; }
+
+    bool bFound=false;
+    Swatches(Section,Sex,[&](const FSwatchBox& S)
+    {
+        if (!bFound && Hit(S.X-2,S.Y-2,S.Side+4,S.Side+4)) { bFound=true; P.ChooseStreet(S.Field,S.Value); }
+    });
+    if (bFound) return true;
+    if (Section==Tattoos)
+    {
+        Chips([&](const FChip& C)
+        {
+            if (bFound || !Hit(C.X,C.Y,C.Width,28)) return;
+            bFound=true;
+            auto Next=P.Street;
+            if (C.Area==INDEX_NONE) InkSet(Next,C.Choice);
+            else Next[InkFace+C.Area]=C.Choice;
+            P.WearStreet(Next);
+            if (P.StreetArea!=C.Area) { P.StreetArea=C.Area; P.FrameStreet(); }
+        });
+        return bFound || V.X<600;
+    }
+    if (Section==Physique)
+        for (int32 I=0;I<2;++I)
+            if (Hit(Grid+I*104,Bottom(Section,Sex)+14,98,28)) { P.ChooseStreet(ShadyportStreet::Sex,I); P.FrameStreet(); return true; }
+    if (Section==Characters && Hit(Grid,Top+StepY+10,W,28)) { P.WearStreet(Shuffle()); P.FrameStreet(); return true; }
+    const int32 Field=Main[Section];
+    const int32 Cards=Field==INDEX_NONE ? Heroes : Section==BeardCut && Sex ? 0 : Limit(Field,Sex);
+    for (int32 I=0;I<Cards;++I)
+        if (Hit(Grid+I%4*StepX,Top+I/4*StepY,W,H))
+        {
+            if (Field==INDEX_NONE) { P.WearStreet(Hero(I)); P.FrameStreet(); }
+            else P.ChooseStreet(Field,I);
+            return true;
+        }
+    return V.X<600;
+}

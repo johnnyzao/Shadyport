@@ -57,6 +57,7 @@ void AShadyportPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AShadyportPlayerState,Profile);
     DOREPLIFETIME(AShadyportPlayerState,MarketPack);
+    DOREPLIFETIME(AShadyportPlayerState,Street);
     DOREPLIFETIME(AShadyportPlayerState,bWanted);
     DOREPLIFETIME(AShadyportPlayerState,bEast);
     DOREPLIFETIME(AShadyportPlayerState,Knockouts);

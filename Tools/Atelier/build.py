@@ -7,6 +7,9 @@ game=src.parents[1]
 npm=Path(sys.argv[1]).resolve()
 previews=game.parent/'.runtime/previews'
 out=previews/'fuga-atelier'
+# The old characters left the project. Restore this folder from commit 0195b1e to rebuild the study.
+characters=game/'Assets/Personagens/Estudos/Barro/Web'
+assert characters.is_dir(),f'Missing {characters}: see Docs/Identidade/Atelier.md'
 out.mkdir(parents=True,exist_ok=True)
 for path in (src/'index.html',src/'style.css',*list((previews/'fuga-identidade-02').glob('*.woff2')),*list((previews/'fuga-identidade-02').glob('*LICENSE.txt'))):
     shutil.copy(path,out)
@@ -44,7 +47,7 @@ for path in (game/'Assets/Veiculos/Modelos/Garagem').glob('*.glb'):
     head=json.dumps(doc,separators=(',',':')).encode()
     head+=b' '*(-len(head)%4)
     (fleet/path.name).write_bytes(data[:8]+struct.pack('<II',len(head)+20+len(chunk),len(head))+data[16:20]+head+chunk)
-for folder in [fleet,game/'Assets/Armas/Estudos/Modelos',game/'Assets/Personagens/Estudos/Barro/Web']:
+for folder in [fleet,game/'Assets/Armas/Estudos/Modelos',characters]:
     for path in folder.glob('*.glb'):
         (out/(path.stem+'.js')).write_text('window.shapes["'+path.stem+'"]="'+base64.b64encode(gzip.compress(path.read_bytes(),compresslevel=5,mtime=0)).decode()+'"',encoding='utf-8')
 shutil.copy(src/'main.js',npm/'main.js')

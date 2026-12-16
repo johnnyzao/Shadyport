@@ -191,7 +191,7 @@ void AShadyportPlayerController::Probe()
                     Arg.StartsWith(TEXT("enter")) ? EKeys::Enter : Arg.StartsWith(TEXT("down")) ? EKeys::Down :
                     Arg.StartsWith(TEXT("bag")) ? ShadyportKeys::Get(EShadyportAction::Inventory) :
                     Arg.StartsWith(TEXT("view")) ? ShadyportKeys::Get(EShadyportAction::Perspective) :
-                    Arg.StartsWith(TEXT("store")) ? EKeys::BackSpace :
+                    Arg.StartsWith(TEXT("store")) ? EKeys::BackSpace : Arg.StartsWith(TEXT("tab")) ? EKeys::Tab :
                     Arg.StartsWith(TEXT("drop")) ? EKeys::G : Arg.StartsWith(TEXT("close")) ? EKeys::Escape :
                     Arg.StartsWith(TEXT("left")) ? EKeys::Left : Arg.StartsWith(TEXT("right")) ? EKeys::Right :
                     Arg.StartsWith(TEXT("up")) ? EKeys::Up : Arg.StartsWith(TEXT("home")) ? EKeys::Home : EKeys::E;

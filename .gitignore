@@ -25,3 +25,8 @@ node_modules/
 
 # Gerado a partir da instalação local do Niagara
 /Content/Shadyport/Effects/NS_Ricochet.uasset
+
+# Personagens de rua: derivam do pacote licenciado do MetaHuman e ficam só neste PC
+/Content/Shadyport/Pessoas/Rua/
+/Assets/Personagens/Modelos/Rua/fbx/
+/Assets/Personagens/Modelos/Rua/out/

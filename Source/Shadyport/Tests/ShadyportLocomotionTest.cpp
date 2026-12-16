@@ -2,7 +2,7 @@
 
 #if !UE_BUILD_SHIPPING
 #include "ShadyportGame.h"
-#include "ShadyportPeople.h"
+#include "ShadyportStreet.h"
 #include "ShadyportBodyMesh.h"
 #include "ShadyportSoles.h"
 #include "AnimationRuntime.h"
@@ -162,7 +162,7 @@ namespace ShadyportWalkthrough
                 double Shoe[2]={1000.,1000.};
                 const auto* Skin=Runner.GetMesh();
                 const auto* Mesh=Skin->GetSkeletalMeshAsset();
-                if (!Mesh || Mesh->GetOutermost()->GetName()!=ShadyportPeople::MainMesh) return Finish(false);
+                if (!Mesh || Mesh->GetOutermost()->GetName()!=ShadyportStreet::Driver) return Finish(false);
                 for (int I=0;I<2;++I)
                 {
                     const FName Bone=I==0 ? TEXT("foot_l") : TEXT("foot_r");

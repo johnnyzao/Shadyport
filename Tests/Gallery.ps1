@@ -37,7 +37,7 @@ try {
     $output=Get-Content -LiteralPath $log -Encoding utf8
     $output | Select-String 'GALLERY_TEST|SHADYPORT_GALLERY|Error:|Fatal error|Failed to find|Warning: Failed to load|Ensure condition|Game class is|LoadMap:' | Select-Object -Last 25 | ForEach-Object {$_.Line}
     # The wardrobe loads Bruma textures at runtime. A fallback can hide an incomplete cook.
-    $missing=$output -match '(Failed to find object|Failed to load|Couldn.t find file for package).*/Game/Shadyport/(Art/Bruma|Pessoas/Retrato)/'
+    $missing=$output -match '(Failed to find object|Failed to load|Couldn.t find file for package).*/Game/Shadyport/Art/Bruma/'
     if ($missing) { throw ("Missing wardrobe assets in the menu: " + ($missing -join [Environment]::NewLine)) }
     if (!($output -match 'GALLERY_TEST menu art=loaded')) { throw 'Menu background not loaded.' }
     if ($process.ExitCode -ne 0 -or !($output -match 'GALLERY_TEST PASS') -or ($output -match 'GALLERY_TEST FAIL|Fatal error|Ensure condition failed|\bSet new viewmode: Wireframe|: Error:')) {
