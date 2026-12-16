@@ -75,7 +75,7 @@ namespace ShadyportGestoTest
         {
             auto* PC=Cast<APlayerController>(P.GetController());
             if (!PC) return;
-            if (T>7.6 && T<12.4)
+            if ((T>7.6 && T<12.4) || (T>17.9 && T<20.1))
                 P.AddMovementInput(FVector::ForwardVector,FMath::Fmod(T-7.6,1.6)<.8 ? 1.f : -1.f);
             const auto Key=[&](FKey K,bool Down)
             {
@@ -100,14 +100,23 @@ namespace ShadyportGestoTest
                 }
             }
         }
-        if (Now-Last<.025) return;
+        if (Now<=Last) return;
         Last=Now;
         const auto* Mesh=P.GetMesh();
         const FVector Hip=Mesh->GetSocketLocation(TEXT("pelvis"));
         const FVector R=Mesh->GetSocketLocation(TEXT("hand_r"))-Hip;
         const FVector L=Mesh->GetSocketLocation(TEXT("hand_l"))-Hip;
-        UE_LOG(LogTemp,Display,TEXT("GESTO_SAMPLE %.3f %.3f %d %d %d %.3f %.2f %.2f %.2f %.2f %.2f %.2f %.2f"),
-            T,P.Clock(),G.Model,int(Visible),int(Aim),G.Sample(),R.X,R.Y,R.Z,L.X,L.Y,L.Z,P.GetVelocity().Size2D());
+        const auto* Body=CastChecked<UShadyportBodyMesh>(Mesh);
+        const auto Rotation=[&](FName Name){ return Mesh->GetSocketTransform(Name,RTS_Component).GetRotation(); };
+        const FQuat Left=Rotation(TEXT("clavicle_l")),Right=Rotation(TEXT("clavicle_r")),Arm=Rotation(TEXT("upperarm_r"));
+        static FQuat PrevLeft=Left,PrevRight=Right,PrevArm=Arm;
+        UE_LOG(LogTemp,Display,TEXT("GESTO_SAMPLE %.3f %.3f %d %d %d %.3f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.6f %.6f %.6f %.6f %.6f"),
+            T,P.Clock(),G.Model,int(Visible),int(Aim),G.Sample(),R.X,R.Y,R.Z,L.X,L.Y,L.Z,P.GetVelocity().Size2D(),
+            Body->WorldPoseWeight(),Body->GestureFocus(),Left.AngularDistance(PrevLeft),
+            Right.AngularDistance(PrevRight),Arm.AngularDistance(PrevArm));
+        PrevLeft=Left;
+        PrevRight=Right;
+        PrevArm=Arm;
     }
 }
 #endif

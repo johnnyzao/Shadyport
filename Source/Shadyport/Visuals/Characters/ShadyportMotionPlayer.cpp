@@ -1,0 +1,315 @@
+#include "ShadyportMotionPlayer.h"
+#include "ShadyportGame.h"
+#include "Engine/SkeletalMesh.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Misc/FileHelper.h"
+#include "Serialization/MemoryReader.h"
+
+namespace Gesto11
+{
+    struct FClip
+    {
+        float Duration=0;
+        int32 Frames=0;
+        TArray<float> Data;
+    };
+
+    struct FLibrary
+    {
+        TArray<FName> Names;
+        FClip Clips[SlotCount];
+        int32 Width=0;
+        bool Valid=false;
+
+        FLibrary()
+        {
+            if (!(Valid=Load()))
+                UE_LOG(LogTemp,Error,TEXT("Gesto11: invalid or missing motion library"));
+        }
+
+        bool Load()
+        {
+            TArray<uint8> Bytes;
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Gesto11.bin")))) return false;
+            FMemoryReader Reader(Bytes);
+            uint32 Magic=0,Version=0,Bones=0,Num=0;
+            float Hz=0;
+            Reader << Magic << Version << Bones << Num << Hz;
+            if (Magic!=0x42313147 || Version!=1 || !Bones || Bones>512 || Num!=Count || Hz!=60) return false;
+            Width=5+4*Bones;
+            for (uint32 I=0;I<Bones;++I)
+            {
+                uint16 Length=0;
+                Reader << Length;
+                ANSICHAR Name[128]={};
+                if (!Length || Length>=sizeof(Name)) return false;
+                Reader.Serialize(Name,Length);
+                if (Reader.IsError()) return false;
+                const FName Key(ANSI_TO_TCHAR(Name));
+                if (Names.Contains(Key)) return false;
+                Names.Add(Key);
+            }
+            for (int32 I=0;I<SlotCount;++I)
+            {
+                if (!IsClip(I)) continue;
+                FClip& Clip=Clips[I];
+                int32 Id=-1;
+                Reader << Id << Clip.Duration << Clip.Frames;
+                if (Id!=I || !(Clip.Duration>0 && Clip.Duration<=5) || Clip.Frames<2 || Clip.Frames>302) return false;
+                Clip.Data.SetNumUninitialized(Width*Clip.Frames);
+                Reader.Serialize(Clip.Data.GetData(),Clip.Data.Num()*sizeof(float));
+                if (Reader.IsError()) return false;
+                for (float V:Clip.Data) if (!FMath::IsFinite(V)) return false;
+                for (int32 J=0;J<Clip.Frames;++J)
+                {
+                    const float* P=Clip.Data.GetData()+J*Width;
+                    if (FMath::Abs(P[0]-FMath::Min(J/60.f,Clip.Duration))>.0001f) return false;
+                    for (int32 K=5;K<Width;K+=4)
+                        if (!FQuat(P[K],P[K+1],P[K+2],P[K+3]).IsNormalized()) return false;
+                }
+            }
+            UE_LOG(LogTemp,Display,TEXT("Gesto11: loaded %d clips, %d tracks at 60 Hz"),Count,Names.Num());
+            return Reader.AtEnd();
+        }
+
+        void Sample(int32 Id,double Time,const TArray<int32>& Map,int32 Hips,TArray<FTransform>& Pose) const
+        {
+            const FClip& Clip=Clips[Id];
+            const int32 Index=FMath::Clamp(FMath::FloorToInt(Time*60.),0,Clip.Frames-2);
+            const float* A=Clip.Data.GetData()+Width*Index;
+            const float* B=A+Width;
+            const double T=FMath::Clamp((Time-A[0])/FMath::Max(1.e-8,double(B[0]-A[0])),0.,1.);
+            // Jump height comes from CharacterMovement, never add it twice.
+            Pose[Hips].SetTranslation(FMath::Lerp(FVector(A[1],A[2],A[3]-A[4]),FVector(B[1],B[2],B[3]-B[4]),T));
+            for (int32 I=0;I<Map.Num();++I)
+            {
+                const int32 K=5+4*I;
+                const FQuat From(A[K],A[K+1],A[K+2],A[K+3]),To(B[K],B[K+1],B[K+2],B[K+3]);
+                Pose[Map[I]].SetRotation(FQuat::Slerp(From,To,T).GetNormalized());
+            }
+        }
+    };
+
+    const FLibrary& Library()
+    {
+        static const FLibrary Data;
+        return Data;
+    }
+
+    int32 Ground(const FVector& V,bool Low,double YawRate)
+    {
+        const double Speed=V.Size2D();
+        if (Speed<8.)
+        {
+            if (Low) return Crouch;
+            if (FMath::Abs(YawRate)>35.) return YawRate<0 ? TurnLeft : TurnRight;
+            return Idle;
+        }
+        const bool bLeft=V.Y<0;
+        if (Low) return FMath::Abs(V.Y)>FMath::Abs(V.X) ? (bLeft ? LowLeft : LowRight) : LowWalk;
+        if (FMath::Abs(V.Y)>.9*Speed) return bLeft ? Left : Right;
+        if (V.X<0) return Speed>330. ? RunBack : Back;
+        if (FMath::Abs(V.Y)>.38*Speed) return bLeft ? DiagonalLeft : DiagonalRight;
+        return Speed>650. ? Sprint : Speed>330. ? Run : Walk;
+    }
+}
+
+void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportLowMove Move,double Elapsed,float Dt)
+{
+    using namespace Gesto11;
+    const auto& Data=Library();
+    if (!Data.Valid || !Actor.OnFootNow()) { *this=FShadyportMotionPlayer(); return; }
+#if !UE_BUILD_SHIPPING
+    // Reproduce any gallery action on the actual avatar without a gameplay trigger.
+    static int32 Study=[](){ int32 Id=-1; FParse::Value(FCommandLine::Get(),TEXT("Gesto11Clip="),Id); return Id; }();
+    if (IsClip(Study) && Actor.IsLocallyControlled() && Actor.GetNetMode()==NM_Standalone)
+    {
+        Current=Study;
+        Time=FMath::Fmod(Time+Dt,double(Data.Clips[Study].Duration));
+        Blend=.16;
+        bStudy=true;
+        return;
+    }
+#endif
+    const auto* Movement=Actor.GetCharacterMovement();
+    const FVector Velocity=Actor.GetVelocity();
+    const double Yaw=Actor.GetActorRotation().Yaw;
+    const double Rate=Current==INDEX_NONE ? 0. : FRotator::NormalizeAxis(Yaw-LastYaw)/FMath::Max(.001f,Dt);
+    LastYaw=Yaw;
+    const FVector V=FRotator(0,Yaw,0).UnrotateVector(Velocity);
+    int32 Next=Ground(V,Actor.bIsCrouched,Rate);
+    BackwardLow=FMath::FInterpConstantTo(BackwardLow,Next==LowWalk && V.X<0 ? 1. : 0.,double(Dt),6.25);
+    double Start=0;
+    bool Continuous=false;
+    const bool Air=Movement->IsFalling();
+    const bool Slide=Move!=EShadyportLowMove::None;
+    const bool WasSlide=Current>=FrontSlide && Current<=RightSlide;
+    const double Age=Time+Dt;
+    Heading=0.;
+    if (Movement->IsFlying()) Next=Glide;
+    else if (Air)
+    {
+        if (!bFalling) bRunningJump=Velocity.Z>0 && Velocity.Size2D()>330.;
+        if (bRunningJump)
+        {
+            Next=RunningJump;
+            Start=.71;
+        }
+        else if (Velocity.Z>0.) { Next=Jump; Start=.355; }
+        else { Next=Fall; Continuous=Current==Jump; }
+    }
+    else if (Slide || (WasSlide && Age<Data.Clips[Current].Duration && Velocity.Size2D()<330.))
+    {
+        Next=Slide ? (Move==EShadyportLowMove::SlideFront ? FrontSlide : Move==EShadyportLowMove::SlideLeft ? LeftSlide : RightSlide) : Current;
+        if (Slide)
+        {
+            Start=(Next==FrontSlide ? .23 : .265)+FMath::Max(0.,Elapsed);
+            if (Current!=Next || Elapsed<LastSlide)
+                SlideHeading=Velocity.Rotation().Yaw+(Next==LeftSlide ? 90. : Next==RightSlide ? -90. : 0.);
+        }
+        Heading=FRotator::NormalizeAxis(SlideHeading-Yaw);
+    }
+    else if (bFalling)
+    {
+        Next=bRunningJump ? RunningJump : Land;
+        Start=bRunningJump ? .85+6./13. : 0.;
+        Continuous=true;
+    }
+    else if (Current==RunningJump && Age<1.8+6./13. && (Age<1.48 || Next==Run)) Next=RunningJump;
+    else if (Current==Land && Age<.68 && (Age<.13 || Next==Idle)) Next=Land;
+    else if (Next==Walk && (Current==Idle || (Current==StartStop && Age<.86))) Next=StartStop;
+    else if (Next==Idle && Current==Walk) { Next=StartStop; Start=2.98; }
+    else if (Next==Idle && Current==StartStop && Time>=2.98 && Age<3.84) Next=StartStop;
+
+    const bool Restart=Slide && Elapsed<LastSlide;
+    LastSlide=Slide ? Elapsed : -1.;
+    if (Current!=Next || Restart || (bFalling && !Air) || (!bFalling && Air))
+    {
+        Previous=Local;
+        Blend=Continuous || Local.IsEmpty() ? .16 : 0.;
+        Current=Next;
+        Time=Start;
+    }
+    else Time=Age;
+    bFalling=Air;
+    if (Slide) Time=Start;
+    // The apex and touchdown must follow the actual vertical velocity, even on a ledge.
+    if (Air && (Next==RunningJump || Next==Jump || Next==Fall))
+    {
+        const double Phase=FMath::Clamp(.5-.5*Velocity.Z/FMath::Max(1.,double(Movement->JumpZVelocity)),0.,1.);
+        if (Next==RunningJump) Time=.71+Phase*(.14+6./13.);
+        else if (Next==Jump) Time=.355+Phase*.59;
+        else Time=(Phase-.5)*.76;
+    }
+
+    const double Duration=Data.Clips[Next].Duration;
+    const bool OneShot=Slide || WasSlide || Next==Jump || Next==Fall || Next==Land || Next==RunningJump;
+    Time=OneShot ? FMath::Min(Time,Duration) : FMath::Fmod(Time,Duration);
+    Blend=FMath::Min(.16,Blend+Dt);
+}
+
+bool FShadyportMotionPlayer::Apply(const USkeletalMesh& Mesh,TArrayView<FTransform> Pose,bool FreeHands,double Floor)
+{
+    using namespace Gesto11;
+    if (Current==INDEX_NONE) return false;
+    const auto& Data=Library();
+    const auto& Ref=Mesh.GetRefSkeleton();
+    if (Pose.Num()!=Ref.GetNum()) return false;
+    if (Skeleton.Get()!=&Mesh)
+    {
+        Skeleton=&Mesh;
+        Previous.Reset();
+        Indices.Reset();
+        Pelvis=Ref.FindBoneIndex(TEXT("pelvis"));
+        Spine=Ref.FindBoneIndex(TEXT("spine_01"));
+        bReady=Pelvis>0 && Spine>Pelvis;
+        for (const FName Name:Data.Names)
+        {
+            const int32 Index=Ref.FindBoneIndex(Name);
+            Indices.Add(Index);
+            if (Index<0) bReady=false;
+        }
+        if (!bReady) UE_LOG(LogTemp,Error,TEXT("Gesto11: incompatible skeleton %s"),*Mesh.GetName());
+    }
+    if (!bReady) return false;
+#if !UE_BUILD_SHIPPING
+    static bool bChecked=false;
+    if (!bChecked && FParse::Param(FCommandLine::Get(),TEXT("ShadyportMotionCheck")))
+    {
+        bChecked=true;
+        FShadyportMotionPlayer Probe;
+        Probe.Blend=.16;
+        int32 Frames=0;
+        double Cm=0., Degrees=0.;
+        TArray<FTransform> Sample=Ref.GetRefBonePose();
+        for (int32 Id=0;Id<SlotCount;++Id)
+        {
+            if (!IsClip(Id)) continue;
+            Probe.Current=Id;
+            const auto& Clip=Data.Clips[Id];
+            for (int32 J=0;J<Clip.Frames;++J)
+            {
+                const float* P=Clip.Data.GetData()+Data.Width*J;
+                Probe.Time=P[0];
+                if (!Probe.Apply(Mesh,Sample,true,0.)) return false;
+                const FVector Expected(P[1],P[2],P[3]-P[4]);
+                Cm=FMath::Max(Cm,FVector::Distance(Sample[Pelvis].GetLocation(),Expected));
+                for (int32 K=0;K<Indices.Num();++K)
+                {
+                    const int32 I=Indices[K];
+                    const FQuat Q=Sample[Ref.GetParentIndex(I)].GetRotation().Inverse()*Sample[I].GetRotation();
+                    const float* B=P+5+K*4;
+                    Degrees=FMath::Max(Degrees,FMath::RadiansToDegrees(Q.AngularDistance(FQuat(B[0],B[1],B[2],B[3]).GetNormalized())));
+                }
+                ++Frames;
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("Gesto11 parity %s mesh=%s clips=%d frames=%d max_cm=%.6f max_deg=%.6f"),
+            Cm<.01 && Degrees<.01 ? TEXT("PASS") : TEXT("FAIL"),*Mesh.GetName(),Count,Frames,Cm,Degrees);
+    }
+#endif
+    Local=Ref.GetRefBonePose();
+    Data.Sample(Current,Time,Indices,Pelvis,Local);
+    if (bStudy)
+    {
+        const FClip& Clip=Data.Clips[Current];
+        const int32 J=FMath::Min(FMath::FloorToInt(Time*60.),Clip.Frames-2);
+        const float* P=Clip.Data.GetData()+Data.Width*J;
+        const double Alpha=FMath::Clamp((Time-P[0])/FMath::Max(1.e-8,double(P[Data.Width]-P[0])),0.,1.);
+        Local[Pelvis].AddToTranslation(FVector(0,0,FMath::Lerp(double(P[4]),double(P[Data.Width+4]),Alpha)));
+    }
+    if (Blend<.16 && Previous.Num()==Local.Num())
+    {
+        const double Alpha=FMath::SmoothStep(0.,.16,Blend);
+        for (int32 I=0;I<Local.Num();++I)
+        {
+            const FTransform Target=Local[I];
+            Local[I].Blend(Previous[I],Target,Alpha);
+        }
+    }
+    // The browser translates the whole rig, including IK helpers parented directly to root.
+    const FVector Offset=Local[Pelvis].GetLocation()-Ref.GetRefBonePose()[Pelvis].GetLocation();
+    for (int32 I=1;I<Local.Num();++I)
+        if (I!=Pelvis && Ref.GetParentIndex(I)==0) Local[I].AddToTranslation(Offset);
+    // Keep equipment in its authored orientation above the waist.
+    const FTransform Original=Pose[Pelvis];
+    Pose[0]=Local[0];
+    for (int32 I=1;I<Pose.Num();++I)
+    {
+        if (!FreeHands && (I==Spine || Ref.BoneIsChildOf(I,Spine))) continue;
+        Pose[I]=Local[I]*Pose[Ref.GetParentIndex(I)];
+        if (I==Pelvis)
+        {
+            const FQuat Yaw(FVector::UpVector,FMath::DegreesToRadians(Heading));
+            Pose[I].SetRotation(Yaw*Pose[I].GetRotation());
+            Pose[I].SetTranslation(Yaw.RotateVector(Pose[I].GetTranslation())+FVector(0,0,Floor));
+        }
+    }
+    if (!FreeHands)
+    {
+        const FVector Delta=Pose[Pelvis].GetLocation()-Original.GetLocation();
+        for (int32 I=Spine;I<Pose.Num();++I)
+            if (I==Spine || Ref.BoneIsChildOf(I,Spine)) Pose[I].AddToTranslation(Delta);
+    }
+    return true;
+}

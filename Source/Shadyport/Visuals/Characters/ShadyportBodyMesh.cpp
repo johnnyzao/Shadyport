@@ -202,6 +202,11 @@ void UShadyportBodyMesh::BeginStrideBlend()
 void UShadyportBodyMesh::UpdateLocomotion(EShadyportLowMove Move,bool bCrouched,double Elapsed,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt)
 {
     PoseDelta=Dt;
+    const int32 Clip=Motion.Clip();
+    const bool bStride=Clip==Gesto11::Run || Clip==Gesto11::Sprint || Clip==Gesto11::RunBack;
+    // Fade through the 160 ms gait transition. Low poses keep their own authored layer.
+    CarryStride=bCrouched || ShadyportLocomotion::IsSlide(Move) ? 0.f :
+        FMath::FInterpConstantTo(CarryStride,bStride ? 1.f : 0.f,Dt,6.25f);
     BlendAge+=Dt;
     if (BlendAge>=.15f) PreviousStride.Reset();
     const bool bSlide=ShadyportLocomotion::IsSlide(Move);
@@ -260,9 +265,17 @@ void UShadyportBodyMesh::SetShootPose(const UAnimSequence* Clip,float Weight,flo
 {
     ShootClip=Clip;
     const float Target=Clip ? FMath::Clamp(Weight,0.f,1.f) : 0.f;
-    // Snap into the firing hold, ease back into the stride.
-    ShootWeight=FMath::FInterpTo(ShootWeight,Target,Dt,Target>ShootWeight ? 20.f : 7.f);
-    if (ShootWeight<.001f) ShootWeight=0;
+    const int32 Mode=Motion.Clip()==Gesto11::StartStop
+        ? (Motion.Seconds()<2.98 ? Gesto11::Walk : Gesto11::Idle) : Motion.Clip();
+    FreeArm.Tick(Mode,Target,Dt);
+    // The world rig shares one reversible 215 ms envelope across the chest,
+    // both shoulders and both hands. Keep the first-person response separate.
+    if (Gesto.Initialized) ShootWeight=float(FreeArm.Focus);
+    else
+    {
+        ShootWeight=FMath::FInterpTo(ShootWeight,Target,Dt,Target>ShootWeight ? 20.f : 7.f);
+        if (ShootWeight<.001f) ShootWeight=0;
+    }
     ShootRecoil=Recoil;
 }
 
@@ -524,7 +537,31 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             }
         }
     }
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() &&
+    bool bSampled=false;
+    if (JogWeight<=0.f && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !IsSimulatingPhysics())
+    {
+        const auto* Movement=Runner->GetCharacterMovement();
+        const double GroundOffset=Movement->IsMovingOnGround() ? -FMath::Clamp(double(Movement->CurrentFloor.GetDistanceToFloor()),0.,4.) : 0.;
+        auto& Animated=GetEditableComponentSpaceTransforms();
+        bSampled=Motion.Apply(*Mesh,Animated,bMotionFree,GroundOffset);
+        // No backwards crouch was authored. Keep the approved lift and redirect the swing.
+        if (bSampled && Motion.BackwardLow>0. && Motion.Clip()==Gesto11::LowWalk)
+        {
+            const auto& Ref=Mesh->GetRefSkeleton();
+            for (const FLimb& Leg:Legs)
+            {
+                const int32 Foot=Ref.FindBoneIndex(Leg.End);
+                const FVector Ankle=Animated[Foot].GetLocation();
+                FVector Goal=Ankle;
+                Goal.Y*=1.-2.*Motion.BackwardLow;
+                const FQuat Before=Animated[Foot].GetRotation();
+                FBendMemory Bend;
+                Reach(Animated,Ref,Leg,Goal,FVector(Leg.Side*.32,1,0),1.f,0.,0.,Bend,0.);
+                TransformBranch(Animated,Ref,Foot,Before*Animated[Foot].GetRotation().Inverse(),Animated[Foot].GetLocation());
+            }
+        }
+    }
+    if (!bSampled && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() &&
         !IsSimulatingPhysics() && (JogWeight>0.f || RunWeight>.001f || PreviousStride.Num()>0 || FMath::Max(CrouchWeight,SlideWeight)>.001f || FMath::Abs(LegYaw)>.15f))
     {
         const FReferenceSkeleton& Ref=Mesh->GetRefSkeleton();
@@ -676,20 +713,24 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             }
         }
     }
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
+    if (!(bSampled && bMotionFree) && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
         Runner->OnFootNow() && !IsSimulatingPhysics())
     {
         if (ShootWeight>0.f) ApplyShootPose(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
         const bool bOutside=!Runner->IsLocallyControlled() || !Runner->ShowsFirstPerson();
+        // A carried item used to run a second, independent sprint clock on top of Eco.
+        // Derive the arm phase from the actual feet, including the blend into the stride.
+        const bool bCarryRun=bSampled && bOutside && !Gesto.Active() && CarryStride>0.;
         if (bOutside && !Runner->ShowConsumeGesture() && !Runner->HasCase() &&
             Runner->GetCharacterMovement()->IsMovingOnGround())
         {
             const double Weight=(1.-ShootWeight)*(1.-Runner->TuckBlend)*
                 (1.-FMath::Max(CrouchWeight,SlideWeight));
             const double Idle=Weight*(1.-RunWeight)*(1.-FMath::SmoothStep(0.,110.,Runner->GetVelocity().Size2D()));
-            if (Idle+Weight*RunWeight>.001)
+            const double LegacyRun=bCarryRun ? 0. : Weight*RunWeight;
+            if (Idle+LegacyRun>.001)
                 ApplyGesto07(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),
-                    Idle,GetWorld()->GetTimeSeconds()/1.4,Weight*RunWeight,RunPhase);
+                    Idle,GetWorld()->GetTimeSeconds()/1.4,LegacyRun,RunPhase);
         }
         const float Posture=bOutside && !Runner->ShowConsumeGesture() && !Runner->HasCase()
             ? AimWeight*(1.f-Runner->TuckBlend)*(1.f-SlideWeight)*(1.f-CrouchWeight) : 0.f;
@@ -726,27 +767,38 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             const int32 Spine=Ref.FindBoneIndex(TEXT("spine_01"));
             if (Pose.IsValidIndex(Pelvis) && Pose.IsValidIndex(Spine))
             {
-                const auto Gait=Capture::Read(Capture::Sprint,RunPhase);
-                // Opposite leg leads. A quicker reversal at toe-off keeps one cycle per stride.
-                const double Drive=FMath::Clamp((Gait.Legs[1].Foot.Y-Gait.Legs[0].Foot.Y)/78.,-1.,1.);
-                const double Pump=RunWeight*Drive*(1.38-.38*Drive*Drive);
                 const FVector Base=Pose[Pelvis].GetLocation();
-                const FQuat Lean=FQuat(FVector::UpVector,FMath::DegreesToRadians(10.*Pump*Swing))*
+                double Pump=0.;
+                if (bCarryRun)
+                {
+                    const int32 L=Ref.FindBoneIndex(Legs[0].End), R=Ref.FindBoneIndex(Legs[1].End);
+                    if (Pose.IsValidIndex(L) && Pose.IsValidIndex(R))
+                    {
+                        const double Stride=(Pose[R].GetLocation().Y-Pose[L].GetLocation().Y)/82.;
+                        Pump=FMath::SmoothStep(0.,1.,double(CarryStride))*FMath::Sin(UE_HALF_PI*FMath::Clamp(Stride,-1.,1.));
+                    }
+                }
+                else
+                {
+                    const auto Gait=Capture::Read(Capture::Sprint,RunPhase);
+                    const double Drive=FMath::Clamp((Gait.Legs[1].Foot.Y-Gait.Legs[0].Foot.Y)/78.,-1.,1.);
+                    Pump=RunWeight*Drive*(1.38-.38*Drive*Drive);
+                }
+                const FQuat Lean=FQuat(FVector::UpVector,FMath::DegreesToRadians((bCarryRun ? 5. : 10.)*Pump*Swing))*
                     FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-10.*RunWeight*Swing));
                 TransformBranch(Pose,Ref,Spine,Lean,Pose[Spine].GetLocation());
                 for (const auto& Arm : Arms)
                 {
                     const int32 Wrist=Ref.FindBoneIndex(Arm.End);
                     if (!Pose.IsValidIndex(Wrist)) continue;
-                    const bool Free=Arm.Side>0;
-                    const FVector Goal=Base+(Free ? FVector(27.,18.+31.*Pump,25.+19.*Pump)
-                                                  : FVector(-27.,2.,-7.));
-                    const FVector Bend(Arm.Side*.28,-1.,Free ? -.85 : -.12);
+                    if (Arm.Side>0) continue;
+                    const FVector Goal=Base+(bCarryRun ? FVector(-27.,2.-14.*Pump,-7.-4.*Pump)
+                                                      : FVector(-27.,2.,-7.));
+                    const FVector Bend(Arm.Side*.28,-1.,-.12);
                     const FQuat Before=Pose[Wrist].GetRotation();
                     FBendMemory Memory;
                     Reach(Pose,Ref,Arm,FMath::Lerp(Pose[Wrist].GetLocation(),Goal,double(Swing)),
                         Bend,Swing,0.,0.,Memory,0.,true);
-                    if (!Free)
                     {
                         const FQuat Socket=GetSocketTransform(TEXT("HandGrip_R"),RTS_ParentBoneSpace).GetRotation();
                         const FQuat Down=FRotator(-86.,90.,0.).Quaternion()*(Socket*AimGrip).Inverse();
@@ -755,6 +807,12 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                     }
                 }
             }
+        }
+        if (bOutside && !Runner->ShowConsumeGesture() && !Runner->HasCase() && Gesto.Model!=INDEX_NONE)
+        {
+            const double Draw=FMath::SmoothStep(.65,1.,Gesto.Time/Gesto.Gesture());
+            FreeArm.Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),
+                Draw*(1.-FreeArm.Focus)*Posture);
         }
         if (Runner->TuckBlend>0.f)
         {
@@ -769,7 +827,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
     }
     // Left shoulder: the torso, arms and head take the mirrored hold, after every procedural layer above.
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && MirrorWeight>0.f &&
+    if (!(bSampled && bMotionFree) && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && MirrorWeight>0.f &&
         Runner->OnFootNow() && !IsSimulatingPhysics())
         ApplyMirror(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->ShowConsumeGesture() &&
@@ -799,5 +857,6 @@ void AShadyportCharacter::UpdateLowPose(float Dt)
         else if (Body->JogWeight>0.f)
             Body->JogTime=FMath::Fmod(Body->JogTime+Dt*FMath::Clamp(Speed/450.f,.35f,1.85f),float(Jog->GetPlayLength()));
     }
+    Body->Motion.Update(*this,LowMove.Kind,Clock()-LowMove.Start,Dt);
     Body->UpdateLocomotion(LowMove.Kind,bIsCrouched,Clock()-LowMove.Start,Speed,StrideYaw,GetCharacterMovement()->IsMovingOnGround() ? Local : FVector::ZeroVector,Dt);
 }

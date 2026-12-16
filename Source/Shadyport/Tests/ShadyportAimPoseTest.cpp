@@ -38,6 +38,9 @@ struct FShadyportAimPoseTest
             Runner.Utility=0;
             if (Runner.DesignIndex()!=Design) Runner.SelectDesign(Design);
             Runner.PerspectiveOptions.Mode=First ? ShadyportSettings::EPerspectiveMode::First : ShadyportSettings::EPerspectiveMode::Third;
+            // The relaxed third-person carry is intentionally low. Request the actual aim state.
+            if (!First && !Runner.bAiming) Runner.StartAim();
+            if (First && Runner.bAiming) Runner.EndAim();
             PC->SetControlRotation(FRotator(Pitch,Yaw,0));
         }
         if (Step==Count)
@@ -51,9 +54,6 @@ struct FShadyportAimPoseTest
             Runner.PerspectiveOptions.Mode=ShadyportSettings::EPerspectiveMode::Third;
             if (TrialStart<0)
             {
-                if (Runner.DesignIndex()!=0) Runner.SelectDesign(0);
-                PC->SetControlRotation(View);
-                TrialStart=Now+1.;
                 // Give every city spawn the same unobstructed stride, as in the locomotion test.
                 const FVector Start(-14200,-11500,3598);
                 auto* Floor=Runner.GetWorld()->SpawnActor<AActor>();
@@ -65,6 +65,9 @@ struct FShadyportAimPoseTest
                 Box->SetMobility(EComponentMobility::Static);
                 Box->RegisterComponent();
                 Runner.SetActorLocationAndRotation(Start,View,false,nullptr,ETeleportType::ResetPhysics);
+                if (Runner.DesignIndex()!=0) Runner.SelectDesign(0);
+                PC->SetControlRotation(View);
+                TrialStart=Now+1.;
                 return;
             }
             if (Now<TrialStart) return;
@@ -95,6 +98,24 @@ struct FShadyportAimPoseTest
                 Runner.StartFire();
                 // Sample before reaching the garage wall, while the feet still travel.
                 static int32 Sample=0;
+                static double MinFree=1000.,MaxFree=-1000.,MinCarry=1000.,MaxCarry=-1000.;
+                static int32 Strides=0;
+                if (Now-SprintStart>.36 && Runner.GetVelocity().Size2D()>650.)
+                {
+                    auto* Rig=Runner.GetMesh();
+                    const auto Hand=[&](FName Name) {
+                        return Rig->GetSocketTransform(Name,RTS_Component).GetLocation()-
+                            Rig->GetSocketTransform(TEXT("pelvis"),RTS_Component).GetLocation();
+                    };
+                    const FVector Free=Hand(bLeft ? TEXT("hand_r") : TEXT("hand_l"));
+                    const FVector Carry=Hand(bLeft ? TEXT("hand_l") : TEXT("hand_r"));
+                    MinFree=FMath::Min(MinFree,Free.Y);
+                    MaxFree=FMath::Max(MaxFree,Free.Y);
+                    MinCarry=FMath::Min(MinCarry,Carry.Y);
+                    MaxCarry=FMath::Max(MaxCarry,Carry.Y);
+                    Passed&=Carry.Z<5. && Runner.OuterProp->GetForwardVector().Z<-.9;
+                    ++Strides;
+                }
                 if (Sample<5 && Now-SprintStart>.32+.1*Sample && Runner.GetVelocity().Size2D()>620.)
                 {
                     auto* Body=Runner.GetMesh();
@@ -111,6 +132,11 @@ struct FShadyportAimPoseTest
                     ++Sample;
                 }
                 if (Now-SprintStart<.9) return;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CARRY frames=%d free_cm=%.2f carry_cm=%.2f range_cm=%.2f..%.2f"),Strides,MaxFree-MinFree,MaxCarry-MinCarry,MinFree,MaxFree);
+                // Gesto 11 full sprint in the gallery spans 5.87..38.17 cm.
+                // This short in-game window can miss a peak. Test both sides of
+                // the swing here, and compare every rotation in gesto11_arm.cjs.
+                Passed&=Strides>=5 && MinFree<14. && MaxFree>28. && MaxCarry-MinCarry>10.;
                 const double Turned=FVector::DotProduct(Runner.GetActorForwardVector(),Side);
                 const bool Ok=Runner.Sprinting() && !Runner.bFiring && Runner.LastShotAt<SprintStart+.1 && Turned>.9;
                 Passed&=Ok;

@@ -12,6 +12,34 @@ def events(rows, value):
     return out
 
 
+def check_blends(peer, rows):
+    # Both hands and the shoulder layer must follow the same envelope on
+    # each machine. Network transit time precedes the local transition.
+    assert all(len(r) == 18 and abs(r[13]-r[14]) <= .000002 for r in rows), (peer, 'phase mismatch')
+    coverage = set()
+    durations = []
+    for i in range(1, len(rows)):
+        if rows[i][4] == rows[i-1][4]:
+            continue
+        target = rows[i][4]
+        start = rows[i-1][0]
+        end = next(j for j in range(i, len(rows)) if rows[j][13] == target)
+        segment = rows[i:end+1]
+        assert len(segment) >= 3, (peer, 'undersampled', start, len(segment))
+        direction = 1 if target else -1
+        assert all(direction*(b[13]-a[13]) >= 0 for a,b in zip(segment,segment[1:])), (peer, start)
+        assert any(.1 < r[13] < .9 for r in segment), (peer, 'instant change', start)
+        assert rows[end-1][0]-start <= .217 and rows[end][0]-start >= .213, (peer, 'timing', start, rows[end][0])
+        # Rotations are read from the last completed mesh evaluation.
+        for channel in (15, 16, 17):
+            angles = [r[channel] for r in rows[i:end+2]]
+            assert sum(a > .0001 for a in angles) >= 2, (peer, 'frozen joint', start, channel)
+        durations.append(round(1000*(rows[end][0]-start)))
+        coverage.add((int(rows[i][2]), any(r[12] > 85 for r in segment), bool(target)))
+    assert len(coverage) == 8, (peer, 'missing size/motion/direction', coverage)
+    print(peer, 'transition completion at frame boundaries (ms)', durations)
+
+
 def check(folder):
     pairs = []
     for peer in ('GestoA', 'GestoB'):
@@ -20,6 +48,7 @@ def check(folder):
                 for s in lines if 'GESTO_SAMPLE ' in s]
         assert rows and rows[-1][0] >= 22, (peer, 'incomplete')
         assert not any('Ensure condition failed' in s or 'Fatal error' in s for s in lines)
+        check_blends(peer, rows)
         model = events(rows, lambda r: int(r[2]))
         visible = events(rows, lambda r: bool(r[3]))
         aim = events(rows, lambda r: bool(r[4]))

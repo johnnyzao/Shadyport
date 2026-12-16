@@ -3,6 +3,8 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "ShadyportLocomotion.h"
 #include "ShadyportGesto10.h"
+#include "ShadyportMotionPlayer.h"
+#include "ShadyportFreeArm.h"
 #include "ShadyportBodyMesh.generated.h"
 
 UCLASS()
@@ -14,6 +16,8 @@ public:
     FShadyportGesto10 Gesto;
     TWeakObjectPtr<UAnimSequence> ReloadJog;
     float JogTime=0.f, JogWeight=0.f;
+    FShadyportMotionPlayer Motion;
+    bool bMotionFree=false;
     void UpdateLocomotion(EShadyportLowMove Move,bool bCrouched,double Elapsed,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt);
     void BeginStrideBlend();
     float ShoulderHeight() const;
@@ -25,6 +29,10 @@ public:
     void SetShootPose(const class UAnimSequence* Clip,float Weight,float Recoil,float Dt);
     // Target 0 holds the weapon in the right hand, 1 mirrors the body into a left-handed hold.
     void SetHandMirror(float Target,float Dt,bool bInstant);
+#if !UE_BUILD_SHIPPING
+    float WorldPoseWeight() const { return ShootWeight; }
+    double GestureFocus() const { return FreeArm.Focus; }
+#endif
     float HandMirror() const { return MirrorWeight; }
     // The held model. While it is attached to the component root, the body places it in the
     // gripping hand after the final pose, blending between the right and the mirrored left grip.
@@ -58,6 +66,7 @@ private:
     TArray<FQuat> ShootLocal;
     TBitArray<> ShootTracked;
     FQuat ShootRoot=FQuat::Identity;
+    FShadyportFreeArm FreeArm;
     float ShootWeight=0;
     float ShootRecoil=0;
     float AimPitch=0;
@@ -81,6 +90,7 @@ private:
     float FrontStepWeight=0;
     float RunPhase=0;
     float RunWeight=0;
+    float CarryStride=0;
     float ActionAge=0;
     float SlideSide=0;
     float LegYaw=0;
