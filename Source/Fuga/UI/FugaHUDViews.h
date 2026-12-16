@@ -8,7 +8,6 @@ class AFugaPlayerController;
 namespace FugaHUDCanvas
 {
     const TCHAR* District(const FVector& Position);
-    FString RoundClock(const AFugaGameState& State);
     struct FObjective
     {
         FVector Point;
@@ -25,7 +24,6 @@ namespace FugaHUDCanvas
     void DrawChart(const FBruma& B,UTexture2D* Map,const AFugaCharacter& Player,
         const AFugaPlayerController& PC,const AFugaGameState& State,const FObjective& Target,
         const FTeamOverlay& Team,bool Mini);
-    void DrawRanking(const FBruma& B,const AFugaCharacter& Player,const AFugaPlayerController& PC,const AFugaGameState& State);
     void DrawBruma(const FBruma& B,UTexture2D* Map,const AFugaCharacter& Player,
         const AFugaPlayerController& PC,const AFugaGameState& State,const FObjective& Target);
 }

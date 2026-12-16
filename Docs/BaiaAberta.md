@@ -1,6 +1,6 @@
 # FUGA · Bahia
 
-**13 de dezembro de 2026.** A primeira opção do menu, **Jogar Bahia**, abre a cidade de loot em [Baia.umap](../Content/Fuga/Maps/Baia.umap). A entrada direta usa o perfil e o carro da sessão. Para os alterar ou entrar num servidor, escolhe **A minha base**. O nível [Foz.umap](../Content/Fuga/Maps/Foz.umap) continua reservado à inspeção. O treino e a simulação conservam os objetivos antigos.
+**13 de dezembro de 2026.** A primeira opção do menu, **Jogar Bahia**, abre a cidade de loot em [Baia.umap](../Content/Fuga/Maps/Baia.umap). A entrada direta usa o perfil e o carro da sessão. Para os alterar ou entrar num servidor, escolhe **A minha base**. O nível [Foz.umap](../Content/Fuga/Maps/Foz.umap) continua reservado à inspeção.
 
 ### Entradas na periferia · revisão 04
 
@@ -12,7 +12,7 @@ Os valores seguintes são de ensaio. Uma entrada fica fora do sorteio se houver 
 
 Em Development, usa `-BahiaEntry=N` com N igual a 1, 2, 3, 4, 5, 8, 9 ou 10 para repetir uma entrada. Com `-BahiaReview=<pasta absoluta em output>`, o [ensaio](../Source/Fuga/Tests/FugaBahiaTest.cpp) verifica piso, cápsula e espaço dos três carros e guarda a entrada e a vista aérea. A galeria 04 usa a mesma vista larga da carta. Para a carta usa `-BahiaChart` a 1920 × 1472, copia bahia.png para Assets/Interface/HUD/CartaBahia.png e executa Tools/import_hud.py no Unreal com `-BahiaChart`.
 
-**Direção de jogo aprovada pelo jogador em 12 de dezembro de 2026.** A base pertence ao jogador e fica fora dos servidores da cidade. O jogador decide quando entra e escolhe **Ladrão**, **Polícia** ou **Civil**. Cada perfil tem objetivos próprios. Não há lados com três lugares, início sincronizado, vencedor coletivo ou reset da cidade por extração. O modo de treino antigo só serve de bancada de ensaios.
+**Direção de jogo aprovada pelo jogador em 12 de dezembro de 2026.** A base pertence ao jogador e fica fora dos servidores da cidade. O jogador decide quando entra e escolhe **Ladrão**, **Polícia** ou **Civil**. Cada perfil tem objetivos próprios. Cada entrada e extração preserva a sessão dos restantes jogadores.
 
 ## Garagem da base
 

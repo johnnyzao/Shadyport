@@ -17,9 +17,9 @@ void AFugaCharacter::ServerPass_Implementation(int32 ExpectedRevision)
 }
 void AFugaGameMode::Throw(AFugaCharacter* Player,int32 ExpectedRevision)
 {
-    if (!Player || !Player->OnFootNow() || Holder.Get()!=Player || Rules.Outcome!=FugaRules::Result::Open) return;
+    if (!Player || !Player->OnFootNow() || Holder.Get()!=Player) return;
     auto* GS=GetGameState<AFugaGameState>();
-    if (Rules.Revision!=ExpectedRevision || GS->Elapsed()<0 || (!GS->bCity && GS->Elapsed()>=FugaRules::Round::Limit) ||
+    if (Rules.Revision!=ExpectedRevision || GS->Elapsed()<0 ||
         !Rules.Drop(Rules.Owner)) return;
     FlightRevision=Rules.Revision;
 #if !UE_BUILD_SHIPPING
@@ -39,7 +39,7 @@ void AFugaGameMode::Throw(AFugaCharacter* Player,int32 ExpectedRevision)
 void AFugaGameMode::Store(AFugaCar* Car)
 {
     auto* GS=GetGameState<AFugaGameState>();
-    if (!Car || !Car->Running() || GS->Cargo || GS->bLocked || Rules.Outcome!=FugaRules::Result::Open) return;
+    if (!Car || !Car->Running() || GS->Cargo || GS->bLocked) return;
     if (GS->bCity && !GS->Block &&
         FugaFieldGrid::FirstFit(Car->FieldStock,{MAX_int32,FugaFieldGrid::Case,0,false})==INDEX_NONE)
     {
@@ -93,7 +93,7 @@ void AFugaGameMode::AssignCargo(AFugaCharacter* Player)
     if (!Player->IsBot() && !Player->GetPlayerState()) return;
     if (GS->bCity && !GS->Block)
         if (auto* PC=Cast<AFugaPlayerController>(Player->GetController()); PC && !PC->FieldFitsCase()) return;
-    if (!Rules.Pickup(Player->IsBot() ? 10000+Player->BotNumber : Player->GetPlayerState()->GetPlayerId(),Player->UseRevision,GS->Elapsed())) return;
+    if (!Rules.Pickup(Player->IsBot() ? 10000+Player->BotNumber : Player->GetPlayerState()->GetPlayerId(),Player->UseRevision)) return;
     if (GS->bCity) Player->GetPlayerState<AFugaPlayerState>()->bWanted=true;
     GS->Cargo=nullptr;
     GS->bLocked=false;

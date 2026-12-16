@@ -49,7 +49,7 @@ Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-aç
 
 ## Direção do jogo · 12 de dezembro de 2026
 
-A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. O saque vende-se na faixa marcada do cais de carga ou no balcão lateral. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. O 3×3 fica limitado a testes automáticos. Os únicos destinos jogáveis são a base privada, a Bahia, o Vestuário e o Pátio da Foz. Abre o menu com `Tools/Fuga.ps1 Live -Menu` ou o atalho **Jogar FUGA**. Usa `Tools/Fuga.ps1 Live -Base` para entrar diretamente na base.
+A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. O saque vende-se na faixa marcada do cais de carga ou no balcão lateral. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. Os testes de jogo da suite decorrem na Zona de Testes do Pátio da Foz, incluindo as sessões com vários clientes. Os únicos destinos jogáveis são a base privada, a Bahia, o Vestuário e o Pátio da Foz. Abre o menu com `Tools/Fuga.ps1 Live -Menu` ou o atalho **Jogar FUGA**. Usa `Tools/Fuga.ps1 Live -Base` para entrar diretamente na base.
 
 ## Identidade obrigatória da câmara
 
@@ -74,7 +74,7 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 - Para cada alteração escolhe a atualização mínima compatível. Usa o perfil do atelier para os parâmetros suportados, Live Coding para C++ compatível e reinicia apenas a sessão necessária para alterações estruturais. Verifica no motor o resultado e diz qual a janela atualizada. Preserva as sessões do utilizador. Não abras o browser por rotina para mostrar o jogo. Reserva capturas web para pedidos explícitos ou para consulta remota.
 - Não empacotes por cada ajuste. O pacote Windows fica para entregas conjuntas, distribuição ou testes que precisem dele.
 
-- Trabalha na raiz de FUGA. Core, Equipa e Mostruário estão integrados. As duas cópias isoladas foram retiradas a pedido do utilizador. Consulta o [arquivo histórico](Docs/Historico/FUGA-Core-Equipa.zip) se precisares dos relatórios.
+- Trabalha na raiz de FUGA. Usa os relatórios e a documentação das áreas integradas no projeto.
 - Segue o [guia visual C2 · Barro mate](Docs/Identidade/Baia-em-jogo.md), a [paleta oficial Sal & Cobalto](Docs/Identidade/Paleta-Sal-Cobalto.md) e, para o HUD, a [referência aprovada 05 · Bruma](Docs/Identidade/HUD.md). Testa alterações em desenvolvimento com `Tools/Fuga.ps1 Play -FromSource` ou o modo relevante.
 - Coordena um único empacotamento com `Tools/Fuga.ps1 Package` em `Builds/FUGA/Windows` por entrega conjunta. Valida o pacote comum com `Tools/Fuga.ps1 Test -Suite All` e regista os resultados e limites na conversa de entrega.
 

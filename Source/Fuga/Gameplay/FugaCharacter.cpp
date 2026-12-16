@@ -149,9 +149,8 @@ void AFugaCharacter::BeginPlay()
 {
     Super::BeginPlay();
 #if !UE_BUILD_SHIPPING
-    // Deferred training bots enter the map before their first StartLife.
-    if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FugaTraining")) &&
-        FParse::Param(FCommandLine::Get(),TEXT("FugaPlateTest")))
+    // Deferred patio bots enter the map before their first StartLife.
+    if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FugaPlateTest")))
     {
         SetPlateVest(6,true);
         Armor=FugaRules::PlateCapacity(PlateVest);
@@ -175,7 +174,7 @@ void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 #if !UE_BUILD_SHIPPING
     if ((FParse::Param(FCommandLine::Get(),TEXT("FugaHitDistanceProbe")) ||
          FParse::Param(FCommandLine::Get(),TEXT("FugaRecorteTest"))) &&
-        FParse::Param(FCommandLine::Get(),TEXT("FugaTraining")) && GetNetMode()==NM_Standalone)
+        GetNetMode()==NM_Standalone)
         FugaSfx::ApplyStoredMaster(GetWorld());
     // The development build binds our guide/trial keys to renderer debug modes.
     if (PC->PlayerInput)
@@ -221,11 +220,9 @@ void AFugaCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Car,&AFugaCharacter::UseCar);
     Bind(A::Hatch,&AFugaCharacter::Hatch);
     Bind(A::Pass,&AFugaCharacter::Pass);
-    Bind(A::Practice,&AFugaCharacter::PracticeMode);
     Bind(A::Drop,&AFugaCharacter::LeaveCase);
     Bind(A::Reload,&AFugaCharacter::Reload);
     Bind(A::Swap,&AFugaCharacter::Swap);
-    Bind(A::Garage,&AFugaCharacter::ResetPractice);
     Bind(A::Guide,&AFugaCharacter::ToggleGuide);
     Bind(A::Sound,&AFugaCharacter::ToggleSound);
     KeyRevision=FugaKeys::Revision();
@@ -430,14 +427,6 @@ void AFugaCharacter::LeaveCase()
 {
     if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>())
         ServerInteract(GS->Revision,true);
-}
-void AFugaCharacter::ResetPractice(){ ServerReset(); }
-void AFugaCharacter::ServerReset_Implementation()
-{
-    if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>(); GS && GS->bCity) return;
-    if (Out() || Clock()<NextManualReset || Ride || HasCase()) return;
-    NextManualReset=Clock()+4;
-    if (auto* GM=GetWorld()->GetAuthGameMode<AFugaGameMode>()) GM->ResetRunner(this);
 }
 void AFugaCharacter::ServerInteract_Implementation(int32 ExpectedRevision,bool bDrop)
 {
@@ -648,7 +637,7 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
     if (Utility || FFugaBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<AFugaGameState>();
-    if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
+    if (!OnFootNow() || !GS || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
         (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
     UpdateClearance(View);
     if (bTucked) return;

@@ -1,6 +1,7 @@
 #if !UE_BUILD_SHIPPING
 #include "FugaGame.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -46,7 +47,6 @@ struct FFugaAimPoseTest
             static double TrialStart=-1;
             static double SprintStart=0;
             const FRotator View(0,Yaw,0);
-            // Strafe left: the training spawn has a parked car on the right.
             const FVector Side=-FRotationMatrix(View).GetUnitAxis(EAxis::Y);
             Runner.PerspectiveOptions.Mode=FugaSettings::EPerspectiveMode::Third;
             if (TrialStart<0)
@@ -54,6 +54,17 @@ struct FFugaAimPoseTest
                 if (Runner.DesignIndex()!=0) Runner.SelectDesign(0);
                 PC->SetControlRotation(View);
                 TrialStart=Now+1.;
+                // Give every city spawn the same unobstructed stride, as in the locomotion test.
+                const FVector Start(-14200,-11500,3598);
+                auto* Floor=Runner.GetWorld()->SpawnActor<AActor>();
+                auto* Box=NewObject<UBoxComponent>(Floor);
+                Floor->SetRootComponent(Box);
+                Box->SetBoxExtent(FVector(3000,3000,20));
+                Box->SetCollisionProfileName(TEXT("BlockAll"));
+                Box->SetWorldLocation(Start-FVector(0,0,118));
+                Box->SetMobility(EComponentMobility::Static);
+                Box->RegisterComponent();
+                Runner.SetActorLocationAndRotation(Start,View,false,nullptr,ETeleportType::ResetPhysics);
                 return;
             }
             if (Now<TrialStart) return;

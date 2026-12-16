@@ -226,7 +226,7 @@ void AFugaGameMode::CityAction(AFugaCharacter* Player,int32 Choice)
         Notify(TEXT("Liberta uma área de dois por dois para a mala"));
         return;
     }
-    if (!Rules.Pickup(PS->GetPlayerId(),Rules.Revision,GS->Elapsed())) return;
+    if (!Rules.Pickup(PS->GetPlayerId(),Rules.Revision)) return;
     Holder=Player;
     Cipher=Decoded=0;
     bCard=false;
@@ -263,7 +263,7 @@ void AFugaGameMode::CityTick(float Dt)
         return;
     }
     if (Rules.Started<0) { Rules.Started=GS->Elapsed(); Publish(); return; }
-    if (GS->Elapsed()-Rules.Started<FugaRules::Round::Hold) return;
+    if (GS->Elapsed()-Rules.Started<FugaRules::CaseState::Hold) return;
     auto* PC=Cast<AFugaPlayerController>(Runner->GetController());
     const int32 Sale=PC ? PC->Goods().Value()+PC->FieldLootValue() : 0;
     if (!GS->Block && (!PC || !PC->bHasBase)) return;

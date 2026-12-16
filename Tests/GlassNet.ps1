@@ -16,7 +16,7 @@ $held=$false
 $jobs=@{}
 function Start-DamagePeer([string]$role,[string]$travel) {
     $log=Join-Path $dir "$role.log"
-    $options='-FugaTraining -NoBots -FugaGlassNet -FugaDamageNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
+    $options='-FugaGlassNet -FugaDamageNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($Windshield) { $options+=' -FugaWindshield' }
     if ($AllPanes) { $options+=' -FugaAllPanes' }
@@ -37,7 +37,8 @@ try {
         if ($jobs.server.HasExited -or (Get-Date) -gt $end) { throw 'Server startup failed' }
     } until (Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $jobs.server.Id -ErrorAction SilentlyContinue)
     foreach ($role in 'first','second') {
-        Start-DamagePeer $role ('127.0.0.1:'+$Port+' -game -RenderOffscreen -windowed -ResX=1280 -ResY=720 -ExecCmds="t.MaxFPS 45"')
+        $profile=if ($role -eq 'second') {1} else {0}
+        Start-DamagePeer $role ('127.0.0.1:'+$Port+'?Profile='+$profile+' -game -RenderOffscreen -windowed -ResX=1280 -ResY=720 -ExecCmds="t.MaxFPS 45"')
     }
     $end=(Get-Date).AddSeconds(170)
     do {

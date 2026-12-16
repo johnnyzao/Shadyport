@@ -145,8 +145,7 @@ void AFugaCharacter::StartLife(FVector Where,FRotator Facing)
         Armor=FugaRules::PlateCapacity(PlateVest);
     }
 #if !UE_BUILD_SHIPPING
-    if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FugaTraining")) &&
-        FParse::Param(FCommandLine::Get(),TEXT("FugaPlateTest")))
+    if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FugaPlateTest")))
     {
         SetPlateVest(6,true);
         Armor=FugaRules::PlateCapacity(PlateVest);
@@ -172,7 +171,7 @@ void AFugaCharacter::UpdateState(float Dt)
     auto* BodyMesh=GetMesh();
     auto* GS=GetWorld()->GetGameState<AFugaGameState>();
     if (!GS) return;
-    if (HasAuthority() && Out() && ReturnAt<=Now && !GS->Outcome)
+    if (HasAuthority() && Out() && ReturnAt<=Now)
         GetWorld()->GetAuthGameMode<AFugaGameMode>()->ResetRunner(this);
     const auto* Customer=Cast<AFugaPlayerController>(Controller);
     if (HasAuthority() && OnFootNow() && HP<100 && Now>=HealAt &&
@@ -282,7 +281,7 @@ void AFugaCharacter::UpdateState(float Dt)
     const float Weight=FMath::Clamp(1.f-float(Now-ReactAt)*4.8f,0.f,1.f);
     const FVector Local=GetActorTransform().InverseTransformVectorNoScale(Reaction);
     BodyMesh->SetRelativeRotation(FRotator(Weight*Local.Y*13,-90,Weight*Local.X*12));
-    if (IsBot() && HasAuthority() && !GS->Outcome && GS->Elapsed()>=0) Think(Dt);
+    if (IsBot() && HasAuthority() && GS->Elapsed()>=0) Think(Dt);
 }
 FRotator AFugaCharacter::GetBaseAimRotation() const
 {

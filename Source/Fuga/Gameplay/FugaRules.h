@@ -4,10 +4,9 @@
 #include <cmath>
 #endif
 
-// Pure gameplay state. All timestamps are server milliseconds relative to round start.
+// Pure gameplay state. All timestamps are server milliseconds relative to session start.
 namespace FugaRules
 {
-    enum class Result : unsigned char { Open, West, East, Expired };
 
     constexpr int Respawn = 8000;
     constexpr int Vault = 2000;
@@ -190,20 +189,16 @@ namespace FugaRules
         }
     };
 
-    struct Round
+    struct CaseState
     {
-        static constexpr int Limit = 180000;
         static constexpr int Hold = 2000;
-        bool Continuous = false;
         int Owner = -1;
         int Started = -1;
         int Revision = 0;
-        Result Outcome = Result::Open;
 
-        bool Pickup(int player, int expectedRevision, int now)
+        bool Pickup(int player, int expectedRevision)
         {
-            if (player < 0 || Owner >= 0 || expectedRevision != Revision ||
-                Outcome != Result::Open || (!Continuous && now >= Limit))
+            if (player < 0 || Owner >= 0 || expectedRevision != Revision)
                 return false;
             Owner = player;
             ++Revision;
@@ -212,7 +207,7 @@ namespace FugaRules
 
         bool Drop(int player)
         {
-            if (player < 0 || Owner != player || Outcome != Result::Open)
+            if (player < 0 || Owner != player)
                 return false;
             Owner = Started = -1;
             ++Revision;
@@ -221,20 +216,9 @@ namespace FugaRules
 
         bool EndFlight(int expectedRevision)
         {
-            if (expectedRevision!=Revision || Owner>=0 || Outcome!=Result::Open) return false;
+            if (expectedRevision!=Revision || Owner>=0) return false;
             ++Revision;
             return true;
-        }
-
-        void Advance(int now, bool onDeck, bool east)
-        {
-            if (Outcome != Result::Open) return;
-            if (Owner < 0 || !onDeck) Started = -1;
-            else if (Started < 0 && now < Limit) Started = now;
-            if (Started >= 0 && now - Started >= Hold)
-                Outcome = east ? Result::East : Result::West;
-            else if (now >= Limit && Started < 0)
-                Outcome = Result::Expired;
         }
     };
 

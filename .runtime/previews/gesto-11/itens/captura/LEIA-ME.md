@@ -26,7 +26,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Compilação interrompida' }
 Push-Location $dir
 try {
     foreach ($extra in @('', '-Extra11')) {
-        $argsUE = "`"$dir/Fuga.uproject`" /Game/Fuga/Maps/Baia -game -NoLiveCoding -NoSteam -NoSound -nosplash -unattended -NoAnalytics -multiprocess -FugaMotionCheck -FugaTraining -nullrhi -benchmark -fps=60 $extra"
+        $argsUE = "`"$dir/Fuga.uproject`" /Game/Fuga/Maps/Baia -game -NoLiveCoding -NoSteam -NoSound -nosplash -unattended -NoAnalytics -multiprocess -FugaMotionCheck -nullrhi -benchmark -fps=60 $extra"
         Start-Process -FilePath "$ue/Binaries/Win64/UnrealEditor.exe" -ArgumentList $argsUE -WindowStyle Hidden -Wait
     }
     python "$kit/finalizar.py"

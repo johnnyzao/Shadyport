@@ -5,8 +5,8 @@
 <text x="40" y="56" fill="#62f3ce" font-weight="800" font-size="36">FUGA</text>
 <text x="170" y="56" fill="#ffffff" font-weight="600" font-size="34">Baía da Maré</text>
 <text x="42" y="91" fill="#a4bcce" font-weight="500" font-size="15">PLANTA DE DESENVOLVIMENTO    /    450 × 350 m    /    NORTE ↑</text>
-<text x="965" y="55" fill="#fff2dc" font-weight="700" font-size="22">ÚLTIMO FERRY</text>
-<text x="965" y="85" fill="#a4bcce" font-weight="500" font-size="16">A pé e de carro   •   3v3</text>
+<text x="965" y="55" fill="#fff2dc" font-weight="700" font-size="22">BAÍA ABERTA</text>
+<text x="965" y="85" fill="#a4bcce" font-weight="500" font-size="16">A pé e de carro</text>
 <rect x="31" y="116" width="918" height="718" fill="#174563"/>
 <rect x="40.0" y="125.0" width="900" height="644" fill="#253748"/>
 <rect x="370.0" y="769.0" width="240" height="24" fill="#8395a1"/>
@@ -307,21 +307,21 @@
 <text x="517" y="752" fill="#eaf4ef" font-weight="500" font-size="14">Cais</text>
 <text x="543" y="818" fill="#62f3ce" font-weight="700" font-size="15">Ferry</text>
 <text x="966" y="161" fill="#62f3ce" font-weight="700" font-size="16">01    GARAGENS</text>
-<text x="966" y="193" fill="#eaf4ef" font-weight="500" font-size="15">Um carro por equipa.</text>
+<text x="966" y="193" fill="#eaf4ef" font-weight="500" font-size="15">Acesso aos veículos.</text>
 <text x="966" y="218" fill="#eaf4ef" font-weight="500" font-size="15">F para entrar e sair.</text>
 <text x="966" y="292" fill="#ffdc51" font-weight="700" font-size="16">02    BAIXA</text>
 <text x="966" y="324" fill="#eaf4ef" font-weight="500" font-size="15">Sobe ao largo pelas</text>
 <text x="966" y="349" fill="#eaf4ef" font-weight="500" font-size="15">escadas ou pelas rampas.</text>
-<text x="966" y="374" fill="#eaf4ef" font-weight="500" font-size="15">Mantém E durante 2 s.</text>
+<text x="966" y="374" fill="#eaf4ef" font-weight="500" font-size="15">Consulta a carta com M.</text>
 <text x="966" y="448" fill="#ff927b" font-weight="700" font-size="16">03    MERCADO</text>
 <text x="966" y="480" fill="#eaf4ef" font-weight="500" font-size="15">Contorna o mercado por</text>
 <text x="966" y="505" fill="#eaf4ef" font-weight="500" font-size="15">qualquer um dos lados.</text>
-<text x="966" y="579" fill="#62f3ce" font-weight="700" font-size="16">04    CONVÉS</text>
-<text x="966" y="611" fill="#eaf4ef" font-weight="500" font-size="15">Cruza a passadeira.</text>
-<text x="966" y="636" fill="#eaf4ef" font-weight="500" font-size="15">Mantém a mala durante 2 s.</text>
+<text x="966" y="579" fill="#62f3ce" font-weight="700" font-size="16">04    CAIS</text>
+<text x="966" y="611" fill="#eaf4ef" font-weight="500" font-size="15">Entrega o saque na faixa</text>
+<text x="966" y="636" fill="#eaf4ef" font-weight="500" font-size="15">marcada ou no balcão.</text>
 <text x="966" y="740" fill="#a4bcce" font-weight="500" font-size="14">V para lançar a mala.</text>
 <text x="966" y="763" fill="#a4bcce" font-weight="500" font-size="14">X abre a bagageira.</text>
-<text x="966" y="786" fill="#a4bcce" font-weight="500" font-size="14">Tab mostra as equipas.</text>
+<text x="966" y="786" fill="#a4bcce" font-weight="500" font-size="14">Esc abre as definições.</text>
 <rect x="40" y="857" width="100" height="4" fill="#62f3ce"/>
 <text x="153" y="865" fill="#a4bcce" font-weight="500" font-size="14">50 m</text>
 <text x="665" y="865" fill="#a4bcce" font-weight="500" font-size="14">FUGA   /   PROTÓTIPO  0.3</text>

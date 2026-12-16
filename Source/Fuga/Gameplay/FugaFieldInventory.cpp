@@ -124,7 +124,17 @@ void AFugaPlayerController::ResetPatioInventory(AFugaCharacter& Runner)
 
 bool AFugaPlayerController::EquipPatioItem(AFugaCharacter& Runner,int32 Design)
 {
-    if (!AdminMode() || !bFieldReady || !GetWorld()->GetGameState<AFugaGameState>()->Block || !IsWeapon(WeaponBase+Design)) return false;
+    if (!GetWorld()->GetGameState<AFugaGameState>()->Block || !IsWeapon(WeaponBase+Design)) return false;
+    bool Allowed=AdminMode();
+#if !UE_BUILD_SHIPPING
+    if (HasAuthority() && GetPawn()==&Runner && FParse::Param(FCommandLine::Get(),TEXT("FugaWalkthrough")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("FugaDuel")))
+    {
+        if (!bFieldReady) BeginField(Runner);
+        Allowed=true;
+    }
+#endif
+    if (!Allowed || !bFieldReady) return false;
     const uint8 Kind=WeaponBase+Design;
     const auto Same=[Kind](const FFugaFieldItem& Item){return Item.Kind==Kind;};
     if (!FieldEquipment.ContainsByPredicate(Same))

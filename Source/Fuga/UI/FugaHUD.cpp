@@ -30,8 +30,6 @@ namespace
 {
     using namespace FugaHUDCanvas;
 
-    const TCHAR* TeamName(bool bEast) { return bEast ? TEXT("Nascente") : TEXT("Poente"); }
-    const FLinearColor& TeamPaint(bool bEast) { return bEast ? Coral : Mint; }
 
     // Only the local player has a crosshair, so one state per process is enough.
     struct FCrosshairState
@@ -202,8 +200,7 @@ void AFugaHUD::DrawHUD()
     if (bOccluded && !bMenu && Menu && Menu->FieldOpen())
         FugaFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
     if (bOccluded || bMenu) return;
-    const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr,bEast=P->East();
-    const bool bTeams=FugaKeys::Down(PC,EFugaAction::Scores);
+    const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr;
     const bool bTransport=bDriving && GS->Cargo==P->Ride;
     if (!Menu) return;
     const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
@@ -223,26 +220,7 @@ void AFugaHUD::DrawHUD()
         Board.Text(Link->Notice,CX,Top+7,Coral,1.17f,565,true);
         Board.Text(TEXT("Sai do jogo e volta a ligar com Join."),CX,Top+37,Ivory,.94f,565,true);
     };
-    if (!GS->Block && bTeams && !Menu->Trading() && !Menu->FieldOpen() && !bMap)
-    {
-        DrawRanking(Bruma,*P,*Menu,*GS);
-        DrawNotice(14);
-        return;
-    }
     DrawNotice(100);
-    if (GS->Outcome)
-    {
-        const auto Result=static_cast<FugaRules::Result>(GS->Outcome);
-        const bool Expired=Result==FugaRules::Result::Expired;
-        const bool bWinnerEast=Result==FugaRules::Result::East;
-        Board.Slab(CX-216,CY-58,432,116,Petrol,20);
-        if (!Expired) Board.Shape(CX,CY-34,6,bWinnerEast,TeamPaint(bWinnerEast));
-        Board.Text(Expired ? TEXT("O ferry partiu sem a mala") :
-            FString::Printf(TEXT("%s ganhou"),TeamName(bWinnerEast)),CX,CY-20,
-            Expired ? Ivory : TeamPaint(bWinnerEast),1.6f,392,true);
-        Board.Text(TEXT("Nova ronda em instantes"),CX,CY+25,Muted,1.f,392,true);
-        return;
-    }
     if (P->Out() && !bMap)
     {
         Board.Slab(CX-143,CY+70,286,68,Petrol,15);
@@ -350,7 +328,7 @@ void AFugaHUD::DrawHUD()
     if (GS->Block && GS->Block->Shop.bLab)
     {
         const FObjective Target{P->GetActorLocation(),TEXT("ADMIN"),TEXT("Pátio da Foz"),TEXT("Ensaio livre"),EBrumaIcon::None};
-        if (!bMap && !bTeams)
+        if (!bMap)
         {
             DrawBruma(Bruma,nullptr,*P,*Menu,*GS,Target);
             if (Menu->FieldReady()) FugaFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
@@ -461,7 +439,7 @@ void AFugaHUD::DrawHUD()
         {
             Board.Panel(CX-155,CY+110,310,64,Night.CopyWithNewOpacity(.72f),3);
             Board.Label(TEXT("A embarcar"),CX,CY+133,18,Ivory,270,true,true);
-            Board.Bar(CX-127,CY+153,254,6,float(Time-GS->HoldStart)/FugaRules::Round::Hold,Mint);
+            Board.Bar(CX-127,CY+153,254,6,float(Time-GS->HoldStart)/FugaRules::CaseState::Hold,Mint);
         }
         if (World->GetTimeSeconds()<User->MessageUntil)
         {
@@ -474,106 +452,5 @@ void AFugaHUD::DrawHUD()
             Board.Label(TEXT("ADMIN  ·  K Inventário"),130,Height-99,14,Mint,200,true,true);
         }
         return;
-    }
-
-    constexpr float Margin=20;
-    const float Lower=Height-101;
-    const float WeaponX=Width-Margin-214;
-    const bool bHandsFree=!bOwn && !bDriving && !P->Utility;
-    if (Time<0)
-    {
-        Board.Slab(CX-115,CY-111,230,62,Petrol,16);
-        Board.Text(TEXT("ÚLTIMO FERRY"),CX,CY-104,Muted,.9f,206,true);
-        Board.Text(FString::FromInt((-Time+999)/1000),CX,CY-87,Ivory,1.65f,206,true);
-    }
-    const FVector Goal=(bOwn || bTransport) ? GS->Pier : (GS->Courier || GS->Cargo) ? GS->Beacon : GS->Bag;
-    const FVector Delta=Goal-P->GetActorLocation();
-    const bool AllyHas=(GS->Cargo && GS->Cargo->bEast==bEast) || (GS->Courier && GS->Courier->East()==bEast);
-    const TCHAR* Task=bOwn ? TEXT("Leva a mala ao cais") : bTransport ? TEXT("Vai até ao cais") :
-        GS->bLocked ? TEXT("Abre o cofre") : GS->bFlying ? TEXT("Segue a mala") :
-        AllyHas ? TEXT("Escolta a mala") : GS->Cargo || GS->Courier ? TEXT("Recupera a mala") : TEXT("Apanha a mala");
-    const TCHAR* Destination=(bOwn || bTransport) ? TEXT("Ferry") : GS->bLocked ? TEXT("Varanda") :
-        GS->Cargo ? TEXT("No carro") : GS->Courier ? (AllyHas ? TEXT("Com a equipa") : TEXT("Com o rival")) :
-        GS->bFlying ? TEXT("No ar") : TEXT("No chão");
-    const auto GoalIcon=bOwn || bTransport ? EBrumaIcon::Ferry : GS->bLocked ? EBrumaIcon::None : EBrumaIcon::Luggage;
-    const FObjective Target{Goal,TEXT("ÚLTIMO FERRY"),Task,Destination,GoalIcon};
-    if (bMap) { DrawChart(Bruma,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
-    DrawBruma(Bruma,Chart.Get(),*P,*Menu,*GS,Target);
-    if (!P->bShowGuide) return;
-    if (bHandsFree && P->GetActorLocation().X < -11400 && (P->Cleared || P->Chain))
-    {
-        const double SinceClear=Now-P->LastClear;
-        const FString Chain=P->Chain && SinceClear<3. ? FString::Printf(TEXT("  ×%d"),P->Chain) : TEXT("");
-        Bruma.Say(FString::Printf(TEXT("Placas  %02d%s"),P->Cleared,*Chain),W/Bruma.Scale-73,157,21,Sand,246,2);
-    }
-    const bool bInReach=bHandsFree && !GS->bFlying && !GS->Courier && Delta.Size()<235;
-    if (bInReach || P->UseStart>0 || GS->HoldStart>=0)
-    {
-        const TCHAR* Prompt=GS->HoldStart>=0 ? TEXT("Mantém a mala no convés") :
-            GS->bLocked ? TEXT("Abrir o cofre · 2 s") :
-            GS->Cargo ? TEXT("Retirar a mala · 1 s") :
-            bOwn ? TEXT("Guardar a mala") : TEXT("Apanhar a mala");
-        Bruma.Say(Prompt,W*.5f/Bruma.Scale,H/Bruma.Scale-128,19,Paper,355,1);
-        if (GS->HoldStart>=0 || P->UseStart>0)
-        {
-            const float Progress=GS->HoldStart>=0 ? float(Time-GS->HoldStart)/FugaRules::Round::Hold :
-                float((Now-P->UseStart)/(GS->bLocked ? 2 : 1));
-            Board.Bar(CX-122,Height-78,244,4,Progress,Sand);
-        }
-    }
-
-    TArray<FVector2D,TInlineAllocator<6>> Nameplates;
-    for (TActorIterator<AFugaCharacter> It(World);It;++It)
-    {
-        if (*It==P || !It->OnFootNow()) continue;
-        const FVector Loc=It->GetActorLocation()+FVector(0,0,155);
-        if (FVector::DistSquared(P->GetActorLocation(),Loc)>FMath::Square(3600.) || !PC->LineOfSightTo(*It) || !Caldeira::CanSee(*P,Loc)) continue;
-        FVector2D Screen;
-        if (!PC->ProjectWorldLocationToScreen(Loc,Screen)) continue;
-        Screen/=Scale;
-        if (Screen.X<56 || Screen.X>Width-56 || Screen.Y<113 || Screen.Y>Lower-14) continue;
-        const bool bOtherEast=It->East(),bAlly=bOtherEast==bEast,bCarrier=It->HasCase();
-        const FLinearColor Identity=TeamPaint(bOtherEast);
-        if (!bCarrier && FVector::DistSquared(P->GetActorLocation(),Loc)>FMath::Square(1800.))
-        {
-            Board.Shape(Screen.X,Screen.Y-8,6,bOtherEast,Ink);
-            Board.Shape(Screen.X,Screen.Y-8,4,bOtherEast,Identity);
-            continue;
-        }
-        float Top=Screen.Y-28;
-        while (Top>=93 && Nameplates.ContainsByPredicate([&](FVector2D Q) {
-            return FMath::Abs(Q.X-Screen.X)<100 && FMath::Abs(Q.Y-Top)<28;
-        })) Top-=28;
-        if (Top<93) continue;
-        Nameplates.Emplace(Screen.X,Top);
-        Board.Panel(Screen.X-49,Top,98,27,Night.CopyWithNewOpacity(.65f),2);
-        Board.Shape(Screen.X-38,Top+11,4,bOtherEast,Identity);
-        Board.Text(bCarrier ? TEXT("Mala") : It->IsBot() ? (bAlly ? TEXT("Equipa IA") : TEXT("Rival IA")) :
-            bAlly ? TEXT("Equipa") : TEXT("Rival"),Screen.X-29,Top+1,bCarrier ? Yellow : Ivory,.88f,73);
-        if (bAlly) Board.Bar(Screen.X-37,Top+21,74,3,It->HP*.01f,Identity);
-    }
-
-    if (bDriving) return;
-#if !UE_BUILD_SHIPPING
-    const auto* Mode=World->GetAuthGameMode<AFugaGameMode>();
-    if (Mode && Mode->bVaranda)
-    {
-        const TCHAR* Trial=Mode->Trial==2 ? TEXT("Interceção") : Mode->Trial==3 ? TEXT("Ressalto") : TEXT("Passe");
-        const TCHAR* State=GS->bFlying ? TEXT("No ar") : GS->Cargo ?
-            (GS->Cargo->bEast==bEast ? TEXT("Receção da equipa") : TEXT("Interceção rival")) :
-            bOwn ? TEXT("Mala pronta a lançar") : TEXT("Mala pronta a recolher");
-        const float GuideX=Margin+236,GuideWidth=WeaponX-GuideX-12,GuideY=Lower-78;
-        Board.Slab(GuideX,GuideY,GuideWidth,68);
-        Board.Text(FString::Printf(TEXT("Varanda · %s"),Trial),GuideX+14,GuideY+9,Ivory,.96f,GuideWidth-28);
-        Board.Text(State,GuideX+14,GuideY+37,Muted,.91f,GuideWidth-28);
-        return;
-    }
-#endif
-    const auto* Nearby=AFugaCar::Near(const_cast<AFugaCharacter*>(P));
-    if (!bOwn && Nearby && Nearby->bEast==bEast)
-    {
-        const float LabelX=W*.5f/Bruma.Scale,LabelY=H/Bruma.Scale-78;
-        Bruma.BrumaIcon(EBrumaIcon::Car,LabelX-113,LabelY,21,true);
-        Bruma.Say(TEXT("Maré GT por perto"),LabelX,LabelY,20,Paper,222,1);
     }
 }

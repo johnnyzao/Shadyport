@@ -140,8 +140,7 @@ namespace FugaHUDCanvas
             B.Box(42,Bottom-3,22,6,C); B.Box(50,Bottom-11,6,22,C);
             B.Say(FString::FromInt(HP),83,Bottom,44,C,84,0,-18);
             const auto* PS=P.GetPlayerState<AFugaPlayerState>();
-            const FString Title=GS.bCity && PS ? FString(FugaCity::Name(PS->Profile)).ToUpper() :
-                P.East() ? TEXT("NASCENTE") : TEXT("POENTE");
+            const FString Title=PS ? FString(FugaCity::Name(PS->Profile)).ToUpper() : FString();
             const int Slots=FugaRules::VestPlates(P.PlateVest);
             B.Say(Title,178,Bottom-(Slots ? 16 : 11),16,Paper,185,0,120);
             constexpr float Width=210.f;
@@ -348,7 +347,6 @@ namespace FugaHUDCanvas
                 B.Say(GS.Block->bPaused ? TEXT("Suspensa") : TEXT("Simulação"),W-73,111,26,Haze,305,2);
             else if (GS.bCity)
                 B.Say(PS && PS->bWanted ? TEXT("Procurado") : TEXT("Bahia"),W-73,111,26,PS && PS->bWanted ? Alarm : Haze,305,2);
-            else B.Say(RoundClock(GS),W-73,108,33,GS.Elapsed()>=FugaRules::Round::Limit-15000 ? Alarm : Paper,196,2);
             // The training simulation keeps the objective on the chart and reserves world markers for pings.
             if (!GS.Block)
             {

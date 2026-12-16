@@ -10,8 +10,8 @@
 | Texto / Marfim | **Branco Sal** | `#FFFFFF` | `255, 255, 255` | Tipografia principal (`Bricolage Grotesque` / `Archivo Black`), mira, vida normal, munição e itens de menu. |
 | Acento Principal | **Ciano Sinal** | `#4AD8E8` | `74, 216, 232` | Foco de navegação, barra deslizante, bússola Bruma, losango de objetivo (`◇`), anel de progresso e destaques ativos. |
 | Alerta / Crítico | **Laranja Alerta** | `#FF6B3D` | `255, 107, 61` | Vida crítica, alertas de extração, avisos hostis e segunda barra de assinatura do wordmark `FUGA`. |
-| Equipa Poente / Ativo | **Lima Tático** | `#B8F25A` | `184, 242, 90` | Aliados Poente, indicador de servidor/estado ativo na Baía e deteção periférica instantânea. |
-| Névoa / Secundário | **Névoa** | `#A8BDD0` | `168, 189, 208` | Legendas, metadados do servidor, direções secundárias da bússola e equipa Nascente / utilitários em espera. |
+| Aliados / Ativo | **Lima Tático** | `#B8F25A` | `184, 242, 90` | Aliados, indicador de servidor/estado ativo na Baía e deteção periférica instantânea. |
+| Névoa / Secundário | **Névoa** | `#A8BDD0` | `168, 189, 208` | Legendas, metadados do servidor, direções secundárias da bússola e utilitários em espera. |
 
 ## Contraste e legibilidade FPS/TPS
 

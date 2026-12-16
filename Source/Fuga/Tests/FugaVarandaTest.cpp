@@ -3,6 +3,8 @@
 #if !UE_BUILD_SHIPPING
 #include "FugaGame.h"
 #include "FugaCar.h"
+#include "FugaBlock.h"
+#include "Components/BoxComponent.h"
 #include "EngineUtils.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
@@ -14,6 +16,20 @@
 
 namespace FugaWalkthrough
 {
+static const FVector VarandaRoad=FFugaBlock::Origin+FVector(0,8175,0);
+
+void BuildVarandaPlatform(UWorld& World)
+{
+    // Match the case flight height while using the Pátio track as the road.
+    auto* Fixture=World.SpawnActor<AActor>();
+    auto* Box=NewObject<UBoxComponent>(Fixture);
+    Fixture->SetRootComponent(Box);
+    Box->SetBoxExtent(FVector(300,1200,100));
+    Box->SetCollisionProfileName(TEXT("BlockAll"));
+    Box->RegisterComponent();
+    Box->SetWorldLocation(VarandaRoad+FVector(1100,0,100));
+}
+
 void TickVaranda(AFugaCharacter& Runner)
 {
     auto* W=Runner.GetWorld();
@@ -24,6 +40,12 @@ void TickVaranda(AFugaCharacter& Runner)
     static double Since=Now;
     static bool Done=false;
     if (Done) return;
+    static bool PlatformBuilt=false;
+    if (!PlatformBuilt)
+    {
+        BuildVarandaPlatform(*W);
+        PlatformBuilt=true;
+    }
     auto Finish=[&](bool Ok)
     {
         Done=true;
@@ -56,14 +78,14 @@ void TickVaranda(AFugaCharacter& Runner)
     const bool Ground=!GS->bLocked && !GS->bFlying && !GS->Cargo && !GS->Courier && GS->Carrier<0;
     const bool Caught=GS->Cargo && !GS->bFlying && !GS->Courier && GS->Carrier<0 &&
         !GS->Cargo->bOpen && GS->Cargo->OpenAngle<1 && GS->Cargo->Speed>500;
-    if (Wait>25 || GS->Outcome) { Finish(false); return; }
+    if (Wait>25) { Finish(false); return; }
     if (W->GetNetMode()==NM_Client)
     {
-        // Only replicated observations. The remote player is the opposing team.
+        // Verify both vehicles by their fixture identity, independently of player profile.
         if (Step==0 && Air) { Revision=GS->Revision; Next(); }
-        if (Step==1 && Caught && GS->Revision==Revision+1 && GS->Cargo->bEast!=Runner.East()) Next();
+        if (Step==1 && Caught && GS->Revision==Revision+1 && !GS->Cargo->bEast) Next();
         if (Step==2 && Air && GS->Revision==Revision+3) Next();
-        if (Step==3 && Caught && GS->Revision==Revision+4 && GS->Cargo->bEast==Runner.East()) Next();
+        if (Step==3 && Caught && GS->Revision==Revision+4 && GS->Cargo->bEast) Next();
         if (Step==4 && Air && GS->Revision==Revision+6) Next();
         if (Step==5 && Ground && GS->Revision==Revision+7) Next();
         if (Step==6 && GS->Courier && !Runner.HasCase() && GS->Revision==Revision+8) Next();
@@ -83,15 +105,16 @@ void TickVaranda(AFugaCharacter& Runner)
     const bool Pair=W->GetNetMode()==NM_ListenServer;
     if (Step==0)
     {
-        if (!Runner.HasCase() || (Pair && !Other)) return;
-        if (Other) Other->StartLife(FVector(1310,-220,294),FRotator::ZeroRotator);
+        if (Pair && !Other) return;
+        if (!GM->Trial) GM->PrepareTrial(1);
+        if (!Runner.HasCase()) return;
+        if (Other) Other->StartLife(VarandaRoad+FVector(1310,-220,294),FRotator::ZeroRotator);
         Next();
     }
     else if (Step==1 || Step==4 || Step==7)
     {
         if (Step!=1 && Wait>1.95) { Finish(false); return; }
         if (!Runner.HasCase() || GM->Trial!=(Step+2)/3 || Wait<(Step==1 ? 2. : .45)) return;
-        Key(EKeys::F6,false); Key(EKeys::F7,false);
         Revision=GS->Revision;
         GM->Throw(&Runner,Revision-1);
         if (!Runner.HasCase()) { Finish(false); return; }
@@ -110,9 +133,9 @@ void TickVaranda(AFugaCharacter& Runner)
         if (Step==3 && Caught && Captured==1) { Photo(TEXT("VarandaCatch.png")); Captured=2; }
         if (!Caught && !Air && !GS->Cargo) { Finish(false); return; }
         if (!Caught || Wait<2.1) return;
-        if (GS->Revision!=Revision+2 || GM->MetalHits || (GS->Cargo->bEast==Runner.East())!=(Step==3))
+        if (GS->Revision!=Revision+2 || GM->MetalHits || GS->Cargo->bEast!=(Step==6))
         { Finish(false); return; }
-        Key(Step==3 ? EKeys::F6 : EKeys::F7,true);
+        GM->PrepareTrial(Step==3 ? 2 : 3);
         Next();
     }
     else if (Step==9 && Ground)
@@ -136,8 +159,8 @@ void TickVaranda(AFugaCharacter& Runner)
     else if (Step==12 && Other && Wait>1)
     {
         // New fixture after the real walk and pickup. Submit both requests on one server tick.
-        Runner.StartLife(FVector(1100,0,295),FRotator::ZeroRotator);
-        Other->StartLife(FVector(1100,185,295),FRotator::ZeroRotator);
+        Runner.StartLife(VarandaRoad+FVector(1100,0,295),FRotator::ZeroRotator);
+        Other->StartLife(VarandaRoad+FVector(1100,185,295),FRotator::ZeroRotator);
         GM->Interact(&Runner,GS->Revision,true);
         if (GS->Courier || GS->Carrier>=0 || GS->bFlying || GS->Cargo) { Finish(false); return; }
         const int32 Race=GS->Revision;
@@ -147,10 +170,10 @@ void TickVaranda(AFugaCharacter& Runner)
         if (GS->Courier!=Other || GS->Revision!=Race+1) { Finish(false); return; }
         Next();
     }
-    else if (Step==13 && !Other && Ground && GS->PlayerArray.Num()==1 && GS->Revision==Revision+6)
+    else if (Step==13 && !Other && Ground && GS->PlayerArray.Num()==GS->BotCount+1 && GS->Revision==Revision+6)
     {
         // The controller drops the case while the departing pawn still has a position.
-        if (FVector::Dist2D(GS->Bag,FVector(1100,185,295))>100) { Finish(false); return; }
+        if (FVector::Dist2D(GS->Bag,VarandaRoad+FVector(1100,185,295))>100) { Finish(false); return; }
         Next();
     }
     else if (Step==14)
@@ -163,7 +186,7 @@ void TickVaranda(AFugaCharacter& Runner)
     else if (Step==15 && Runner.HasCase())
     {
         Key(EKeys::E,false);
-        Finish(!GS->Outcome && !GS->Cargo && !GS->bFlying && GS->Revision==Revision+7);
+        Finish(!GS->Cargo && !GS->bFlying && GS->Revision==Revision+7);
     }
 }
 }

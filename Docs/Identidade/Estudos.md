@@ -29,7 +29,7 @@ As cores abaixo são amostras sRGB para os estudos. As cores dos materiais, dos 
 - **Cor e forma.** Azul petróleo `#244A5A`, ferrugem `#B84D4C`, marfim `#E9E1D2` e carvão `#101D24`. A iluminação fria dá espaço à mala `#FFD232`. Claridade localizada nos patamares, marcas de cal nas paredes e brilho contido no pavimento.
 - **Tipografia.** Barlow Condensed Semibold para a palavra FUGA e cabeçalhos. Barlow para texto corrido e números tabulares para o relógio. Título largo, alinhado como a sinalética pintada num cais. Texto de instruções em caixa normal.
 - **Menu.** A baía ocupa a imagem e a sinalética organiza os pontos de entrada. O foco usa marfim e uma alteração de contorno. Movimento lento de maré e reflexos distantes deixam a navegação estável.
-- **HUD.** Caixa carvão apenas onde a imagem interfere com a leitura. Relógio e estado da mala agrupados. Iniciais e símbolos fixos para Poente e Nascente. Pouca ornamentação durante a corrida e a mira.
+- **HUD.** Caixa carvão apenas onde a imagem interfere com a leitura. Objetivo e distância agrupados. Pouca ornamentação durante a corrida e a mira.
 - **Som.** Vento entre fachadas, esteira do ferry e chapa húmida dão a escala. Para a mala, fecho seco quando entra, impacto de chapa no ressalto e toque curto de metal na confirmação de posse. Reservar as caudas longas para o fundo sonoro.
 - **Ponto de decisão.** Se, numa comparação breve, o jogador perder o carro ou confundir uma entrada com sombra, abrir a luz na faixa jogável e reduzir brilho no asfalto antes de decidir.
 
@@ -57,11 +57,10 @@ A baía parece construída à mão. Vãos de gesso, barro e esmalte dão caráct
 
 ## Regras partilhadas para a aprovação
 
-- **Marca.** FUGA é o nome do jogo. Último Ferry identifica a partida. Baía da Maré é o lugar. Cada proposta procura uma assinatura tipográfica própria que leia bem como título de ecrã, cabeçalho pequeno e versão monocromática.
-- **Equipas.** Conservar os rótulos Poente e Nascente e as iniciais P e N. Experimentar `#66B9F0` com círculo para Poente e `#FD8293` com losango para Nascente, sobre fundo escuro. Verificar os marcadores em escala de cinzentos, através dos contornos e das iniciais, e não depender da cor para indicar aliado, adversário ou lugar livre.
+- **Marca.** FUGA é o nome do jogo. Baía da Maré é o lugar. Cada proposta procura uma assinatura tipográfica própria que leia bem como título de ecrã, cabeçalho pequeno e versão monocromática.
 - **Mala e sinais.** Usar o amarelo vivo apenas na mala, no ícone e nas chamadas que a identificam. Usar um ponto neutro ou mudança de contorno no foco do menu, no relógio e noutros sistemas. Uma mala em voo, no chão ou em posse conserva identidade visual e recebe um estado próprio confirmado pelo servidor.
 - **Instruções.** Mensagens em português de Portugal e com verbos de ação. A voz do jogo é breve e direta, com espaço para a conversa entre jogadores. Visuais e som ajudam a distinguir passe, receção, ressalto e mudança de posse.
 - **Feedback.** Um único som por confirmação de posse. Receção e ressalto devem distinguir-se pelo ataque e pela duração, de modo a funcionarem a volume moderado. Ícone ou texto cobre todos os estados que o jogador precisa de reconhecer com o áudio desligado.
-- **Teste de leitura.** Na mesma captura reduzida, identificar quem lançou a mala, onde vai cair e onde se encontra o ferry. Comparar depois equipas e estado da mala a correr, em vídeo mudo e em escala de cinzentos. Depois da aprovação e da implementação, fazer o mesmo ensaio no motor a 1080p, incluindo mira, diálogo entre jogadores e modo de movimento reduzido.
+- **Teste de leitura.** Na mesma captura reduzida, identificar quem lançou a mala, onde vai cair e onde se encontra o ferry. Comparar depois os perfis e o estado da mala a correr, em vídeo mudo e em escala de cinzentos. Depois da aprovação e da implementação, fazer o mesmo ensaio no motor a 1080p, incluindo mira, diálogo entre jogadores e modo de movimento reduzido.
 
 Ao aprovar uma direção, registar o nome e os elementos a preservar. Se a preferência combinar propostas, fixar primeiro a composição, os materiais e a luz que vão orientar as três equipas de produção.

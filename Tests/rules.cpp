@@ -1,7 +1,6 @@
 #include "../Source/Fuga/Gameplay/Vehicles/FugaDriving.h"
 #include "../Source/Fuga/Core/FugaPlayTimeCounter.h"
 #include "../Source/Fuga/Gameplay/FugaRules.h"
-#include "../Source/Fuga/Gameplay/FugaTeams.h"
 #include "../Source/Fuga/Gameplay/FugaTradeRules.h"
 
 #include "../Source/Fuga/Gameplay/FugaCatch.h"
@@ -192,11 +191,10 @@ extern "C" int RunTests()
         CHECK(Order(Packed,Giro,0)==Full && !Packed.Has(Giro) && Packed.Pack==Mareta);
         CHECK(Packed.Credits==Saved && Packed.Check());
     }
-    FugaRules::Round city;
-    city.Continuous=true;
-    CHECK(city.Pickup(7,0,450000));
-    CHECK(!city.Pickup(8,0,450001));
-    CHECK(city.Drop(7) && city.Pickup(8,2,900000));
+    FugaRules::CaseState city;
+    CHECK(city.Pickup(7,0));
+    CHECK(!city.Pickup(8,0));
+    CHECK(city.Drop(7) && city.Pickup(8,2));
     const int rates[]={64,120,240};
     using FugaDriving::AgainstWall;
     {
@@ -510,8 +508,8 @@ extern "C" int RunTests()
     for (int fast=0;fast<=1;++fast)
     for (int curve=0;curve<=1;++curve)
     {
-        Round flight;
-        CHECK(flight.Pickup(2,0,0) && flight.Drop(2));
+        CaseState flight;
+        CHECK(flight.Pickup(2,0) && flight.Drop(2));
         const int request=flight.Revision;
         int transitions=0, winner=-1;
         auto at=[&](double t) {
@@ -534,7 +532,7 @@ extern "C" int RunTests()
         }
         if (fast) { CHECK(winner==-2 && !transitions && flight.Revision==2); continue; }
         CHECK(winner==1 && transitions==1 && flight.Revision==3 && flight.Owner==-1);
-        CHECK(!flight.Pickup(3,request,555) && flight.Pickup(3,3,555) && !flight.Pickup(4,3,555));
+        CHECK(!flight.Pickup(3,request) && flight.Pickup(3,3) && !flight.Pickup(4,3));
     }
     // A parked car starts at its new pose. No chord through a teleported opening.
     const Pose reset={{10000,0,0},1,0};
@@ -543,52 +541,17 @@ extern "C" int RunTests()
     CHECK(cast(original.Local({-186,0,95}),moved.Local({-186,0,47})).kind!=None);
     CHECK(cast(moved.Local({-186,0,95}),moved.Local({-186,0,47})).kind==None);
     CHECK(cast(reset.Local({-186,0,95}),reset.Local({-186,0,50})).kind==None);
-    for (unsigned mask=0;mask<64;++mask)
-    {
-        const int seat=FugaTeams::NextSeat(mask);
-        if (mask==63) { CHECK(seat==-1); continue; }
-        CHECK(seat>=0 && seat<6 && !(mask & (1u<<seat)));
-        int west=0,east=0;
-        for (int i=0;i<3;++i) { west+=(mask>>i)&1; east+=(mask>>(3+i))&1; }
-        CHECK((seat>=3)==(east<west));
-        CHECK(FugaTeams::NextSeat(mask | (1u<<seat))!=seat);
-    }
-    Round game;
-    CHECK(!game.Pickup(-1,0,0));
-    CHECK(game.Pickup(17,0,0));
-    CHECK(!game.Pickup(18,0,0));
+    CaseState game;
+    CHECK(!game.Pickup(-1,0));
+    CHECK(game.Pickup(17,0));
+    CHECK(!game.Pickup(18,0));
     CHECK(!game.Drop(18));
-    game.Advance(100,true,false);
-    game.Advance(2099,true,false);
-    CHECK(game.Outcome == Result::Open);
+    game.Started=100;
     CHECK(game.Drop(17));
     CHECK(game.Started < 0);
-    CHECK(!game.Pickup(18,0,3000));
-    CHECK(game.Pickup(18,2,3000));
-    game.Advance(178000,true,true);
-    game.Advance(180000,true,true);
-    CHECK(game.Outcome == Result::East);
-    CHECK(!game.Drop(18));
-    game.Advance(181000,false,false);
-    CHECK(game.Outcome == Result::East);
-
-    Round extra;
-    CHECK(extra.Pickup(4,0,179800));
-    extra.Advance(179999,true,false);
-    extra.Advance(180001,true,false);
-    CHECK(extra.Outcome == Result::Open);
-    extra.Advance(181999,true,false);
-    CHECK(extra.Outcome == Result::West);
-
-    Round lost;
-    CHECK(lost.Pickup(5,0,179900));
-    lost.Advance(179950,true,false);
-    lost.Advance(180010,false,false);
-    CHECK(lost.Outcome == Result::Expired);
-    Round late;
-    CHECK(!late.Pickup(4,0,180000));
-    late.Advance(180000,true,false);
-    CHECK(late.Outcome == Result::Expired);
+    CHECK(!game.Pickup(18,0));
+    CHECK(game.Pickup(18,2));
+    CHECK(game.Drop(18));
     Plate target;
     CHECK(AfterHit(100,true,false,93)==100);
     CHECK(AfterHit(100,false,true,60)==100);
@@ -660,15 +623,13 @@ extern "C" int RunTests()
     CHECK(Protected.HP==100 && Protected.Armor==100);
     Protected=ApplyDamage({100,100},false,false,200);
     CHECK(Protected.HP==0 && Protected.Armor==0);
-    Round interrupted;
-    CHECK(interrupted.Pickup(12,0,50));
-    interrupted.Advance(100,true,false);
+    CaseState interrupted;
+    CHECK(interrupted.Pickup(12,0));
+    interrupted.Started=100;
     CHECK(interrupted.Drop(12) && !interrupted.Drop(12));
     CHECK(interrupted.Started==-1 && interrupted.Owner==-1);
-    CHECK(!interrupted.Pickup(14,1,200));
-    CHECK(interrupted.Pickup(14,2,200));
-    interrupted.Advance(2100,true,true);
-    CHECK(interrupted.Outcome==Result::Open);
+    CHECK(!interrupted.Pickup(14,1));
+    CHECK(interrupted.Pickup(14,2));
     CHECK(target.Remaining == 3);
     CHECK(target.Hit(0) && target.Remaining == 2);
     CHECK(target.Hit(100) && target.Remaining == 1);

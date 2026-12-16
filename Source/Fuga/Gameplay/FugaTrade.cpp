@@ -213,7 +213,7 @@ void AFugaGameMode::TradeStep()
         }
         const double Now=GS->GetServerWorldTimeSeconds();
         if (It->SaleStart<0) It->SaleStart=Now;
-        if ((Now-It->SaleStart)*1000<FugaRules::Round::Hold) continue;
+        if ((Now-It->SaleStart)*1000<FugaRules::CaseState::Hold) continue;
         const int32 Sale=It->Goods().Value()+It->FieldLootValue();
         ClearJob(Runner);
         if (GetNetMode()==NM_ListenServer && It->IsLocalController()) ResetRunner(Runner);

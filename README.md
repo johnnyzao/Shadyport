@@ -64,9 +64,9 @@ O [arquivo de marca de 12 de dezembro de 2026](Docs/Identidade/Marca/2026-12-12/
 
 ## C2 · Barro mate
 
-O [guia visual da Baía](Docs/Identidade/Baia-em-jogo.md) orienta o jogo. O menu apresenta o Maré GT em movimento de câmara no Unreal. O HUD mostra o tempo, a equipa e o estado da mala. Na versão de desenvolvimento, mantém **M** para consultar a carta da Baía ou **Tab** para ver as classificações da ronda. No pacote Windows anterior, o mapa e as equipas ainda partilham a tecla **Tab**. Nas partidas, a Baía usa fachadas, toldos, azulejos, árvores, uma torre do relógio e um cais de carga em barro mate. Poente veste menta e Nascente veste coral. O Maré GT recupera a carroçaria, os vidros e as jantes da versão Impacto. A mala mantém o acabamento em barro mate.
+O [guia visual da Baía](Docs/Identidade/Baia-em-jogo.md) orienta o jogo. O menu apresenta o Maré GT em movimento de câmara no Unreal. Usa **M** para consultar a carta da Baía. Nas partidas, a Baía usa fachadas, toldos, azulejos, árvores, uma torre do relógio e um cais de carga em barro mate. O Maré GT recupera a carroçaria, os vidros e as jantes da versão Impacto. A mala mantém o acabamento em barro mate.
 
-O menu abre com **Jogar** selecionado. Usa o rato ou as setas e Enter. Os novos sons assinalam navegação, confirmação, lançamento, receção e ressalto da mala. O ambiente do cais acompanha a ronda. **=** alterna as confirmações em jogo.
+O menu abre com **Jogar** selecionado. Usa o rato ou as setas e Enter. Os novos sons assinalam navegação, confirmação, lançamento, receção e ressalto da mala. O ambiente do cais acompanha a sessão. **=** alterna as confirmações em jogo.
 
 Para reimportar a ilustração de `Assets/Interface/Menu`, executa `Tools/import_menu.py` no Python do Unreal. `Tools/fuga_sfx.py` gera os WAV originais em `Assets` e, quando executado no Unreal, também os importa e configura a repetição do ambiente. A fonte do título e a licença estão em `Content/Slate/Fonts`.
 
@@ -164,7 +164,7 @@ Todas as teclas da partida estão em **Definições → Teclas** e podem ser tro
 | W/S, A/D, Espaço no carro | Acelerar ou recuar e virar. Com velocidade, Espaço em curva inicia a derrapagem. Em linha reta trava. |
 | Esc na partida | Abrir definições e consultar as Teclas. A partida continua. |
 | M | Manter para ver a carta da Baía na versão de desenvolvimento |
-| Tab | Manter para ver as classificações por equipa e os lugares livres |
+| Tab | Consultar o painel do Pátio |
 | F2/F3, F4 a pé | Ajustar sensibilidade, alternar campo de visão |
 | R, Q | Recarregar e alternar entre o modelo principal e a Brasa |
 | Ctrl durante o sprint | Deslizar para a frente ou de lado, conforme a trajetória. **Agachar** e **Deslizar** podem ter teclas diferentes. |
@@ -184,9 +184,9 @@ A locomoção baixa é jogável na Baía e pode ser reatribuída em **Definiçõ
 
 Cada placa cai ao terceiro acerto e regressa após 1,6 s. Derruba a próxima em menos de três segundos para aumentar o multiplicador. O contador é individual e dura até saíres da partida. Na Baía, as teclas 1–7 escolhem o modelo e J muda o pendente. As seis opções principais partilham as 24 cargas. A Brasa mantém a sua reserva de 10. A troca conserva a contagem de cada reserva. A recarga começa automaticamente se mantiveres o botão premido quando esgotas as cargas. Experimenta os painéis laterais para comparar os sons de vidro, madeira, metal e betão.
 
-O servidor valida acertos, danos, trocas, recargas, lugares, posse e entrega. O fogo amigo está desligado. Após quatro segundos sem sofrer dano começas a recuperar vida. Uma eliminação larga a mala e inicia uma espera de oito segundos. Ao regressar tens 2,5 s de proteção ou até voltares a disparar. As eliminações não decidem o resultado.
+O servidor valida acertos, danos, trocas, recargas, lugares, posse e entrega. Após quatro segundos sem sofrer dano começas a recuperar vida. Uma eliminação larga a mala e inicia uma espera de oito segundos. Ao regressar tens 2,5 s de proteção ou até voltares a disparar.
 
-Com **F** podes sair mesmo em andamento, desde que haja espaço livre. Se não ficar ninguém ao volante, o carro segue por inércia até abrandar ou colidir. A condução é arcade, com câmara exterior, colisões, três lugares por equipa e animação das rodas. Os ocupantes não disparam e estão protegidos enquanto viajam. A IA joga a pé e usa percursos próprios do mapa. A tampa e as cores dos veículos ainda são provisórias. Esta versão destina-se a testes no PC de desenvolvimento e em rede local. Não inclui matchmaking, migração de anfitrião ou serviço público de partidas.
+Com **F** podes sair mesmo em andamento, desde que haja espaço livre. Se não ficar ninguém ao volante, o carro segue por inércia até abrandar ou colidir. A condução é arcade, com câmara exterior, colisões, três lugares por veículo e animação das rodas. Os ocupantes não disparam e estão protegidos enquanto viajam. A IA joga a pé e usa percursos próprios do mapa. A tampa e as cores dos veículos ainda são provisórias. Esta versão destina-se a testes no PC de desenvolvimento e em rede local. Não inclui matchmaking, migração de anfitrião ou serviço público de partidas.
 
 ## Recursos do jogo
 
@@ -202,9 +202,13 @@ Na raiz, `.\Tools\Fuga.ps1 Test` executa a verificação curta. Escolhe um conju
 |---|---|
 | Rules | Regras em C++, geometria, trajetos e sons gerados |
 | Smoke | Rules, menu e Vestuário, passe e Varanda com dois processos |
-| Game | Menu e Vestuário, passe, definições, derrapagem, saída em movimento, vista renderizada, varanda a 30/60/120, ronda solo, City e treino explícito |
-| Network | Varanda com e sem atraso, Duel, Round, vagas, entradas, desconexões e três rondas 3v3 locais |
+| Game | Menu e Vestuário, passe, definições, derrapagem, saída em movimento, vista renderizada, varanda a 30/60/120, alvo e recarga (Range), entrada a solo no Pátio |
+| Network | Varanda com e sem atraso, saída em movimento, Duel e sessões do Pátio com vários clientes |
 | All | Rules, Game e Network, sem duplicar os testes comuns |
+
+O menu e o Vestuário continuam em Gallery. Todos os cenários jogáveis de All arrancam no Pátio da Foz. Range verifica a pontaria, a reposição do alvo, a recarga, a troca de equipamento e o deslize. Pass e Varanda exercitam a mala, a trajetória, a receção e os carros.
+
+Em `teams.py --solo` verificam-se a entrada e os manequins da Zona de Testes. Em rede, o anfitrião e os clientes comparam identidades, posições, relógios e estado replicado. O ensaio cobre a saída do condutor, a reconexão, a entrada tardia com mala em posse, a queda única da mala, duas tentativas simultâneas pela última vaga, uma recusa adicional, o reaparecimento e o regresso ao menu após perder o anfitrião. O limite de três participantes aplica-se apenas a esse processo anfitrião.
 
 A porta de ensaio predefinida é 17847. Usa `-Port` se estiver ocupada. Os ensaios automáticos correm no mesmo computador, com áudio desligado. As provas de rede usam processos reais, com rotinas de teste para preparar estados específicos. Para investigar um caso, podes selecionar um cenário da mesma versão.
 
@@ -215,7 +219,7 @@ $app=(Resolve-Path .\Builds\FUGA\Windows\Fuga\Binaries\Win64\Fuga.exe).Path
 python -B Tests/teams.py --executable $app --port 17931
 ```
 
-Para validar com som, acrescenta `-WithAudio` a Gallery.ps1 ou Walkthrough.ps1. Para guardar imagens, cria uma subpasta em `output/` na raiz do FUGA e passa o caminho em `-CaptureDirectory` e, no Walkthrough, ativa também `-Render`. O teste de equipas aceita `--pictures` seguido do caminho de uma subpasta em `output/`.
+Para validar com som, acrescenta `-WithAudio` a Gallery.ps1 ou Walkthrough.ps1. Para guardar imagens, cria uma subpasta em `output/` na raiz do FUGA e passa o caminho em `-CaptureDirectory` e, no Walkthrough, ativa também `-Render`. O teste de sessões do Pátio aceita `--pictures` seguido do caminho de uma subpasta em `output/`.
 
 As secções seguintes são registos históricos.
 
@@ -227,7 +231,6 @@ As secções seguintes são registos históricos.
 | Inspeção no editor e no pacote | Navegar pelos sete veículos e pelos cinco adereços sem perder o foco | O teste chegou ao passo 50. A pesquisa encontrou as 144 entradas de ensaio, incluindo as duas da variante temporária | Confirmado |
 | Materiais da garagem | Mostrar vidros e jantes com os acabamentos corretos | A revisão visual levou à correção da ordem dos materiais. O primeiro pacote registou dados UV em falta. A nova verificação percorreu todos os materiais dos sete modelos sem erros | Confirmado |
 | Guarda-roupa | Conservar as escolhas após guardar e descartar alterações canceladas | Manny manteve Oficina e Quinn guardou Maré Alta em perfis independentes no mesmo ficheiro de ensaio | Confirmado |
-| Ronda solo no pacote | Carregar a escolha local e concluir a ronda | Com um perfil temporário de Quinn em Maré Alta, as capturas mostram os braços com a cor escolhida. O teste terminou no passo 12 com vitória e regresso à garagem | Confirmado |
 | Material do cenário da Baía | Apresentar os elementos repetidos com o material previsto | O Unreal avisou que M_light pode usar o material predefinido por faltar a opção InstancedStaticMeshes. Rever o material partilhado ao integrar a Baía | Pendente |
 | Modelos externos | Importar 15 GLB e reabrir o projeto no Blender | As três câmaras enquadraram toda a geometria dos modelos no Blender 4.5.15 | Confirmado |
 | Experiência humana | Avaliar a navegação, o áudio e o encaixe em movimento | Testes automáticos sem som e revisão de capturas. Sem sessão humana nem revisão de todas as combinações em todas as poses | Por verificar |
@@ -243,30 +246,10 @@ Na próxima sessão de jogo, observar se as pessoas encontram o guarda-roupa e c
 | Pesquisa no motor e no pacote | Cada nome devolve a respetiva entrada. Uma personagem adicional entra no grupo 3 | As 127 entradas de ensaio foram encontradas. Visitante usa o registo de Manny em memória. A pesquisa por mare gt devolveu os dois carros | Confirmado |
 | Inspeção e comparação | Manter a escala e a posição no regresso | Dois Maré GT à escala original, abertura das tampas, zoom e reposição. O regresso preservou a posição e a orientação | Confirmado |
 | Movimento e clarões | Reproduzir a pedido | A personagem animou, a placa inclinou e o efeito foi criado. | Confirmado |
-| Duas visitas | Voltar ao menu sem criar a ronda | Os cinco grupos responderam. As duas visitas terminaram no menu sem estado de ronda, personagens jogáveis ou bots | Confirmado |
-| Ronda a solo no pacote | Entrada direta na Baía, entrega e reinício | Walkthrough terminou no passo 12 com vitória e regresso à garagem | Confirmado |
+| Duas visitas | Voltar ao menu | Os cinco grupos responderam. As duas visitas terminaram no menu sem personagens jogáveis ou bots | Confirmado |
 | Audição e experiência humana | Avaliar volume, conforto e navegação sem instruções | Testes automáticos com som desligado e revisão de imagens a 1152 × 720. Sem sessão humana | Não verificado |
 
 A próxima decisão é manter ou ajustar a distância entre expositores. Observar se alguém consegue selecionar e comparar os dois carros a partir da vista geral sem ajuda.
-
-### Resultados da 0.4 em 12 de dezembro de 2026
-
-Passaram os cinco testes de geometria e áudio e as regras em C++. Na versão Windows, Round terminou com entrega e reinício em rede local e a solo. O teste detetou a placa vertical com três segmentos após 1,88 s em rede e 1,87 s a solo, incluindo a animação de subida. O duelo confirmou a condução, a queda com física, a perda e recolha da mala e o reaparecimento. Os testes correram na mesma máquina com o som desligado. Faltam a avaliação auditiva e um ensaio com latência externa.
-
-### Histórico da versão 0.3
-
-A versão 0.3 foi reaberta no editor com 1817 elementos de cenário, seis pontos de partida, seis alvos, 23 materiais e 14 sons.
-
-Na validação local de 12 de dezembro de 2026, Round confirmou a entrega e o reinício nos dois processos. Duel confirmou uma eliminação, a queda na varanda, a recolha da mala pelo rival e o reaparecimento. Pass confirmou uma interceção na bagageira adversária, retirada e largada. City confirmou uma vitória dos bots de Nascente com o jogador parado na garagem. No teste de câmara, a captura de Tab mostrou a redução de movimento ativa, sensibilidade 0,11 e campo de visão de 98 graus.
-
-Na volta a solo com redução de movimento e clarões, Poente completou a entrega e regressou à garagem. Estas verificações não medem a qualidade subjetiva do som, o equilíbrio entre equipas nem o efeito de latência de uma ligação externa. A interceção automática foi testada com o carro parado.
-
-**Testes humanos e ensaios adicionais**
-
-1. Compilar, gerar o mapa e verificar luz, escala, colisões, ações e som em Solo. Confirmar que os três acertos numa placa produzem uma única confirmação final e que ela reaparece.
-2. Em Pair, verificar garagens opostas, movimento visível de ambos os lados e regresso à garagem. Disputar a mala no mesmo instante e confirmar um único dono.
-3. Sair com o cliente que transporta a mala. Confirmar que a mala fica acessível e que o anfitrião consegue concluir e repetir a ronda. Voltar a ligar.
-4. Empacotar e repetir numa build independente. Medir a latência e os tempos de percurso antes de considerar o mapa validado.
 
 ## Origem dos recursos
 

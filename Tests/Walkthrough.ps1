@@ -11,7 +11,7 @@ param(
     [switch]$RemoteMotion,
     [switch]$ClientLocomotion,
     [switch]$Accessories,
-    [ValidateSet('Round','Duel','City','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest')][string]$Scenario='Round',
+    [ValidateSet('Range','Duel','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest')][string]$Scenario='Range',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Executable,
     [int]$Port=17847,
@@ -68,7 +68,7 @@ function Start-FugaTest([string]$Role,[string]$Travel) {
         if ($Scenario -ne 'PerspectiveTest') { throw 'CarCamera requires PerspectiveTest.' }
         $flags+=' -FugaCarCamera'
     }
-    if ($Scenario -ne 'Round') { $flags+=" -Fuga$Scenario" }
+    $flags+=" -Fuga$Scenario"
     if ($Scenario -eq 'FleetChain') { $flags+=' -FugaFleetNet' }
     if ($Scenario -eq 'DriftExit') { $flags+=" -FugaDrift" }
     if ($Scenario -eq 'Settings') { $flags+=' -FugaKeys' }
@@ -93,7 +93,7 @@ function Start-FugaTest([string]$Role,[string]$Travel) {
         } finally { $listener.Stop() }
     }
     if ($Scenario -eq 'Contacts' -and !$Render) { throw 'Contacts needs -Render for its local effects checks.' }
-    if ($Scenario -eq 'Art') { $flags=$flags.Replace('-ResX=960 -ResY=600','-ResX=1280 -ResY=800')+' -FugaTraining' }
+    if ($Scenario -eq 'Art') { $flags=$flags.Replace('-ResX=960 -ResY=600','-ResX=1280 -ResY=800') }
     if ($LagMs) { $flags+=" -PktLag=$LagMs" }
     # Contacts needs both effect pools to compare the four material marks.
     if ($Render -and ($Role -ne 'host' -or $Scenario -in 'Contacts','FleetNet','FleetChain')) {
@@ -117,24 +117,29 @@ function Read-FugaResult([string]$Role) {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'FUGA_TEST|FUGA_VIEW|Set new viewmode|missing usage flag|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
-    if ($Scenario -in 'Varanda','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest') {
+    if ($Scenario -in 'Duel','Varanda','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest') {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'FUGA_TEST|FUGA_FLEET_NET|FUGA_CHECK|FUGA_TRIAL|FUGA_CONTACT|FUGA_HANDLING|FUGA_PERSPECTIVE|FUGA_LOCOMOTION|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
     return (Get-Content -LiteralPath $log -Tail 160 -Encoding utf8) -join "`n"
 }
 try {
+    $patio=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit' -or ($Scenario -eq 'ViewTest' -and !$Pair)
+    $map=if ($patio) {'/Game/Fuga/Maps/Patio?Admin?Parque?Profile=0'} else {'/Game/Fuga/Maps/Baia'}
+    if ($Scenario -eq 'Duel' -and !$Pair) { throw 'Duel requires a second process (-Pair).' }
+    if ($Scenario -in 'Pass','Range' -and $Pair) { throw "$Scenario uses a standalone runner." }
     if ($Pair) {
-        Start-FugaTest 'host' "/Game/Fuga/Maps/Baia?listen -port=$Port -MULTIHOME=127.0.0.1"
+        Start-FugaTest 'host' "${map}?listen -port=$Port -MULTIHOME=127.0.0.1"
         $startupSeconds=if ($Scenario -eq 'Contacts') { 360 } else { 180 }
         $end=(Get-Date).AddSeconds($startupSeconds)
         do {
             Start-Sleep -Seconds 2
             if ($sessions['host'].HasExited -or (Get-Date) -gt $end) {throw 'Host failed to start'}
         } until (Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $sessions['host'].Id -ErrorAction SilentlyContinue)
-        Start-FugaTest 'client' "127.0.0.1:$Port"
+        $profile=if ($Scenario -eq 'Duel') {1} else {0}
+        Start-FugaTest 'client' "127.0.0.1:${Port}?Admin?Profile=$profile"
     } else {
-        Start-FugaTest 'solo' '/Game/Fuga/Maps/Baia'
+        Start-FugaTest 'solo' $map
     }
     $end=(Get-Date).AddSeconds(300)
     $passed=@{}

@@ -349,7 +349,7 @@ namespace FugaSfx
             const bool bSeries=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeSeries"));
             const bool bHit=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeHit"));
             const bool bDistance=FParse::Param(FCommandLine::Get(),TEXT("FugaHitDistanceProbe")) &&
-                FParse::Param(FCommandLine::Get(),TEXT("FugaTraining")) && World->GetNetMode()==NM_Standalone;
+                World->GetNetMode()==NM_Standalone;
             const bool bConsume=FParse::Param(FCommandLine::Get(),TEXT("FugaRecorteTest"));
             const bool bMaterials=FParse::Param(FCommandLine::Get(),TEXT("FugaMaterialsProbe"));
             const bool bFarol=FParse::Param(FCommandLine::Get(),TEXT("FugaAudioProbeFarol"));

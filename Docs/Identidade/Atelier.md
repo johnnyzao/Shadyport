@@ -16,7 +16,7 @@ O atelier lê [Assets/Personagens/Atelier.ini](../../Assets/Personagens/Atelier.
 | Campo | Função |
 | --- | --- |
 | HeadScale | Escala visual da cabeça, de 0,77 a 1,08 |
-| Poente e Nascente | Cor de equipa nas mangas, peito e costas em RGB hexadecimal |
+| Poente e Nascente | Cor nas mangas, peito e costas em RGB hexadecimal |
 | Jacket e Denim | Cor principal do casaco e das calças em RGB hexadecimal |
 | Saturation, Contrast e Gain | Saturação, contraste e ganho global da câmara |
 

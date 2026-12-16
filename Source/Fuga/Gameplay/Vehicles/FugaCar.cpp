@@ -9,6 +9,7 @@
 #include "FugaSfx.h"
 #include "FugaPanelAudio.h"
 #include "FugaGame.h"
+#include "FugaConnection.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
@@ -368,13 +369,13 @@ void AFugaCar::Tick(float Dt)
             for (TActorIterator<AFugaCharacter> It(GetWorld());It;++It)
                 if (It->Ride==this) {Driver=*It; Driver->RideSeat=0; Driver->ForceNetUpdate(); break;}
         }
-        const bool bActiveRound=GS && !GS->Outcome && GS->Elapsed()>=0;
-        bSlidingExit=bSlidingExit && !Driver && Speed>0 && bActiveRound;
-        bCoasting=bCoasting && !Driver && Speed!=0 && bActiveRound;
-        if (!Driver || GetWorld()->TimeSeconds-InputTime>.42 || !bActiveRound)
+        const bool bActiveSession=GS && GS->Elapsed()>=0;
+        bSlidingExit=bSlidingExit && !Driver && Speed>0 && bActiveSession;
+        bCoasting=bCoasting && !Driver && Speed!=0 && bActiveSession;
+        if (!Driver || GetWorld()->TimeSeconds-InputTime>.42 || !bActiveSession)
         { Gas=Turn=0; Brake=!bCoasting; }
 #if !UE_BUILD_SHIPPING
-        if (!Running() || Driver || !GS || GS->Outcome || GS->Elapsed()<0 || GetActorLocation().X>4500 || FMath::Abs(GetActorLocation().Y)>3000) TrialSpeed=0;
+        if (!Running() || Driver || !GS || GS->Elapsed()<0 || GetActorLocation().X>4500 || FMath::Abs(GetActorLocation().Y-44175)>3000) TrialSpeed=0;
         if (TrialSpeed>0) { Gas=TrialSpeed/2950.f; Brake=false; }
 #endif
         if (!Running()) { Gas=Turn=0; Brake=true; }

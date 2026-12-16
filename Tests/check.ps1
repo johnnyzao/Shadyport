@@ -11,6 +11,15 @@ try {
     if($LASTEXITCODE){throw 'Barro mate sound tests failed'}
     $binary=Join-Path $temp.FullName 'rules.exe'
     $object=Join-Path $temp.FullName 'rules.obj'
+    # The NDK alone lacks the MSVC standard headers used by the game rules.
+    $vswhere=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+    if (!(Get-Command cl.exe -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath $vswhere)) {
+        $vs=& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if ($vs) {
+            $shell=Join-Path $vs 'Common7/Tools/Launch-VsDevShell.ps1'
+            if (Test-Path -LiteralPath $shell) { & $shell -Arch amd64 -HostArch amd64 -SkipAutomaticLocation }
+        }
+    }
     if (Get-Command cl.exe -ErrorAction SilentlyContinue) {
         & cl.exe /nologo /std:c++20 /W4 /WX /EHsc "/Fo$object" "/Fe$binary" $cpp
     } else {

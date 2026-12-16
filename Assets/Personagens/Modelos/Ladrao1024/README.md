@@ -38,7 +38,7 @@ Para registar a corrida na Baía, o teste usa a personagem da partida com a câm
 
 ```powershell
 $out = New-Item -ItemType Directory -Path "output/ladrao-$([guid]::NewGuid().ToString('N'))"
-& "$ue/UnrealEditor-Cmd.exe" "$PWD/Fuga.uproject" /Game/Fuga/Maps/Baia -game -FugaTraining -FugaWalkthrough -FugaLocomotionTest -FugaSprintCapture -UseFixedTimeStep -FPS=60 "-LocomotionShots=$($out.FullName)" -RenderOffscreen -windowed -ResX=1024 -ResY=640 -NoLiveCoding -NoSound -unattended "-abslog=$($out.FullName)/sprint.log"
+& "$ue/UnrealEditor-Cmd.exe" "$PWD/Fuga.uproject" /Game/Fuga/Maps/Baia -game -FugaWalkthrough -FugaLocomotionTest -FugaSprintCapture -UseFixedTimeStep -FPS=60 "-LocomotionShots=$($out.FullName)" -RenderOffscreen -windowed -ResX=1024 -ResY=640 -NoLiveCoding -NoSound -unattended "-abslog=$($out.FullName)/sprint.log"
 ```
 
 Para verificar os 22 passos de locomoção com imagens, substituir `-FugaSprintCapture` por `-FugaCapture` e manter o passo fixo. Para medir em tempo real, retirar as opções de captura e de passo fixo. Na revisão de 14 de dezembro, passaram o Mostruário, a locomoção em tempo real sem capturas e os 22 passos com captura a 60 Hz fixos. Ao gravar PNG em tempo real, o teste voltou a exceder o limite de aceleração no passo 13. A aprovação visual continua em aberto.

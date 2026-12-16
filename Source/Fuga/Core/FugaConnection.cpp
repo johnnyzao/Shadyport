@@ -88,8 +88,7 @@ void AFugaPlayerController::BeginPlay()
     if (GetNetMode()!=NM_Standalone)
         GetGameInstance()->GetSubsystem<UFugaConnection>()->Notice.Reset();
 #if !UE_BUILD_SHIPPING
-    if ((FParse::Value(FCommandLine::Get(),TEXT("FugaTeamProbe="),ProbePath) ||
-        FParse::Value(FCommandLine::Get(),TEXT("FugaBayProbe="),ProbePath)) && !ProbePath.IsEmpty())
+    if (FParse::Value(FCommandLine::Get(),TEXT("FugaBayProbe="),ProbePath) && !ProbePath.IsEmpty())
         GetWorldTimerManager().SetTimer(ProbeTimer,this,&AFugaPlayerController::Probe,.25f,true);
 #endif
 }

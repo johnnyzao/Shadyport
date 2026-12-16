@@ -9,7 +9,7 @@ $held=$false
 $jobs=@{}
 function Start-PlatePeer($role,$travel){
  $shots=(New-Item -ItemType Directory -Path "$dir/$role").FullName
- $argsList='"'+$root+'\Fuga.uproject" '+$travel+' -game -FugaTraining -NoBots -FugaConsumeTest -ConsumeExit -ConsumeShots="'+$shots+'" -RenderOffscreen -windowed -ResX=720 -ResY=405 -ExecCmds="t.MaxFPS 35" -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+$dir+'/'+$role+'-user" -abslog="'+$dir+'/'+$role+'.log"'
+ $argsList='"'+$root+'\Fuga.uproject" '+$travel+' -game -FugaConsumeTest -ConsumeExit -ConsumeShots="'+$shots+'" -RenderOffscreen -windowed -ResX=720 -ResY=405 -ExecCmds="t.MaxFPS 35" -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+$dir+'/'+$role+'-user" -abslog="'+$dir+'/'+$role+'.log"'
  $jobs[$role]=Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList $argsList -WindowStyle Hidden -PassThru
 }
 try {

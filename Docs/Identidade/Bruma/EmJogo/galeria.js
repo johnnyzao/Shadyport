@@ -49,11 +49,11 @@ function picture(){
  const [id,name]=views[index]
  const photo=$('photo')
  photo.style.objectFit=index>=12&&!clean?'contain':'cover'
- photo.src=clean?'cenas/referencia.jpg':src(index)
- photo.alt=clean?'Bruma 05 aprovado · estudo em HTML':name+' no Unreal Engine 5.9'
- $('number').textContent=clean?'05':pad(index+1)
- $('name').textContent=clean?'Original':name
- $('finish').textContent=clean?'Estudo aprovado · Série 02':views[index][3]
+ photo.src=clean?'cenas/baia/HUD.png':src(index)
+ photo.alt=clean?'Entrada na Baía · Unreal Engine 5.9':name+' no Unreal Engine 5.9'
+ $('number').textContent=clean?'01':pad(index+1)
+ $('name').textContent=clean?'Garagem':name
+ $('finish').textContent=clean?'Baía · Unreal 5.9':views[index][3]
  for(const b of document.querySelectorAll('[data-mode]')){
   const on=!clean&&b.dataset.mode===(['partida','partida','mapa','tabela','partida','opcoes','opcoes','partida','mapa','partida','partida','partida','partida','partida','partida'][index])
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))

@@ -8,7 +8,6 @@
 #include "GameFramework/PlayerState.h"
 #include "FugaRules.h"
 #include "FugaFpsRules.h"
-#include "FugaTeams.h"
 #include "FugaPings.h"
 #include "FugaReloadView.h"
 #include "FugaPerspective.h"
@@ -43,16 +42,8 @@ public:
     UPROPERTY(Replicated) bool bWanted = false;
     UPROPERTY(Replicated) bool bEast = false;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
-    UPROPERTY(Replicated) int32 Seat = INDEX_NONE;
     UPROPERTY(Replicated) int32 Knockouts = 0;
     UPROPERTY(Replicated) bool bReturning = false;
-};
-
-struct FFugaRoster
-{
-    const AFugaPlayerState* Players[FugaTeams::Capacity]{};
-    int32 Humans=0;
-    unsigned Occupied=0;
 };
 
 UCLASS()
@@ -69,7 +60,6 @@ public:
     UPROPERTY(Replicated) FVector Pier = FVector(16700,0,100);
     UPROPERTY(Replicated) double StartSeconds = -1;
     UPROPERTY(Replicated) int32 HoldStart = -1;
-    UPROPERTY(Replicated) uint8 Outcome = 0;
     UPROPERTY(Replicated) TObjectPtr<AFugaCharacter> Courier;
     UPROPERTY(Replicated) TObjectPtr<AFugaCar> Cargo;
     UPROPERTY(Replicated) bool bLocked = true;
@@ -79,7 +69,6 @@ public:
     UPROPERTY(Replicated) FVector Beacon = FVector(1000,0,265);
     UPROPERTY(Replicated) double BeaconTime = 0;
     int32 Elapsed() const;
-    FFugaRoster Roster() const;
     void ShowTrail(FVector Start,FVector End,int32 Design);
     UFUNCTION(NetMulticast,Unreliable)
     void CaseSound(uint8 Cue,FVector_NetQuantize At);
@@ -101,7 +90,6 @@ private:
     FTimerHandle VisualTimer;
     FTimerHandle HarbourTimer;
     bool bLastLocked=true;
-    bool bLastHorn=false;
 };
 
 UCLASS()
@@ -151,7 +139,6 @@ public:
     void ResetBank();
     void ClearJob(AFugaCharacter* Player);
     double BankTimeout=0;
-    virtual void PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage) override;
     virtual FString InitNewPlayer(APlayerController* PC,const FUniqueNetIdRepl& UniqueId,const FString& Options,const FString& Portal) override;
     void LeavePlay(AController* Exiting);
     virtual void BeginPlay() override;
@@ -169,21 +156,14 @@ public:
     void PrepareTrial(int32 Mode);
     void StartTrial(bool Early=false);
 #endif
-    void FillTeams();
-    void ToggleBots();
-    bool CanToggleSimulation() const { return bSimulationAllowed; }
     void AdvanceBag(float Dt);
     void Store(AFugaCar* Car);
     void ReleaseCargo(AFugaCar* Car);
     void AssignCargo(AFugaCharacter* Player);
 private:
-    bool bSimulationAllowed=false;
-    bool bBots=false;
-    FugaRules::Round Rules;
+    FugaRules::CaseState Rules;
     TWeakObjectPtr<AFugaCharacter> Holder;
     FVector CaseStart = FVector(1000,0,265);
-    double RestartAt = -1;
-    double BalanceAt = 0;
     FVector Flight = FVector::ZeroVector;
     double FlightEnd = 0;
     int32 FlightRevision=-1;
@@ -319,7 +299,6 @@ public:
     void UpdateState(float Dt);
     void UseCar();
     void Pass();
-    void PracticeMode();
     void ReleaseUse();
     UFUNCTION(Server,Reliable) void ServerUseCar(FRotator ExitView);
     UFUNCTION(Server,Reliable) void ServerHatch();
@@ -359,11 +338,9 @@ private:
     double HealAt = 0;
     double SendAt = 0;
     FVector Goal = FVector::ZeroVector;
-    FVector LastBotPlace = FVector::ZeroVector;
     FVector AimBot = FVector::ZeroVector;
     TWeakObjectPtr<AFugaCharacter> Rival;
     bool bSeated = false;
-    double NextManualReset = 0;
     FVector Reaction = FVector::ZeroVector;
     UPROPERTY() TObjectPtr<UCameraComponent> Eyes;
     UPROPERTY() TObjectPtr<UInputMappingContext> OnFoot;
@@ -500,9 +477,7 @@ private:
     void ToggleSound();
     void TryPickup();
     void LeaveCase();
-    void ResetPractice();
     UFUNCTION(Server, Reliable) void ServerInteract(int32 ExpectedRevision, bool bDrop);
-    UFUNCTION(Server, Reliable) void ServerReset();
     UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,int8 Side);
     void ServerAttempt_Implementation();
     void ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side=1.f);

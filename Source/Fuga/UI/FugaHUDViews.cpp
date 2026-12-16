@@ -31,12 +31,6 @@ namespace FugaHUDCanvas
         return Position.Y<0 ? TEXT("Baixa Poente") : TEXT("Baixa Nascente");
     }
 
-    FString RoundClock(const AFugaGameState& State)
-    {
-        const int32 Left=FMath::Clamp((FugaRules::Round::Limit+999-State.Elapsed())/1000,0,180);
-        return FString::Printf(TEXT("%02d:%02d"),Left/60,Left%60);
-    }
-
     namespace
     {
         void SheetTitle(const FBruma& B,float X,float Y,const AFugaGameState& State,bool Table)
@@ -67,7 +61,7 @@ namespace FugaHUDCanvas
                 }
             }
             B.Say(Table ? TEXT("Classificações") : TEXT("Bahia"),X+58,Y,53,Paper,700,0,-18);
-            B.Say(State.bCity ? FString(TEXT("Baía aberta")) : RoundClock(State),X+956,Y,31,Sand,225,2);
+            B.Say(FString(TEXT("Baía aberta")),X+956,Y,31,Sand,225,2);
         }
 
         void Direction(const FBruma& B,float X,float Y,float Angle,float Size)
@@ -218,7 +212,7 @@ namespace FugaHUDCanvas
                     B.Say(Captions[J],A+40,T+159+49*J,23,Paper);
                 }
             }
-            B.Say(State.bCity ? TEXT("Baía aberta  ·  O jogo continua") : TEXT("Último Ferry  ·  A entrega no convés demora 2 s"),
+            B.Say(TEXT("Baía aberta  ·  O jogo continua"),
                 L,T+551,19,Haze,706);
             B.Frame(L+743,T+522,213,56,Haze);
             B.Say(TEXT("Voltar à partida"),L+849,T+550,21,Paper,190,1);
@@ -295,82 +289,4 @@ namespace FugaHUDCanvas
         }
     }
 
-    void DrawRanking(const FBruma& B,const AFugaCharacter& Player,const AFugaPlayerController& PC,const AFugaGameState& State)
-    {
-        const float CX=B.Canvas.SizeX*.5f/B.Scale,CY=B.Canvas.SizeY*.5f/B.Scale;
-        const float X=CX-478,T=CY-204;
-        B.Veil(CX,T-132,704,1190);
-        SheetTitle(B,X,T-60,State,true);
-        const auto Roster=State.Roster();
-        if (State.bCity)
-        {
-            const auto* Local=Player.GetPlayerState<AFugaPlayerState>();
-            int32 Population[3]{};
-            for (const APlayerState* Entry : State.PlayerArray)
-                if (const auto* PS=Cast<AFugaPlayerState>(Entry); PS && PS->Profile<=FugaCity::Civil) ++Population[PS->Profile];
-            B.Say(TEXT("PERFIL"),X+18,T+33,21,Sand,0,0,80);
-            B.Say(TEXT("JOGADORES"),X+930,T+33,21,Sand,0,2,80);
-            B.Box(X,T+60,956,2,Sand);
-            for (int I=0;I<3;++I)
-            {
-                const float V=T+116+94*I;
-                if (Local && I==Local->Profile)
-                {
-                    B.Box(X,V-46,956,93,Paper.CopyWithNewOpacity(.10f));
-                    B.Say(TEXT("TU"),X+260,V,17,Sand);
-                }
-                B.Say(FugaCity::Name(I),X+20,V,29,Paper);
-                B.Say(FString::FromInt(Population[I]),X+927,V,30,Paper,80,2);
-                B.Box(X,V+46,956,1,Paint(0x8a9eac,.4f));
-            }
-            B.Say(TEXT("Jogadores presentes na Baía"),X,T+426,20,Haze);
-            return;
-        }
-        struct FRow { const AFugaPlayerState* PS; const AFugaCharacter* Runner; int32 Score; };
-        for (int Team=0;Team<2;++Team)
-        {
-            const bool East=Team!=0,Ally=Player.East()==East;
-            const auto Accent=East ? Paint(0xffc7a6) : Sand;
-            const float Y=T+Team*232;
-            TArray<FRow,TInlineAllocator<3>> Rows;
-            for (int Seat=0;Seat<FugaTeams::SideSize;++Seat)
-                if (const auto* PS=Roster.Players[Team*3+Seat])
-                    Rows.Add(FRow{PS,Cast<AFugaCharacter>(PS->GetPawn()),PS->Knockouts});
-            if (State.BotCount)
-                for (TActorIterator<AFugaCharacter> It(Player.GetWorld());It;++It)
-                    if (It->IsBot() && It->East()==East) Rows.Add(FRow{nullptr,*It,It->KOs});
-            Rows.StableSort([](const FRow& A,const FRow& D){return A.Score>D.Score;});
-            B.Say(East ? TEXT("NASCENTE") : TEXT("POENTE"),X+83,Y+23,23,Accent,280,0,60);
-            const float Cols[]={567,717,817,903};
-            const TCHAR* Heads[]={TEXT("ESTADO"),TEXT("VIDA"),TEXT("PING"),TEXT("KO")};
-            for(int J=0;J<4;++J) B.Say(Heads[J],X+Cols[J],Y+23,21,Accent,105,1,40);
-            B.Box(X,Y+49,956,2,Accent);
-            for(int I=0;I<FugaTeams::SideSize;++I)
-            {
-                const float V=Y+77+I*53;
-                B.Box(X,V+26,956,1,Paint(0x8a9eac,.37f));
-                if (!Rows.IsValidIndex(I)) { B.Say(TEXT("Lugar livre"),X+83,V,21,Haze.CopyWithNewOpacity(.64f)); continue; }
-                const auto& E=Rows[I];
-                const auto* R=E.Runner;
-                const bool Self=E.PS && E.PS==PC.PlayerState;
-                const bool Out=E.PS ? E.PS->bReturning : R->Out();
-                if (Self)
-                {
-                    B.Box(X,V-26,956,52,Paper.CopyWithNewOpacity(.11f));
-                    B.Say(TEXT("TU"),X+403,V,16,Sand,43,1,50);
-                }
-                B.Say(FString::Printf(TEXT("%02d"),I+1),X+18,V,22,Paper);
-                B.Say(E.PS ? E.PS->GetPlayerName() : FString::Printf(TEXT("Simulado %02d"),R->BotNumber),X+83,V,23,Paper,298);
-                const bool Carry=R && R==State.Courier;
-                B.Say(Out ? TEXT("De regresso") : Carry ? TEXT("Com a mala") : Ally && R && R->Ride ? TEXT("No carro") : TEXT("Em jogo"),
-                    X+Cols[0],V,21,Out ? Alarm : Carry ? Sand : Paper,190,1);
-                B.Say(Ally && R && !Out ? FString::FromInt(R->HP) : TEXT("—"),X+Cols[1],V,22,Paper,88,1);
-                B.Say(E.PS && Player.GetNetMode()!=NM_Standalone ? FString::Printf(TEXT("%.0f ms"),E.PS->GetPingInMilliseconds()) : TEXT("—"),
-                    X+Cols[2],V,21,Haze,90,1);
-                B.Say(FString::FromInt(E.Score),X+Cols[3],V,22,Paper,60,1);
-            }
-        }
-        B.Say(TEXT("3 contra 3  ·  A entrega da mala decide a ronda"),X,T+497,19,Haze,690);
-        B.Say(FString::Printf(TEXT("%d / 6 em jogo"),Roster.Humans+State.BotCount),X+956,T+497,19,Haze,242,2);
-    }
 }

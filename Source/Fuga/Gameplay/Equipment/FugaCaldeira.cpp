@@ -62,7 +62,7 @@ namespace
     bool Eligible(const AFugaCharacter& P)
     {
         const auto* GS=P.GetWorld()->GetGameState<AFugaGameState>();
-        return GS && !GS->Outcome && GS->Elapsed()>=0 && P.GetController() && P.OnFootNow()
+        return GS && GS->Elapsed()>=0 && P.GetController() && P.OnFootNow()
             && !P.HasCase() && !Civilian(P) && !P.ReloadUntil && !P.UseStart;
     }
     bool Clear(UWorld* W,FVector From,FVector To)
@@ -491,7 +491,6 @@ void AFugaCloud::Tick(float Dt)
     const double Now=Clock();
     if (HasAuthority())
     {
-        if (const auto* GS=GetWorld()->GetGameState<AFugaGameState>();GS && GS->Outcome){Destroy();return;}
         if (ActiveAt<0) Fly(Dt);
         else if (Now>=NextPulse && Now-ActiveAt<Lifetime[Kind]-.54 && (Kind==Caldeira::Gas || Kind==Caldeira::Fire || Kind==Caldeira::Decoy))
         {

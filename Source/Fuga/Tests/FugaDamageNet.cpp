@@ -79,8 +79,7 @@ namespace
 
 bool FFugaDamageNet::Enabled()
 {
-    static const bool Active=FParse::Param(FCommandLine::Get(),TEXT("FugaDamageNet")) &&
-        FParse::Param(FCommandLine::Get(),TEXT("FugaTraining"));
+    static const bool Active=FParse::Param(FCommandLine::Get(),TEXT("FugaDamageNet"));
     return Active;
 }
 
@@ -102,7 +101,7 @@ void FFugaDamageNet::Tick(AFugaCharacter& Runner)
     if (!Server && (World->GetNetMode()!=NM_Client || !Runner.IsLocallyControlled())) return;
     const auto* PS=Runner.GetPlayerState<AFugaPlayerState>();
     const auto* GS=World->GetGameState<AFugaGameState>();
-    if (!PS || PS->Seat<0 || !GS || GS->Elapsed()<0 || !Runner.GetController()) return;
+    if (!PS || !GS || GS->Elapsed()<0 || !Runner.GetController()) return;
     const bool Victim=PS->bEast;
     if (Server && Victim) return;
     if (FParse::Param(FCommandLine::Get(),TEXT("FugaGlassNet")))

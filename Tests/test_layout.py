@@ -20,6 +20,22 @@ class ProjectLayout(unittest.TestCase):
         for name in ("Baia", "Menu", "Patio"):
             self.assertTrue((ROOT / "Content/Fuga/Maps" / f"{name}.umap").is_file(), name)
 
+    def test_continuous_session(self):
+        # Walkthrough and observation flags must never select gameplay rules.
+        game = (MODULE / "Core/FugaGame.cpp").read_text(encoding="utf-8-sig")
+        init = game.split("void AFugaGameMode::InitGameState()", 1)[1].split(
+            "void AFugaGameMode::BeginPlay()", 1)[0]
+        self.assertNotIn("FCommandLine", init)
+        self.assertEqual(re.findall(r"GS->bCity\s*=\s*([^;]+);", game), ["true"])
+        self.assertNotIn("NM_Standalone", init)
+        self.assertIn('TEXT("Patio")', init)
+        suite = (ROOT / "Tools/Test-Fuga.ps1").read_text(encoding="utf-8-sig")
+        scenarios = set(re.findall(r"-Scenario (\w+)", suite))
+        self.assertEqual(scenarios, {"Range", "Pass", "Settings", "Drift", "Coast",
+                                     "ViewTest", "Varanda", "Duel"})
+        self.assertIn("--solo", suite)
+        self.assertEqual(suite.count("python -B $teams "), 2)
+
     def test_import_sources(self):
         for content in ("Content/Fuga", "Tools/Caldeira/Content"):
             checked = 0

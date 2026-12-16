@@ -16,10 +16,7 @@ namespace
     bool IsAlly(const AFugaGameState& State, const AFugaPlayerState& A, const AFugaPlayerState& B)
     {
         if (&A == &B || A.bReturning || B.bReturning) return false;
-        // Patrol is a shared role. Away from the training teams, other visits are independent.
-        if (State.bCity) return A.Profile == FugaCity::Police && B.Profile == FugaCity::Police;
-        return A.Seat >= 0 && A.Seat < FugaTeams::Capacity &&
-            B.Seat >= 0 && B.Seat < FugaTeams::Capacity && A.bEast == B.bEast;
+        return State.bCity && A.Profile==FugaCity::Police && B.Profile==FugaCity::Police;
     }
 
     bool CanMark(const AFugaCharacter& Player)

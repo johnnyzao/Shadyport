@@ -22,7 +22,7 @@ struct FFugaDamageTest
     static void TestDamageZones(UWorld* World)
     {
         if (!World || World->GetNetMode()!=NM_Standalone || !World->GetAuthGameMode<AFugaGameMode>() ||
-            !FParse::Param(FCommandLine::Get(),TEXT("FugaTraining"))) return;
+            !World->GetMapName().EndsWith(TEXT("Patio"))) return;
 
         // Synthetic runners have no city profiles. Restore city rules when the command ends.
         TGuardValue<bool> Training(World->GetGameState<AFugaGameState>()->bCity,false);
@@ -326,7 +326,7 @@ struct FFugaDamageTest
 };
 namespace
 {
-    FAutoConsoleCommandWithWorld DamageZoneTest(TEXT("Fuga.TestDamageZones"),TEXT("Check training HP deltas."),
+    FAutoConsoleCommandWithWorld DamageZoneTest(TEXT("Fuga.TestDamageZones"),TEXT("Check patio HP deltas."),
         FConsoleCommandWithWorldDelegate::CreateStatic(&FFugaDamageTest::TestDamageZones));
 }
 #endif

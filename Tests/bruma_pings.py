@@ -27,7 +27,8 @@ def run(folder):
             address = '/Game/Fuga/Maps/Baia?Admin?Simulacao?Profile=1'
             flags = []
         else:
-            address = '/Game/Fuga/Maps/Baia?listen' if i == 0 else f'127.0.0.1:{port}'
+            address = '/Game/Fuga/Maps/Patio?Admin?Parque?listen' if i == 0 else f'127.0.0.1:{port}'
+            address += f"?Profile={int(i != 1)}"
             flags = [f'-port={port}', '-MULTIHOME=127.0.0.1'] if i == 0 else []
         processes.append(subprocess.Popen([
             *LAUNCH, address, *flags, '-game', '-nullrhi', '-NoSound',
@@ -35,7 +36,7 @@ def run(folder):
             '-NoLiveCoding','-NoSteam','-NoAnalytics','-NoCrashDialog','-unattended','-nosplash','-nop4',
             '-forcelogflush','-NoLogTimes','-ExecCmds=t.MaxFPS 25',f'-ModelContextProtocolPort={18981+i}',
             '-FugaHUDProbe',f'-UserDir={folder / str(i)}',f'-abslog={folder / f"{i}.log"}',
-            f'-FugaTeamProbe={folder / f"{i}.cmd"}'], cwd=ROOT,creationflags=subprocess.CREATE_NO_WINDOW,
+            f'-FugaBayProbe={folder / f"{i}.cmd"}'], cwd=ROOT,creationflags=subprocess.CREATE_NO_WINDOW,
             stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT))
 
     def last(i, tag):
@@ -53,7 +54,7 @@ def run(folder):
         while time.monotonic()<end:
             if func(): return
             time.sleep(.2)
-        raise AssertionError([last(i,'FUGA_HUD ')+' '+last(i,'FUGA_TEAM ') for i in range(len(processes))])
+        raise AssertionError([last(i,'FUGA_HUD ')+' '+last(i,'FUGA_PATIO_STATE ') for i in range(len(processes))])
 
     def send(i,command):
         temp=folder/f'{i}.tmp'
@@ -101,14 +102,14 @@ def run(folder):
         if OPT.dock:
             dock()
             return
-        for i,slot in enumerate([0,3,1]):
+        for i,profile in enumerate([1,0,1]):
             launch(i)
-            wait(lambda: f'slot={slot} ' in last(i,'FUGA_TEAM '),130)
-            print('Connected',i,slot,flush=True)
-        wait(lambda: all('humans=3' in last(i,'FUGA_TEAM ') for i in range(3)))
+            wait(lambda: f'profile={profile} ' in last(i,'FUGA_PATIO_STATE '),130)
+            print('Connected',i,profile,flush=True)
+        wait(lambda: all('humans=3' in last(i,'FUGA_PATIO_STATE ') for i in range(3)))
         send(2,'aim')
         wait(shared)
-        print('Team only, same coordinates',marks(),flush=True)
+        print('Police only, same coordinates',marks(),flush=True)
         time.sleep(1)
         send(2,'key')
         wait(lambda: all('count=0' in m for m in marks()))

@@ -32,7 +32,6 @@ void AFugaPlayerController::Probe()
     auto* GS=World->GetGameState<AFugaGameState>();
     auto* PS=GetPlayerState<AFugaPlayerState>();
     if (!GS || !PS || !GetPawn() || !World->GetGameViewport()) return;
-    const auto Roster=GS->Roster();
     FString& LastCommand=GetGameInstance()->GetSubsystem<UFugaConnection>()->LastProbeCommand;
     FString Command;
     if (FPaths::FileExists(ProbePath) && FFileHelper::LoadFileToString(Command,*ProbePath) &&
@@ -314,6 +313,12 @@ void AFugaPlayerController::Probe()
                     const FVector2D Pos=Geo.LocalToAbsolute(Local*Geo.GetLocalSize()/FVector2D(Size));
                     const TSet<FKey> Buttons;
                     View->OnMouseMove(Geo,FPointerEvent(0,Pos,Pos,Buttons,EKeys::Invalid,0,FModifierKeysState()));
+            if (Arg==TEXT("patio") && AdminMode() && GS->Block && GS->Block->Shop.bLab)
+            {
+                auto* Runner=CastChecked<AFugaCharacter>(GetPawn());
+                EquipPatioItem(*Runner,1);
+                EquipPatioItem(*Runner,0);
+            }
                     Tap(Arg.Contains(TEXT("mouse")) ? FugaKeys::Get(EFugaAction::Ping) : EKeys::LeftMouseButton);
                 }
             }
@@ -374,13 +379,12 @@ void AFugaPlayerController::Probe()
         if (Verb==TEXT("quit")) ConsoleCommand(TEXT("quit"));
         if (Verb==TEXT("join") && Arg.IsNumeric())
             ClientTravel(TEXT("127.0.0.1:")+Arg,TRAVEL_Absolute);
-        const int32 Slot=FCString::Atoi(*Arg);
-        if (auto* Mode=World->GetAuthGameMode<AFugaGameMode>(); Mode && Slot>=0 && Slot<6 && Roster.Players[Slot])
-        {
-            if (auto* Runner=Cast<AFugaCharacter>(Roster.Players[Slot]->GetPawn()))
+        if (auto* Mode=World->GetAuthGameMode<AFugaGameMode>(); Mode && GS->Block && Arg.IsNumeric())
+            for (APlayerState* Member : GS->PlayerArray)
             {
-                if (Verb==TEXT("safe")) Runner->StartLife(FVector(910,0,300),FRotator::ZeroRotator);
-                if (Verb==TEXT("deck")) Runner->StartLife(GS->Pier,FRotator::ZeroRotator);
+                if (!Member || Member->IsABot() || Member->GetPlayerId()!=FCString::Atoi(*Arg)) continue;
+                auto* Runner=Cast<AFugaCharacter>(Member->GetPawn());
+                if (!Runner) continue;
                 if (Verb==TEXT("out")) Mode->Eliminate(Runner);
             }
         }
@@ -406,6 +410,21 @@ void AFugaPlayerController::Probe()
             const double Now=P->Clock();
             for(TActorIterator<AFugaCloud> It(World);It;++It)
             {
+                if (Verb==TEXT("pickup") && !GS->Courier)
+                {
+                    GS->bLocked=false;
+                    GS->Bag=Runner->GetActorLocation();
+                    Mode->Interact(Runner,GS->Revision,false);
+                }
+                if (Verb==TEXT("drive"))
+                {
+                    const FVector At=FFugaBlock::Origin+FVector(-3500,-1800,73);
+                    if (auto* Car=World->SpawnActor<AFugaCar>(At,FRotator::ZeroRotator))
+                    {
+                        Runner->StartLife(At+FVector(0,155,27),FRotator::ZeroRotator);
+                        Runner->UseCar();
+                    }
+                }
                 if (It->ActiveAt<0) {++InAir;continue;}
                 Point=It->Origin;
                 Mask|=1<<It->Kind;
@@ -423,7 +442,6 @@ void AFugaPlayerController::Probe()
             UE_LOG(LogTemp,Display,TEXT("KIT slot=%d hp=%d out=%d blind=%d gas=%d fire=%d cloud=%d air=%d cut=%d blast=%d fog=%d x=%.0f y=%.0f z=%.0f yaw=%.0f pitch=%.0f%s"),
                 int(P->Utility),P->HP,int(P->Out()),int(P->BlindUntil>Now),int(P->GasUntil>Now),int(P->BurnUntil>Now),Mask,InAir,Cut,Blast,
                 int(Caldeira::Obscured(World,Eye,Eye)),Point.X,Point.Y,Point.Z,GetControlRotation().Yaw,GetControlRotation().Pitch,*Detail);
-        }
         if (const auto* D=GS->Block.Get())
         {
             if (FParse::Param(FCommandLine::Get(),TEXT("DockShopTest")))
@@ -466,32 +484,32 @@ void AFugaPlayerController::Probe()
             int32(PS->Profile),GS->PlayerArray.Num(),int32(bCard),int32(PS->bWanted),int32(bParcel),
             int32(ReportUntil>GS->GetServerWorldTimeSeconds()),int32(GS->bSealBroken),Cipher,Decoded,
             int32(P->HasCase()),int32(GS->bLocked),int32(P->Out()),P->GetActorLocation().X,P->GetActorLocation().Y,P->GetActorLocation().Z,GS->Elapsed());
-        return;
     }
-    FString Seats;
-    int32 Out=0, Riders=0, Bots=0, Cars=0, Driver=-1;
-    for (int32 I=0;I<6;++I)
+    if (!GS->Block || !GS->Block->Shop.bLab) return;
+    TArray<int32> Ids;
+    int32 Driver=-1, Cars=0, Out=-1;
+    for (const APlayerState* Member : GS->PlayerArray)
     {
-        const auto* Member=Roster.Players[I];
-        if (I) Seats+=TEXT(",");
-        Seats+=Member ? FString::FromInt(Member->GetPlayerId()) : TEXT("-");
-        if (Member && Member->bEast!=(I>=3)) Seats+=TEXT("!");
-        if (Member && Member->bReturning) Out|=1<<I;
-        if (const auto* Runner=Member ? Cast<AFugaCharacter>(Member->GetPawn()) : nullptr)
-        {
-            if (Runner->Ride) Riders|=1<<I;
-        }
+        if (!IsValid(Member) || Member->IsABot()) continue;
+        Ids.Add(Member->GetPlayerId());
+        if (const auto* Runner=Cast<AFugaCharacter>(Member->GetPawn()); Runner && Runner->Out())
+            Out=Member->GetPlayerId();
     }
-    for (TActorIterator<AFugaCharacter> It(World);It;++It) if (It->IsBot()) ++Bots;
+    Ids.Sort();
+    FString People;
+    for (int32 Id : Ids)
+    {
+        if (!People.IsEmpty()) People+=TEXT(",");
+        People+=FString::FromInt(Id);
+    }
     for (TActorIterator<AFugaCar> It(World);It;++It)
     {
         ++Cars;
         if (It->Driver && It->Driver->GetPlayerState()) Driver=It->Driver->GetPlayerState()->GetPlayerId();
     }
-    UE_LOG(LogTemp,Display,TEXT("FUGA_TEAM mode=%d me=%d slot=%d seats=%s humans=%d states=%d bots=%d/%d cars=%d driver=%d riders=%d out=%d rev=%d lock=%d owner=%d win=%d ms=%d ping=%.1f bag=%.0f,%.0f,%.0f startxy=%.0f,%.0f name=%s"),
-        int32(GetNetMode()),PS->GetPlayerId(),PS->Seat,*Seats,Roster.Humans,GS->PlayerArray.Num(),
-        GS->BotCount,Bots,Cars,Driver,Riders,Out,GS->Revision,int32(GS->bLocked),GS->Carrier,
-        int32(GS->Outcome),GS->Elapsed(),PS->GetPingInMilliseconds(),GS->Bag.X,GS->Bag.Y,GS->Bag.Z,
-        GetPawn()->GetActorLocation().X,GetPawn()->GetActorLocation().Y,*PS->GetPlayerName());
+    const FVector At=GetPawn()->GetActorLocation()-FFugaBlock::Origin;
+    UE_LOG(LogTemp,Display,TEXT("FUGA_PATIO_STATE map=%s city=%d mode=%d me=%d profile=%d ids=%s humans=%d bots=%d cars=%d driver=%d out=%d rev=%d owner=%d bag=%.0f,%.0f,%.0f ms=%d ping=%.1f startxy=%.0f,%.0f name=%s"),
+        *World->GetMapName(),int32(GS->bCity),int32(GetNetMode()),PS->GetPlayerId(),int32(PS->Profile),
+        *People,Ids.Num(),GS->BotCount,Cars,Driver,Out,GS->Revision,GS->Carrier,GS->Bag.X,GS->Bag.Y,GS->Bag.Z,GS->Elapsed(),PS->GetPingInMilliseconds(),At.X,At.Y,*PS->GetPlayerName());
 }
 #endif

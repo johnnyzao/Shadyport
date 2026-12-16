@@ -163,7 +163,7 @@ function draw(){
  if(page===0){
   back.style.backgroundImage='url('+(menu?'Rua':'Cais')+'.png)'
   $('#decor').innerHTML='<svg class="gulls" width="115" height="65" viewBox="0 0 115 65"><path d="M3 26q18-6 26 6q6-13 22-13M74 13q10-2 15 5q6-8 16-8M58 54q7-2 12 4q4-6 13-6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>'
-  ui.innerHTML='<div class="lobby"><div class="kicker">Último Ferry &nbsp; / &nbsp; 3 × 3</div><h1>Fuga</h1><div class="links"><button class="play" data-go="1">Jogar '+arrow+'</button><button data-go="6">Campo de ensaio</button><button data-go="2">Mostruário</button><button id="prefs">Definições</button></div></div><div class="call"><small>Equipa '+(person?'Poente':'Nascente')+'</small><button data-person="'+(1-person)+'">‹ &nbsp; '+runners[person]+' &nbsp; ›</button></div>'
+  ui.innerHTML='<div class="lobby"><div class="kicker">Baía da Maré</div><h1>Fuga</h1><div class="links"><button class="play" data-go="1">Jogar '+arrow+'</button><button data-go="6">Campo de ensaio</button><button data-go="2">Mostruário</button><button id="prefs">Definições</button></div></div><div class="call"><small>Personagem</small><button data-person="'+(1-person)+'">‹ &nbsp; '+runners[person]+' &nbsp; ›</button></div>'
   foot.innerHTML='<small>Cenário</small>'+buttons('menu',['Cais','Mercado'],menu)+gap+'<small>Menu em estudo</small><button data-go="6">Experimentar efeitos ↗</button>'
  }
  if([1,4,6].includes(page)){
@@ -176,7 +176,7 @@ function draw(){
  }
  if([2,3,5].includes(page)){
   const fleet=page===5
-  if(page===2)picker('person',runners,person,'Corredores',person?'Poente · Maya':'Nascente · Rybo')
+  if(page===2)picker('person',runners,person,'Corredores',person?'Maya':'Rybo')
   if(page===3)picker('prop',props,prop,'Adereços de barro',prop?'Volume compacto em verde-mar, com o selo da gaivota.':'Silhueta longa em terracota, marfim e ardósia.')
   if(fleet)picker('car',carLabels,car,'Frota · Estudo GT','')
   aside.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'})

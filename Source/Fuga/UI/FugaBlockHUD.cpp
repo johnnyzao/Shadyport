@@ -207,7 +207,7 @@ void FFugaBlock::Draw(const FugaHUDCanvas::FClay& B,const AFugaPlayerController&
                 PC.Decoded>I ? Mint : Gold,84,true);
     }
     if (P.HasCase() && GS.HoldStart>=0)
-        B.Bar(Mid-110,H-166,220,4,float(GS.Elapsed()-GS.HoldStart)/FugaRules::Round::Hold,Gold);
+        B.Bar(Mid-110,H-166,220,4,float(GS.Elapsed()-GS.HoldStart)/FugaRules::CaseState::Hold,Gold);
     if (Now<PC.MessageUntil || Now<NoticeUntil)
         Label(Now<PC.MessageUntil ? PC.CityMessage : Bulletin,Mid,H-137,18,Light,490,true);
 }

@@ -24,7 +24,7 @@ O [passe](../../../.runtime/previews/fuga-identidade-02/4.png) e a [condução](
 
 ## Aplicação no Unreal
 
-Vê as [capturas em jogo](../../../.runtime/previews/fuga-barro-mate/index.html). As personagens de equipa usam os esqueletos e as animações existentes. As roupas e as caras assentam sobre os ossos. O Maré GT conserva as posições das rodas e da tampa. O mapa mantém 279 volumes sólidos e agrupa o cenário decorativo em componentes de instâncias hierárquicas, com limites de visibilidade por distância. O mapa anterior encontra-se no [arquivo histórico](../Historico/FUGA-Core-Equipa.zip).
+Vê as [capturas em jogo](../../../.runtime/previews/fuga-barro-mate/index.html). As personagens usam os esqueletos e as animações existentes. As roupas e as caras assentam sobre os ossos. O Maré GT conserva as posições das rodas e da tampa. O mapa mantém 279 volumes sólidos e agrupa o cenário decorativo em componentes de instâncias hierárquicas, com limites de visibilidade por distância.
 
 Para editar a geometria, usa Blender em segundo plano com `Tools/barro_meshes.py` e `Tools/mare.py`. Os FBX estão em `Assets/Ambientes/Foz/Modelos/Barro` e `Assets/Veiculos/Modelos/Mare`. Executa `Tools/import_barro.py` e depois `Tools/import_mare.py` pelo Python do Unreal. O primeiro fornece o material M_Clay. Altera os módulos da rua em [barro.py](../../Tools/barro.py) e a geometria de colisão em [baia.py](../../Tools/baia.py). Compila o editor e regenera o mapa por `Tools/Fuga.ps1 Map`. O argumento `-SceneryOnly` de build_baia.py permite omitir as importações de áudio durante iterações visuais.
 

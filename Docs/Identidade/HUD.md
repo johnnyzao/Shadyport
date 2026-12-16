@@ -2,7 +2,7 @@
 
 **Direção visual aprovada pelo jogador em 12 de dezembro de 2026 · Série 02, proposta 05.** As palavras que orientam a escolha são «discreta, cinematográfica». A Baía ocupa o ecrã. O olhar encontra cada sinal perto daquilo a que diz respeito.
 
-![Bruma na Varanda, com o objetivo à esquerda, a bússola ao centro e a zona à direita](Bruma/Bruma.jpg)
+![Bruma na Baía, com o objetivo à esquerda, a bússola ao centro e a zona à direita](Bruma/EmJogo/cenas/baia/HUD.png)
 
 ## O que preservar
 
@@ -30,7 +30,7 @@ As partículas e o halo de Acertos 03 rodeiam a mira num diâmetro de referênci
 
 A confirmação local de dano usa [Direto 11 · corpo 01](../../Assets/Interface/HUD/Feedback11/Direto11_body_01.wav) a 0,88 e [Cinema 10 · cabeça 01](../../Assets/Interface/HUD/Feedback11/Cinema10_head_01.wav) a 1,05. Cada evento confirmado pelo servidor toca uma vez em 2D, com a zona indicada pelo servidor e sem atenuação por distância. Respeita a opção de confirmação e o volume de impactos. O impacto espacial continua para os outros jogadores e para quem acertou se desligar a confirmação. Nas eliminações, a Laura 1 entra 78 ms depois.
 
-Para verificar no Unreal em modo autónomo, abre `/Game/Fuga/Maps/Patio?Admin?Parque?Profile=1` com `-game -FugaTraining -FugaHitDistanceProbe -FugaAudioProbeVolume=100 -FugaAudioProbe=<pasta-absoluta>`. O ensaio usa os bots 6 e 7 a 3 e 65 metros, primeiro corpo e depois cabeça. Repete os quatro contactos com áudio de disparo. Na Baía, o mesmo teste compara o corpo com a confirmação ligada e desligada.
+Para verificar no Unreal em modo autónomo, abre `/Game/Fuga/Maps/Patio?Admin?Parque?Profile=1` com `-game -FugaHitDistanceProbe -FugaAudioProbeVolume=100 -FugaAudioProbe=<pasta-absoluta>`. O ensaio usa os bots 6 e 7 a 3 e 65 metros, primeiro corpo e depois cabeça. Repete os quatro contactos com áudio de disparo. Na Baía, o mesmo teste compara o corpo com a confirmação ligada e desligada.
 
 Cada eliminação confirmada pelo servidor conta uma vez para o jogador que a conseguiu. A série recomeça ao renascer ou quando passam mais de cinco segundos entre eliminações. Um acerto sem eliminação não prolonga a janela. A Doca 07 simula uma eliminação por contacto na cabeça e reinicia a série ao repor o treino.
 
@@ -46,7 +46,7 @@ Os [ícones Bruma em Sal & Cobalto](Icones.md) são a referência aprovada para 
 
 [Varanda no Unreal](Bruma/Unreal.png) · [Rever as capturas nativas](Bruma/EmJogo/index.html#bruma) · [Comparar com o original](Bruma/EmJogo/index.html#original) · [Ver o arsenal](Bruma/EmJogo/index.html#arsenal)
 
-A [Baía aberta](../BaiaAberta.md) é a referência oficial do HUD. A cidade continua ativa quando alguém entra, sai ou extrai. O perfil e a atividade determinam os objetivos. O minimapa fica no canto superior esquerdo com o objetivo ao lado. Em baixo à esquerda, a vida dos aliados presentes aparece acima da vida do jogador, sem lugares predefinidos. **Tab** mostra a população por perfil. O antigo 3×3 fica reservado a testes de regressão.
+A [Baía aberta](../BaiaAberta.md) é a referência oficial do HUD. A cidade continua ativa quando alguém entra, sai ou extrai. O perfil e a atividade determinam os objetivos. O minimapa fica no canto superior esquerdo com o objetivo ao lado. Em baixo à esquerda, a vida dos aliados presentes aparece acima da vida do jogador, sem lugares predefinidos. **Tab** mostra a população por perfil. Os testes de regressão do jogo decorrem no Pátio da Foz.
 
 A faixa no canto inferior direito identifica a seleção a ciano. Os itens sem munições mantêm o seu ícone. No campo da Doca 07 aparecem os dez modelos do catálogo de treino em duas filas de cinco. O arsenal do campo continua independente do equipamento da Baía. Na simulação da Doca 09, a faixa segue as escolhas da loja pela ordem dos atalhos. Na galeria, compara [um espaço](Bruma/EmJogo/index.html#primeira), [três escolhas no inventário](Bruma/EmJogo/index.html#inventario) e [dez atalhos](Bruma/EmJogo/index.html#atalhos).
 
@@ -74,32 +74,3 @@ Compilar FugaEditor Win64 DebugGame. Executar `Tests/HUD.ps1 -DebugGame -City -C
 No inventário, **F2** abre o editor de personagem. A composição segue a captura enviada pelo jogador. À esquerda, a barra vertical dá acesso a Rosto, Cabelo, Vestuário, Acessórios e Conjuntos. A grelha mostra oito cabeças em quatro colunas e duas linhas. As opções de pele, olhos e sobrancelhas ficam ao lado da grelha. A personagem ocupa a direita em plano de peito, sobre um fundo de estúdio. Os dois perfis no canto superior direito alternam entre Duarte e Leonor. A miniatura ativa recebe o contorno dourado e uma marca de seleção.
 
 A [base partilhada de Bruma](../../Source/Fuga/UI/FugaBruma.h) reúne a paleta, a tipografia e o desenho dos controlos do inventário e do provador. Os [modelos e controlos](../../Assets/Personagens/Modelos/README.md), as [miniaturas dos rostos](../../Assets/Interface/Bruma/Rostos.png) e os [ícones de vestuário](../../Assets/Interface/Bruma/Estilos.svg) acompanham a implementação nativa.
-
-## Referência guardada
-
-[Captura aprovada](Bruma/Bruma.jpg) · [Arquivo interativo original](Bruma/FUGA-HUD-Serie02.zip)
-
-Extrair o ZIP, abrir `index.html` no Chrome e carregar em **5** ou acrescentar `#bruma` ao endereço. O arquivo preserva a série inteira para reproduzir o estudo original. Só a proposta **05 · Bruma** foi aprovada. A composição está em `cinematic` de `hud.js` e os acabamentos em `.a4` e `.v4` de `hud.css`.
-
-## Histórico · HUD de barro do treino 3×3
-
-Esta versão nativa é anterior à escolha de Bruma. As instruções e os resultados abaixo servem para reproduzir o treino.
-
-A partida usa o HUD nativo do Unreal 5.9. Em desenvolvimento, abre `Tools/Fuga.ps1 Live -Training` na raiz. O perfil do atelier pode mudar o aspeto da Baía. A revisão começa na garagem de Poente com cinco simulados.
-
-### Leitura em jogo
-
-Ao sair da garagem, olha para a mala à esquerda. A seta aponta para o destino em relação à tua orientação e a distância é em linha reta. À direita, o farol identifica a zona. O relógio tem três peças por equipa. As peças acesas representam jogadores ativos. Em baixo, a vida e o carregador usam os valores da partida. O denominador indica a capacidade do carregador. A faixa à direita acompanha a recarga e dá lugar à entrega quando levas a mala ou à velocidade quando viajas no carro.
-
-Mantém **M** para consultar o mapa. O norte corresponde ao eixo +X do jogo, com +Y para a direita. A carta cobre 480 × 368 m e usa a projeção de `Tools/hud_baia.py`. A ponta da linha indica a posição do carro ou da mala quando o ícone está deslocado. Em trânsito, o sinal público da mala usa o último ponto transmitido pela partida. A posição exata dos adversários não aparece no mapa.
-
-Mantém **Tab** para consultar as classificações da ronda por equipa. Os lugares ocupados aparecem por KO decrescente. A vida dos rivais fica oculta. O ping só aparece para pessoas em rede. A vitória continua a depender da entrega no ferry.
-
-**Esc** abre as definições. Usa o rato ou as setas e Enter. A partida continua a decorrer. A página **Teclas** reúne todas as teclas da partida.
-
-### Reprodução e verificação
-
-1. Os recursos já importados estão em `Content/Fuga/Art/Barro/HUD`. Para os regenerar usa Python com Pillow, NumPy e SciPy. Executa `python -B Tools/hud_baia.py` e `python -B Tools/hud_barro.py`. No UnrealEditor-Cmd, executa o projeto com `-run=pythonscript -script=<caminho absoluto de Tools/import_hud.py> -NullRHI -NoLiveCoding -unattended`. Os PNG editáveis estão em `Assets/Interface/HUD`. As fontes Bricolage e Archivo Black e as licenças estão em `Content/Slate/Fonts`.
-2. Compila FugaEditor Win64 DebugGame e cria uma pasta para capturas. Executa `Tests/HUD.ps1 -DebugGame -CaptureDirectory $pasta`. Repete com `-Width 960 -Height 600` numa segunda pasta. O teste usa teclado, cliques injetados no viewport e um perfil de teste. A mudança para a Varanda usa a posição de teste do cofre. Não simula uma corrida até lá.
-3. Executa `Tests/Walkthrough.ps1 -DebugGame -Scenario Settings -Render -CaptureDirectory $pasta` para verificar o bloqueio dos comandos, a persistência e o regresso à partida. Omite `-DebugGame` para o módulo Development.
-4. Na revisão humana, tenta chegar à Varanda, recuperar a mala e encontrar o ferry. Verifica se consegues distinguir a direção do objetivo da tua localização sem parar para abrir o mapa. A aprovação visual fica com o jogador.

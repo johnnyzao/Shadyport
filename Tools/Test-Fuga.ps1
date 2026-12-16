@@ -45,6 +45,7 @@ if ($Suite -in 'Smoke','Game','All') {
     & $walk -Executable $Executable -Scenario Pass
 }
 if ($Suite -in 'Game','All') {
+    & $walk -Executable $Executable -Scenario Range
     & $walk -Executable $Executable -Scenario Settings
     & $walk -Executable $Executable -Scenario Drift
     & $walk -Executable $Executable -Scenario Coast
@@ -52,10 +53,8 @@ if ($Suite -in 'Game','All') {
     foreach ($fps in 30,60,120) {
         & $walk -Executable $Executable -Scenario Varanda -Fps $fps
     }
-    & $walk -Executable $Executable -Scenario Round
-    & $walk -Executable $Executable -Scenario City
-    & python -B $teams --executable $Executable --training --port $Port
-    if ($LASTEXITCODE) { throw 'Solo/training failed.' }
+    & python -B $teams --executable $Executable --solo --port $Port
+    if ($LASTEXITCODE) { throw 'Patio solo failed.' }
 }
 if ($Suite -in 'Smoke','Network','All') {
     & $walk -Executable $Executable -Scenario Varanda -Pair -Port $Port
@@ -64,11 +63,10 @@ if ($Suite -in 'Network','All') {
     & $walk -Executable $Executable -Scenario Coast -Pair -Port $Port
     & $walk -Executable $Executable -Scenario Varanda -Pair -Port $Port -LagMs 40
     & $walk -Executable $Executable -Scenario Duel -Pair -Port $Port
-    & $walk -Executable $Executable -Scenario Round -Pair -Port $Port
     $pictures=@()
     if ($TeamPictures) { $pictures=@('--pictures',$TeamPictures) }
     & python -B $teams --executable $Executable --port $Port @pictures
-    if ($LASTEXITCODE) { throw '3v3 failed.' }
+    if ($LASTEXITCODE) { throw 'Patio network failed.' }
 }
 if ((Get-FileHash -LiteralPath $Executable -Algorithm SHA256).Hash -ne $binary.Hash) {
     throw 'The game changed during validation. Run the tests again on the same build.'

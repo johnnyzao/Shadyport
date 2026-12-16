@@ -11,8 +11,8 @@ void AFugaGameMode::PrepareTrial(int32 Mode)
     auto* GS=GetGameState<AFugaGameState>();
     auto* PC=GetWorld()->GetFirstPlayerController();
     auto* P=PC ? Cast<AFugaCharacter>(PC->GetPawn()) : nullptr;
-    if (!bVaranda || !P || !P->GetPlayerState() || GS->bFlying || GS->Outcome ||
-        GS->Elapsed()<0 || GS->Elapsed()>=FugaRules::Round::Limit) return;
+    if (!bVaranda || !P || !P->GetPlayerState() || GS->bFlying ||
+        GS->Elapsed()<0) return;
     for (TActorIterator<AFugaCharacter> It(GetWorld());It;++It)
     {
         It->UseStart=0;
@@ -20,7 +20,7 @@ void AFugaGameMode::PrepareTrial(int32 Mode)
     }
     Trial=Mode;
     MetalHits=0;
-    P->StartLife(FVector(1320,0,294),FRotator::ZeroRotator);
+    P->StartLife(FVector(1320,44175,294),FRotator::ZeroRotator);
     PC->SetControlRotation(FRotator::ZeroRotator);
     PC->ClientSetRotation(FRotator::ZeroRotator,true);
     for (TActorIterator<AFugaCar> It(GetWorld());It;++It)
@@ -31,7 +31,7 @@ void AFugaGameMode::PrepareTrial(int32 Mode)
         if (Mode!=2 && Rival) continue;
         // Two lanes of play: in trial 2 the opponent is between thrower and teammate.
         const bool Lead=Mode==2 && !Rival;
-        const FVector Origin=Mode==3 ? FVector(2517,-620,73) : FVector(Lead ? 2980 : 2094,0,73);
+        const FVector Origin=Mode==3 ? FVector(2517,43555,73) : FVector(Lead ? 2980 : 2094,44175,73);
         Car->SetActorLocationAndRotation(Origin,FRotator(0,Mode==3 ? 90 : 0,0));
         Car->bOpen=Mode!=3;
         Car->OpenAngle=Car->bOpen ? 68.f : 0.f;
