@@ -10,6 +10,7 @@ struct FShadyportPanelSource
     TArray<FVector3f> Points;
     TArray<FIntVector> Faces;
     TBitArray<> Glazing;
+    TBitArray<> Upholstery; // lets a shot through once it has entered by an open pane
     struct FSection { FName Slot; int32 End; };
     TArray<FSection> Sections;
     TArray<uint8> PaneBits;

@@ -27,6 +27,15 @@ namespace
         return TEXT("slate");
     }
 
+    bool IsUpholstery(FName Slot)
+    {
+        for (const TCHAR* Name : {TEXT("fabric"),TEXT("bluecloth"),TEXT("leather"),TEXT("saddle"),
+                                  TEXT("canvas"),TEXT("thread"),TEXT("liner"),TEXT("foam"),TEXT("gasket"),
+                                  TEXT("rotor")}) // headrest posts and belt guides
+            if (Slot==Name) return true;
+        return false;
+    }
+
     bool ReadName(FMemoryReader& Reader,FName& Name)
     {
         uint32 Size=0;
@@ -364,6 +373,17 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     }
     if (Reader.Tell()!=Reader.TotalSize() || Loaded[0].Name!=TEXT("Body")) return false;
     if (FName(Slug)=="vertice" && !FitVerticeCabin(*Loaded[0].Geometry)) return false;
+    for (auto& Part:Loaded)
+    {
+        auto& Geometry=*Part.Geometry;
+        Geometry.Upholstery.Init(false,Geometry.Faces.Num());
+        int32 Face=0;
+        for (const auto& Section:Geometry.Sections)
+        {
+            const bool Soft=!Part.Name.ToString().StartsWith(TEXT("Roda_")) && IsUpholstery(Section.Slot);
+            for (;Face<Section.End/3;++Face) Geometry.Upholstery[Face]=Soft;
+        }
+    }
     Cache.Add(FName(Slug),Loaded);
     Parts=MoveTemp(Loaded);
     return true;

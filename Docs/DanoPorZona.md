@@ -95,6 +95,8 @@ Ao acrescentar um modelo, registar o perfil em [ShadyportRules.h](../Source/Shad
 
 Cada vidro do habitáculo parte ao primeiro impacto. A simulação repete a consulta após a quebra e preserva os obstáculos entre a câmara, a personagem e o alvo. Os ocupantes têm volumes de cabeça e tronco ligados ao lugar. A reparação e a reposição restauram os vidros. A máscara replicada pertence ao carro e é independente do histórico das marcas.
 
+A bala que entra por um vidro partido atravessa bancos, apoios de cabeça, forros, vedantes e ferragens finas dos bancos. Parte o vidro do lado oposto e segue até ao que estiver atrás do carro. A chapa, os pilares, as peças rígidas do interior e os ocupantes continuam a pará-la. O ensaio `Shadyport.TestDamageZones` regista `SHADYPORT_GLASS_CROSS PASS` para cada um dos seis modelos.
+
 | Modelo | Vidros do habitáculo |
 | --- | --- |
 | Maré GT | 4 |

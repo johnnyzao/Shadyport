@@ -40,9 +40,11 @@ namespace
             for (auto V:Rest->Vertices().GetElementIDs()) Points[V.GetValue()]=P[V];
             Faces.Reserve(Rest->Triangles().Num());
             Glazing.Init(false,Rest->Triangles().Num());
+            Upholstery.Init(false,Rest->Triangles().Num());
             const bool Shell=Mesh->GetFName()==TEXT("SM_SportsCar");
             FStaticMeshConstAttributes Attributes(*Rest);
             const auto UV=Attributes.GetVertexInstanceUVs();
+            const auto Slots=Attributes.GetPolygonGroupMaterialSlotNames();
             for (auto T:Rest->Triangles().GetElementIDs())
             {
                 const auto V=Rest->GetTriangleVertices(T);
@@ -57,6 +59,8 @@ namespace
                 const auto Mid=(UV.Get(Corners[0],0)+UV.Get(Corners[1],0)+UV.Get(Corners[2],0))/3.f;
                 PaneBits.Add(FShadyportDents::GTPane((Points[F.X]+Points[F.Y]+Points[F.Z])/3.f,Mid));
                 Glazing[Index]=PaneBits.Last()!=0;
+                const FName Slot=Slots[Rest->GetTrianglePolygonGroup(T)];
+                Upholstery[Index]=Slot==TEXT("GT_rubber") || Slot==TEXT("GT_slate");
             }
             UE_LOG(LogTemp,Verbose,TEXT("SHADYPORT_GT mesh=%s triangles=%d"),*Mesh->GetName(),Faces.Num());
         }
@@ -249,6 +253,11 @@ bool AShadyportCar::PanelContact(const FVector& Start,const FVector& End,FHitRes
         !FMath::LineBoxIntersection(Body->Bounds.GetBox().ExpandBy(130.),Start,Start+Ray*Best,Ray*Best))) return false;
     PreparePanels();
     int32 Closest=INDEX_NONE;
+    // Seats and trim do not stop a shot that came in through an open window.
+    // They are kept apart until the nearest open pane on the ray is known.
+    double Opening=2.,Soft=2.;
+    int32 SoftPart=INDEX_NONE;
+    uint64 SoftAnchor=0;
     const int32 Count=FleetVariant ? FleetParts.Num() : WheelPart+Wheels.Num();
     for (int32 Part=0;Part<Count;++Part)
     {
@@ -269,7 +278,7 @@ bool AShadyportCar::PanelContact(const FVector& Start,const FVector& End,FHitRes
                 I+=FShadyportPanelSource::BatchSize-1;
                 continue;
             }
-            if (BrokenPanes & Shape.Pane(I)) continue;
+            const bool Open=(BrokenPanes & Shape.Pane(I))!=0;
             const auto Tri=Shape.Faces[I];
             const FVector3f A=Points[Tri.X],AB=Points[Tri.Y]-A,AC=Points[Tri.Z]-A;
             const FVector3f H=FVector3f::CrossProduct(D,AC);
@@ -283,11 +292,20 @@ bool AShadyportCar::PanelContact(const FVector& Start,const FVector& End,FHitRes
             if (V<0 || V+U>1.f) continue;
             const double T=AC.Dot(Q)/Det;
             if (T<=0. || T>=Best) continue;
-            Best=T;
-            Closest=Part;
-            Anchor=uint64(I)|(uint64(FMath::RoundToInt(U*float(UMask)))<<17)
+            if (Open) { Opening=FMath::Min(Opening,T); continue; }
+            const bool Padding=BrokenPanes && Shape.Upholstery.IsValidIndex(I) && Shape.Upholstery[I];
+            if (Padding && T>=Soft) continue;
+            (Padding ? Soft : Best)=T;
+            (Padding ? SoftPart : Closest)=Part;
+            (Padding ? SoftAnchor : Anchor)=uint64(I)|(uint64(FMath::RoundToInt(U*float(UMask)))<<17)
                  |(uint64(FMath::RoundToInt(V*float(WeightMask)))<<30)|(Det<0 ? FlipBit : 0)|(uint64(Part)<<45);
         }
+    }
+    if (SoftPart!=INDEX_NONE && Soft<Best && Soft<=Opening)
+    {
+        Best=Soft;
+        Closest=SoftPart;
+        Anchor=SoftAnchor;
     }
     if (Closest==INDEX_NONE) return false;
     FVector Point,Normal;

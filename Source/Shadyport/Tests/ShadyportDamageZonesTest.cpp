@@ -256,6 +256,46 @@ struct FShadyportDamageTest
                     Pane && Clear ? TEXT("PASS") : TEXT("FAIL"),Model,int(Car->BrokenPanes),
                     *(First.ImpactPoint-Garage).ToString(),*(Second.ImpactPoint-Garage).ToString());
                 Target->Ride=nullptr;
+                // Shots across the seats must break both side windows and reach
+                // someone standing on the far side. Skip lines that meet a pillar.
+                int32 Crossed=0, Lines=0;
+                for (double Back=0;Back<=60;Back+=4)
+                {
+                    const FVector Line=Head-FVector(Back,0,4);
+                    Car->BrokenPanes=0;
+                    const auto Window=[&](double Side)
+                    {
+                        FHitResult Contact;
+                        return Car->PanelContact(Line+FVector(0,Side-Line.Y+Garage.Y,0),Line,Contact,Anchor,Surface) &&
+                            Surface==ShadyportContact::Glass;
+                    };
+                    if (!Window(-400) || !Window(400)) continue;
+                    ++Lines;
+                    Target->StartLife(FVector(Line.X,Garage.Y+300,Line.Z),Facing);
+                    Target->Armor=0;
+                    Target->ShieldUntil=0;
+                    Source->BotNumber=1;
+                    Source->bBotEast=false;
+                    Source->PrimaryDesign=0;
+                    Source->bCompact=false;
+                    Source->AimBot=FVector::RightVector;
+                    Source->SetActorLocation(FVector(Line.X,Garage.Y-400,Line.Z-Source->LowEyeHeight()));
+                    Source->Charge=Source->Capacity();
+                    Source->ServerReady=Source->EquipUntil=Source->ReloadUntil=0;
+                    Source->ServerAttempt_Implementation();
+                    const bool Reached=Target->HP<100 && FMath::CountBits64(Car->BrokenPanes)==2;
+                    Crossed+=Reached;
+                    if (Reached) continue;
+                    FHitResult Stop;
+                    Car->PanelContact(Line-FVector(0,400,0),Line+FVector(0,400,0),Stop,Anchor,Surface);
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GLASS_CROSS model=%d back=%.0f hp=%d panes=%d stop=%s"),
+                        Model,Back,Target->HP,int(Car->BrokenPanes),*(Stop.ImpactPoint-Garage).ToString());
+                }
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GLASS_CROSS %s model=%d shots=%d/%d"),
+                    Lines>=3 && Crossed==Lines ? TEXT("PASS") : TEXT("FAIL"),Model,Crossed,Lines);
+                Source->SetActorLocation(Centre+FVector(500,0,0));
+                Target->SetActorLocation(Centre);
+                Car->BrokenPanes=4;
                 FHitResult RepairedHit;
                 const bool Repaired=Car->RepairInPlace() && !Car->BrokenPanes && Car->Pits.IsEmpty();
                 if (!Repaired || !Car->PanelContact(From,Head,RepairedHit,Anchor,Surface) || Surface!=ShadyportContact::Glass)
