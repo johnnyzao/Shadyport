@@ -3,6 +3,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "UnrealClient.h"
 
@@ -113,11 +114,28 @@ struct FFugaAimPoseTest
                 SprintStart=Now;
                 return;
             }
-            if (Now-SprintStart<1.6) return;
-            const double Back=FMath::Abs(FRotator::NormalizeAxis(Runner.GetActorRotation().Yaw-Yaw));
+            if (Trial==2)
+            {
+                if (Now-SprintStart<.85) return;
+                // Walking/running without firing keeps the body oriented towards the travel path.
+                const double WalkTurned=FVector::DotProduct(Runner.GetActorForwardVector(),Side);
+                const bool WalkOk=!Runner.Sprinting() && !Runner.bUseControllerRotationYaw &&
+                    Runner.GetCharacterMovement()->bOrientRotationToMovement && WalkTurned>.9;
+                Passed&=WalkOk;
+                UE_LOG(LogTemp,Display,TEXT("FUGA_AIM_WALK turned=%.3f control=%d orient=%d ok=%d"),
+                    WalkTurned,Runner.bUseControllerRotationYaw,Runner.GetCharacterMovement()->bOrientRotationToMovement,WalkOk);
+                Runner.StartFire();
+                Trial=3;
+                SprintStart=Now;
+                return;
+            }
+            if (Now-SprintStart<.8) return;
+            // Firing eases the body back to the current view heading and locks control yaw.
+            const double Back=FMath::Abs(FRotator::NormalizeAxis(Runner.GetActorRotation().Yaw-PC->GetControlRotation().Yaw));
             const bool Ok=Back<3. && Runner.bUseControllerRotationYaw;
             Passed&=Ok;
             UE_LOG(LogTemp,Display,TEXT("FUGA_AIM_RETURN yaw_error=%.1f control=%d ok=%d"),Back,Runner.bUseControllerRotationYaw,Ok);
+            Runner.StopFire();
             UE_LOG(LogTemp,Display,TEXT("FUGA_TEST %s aim_pose"),Passed ? TEXT("PASS") : TEXT("FAIL"));
             ++Step;
             FPlatformMisc::RequestExit(false);

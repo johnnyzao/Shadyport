@@ -322,11 +322,15 @@ bool AFugaCharacter::Sprinting() const
 }
 void AFugaCharacter::UpdateFacing()
 {
-    // Sprinting turns the body towards the path. Releasing it eases back to the view
-    // heading before control yaw takes over again, so the aim never snaps.
-    if (!HasAuthority() && !IsLocallyControlled()) return;
+    // Movement turns the body towards the path across walk, run and sprint.
+    // Firing or aiming eases the body back to the view heading before control yaw takes over.
+    if (IsBot() || (!HasAuthority() && !IsLocallyControlled())) return;
     auto* Move=GetCharacterMovement();
-    if (Sprinting())
+    const double Now=Clock();
+    const bool bFiringNow=IsLocallyControlled() ? (bFiring || bPressPending || BurstLeft>0) : (ServerBurstLeft>0);
+    const bool bAimingNow=IsLocallyControlled() ? bAiming : bAimPose;
+    const bool bLockFacing=!Sprinting() && (bFiringNow || bAimingNow || Now-LastShotAt<.45);
+    if (!bLockFacing)
     {
         bUseControllerRotationYaw=false;
         Move->bUseControllerDesiredRotation=false;
@@ -662,6 +666,7 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
     else ServerBurstLeft=0;
     // Leave room for packet jitter while keeping the server in charge of cadence.
     ServerReady=Now+.81*(ServerBurstLeft ? FugaFps::BurstInterval : Pattern.Interval);
+    if (!IsLocallyControlled()) LastShotAt=Clock();
     const int32 Sequence=Capacity()-Ammo();
     --(bCompact ? SpareCharge : Charge);
     const FVector Start=GetActorLocation()+FVector(0,0,LowEyeHeight());
