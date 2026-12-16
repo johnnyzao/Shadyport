@@ -63,9 +63,16 @@ namespace
     EShoulderMode LoadShoulderMode()
     {
         using namespace FugaSettings;
-        int32 Mode=0;
-        if (UseMatchSettingsConfig()) GConfig->GetInt(Section,ShoulderKey,Mode,GGameUserSettingsIni);
-        return Mode>=0 && Mode<ShoulderModeCount ? EShoulderMode(Mode) : EShoulderMode::Automatic;
+        if (!UseMatchSettingsConfig()) return EShoulderMode::Right;
+        int32 Mode=INDEX_NONE;
+        if (GConfig->GetInt(Section,ShoulderKey,Mode,GGameUserSettingsIni) &&
+            Mode>=0 && Mode<ShoulderModeCount) return EShoulderMode(Mode);
+
+        // Previous profiles stored 0=Automatic, 1=Right, 2=Left under ShoulderMode.
+        int32 Legacy=INDEX_NONE;
+        if (GConfig->GetInt(Section,TEXT("ShoulderMode"),Legacy,GGameUserSettingsIni) && Legacy==2)
+            return EShoulderMode::Left;
+        return EShoulderMode::Right;
     }
 
     EShoulderMode CycleShoulder(EShoulderMode Mode,int32 Direction)
@@ -163,8 +170,7 @@ FString FugaSettings::FValues::Text(EFugaSetting Setting) const
             PerspectiveMode==EPerspectiveMode::Third ? TEXT("Terceira") : TEXT("Automática");
     case EFugaSetting::AimBehavior: return bAimToggle ? TEXT("Alternar") : TEXT("Segurar");
     case EFugaSetting::Shoulder:
-        return ShoulderMode==EShoulderMode::Right ? TEXT("Direito") :
-            ShoulderMode==EShoulderMode::Left ? TEXT("Esquerdo") : TEXT("Automático");
+        return ShoulderMode==EShoulderMode::Left ? TEXT("Esquerdo") : TEXT("Direito");
     default: return Enabled(Setting) ? TEXT("Ativado") : TEXT("Desativado");
     }
 }

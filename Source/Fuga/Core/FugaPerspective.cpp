@@ -21,33 +21,16 @@ void FugaPerspective::FState::Restore(bool bFirst)
     Third=bFirst ? 0.f : 1.f;
 }
 
-void FugaPerspective::FShoulder::Update(float Dt,float Preferred,bool bAvoid,float PreferredRoom,float OtherRoom)
+void FugaPerspective::FShoulder::Update(float Dt,float Preferred)
 {
-    Preferred=Preferred<0 ? -1.f : 1.f;
-    if (Preferred!=LastPreferred || !bAvoid)
-    {
-        LastPreferred=Preferred;
-        Wanted=Preferred;
-        ClearFor=0;
-    }
-    else if (Wanted==Preferred)
-    {
-        if (PreferredRoom<.75f && OtherRoom>PreferredRoom+.2f) { Wanted=-Preferred; ClearFor=0; }
-    }
-    else
-    {
-        // Return once the chosen side has stayed open for a moment, or as soon as it is clearly better.
-        ClearFor=PreferredRoom>=.95f ? ClearFor+Dt : 0.f;
-        if (ClearFor>=.35f || PreferredRoom>OtherRoom+.2f) { Wanted=Preferred; ClearFor=0; }
-    }
+    Wanted=Preferred<0 ? -1.f : 1.f;
     constexpr float Seconds=.18f;
     Blend=FMath::FInterpConstantTo(Blend,Wanted,Dt,2.f/Seconds);
 }
 
 void FugaPerspective::FShoulder::Restore(float Preferred)
 {
-    Blend=Wanted=LastPreferred=Preferred<0 ? -1.f : 1.f;
-    ClearFor=0;
+    Blend=Wanted=Preferred<0 ? -1.f : 1.f;
 }
 
 FVector FugaPerspective::Place(UWorld& World,const AActor* Ignore,const FVector& Eye,const FRotator& Look,
@@ -76,28 +59,4 @@ FVector FugaPerspective::Focus(UWorld& World,const AActor* Ignore,const FVector&
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(FugaAimFocus),false,Ignore);
     FHitResult Hit;
     return World.LineTraceSingleByChannel(Hit,Camera,End,ECC_Visibility,Query) ? Hit.ImpactPoint : End;
-}
-
-float FugaPerspective::Room(UWorld& World,const AActor* Ignore,const FVector& Eye,const FRotator& Look,
-    float ShoulderAim,float ShoulderHeightOffset,float Side)
-{
-    const FVector Offset=BoomOffset(ShoulderAim,Side);
-    const FVector Wanted=Eye+Look.RotateVector(Offset)+FVector(0,0,ShoulderHeightOffset);
-    const FCollisionQueryParams Query(SCENE_QUERY_STAT(FugaShoulderRoom),false,Ignore);
-    FHitResult Hit;
-    float Boom=1.f;
-    FVector Lens=Wanted;
-    if (World.SweepSingleByChannel(Hit,Eye,Wanted,FQuat::Identity,ECC_Camera,FCollisionShape::MakeSphere(12.f),Query))
-    {
-        if (Hit.bStartPenetrating) return 0.f;
-        Boom=Hit.Time;
-        Lens=Hit.Location;
-    }
-    // A corner just ahead of this shoulder hides what the reticle points at.
-    constexpr double Sight=300.;
-    const double Behind=FVector::DotProduct(Eye-Lens,Look.Vector());
-    const FVector End=Lens+Look.Vector()*(Behind+Sight);
-    const float Clear=World.LineTraceSingleByChannel(Hit,Lens,End,ECC_Visibility,Query) ?
-        float(FMath::Clamp((Hit.Distance-Behind)/Sight,0.,1.)) : 1.f;
-    return FMath::Min(Boom,Clear);
 }

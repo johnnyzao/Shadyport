@@ -20,15 +20,15 @@ namespace FugaSettings
     inline constexpr TCHAR Volume[]=TEXT("MasterVolume");
     inline constexpr TCHAR PerspectiveKey[]=TEXT("PerspectiveMode");
     inline constexpr TCHAR AimToggle[]=TEXT("ToggleAim");
-    inline constexpr TCHAR ShoulderKey[]=TEXT("ShoulderMode");
+    inline constexpr TCHAR ShoulderKey[]=TEXT("ShoulderSide");
     inline constexpr TCHAR AutoReload[]=TEXT("AutoReload");
     inline constexpr int32 Count=int32(EFugaSetting::Count);
 
     enum class EPerspectiveMode : uint8 { Automatic, First, Third };
     inline constexpr int32 PerspectiveModeCount=3;
-    // Automatic starts on the right shoulder and moves the lens away from walls and corners.
-    enum class EShoulderMode : uint8 { Automatic, Right, Left };
-    inline constexpr int32 ShoulderModeCount=3;
+    // Third-person camera shoulder. Right is the default; Left fixes the opposite side.
+    enum class EShoulderMode : uint8 { Right, Left };
+    inline constexpr int32 ShoulderModeCount=2;
 
     // The same preferences as the match, edited from the main menu.
     struct FValues
@@ -39,7 +39,7 @@ namespace FugaSettings
         int32 Volume=100;
         EPerspectiveMode PerspectiveMode=EPerspectiveMode::Automatic;
         bool bAimToggle=false;
-        EShoulderMode ShoulderMode=EShoulderMode::Automatic;
+        EShoulderMode ShoulderMode=EShoulderMode::Right;
         bool bAutoReload=true;
         void Load();
         bool Step(EFugaSetting Setting,int32 Direction,class UWorld* World);
@@ -69,10 +69,9 @@ namespace FugaSettings
         bool bViewFlipped=false;
         bool bAimingAtFlip=false;
         void ToggleView(bool bAiming);
-        EShoulderMode ShoulderMode=EShoulderMode::Automatic;
+        EShoulderMode ShoulderMode=EShoulderMode::Right;
         // The shoulder key swaps sides for the rest of the match without changing the saved choice.
         bool bShoulderFlipped=false;
         float PreferredSide() const { return (ShoulderMode==EShoulderMode::Left)!=bShoulderFlipped ? -1.f : 1.f; }
-        bool AvoidsWalls() const { return ShoulderMode==EShoulderMode::Automatic; }
     };
 }

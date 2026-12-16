@@ -242,16 +242,16 @@ namespace FugaWalkthrough
         case 100:
             if (Age<.6) return;
             UE_LOG(LogTemp,Display,TEXT("FUGA_PERSPECTIVE shoulder-wall lateral=%.1f"),Lateral);
-            if (Lateral>-40) return Finish(false);
-            Report(TEXT("shoulder-avoids-wall"));
+            if (Lateral<-1. || !Holds(TEXT("hold-right-wall"),false)) return Finish(false);
+            Report(TEXT("shoulder-stays-right"));
             Panel->DestroyComponent();
             Step=101;
             Changed=Now;
             return;
         case 101:
-            if (Age<.9) return;
+            if (Age<.4) return;
             if (Lateral<40 || !Holds(TEXT("hold-right"),false)) return Finish(false);
-            Report(TEXT("shoulder-returns-right"));
+            Report(TEXT("shoulder-clear-right"));
             Key(EKeys::N,true);
             Step=102;
             Changed=Now;

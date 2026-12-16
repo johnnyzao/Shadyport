@@ -301,20 +301,7 @@ FVector AFugaCharacter::ShoulderCamera(const FVector& Eye,const FRotator& Look,f
 
 void AFugaCharacter::UpdateShoulder(float DeltaSeconds)
 {
-    // Both booms are probed even in first person, so leaving the sight already lands on the open side.
-    const float Preferred=PerspectiveOptions.PreferredSide();
-    float PreferredRoom=1.f,OtherRoom=1.f;
-    if (PerspectiveOptions.AvoidsWalls() && Controller)
-    {
-        const auto* Body=CastChecked<UFugaBodyMesh>(GetMesh());
-        const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
-        const float Height=Body->ShoulderHeight()-EyeAboveFeet;
-        const FVector Eye=Eyes->GetComponentLocation();
-        const FRotator Look=GetBaseAimRotation();
-        PreferredRoom=FugaPerspective::Room(*GetWorld(),this,Eye,Look,Aim,Height,Preferred);
-        OtherRoom=FugaPerspective::Room(*GetWorld(),this,Eye,Look,Aim,Height,-Preferred);
-    }
-    Shoulder.Update(DeltaSeconds,Preferred,PerspectiveOptions.AvoidsWalls(),PreferredRoom,OtherRoom);
+    Shoulder.Update(DeltaSeconds,PerspectiveOptions.PreferredSide());
 }
 
 void AFugaCharacter::KeepAimPoint()

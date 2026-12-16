@@ -20,10 +20,10 @@ Em **Modo de mira**, **Segurar** mantém a mira ativa enquanto carregas no botã
 
 Em **Ombro**, escolhes de que lado fica a câmara de terceira pessoa:
 
-- **Automático (predefinido).** Começa sobre o ombro direito. Se uma parede, um carro ou uma esquina fecharem esse lado, a câmara passa para o ombro esquerdo e volta à direita quando o lado direito fica livre durante um instante. Num corredor fechado dos dois lados, fica onde está.
-- **Direito** e **Esquerdo.** A câmara fica sempre sobre o ombro escolhido.
+- **Direito (predefinido).** A câmara fica fixa sobre o ombro direito.
+- **Esquerdo.** A câmara fica fixa sobre o ombro esquerdo.
 
-**N**, por defeito, troca de ombro a qualquer momento, também a meio de um combate e com a mira ativa. A troca dura **180 ms** e mantém-se até ao fim da partida sem alterar a escolha guardada. Ao mudar de ombro, a mira continua sobre os alvos distantes. Junto a uma parede, a vista não roda para o obstáculo. O servidor recebe o lado da câmara com cada disparo.
+A câmara não muda de ombro automaticamente junto a paredes ou esquinas. **N**, por defeito (reatribuível em **Teclas**), troca de ombro a qualquer momento, também a meio de um combate e com a mira ativa. A troca dura **180 ms** e mantém-se até ao fim da partida sem alterar a escolha guardada. Ao mudar de ombro, a mira continua sobre os alvos distantes. Junto a uma parede, a vista não roda para o obstáculo. O servidor recebe o lado da câmara com cada disparo.
 
 Em terceira pessoa, a personagem segura a arma do lado da câmara. Sobre o ombro direito, dispara com a mão direita. Sobre o ombro esquerdo, todo o corpo passa para a pose espelhada e a arma vai para a mão esquerda, com a coronha no ombro esquerdo e o cano junto da mira. As armas não se invertem: o modelo é o mesmo, empunhado por um canhoto. A passagem acompanha os 180 ms da câmara. Os deslizes e o andar lateral continuam a ler-se para o lado certo. Os consumíveis e a mala mantêm as poses da mão direita. Os outros jogadores veem o mesmo lado.
 
@@ -43,7 +43,7 @@ O percurso completo dura **150 ms para entrar** e **100 ms para voltar**. O rato
 2. Na Baía ou na Zona de testes, verificar que o botão esquerdo sozinho dispara em terceira pessoa com o campo de visão normal. Confirmar a entrada pela mira ao premir o botão direito e o regresso à vista de jogo ao largá-lo nos sete modelos.
 3. Experimentar **Alternar** com dois toques em **Automática**. Confirmar que **Primeira** conserva a vista ao terminar a mira e que **Terceira** continua sobre o ombro ao apontar. Alternar entre as duas com o atalho e recuperar **Automática** nas Definições.
 4. Entrar no carro a partir de cada vista e a meio da troca. Verificar condutor e passageiros, incluindo a saída em andamento e a recuperação da vista a pé.
-5. Encostar a personagem a uma parede do lado direito em **Ombro · Automático** e confirmar que a câmara passa para a esquerda sem atravessar a parede nem puxar a mira. Afastar e confirmar o regresso à direita. Trocar de ombro com **N** a pé, a correr e com a mira ativa. Confirmar que a arma muda para a mão do lado da câmara, parado, a andar, a correr e a deslizar, e que outro cliente vê a mesma mão. Sobre o ombro esquerdo, disparar em primeira pessoa e largar a mira: o retículo continua sobre o mesmo ponto.
+5. Confirmar que a câmara de terceira pessoa arranca sobre o ombro direito e se mantém desse lado junto a uma parede, sem trocar automaticamente. Trocar de ombro com **N** a pé, a correr e com a mira ativa, e confirmar que **Direito** e **Esquerdo** em **Definições** fixam o lado escolhido. Confirmar que a arma muda para a mão do lado da câmara, parado, a andar, a correr e a deslizar, e que outro cliente vê a mesma mão. Sobre o ombro esquerdo, disparar em primeira pessoa e largar a mira: o retículo continua sobre o mesmo ponto.
 6. Repetir a 30, 60 e 120 FPS. Medir a duração nos dois sentidos e avaliar com o jogador se consegue recuperar a visão lateral sem perder a orientação.
 
 ## Ensaios no Unreal 5.9
