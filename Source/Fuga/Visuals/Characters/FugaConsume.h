@@ -22,10 +22,19 @@ namespace FugaConsume
     {
         FVector Left=FVector::ZeroVector;
         FVector Right=FVector::ZeroVector;
-        // Forward bend of the upper body in degrees.
+        // Forward bend and twist of the upper body, plus head glance in degrees.
         float Bow=0;
-        // Direction the right fingers point, which turns the held article with the wrist.
+        float Twist=0;
+        float HeadPitch=0;
+        float HeadYaw=0;
+        // Optional finger grip curl on the right hand (0..1) for gripping held items like plates.
+        float RightGrip=0;
+        // Direction the fingers point, which turns the wrists and held article.
         FVector RightFingers=FVector(0,1,-.3f);
+        FVector LeftFingers=FVector(-.28f,.85f,-.35f);
+        // Elbow pole directions in mirrored shoulder space.
+        FVector LeftPole=FVector(.32f,-.8f,-1.2f);
+        FVector RightPole=FVector(-.32f,-.8f,-1.2f);
     };
     FBody Body(EGesture Gesture,float Phase,double Age);
 

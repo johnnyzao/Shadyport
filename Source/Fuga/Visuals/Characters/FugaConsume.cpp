@@ -7,6 +7,31 @@
 
 namespace
 {
+    #include "FugaPlateAnimData.inl"
+
+    FPlateKey SamplePlate(float Phase)
+    {
+        const float Scaled=FMath::Clamp(Phase,0.f,1.f)*24.f;
+        const int32 A=FMath::Min(23,FMath::FloorToInt(Scaled));
+        const float T=Scaled-float(A);
+        const FPlateKey& K0=PlateKeys[A];
+        const FPlateKey& K1=PlateKeys[A+1];
+        const auto Lerp=[T](float X,float Y){ return X+(Y-X)*T; };
+        return {
+            Lerp(K0.Lx,K1.Lx),Lerp(K0.Ly,K1.Ly),Lerp(K0.Lz,K1.Lz),
+            Lerp(K0.Rx,K1.Rx),Lerp(K0.Ry,K1.Ry),Lerp(K0.Rz,K1.Rz),
+            Lerp(K0.LPx,K1.LPx),Lerp(K0.LPy,K1.LPy),Lerp(K0.LPz,K1.LPz),
+            Lerp(K0.RPx,K1.RPx),Lerp(K0.RPy,K1.RPy),Lerp(K0.RPz,K1.RPz),
+            Lerp(K0.Bow,K1.Bow),Lerp(K0.Twist,K1.Twist),
+            Lerp(K0.HeadPitch,K1.HeadPitch),Lerp(K0.HeadYaw,K1.HeadYaw),
+            Lerp(K0.RFx,K1.RFx),Lerp(K0.RFy,K1.RFy),Lerp(K0.RFz,K1.RFz),
+            Lerp(K0.LFx,K1.LFx),Lerp(K0.LFy,K1.LFy),Lerp(K0.LFz,K1.LFz),
+            Lerp(K0.RightGrip,K1.RightGrip),
+            Lerp(K0.VOx,K1.VOx),Lerp(K0.VOy,K1.VOy),Lerp(K0.VOz,K1.VOz),
+            Lerp(K0.VPitch,K1.VPitch),Lerp(K0.VYaw,K1.VYaw),Lerp(K0.VRoll,K1.VRoll)
+        };
+    }
+
     float Ease(float A,float B,float X) { return FMath::SmoothStep(A,B,X); }
     // A rhythmic beat that rests at zero, for strikes, bites and presses.
     float Beat(double Age,double Hertz) { return float(.5-.5*FMath::Cos(2.*PI*Hertz*Age)); }
@@ -49,15 +74,19 @@ FBody Body(EGesture Gesture,float Phase,double Age)
     {
     case EGesture::Plate:
     {
-        // Grasp at the waist, align the upper edge and push down into the vest.
-        const auto Motion=PlateMotion(Phase);
-        const float Lift=Motion.Lift,Draw=Motion.Draw,Slide=Motion.Slide,Press=Motion.Press;
-        const float Height=-49.f+34.f*Lift-25.f*Slide;
-        const float Depth=35.f-13.f*Draw-4.f*Press;
-        Out.Left=FVector(12.f,Depth-3.f,Height+3.f+6.f*Slide+5.f*Motion.Release);
-        Out.Right=FVector(-11.f+5.f*Slide,Depth,Height+5.f*Motion.Release);
-        Out.Bow=4.f+5.f*Draw+2.f*Press;
-        Out.RightFingers=FVector(.15f,1.f,-.25f-.55f*Slide);
+        // Keyframed 2.0 s plate insertion baked from approved Clay Graph study.
+        const FPlateKey K=SamplePlate(Phase);
+        Out.Left=FVector(K.Lx,K.Ly,K.Lz);
+        Out.Right=FVector(K.Rx,K.Ry,K.Rz);
+        Out.LeftPole=FVector(K.LPx,K.LPy,K.LPz);
+        Out.RightPole=FVector(K.RPx,K.RPy,K.RPz);
+        Out.Bow=K.Bow;
+        Out.Twist=K.Twist;
+        Out.HeadPitch=K.HeadPitch;
+        Out.HeadYaw=K.HeadYaw;
+        Out.RightGrip=K.RightGrip;
+        Out.RightFingers=FVector(K.RFx,K.RFy,K.RFz);
+        Out.LeftFingers=FVector(K.LFx,K.LFy,K.LFz);
         break;
     }
     case EGesture::Wrap:
@@ -135,12 +164,9 @@ FView View(EGesture Gesture,float Phase,double Age)
     {
     case EGesture::Plate:
     {
-        const auto Motion=PlateMotion(Phase);
-        const float Lift=Motion.Lift,Draw=Motion.Draw,Slide=Motion.Slide,Release=Motion.Release,Press=Motion.Press;
-        // Keep the edge below the lens. The empty hands return only after insertion.
-        Out.Offset=FVector(7.f-10.f*Draw+4.f*Release-3.f*Press,5.f-14.f*Lift+4.f*Release,
-            -33.f+29.f*Lift-29.f*Slide+8.f*Release);
-        Out.Turn=FRotator(-5.f*Slide,7.f*(1.f-Lift),-8.f+10.f*Lift-5.f*Slide);
+        const FPlateKey K=SamplePlate(Phase);
+        Out.Offset=FVector(K.VOx,K.VOy,K.VOz);
+        Out.Turn=FRotator(K.VPitch,K.VYaw,K.VRoll);
         break;
     }
     case EGesture::Wrap:
