@@ -63,7 +63,7 @@ Usa **E** junto dos pontos de interação. Como civil podes fazer entregas e den
 
 [**Abrir FUGA para Windows**](Builds/FUGA/Windows/Fuga.exe) · [Jogar com amigos](Docs/Equipa.md) · [Roadmap](ROADMAP.md)
 
-Mantém as pastas Engine e Fuga junto ao Fuga.exe. No menu, escolhe **Jogar** para abrir a base e entrar na Baía ou **Vestuário** para mudar a personagem. O treino de equipas e os ensaios da varanda usam o mesmo executável.
+Mantém as pastas Engine e Fuga junto ao Fuga.exe. No menu, escolhe **Jogar** para abrir a base e entrar na Baía ou **Vestuário** para mudar a personagem. Escolhe **Zona de Testes** para entrar no Pátio.
 
 Na raiz do projeto, abre o PowerShell. Cada linha inicia um modo independente.
 
@@ -75,7 +75,7 @@ Na raiz do projeto, abre o PowerShell. Cada linha inicia um modo independente.
 .\Tools\Fuga.ps1 Pair -Port 17931
 ```
 
-**Varanda** coloca-te no ponto de lançamento. Espera pela contagem e carrega em V sem mexer na mira. F5 repete a receção pelo colega, F6 ensaia a interceção e F7 o ressalto. F8 antecipa a partida do carro para treinares o momento do passe. H oculta o guia. **Pair** abre duas janelas neste computador. Para ligações entre computadores usa Host e Join com o mesmo pacote.
+**Varanda** é um atalho de compatibilidade para o Pátio, tal como **Solo -Training**. **Pair** abre duas janelas neste computador. Para ligações entre computadores usa Host e Join com o mesmo pacote.
 
 ## Nome e ícone
 
@@ -154,7 +154,7 @@ Para desenvolver, usa Unreal Engine 5.9.0, Visual Studio Build Tools 2022 com MS
 | Editor | Abrir o editor |
 | Live -Menu | Abrir o menu do jogo em desenvolvimento |
 | Live -Base | Abrir a garagem privada |
-| Live -Training | Abrir o treino na Baía com o [atelier](Docs/Identidade/Atelier.md) |
+| Live -Training | Abrir a Zona de Testes no Pátio |
 | Live | Abrir a interface do editor com o perfil do atelier |
 | Map | Regenerar a Baía e importar os recursos gerados pelo projeto |
 | Play -FromSource | Compilar o editor e abrir a versão das fontes. A mesma opção funciona com Solo, Varanda, Pair, Host e Join |

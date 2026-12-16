@@ -1,6 +1,27 @@
 #include "FugaGame.h"
+#include "FugaImpactRules.h"
 #include "FugaSfx.h"
 #include "FugaTradeRules.h"
+
+void AFugaCharacter::Landed(const FHitResult& Hit)
+{
+    const int32 Loss = HasAuthority() && OnFootNow() ? FugaImpact::Landing(GetVelocity().Z) : 0;
+    Super::Landed(Hit);
+    ApplyImpactLoss(Loss);
+}
+
+void AFugaCharacter::ApplyImpactLoss(int32 Loss)
+{
+    if (!HasAuthority() || Loss <= 0 || !OnFootNow() || HP <= 0) return;
+    auto* Mode = GetWorld()->GetAuthGameMode<AFugaGameMode>();
+    if (!Mode) return;
+    HP = FMath::Max(0, HP - Loss);
+    HealAt = Clock() + 4;
+    UseStart = 0;
+    React(FVector::UpVector);
+    if (!HP) Mode->Eliminate(this);
+    ForceNetUpdate();
+}
 
 void AFugaCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
 {
@@ -54,6 +75,7 @@ bool AFugaCharacter::ApplyArmorPlate()
 #include "Sound/SoundBase.h"
 #if !UE_BUILD_SHIPPING
 #include "FugaWalkthrough.h"
+#include "FugaReloadStrideTest.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #endif
@@ -125,6 +147,16 @@ AFugaCharacter::AFugaCharacter(const FObjectInitializer& ObjectInitializer)
 void AFugaCharacter::BeginPlay()
 {
     Super::BeginPlay();
+#if !UE_BUILD_SHIPPING
+    // Deferred training bots enter the map before their first StartLife.
+    if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FugaTraining")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("FugaPlateTest")))
+    {
+        SetPlateVest(6,true);
+        Armor=FugaRules::PlateCapacity(PlateVest);
+        UE_LOG(LogTemp,Display,TEXT("FUGA_PLATE_TEST spawn bot=%d armor=%d"),int32(BotNumber),Armor);
+    }
+#endif
     if (HasAuthority()) GetMesh()->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
     LoadRig();
 }
@@ -242,17 +274,26 @@ float AFugaCharacter::SprintSpeed() const
     const auto* State=GetWorld()->GetGameState();
     return FugaFps::Pace(1)*(User && State && User->CoffeeUntil>State->GetServerWorldTimeSeconds() ? 1.08f : 1.f);
 }
+float AFugaCharacter::ApplyPaceLimit(uint8 Mode)
+{
+    const float Scale=ReloadUntil>Clock() ? .8f : 1.f;
+    auto* Move=GetCharacterMovement();
+    Move->MaxWalkSpeedCrouched=FugaLocomotion::CrouchSpeed*Scale;
+    Move->MaxWalkSpeed=(Mode==1 ? SprintSpeed() : FugaFps::Pace(Mode))*Scale;
+    return Move->MaxWalkSpeed;
+}
 void AFugaCharacter::UpdatePace()
 {
     const uint8 Mode=bSlowHeld || (bShiftHeld && bAiming) ? 3 : bAiming ? 2 : bShiftHeld ? 1 : 0;
     PaceMode=Mode;
     auto* Move=GetCharacterMovement();
-    const float TargetSpeed=Mode==1 ? SprintSpeed() : FugaFps::Pace(Mode);
+    const float PreviousSpeed=Move->MaxWalkSpeed;
+    const float TargetSpeed=ApplyPaceLimit(Mode);
     // Slow walk can keep exactly the same pace when entering or leaving aim.
     const bool bPoseChanged=bAimPose!=bAiming;
-    if (Move->MaxWalkSpeed==TargetSpeed && !bPoseChanged) return;
+    if (PreviousSpeed==TargetSpeed && !bPoseChanged) return;
     bAimPose=bAiming;
-    Move->MaxWalkSpeed=TargetSpeed;
+
     if (!HasAuthority()) ServerPace(Mode,bAiming);
     else if (bPoseChanged) ForceNetUpdate();
 }
@@ -271,7 +312,7 @@ void AFugaCharacter::ServerPace_Implementation(uint8 Mode,bool bWantsAimPose)
         ForceNetUpdate();
     }
     PaceMode=Mode;
-    GetCharacterMovement()->MaxWalkSpeed=Mode==1 ? SprintSpeed() : FugaFps::Pace(Mode);
+    ApplyPaceLimit(Mode);
 }
 bool AFugaCharacter::Sprinting() const
 {
@@ -439,6 +480,8 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     }
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("FugaWalkthrough")))
         FugaWalkthrough::Tick(*this);
+    if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("FugaReloadStrideTest")))
+        FugaReloadStrideTest::Tick(*this);
 #endif
     if (!OnFootNow())
     {
@@ -463,6 +506,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
         ReloadUntil=0;
         ForceNetUpdate();
     }
+    if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);
     UpdateLowMove();
     UpdateFacing();
     if (!IsLocallyControlled() || IsBot())

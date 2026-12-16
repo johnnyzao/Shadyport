@@ -1,4 +1,5 @@
 #include "FugaSfx.h"
+#include "TimerManager.h"
 #include "FugaPanelAudio.h"
 #include "FugaContact.h"
 #include "FugaWindowsVolume.h"
@@ -145,7 +146,7 @@ namespace FugaSfx
 
         E Category(const FString& Name)
         {
-            if (Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
+            if (Name.StartsWith(TEXT("PlacaV1_")) || Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
             if (Name==TEXT("SFX_Harbour")) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
@@ -243,18 +244,32 @@ namespace FugaSfx
             Sound->VirtualizationMode=EVirtualizationMode::PlayWhenSilent;
     }
 
-    USoundWave* HitConfirmation(bool bHead)
+    USoundWave* HitConfirmation(bool bHead,bool bArmorHit,bool bArmorBreak)
     {
-        static TStrongObjectPtr<USoundWave> Body,Head;
-        auto& Cue=bHead ? Head : Body;
-        if (!Cue.IsValid()) Cue.Reset(Load(bHead ? TEXT("Cinema10_head_01") : TEXT("Direto11_body_01")));
+        static TStrongObjectPtr<USoundWave> Body,Head,Plate,Fracture;
+        auto& Cue=bArmorBreak ? Fracture : bHead ? Head : bArmorHit ? Plate : Body;
+        if (!Cue.IsValid()) Cue.Reset(Load(bArmorBreak ? TEXT("PlacaV1_Break") : bHead ? TEXT("Cinema10_head_01") : bArmorHit ? TEXT("PlacaV1_Armor") : TEXT("PlacaV1_Body")));
         return Cue.Get();
     }
 
-    void PlayHitConfirmation(const UObject* Owner,bool bHead)
+    void PlayHitConfirmation(const UObject* Owner,bool bHead,bool bArmorHit,bool bArmorBreak)
     {
         // Local HUD cue. Only the separate world impact follows the target.
-        if (auto* Cue=HitConfirmation(bHead)) UGameplayStatics::PlaySound2D(Owner,Cue,bHead ? 1.05f : .88f);
+        if (auto* Cue=HitConfirmation(bHead,bArmorHit,bArmorBreak))
+        {
+            const float Gain=bArmorBreak ? .64f : bHead ? 1.05f : bArmorHit ? .84f : 1.10f;
+            // Network confirmation already arrives after the local shot.
+            UWorld* World=Owner->GetWorld();
+            if (World && World->GetNetMode()==NM_Standalone)
+            {
+                FTimerHandle Handle;
+                World->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(World,[World,Cue,Gain]()
+                {
+                    UGameplayStatics::PlaySound2D(World,Cue,Gain);
+                }),.033f,false);
+            }
+            else UGameplayStatics::PlaySound2D(Owner,Cue,Gain);
+        }
     }
 
     void ApplyMaster(UWorld* World,int32 Percent)

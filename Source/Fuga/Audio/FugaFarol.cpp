@@ -45,7 +45,7 @@ void UFugaFarol::NotifyActiveSoundCreated(FActiveSound& Sound)
         Voice.TrimDb=1.f;
     else if (Path.Contains(TEXT("/Laura1/")) || Name==TEXT("Series13_First")) Hold=1.050f;
     else if (Name==TEXT("Equip") || Name.StartsWith(TEXT("M12_Equip_")) || Name==TEXT("Hurt") || Path.Contains(TEXT("/Recorte09/"))) Hold=.380f;
-    else if (Name==TEXT("Direto11_body_01") || Name==TEXT("Cinema10_head_01") ||
+    else if (Name.StartsWith(TEXT("PlacaV1_")) || Name==TEXT("Direto11_body_01") || Name==TEXT("Cinema10_head_01") ||
         Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Purchase") || Name==TEXT("Ping") || Name==TEXT("Chime"))
         Hold=.105f;
     else if (Path.Contains(TEXT("/Materiais11/")) || Path.Contains(TEXT("/PaineisV4/")))

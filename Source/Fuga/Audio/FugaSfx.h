@@ -37,8 +37,8 @@ namespace FugaSfx
     bool StepCategory(EFugaSetting Setting,int32 Direction);
 
     FString WavePath(const TCHAR* Name);
-    USoundWave* HitConfirmation(bool bHead);
-    void PlayHitConfirmation(const UObject* Owner,bool bHead);
+    USoundWave* HitConfirmation(bool bHead,bool bArmorHit=false,bool bArmorBreak=false);
+    void PlayHitConfirmation(const UObject* Owner,bool bHead,bool bArmorHit=false,bool bArmorBreak=false);
 
     inline USoundWave* Load(const TCHAR* Name)
     {

@@ -30,6 +30,17 @@ if ($portable) {
     $dest=Join-Path $root 'Builds/FUGA'
     $windows=Join-Path $dest 'Windows'
 }
+$labTravel='/Game/Fuga/Maps/Patio?Admin?Parque?Profile=1'
+$launchLab=$Training -or $Action -eq 'Varanda'
+if ($launchLab -and !$portable) {
+    # Use the project Pátio even if a stale packaged build is present.
+    if ($Action -ne 'Live') { $Action='Live'; $Training=$true; $FromSource=$false }
+    $localEngine=Join-Path $HOME "Epic Games/UE_$version"
+    if (!$EngineRoot -and (Test-Path "$localEngine/Engine/Binaries/Win64/UnrealEditor.exe")) { $EngineRoot=$localEngine }
+}
+if ($launchLab -and !$portable -and !(Test-Path (Join-Path $root 'Content/Fuga/Maps/Patio.umap'))) {
+    throw 'Missing Patio.umap. Restore the test map.'
+}
 $map=Join-Path $root 'Content/Fuga/Maps/Baia.umap'
 $game=Join-Path $windows 'Fuga/Binaries/Win64/Fuga.exe'
 if ($FromSource -and $Action -notin $modes) { throw 'FromSource requires a game mode.' }
@@ -63,6 +74,12 @@ if (!$usePackage) {
     $uat=Join-Path $EngineRoot 'Engine/Build/BatchFiles/RunUAT.bat'
     $vswhere=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
     $vs=if(Test-Path -LiteralPath $vswhere) { & $vswhere -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -latest -property installationPath }
+    if (!$vs -and (Test-Path -LiteralPath $vswhere)) {
+        # Some Build Tools installations omit the component registration.
+        $vs = & $vswhere -products '*' -all -property installationPath |
+            Where-Object { Test-Path -Path (Join-Path $_ 'VC/Tools/MSVC/*/bin/Hostx64/x64/cl.exe') } |
+            Select-Object -First 1
+    }
     $sdk=Get-ChildItem -Path "${env:ProgramFiles(x86)}\Windows Kits\10\Include\*\um\Windows.h" -ErrorAction SilentlyContinue
     $framework=Get-ChildItem -Path "${env:ProgramFiles(x86)}\Windows Kits\NETFXSDK\*\Include\um\mscoree.h" -ErrorAction SilentlyContinue
     if ($Action -eq 'Check') {
@@ -107,8 +124,6 @@ function Start-FugaGame([string]$Travel,[int]$Left) {
     $opts=$prefix + $Travel + ' -game -nosplash -NoSteam'
     # Two windows side by side. Every other launch follows the window chosen in Definições.
     if ($Action -eq 'Pair') { $opts+=' -windowed -ResX=900 -ResY=600 -WinX=' + $Left + ' -WinY=70' }
-    if ($Action -eq 'Varanda') { $opts+=' -FugaVaranda' }
-    if ($Training) { $opts+=' -FugaTraining' }
     Start-Process -FilePath $app -ArgumentList $opts -WorkingDirectory $root -PassThru -WindowStyle Normal
 }
 if($Action -eq 'Join' -and $Address -notmatch '^[a-zA-Z0-9.-]+(:[0-9]{1,5})?$'){throw 'Invalid host.'}
@@ -162,7 +177,9 @@ if ($Action -eq 'Live') {
             Where-Object { $_.CommandLine -like "*$project*" }
         $dock=if ($Simulation) {'09'} else {'07'}
         $tested=Join-Path $root "Saved/Doca$dock-tested.sha256"
-        if ($active -and $Simulation -and $liveDebug -and (Test-Path -LiteralPath $tested) -and
+        if ($active -and $launchLab -and $module) {
+            Write-Warning "Opening Patio with the existing module $($module.Name). Pending source changes are not compiled."
+        } elseif ($active -and $Simulation -and $liveDebug -and (Test-Path -LiteralPath $tested) -and
             ((Get-Content -Raw -LiteralPath $tested).Trim() -eq (Get-FileHash -LiteralPath $module.FullName).Hash)) {
             Write-Warning "Source has newer edits. Opening the last tested Doca $dock module ($($module.Name)) without restarting any running games."
         } elseif ($active -and ($Menu -or $Base -or $CityServer) -and $module -and
@@ -177,7 +194,7 @@ if ($Action -eq 'Live') {
             $liveDebug=$false
         }
     }
-    if (!(Test-Path -LiteralPath $map)) { New-FugaMap }
+    if (!$launchLab -and !(Test-Path -LiteralPath $map)) { New-FugaMap }
     if (($Simulation -or $Menu -or $Base -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Fuga/Maps/Menu.umap'))) {
         throw 'Missing Menu.umap. Restore the gallery map before starting Live.'
     }
@@ -205,7 +222,7 @@ if ($Action -eq 'Live') {
         $options+='/Game/Fuga/Maps/Menu -LiveCoding -FugaWardrobe -ModelContextProtocolPort=18378'
     } else {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
-        $options+='/Game/Fuga/Maps/Baia -LiveCoding -FugaTraining -FugaAtelier -ModelContextProtocolPort=18487'
+        $options+="$labTravel$nameOption -multiprocess -LiveCoding -ModelContextProtocolPort=18487"
     }
     if ($Simulation -or $Menu -or $Base -or $Training -or $Wardrobe) { $options+=' -game -ExecCmds="t.MaxFPS 60"' }
     Start-Process -FilePath $editor -ArgumentList $options -WorkingDirectory $root -WindowStyle Normal
@@ -213,7 +230,7 @@ if ($Action -eq 'Live') {
 }
 if (!$usePackage) { Build-FugaEditor }
 if ($Action -eq 'Build') { return }
-if (!$usePackage -and ($Action -eq 'Map' -or !(Test-Path -LiteralPath $map))) { New-FugaMap }
+if (!$launchLab -and !$usePackage -and ($Action -eq 'Map' -or !(Test-Path -LiteralPath $map))) { New-FugaMap }
 $gallery=Join-Path $root 'Content/Fuga/Maps/Menu.umap'
 if (!$usePackage -and $Action -in 'Play','Package' -and !(Test-Path -LiteralPath $gallery)) {
     $generator=Join-Path $PSScriptRoot 'build_gallery.py'
@@ -224,9 +241,9 @@ if (!$usePackage -and $Action -in 'Play','Package' -and !(Test-Path -LiteralPath
 }
 switch ($Action) {
     'Play' { Start-FugaGame '/Game/Fuga/Maps/Menu' 10 }
-    'Varanda' { Start-FugaGame '/Game/Fuga/Maps/Baia' 10 }
+    'Varanda' { Start-FugaGame "$labTravel$nameOption" 10 }
     'Editor' { Start-Process -FilePath $editor -ArgumentList ('"' + $project + '"') -WorkingDirectory $root }
-    'Solo' { Start-FugaGame "/Game/Fuga/Maps/Baia$nameOption" 10 }
+    'Solo' { if ($Training) { Start-FugaGame "$labTravel$nameOption" 10 } else { Start-FugaGame "/Game/Fuga/Maps/Baia$nameOption" 10 } }
     'Host' { Start-FugaGame "/Game/Fuga/Maps/Baia?listen$nameOption -port=$Port" 10 }
     'Join' { Start-FugaGame "$Address$nameOption" 930 }
     'Pair' {

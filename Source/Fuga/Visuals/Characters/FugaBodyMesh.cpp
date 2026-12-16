@@ -525,10 +525,32 @@ void UFugaBodyMesh::FinalizeBoneTransform()
         }
     }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() &&
-        !IsSimulatingPhysics() && (RunWeight>.001f || PreviousStride.Num()>0 || FMath::Max(CrouchWeight,SlideWeight)>.001f || FMath::Abs(LegYaw)>.15f))
+        !IsSimulatingPhysics() && (JogWeight>0.f || RunWeight>.001f || PreviousStride.Num()>0 || FMath::Max(CrouchWeight,SlideWeight)>.001f || FMath::Abs(LegYaw)>.15f))
     {
         const FReferenceSkeleton& Ref=Mesh->GetRefSkeleton();
         auto& Pose=GetEditableComponentSpaceTransforms();
+        // Replace only leg rotations before the existing sprint and floor correction.
+        const UAnimSequence* Jog=ReloadJog.Get();
+        if (JogWeight>0.f && Jog && Jog->GetSkeleton() && Pose.Num()==Ref.GetNum())
+        {
+            const auto& Source=Jog->GetSkeleton()->GetReferenceSkeleton();
+            const FAnimExtractContext Sample(double(JogTime),false);
+            for (const FLimb& Leg:Legs)
+            {
+                for (FName Name:{Leg.Upper,Leg.Lower,Leg.End})
+                {
+                    const int32 Bone=Ref.FindBoneIndex(Name);
+                    const int32 Track=Source.FindBoneIndex(Name);
+                    if (Bone==INDEX_NONE || Track==INDEX_NONE) continue;
+                    FTransform Local;
+                    Jog->GetBoneTransform(Local,FSkeletonPoseBoneIndex(Track),Sample,false);
+                    const FQuat Target=Pose[Ref.GetParentIndex(Bone)].GetRotation()*Local.GetRotation();
+                    const FQuat Current=Pose[Bone].GetRotation();
+                    const FQuat Delta=FQuat::Slerp(Current,Target,JogWeight)*Current.Inverse();
+                    TransformBranch(Pose,Ref,Bone,Delta,Pose[Bone].GetLocation());
+                }
+            }
+        }
         if (!PreviousStride.IsEmpty() && PreviousStride.Num()==Pose.Num() && Pose.Num()==Ref.GetNum())
         {
             // Recover local rotations before blending so the limbs keep their length.
@@ -766,5 +788,16 @@ void AFugaCharacter::UpdateLowPose(float Dt)
     const float Speed=Velocity.Size2D();
     const float StrideYaw=Speed>85.f && GetCharacterMovement()->IsMovingOnGround()
         ? FMath::Clamp(float(FMath::RadiansToDegrees(FMath::Atan2(-Local.X,FMath::Abs(Local.Y)))),-48.f,48.f) : 0.f;
+    // Keep the jog clock running independently of the one-shot upper body clip.
+    auto* Jog=Motions.IsValidIndex(5) ? Motions[5].Get() : nullptr;
+    Body->ReloadJog=Jog;
+    const bool bMovingReload=ReloadUntil>Clock() && !bIsCrouched && !Sliding() && GetCharacterMovement()->IsMovingOnGround();
+    Body->JogWeight=bMovingReload ? FMath::SmoothStep(5.f,85.f,Speed) : 0.f;
+    if (Jog && Jog->GetPlayLength()>0.f)
+    {
+        if (LastPose==1 || LastPose==5) Body->JogTime=Body->GetPosition();
+        else if (Body->JogWeight>0.f)
+            Body->JogTime=FMath::Fmod(Body->JogTime+Dt*FMath::Clamp(Speed/450.f,.35f,1.85f),float(Jog->GetPlayLength()));
+    }
     Body->UpdateLocomotion(LowMove.Kind,bIsCrouched,Clock()-LowMove.Start,Speed,StrideYaw,GetCharacterMovement()->IsMovingOnGround() ? Local : FVector::ZeroVector,Dt);
 }

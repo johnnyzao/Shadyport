@@ -1,4 +1,6 @@
 #include "FugaHomeMode.h"
+#include "Engine/Texture2D.h"
+#include "UObject/StrongObjectPtr.h"
 #include "FugaGame.h"
 #if !UE_BUILD_SHIPPING
 #include "FugaDamageNet.h"
@@ -315,12 +317,33 @@ void AFugaHUD::DrawHUD()
             Board.Label(Title,CX,CY+154*K,14*K,FLinearColor(0,0,0,Alpha),300*K,true,true);
             Board.Label(Title,CX,CY+152*K,14*K,Ivory.CopyWithNewOpacity(Alpha),300*K,true,true);
         });
+        static TStrongObjectPtr<UTexture2D> PlateSheet(LoadObject<UTexture2D>(
+            nullptr,TEXT("/Game/Fuga/Art/Barro/HUD/PlacaV1.PlacaV1")));
+        // Follow the breaking hit's trajectory on its own clock, even during a burst.
+        const float BreakAge=float(Now-P->Feedback.ArmorBreakAt);
+        constexpr float BreakDuration=.93f;
+        if (PlateSheet.IsValid() && P->Feedback.ArmorBreakAt>=0. && BreakAge>=0.f && BreakAge<BreakDuration)
+        {
+            const float Progress=BreakAge/BreakDuration;
+            const int32 Cell=FMath::Min(43,FMath::FloorToInt(44.f*Progress));
+            const float Right=-69.f-14.f*FMath::Min(1.f,BreakAge/.39f);
+            const float Top=-20.f-47.f*(1.f-FMath::Exp(-5.f*BreakAge));
+            const float Size=76.f*Unit;
+            const float CenterX=X+(Right+29.f)*Unit;
+            // The animated atlas already contains the fade.
+            const float Opacity=1.f;
+            DrawTexture(PlateSheet.Get(),CenterX-Size*.5f,Y+Top*Unit-Size*.5f,Size,Size,
+                (Cell%8)*.125f,(Cell/8)*.125f,.125f,.125f,FLinearColor(1,1,1,Opacity));
+        }
         P->Feedback.Draw(Now,[&](bool Mare,int32 Tile,float DX,float DY,float Side,float Alpha)
         {
             UTexture2D* Sheet=Mare ? MareSheet.Get() : BrumaPoints.Get();
             if (!Sheet) return;
+            // Bruma tiles 0-51 are hit markers. Only 52-61 are body digits.
+            const bool BlueDigit=P->Feedback.ArmorHit && !Mare && Tile>=52 && Tile<=61;
+            const FLinearColor Tint=BlueDigit ? FLinearColor(.018f,.64f,1.f,Alpha) : FLinearColor(1,1,1,Alpha);
             DrawTexture(Sheet,X+(DX-Side*.5f)*Unit,Y+(DY-Side*.5f)*Unit,Side*Unit,Side*Unit,
-                (Tile%8)*.125f,(Tile/8)*.125f,.125f,.125f,FLinearColor(1,1,1,Alpha));
+                (Tile%8)*.125f,(Tile/8)*.125f,.125f,.125f,Tint);
 #if !UE_BUILD_SHIPPING
             if (FFugaDamageNet::Enabled()) FFugaDamageNet::ObserveTile(Mare,Tile,P->Feedback.HitAt);
 #endif

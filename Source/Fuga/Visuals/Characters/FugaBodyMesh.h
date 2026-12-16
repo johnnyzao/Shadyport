@@ -12,6 +12,8 @@ class UFugaBodyMesh final : public USkeletalMeshComponent
 
 public:
     FFugaGesto10 Gesto;
+    TWeakObjectPtr<UAnimSequence> ReloadJog;
+    float JogTime=0.f, JogWeight=0.f;
     void UpdateLocomotion(EFugaLowMove Move,bool bCrouched,double Elapsed,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt);
     void BeginStrideBlend();
     float ShoulderHeight(float PhysicalEyeHeight) const;

@@ -86,7 +86,7 @@ void AFugaCharacter::HitRunner(AFugaCharacter* Other,TConstArrayView<FVector> Po
         GetWorld()->GetAuthGameMode<AFugaGameMode>()->Eliminate(Other);
     }
     Other->ForceNetUpdate();
-    if (!IsBot()) ConfirmOpponent(After.HP==0,Head,Result.Applied);
+    if (!IsBot()) ConfirmOpponent(After.HP==0,Head,Result.Applied,Before.Armor>After.Armor,Before.Armor>0 && After.Armor==0);
 }
 void AFugaCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 {
@@ -94,11 +94,13 @@ void AFugaCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
     Reaction=Direction;
     if (IsLocallyControlled() && !IsBot() && HurtCue) UGameplayStatics::PlaySound2D(this,HurtCue,.58f);
 }
-void AFugaCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage)
+void AFugaCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage,bool bArmorHit,bool bArmorBreak)
 {
     Feedback.Show(Clock(),Damage,bHead,bDown);
+    Feedback.ArmorHit=bArmorHit;
+    if (bArmorBreak && Damage>0) Feedback.ArmorBreakAt=Feedback.HitAt;
     if (!bConfirmSound || !IsLocallyControlled() || !FugaSfx::CanPlay(GetWorld())) return;
-    if (Damage>0) FugaSfx::PlayHitConfirmation(this,bHead);
+    if (Damage>0) FugaSfx::PlayHitConfirmation(this,bHead,bArmorHit,bArmorBreak);
 }
 void AFugaGameMode::Eliminate(AFugaCharacter* Victim)
 {
@@ -130,6 +132,15 @@ void AFugaCharacter::StartLife(FVector Where,FRotator Facing)
     UseStart=ReturnAt=0;
     HP=100;
     Armor=0;
+#if !UE_BUILD_SHIPPING
+    if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FugaTraining")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("FugaPlateTest")))
+    {
+        SetPlateVest(6,true);
+        Armor=FugaRules::PlateCapacity(PlateVest);
+        UE_LOG(LogTemp,Display,TEXT("FUGA_PLATE_TEST bot armor=%d"),Armor);
+    }
+#endif
     ShieldUntil=IsBot() ? 0.0 : Clock()+2.5;
     // Every life starts on slot 1, the rifle. Slot 2 is the pistol.
     bCompact=false;

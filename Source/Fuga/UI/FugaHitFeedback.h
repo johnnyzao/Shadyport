@@ -5,9 +5,10 @@
 // Presentation clock only. The 75 ms hold never pauses the simulation or audio.
 struct FFugaHitFeedback
 {
+    double ArmorBreakAt=-10;
     double HitAt=-10, EliminationAt=-10;
     int32 Damage=0;
-    bool Head=false, Alternate=false;
+    bool Head=false, Alternate=false, ArmorHit=false;
 
     static constexpr int32 Levels=6;
     static constexpr double Window=5.;

@@ -201,6 +201,9 @@ public:
     AFugaCharacter(const FObjectInitializer& ObjectInitializer);
     int32 VisiblePack=0;
     float SprintSpeed() const;
+    float ApplyPaceLimit(uint8 Mode);
+    virtual void Landed(const FHitResult& Hit) override;
+    void ApplyImpactLoss(int32 Loss);
     virtual void BeginPlay() override;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void Tick(float DeltaSeconds) override;
@@ -325,7 +328,7 @@ public:
     UFUNCTION(NetMulticast,Unreliable) void React(FVector_NetQuantizeNormal Direction);
     UFUNCTION(NetMulticast,Unreliable) void RemotePulse(const TArray<FVector_NetQuantize>& EndPoints);
     double RemoteAt=-10;
-    UFUNCTION(Client,Reliable) void ConfirmOpponent(bool bDown,bool bHead,int32 Damage);
+    UFUNCTION(Client,Reliable) void ConfirmOpponent(bool bDown,bool bHead,int32 Damage,bool bArmorHit,bool bArmorBreak);
     UFUNCTION(Client,Reliable) void ResetView(FVector Place);
     void Hatch(){ServerHatch();}
 private:

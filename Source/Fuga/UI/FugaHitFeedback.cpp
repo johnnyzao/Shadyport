@@ -30,6 +30,8 @@ void FFugaHitFeedback::Prepare()
 {
     FugaSfx::HitConfirmation(false);
     FugaSfx::HitConfirmation(true);
+    FugaSfx::HitConfirmation(false,true,false);
+    FugaSfx::HitConfirmation(false,true,true);
     if (!Media) Media=MakeShared<FFugaSeriesMedia>();
 }
 

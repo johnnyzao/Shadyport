@@ -185,7 +185,7 @@ void AFugaCharacter::UtilityDamage(int32 Amount,AFugaCharacter* Source,FVector O
         if (Source && Source!=this) ++Source->KOs;
         GetWorld()->GetAuthGameMode<AFugaGameMode>()->Eliminate(this);
     }
-    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!HP,false,Before.HP+Before.Armor-HP-Armor);
+    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!HP,false,Before.HP+Before.Armor-HP-Armor,Before.Armor>After.Armor,Before.Armor>0 && After.Armor==0);
     ForceNetUpdate();
 }
 
