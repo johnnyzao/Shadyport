@@ -79,6 +79,16 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 - Segue o [guia visual C2 · Barro mate](Docs/Identidade/Baia-em-jogo.md), a [paleta oficial Sal & Cobalto](Docs/Identidade/Paleta-Sal-Cobalto.md) e, para o HUD, a [referência aprovada 05 · Bruma](Docs/Identidade/HUD.md). Testa alterações em desenvolvimento com `Tools/Shadyport.ps1 Play -FromSource` ou o modo relevante.
 - Coordena um único empacotamento com `Tools/Shadyport.ps1 Package` em `Builds/Shadyport/Windows` por entrega conjunta. Valida o pacote comum com `Tools/Shadyport.ps1 Test -Suite All` e regista os resultados e limites na conversa de entrega.
 
+## Lançar versão alpha tester
+
+Quando o utilizador pedir «Lançar versão alpha tester», ou algo equivalente, segue os passos de [Lançar uma versão](Docs/Instalador.md#lançar-uma-versão). Entrega o jogo aos testers pelo instalador, com a mensagem no Discord.
+
+- Lança só por ordem explícita do utilizador, quando houver razão para os testers atualizarem e o jogo estiver estável. Um commit, um ajuste ou um pacote de teste não são motivo para lançar. Cada versão obriga todos a descarregar o jogo inteiro e a ter o mesmo número.
+- Parte da `main` sincronizada com `origin/main` e sem alterações por commitar em `Source/`, `Content/` ou `Config/`. Se houver trabalho de outra sessão, pára e diz de quem é ou que ficheiros são. Não o commites, guardes nem desfaças para poderes lançar.
+- Prepara e testa primeiro, sem publicar. Se um teste falhar, não lances: explica a falha e o que falta para ficar estável.
+- Antes de publicar, mostra a versão, as notas, os testes e os limites, com o texto do Discord, e pede um único sim. Esse sim cobre o commit da versão, a publicação no GitHub e a mensagem.
+- Nunca substituas uma versão publicada. Corrige e lança o número seguinte.
+
 ## Ficheiros GLB e Blender
 
 - Podes usar qualquer MCP do Blender para criar, alterar ou exportar ficheiros `.glb` ou `.blend`, incluindo o [MCP do Blender Lab](https://www.blender.org/lab/mcp-server/) e o [blender-mcp](https://github.com/ahujasid/blender-mcp) da comunidade. Também podes usar outros MCP e ferramentas. As [instruções de ligação](Docs/Organizacao-FUGA.md#blender-mcp) ajudam a trabalhar sem abrir a interface.
