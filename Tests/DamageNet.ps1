@@ -24,7 +24,7 @@ try {
     if (!$held) { throw 'Unreal queue timeout' }
     if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "Port $Port busy" }
     $dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/damage-net-'+[guid]::NewGuid().ToString('N')))).FullName
-    Start-DamagePeer server "/Game/Fuga/Maps/Baia -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
+    Start-DamagePeer server "/Game/Fuga/Maps/Patio?Admin?Parque -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
     $end=(Get-Date).AddSeconds(180)
     do {
         Start-Sleep -Seconds 1

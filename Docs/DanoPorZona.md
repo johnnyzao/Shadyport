@@ -6,23 +6,52 @@ Os valores abaixo são decisões de equilíbrio do FUGA para personagens com 100
 
 | Modelo | Perfil | Cabeça | Tronco | Braços | Pernas | Contactos por evento |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Vaga | Rifle convencional | 23 | 15 | 13 | 11 | 1 |
-| Brasa | Pistola convencional | 22 | 15 | 13 | 11 | 1 |
-| Salina | Shotgun convencional | 11 | 9 | 7 | 6 | até 7 |
-| Falésia | Sniper convencional | 150 | 86 | 66 | 56 | 1 |
-| Duna | Carabina de rajada | 25 | 16 | 14 | 12 | 1 por evento da série |
-| Norte | SMG convencional | 18 | 12 | 10 | 9 | 1 |
-| Basalto | Pulso triplo | 18 | 13 | 11 | 9 | até 3 |
+| Vaga | Rifle convencional | 35 | 30 | 25 | 22 | 1 |
+| Brasa | Pistola convencional | 27 | 20 | 17 | 15 | 1 |
+| Salina | Shotgun convencional | 13 | 12 | 10 | 8 | até 7 |
+| Falésia | Sniper convencional | 150 | 95 | 73 | 62 | 1 |
+| Duna | Carabina de rajada | 35 | 28 | 24 | 21 | 1 por evento da série |
+| Norte | SMG convencional | 22 | 15 | 13 | 11 | 1 |
+| Basalto | Pulso triplo | 24 | 18 | 15 | 13 | até 3 |
 
-Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Sete contactos da Salina no tronco somam 63. Na Basalto, cabeça, tronco e pernas somam 40. Basta um contacto na cabeça para a confirmação indicar cabeça. A perda comunicada nunca excede a vida restante.
+Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Sete contactos da Salina no tronco somam 84. Na Basalto, cabeça, tronco e pernas somam 55. Basta um contacto na cabeça para a confirmação indicar cabeça. A perda comunicada nunca excede a vida restante.
 
 O servidor preserva as restrições de equipa, proteção inicial e imunidade dos civis na cidade. Os efeitos de área, veículos e alvos de pontuação seguem regras próprias. Esta tabela exprime dano direto sem modificadores de distância ou equipamento de proteção.
 
-## Equilíbrio V2.1 (+1 no tronco, braços e pernas)
+## Equilíbrio por distância · 16 de dezembro de 2026
 
-A Falésia mantém o dano em todas as distâncias. Com 100 de vida e 100 de colete, um impacto na cabeça deixa 50 de vida. As restantes armas mantêm as curvas de redução anteriores. A definição dos limites de alcance fica para mais tarde.
+A Vaga mantém o dano até aos 100 m. A Norte tem vantagem de cadência nos primeiros 10 m. Os intervalos são 146 ms e 70 ms, respetivamente. Com 100 de vida, sem colete e só acertos no tronco, os tempos teóricos desde o primeiro acerto são 438 ms e 420 ms. A quantização por fotograma pode produzir empates.
 
-A Salina e a Basalto têm um teto de 90 por disparo e por alvo, aplicado à soma dos contactos. Os máximos atuais são 77 e 54. Novas shotguns devem usar o mesmo teto. As rifles convencionais ficam limitadas a 30 na cabeça, incluindo futuras melhorias de 1 a 2 pontos.
+| Metros | Vaga cabeça | Vaga tronco | Norte cabeça | Norte tronco |
+| ---: | ---: | ---: | ---: | ---: |
+| 0–10 | 35 | 30 | 22 | 15 |
+| 20 | 35 | 30 | 20 | 14 |
+| 35 | 35 | 30 | 17 | 12 |
+| 50 | 35 | 30 | 14 | 10 |
+| 75 | 35 | 30 | 11 | 8 |
+| 100 | 35 | 30 | 9 | 6 |
+| 150 | 32 | 27 | 8 | 5 |
+| 200 | 30 | 25 | 8 | 5 |
+
+### Tempos de referência no tronco
+
+Com 100 de vida, sem colete, sem falhas e com o primeiro acerto no instante zero, o tempo teórico é o intervalo multiplicado pelo número de acertos menos um. A Norte faz cerca de 857 disparos por minuto e a Vaga cerca de 411.
+
+| Distância | Vaga | Norte |
+| --- | ---: | ---: |
+| 0–10 m | 438 ms | 420 ms |
+| 20 m | 438 ms | 490 ms |
+| 35 m | 438 ms | 560 ms |
+| 50 m | 438 ms | 630 ms |
+| 100 m | 438 ms | 1120 ms |
+
+A simulação de [DamageBalance.cpp](../Tests/DamageBalance.cpp) registou empate a 30 e 45 FPS ao perto. A Norte ganhou a 60, 90, 120, 144 e 240 FPS. Aos 20 m, a Vaga ganhou em todos os casos. Estes tempos não incluem latência de rede.
+
+### Curvas e limites
+
+A interpolação é linear entre pontos. Braços e pernas seguem a proporção do tronco. O servidor arredonda uma vez por evento e alvo.
+
+A Duna mantém o dano até 100 m e conserva 83% aos 200 m. A Brasa e a Basalto mantêm o dano até 18 m e descem até 50% aos 45 m e 35% aos 40 m, respetivamente. A Salina desce de 100% aos 6 m para 20% aos 20 m. A Salina e a Basalto conservam o teto de 90 por evento e alvo. A Falésia mantém o dano a todas as distâncias.
 
 ## Referências anteriores à V2 para futuros modelos
 
@@ -60,7 +89,7 @@ Em terceira pessoa, o servidor reconstrói a vista com a orientação enviada no
 
 O ensaio `Tests/DamageNet.ps1` compara a vida no servidor, a confirmação no HUD e a vida replicada em dois clientes. Inclui alvos parados a 5, 44, 46, 80 e 120 m, desníveis e falhas laterais. O parâmetro `-LagMs` pede latência simulada ao Unreal.
 
-Ao acrescentar um modelo, registar o perfil em [FugaRules.h](../Source/Fuga/Gameplay/FugaRules.h) pela ordem do Estaleiro e atualizar o [teste no motor](../Source/Fuga/Tests/FugaDamageZonesTest.cpp). Abrir o Pátio em desenvolvimento numa sessão local isolada com `/Game/Fuga/Maps/Patio?Admin?Parque?Profile=1 -game` e executar `Fuga.TestDamageZones`. O resultado esperado é `FUGA_DAMAGE PASS checks=155/155`. O teste usa 200 pontos temporários para medir o dano bruto de 150 e testa a limitação pela vida restante separadamente.
+Ao acrescentar um modelo, registar o perfil em [FugaRules.h](../Source/Fuga/Gameplay/FugaRules.h) pela ordem do Estaleiro e atualizar o [teste no motor](../Source/Fuga/Tests/FugaDamageZonesTest.cpp). Abrir o Pátio em desenvolvimento numa sessão local isolada com `/Game/Fuga/Maps/Patio?Admin?Parque?Profile=1 -game` e executar `Fuga.TestDamageZones`. O resultado esperado é `FUGA_DAMAGE PASS checks=154/154`. O teste usa 200 pontos temporários para medir o dano bruto de 150 e testa a limitação pela vida restante separadamente.
 
 ## Vidros dos veículos
 

@@ -586,6 +586,7 @@ void AFugaCharacter::Tick(float DeltaSeconds)
     const bool Repeating=!bTucked && Pattern.Trigger==FugaFps::ETrigger::Repeat && bFiring;
     if ((bPressPending || BurstLeft || Repeating) && Now>=NextAttempt)
     {
+        const bool Continuing=Repeating && !bPressPending && Ammo()>0;
         if (bPressPending && Pattern.Trigger==FugaFps::ETrigger::Burst) BurstLeft=FMath::Min(3,Ammo());
         bPressPending=false;
         if (Ammo()>0)
@@ -604,7 +605,8 @@ void AFugaCharacter::Tick(float DeltaSeconds)
                 NextAutoReload=Now+.25;
             }
         }
-        NextAttempt=Now+(BurstLeft ? FugaFps::BurstInterval : Pattern.Interval);
+        NextAttempt=Continuing ? FugaFps::NextRepeat(Now,NextAttempt,Pattern.Interval) :
+            Now+(BurstLeft ? FugaFps::BurstInterval : Pattern.Interval);
     }
     if (bAutoReload && Ammo()==0 && !ReloadUntil && Now>=EquipUntil && Now>=NextAutoReload &&
         bCanLook && !bHolstered && !Utility && !HasCase() && !FFugaBlockShop::EmptyHands(*this) &&
@@ -654,7 +656,7 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
     }
     else ServerBurstLeft=0;
     // Leave room for packet jitter while keeping the server in charge of cadence.
-    ServerReady=Now+.81*(ServerBurstLeft ? FugaFps::BurstInterval : Pattern.Interval);
+    ServerReady=Now+FugaFps::ServerIntervalFactor*(ServerBurstLeft ? FugaFps::BurstInterval : Pattern.Interval);
     if (!IsLocallyControlled()) LastShotAt=Clock();
     const int32 Sequence=Capacity()-Ammo();
     --(bCompact ? SpareCharge : Charge);

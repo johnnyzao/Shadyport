@@ -56,15 +56,38 @@ namespace FugaRules
         return first;
     }
 
+    struct DamagePoint { double Metres, Head, Torso; };
+    inline constexpr DamagePoint VagaCurve[]={{150,32,27},{200,30,25}};
+    inline constexpr DamagePoint NorteCurve[]={
+        {20,20,14},{35,17,12},{50,14,10},{75,11,8},{100,9,6},{150,8,5}};
+
     struct DamageProfile
     {
         int Values[4]; // Head, torso, arms, legs per contact.
         double Near, Far, Floor; // Full damage up to Near metres, then linear to Floor at Far.
         int ShotLimit=0; // Zero means uncapped.
+        const DamagePoint* Curve=nullptr;
+        int PointCount=0; // Ends at Far. Limbs follow torso falloff.
         constexpr int At(HitZone zone) const { return Values[static_cast<unsigned char>(zone)]; }
-        constexpr double Scale(double metres) const
+        constexpr double Scale(double metres,HitZone zone=HitZone::Torso) const
         {
             if (metres<=Near) return 1.;
+            if (Curve)
+            {
+                const bool head=zone==HitZone::Head;
+                const double base=Values[head ? 0 : 1];
+                double start=Near, value=base;
+                for (auto point=Curve; point<Curve+PointCount; ++point)
+                {
+                    const double next=head ? point->Head : point->Torso;
+                    if (metres<=point->Metres)
+                        return (value+(next-value)*(metres-start)/(point->Metres-start))/base;
+
+                    start=point->Metres;
+                    value=next;
+                }
+                return value/base;
+            }
             if (metres>=Far) return Floor;
             return 1.-(1.-Floor)*(metres-Near)/(Far-Near);
         }
@@ -74,13 +97,13 @@ namespace FugaRules
 
     // Estaleiro design order. Player and bot use the same selected model.
     inline constexpr DamageProfile Designs[]={
-        {{23,15,13,11},20,60,.55},    // Vaga · automatic rifle
-        {{22,15,13,11},12,40,.50},    // Brasa · pistol
-        {{11,9,7,6},6,20,.20,90},      // Salina · seven pellets
-        {{150,86,66,56},50,150,1.},  // Falesia · precision rifle
-        {{25,16,14,12},25,70,.60},    // Duna · burst rifle
-        {{18,12,10,9},10,35,.45},    // Norte · compact automatic
-        {{18,13,11,9},10,30,.35,90}     // Basalto · three pellets
+        {{35,30,25,22},100,200,25./30.,0,VagaCurve,sizeof(VagaCurve)/sizeof(DamagePoint)},    // Vaga · automatic rifle
+        {{27,20,17,15},18,45,.50},    // Brasa · pistol
+        {{13,12,10,8},6,20,.20,90},      // Salina · seven pellets
+        {{150,95,73,62},50,150,1.},  // Falesia · precision rifle
+        {{35,28,24,21},100,200,.83},    // Duna · burst rifle
+        {{22,15,13,11},10,150,5./15.,0,NorteCurve,sizeof(NorteCurve)/sizeof(DamagePoint)},    // Norte · compact automatic
+        {{24,18,15,13},18,40,.35,90}     // Basalto · three pellets
     };
 
     constexpr int AfterHit(int hp, bool friendly, bool protectedNow, int damage)
@@ -134,7 +157,7 @@ namespace FugaRules
 
         constexpr void Add(const DamageProfile& profile,HitZone zone,double metres)
         {
-            Total+=profile.At(zone)*profile.Scale(metres);
+            Total+=profile.At(zone)*profile.Scale(metres,zone);
             if (profile.ShotLimit && Total>profile.ShotLimit) Total=profile.ShotLimit;
             Head=Head || zone==HitZone::Head;
         }

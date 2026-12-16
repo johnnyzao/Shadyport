@@ -43,8 +43,8 @@ struct FFugaDamageTest
         Target->Armor=0; // Patio spawns wear a vest, these checks measure unarmoured damage.
         // Independent expected HP deltas in documentation order, with both arms.
         constexpr int Expected[][5]={
-            {23,15,13,13,11},{22,15,13,13,11},{11,9,7,7,6},{150,86,66,66,56},
-            {25,16,14,14,12},{18,12,10,10,9},{18,13,11,11,9}
+            {35,30,25,25,22},{27,20,17,17,15},{13,12,10,10,8},{150,95,73,73,62},
+            {35,28,24,24,21},{22,15,13,13,11},{24,18,15,15,13}
         };
         int Passed=0;
         for (const float Half : {92.f,FugaLocomotion::CrouchHalfHeight})
@@ -111,7 +111,7 @@ struct FFugaDamageTest
             Shoot();
             const int FarHP=Target->HP;
             const bool Clear=Sight.GetActor()==Target && FugaShot::IsHead(Sight) &&
-                Path.GetActor()==NearBot && FarHP==78 && NearBot->HP==100;
+                Path.GetActor()==NearBot && FarHP==73 && NearBot->HP==100;
             auto* Obstacle=World->SpawnActor<AActor>();
             auto* Cover=NewObject<UBoxComponent>(Obstacle);
             Obstacle->SetRootComponent(Cover);
@@ -125,7 +125,7 @@ struct FFugaDamageTest
             Obstacle->Destroy();
             NearBot->SetActorLocation(Lens+Facing.Vector()*500-FVector(0,0,80));
             Shoot();
-            const bool Front=Target->HP==FarHP && NearBot->HP==78;
+            const bool Front=Target->HP==FarHP && NearBot->HP==73;
             ShoulderPassed=Clear && Protected && Front;
             UE_LOG(LogTemp,Display,TEXT("FUGA_SHOULDER %s sight=%d head=%d path=%d hp=%d wall=%d front=%d"),
                 ShoulderPassed ? TEXT("PASS") : TEXT("FAIL"),Sight.GetActor()==Target,
@@ -172,18 +172,18 @@ struct FFugaDamageTest
             Source->PrimaryDesign=Profile;
             Source->ServerReady=0;
             Source->ServerAttempt_Implementation();
-            if (Target->HP==(Profile==2 ? 37 : 61)) ++Passed;
+            if (Target->HP==(Profile==2 ? 16 : 46)) ++Passed;
             else UE_LOG(LogTemp,Error,TEXT("FUGA_DAMAGE fan=%d hp=%d"),Profile,Target->HP);
         }
         Source->BotNumber=0;
         Target->HP=100;
         const FVector Mixed[]={Centre,Centre+FVector(0,0,75),Centre-FVector(0,0,40)};
         Source->HitRunner(Target,Mixed);
-        if (Target->HP==60 && Source->Feedback.Damage==40 && Source->Feedback.Head) ++Passed;
+        if (Target->HP==45 && Source->Feedback.Damage==55 && Source->Feedback.Head) ++Passed;
         GS->StartSeconds=SavedStart;
         // Distance falloff measured from the shooter to each contact.
         struct FRange { int Profile; double Metres; bool Head; int Expected; };
-        constexpr FRange Ranges[]={{0,15,true,23},{0,40,true,18},{0,100,true,13},{0,100,false,8},{3,100,true,150},{2,30,false,2}};
+        constexpr FRange Ranges[]={{0,15,true,35},{5,50,true,14},{0,150,true,32},{0,100,false,30},{3,100,true,150},{2,30,false,2}};
         for (const FRange& R : Ranges)
         {
             Source->PrimaryDesign=R.Profile;
@@ -203,8 +203,8 @@ struct FFugaDamageTest
         Target->HP=100;
         Target->Armor=100;
         Source->HitRunner(Target,MakeArrayView(&High,1),0);
-        const bool BodyOnly=Target->HP==100 && Target->Armor==14 &&
-            Source->Feedback.Damage==86 && !Source->Feedback.Head;
+        const bool BodyOnly=Target->HP==100 && Target->Armor==5 &&
+            Source->Feedback.Damage==95 && !Source->Feedback.Head;
         Target->HP=100;
         Target->Armor=100;
         Source->HitRunner(Target,MakeArrayView(&Centre,1),1);
