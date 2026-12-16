@@ -123,7 +123,7 @@ void AShadyportCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
     DOREPLIFETIME(AShadyportCar,Gas);
     DOREPLIFETIME(AShadyportCar,Slip);
     DOREPLIFETIME(AShadyportCar,Rack);
-    DOREPLIFETIME(AShadyportCar,bBicaRearLocked);
+    DOREPLIFETIME(AShadyportCar,bRearLocked);
     DOREPLIFETIME(AShadyportCar,Integrity);
     DOREPLIFETIME(AShadyportCar,Crumple);
     DOREPLIFETIME(AShadyportCar,SideFolds);
@@ -155,8 +155,8 @@ AShadyportCar* AShadyportCar::Near(AActor* Player,bool Rear)
 }
 void AShadyportCar::Park()
 {
-    BicaMotion={};
-    bBicaRearLocked=false;
+    DriveMotion={};
+    bRearLocked=false;
     Speed=Turn=Gas=Rack=Slip=0;
     Driver=nullptr;
     bOpen=Brake=bCoasting=bSlidingExit=false;
@@ -172,11 +172,11 @@ void AShadyportCar::Park()
 }
 void AShadyportCar::ReleaseDriver(bool bVoluntary)
 {
+    const bool bStopping=Gas*Speed<0;
     Driver=nullptr;
     Gas=Turn=0;
     Brake=true;
-    const bool bStopping=IsBica() && BicaMotion.Braking;
-    BicaMotion={};
+    DriveMotion={};
     bSlidingExit=bVoluntary && !bStopping && FMath::Abs(Slip)>12.f && Speed>0;
     bCoasting=bVoluntary && !bStopping && Speed!=0 && !bSlidingExit;
     ForceNetUpdate();
@@ -335,7 +335,7 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
     Speed=Tangent.Dot(DriveDirection);
     if (FMath::Abs(Speed)<1.f) Speed=0.f;
     ContactVelocity=Tangent-DriveDirection*Speed+(bHardHit ? Normal*Contact.Rebound : FVector::ZeroVector);
-    if (bHardHit) Rack*=.55f;
+    if (bHardHit) { Rack*=.55f; DriveMotion.Spin*=.4f; }
     if (!Speed) Slip=Rack=0.f;
 
     // Finish the remaining time sliding along the obstacle. Sweep again so a
@@ -382,21 +382,18 @@ void AShadyportCar::Tick(float Dt)
         { Gas=Turn=0; Brake=!bCoasting; }
 #if !UE_BUILD_SHIPPING
         if (!Running() || Driver || !GS || GS->Elapsed()<0 || GetActorLocation().X>4500 || FMath::Abs(GetActorLocation().Y-44175)>3000) TrialSpeed=0;
-        if (TrialSpeed>0) { Gas=TrialSpeed/2950.f; Brake=false; }
+        if (TrialSpeed>0) { Gas=TrialSpeed/DriveTune().ForwardSpeed; Brake=false; }
 #endif
         if (!Running()) { Gas=Turn=0; Brake=true; }
-        const bool bBica=IsBica();
-        bBicaRearLocked=bBica && Brake && !bSlidingExit && Speed!=0;
-        if (!Speed || bSlidingExit) BicaMotion.Entry=0;
-        if (Gas>=0) BicaMotion.Braking=false;
+        bRearLocked=Brake && Gas<=0 && !bSlidingExit && Speed!=0;
         float Left=FMath::Min(Dt,.15f);
         while (Left>0 && (Gas!=0 || Speed!=0 || YawKick!=0 || !ContactVelocity.IsZero()))
         {
-            const float Step=FMath::Min(Left,bBica ? 1.f/120.f : .016f);
+            const float Step=FMath::Min(Left,1.f/120.f);
             Left-=Step;
             float Yaw=0.f;
             if (bSlidingExit) ShadyportDriving::CoastSideways(Step,Speed,Rack,Slip);
-            else Yaw=ShadyportDriving::Advance(Step,Gas*ShadyportDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip,DriveTune(),bBica ? &BicaMotion : nullptr);
+            else Yaw=ShadyportDriving::Advance(Step,Gas*ShadyportDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip,DriveTune(),DriveMotion);
             Yaw+=RotatePush(Step);
             FRotator Face=GetActorRotation()+FRotator(0,Yaw,0);
             const FVector From=GetActorLocation();
@@ -424,7 +421,7 @@ void AShadyportCar::Tick(float Dt)
         Scheme=Tint;
         Paint->SetVectorParameterValue(TEXT("Paint Tint"),bBurnt ? FLinearColor(.036f,.047f,.060f) : bEast ? FLinearColor(1,.094f,.008f) : FLinearColor(.025f,.52f,.47f));
     }
-    const float K=FMath::Abs(Speed)/2950.f;
+    const float K=FMath::Abs(Speed)/DriveTune().ForwardSpeed;
     Spin=FMath::Fmod(Spin-Speed*Dt*1.46f,360.f);
     for (int32 I=0; I<Wheels.Num(); ++I)
     {
@@ -448,7 +445,12 @@ void AShadyportCar::Tick(float Dt)
     const bool bMala=bOpen || (GS && (GS->bFlying || GS->Cargo==this));
     const bool Precise=bMala || HasAuthority();
     FRotator BodyAngle=Precise ? GetActorRotation() : FRotator(0,SmoothYaw,0);
-    if (!bMala) BodyAngle.Roll+=Rack*K*2.7;
+    UpdateLean(Dt);
+    if (!bMala)
+    {
+        BodyAngle.Pitch+=LeanPitch;
+        BodyAngle.Roll+=LeanRoll;
+    }
     if (!bMala && ImpactAge<.42f)
     {
         const FVector Local=FRotator(0,BodyAngle.Yaw,0).UnrotateVector(ImpactDirection);
@@ -493,10 +495,24 @@ void AShadyportCar::Tick(float Dt)
     Mix(RoadAudio,.25f*FMath::Sqrt(V),.32f+1.5f*V);
     Mix(SlipAudio,.33f*AudioSlide,1.f);
 }
-void AShadyportCar::Follow(FShadyportCarLook& Look,FMinimalViewInfo& View)
+void AShadyportCar::UpdateLean(float Dt)
+{
+    if (Dt<=0) return;
+    const double Yaw=GetActorRotation().Yaw;
+    // m/s². A crash or a teleport is not a suspension load.
+    const float Along=FMath::Clamp((Speed-LeanLastSpeed)*.01f/Dt,-22.f,22.f);
+    const float Across=FMath::Clamp(Speed*.01f*float(FMath::DegreesToRadians(FRotator::NormalizeAxis(Yaw-LeanLastYaw)))/Dt,-26.f,26.f);
+    LeanLastSpeed=Speed;
+    LeanLastYaw=Yaw;
+    // Squat under power, dive under braking and roll towards the outside of the bend.
+    LeanPitch=FMath::FInterpTo(LeanPitch,Along*.075f,Dt,7.f);
+    LeanRoll=FMath::FInterpTo(LeanRoll,-Across*.12f,Dt,7.f);
+}
+void AShadyportCar::Follow(float Dt,FShadyportCarLook& Look,FMinimalViewInfo& View)
 {
     const FVector Pivot=Smooth+FVector(0,0,121);
     Look.BeginView(SmoothYaw);
+    Look.Chase(Dt,SmoothYaw,Slip,Speed);
     const float ChaseYaw=Look.Yaw;
     const FVector Back=Pivot+FRotator(Look.Pitch,ChaseYaw,0).RotateVector(FVector(-690,0,165));
     FHitResult Hit;

@@ -12,73 +12,80 @@ extern "C" { int _fltused=0; }
 
 extern "C" int RunTests()
 {
-    // Bica preview: accelerate, turn on the handbrake, release steering first.
-    for (int direction=-1;direction<=1;direction+=2)
+    // Arcade driving, every model at the frame rates the server can run.
+    for (int model=0;model<int(ShadyportDriving::VehicleClass::Count);++model)
+    for (int hz=30;hz<=240;hz*=2)
     {
-        const auto compact=ShadyportDriving::Profile(ShadyportDriving::VehicleClass::Compact);
-        float speed=0,rack=0,slip=0,peak=0,rotation=0,counter=0;
-        ShadyportDriving::BicaState motion;
-        for (int i=0;i<672;++i)
+        using namespace ShadyportDriving;
+        const auto tune=Profile(VehicleClass(model));
+        const float dt=1.f/hz;
+        float speed=0,rack=0,slip=0,heading=0;
+        Motion motion;
+        const auto Reset=[&](float v) { speed=v; rack=slip=heading=0; motion={}; };
+        const auto Run=[&](float seconds,float throttle,float steering,bool handbrake) {
+            for (int i=0;i<int(seconds*hz+.5f);++i)
+                heading+=Advance(dt,throttle,steering,handbrake,speed,rack,slip,tune,motion);
+        };
+        // Quick launch, then a long pull to a top speed between 145 and 205 km/h.
+        Run(3,1,0,false);
+        CHECK(speed>1500 && !slip && !heading);
+        Run(37,1,0,false);
+        CHECK(speed>tune.ForwardSpeed*.93f && speed<=tune.ForwardSpeed && speed*.036f>145 && speed*.036f<205);
+        // Holding reverse brakes to a stop and then backs up without another key press.
+        Reset(100/.036f);
+        Run(2.7f,-1,0,false);
+        CHECK(speed<=0);
+        Run(12,-1,0,false);
+        CHECK(speed<-tune.ReverseSpeed*.9f && speed>=-tune.ReverseSpeed);
+        Run(.5f,-1,1,false);
+        CHECK(heading<0);
+        // A full bend under power at 60 km/h is sharp, keeps its pace and never spins.
+        for (int side=-1;side<=1;side+=2)
         {
-            const float turn=i>=210 && i<298 ? float(direction) : 0.f;
-            const float yaw=ShadyportDriving::Advance(1.f/120, i<432 ? 1.f : 0.f,turn,
-                i>=210 && i<327,speed,rack,slip,compact,&motion);
-            if (ShadyportDriving::Abs(slip)>peak) peak=ShadyportDriving::Abs(slip);
-            if (ShadyportDriving::Abs(yaw)*120>rotation) rotation=ShadyportDriving::Abs(yaw)*120;
-            if (i>=298 && -direction*rack>counter) counter=-direction*rack;
-        }
-        CHECK(peak>28.f && peak<=31.f);
-        CHECK(rotation>139.f && rotation<144.f);
-        CHECK(counter>.2f && counter<=.641f);
-        CHECK(motion.Entry==0 && ShadyportDriving::Abs(slip)<.1f);
-        speed=1800; rack=0; slip=-20;
-        ShadyportDriving::Advance(.008f,1,1,true,speed,rack,slip,compact,&motion);
-        CHECK(rack>0);
-        // Sustained throttle must support a turn, even below the old slide cutoff.
-        for (int initial=480;initial<=2080;initial+=1600)
-        {
-            motion={}; speed=float(initial); rack=slip=0;
-            float yawRate=0;
-            for (int i=0;i<1200;++i)
+            Reset(60/.036f);
+            float wide=0;
+            for (int i=0;i<hz;++i)
             {
-                yawRate=120*ShadyportDriving::Advance(1.f/120,1,float(direction),true,speed,rack,slip,compact,&motion);
-                CHECK(speed>0 && speed<=compact.ForwardSpeed);
+                Run(dt,1,float(side),false);
+                if (Abs(slip)>wide) wide=Abs(slip);
             }
-            CHECK(speed>1250 && speed<1450 && yawRate*direction>110 && slip*direction<-22);
-            for (int i=0;i<90;++i)
-                ShadyportDriving::Advance(1.f/120,1,0,true,speed,rack,slip,compact,&motion);
-            CHECK(speed>0 && speed<1800);
-            for (int i=0;i<240;++i)
-                ShadyportDriving::Advance(1.f/120,0,float(direction),true,speed,rack,slip,compact,&motion);
-            CHECK(speed==0);
+            CHECK(heading*side>58 && heading*side<100 && speed>55/.036f && wide<12);
+            // Straighten up as soon as the key is released.
+            Run(.8f,1,0,false);
+            CHECK(Abs(slip)<2.5f && Abs(rack)<.15f);
         }
-        // Full steering from 74.88 km/h, with and without a delayed brake.
-        for (int delay=-45;delay<=90;delay+=45)
+        // Even at 150 km/h the tail stays behind the nose.
+        Reset(150/.036f);
+        for (int i=0;i<2*hz;++i)
         {
-            motion={};
-            speed=2080; rack=slip=0;
-            float heading=0;
-            for (int i=0;i<240;++i)
-            {
-                const float before=speed;
-                const bool brake=delay>=0 && i>=delay;
-                heading+=ShadyportDriving::Advance(1.f/120,brake ? -1.f : 0.f,float(direction),
-                    true,speed,rack,slip,compact,&motion);
-                CHECK(speed>=0 && speed<=before);
-            }
-            CHECK(speed==0);
-            if (delay<0) CHECK(heading*direction>85 && heading*direction<100);
-            ShadyportDriving::Advance(.008f,0,0,false,speed,rack,slip,compact,&motion);
-            ShadyportDriving::Advance(.008f,-1,0,false,speed,rack,slip,compact,&motion);
-            CHECK(speed<0);
+            Run(dt,1,1,false);
+            CHECK(speed>0 && Abs(slip)<27);
         }
-        for (int brake=0;brake<=1;++brake)
+        // Throttle, steering and handbrake hold a wide slide. Sliding is not braking.
+        for (int side=-1;side<=1;side+=2)
+        for (int kmh=40;kmh<=100;kmh+=20)
         {
-            motion={}; speed=2080; rack=slip=0;
-            for (int i=0;i<120;++i)
-                ShadyportDriving::Advance(1.f/120,-float(brake),float(direction),false,speed,rack,slip,compact,&motion);
-            CHECK(brake ? speed==0 : speed>0 && speed<800);
+            Reset(kmh/.036f);
+            Run(.7f,1,float(side),true);
+            CHECK(slip*side<-24 && slip*side>-46 && speed>(kmh-5)/.036f);
+            Run(9.3f,1,float(side),true);
+            CHECK(slip*side<-38 && slip*side>-46 && speed>44/.036f && speed<65/.036f && heading*side>360);
+            // Opposite lock swings the car over to the other side.
+            Run(1.2f,1,float(-side),true);
+            CHECK(slip*side>25);
+            Run(1.5f,1,0,false);
+            CHECK(Abs(slip)<2 && speed>1200);
         }
+        // Without throttle the locked rear axle turns the car and stops it.
+        Reset(60/.036f);
+        Run(4,0,1,true);
+        CHECK(!speed && !slip && !rack && heading>55 && heading<150);
+        Reset(60/.036f);
+        Run(4,0,0,true);
+        CHECK(!speed && !heading);
+        // A standing handbrake holds the car against the throttle.
+        Run(2,1,1,true);
+        CHECK(!speed && !slip);
     }
     // Scaled head volume, finite segment, independent of movement collision.
     for (int Metres=5;Metres<=195;Metres+=5)
@@ -284,78 +291,47 @@ extern "C" int RunTests()
         for (int hit=0;hit<4;++hit)
         {
             float speed=0, rack=0, slip=0, distance=0;
+            Motion motion;
             for (int frame=0;frame<4*hz && distance<950.f;++frame)
             {
                 for (float left=1.f/hz;left>0 && distance<950.f;)
                 {
                     const float step=Cap(left,0.f,1.f/120);
                     left-=step;
-                    Advance(step,Power(hp),0,false,speed,rack,slip);
+                    Advance(step,Power(hp),0,false,speed,rack,slip,Profile(VehicleClass::Supercar),motion);
                     distance+=speed*step;
                 }
             }
-            CHECK(distance>=950.f && Abs(speed-1642.f)<5.f);
+            CHECK(distance>=950.f && Abs(speed-1420.f)<40.f);
             const int cost=CrashCost(speed,false);
-            CHECK(cost==26 && !CanIgnite(false,speed));
+            CHECK((cost==21 || cost==22) && !CanIgnite(false,speed));
             hp=hp>cost ? hp-cost : 0;
             dents=Dent(dents,hit%2==0 ? 0 : 3,cost);
         }
-        CHECK(hp==0 && Power(hp)==0 && dents==0x34000034u);
+        CHECK(hp>0 && hp<=DisabledAt && Power(hp)==0 && int((dents&255u)+(dents>>24))==100-hp);
     }
-    for (int hz=30;hz<=120;hz*=2)
     {
         using namespace ShadyportDriving;
-        auto suv=Profile(VehicleClass::SportSUV);
-        CHECK(suv.Kilograms()==2100.f && suv.ForwardSpeed==2870 && suv.ReverseSpeed==760);
-        float v=0,r=0,a=0;
-        for (int i=0;i<8*hz;++i) Advance(1.f/hz,1,0,false,v,r,a,suv);
-        CHECK(v==2870);
-        for (int kmh=50;kmh<=100;kmh+=50)
-        {
-            v=kmh/.036f;
-            float metres=0;
-            for (int i=0;i<4*hz && v>0;++i)
-            {
-                const float before=v;
-                Advance(1.f/hz,0,0,true,v,r,a,suv);
-                metres+=(before+v)/200.f/hz;
-            }
-            CHECK(v==0 && Abs(metres-(kmh==50 ? 10.95f : 43.79f))<.03f);
-        }
-        auto loaded=suv;
-        loaded.Mass+=.2f;
-        CHECK(loaded.StopRate(false)<suv.StopRate(false));
-        suv.BrakeForceN=50000;
-        CHECK(Abs(suv.StopRate(true)-931.95f)<.01f);
+        // The six classes keep the order of their reference models.
         constexpr Tune fleet[]={Profile(VehicleClass::Compact),Profile(VehicleClass::Supercar),
                                 Profile(VehicleClass::Van),Profile(VehicleClass::OffRoad)};
-        float lastDistance=0, lastYaw=360, lastMass=0;
+        float lastMass=0;
         int lastWall=101, lastPair=101;
         for (auto tune : fleet)
         {
-            const float dt=1.f/hz;
-            float speed=0,rack=0,slip=0,yaw=0,distance=0;
-            Advance(dt,1,0,false,speed,rack,slip,tune);
-            CHECK(Abs(speed*hz-1770.f*tune.DriveResponse())<.01f);
-            for (int i=0;i<4*hz;++i) Advance(dt,1,0,false,speed,rack,slip,tune);
-            CHECK(speed==tune.ForwardSpeed);
-            for (int i=0;i<4*hz;++i) Advance(dt,-1,0,false,speed,rack,slip,tune);
-            CHECK(speed==-tune.ReverseSpeed);
-            speed=1800;
-            for (int i=0;i<hz;++i)
-            {
-                Advance(dt,0,0,true,speed,rack,slip,tune);
-                distance+=speed*dt;
-            }
-            CHECK(speed==0 && distance>lastDistance);
-            speed=1800;
-            for (int i=0;i<hz/2;++i)
-                yaw+=Advance(dt,1800.f/tune.ForwardSpeed,1,false,speed,rack,slip,tune);
-            CHECK(tune.Mass>lastMass && yaw>0 && yaw<lastYaw);
             const int wall=CrashCost(1800,false,tune.Mass), pair=CrashCost(1800,true,tune.Mass);
-            CHECK(wall<lastWall && pair<lastPair && pair>0 && CrashCost(169,false,tune.Mass)==0);
-            lastMass=tune.Mass; lastDistance=distance; lastYaw=yaw; lastWall=wall; lastPair=pair;
+            CHECK(tune.Mass>lastMass && wall<lastWall && pair<lastPair && pair>0 && CrashCost(169,false,tune.Mass)==0);
+            lastMass=tune.Mass; lastWall=wall; lastPair=pair;
         }
+        // Top speed no longer decides a wall hit on its own: it costs what 106 km/h did.
+        CHECK(CrashCost(5600.f,false)==CrashCost(2950.f,false));
+        CHECK(Profile(VehicleClass::SportSUV).Kilograms()==2100.f);
+        const auto sport=Profile(VehicleClass::Supercar), van=Profile(VehicleClass::Van);
+        CHECK(sport.DriveForce(0)>van.DriveForce(0) && sport.BrakeForce()>van.BrakeForce());
+        CHECK(sport.Curve(.1f)==-sport.Curve(-.1f) && sport.Curve(sport.Peak*Degree)>sport.Curve(1.5f));
+        for (int i=-90;i<=90;i+=5)
+            CHECK(Abs(Sin(i*Degree)*Sin(i*Degree)+Cos(i*Degree)*Cos(i*Degree)-1.f)<1e-5f &&
+                  Abs(Angle(Sin(i*Degree),Cos(i*Degree))-i*Degree)<2e-4f);
     }
     const auto frontal=AgainstWall(-2950.f);
     CHECK(frontal.Closing==2950.f && frontal.Rebound==275.f && frontal.Grip>.83f && frontal.Grip<.85f);
@@ -365,58 +341,7 @@ extern "C" int RunTests()
     CHECK(AgainstWall(980.f).Closing==0.f && AgainstWall(980.f).Rebound==0.f);
     for (int hz : rates)
     {
-        float speed=2000, rack=0, slip=0, heading=0;
-        for (int i=0;i<hz/2;++i)
-            heading+=ShadyportDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
-        CHECK(slip<=-40 && slip>=-43 && speed>1820 && speed<1900 && heading>65 && heading<80);
-        // At 54 km/h, shed 5-8 km/h in a powered slide and settle within 350 ms.
-        for (int model=0;model<int(ShadyportDriving::VehicleClass::Count);++model)
-        {
-            const auto tune=ShadyportDriving::Profile(ShadyportDriving::VehicleClass(model));
-            float v=1500, steering=0, angle=0, yaw=0;
-            for (int i=0;i<7*hz/10;++i)
-                yaw+=ShadyportDriving::Advance(1.f/hz,1,-1,true,v,steering,angle,tune);
-            CHECK(v>1280 && v<1360 && angle>=26 && angle<=31 && yaw<=-70 && yaw>=-90);
-            for (int i=0;i<35*hz/100;++i)
-                ShadyportDriving::Advance(1.f/hz,1,0,false,v,steering,angle,tune);
-            CHECK(ShadyportDriving::Abs(angle)<2 && steering==0);
-        }
-        for (int i=0;i<hz/2;++i)
-            ShadyportDriving::Advance(1.f/hz,1,0,false,speed,rack,slip);
-        CHECK(ShadyportDriving::Abs(slip)<2 && rack==0 && speed>2000);
-        for (int i=0;i<hz;++i)
-            ShadyportDriving::Advance(1.f/hz,1,0,true,speed,rack,slip);
-        CHECK(!speed && !slip);
-        for (int i=0;i<hz;++i)
-            heading=ShadyportDriving::Advance(1.f/hz,-1,1,false,speed,rack,slip);
-        CHECK(speed==-980 && heading<0 && !slip);
-        speed=1750; rack=slip=heading=0;
-        for (int i=0;i<hz/2;++i)
-            heading+=ShadyportDriving::Advance(1.f/hz,0,-1,true,speed,rack,slip);
-        CHECK(slip>26 && slip<35 && heading<-58 && heading>-70 && speed>1280 && speed<1400);
-        // Even the slowest steering response must complete a handbrake turn
-        // from 65 km/h while the vehicle is still sliding.
-        const auto heavy=ShadyportDriving::Profile(ShadyportDriving::VehicleClass::OffRoad);
-        speed=1800; rack=slip=heading=0;
-        for (int i=0;i<2*hz && heading<180.f;++i)
-            heading+=ShadyportDriving::Advance(1.f/hz,1,1,true,speed,rack,slip,heavy);
-        CHECK(heading>=180.f && speed>900.f && slip<-20.f);
-        float previousPeak=0.f;
-        const float entries[]={800.f,1100.f,1500.f,1900.f,2400.f};
-        for (float entry:entries)
-        {
-            speed=entry; rack=slip=0;
-            float peak=0.f;
-            for (int i=0;i<hz;++i)
-            {
-                ShadyportDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
-                if (-slip>peak) peak=-slip;
-            }
-            CHECK(peak>=previousPeak && peak<=43.f);
-            if (entry<2400.f) CHECK(peak>previousPeak);
-            if (entry==800.f) CHECK(peak<10.f);
-            previousPeak=peak;
-        }
+        float speed=0, rack=0, slip=0;
         speed=1700.f; slip=-55.f; rack=1.f;
         for (int i=0;i<hz;++i)
         {
@@ -424,10 +349,6 @@ extern "C" int RunTests()
             CHECK(!speed || slip==-55.f);
         }
         CHECK(!speed && !slip && !rack);
-        speed=450; rack=slip=0;
-        for (int i=0;i<hz/3;++i)
-            ShadyportDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
-        CHECK(!speed && !slip);
     }
     const float exitSpeeds[]={2000,-950};
     for (int hz : rates)
@@ -435,10 +356,11 @@ extern "C" int RunTests()
     {
         const float dt=1.f/hz;
         float speed=initial, rack=0, slip=0, distance=0;
-        for (int i=0;i<4*hz;++i)
+        ShadyportDriving::Motion motion;
+        for (int i=0;i<9*hz;++i)
         {
             const float previous=speed;
-            ShadyportDriving::Advance(dt,0,0,false,speed,rack,slip);
+            ShadyportDriving::Advance(dt,0,0,false,speed,rack,slip,{},motion);
             CHECK(speed*initial>=0 && ShadyportDriving::Abs(speed)<=ShadyportDriving::Abs(previous));
             distance+=ShadyportDriving::Abs(speed)*dt;
             if (i==hz/4) CHECK(ShadyportDriving::Abs(speed)>ShadyportDriving::Abs(initial)*.7f && speed!=initial);

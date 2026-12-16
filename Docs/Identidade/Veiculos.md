@@ -1,16 +1,26 @@
 # Identidade dos veículos
 
-**Aprovada em 14 de dezembro de 2026.** A tabela define as velocidades e distâncias de travagem da frota jogável do Shadyport.
+**Condução arcade pedida a 16 de dezembro de 2026.** A referência é o GTA V (FiveM). Substitui a tabela realista de 14 de dezembro. Aprovada pelo jogador no mesmo dia.
 
-| Classe | Modelo | Massa relativa | Máxima | Marcha-atrás | 60–0 km/h | 100–0 km/h |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Utilitário de entrada | Bica | 0,73 | 74,9 km/h | 29,5 km/h | 3,3 m | — |
-| Supercarro | Maré GT | 1,00 | 106,2 km/h | 35,3 km/h | 3,6 m | 9,9 m |
-| SUV desportivo | Vértice | 1,40 | 103,3 km/h | 27,4 km/h | 15,8 m | 43,8 m |
-| Carrinha | Cais | 1,48 | 67,0 km/h | 24,5 km/h | 4,1 m | — |
-| Jipe | Trovão | 2,95 | 83,2 km/h | 21,2 km/h | 5,6 m | — |
+| Classe | Modelo | Referência GTA V | Massa relativa | 0–100 km/h | Máxima | Marcha-atrás | 60–0 km/h | 100–0 km/h |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Utilitário de entrada | Bica | Brioso | 0,73 | 4,2 s | 165 km/h | 48 km/h | 10,5 m | 28,7 m |
+| Supercarro | Maré GT | Comet | 1,00 | 3,1 s | 194 km/h | 55 km/h | 7,9 m | 21,8 m |
+| SUV desportivo | Vértice | Toros | 1,40 | 3,3 s | 197 km/h | 56 km/h | 7,9 m | 21,8 m |
+| Berlina desportiva | Regente | Schafter V12 | 1,40 | 3,5 s | 196 km/h | 54 km/h | 6,7 m | 18,4 m |
+| Carrinha | Cais | Speedo | 1,48 | 6,6 s | 169 km/h | 47 km/h | 10,6 m | 29,2 m |
+| Jipe | Trovão | Dubsta 6x6 | 2,95 | 4,7 s | 152 km/h | 49 km/h | 10,5 m | 28,6 m |
 
-Distâncias teóricas com Espaço em linha reta, sem tempo de reação. O traço indica que o carro não chega aos 100 km/h. A massa de referência adotada para o Maré GT é 1 500 kg. Para o Vértice estimámos 2 100 kg, com 3,058 m entre eixos medidos no modelo. Em piso seco a desaceleração é o menor valor entre força dividida pela massa (18 500 N / 2 100 kg) e aderência (0,95 × 9,81 m/s²). São parâmetros de jogo. Os restantes modelos conservam a travagem original.
+Valores calculados com o modelo do jogo em linha reta, com passos de 1/120 s. As travagens usam **S**, sem tempo de reação. A massa só conta nas colisões.
+
+## Comportamento
+
+- **Pneus.** A força motriz, o arrasto, a aderência, o ângulo de pico, o bloqueio da direção e a inércia partem do `handling.meta` de cada referência, publicado em [gta-v-data-dumps](https://github.com/DurtyFree/gta-v-data-dumps). A forma das curvas, a travagem e as ajudas à direção são nossas, porque o código do GTA V não é público.
+- **Curvas.** A fundo a 60 km/h, o carro vira entre 61° e 94° no primeiro segundo, com resposta quase imediata, e mantém o andamento. Ao largares a tecla, a direção endireita-o.
+- **W + Espaço + A ou D.** Derrapagem larga, estável nos 42°. Derrapar não é travar. O andamento tende para 50 km/h e o drift dura enquanto tiveres o acelerador. A tecla contrária passa o carro para o outro lado.
+- **Espaço sem W.** Prende as rodas de trás. Com direção, o carro roda e para. A direito, trava menos do que **S**.
+- **S.** Trava até parar e continua em marcha-atrás.
+- **Carroçaria.** Levanta a frente ao acelerar, mergulha ao travar e inclina para fora nas curvas. O efeito é visual.
 
 ## Alturas por categoria
 
@@ -31,10 +41,6 @@ Os valores estão em [ShadyportFleetHeight.h](../../Source/Shadyport/Gameplay/Ve
 
 ## Regente
 
-A berlina desportiva usa provisoriamente o perfil do Vértice, com 3,164 m entre eixos medidos na Regente. Mantém os limites de 103,3 km/h e 27,4 km/h em marcha-atrás, a massa relativa de 1,40 e a mesma travagem. Na pista, a Regente travou de 64,8 km/h até parar em 18,31 m com passos de 1/120 s. A garagem e a Baía usam o identificador 5. O Bica continua a ser o carro inicial.
-
-## Vértice
-
-A massa de 2 100 kg e a força de travagem de 18 500 N dão uma desaceleração de 8,81 m/s². A 64,8 km/h, a distância teórica é de 18,39 m. Na Doca 08, o ensaio no Unreal 5.9 mediu 18,31 m com passos de 1/120 s.
+A Regente mede 3,164 m entre eixos. A garagem e a Baía usam o identificador 5. O Bica continua a ser o carro inicial.
 
 Consulta a [garagem e os controlos](../BaiaAberta.md#garagem-da-base), os [perfis de condução](../../Source/Shadyport/Gameplay/Vehicles/ShadyportDriving.h) e o [catálogo da frota](../../Source/Shadyport/Gameplay/Vehicles/ShadyportPlayableFleet.cpp).

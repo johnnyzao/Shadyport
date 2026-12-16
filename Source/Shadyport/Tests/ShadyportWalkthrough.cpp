@@ -129,7 +129,7 @@ namespace ShadyportWalkthrough
         {
             // A clear runway above the map makes the centre-ray and wall
             // checks independent of parked cars and changing city geometry.
-            PlaceBox(Start-FVector(0,0,118),FVector(2600,900,20));
+            PlaceBox(Start-FVector(0,0,118),FVector(30000,900,20));
             Runner.StartLife(Start,FRotator::ZeroRotator);
             PC.SetControlRotation(FRotator::ZeroRotator);
             if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCarCamera")))
@@ -335,7 +335,7 @@ namespace ShadyportWalkthrough
                 }
                 if (!View.Rotation.Equals(HeldCamera,.01)) return Finish(false);
                 if (Age<1.65) return;
-                Report(TEXT("driver_no_recenter"));
+                Report(TEXT("driver_parked_holds"));
             }
             Report(TEXT("driver"));
             Key(EKeys::RightMouseButton,false);
@@ -344,8 +344,31 @@ namespace ShadyportWalkthrough
             return Next();
         case 10:
             Key(EKeys::Z,false);
-            if (Car->Speed<450.) return;
+            // With the mouse at rest, the moving car draws the view back behind it.
+            if (Car->Speed<450. || !View.Rotation.Equals(FRotator(-13.,Car->GetActorRotation().Yaw,0.),2.)) return;
+            Report(TEXT("driver_follows"));
             BeforeExit=View.Rotation;
+            PC.InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                FInputDeviceId::CreateFromInternalId(0),EKeys::MouseX,700.f,World->GetDeltaSeconds(),1,FPlatformTime::Cycles64()));
+            Step=110;
+            Changed=Now;
+            return;
+        case 110:
+            if (Age<.2) return;
+            if (View.Rotation.Equals(BeforeExit,5.)) return Finish(false);
+            BeforeExit=View.Rotation;
+            Step=111;
+            Changed=Now;
+            return;
+        case 111:
+            // The mouse wins over the chase until it has rested.
+            if (!View.Rotation.Equals(BeforeExit,.01)) return Finish(false);
+            if (Age<.8) return;
+            Report(TEXT("driver_mouse_wins"));
+            Key(EKeys::W,false);
+            Car->Speed=600.f; // Below the 30 km/h exit limit.
+            Step=10;
+            Changed=Now;
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE exit_view=%s car_yaw=%.1f"),*BeforeExit.ToString(),Car->GetActorRotation().Yaw);
             if (FMath::Abs(FRotator::NormalizeAxis(BeforeExit.Yaw-Car->GetActorRotation().Yaw))<5.) return Finish(false);
             Key(EKeys::F,true);
@@ -1090,7 +1113,7 @@ namespace ShadyportWalkthrough
                     (!FApp::CanEverRender() || (Car->HasDentMesh() && SecondGT->HasDentMesh())));
             }
             const double X=Car->GetActorLocation().X;
-            Fast|=Car->Speed>1500;
+            Fast|=Car->Speed>1300;
             if (X < -14830) return Finish(false);
             if (X>-14780 || !Fast) return;
             if (Reached<0) { Reached=Now; Photo(TEXT("Garage.png")); }
@@ -1353,7 +1376,7 @@ namespace ShadyportWalkthrough
                     FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Derrapagem.png"),false,false);
                 Key(EKeys::A,false); Key(EKeys::SpaceBar,false); Next();
             }
-            else if (Step==4 && Now-Changed>.45)
+            else if (Step==4 && Now-Changed>1.2)
             {
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK recovery angle=%.1f speed=%.1f"),Car->Slip,Car->Speed);
                 if (FMath::Abs(Car->Slip)>2 || Car->Speed<950) return Finish(false);

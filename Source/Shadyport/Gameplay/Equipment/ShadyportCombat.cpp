@@ -350,7 +350,7 @@ void AShadyportCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
     if (Ride)
     {
         bShowingFirstPerson=false;
-        Ride->Follow(CarLook,View);
+        Ride->Follow(Dt,CarLook,View);
         return;
     }
     if (!Out())

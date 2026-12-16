@@ -6,7 +6,11 @@ A pé, podes jogar em primeira ou em terceira pessoa e mudar a qualquer momento.
 
 ## Câmara no carro
 
-Na Baía, move o rato sem carregar em nenhum botão para olhar em redor do carro. Podes rodar a vista 360° e ajustar a altura sem mudar a direção do veículo. A câmara usa a sensibilidade do rato definida nos controlos. A câmara acompanha a posição do carro e mantém a direção escolhida, mesmo em curvas, derrapagens e impactos. Só volta a rodar quando moves o rato. Ao saíres do carro, a personagem vira-se para onde estavas a olhar e a vista mantém a inclinação, mesmo durante uma derrapagem.
+Na Baía, move o rato sem carregar em nenhum botão para olhar em redor do carro. Podes rodar a vista 360° e ajustar a altura sem mudar a direção do veículo. A câmara usa a sensibilidade do rato definida nos controlos.
+
+**Desde 16 de dezembro de 2026**, a câmara segue o carro como no GTA V e no FiveM. Com o carro em andamento e o rato parado, a vista alinha-se atrás dele e acompanha as curvas com um ligeiro atraso. Numa derrapagem, roda em parte para o lado do movimento. O rato tem sempre prioridade: enquanto o moves, a vista é tua, e só volta para trás do carro 1,5 s depois de o largares. Com o carro parado, fica onde a deixaste. O condutor e os passageiros têm o mesmo comportamento.
+
+Ao saíres do carro, a personagem vira-se para onde estavas a olhar e a vista mantém a inclinação, mesmo durante uma derrapagem.
 
 ## Como se joga
 
@@ -44,7 +48,7 @@ O percurso completo dura **150 ms para entrar** e **100 ms para voltar**. O rato
 1. Na Baía, manter a orientação do rato ao atravessar uma silhueta com o retículo, ao disparar e ao trocar de vista nos dois sentidos. A deslocação lateral da câmara produz paralaxe natural nos objetos próximos. Repetir junto a uma parede, sem atravessar a fachada nem ver o interior da personagem.
 2. Na Baía ou na Zona de testes, verificar que o botão esquerdo sozinho dispara em terceira pessoa com o campo de visão normal. Confirmar a entrada pela mira ao premir o botão direito e o regresso à vista de jogo ao largá-lo nos sete modelos.
 3. Experimentar **Alternar** com dois toques em **Automática**. Confirmar que **Primeira** conserva a vista ao terminar a mira e que **Terceira** continua sobre o ombro ao apontar. Alternar entre as duas com o atalho e recuperar **Automática** nas Definições.
-4. Entrar no carro a partir de cada vista e a meio da troca. Verificar condutor e passageiros, incluindo a saída em andamento e a recuperação da vista a pé.
+4. Entrar no carro a partir de cada vista e a meio da troca. Verificar condutor e passageiros, incluindo a saída em andamento e a recuperação da vista a pé. Confirmar que a vista volta para trás do carro com o rato parado, que o rato tem prioridade em andamento e que a vista não roda com o carro parado.
 5. Confirmar que a câmara de terceira pessoa arranca sobre o ombro direito e se mantém desse lado junto a uma parede, sem trocar automaticamente. Trocar de ombro com **N** a pé, a correr e com a mira ativa, e confirmar que **Direito** e **Esquerdo** em **Definições** fixam o lado escolhido. Confirmar que a arma muda para a mão do lado da câmara, parado, a andar, a correr e a deslizar, e que outro cliente vê a mesma mão. Sobre o ombro esquerdo, disparar em primeira pessoa e largar a mira: o retículo continua sobre o mesmo ponto.
 6. Repetir a 30, 60 e 120 FPS. Medir a duração nos dois sentidos e avaliar com o jogador se consegue recuperar a visão lateral sem perder a orientação.
 

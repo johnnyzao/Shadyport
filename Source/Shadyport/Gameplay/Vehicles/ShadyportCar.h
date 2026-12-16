@@ -88,7 +88,7 @@ public:
 #if !UE_BUILD_SHIPPING
     float TrialSpeed=0;
 #endif
-    void Follow(struct FShadyportCarLook& Look,FMinimalViewInfo& View);
+    void Follow(float Dt,struct FShadyportCarLook& Look,FMinimalViewInfo& View);
     int32 Seats() const;
     bool SelectFleetCar(int32 Variant);
     const TCHAR* FleetName() const;
@@ -183,12 +183,14 @@ private:
     bool FleetReady=false;
     bool bRemoveWhenVacant=false;
     TOptional<FVector> GarageHome;
-    bool IsBica() const;
-    ShadyportDriving::BicaState BicaMotion;
-    UPROPERTY(Replicated) bool bBicaRearLocked=false;
-    TArray<double> BicaWheelAngles;
-    double BicaLastYaw=0;
-    float FleetSpin=0;
+    ShadyportDriving::Motion DriveMotion;
+    UPROPERTY(Replicated) bool bRearLocked=false;
+    TArray<double> WheelAngles;
+    double WheelLastYaw=0;
+    // Cosmetic suspension travel, derived on each machine from the replicated motion.
+    void UpdateLean(float Dt);
+    float LeanPitch=0,LeanRoll=0,LeanLastSpeed=0;
+    double LeanLastYaw=0;
     double BootDistance=183.;
     float Spin=0;
     int32 Scheme=-1;

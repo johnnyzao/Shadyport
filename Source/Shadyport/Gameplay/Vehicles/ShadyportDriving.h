@@ -1,5 +1,9 @@
 #pragma once
 
+#ifndef SHADYPORT_NO_CRT
+#include <cmath>
+#endif
+
 // Server simulation. Signed cm/s and degrees. Keep travel separate from chassis
 // heading so a handbrake turn retains momentum across the apex.
 namespace ShadyportDriving
@@ -105,48 +109,81 @@ namespace ShadyportDriving
         return (packed & ~(255u<<shift)) | (unsigned(value>100 ? 100 : value)<<shift);
     }
 
+    inline float Sqrt(float x)
+    {
+#ifdef SHADYPORT_NO_CRT
+        return __builtin_sqrtf(x);
+#else
+        return std::sqrt(x);
+#endif
+    }
+    // Short series keep the rules independent of the C runtime. Inputs stay within a half turn.
+    // Extra lateral grip for a light, immediate turn-in. Slides keep the plain tyre values.
+    constexpr float CorneringAid=1.3f;
+    constexpr float Pi=3.14159265f, Degree=Pi/180.f, Gravity=9.81f;
+    constexpr float Sin(float x)
+    {
+        if (x>Pi*.5f) x=Pi-x; else if (x<-Pi*.5f) x=-Pi-x;
+        const float q=x*x;
+        return x*(1.f-q/6.f*(1.f-q/20.f*(1.f-q/42.f*(1.f-q/72.f*(1.f-q/110.f)))));
+    }
+    constexpr float Cos(float x) { return Sin(Pi*.5f-Abs(x)); }
+    // Angle of (x,y) for x>=0.
+    constexpr float Angle(float y,float x)
+    {
+        const float h=Abs(y);
+        if (!h) return 0.f;
+        const bool steep=h>x;
+        const float z=steep ? x/h : h/x, q=z*z;
+        const float r=z*(.9998660f+q*(-.3302995f+q*(.1801410f+q*(-.0851330f+.0208351f*q))));
+        const float full=steep ? Pi*.5f-r : r;
+        return y<0 ? -full : full;
+    }
+
+    // Arcade tyre model. The fields and their values follow the stock GTA V handling data
+    // of the closest model, so grip is well above a real road car and slides are wide.
     struct Tune
     {
-        float ForwardSpeed=2950.f, Acceleration=1.f;
-        float Wheelbase=292.f, DriftYaw=1.f;
-        float Mass=1.f, ReverseSpeed=980.f;
-        float BrakeForceN=0.f;
+        float ForwardSpeed=5500.f, ReverseSpeed=1520.f;  // cm/s
+        float Wheelbase=292.f;  // cm
+        float Mass=1.f;         // Relative to the GT. Used by collisions only.
+        float Drive=.34f, FrontDrive=0.f, Drag=9.2f;  // g in a 1:1 gear, share, 1e-4/m
+        float Brake=.8f;
+        float Lock=43.f;                           // Front wheels, degrees.
+        float Grip=2.6f, SlideGrip=2.15f, Peak=22.5f;  // g, g, degrees of tyre slip
+        float YawInertia=1.6f;
         constexpr float Kilograms() const { return Mass*1500.f; }
-        // Larger brakes and tyres compensate for part of the extra load.
-        constexpr float DriveResponse() const { return Acceleration/(1.f+.10f*(Mass-1.f)); }
-        constexpr float StopRate(bool handbrake) const
+        // m/s². The gearbox is continuous, from a 3.33 first gear to a .9 top gear.
+        constexpr float DriveForce(float v) const
         {
-            // Dry road. Limit force by available grip and convert m/s² to cm/s².
-            if (BrakeForceN>0) return 100.f*Cap(BrakeForceN/Kilograms(),0.f,.95f*9.81f);
-            return (handbrake ? 3900.f : 3450.f)/(1.f+.30f*(Mass-1.f));
+            const float ratio=v>0 ? .9f*.01f*ForwardSpeed/v : 3.33f;
+            return Drive*Gravity*Cap(ratio,.9f,3.33f);
         }
-        constexpr float Steering() const { return 1.f/(1.f+.18f*(Mass-1.f)); }
+        constexpr float BrakeForce() const { return Gravity*Cap(2.2f*Brake,0.f,Grip*.9f); }
+        // Share of the axle load that a tyre turns into lateral force at a given slip.
+        constexpr float Curve(float radians) const
+        {
+            const float x=Abs(radians)/(Peak*Degree);
+            const float f=x<1.f ? Grip*x*(2.f-x) : Approach(Grip,SlideGrip,(x-1.f)*.5f*(Grip-SlideGrip));
+            return radians<0 ? -f : f;
+        }
     };
 
     // Models select a class. Only geometry and contact points vary within it.
     enum class VehicleClass : unsigned char { Supercar, Compact, Van, OffRoad, SportSUV, SportSedan, Count };
     constexpr Tune Profile(VehicleClass type)
     {
-        // Forward limit, engine response, effective wheelbase, drift yaw, mass, reverse limit.
-        constexpr Tune sport={2870.f,.38f,305.8f,.98f,1.4f,760.f,18500.f};
+        // Forward and reverse limits, wheelbase, mass | drive, front share, drag | brake | lock | grip, slide, peak | inertia.
         constexpr Tune profiles[]={
-            {},
-            {2080.f,.85f,238.5f,1.03f,.73f,820.f},
-            {1860.f,.68f,286.8f,.94f,1.48f,680.f},
-            {2310.f,.79f,493.5f,.88f,2.95f,590.f},
-            sport,
-            {sport.ForwardSpeed,sport.Acceleration,316.4f,sport.DriftYaw,sport.Mass,sport.ReverseSpeed,sport.BrakeForceN}
+            {},                                                                          // Comet
+            {4700.f,1350.f,238.5f,.73f, .29f,.50f,11.6f, .60f,35.f, 2.30f,2.05f,22.f,1.1f},   // Brioso
+            {4800.f,1300.f,286.8f,1.48f,.18f,0.f,6.f,    .60f,35.f, 1.80f,1.55f,22.f,1.5f},   // Speedo
+            {4350.f,1370.f,493.5f,2.95f,.28f,.35f,13.f,  .60f,35.f, 2.00f,1.70f,19.f,1.3f},   // Dubsta 6x6
+            {5600.f,1550.f,305.8f,1.40f,.32f,.40f,9.f,   .80f,37.5f,2.30f,2.00f,14.f,1.6f},   // Toros
+            {5550.f,1500.f,316.4f,1.40f,.30f,0.f,7.25f,  .95f,40.f, 2.55f,2.25f,20.5f,1.8f}   // Schafter V12
         };
         static_assert(sizeof(profiles)/sizeof(Tune)==int(VehicleClass::Count));
         return profiles[int(type)];
-    }
-
-    // A handbrake at parking speed mainly stops the wheels. Build up rear
-    // slip between 22 and 68 km/h, with a smooth transition at both ends.
-    constexpr float DriftFactor(float speed)
-    {
-        const float t=Cap((speed-600.f)/1300.f,0.f,1.f);
-        return t*t*(3.f-2.f*t);
     }
 
     inline void CoastSideways(float dt,float& speed,float& rack,float& slip)
@@ -157,75 +194,118 @@ namespace ShadyportDriving
         if (!speed) slip=0;
     }
 
-    struct BicaState
-    {
-        float Entry=0;
-        bool Braking=false;
-    };
+    // Yaw rate in rad/s. It survives between steps, so the body keeps rotating in a slide.
+    struct Motion { float Spin=0; };
 
+    // Returns the yaw of this step in degrees. speed and slip describe the velocity
+    // against the chassis. Beyond a quarter turn the car travels backwards.
     inline float Advance(float dt,float throttle,float steering,bool handbrake,
-                         float& speed,float& rack,float& slip,Tune tune={},BicaState* bica=nullptr)
+                         float& speed,float& rack,float& slip,Tune tune,Motion& motion)
     {
-        const float v=Abs(speed);
-        const float k=Cap(v/2950.f,0,1);
-        // A continuous S press that started in forward motion ends at rest.
-        if (bica) bica->Braking=throttle<0 && (speed>0 || bica->Braking);
-        const bool braking=bica && bica->Braking;
-        // Keep driving through the turn and through brief steering reversals.
-        const bool powered=bica && handbrake && throttle>0 && speed>0 &&
-            (steering!=0 || Abs(slip)>7.f || bica->Entry>0);
-        const bool slide=powered || (handbrake && speed>600.f && (throttle>=0 || braking) &&
-            (steering!=0 || Abs(slip)>7.f));
-        const bool stop=handbrake && !slide;
-        const float target=braking || stop || slide ? 0.f : throttle*(throttle<0 ? tune.ReverseSpeed : tune.ForwardSpeed);
-        // The rear wheels scrub more speed as the car turns sideways.
-        const float sideways=Abs(slip);
-        const float coast=530.f+360.f*k;
-        const float rate=braking ? tune.StopRate(handbrake) : stop ? tune.StopRate(true) : slide ? (throttle>0 ? 155.f+5.f*sideways : coast+3.f*sideways)
-            : throttle*speed<0 ? tune.StopRate(false) : !throttle ? coast : (1770.f-910.f*k)*tune.DriveResponse();
-        // Tyre scrub increases with speed, steering load and actual sideslip.
-        // Apply it even off the handbrake, without reversing through zero.
-        if (bica && speed>0)
+        if (!speed) { slip=0; motion.Spin=0; }
+        float forward=.01f*speed*Cos(slip*Degree), side=.01f*speed*Sin(slip*Degree);
+        float spin=motion.Spin, heading=0;
+        const float base=.01f*tune.Wheelbase, arm=base*.5f;
+        const float inertia=base*base*.07f*tune.YawInertia;
+        const float axle=.5f*Gravity;
+        for (float left=dt;left>0;)
         {
-            const float lock=rack*rack;
-            const float lateral=Cap(sideways/31.f,0.f,1.f);
-            const float load=Cap(v/2080.f,0.f,1.f);
-            const float scrub=load*(lock*(slide ? 350.f : 1050.f)+900.f*lateral);
-            const float drive=throttle>0 && !handbrake ? rate*(1.f-.8f*lock*load) : rate;
+            const float h=Cap(left,0.f,1.f/240);
+            left-=h;
+            const float v=Sqrt(forward*forward+side*side);
+            const float direction=forward<0 ? -1.f : 1.f;
+            const float drift=forward>2.f ? Angle(side,forward) : 0.f;
+            const bool braking=throttle*forward<0 && Abs(forward)>.3f;
+            // With the throttle open the handbrake swings the tail but the car keeps its pace.
+            const bool powered=handbrake && throttle>0 && forward>0 && (steering!=0 || Abs(drift)>.12f);
+            const bool locked=handbrake && !powered;
+
+            // Keep the front tyres near their peak instead of letting a key press wash wide.
+            // A slide already adds tyre slip, so the same key then asks for less lock.
+            const float into=locked ? 0.f : Cap(-drift*rack,0.f,.6f*tune.Peak*Degree);
+            const float most=Cap(Angle(base*CorneringAid*tune.Grip*Gravity,v*v)+.8f*tune.Peak*Degree-into,0.f,tune.Lock*Degree);
+            // With no key pressed the front wheels follow the slide and straighten the car.
+            const float wanted=steering!=0 ? steering : Cap(.75f*drift/most,-1.f,1.f);
+            rack=Approach(rack,wanted,h*(wanted*rack<=0 ? 20.f : 15.f));
+            const float wheel=rack*most, c=Cos(wheel), s=Sin(wheel);
+
             if (powered)
             {
-                // Wheel torque balances rear brake drag and tyre scrub at speed.
-                const float traction=throttle*1250.f;
-                const float resistance=load*(850.f+700.f*(1.f-lock))+scrub;
-                speed=Cap(speed+(traction-resistance)*dt,0.f,tune.ForwardSpeed);
+                // Hold a wide, steady angle that the player opens, closes and reverses with the
+                // steering keys. Pace settles near 50 km/h, so a slide can last as long as the throttle.
+                const float lean=steering!=0 ? rack : 0.f;
+                const float pace=throttle*Cap(2.5f*(1.f-v/14.f),-1.5f,2.5f);
+                const float turn=lean*Cap(1.9f*v,0.f,.95f*tune.SlideGrip*Gravity);
+                const float wide=-.73f*lean*Cap(v*.1f,0.f,1.f);
+                const float want=(v>.5f ? turn/v : 0.f)+3.5f*(drift-wide);
+                const float ahead=forward/v, across=side/v;
+                const float next=forward+(pace*ahead-turn*across+side*spin)*h;
+                side+=(pace*across+turn*ahead-forward*spin)*h;
+                forward=next;
+                spin=Approach(spin,Cap(want,-3.8f,3.8f),17.f*h);
+                heading+=spin*h;
+                continue;
             }
-            else speed=Approach(Approach(speed,target,drive*dt),0.f,scrub*dt);
+
+            const float nose=side+arm*spin, tail=side-arm*spin;
+            const float frontAcross=nose*c-forward*s, frontAlong=forward*c+nose*s;
+            const auto Slip=[](float across,float along) { return Angle(across,Abs(along)>2.5f ? Abs(along) : 2.5f); };
+
+            float frontForce=0, rearForce=0;
+            if (braking)
+            {
+                const float stop=-direction*tune.BrakeForce();
+                frontForce=stop*.6f;
+                rearForce=stop*.4f;
+            }
+            else if (throttle!=0 && !handbrake)
+            {
+                // Damage lowers the throttle, and with it both the pull and the top speed.
+                const float pedal=Abs(throttle), top=.01f*pedal*(throttle>0 ? tune.ForwardSpeed : tune.ReverseSpeed);
+                const float drive=(throttle>0 ? 1.f : -1.f)*(.6f+.4f*pedal)*tune.DriveForce(v)*Cap((top-v)*.8f,0.f,1.f);
+                frontForce=drive*tune.FrontDrive;
+                rearForce=drive-frontForce;
+            }
+            const float most2=tune.Grip*axle;
+            frontForce=Cap(frontForce,-most2,most2);
+            rearForce=Cap(rearForce,-most2,most2);
+            // Driving or braking takes a little of the lateral grip.
+            const auto Left=[most2](float force) { return Sqrt(1.f-.35f*(force/most2)*(force/most2)); };
+            const float frontSide=-CorneringAid*tune.Curve(Slip(frontAcross,frontAlong))*axle*Left(frontForce);
+            // The rear tyres bite earlier than the front ones, which keeps fast bends stable.
+            float rearSide=-CorneringAid*tune.Curve(1.35f*Slip(tail,forward))*axle*Left(rearForce);
+            if (locked)
+            {
+                const float scrub=Sqrt(forward*forward+tail*tail);
+                const float drag=tune.SlideGrip*axle*Cap(scrub,0.f,1.f)/(scrub>.01f ? scrub : .01f);
+                rearForce=-drag*forward*.7f;
+                rearSide=-drag*tail;
+            }
+
+            // Bends cost little pace: only part of the front scrub slows the car.
+            float along=frontForce*c-.5f*frontSide*s+rearForce;
+            const float across=frontForce*s+frontSide*c+rearSide;
+            const float air=tune.Drag*.0001f*v;
+            // Lifting off lets the engine hold the car back.
+            const float roll=throttle!=0 ? 0.f : 2.6f*Cap(Abs(forward),0.f,1.f)*direction;
+            along-=roll;
+            const float turn=arm*(frontForce*s+frontSide*c-rearSide)/inertia;
+            const float nextForward=forward+(along-air*forward+side*spin)*h;
+            side+=(across-air*side-forward*spin)*h;
+            forward=nextForward;
+            spin=Cap(spin+(turn-2.2f*spin)*h,-4.5f,4.5f);
+            if ((throttle==0 || locked) && forward*forward+side*side<.01f)
+            {
+                forward=side=spin=0;
+                break;
+            }
+            heading+=spin*h;
         }
-        else speed=Approach(speed,target,rate*dt);
-        // Only the Bica supplies persistent handbrake engagement.
-        float yawScale=1.f;
-        if (bica)
-        {
-            const float entry=Approach(bica->Entry,slide ? 1.f : 0.f,dt/(powered ? .26f : slide ? .38f : .23f));
-            bica->Entry=speed>0 ? entry : 0.f;
-            if (slide) yawScale=(powered ? .77f : .70f)*(.48f+.52f*entry*entry*(3.f-2.f*entry));
-            if (!steering && sideways>2.f && speed>0)
-                steering=Cap(slip/32.f,-.64f,.64f);
-        }
-        rack=Approach(rack,steering,dt*tune.Steering()*(steering*rack<=0 ? 12.f : 8.f));
-        const float cornering=Cap(292.f/tune.Wheelbase*tune.Steering(),.55f,1.22f);
-        const float drift=powered ? DriftFactor(speed*1.17f) : DriftFactor(speed);
-        if (powered) yawScale*=Cap(speed/600.f,0.f,1.f);
-        const float rotation=slide ? (43.f+136.f*drift)*tune.DriftYaw*yawScale
-                                   : Cap(speed*.132f,-123.f,123.f-37.f*k)*cornering;
-        // Ease the rotation near the apex and regain grip when steering unwinds.
-        const float yaw=rotation*rack*dt*(slide ? 1.f-.18f*Cap((sideways-24.f)/16.f,0.f,1.f) : 1.f);
-        const float grip=slide ? (1.2f+3.6f*(1.f-drift)*(1.f-drift))*(bica ? 2.1f : 1.f)
-                               : (slip*steering>0 ? 13.f : 8.6f+3.4f*Cap((sideways-7.f)/10.f,0.f,1.f));
-        const float limit=Cap((speed-170.f)*.035f,0.f,7.f)+(slide ? (bica ? 24.f : 36.f) : 66.f)*drift;
-        slip=Cap((slip-yaw)/(1.f+grip*dt),-limit,limit);
-        if (speed<=0) slip=0;
+        const float v=Sqrt(forward*forward+side*side);
+        speed=forward<0 ? -100.f*v : 100.f*v;
+        slip=v>0 ? Angle(forward<0 ? -side : side,Abs(forward))/Degree : 0.f;
+        motion.Spin=spin;
         if (!speed) rack=0;
-        return yaw;
+        return heading/Degree;
     }
 }

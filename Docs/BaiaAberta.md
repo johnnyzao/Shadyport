@@ -16,9 +16,9 @@ Em Development, usa `-BahiaEntry=N` com N igual a 1, 2, 3, 4, 5, 8, 9 ou 10 para
 
 ## Garagem da base
 
-A garagem começa com o **Bica**. Abre **Garagem → Trocar de carro** para escolher o Bica, a Cais, a Trovão, o Vértice ou a Regente. Usa o rato ou as setas e Enter. A base mostra o modelo ativo e conserva a seleção durante a sessão, incluindo no regresso da Baía. **Jogar a solo** coloca o carro escolhido junto da personagem. Usa **F** para entrar, **WASD** para conduzir e **X** para abrir a caixa traseira da Cais. Com velocidade, usa **Espaço** com **A** ou **D** para iniciar um drift. Larga o travão de mão e vira para o lado oposto para recuperar aderência. Com a direção a direito, **Espaço** trava.
+A garagem começa com o **Bica**. Abre **Garagem → Trocar de carro** para escolher o Bica, a Cais, a Trovão, o Vértice ou a Regente. Usa o rato ou as setas e Enter. A base mostra o modelo ativo e conserva a seleção durante a sessão, incluindo no regresso da Baía. **Jogar a solo** coloca o carro escolhido junto da personagem. Usa **F** para entrar, **WASD** para conduzir e **X** para abrir a caixa traseira da Cais. Com **W**, usa **Espaço** com **A** ou **D** para fazer drift sem perder o andamento. Larga o **Espaço** e a direção para o carro se endireitar. Sem **W**, **Espaço** prende as rodas de trás e faz o carro rodar. Trava com **S**.
 
-O ângulo de derrapagem cresce com a velocidade até um máximo de 73°. Se saíres com **F** durante uma derrapagem acentuada, o carro perde velocidade ao longo da trajetória de deslize. Em linha reta continua a rolar por inércia. Os impactos na chapa e nos vidros deixam marcas no ponto atingido e acompanham o movimento da peça. A reparação remove as marcas e os danos.
+A condução é arcade, com o [GTA V como referência](Identidade/Veiculos.md#comportamento). O drift estabiliza nos 42°. Se saíres com **F** durante uma derrapagem acentuada, o carro perde velocidade ao longo da trajetória de deslize. Em linha reta continua a rolar por inércia. Os impactos na chapa e nos vidros deixam marcas no ponto atingido e acompanham o movimento da peça. A reparação remove as marcas e os danos.
 
 O seletor da base dá acesso imediato aos quatro modelos da garagem. Ao escolheres **Entrar no servidor**, a Baía reserva um lugar para o teu carro e os outros jogadores veem o mesmo modelo. O carro aparece junto ao ponto de entrada. Se não houver um lugar livre, a entrada é recusada com uma mensagem. Todos os jogadores e o servidor precisam da mesma compilação. As compras ficam para uma fase posterior.
 
@@ -28,7 +28,7 @@ Os seis modelos podem ser gerados no menu de Administrador (`K`). Usa **O** com 
 
 Cada modelo usa a afinação completa da sua classe. Dois modelos da mesma classe aceleram, travam e curvam da mesma forma e têm os mesmos limites de velocidade. À mesma velocidade de aproximação perpendicular e contra o mesmo tipo de obstáculo, perdem a mesma integridade. A forma da carroçaria determina onde se dá o contacto e que painel fica amolgado.
 
-A [identidade dos veículos](Identidade/Veiculos.md) reúne a tabela aprovada de massas, velocidades e distâncias de travagem.
+A [identidade dos veículos](Identidade/Veiculos.md) reúne a tabela de acelerações, velocidades e distâncias de travagem.
 
 Ao adicionar um modelo em [ShadyportPlayableFleet.cpp](../Source/Shadyport/Gameplay/Vehicles/ShadyportPlayableFleet.cpp), escolhe a classe existente. Ajusta os valores comuns em [ShadyportDriving.h](../Source/Shadyport/Gameplay/Vehicles/ShadyportDriving.h). Para comparar as colisões em rede na Baía, corre `Tests/Walkthrough.ps1 -Scenario FleetNet -Pair -Render -NoCapture`. O ensaio compara a integridade, as amolgadelas, as dobras laterais e os vértices da carroçaria no servidor e no cliente.
 
