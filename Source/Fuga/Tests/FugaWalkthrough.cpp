@@ -1323,11 +1323,11 @@ namespace FugaWalkthrough
             {
                 Key(EKeys::F,false); Key(EKeys::W,true); Next();
             }
+            else if (Step==1 && Now-Changed>.35 && !PC->IsInputKeyDown(EKeys::F)) Key(EKeys::F,true);
             else if (Step==2 && Car->Speed>(ExitTest ? 1650.f : 1350.f))
             {
                 if (ExitTest)
                     PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
-            else if (Step==1 && Now-Changed>.35 && !PC->IsInputKeyDown(EKeys::F)) Key(EKeys::F,true);
                         FInputDeviceId::CreateFromInternalId(0),EKeys::MouseX,10000.f,World->GetDeltaSeconds(),1,FPlatformTime::Cycles64()));
                 Key(EKeys::A,true); Key(EKeys::SpaceBar,true); Next();
             }
@@ -1493,11 +1493,11 @@ namespace FugaWalkthrough
                         Key(EKeys::RightMouseButton,T>=2.2 && T<3.3);
                         Key(EKeys::LeftMouseButton,T>=2.85 && Runner.SpareCharge==4);
                         Key(EKeys::R,T>=3.9 && T<4.2);
+                        static bool bSawAim=false,bSawReload=false;
                         if (Runner.Aim>.95) bSawAim=true;
                         if (Runner.SpareCharge==3 && Runner.ReloadUntil>Runner.Clock()) bSawReload=true;
                         if (T>6.5) Finish(bSawAim && bSawReload && Runner.Aim<.01 && Runner.Charge==13 &&
                             Runner.SpareCharge==Runner.Capacity() && Other->Charge==13 && Other->SpareCharge==4);
-                        static bool bSawAim=false,bSawReload=false;
                         return;
                     }
                     auto* Camera=Cast<ACameraActor>(PC->GetViewTarget());
@@ -1907,7 +1907,7 @@ namespace FugaWalkthrough
                 Finish(!Other->HasCase() && Runner.KOs==1);
             return;
         }
+        Finish(false);
     }
 }
 #endif
-        Finish(false);

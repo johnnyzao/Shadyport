@@ -313,6 +313,12 @@ void AFugaPlayerController::Probe()
         if (Verb==TEXT("bruma") && FParse::Param(FCommandLine::Get(),TEXT("FugaHUDProbe")))
         {
             const auto Tap=[&](FKey K){ Key(K,true); Key(K,false); };
+            if (Arg==TEXT("patio") && AdminMode() && GS->Block && GS->Block->Shop.bLab)
+            {
+                auto* Runner=CastChecked<AFugaCharacter>(GetPawn());
+                EquipPatioItem(*Runner,1);
+                EquipPatioItem(*Runner,0);
+            }
             if (Arg==TEXT("fire")) Tap(FugaKeys::Get(EFugaAction::Fire));
             if (Arg==TEXT("reload")) Tap(FugaKeys::Get(EFugaAction::Reload));
             if (Arg==TEXT("perspective")) Tap(FugaKeys::Get(EFugaAction::Perspective));
@@ -337,12 +343,6 @@ void AFugaPlayerController::Probe()
                     const FVector2D Pos=Geo.LocalToAbsolute(Local*Geo.GetLocalSize()/FVector2D(Size));
                     const TSet<FKey> Buttons;
                     View->OnMouseMove(Geo,FPointerEvent(0,Pos,Pos,Buttons,EKeys::Invalid,0,FModifierKeysState()));
-            if (Arg==TEXT("patio") && AdminMode() && GS->Block && GS->Block->Shop.bLab)
-            {
-                auto* Runner=CastChecked<AFugaCharacter>(GetPawn());
-                EquipPatioItem(*Runner,1);
-                EquipPatioItem(*Runner,0);
-            }
                     Tap(Arg.Contains(TEXT("mouse")) ? FugaKeys::Get(EFugaAction::Ping) : EKeys::LeftMouseButton);
                 }
             }
@@ -410,8 +410,22 @@ void AFugaPlayerController::Probe()
                 auto* Runner=Cast<AFugaCharacter>(Member->GetPawn());
                 if (!Runner) continue;
                 if (Verb==TEXT("out")) Mode->Eliminate(Runner);
+                if (Verb==TEXT("pickup") && !GS->Courier)
+                {
+                    GS->bLocked=false;
+                    GS->Bag=Runner->GetActorLocation();
+                    Mode->Interact(Runner,GS->Revision,false);
+                }
+                if (Verb==TEXT("drive"))
+                {
+                    const FVector At=FFugaBlock::Origin+FVector(-3500,-1800,73);
+                    if (auto* Car=World->SpawnActor<AFugaCar>(At,FRotator::ZeroRotator))
+                    {
+                        Runner->StartLife(At+FVector(0,155,27),FRotator::ZeroRotator);
+                        Runner->UseCar();
+                    }
+                }
             }
-        }
     }
 
     if (FParse::Param(FCommandLine::Get(),TEXT("FugaHUDProbe")))
@@ -434,21 +448,6 @@ void AFugaPlayerController::Probe()
             const double Now=P->Clock();
             for(TActorIterator<AFugaCloud> It(World);It;++It)
             {
-                if (Verb==TEXT("pickup") && !GS->Courier)
-                {
-                    GS->bLocked=false;
-                    GS->Bag=Runner->GetActorLocation();
-                    Mode->Interact(Runner,GS->Revision,false);
-                }
-                if (Verb==TEXT("drive"))
-                {
-                    const FVector At=FFugaBlock::Origin+FVector(-3500,-1800,73);
-                    if (auto* Car=World->SpawnActor<AFugaCar>(At,FRotator::ZeroRotator))
-                    {
-                        Runner->StartLife(At+FVector(0,155,27),FRotator::ZeroRotator);
-                        Runner->UseCar();
-                    }
-                }
                 if (It->ActiveAt<0) {++InAir;continue;}
                 Point=It->Origin;
                 Mask|=1<<It->Kind;
@@ -466,6 +465,7 @@ void AFugaPlayerController::Probe()
             UE_LOG(LogTemp,Display,TEXT("KIT slot=%d hp=%d out=%d blind=%d gas=%d fire=%d cloud=%d air=%d cut=%d blast=%d fog=%d x=%.0f y=%.0f z=%.0f yaw=%.0f pitch=%.0f%s"),
                 int(P->Utility),P->HP,int(P->Out()),int(P->BlindUntil>Now),int(P->GasUntil>Now),int(P->BurnUntil>Now),Mask,InAir,Cut,Blast,
                 int(Caldeira::Obscured(World,Eye,Eye)),Point.X,Point.Y,Point.Z,GetControlRotation().Yaw,GetControlRotation().Pitch,*Detail);
+        }
         if (const auto* D=GS->Block.Get())
         {
             if (FParse::Param(FCommandLine::Get(),TEXT("DockShopTest")))
