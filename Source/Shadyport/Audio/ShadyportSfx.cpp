@@ -150,7 +150,7 @@ namespace ShadyportSfx
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
             if (Name==TEXT("SFX_Harbour")) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
-            if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime")) return E::Interface;
+            if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("Tambor_")) || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime")) return E::Interface;
             for (const TCHAR* Material : {TEXT("Wall"),TEXT("Stone"),TEXT("Wood"),TEXT("Glass"),TEXT("Metal"),TEXT("Body"),TEXT("Head")})
                 if (Name.StartsWith(Material) || Name.Contains(FString(TEXT("_"))+Material+TEXT("_"))) return E::Impacts;
             if (Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Polpa")) ||
@@ -524,5 +524,52 @@ namespace ShadyportSfx
             }),bMovement ? 14.5f : bFarol ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
+    }
+
+    namespace
+    {
+        struct FMenuSound { const TCHAR* Name; int32 Takes; float Gain; };
+        constexpr FMenuSound MenuSounds[]={
+            {nullptr,0,0},
+            {TEXT("Tambor_Vira"),4,.12f},
+            {TEXT("Tambor_Aba"),2,.12f},
+            {TEXT("Tambor_Valor"),3,.1f},
+            {TEXT("Tambor_Liga"),2,.13f},
+            {TEXT("Tambor_Volta"),1,.13f},
+            {TEXT("Tambor_Destino"),1,.13f},
+            {TEXT("Tambor_Dispara"),2,.13f}
+        };
+        static_assert(UE_ARRAY_COUNT(MenuSounds)==int32(EMenu::Count));
+        USoundWave* MenuTake(EMenu Cue,int32 Take)
+        {
+            const auto& Sound=MenuSounds[int32(Cue)];
+            return Load(*(Sound.Takes>1 ? FString::Printf(TEXT("%s%d"),Sound.Name,Take+1) : FString(Sound.Name)));
+        }
+    }
+
+    void Menu(const UObject* Owner,EMenu Cue,bool bTravelling)
+    {
+        if (Cue==EMenu::None || !CanPlay(Owner->GetWorld())) return;
+        // A drag or a fast pointer keeps a readable rhythm.
+        static double Last[int32(EMenu::Count)]={};
+        const double Now=FPlatformTime::Seconds();
+        if (Now-Last[int32(Cue)]<(Cue==EMenu::Value ? .05 : .03)) return;
+        Last[int32(Cue)]=Now;
+        // The takes follow each other, so the same one never repeats.
+        static int32 Turn=0;
+        const auto& Sound=MenuSounds[int32(Cue)];
+        auto* Wave=MenuTake(Cue,Turn++%Sound.Takes);
+        if (!Wave) return;
+        if (bTravelling) UGameplayStatics::SpawnSound2D(Owner,Wave,Sound.Gain,1.f,0.f,nullptr,true);
+        else UGameplayStatics::PlaySound2D(Owner,Wave,Sound.Gain);
+    }
+
+    void WarmMenu(UWorld* World)
+    {
+        if (!CanPlay(World)) return;
+        static TArray<TStrongObjectPtr<USoundWave>> Kept;
+        if (!Kept.IsEmpty()) return;
+        for (int32 I=1;I<int32(EMenu::Count);++I)
+            for (int32 Take=0;Take<MenuSounds[I].Takes;++Take) Kept.Emplace(MenuTake(EMenu(I),Take));
     }
 }

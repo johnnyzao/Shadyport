@@ -144,7 +144,7 @@ namespace ShadyportHUDCanvas
             B.Box(42,Bottom-3,22,6,C); B.Box(50,Bottom-11,6,22,C);
             B.Say(FString::FromInt(HP),83,Bottom,44,C,84,0,-18);
             const auto* PS=P.GetPlayerState<AShadyportPlayerState>();
-            const FString Title=PS ? FString(ShadyportCity::Name(PS->Profile)).ToUpper() : FString();
+            const FString Title=PS ? ShadyportType::Upper(ShadyportCity::Name(PS->Profile)) : FString();
             const int Slots=ShadyportRules::VestPlates(P.PlateVest);
             B.Say(Title,178,Bottom-(Slots ? 16 : 11),16,Paper,185,0,120);
             constexpr float Width=210.f;
@@ -317,7 +317,7 @@ namespace ShadyportHUDCanvas
         {
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
             const bool HasDistrictIcon=B.BrumaIcon(EBrumaIcon::Lighthouse,46,47,20);
-            B.Say(GS.Block && GS.Block->Shop.bLab ? FString(TEXT("RIVERMOUTH YARD")) : FString(District(P.GetActorLocation())).ToUpper(),HasDistrictIcon ? 63 : 46,47,19,Paper,310,0,120);
+            B.Say(GS.Block && GS.Block->Shop.bLab ? FString(TEXT("RIVERMOUTH YARD")) : ShadyportType::Upper(FString(District(P.GetActorLocation()))),HasDistrictIcon ? 63 : 46,47,19,Paper,310,0,120);
             if (P.Ride)
             {
                 B.BrumaIcon(EBrumaIcon::Car,W-27,47,20);
@@ -345,7 +345,7 @@ namespace ShadyportHUDCanvas
             B.Say(Target.Task,266,102,36,Paper,362,0,-18);
             B.Say(FString::Printf(TEXT("%s  ·  %.0f m"),*Target.Detail,FVector::Dist(P.GetActorLocation(),Target.Point)/100),
                 267,142,21,Haze,347);
-            B.Say(GS.Block ? FString(TEXT("DOCK 09")) : FString(District(P.GetActorLocation())).ToUpper(),W-73,66,22,Paper,369,2,160);
+            B.Say(GS.Block ? FString(TEXT("DOCK 09")) : ShadyportType::Upper(FString(District(P.GetActorLocation()))),W-73,66,22,Paper,369,2,160);
             B.BrumaIcon(EBrumaIcon::Lighthouse,W-50,66,23);
             if (GS.Block)
                 B.Say(GS.Block->bPaused ? TEXT("Paused") : TEXT("Simulation"),W-73,111,26,Haze,305,2);

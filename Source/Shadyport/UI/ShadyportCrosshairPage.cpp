@@ -1,4 +1,6 @@
 #include "ShadyportCrosshairPage.h"
+#include "ShadyportFonts.h"
+#include "ShadyportTambor.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Fonts/FontMeasure.h"
 #include "ShadyportText.h"
@@ -508,7 +510,7 @@ namespace ShadyportCrosshairPage
             return FLinearColor::FromSRGBColor(FColor(R,Green,B)).CopyWithNewOpacity(Alpha);
         };
         // Sal & Cobalto, as in ShadyportSettingsPanel.
-        const auto Cobalt=Tint(12,23,38),Cyan=Tint(74,216,232),Alert=Tint(255,107,61),Lime=Tint(184,242,90);
+        const auto Cobalt=Tint(12,23,38),Gold=ShadyportTambor::Gold,Alert=Tint(255,107,61),Lime=Tint(184,242,90);
         const auto White=FLinearColor::White,Fog=Tint(168,189,208),Dark=Tint(12,23,38,.92f),Line=FLinearColor(1,1,1,.12f);
         const FName Bold("Bold"),Regular("Regular");
 
@@ -526,15 +528,17 @@ namespace ShadyportCrosshairPage
         const auto Text=[&](double X,double Y,float Size,const FString& Source,FLinearColor Ink,FName Face,float Align=0.f)
         {
             const FString Value=ShadyportText::Show(Source);
-            const auto Font=FCoreStyle::GetDefaultFontStyle(Face,Size);
+            const auto Type=ShadyportType::Face(Face);
+            const auto Font=ShadyportType::Font(Type,Size);
+            Y-=ShadyportType::Lift(Type,Size);
             if (Align>0.f) X-=Measure->Measure(Value,Font).X*Align;
             FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,760,40),Value,Font,ESlateDrawEffect::None,Ink);
         };
         // Text centred in a button.
         const auto Caption=[&](const FBox2D& R,float Size,const FString& Value,FLinearColor Ink)
         {
-            const double Height=Measure->GetMaxCharacterHeight(FCoreStyle::GetDefaultFontStyle(Bold,Size));
-            Text(R.GetCenter().X,R.GetCenter().Y-Height*.5,Size,Value,Ink,Bold,.5f);
+            const double Height=Measure->GetMaxCharacterHeight(ShadyportType::Font(ShadyportType::EFace::Label,Size));
+            Text(R.GetCenter().X,R.GetCenter().Y-Height*.5+ShadyportType::Lift(ShadyportType::EFace::Label,Size),Size,Value,Ink,Bold,.5f);
         };
         // Triangles given in menu units. Custom vertices reach the screen without the colour conversion of the other elements.
         const auto Mesh=[&](const TArray<FVertex>& Points)
@@ -565,6 +569,7 @@ namespace ShadyportCrosshairPage
             Mesh(Points);
         };
 
+        const ShadyportTambor::FPen Pen(G,Out,Layer,S,nullptr);
         // Live preview, at the size the crosshair has in the match.
         const FBox2D Stage=Area(Preview,Style);
         FSlateDrawElement::MakeGradient(Out,++Layer,GeoOf(Stage),{
@@ -588,8 +593,8 @@ namespace ShadyportCrosshairPage
         {
             const FBox2D R=Area(Item,Style);
             const bool bFocus=E.Focus==Item && bEnabled;
-            Round(R,4,bFocus ? Cyan : Dark,bOn ? Cyan : Line,1.f);
-            Caption(R,11,Value,bFocus ? Cobalt : bOn ? Cyan : bEnabled ? White : Fog.CopyWithNewOpacity(.45f));
+            Round(R,4,bFocus ? Gold : Dark,bOn ? Gold : Line,1.f);
+            Caption(R,11,Value,bFocus ? Cobalt : bOn ? Gold : bEnabled ? White : Fog.CopyWithNewOpacity(.45f));
         };
         Button(Backdrop,TEXT("Background"));
         Button(Zoom,TEXT("Zoom 3×"),E.bZoom);
@@ -599,10 +604,10 @@ namespace ShadyportCrosshairPage
         {
             const FBox2D R=Area(Item,Style);
             const bool bFocus=E.Focus==Item,bUsed=Shown && *Shown==Style;
-            Round(R,4,Dark,bFocus ? Cyan : bUsed ? Lime : Line,bFocus || bUsed ? 2.f : 1.f);
+            Round(R,4,Dark,bFocus ? Gold : bUsed ? Lime : Line,bFocus || bUsed ? 2.f : 1.f);
             if (!Shown)
             {
-                Caption(R,16,TEXT("+"),bFocus ? Cyan : Fog);
+                Caption(R,16,TEXT("+"),bFocus ? Gold : Fog);
                 return;
             }
             const float Extent=Shown->Shape==EShape::Dot ? 7.f*Shown->DotSize*.01f :
@@ -631,10 +636,10 @@ namespace ShadyportCrosshairPage
                 Round(Box(Right,R.Max.Y,Width,1),0,Line);
                 if (bFocus)
                 {
-                    Round(R,0,Cyan.CopyWithNewOpacity(.09f));
-                    Round(Box(Right,Y+4,3,RowStep-9),0,Cyan);
+                    Round(R,0,Gold.CopyWithNewOpacity(.09f));
+                    Round(Box(Right,Y+4,3,RowStep-9),0,Gold);
                 }
-                Text(Right+14,Y+7,13,Label(Row,Style),bFocus ? Cyan : White,Bold);
+                Text(Right+14,Y+7,13,Label(Row,Style),bFocus ? Gold : White,Bold);
                 const auto Names=Choices(Row);
                 if (Names.Num())
                 {
@@ -643,7 +648,7 @@ namespace ShadyportCrosshairPage
                     {
                         const bool bOn=I==Chosen(Row,Style);
                         const FBox2D B=Box(ChoiceLeft(Names.Num())+I*Step+3,Y+4,Step-5,24);
-                        Round(B,4,bOn ? Cyan : FLinearColor::Transparent,Cyan.CopyWithNewOpacity(bOn ? 1.f : .5f),1.f);
+                        Round(B,4,bOn ? Gold : FLinearColor::Transparent,Gold.CopyWithNewOpacity(bOn ? 1.f : .5f),1.f);
                         Caption(B,11,Names[I],bOn ? Cobalt : White);
                     }
                     continue;
@@ -651,19 +656,22 @@ namespace ShadyportCrosshairPage
                 if (const bool* Flag=Toggle(Row,Style))
                 {
                     const float X=Right+Width-52;
-                    Text(X-14,Y+7,12,*Flag ? TEXT("On") : TEXT("Off"),*Flag ? Cyan : Fog,Bold,1.f);
-                    Round(Box(X,Y+4,48,24),12,*Flag ? Cyan : Fog);
-                    Round(Box(X+(*Flag ? 27 : 3),Y+7,18,18),9,Cobalt);
+                    Text(X-14,Y+7,12,*Flag ? TEXT("On") : TEXT("Off"),*Flag ? Gold : Fog,Bold,1.f);
+                    Round(Box(X,Y+4,48,24),12,*Flag ? Gold.CopyWithNewOpacity(.28f) : Dark,*Flag ? Gold : Fog.CopyWithNewOpacity(.5f),1.5f);
+                    if (*Flag) Pen.Brass({X+36,float(Y)+16},9);
+                    else Round(Box(X+4,Y+8,16,16),8,ShadyportTambor::Steel,Fog,1.5f);
                     continue;
                 }
                 const FRange Slider=Range(Row,Style);
                 const float T=FMath::Clamp(float(*Slider.Value-Slider.Low)/(Slider.High-Slider.Low),0.f,1.f);
                 const float Knob=E.Drag==Row ? 18.f : 14.f;
                 Round(Box(SlideLeft,Y+14,SlideWidth,5),2.5f,FLinearColor(1,1,1,.2f));
-                if (T>0.f) Round(Box(SlideLeft,Y+14,FMath::Max(5.f,SlideWidth*T),5),2.5f,Cyan);
-                Round(Box(SlideLeft+SlideWidth*T-Knob*.5f,Y+16.5-Knob*.5f,Knob,Knob),Knob*.5f,White,Cyan,bFocus ? 2.5f : 0.f);
+                if (T>0.f) Round(Box(SlideLeft,Y+14,FMath::Max(5.f,SlideWidth*T),5),2.5f,Gold);
+                const float Grip=Knob*.5f+(bFocus ? 4.f : 2.f);
+                Round(Box(SlideLeft+SlideWidth*T-Grip,Y+16.5-Grip,Grip*2,Grip*2),Grip,Cobalt);
+                Pen.Brass({SlideLeft+SlideWidth*T,float(Y)+16.5f},Grip-2);
                 const bool bPercent=Row==Size || Row==AimSize;
-                Text(Right+Width-4,Y+7,12,FString::FromInt(*Slider.Value)+(bPercent ? TEXT("%") : TEXT(" px")),Cyan,Bold,1.f);
+                Text(Right+Width-4,Y+7,12,FString::FromInt(*Slider.Value)+(bPercent ? TEXT("%") : TEXT(" px")),Gold,Bold,1.f);
             }
         }
         else
@@ -708,20 +716,20 @@ namespace ShadyportCrosshairPage
             {
                 const double X=R.Min.X+PlaneWidth*T;
                 Round(Box(X-6,R.Min.Y-5,12,30),5,FLinearColor::Transparent,Cobalt,4.f);
-                Round(Box(X-5,R.Min.Y-4,10,28),4,FLinearColor::Transparent,bOn ? Cyan : White,2.f);
+                Round(Box(X-5,R.Min.Y-4,10,28),4,FLinearColor::Transparent,bOn ? Gold : White,2.f);
             };
             const FVector2D Dot(P.Min.X+PlaneWidth*E.Saturation,P.Min.Y+PlaneHeight*(1.f-E.Value));
             Round(Box(Dot.X-9,Dot.Y-9,18,18),9,FLinearColor::Transparent,Cobalt,4.f);
-            Round(Box(Dot.X-8,Dot.Y-8,16,16),8,FLinearColor::Transparent,E.Field<2 ? Cyan : White,2.f);
+            Round(Box(Dot.X-8,Dot.Y-8,16,16),8,FLinearColor::Transparent,E.Field<2 ? Gold : White,2.f);
             Grip(H,E.Hue/359.f,E.Field==2);
             Grip(A,E.Opacity,E.Field==3);
 
             const double X=Right+370;
             const FBox2D Chip=Box(X,PlaneTop,110,48),Code=Box(X+122,PlaneTop,228,48);
             Round(Chip,4,FLinearColor::FromSRGBColor(Solid),Line,1.f);
-            Round(Code,4,Dark,E.Hex.IsEmpty() ? Line : Cyan,1.f);
+            Round(Code,4,Dark,E.Hex.IsEmpty() ? Line : Gold,1.f);
             Text(Code.Min.X+16,Code.Min.Y+12,17,E.Hex.IsEmpty() ? FString::Printf(TEXT("#%02X%02X%02X"),Solid.R,Solid.G,Solid.B) :
-                TEXT("#")+E.Hex+TEXT("_"),E.Hex.IsEmpty() ? White : Cyan,Bold);
+                TEXT("#")+E.Hex+TEXT("_"),E.Hex.IsEmpty() ? White : Gold,Bold);
             Text(X,PlaneTop+58,11,FString::Printf(TEXT("R %d    G %d    B %d    Opacity %d%%"),Solid.R,Solid.G,Solid.B,
                 FMath::RoundToInt(E.Opacity*100)),Fog,Bold);
             Text(X,PlaneTop+80,11,TEXT("Type the six characters of the code."),Fog,Regular);
@@ -731,7 +739,7 @@ namespace ShadyportCrosshairPage
                 Round(Area(Swatch+I,Style),4,FLinearColor::FromSRGBColor(Palette[I]),bOn ? White : Line,bOn ? 3.f : 1.f);
             }
             const FBox2D Done=Area(Close,Style);
-            Round(Done,4,Cyan);
+            Round(Done,4,Gold);
             Caption(Done,12,TEXT("Done"),Cobalt);
         }
 
@@ -740,9 +748,9 @@ namespace ShadyportCrosshairPage
             const FBox2D R=Area(Colour+I,Style);
             const bool bOn=E.Target==I || E.Focus==Colour+I;
             const FColor C=TargetColour(Style,I);
-            Round(R,4,Dark,bOn ? Cyan : Line,bOn ? 2.f : 1.f);
+            Round(R,4,Dark,bOn ? Gold : Line,bOn ? 2.f : 1.f);
             Round(Box(R.Min.X+6,R.Min.Y+6,36,24),3,FLinearColor::FromSRGBColor(FColor(C.R,C.G,C.B)),Line,1.f);
-            Text(R.Min.X+52,R.Min.Y+10,11,Targets[I],bOn ? Cyan : White,Bold);
+            Text(R.Min.X+52,R.Min.Y+10,11,Targets[I],bOn ? Gold : White,Bold);
             Text(R.Max.X-12,R.Min.Y+10,11,FString::Printf(TEXT("#%02X%02X%02X"),C.R,C.G,C.B),Fog,Bold,1.f);
         }
         Button(Copy,TEXT("Copy code"));

@@ -175,7 +175,7 @@ void ShadyportTrade::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPla
         if (!Prompt.IsEmpty() && !Notice && Runner->OnFootNow())
         {
             B.Panel(CX-225,H-150,450,54,Night.CopyWithNewOpacity(.72f),3);
-            B.Label(Prompt,CX,H-123,17,Ivory,413,true,true);
+            B.Label(Prompt,CX,H-123,17,Ivory,413,true);
             if (User.SaleStart>=0) B.Bar(CX-184,H-106,368,4,FMath::Clamp(float(Now-User.SaleStart)/2,0.f,1.f),Mint);
         }
         return;
@@ -187,15 +187,15 @@ void ShadyportTrade::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPla
     const FLinearColor Tints[]={Ivory,Mint,Blue,Paint(0xD9B3FC),Paint(0xFFBB69)};
     B.Shade();
     B.Panel(X,Y,850,566,Paint(0x112A38,.97f),22);
-    B.Label(Shop ? TEXT("Tide House") : TEXT("Your cargo"),X+33,Y+43,31,Ivory,410,false,true);
-    B.Label(FString::Printf(TEXT("%d credits"),A.Credits),X+660,Y+43,22,Yellow,232,true,true);
+    B.Title(Shop ? TEXT("Tide House") : TEXT("Your cargo"),X+33,Y+43,31,Ivory,410);
+    B.Label(FString::Printf(TEXT("%d credits"),A.Credits),X+660,Y+43,22,Yellow,232,true);
     B.Label(TEXT("×"),X+813,Y+42,30,Muted,28,true);
     if (Shop)
     {
         for (int I=0;I<4;++I)
         {
             const float Left=X+32+I*196;
-            B.Label(Tabs[I],Left+94,Y+110,18,User.ShopTab==I ? Yellow : Muted,180,true,true);
+            B.Label(Tabs[I],Left+94,Y+110,18,User.ShopTab==I ? Yellow : Muted,180,true);
             B.Line(Left,Y+134,Left+191,Y+134,User.ShopTab==I ? Yellow : Slate,3);
         }
     }
@@ -203,7 +203,7 @@ void ShadyportTrade::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPla
     {
         B.Label(FString::Printf(TEXT("%s    ·    %s    ·    %d of %d slots"),ItemName(A.Pack),
             A.Vest ? ItemName(A.Vest) : TEXT("No vest"),Used,A.Capacity()),X+33,Y+107,20,Mint,760);
-        if (Items.IsEmpty()) B.Label(TEXT("No personal items."),X+34,Y+184,18,Muted,416);
+        if (Items.IsEmpty()) B.Note(TEXT("No personal items."),X+34,Y+184,18,Muted,416);
     }
     for (int I=0;I<Items.Num();++I)
     {
@@ -212,7 +212,7 @@ void ShadyportTrade::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPla
         const bool Current=I==User.ShopRow;
         if (Current) B.Panel(X+32,Top,442,Step-4,Paint(0x2F5160),10);
         B.Shape(X+53,Top+Step*.5f-2,5,true,Tints[Rarity[J]]);
-        B.Label(ItemName(J),X+74,Top+Step*.5f-2,19,Current ? Ivory : Muted,209,false,Current);
+        B.Label(ItemName(J),X+74,Top+Step*.5f-2,19,Current ? Ivory : Muted,209);
         const bool Worn=J==A.Pack || J==A.Vest;
         const FString Tag=!Shop ? FString::Printf(TEXT("× %d"),Amount(A.Carry,J)) :
             Worn ? TEXT("Equipped") : A.Has(J) ? TEXT("Purchased") : Amount(A.Reserve,J) ?
@@ -222,29 +222,29 @@ void ShadyportTrade::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPla
     }
     B.Line(X+492,Y+155,X+492,Y+435,Slate,1);
     B.Label(Id ? Levels[Rarity[Id]] : TEXT("Cargo"),X+516,Y+176,16,Tints[Rarity[Id]],279);
-    B.Label(Id ? ItemName(Id) : TEXT("Goods"),X+516,Y+211,27,Ivory,290,false,true);
-    if (Id) B.Label(Info[Id],X+516,Y+251,17,Ivory,298);
+    B.Title(Id ? ItemName(Id) : TEXT("Goods"),X+516,Y+211,27,Ivory,290);
+    if (Id) B.Note(Info[Id],X+516,Y+251,17,Ivory,298);
     if (Id>=Lota && Id<=Ribeira)
-        B.Label(Walk(Id) ? TEXT("You can put it on while walking") : TEXT("Stop to put on the vest"),X+516,Y+281,16,Muted,296);
+        B.Note(Walk(Id) ? TEXT("You can put it on while walking") : TEXT("Stop to put on the vest"),X+516,Y+281,16,Muted,296);
     if (Id>=Escuta)
         B.Label(FString::Printf(TEXT("%d slots each   ·   Carrying %d"),Size[Id-Escuta],Amount(A.Carry,Id)),X+516,Y+281,16,Muted,290);
-    B.Label(FString::Printf(TEXT("%s   ·   %d / %d"),ItemName(A.Pack),Used,A.Capacity()),X+516,Y+329,18,Ivory,290,false,true);
+    B.Label(FString::Printf(TEXT("%s   ·   %d / %d"),ItemName(A.Pack),Used,A.Capacity()),X+516,Y+329,18,Ivory,290);
     for (int I=0;I<A.Capacity();++I)
         B.Panel(X+516+I*31,Y+349,26,10,I<A.Used() ? Mint : I<Used ? Yellow : Slate,3);
     B.Label(FString::Printf(TEXT("Silk × %d     Watches × %d"),G.Cloth,G.Watches),X+516,Y+391,16,Muted,290);
     B.Label(FString::Printf(TEXT("Dock sale   ·   %d cr"),G.Value()),X+516,Y+421,18,Yellow,295);
     B.Line(X+32,Y+451,X+818,Y+451,Slate,1);
-    B.Label(TEXT("Personal equipment is protected"),X+33,Y+489,16,Muted,268);
+    B.Note(TEXT("Personal equipment is protected"),X+33,Y+489,16,Muted,268);
     if (Shop)
     {
         B.Panel(X+325,Y+464,190,52,Slate,10);
-        B.Label(TEXT("Store"),X+420,Y+490,17,Ivory,160,true,true);
+        B.Label(TEXT("Store"),X+420,Y+490,17,Ivory,160,true);
     }
     B.Panel(X+535,Y+464,283,52,Yellow,10);
-    B.Label(Action(User,Id),X+676,Y+490,18,Ink,255,true,true);
+    B.Label(Action(User,Id),X+676,Y+490,18,Ink,255,true);
     const FString Status=User.Applying ? FString::Printf(TEXT("Applying %s   ·   %.1f s"),ItemName(User.Applying),FMath::Max(0.,User.ApplyEnd-Now)) :
         Notice ? User.CityMessage : Shop ? TEXT("Your reserve stays in the shop. Changing backpacks keeps your cargo.") : TEXT("Only stolen goods can be dropped.");
-    B.Label(Status,X+34,Y+540,16,Notice ? Ivory : Muted,780);
+    B.Note(Status,X+34,Y+540,16,Notice ? Ivory : Muted,780);
 }
 
 void ShadyportTrade::DrawMap(const ShadyportHUDCanvas::FClay& B,const AShadyportPlayerController& User,const FVector& Position,float L,float T)
@@ -259,11 +259,11 @@ void ShadyportTrade::DrawMap(const ShadyportHUDCanvas::FClay& B,const AShadyport
         const auto Tint=I==0 ? Mint : I==3 ? Yellow : Coral;
         B.Line(X,Y,X+19,Y-14,Tint,2);
         B.Panel(X+12,Y-29,23,23,Tint,7);
-        B.Label(FString::FromInt(I+1),X+23,Y-18,15,Ink,16,true,true);
-        B.Label(FString::Printf(TEXT("%d   %s"),I+1,Names[I]),L+689,T+165+I*39,19,Tint,183,false,false);
+        B.Label(FString::FromInt(I+1),X+23,Y-18,15,Ink,16,true);
+        B.Label(FString::Printf(TEXT("%d   %s"),I+1,Names[I]),L+689,T+165+I*39,19,Tint,183);
         B.Label(FString::Printf(TEXT("%.0f m"),FVector::Dist(Position,At)/100),L+921,T+165+I*39,16,Ivory,67,true);
     }
-    B.Label(TEXT("Green · Buy    Coral · Rob"),L+689,T+332,15,Muted,246);
+    B.Note(TEXT("Green · Buy    Coral · Rob"),L+689,T+332,15,Muted,246);
     B.Label(FString::Printf(TEXT("Balance   %d cr"),User.Wallet.Credits),L+689,T+382,18,Ivory,235);
     B.Label(FString::Printf(TEXT("To sell   %d cr"),User.Goods().Value()),L+689,T+416,18,Yellow,235);
 }

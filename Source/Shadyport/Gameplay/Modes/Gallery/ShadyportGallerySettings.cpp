@@ -19,16 +19,6 @@ bool AShadyportGallery::SettingsStep(int32 StepRow,int32 Direction)
     return Prefs.Step(ShadyportSettingsPanel::General[StepRow],Direction,GetWorld());
 }
 
-namespace
-{
-    void Answer(AShadyportGallery& Gallery,ShadyportSettingsPanel::EResult Result)
-    {
-        using ShadyportSettingsPanel::EResult;
-        if (Result==EResult::Moved) ShadyportSfx::MenuCue(&Gallery,false);
-        else if (Result==EResult::Changed) ShadyportSfx::MenuCue(&Gallery,true);
-    }
-}
-
 void AShadyportGallery::SettingsAction(FKey Key)
 {
     using ShadyportSettingsPanel::EResult;
@@ -37,10 +27,10 @@ void AShadyportGallery::SettingsAction(FKey Key)
     {
         bSettings=false;
         MenuRow=ShadyportMenu::Settings;
-        ShadyportSfx::MenuCue(this,false);
+        ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Back);
         return;
     }
-    Answer(*this,Result);
+    ShadyportSettingsPanel::Sound(this,SettingsPanel,Result);
 }
 
 void AShadyportGallery::SettingsPoint(FVector2D Position,bool bClick)
@@ -52,21 +42,67 @@ void AShadyportGallery::SettingsPoint(FVector2D Position,bool bClick)
     {
         bSettings=false;
         MenuRow=ShadyportMenu::Settings;
-        ShadyportSfx::MenuCue(this,false);
+        ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Back);
         return;
     }
-    Answer(*this,Result);
+    ShadyportSettingsPanel::Sound(this,SettingsPanel,Result);
 }
 
-void AShadyportGallery::SettingsRelease() { Answer(*this,SettingsPanel.Release()); }
+void AShadyportGallery::SettingsRelease() { ShadyportSettingsPanel::Sound(this,SettingsPanel,SettingsPanel.Release()); }
 
 #if !UE_BUILD_SHIPPING
 #include "TimerManager.h"
 #include "UnrealClient.h"
+#include "Misc/Paths.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
+
+// -ShadyportMenuProbe=<folder>: walks the menu, Settings and the map and saves a frame every 50 ms, then quits.
+// Use it with -UseFixedTimeStep -FPS=60 to review the movement.
+void AShadyportGallery::MenuProbe(const FString& Folder)
+{
+    struct FStep { float At; TFunction<void(AShadyportGallery&)> Run; };
+    const auto Press=[](FKey Key) { return [Key](AShadyportGallery& G) { G.Action(Key); }; };
+    const auto Tab=[](ShadyportSettingsPanel::EPage Page)
+    {
+        return [Page](AShadyportGallery& G)
+        {
+            G.SettingsPoint(FVector2D(ShadyportSettingsPanel::TabLeft(Page)+40,ShadyportSettingsPanel::TabTop+20),true);
+        };
+    };
+    using ShadyportSettingsPanel::EPage;
+    const TArray<FStep> Steps={
+        {1.2f,Press(EKeys::Down)},{1.6f,Press(EKeys::Down)},{2.f,Press(EKeys::Down)},
+        {2.7f,Press(EKeys::Enter)},{3.8f,Press(EKeys::Down)},{4.2f,Tab(EPage::Graphics)},{4.8f,Tab(EPage::Controls)},
+        {5.4f,Tab(EPage::Audio)},{6.f,Tab(EPage::Keys)},{6.6f,Tab(EPage::Crosshair)},{7.2f,Tab(EPage::General)},
+        {7.6f,Press(EKeys::Escape)},{8.4f,[](AShadyportGallery& G){ G.MenuRow=ShadyportMenu::Map; }},
+        {9.6f,Press(EKeys::Enter)},{11.f,Press(EKeys::One)},{12.f,Press(EKeys::Two)},{13.f,Press(EKeys::Zero)},
+        {13.8f,Press(EKeys::One)},{14.6f,[](AShadyportGallery& G)
+        {
+            // With -ShadyportAudioProbe the recording goes on here, so the level cannot change.
+            FString Audio;
+            G.Action(FParse::Value(FCommandLine::Get(),TEXT("ShadyportAudioProbe="),Audio) ? EKeys::Escape : EKeys::Enter);
+        }},
+        {15.42f,[](AShadyportGallery&)
+        {
+            FString Audio;
+            if (!FParse::Value(FCommandLine::Get(),TEXT("ShadyportAudioProbe="),Audio)) FPlatformMisc::RequestExit(false);
+        }}
+    };
+    for (const FStep& Step : Steps)
+    {
+        FTimerHandle Timer;
+        GetWorldTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(this,[this,Run=Step.Run]{ Run(*this); }),Step.At,false);
+    }
+    FTimerHandle Frames;
+    GetWorldTimerManager().SetTimer(Frames,FTimerDelegate::CreateWeakLambda(this,[this,Folder]
+    {
+        FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,FString::Printf(TEXT("%05d.png"),
+            FMath::RoundToInt32(GetWorld()->GetTimeSeconds()*1000))),true,false);
+    }),.05f,true);
+}
 
 // -ShadyportSettingsProbe=<path>: opens Definições from the menu row, binds a side button and
 // the wheel, rejects a gamepad key, swaps two actions, captures both states and restores the defaults. The probe never

@@ -11,7 +11,7 @@
 ## Por integrar · 15 de dezembro de 2026
 
 - [ ] **Aplicar no jogo o Gesto 11 exatamente como foi aprovado na preview.** A animação do braço esquerdo com pistolas e espingardas está concluída. Transpor as poses, a cadência e as transições sem as refazer nem afinar de novo. Manter a arma em baixo e a animação de sacar. Confirmar lado a lado com a preview que o movimento coincide em repouso, na marcha, na corrida e ao alternar rapidamente entre correr e apontar.
-  - **Versão aprovada** · [Preview de interação com itens](.runtime/previews/gesto-11/itens/index.html) · [Código e recursos no commit b93e534](https://github.com/johnnyzao/FUGA/tree/b93e534bde6a8002139061fac83b55f4356410a8/.runtime/previews/gesto-11)
+  - **Versão aprovada** · [Preview de interação com itens](.runtime/previews/gesto-11/itens/index.html) · [Código e recursos no commit b93e534](https://github.com/johnnyzao/Shadyport/tree/b93e534bde6a8002139061fac83b55f4356410a8/.runtime/previews/gesto-11)
 
 ## Testar · 15 de dezembro de 2026
 

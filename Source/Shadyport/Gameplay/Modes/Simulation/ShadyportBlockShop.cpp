@@ -341,7 +341,7 @@ void FShadyportBlockShop::Draw(const ShadyportHUDCanvas::FClay& Board,const ASha
     };
     if (View==EView::Cars)
     {
-        B.Say(TEXT("Buy car"),X+134,Y+111,34,Paper);
+        B.SayTitle(TEXT("Buy car"),X+134,Y+111,34,Paper);
         B.Say(TEXT("Unlimited balance"),X+1016,Y+94,20,Cyan,255,2);
         static const TCHAR* Models[]={TEXT("Sports car"),TEXT("Compact"),TEXT("Van"),TEXT("Off-road"),TEXT("SUV"),TEXT("Sedan")};
         static_assert(UE_ARRAY_COUNT(Models)==AShadyportCar::LastGarageCar+1);
@@ -358,13 +358,13 @@ void FShadyportBlockShop::Draw(const ShadyportHUDCanvas::FClay& Board,const ASha
             B.Panel(L+12,Y+396,CarWidth-24,38,Focus ? Cyan : Night,6);
             B.Say(TEXT("Buy"),U,Y+415,17,Focus ? Night : Paper,CarWidth-30,1);
         }
-        B.Say(TEXT("Delivered to the first free spot.   ")+ShadyportKeys::Name(EShadyportAction::Trial2)+TEXT("   Clear cars"),X+136,Y+490,17,Paper,860);
-        B.Say(TEXT("Arrows and Enter, or click, to buy"),X+136,Y+576,16,Haze,590);
+        B.SayNote(TEXT("Delivered to the first free spot.   ")+ShadyportKeys::Name(EShadyportAction::Trial2)+TEXT("   Clear cars"),X+136,Y+490,17,Paper,860);
+        B.SayNote(TEXT("Arrows and Enter, or click, to buy"),X+136,Y+576,16,Haze,590);
         B.Panel(X+776,Y+552,240,48,Inside(Pt,776,552,240,48) ? Paper : Cyan,5);
         B.Say(TEXT("Close     Esc"),X+896,Y+576,18,Night,215,1);
         return;
     }
-    B.Say(Buying ? TEXT("Buy equipment") : TEXT("Inventory"),X+134,Y+108,34,Paper);
+    B.SayTitle(Buying ? TEXT("Buy equipment") : TEXT("Inventory"),X+134,Y+108,34,Paper);
     B.Say(Buying ? TEXT("Unlimited balance") : FString::Printf(TEXT("%d of 10 shortcuts"),Slots.Num()),
         X+1016,Y+83,20,Sand,255,2);
     B.Say(TEXT("This session only"),X+1016,Y+109,16,Haze,232,2);
@@ -397,11 +397,11 @@ void FShadyportBlockShop::Draw(const ShadyportHUDCanvas::FClay& Board,const ASha
     {
         Image(false,Mouse==INDEX_NONE ? Row : Mouse,X+136,Y+438,194,105);
         B.Say(ItemName(Mouse==INDEX_NONE ? Row : Mouse),X+357,Y+473,23,Paper,420);
-        B.Say(TEXT("Buying equips the item and stores the previous one in your backpack."),X+357,Y+509,16,Haze,655);
+        B.SayNote(TEXT("Buying equips the item and stores the previous one in your backpack."),X+357,Y+509,16,Haze,655);
     }
     else
     {
-    B.Say(Buying && Slots.Contains(Row) && Slots.Num()>1 ?
+    B.SayNote(Buying && Slots.Contains(Row) && Slots.Num()>1 ?
         TEXT("To move the highlighted item, press the key of another occupied slot.") :
         Buying ? TEXT("Each purchase takes the next free shortcut.") :
         bLab ? ShadyportKeys::Name(EShadyportAction::YardShop)+TEXT("   Buy equipment") : TEXT("To buy more items, visit the shop on the right, past the car."),X+136,Y+456,16,Paper,850);
@@ -415,7 +415,7 @@ void FShadyportBlockShop::Draw(const ShadyportHUDCanvas::FClay& Board,const ASha
         B.Say(Id==INDEX_NONE ? TEXT("Empty") : ItemName(Id),L+39,Y+511,15,Active ? Night : Haze,74,1);
     }
     }
-    B.Say(Buying ? TEXT("Use the mouse, or arrows and Enter, to buy or equip.") :
+    B.SayNote(Buying ? TEXT("Use the mouse, or arrows and Enter, to buy or equip.") :
         TEXT("Select an item with the mouse or its key."),X+136,Y+576,16,Haze,600);
     B.Panel(X+776,Y+552,240,48,Inside(Pt,776,552,240,48) ? Paper : Sand,5);
     B.Say(TEXT("Close     Esc"),X+896,Y+576,18,Night,215,1);

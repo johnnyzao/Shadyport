@@ -288,7 +288,7 @@ namespace
         if (!B.BrumaIcon(Icon,A.X+23,Y,22)) HeadingMark(B,Zone,A.X+23,Y,Accent);
         const float Room=A.W-137;
         const float TitleWidth=FMath::Min(Room*.65f,FMath::Max(67.f,ShadyportText::Show(Title).Len()*13.f));
-        B.Label(Title,A.X+42,Y,24,White,TitleWidth);
+        B.Title(Title,A.X+42,Y,24,White,TitleWidth);
         B.Label(Caption,A.X+52+TitleWidth,Y+1,15,Pale,Room-TitleWidth);
         B.Label(FString::Printf(TEXT("%d / %d"),Used,Capacity),A.X+A.W-44,Y,17,Accent,73,true);
     }
@@ -459,7 +459,7 @@ namespace
             const FString Info=FString::Printf(TEXT("%s  ·  %s  ·  %d cr"),Levels[Rank(*I)],*Size(*I),I->Value);
             B.Label(Info,A.X+80,A.CY()+11,15,Tints[Rank(*I)],248);
         }
-        else B.Label(TEXT("Select an item"),A.CX(),A.CY(),17,Pale,A.W-24,true);
+        else B.Note(TEXT("Select an item"),A.CX(),A.CY(),17,Pale,A.W-24,true);
 
         // Only the selection owns actions. Hovering another item previews its details.
         if (Inspect!=V.Selected || V.Dragged) return;
@@ -533,7 +533,7 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
         const float X=Closed ? Layout.Keys[KeyCount/2].CX() : Width*.5f;
         const float Y=(Closed ? Layout.Keys[0].Y : Layout.Pack.Y)-41;
         Frame(Board,{X-182,Y,364,34},Paint(0x93d4b8,.75f),Deep,1,6);
-        Board.Label(View.Notice,X,Y+17,16,White,344,true);
+        Board.Note(View.Notice,X,Y+17,16,White,344,true);
     }
 }
 }

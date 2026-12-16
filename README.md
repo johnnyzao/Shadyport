@@ -16,7 +16,7 @@ Instala o Git com Git LFS, o Unreal Engine 5.9 com os templates e o Visual Studi
 
 ~~~powershell
 git lfs install
-git clone https://github.com/johnnyzao/FUGA.git
+git clone https://github.com/johnnyzao/Shadyport.git
 cd Shadyport
 git lfs pull
 .\Tools\Shadyport.ps1 Build

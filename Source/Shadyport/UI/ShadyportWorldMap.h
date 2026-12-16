@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
+#include "ShadyportSfx.h"
 
 class UTexture2D;
 class FSlateWindowElementList;
@@ -30,6 +31,9 @@ namespace ShadyportWorldMap
         FVector2D DragFrom = FVector2D::ZeroVector;
         double DragX = 0, DragY = 0;
         mutable FVector2D View = FVector2D(1280, 720);
+        // Som pedido por este quadro. Quem tem o mapa toca-o.
+        ShadyportSfx::EMenu Cue = ShadyportSfx::EMenu::None;
+        ShadyportSfx::EMenu TakeCue() { const auto Result = Cue; Cue = ShadyportSfx::EMenu::None; return Result; }
     };
 
     // Cria as texturas do relevo e do nevoeiro. O dono guarda-as num UPROPERTY.

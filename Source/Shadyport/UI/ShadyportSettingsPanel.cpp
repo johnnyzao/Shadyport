@@ -1,8 +1,14 @@
 #include "ShadyportSettingsPanel.h"
+#include "ShadyportFonts.h"
 #include "ShadyportText.h"
+#include "ShadyportSfx.h"
+#include "ShadyportTambor.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Layout/Geometry.h"
 #include "Rendering/DrawElements.h"
+#include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
 
 namespace ShadyportSettingsPanel
@@ -32,6 +38,8 @@ namespace ShadyportSettingsPanel
             {TEXT("HUD and camera"),{18,2,4,12,-1,-1,-1,-1}}
         };
         constexpr float GroupWidth=220;
+        EPage LastPage=EPage::General;
+        uint8 LastVideoGroup=0;
         const FSection& Current(const FPanel& Panel)
         {
             return Panel.Page==EPage::Graphics ? Video[Panel.VideoGroup] : Sections[int32(Panel.Page)];
@@ -93,6 +101,8 @@ namespace ShadyportSettingsPanel
         Page=InPage;
         VideoGroup=0;
         Row=0;
+        LastPage=Page;
+        LastVideoGroup=VideoGroup;
     }
 
     int32 FPanel::Count() const
@@ -104,8 +114,12 @@ namespace ShadyportSettingsPanel
 
     void FPanel::Open(EContext InContext)
     {
+        Release();
+        Crosshair.Dismiss();
         Context=InContext;
-        Select(EPage::General);
+        Page=LastPage;
+        VideoGroup=Page==EPage::Graphics ? LastVideoGroup : 0;
+        Row=0;
         Scroll=0;
         bResetPrompt=false;
         Keys.Open();
@@ -139,6 +153,7 @@ namespace ShadyportSettingsPanel
         {
             constexpr int32 N=UE_ARRAY_COUNT(Video);
             VideoGroup=(VideoGroup+N+(Key==EKeys::PageDown ? 1 : -1))%N;
+            LastVideoGroup=VideoGroup;
             Row=0;
             return EResult::Moved;
         }
@@ -225,6 +240,7 @@ namespace ShadyportSettingsPanel
                     if (Hit(GeneralLeft+GroupWidth*I,174,GroupWidth-8,40))
                     {
                         VideoGroup=I;
+                        LastVideoGroup=VideoGroup;
                         Row=0;
                         return EResult::Moved;
                     }
@@ -300,6 +316,20 @@ namespace ShadyportSettingsPanel
         return Step(Id,P.X<GeneralLeft+StepperCentre ? -1 : 1) ? EResult::Changed : EResult::None;
     }
 
+    void Sound(const UObject* Owner,const FPanel& Panel,EResult Result)
+    {
+        using ShadyportSfx::EMenu;
+        static EPage Page=EPage::Count;
+        static uint8 Group=0;
+        const bool bTab=Page!=EPage::Count && (Page!=Panel.Page || Group!=Panel.VideoGroup);
+        Page=Panel.Page;
+        Group=Panel.VideoGroup;
+        if (Result==EResult::None) return;
+        const int32 Id=!Panel.OnKeys() && !Panel.OnCrosshair() && Panel.Row<Panel.Count() ? Current(Panel).Rows[Panel.Row] : INDEX_NONE;
+        ShadyportSfx::Menu(Owner,bTab ? EMenu::Tab : Result==EResult::Moved ? EMenu::Move :
+            Result==EResult::Slid || IsSlider(Id) ? EMenu::Value : EMenu::Latch);
+    }
+
     int32 Paint(const FView& View,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer)
     {
         const FPanel& Panel=View.Panel;
@@ -315,7 +345,7 @@ namespace ShadyportSettingsPanel
         };
         // Approved Sal & Cobalto palette (main menu).
         const auto Cobalt=Color(12,23,38);
-        const auto Cyan=Color(74,216,232);
+        const auto Gold=ShadyportTambor::Gold;
         const auto Alert=Color(255,107,61);
         const auto Lime=Color(184,242,90);
         const auto White=Color(255,255,255);
@@ -332,11 +362,15 @@ namespace ShadyportSettingsPanel
             const FSlateRoundedBoxBrush Brush(FLinearColor::White,Radius,Outline,Border);
             FSlateDrawElement::MakeBox(Out,++Layer,Geo(X,Y,W,H),&Brush,ESlateDrawEffect::None,Fill);
         };
-        const auto Text=[&](float X,float Y,float Size,const FString& Source,FLinearColor Tint,const FName Typeface=FName("Regular"))
+        const auto Text=[&](float X,float Y,float Size,const FString& Source,FLinearColor Tint,const FName Typeface=FName("Regular"),float Align=0.f)
         {
+            const FString Label=ShadyportText::Show(Source);
             if (Tint.A<=.005f) return;
-            const auto Font=FCoreStyle::GetDefaultFontStyle(Typeface,Size);
-            FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,680,165),ShadyportText::Show(Source),Font,ESlateDrawEffect::None,Tint);
+            const auto Face=ShadyportType::Face(Typeface);
+            const auto Font=ShadyportType::Font(Face,Size);
+            if (Align>0.f) X-=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Label,Font).X*Align;
+            Y-=ShadyportType::Lift(Face,Size);
+            FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,680,165),Label,Font,ESlateDrawEffect::None,Tint);
         };
 
         if (View.bVeil)
@@ -361,19 +395,34 @@ namespace ShadyportSettingsPanel
             {FVector2f(ViewSize.X*.54f,0),Color(8,17,30,.65f)},
             {FVector2f(ViewSize.X,0),Color(8,17,30,.83f)}
         },Orient_Vertical);
-        Text(X,21,40,TEXT("SETTINGS"),White,FName("Black"));
+        // The cylinder turns one chamber for each section and its round slides to the chosen tab.
+        static ShadyportTambor::FClock Clock;
+        static ShadyportTambor::FSpring Spin,Tab,Mark;
+        static float Entered=0;
+        const ShadyportTambor::FPen Pen(G,Out,Layer,S,nullptr);
+        const float Dt=Clock.Tick(),TabGoal=TabLeft(Panel.Page),SpinGoal=-int32(Panel.Page)*ShadyportTambor::Notch;
+        if (Clock.bFresh)
+        {
+            Entered=0;
+            Tab.Set(TabGoal-70);
+            Spin.Set(SpinGoal+2.4f);
+        }
+        Entered+=Dt;
+        Tab.To(TabGoal,Dt,620,36);
+        Spin.To(SpinGoal,Dt,330,21);
+        Pen.Heading(TEXT("SETTINGS"),Spin.X,ShadyportTambor::Smooth(Entered,0,.16f));
         Text(BackLeft-156,48,12,View.Status,Fog,Bold);
-        const auto BackTint=Panel.Keys.bCapture ? Fog.CopyWithNewOpacity(.45f) : Cyan;
-        FSlateDrawElement::MakeLines(Out,++Layer,Geo(BackLeft,BackTop,BackWidth,BackHeight),
-            {FVector2f(22,20),FVector2f(14,28),FVector2f(22,36)},ESlateDrawEffect::None,BackTint,true,2.5f);
+        const auto BackTint=Panel.Keys.bCapture ? Fog.CopyWithNewOpacity(.45f) : Gold;
+        Pen.Chevron(BackLeft+18,BackTop+28,-1,BackTint);
         Text(BackLeft+37,BackTop+15,15,TEXT("BACK"),Panel.Keys.bCapture ? BackTint : White,Bold);
         Round(X,TabTop+TabHeight,GeneralWidth,1,0,Line);
+        Pen.Round(Tab.X-6,TabTop+2,TabWidth-6,TabHeight-8);
         for (int32 I=0;I<int32(EPage::Count);++I)
         {
             const float L=TabLeft(EPage(I));
             const bool Active=Panel.Page==EPage(I);
-            if (Active) Round(L,TabTop+TabHeight-2,TabWidth-24,3,0,Cyan);
-            Text(L,TabTop+7,17,FString(Sections[I].Name).ToUpper(),Active ? Cyan : White,Bold);
+            const bool Under=FMath::Abs(Tab.X-L)<TabWidth*.5f;
+            Text(L+14,TabTop+8,17,ShadyportType::Upper(ShadyportText::Show(Sections[I].Name)),Active && Under ? Cobalt : White,Bold);
         }
         if (Panel.OnCrosshair()) Layer=ShadyportCrosshairPage::Paint(Panel.Crosshair,bMatch,G,Out,Layer);
         else if (!Panel.OnKeys())
@@ -385,8 +434,8 @@ namespace ShadyportSettingsPanel
                 {
                     const float Left=X+GroupWidth*I;
                     const bool Active=Panel.VideoGroup==I;
-                    Round(Left,174,GroupWidth-8,40,5,Active ? Cyan : Dark);
-                    Text(Left+16,182,15,I ? Video[I].Name : TEXT("Display"),Active ? Cobalt : White,Bold);
+                    Round(Left,174,GroupWidth-8,40,4,Active ? FLinearColor(Gold.R,Gold.G,Gold.B,.14f) : Dark,Active ? Gold : Line,Active ? 1.5f : 1.f);
+                    Text(Left+16,182,15,I ? Video[I].Name : TEXT("Display"),Active ? Gold : White,Bold);
                 }
                 Text(X+906,185,12,TEXT("PgUp / PgDn"),Fog,Bold);
             }
@@ -400,10 +449,10 @@ namespace ShadyportSettingsPanel
                 Round(X,Top+Height-1,GeneralWidth,1,0,Line);
                 if (Focus)
                 {
-                    Round(X,Top,GeneralWidth,Height,0,Color(74,216,232,.09f));
-                    Round(X,Top+6,3,Height-12,0,Cyan);
+                    Pen.Shade(X,Top,GeneralWidth,Height-1,Gold.CopyWithNewOpacity(.2f),Gold.CopyWithNewOpacity(.02f),true);
+                    Round(X,Top,4,Height-1,0,Gold);
                 }
-                const auto Ink=Focus ? Cyan : White;
+                const auto Ink=Focus ? Gold : White;
                 const EShadyportSetting Setting=General[Row];
                 Text(X+28,Compact ? Top+7 : Y+6,Compact ? 15 : 17,ShadyportSettings::FValues::Label(Setting),Ink,FName("Bold"));
                 if (Setting==EShadyportSetting::Perspective || Setting==EShadyportSetting::Shoulder)
@@ -421,20 +470,21 @@ namespace ShadyportSettingsPanel
                     {
                         const float Left=X+StepperLeft+Choice*ChoiceStep;
                         const bool Selected=Choice==Chosen(Setting,Prefs);
-                        Round(Left,Y+6,ChoiceWidth,30,4,Selected ? Cyan :
-                            FLinearColor::Transparent,Cyan,1.f);
-                        const float Pad=bShoulder ? (Choice==0 ? 44.f : 36.f) : 27.f;
-                        Text(Left+Pad,Y+11,13,Choices[Choice],Selected ? Cobalt : Ink,FName("Bold"));
+                        Round(Left,Y+6,ChoiceWidth,30,4,Selected ? Gold :
+                            FLinearColor::Transparent,Gold,1.f);
+                        Text(Left+ChoiceWidth*.5f,Y+11,13,Choices[Choice],Selected ? Cobalt : Ink,FName("Bold"),.5f);
                     }
                     continue;
                 }
                 if (IsToggle(Row))
                 {
                     const bool On=Setting==EShadyportSetting::AimBehavior ? Prefs.bAimToggle : Prefs.Enabled(Setting);
-                    Text(X+StepperLeft+46,Y+8,15,Prefs.Text(Setting),On ? Cyan : Fog,Bold);
+                    Text(X+StepperLeft+46,Y+8,15,Prefs.Text(Setting),On ? White : Fog,Bold);
                     const float CX=X+StepperRight-36;
-                    Round(CX-32,Y+5,64,32,16,On ? Cyan : Fog);
-                    Round(CX+(On ? 4 : -28),Y+9,24,24,12,Cobalt);
+                    // Safety catch: the round slides in when it is on.
+                    Round(CX-32,Y+5,64,32,16,On ? Gold.CopyWithNewOpacity(.28f) : Color(6,13,24,.8f),On ? Gold : Fog.CopyWithNewOpacity(.5f),1.5f);
+                    if (On) Pen.Brass({CX+16,Y+21},13);
+                    else Round(CX-27,Y+10,22,22,11,ShadyportTambor::Steel,Fog,1.5f);
                     continue;
                 }
                 if (IsSlider(Row))
@@ -442,19 +492,21 @@ namespace ShadyportSettingsPanel
                     const float Fraction=Prefs.Fraction(Setting),Middle=Y+21,Left=X+SliderLeft;
                     const float Knob=Panel.DragRow==Row ? 22.f : 18.f;
                     Round(Left,Middle-3,SliderWidth,6,3,Color(255,255,255,.2f));
-                    if (Fraction>0.f) Round(Left,Middle-3,FMath::Max(6.f,SliderWidth*Fraction),6,3,Cyan);
-                    Round(Left+SliderWidth*Fraction-Knob*.5f,Middle-Knob*.5f,Knob,Knob,Knob*.5f,White,Cyan,Focus ? 3.f : 0.f);
-                    Text(X+SliderValue,Y+11,14,Prefs.Text(Setting),Cyan,Bold);
+                    if (Fraction>0.f) Round(Left,Middle-3,FMath::Max(6.f,SliderWidth*Fraction),6,3,Gold);
+                    const float Grip=Knob*.5f+(Focus ? 4.f : 2.f);
+                    Round(Left+SliderWidth*Fraction-Grip,Middle-Grip,Grip*2,Grip*2,Grip,Cobalt);
+                    Pen.Brass({Left+SliderWidth*Fraction,Middle},Grip-2);
+                    Text(X+SliderValue,Y+11,14,Prefs.Text(Setting),White,Bold);
                     continue;
                 }
                 const auto Stepper=[&](float Left,const TCHAR* Sign,bool bLimit)
                 {
                     const auto Tint=bLimit ? Ink.CopyWithNewOpacity(.3f) : Ink;
-                    Text(X+Left+13,Y+7,16,Sign,Tint,FName("Bold"));
+                    Text(X+Left+11,Y+2,22,Sign,Tint,FName("Bold"));
                 };
                 const FString Value=Prefs.Text(Setting);
                 Stepper(StepperLeft-10,TEXT("‹"),Prefs.AtLimit(Setting,-1));
-                Text(X+StepperCentre-4.f*Value.Len()-2,Y+11,14,Value,Cyan,FName("Bold"));
+                Text(X+StepperCentre,Y+11,14,Value,White,FName("Bold"),.5f);
                 Stepper(StepperRight-StepperButton+6,TEXT("›"),Prefs.AtLimit(Setting,1));
             }
             if (bMatch)
@@ -468,7 +520,7 @@ namespace ShadyportSettingsPanel
         else
         {
             const auto& Keys=Panel.Keys;
-            Text(550,49,12,Panel.Scroll==MaxScroll ? TEXT("Back to top ↑") : TEXT("Hotbar and tuning ↓"),Cyan,Bold);
+            Text(550,49,12,Panel.Scroll==MaxScroll ? TEXT("Back to top ↑") : TEXT("Hotbar and tuning ↓"),Gold,Bold);
             for (int32 Column=0;Column<2;++Column)
             {
                 const float L=Column ? 652.f : 80.f;
@@ -491,11 +543,11 @@ namespace ShadyportSettingsPanel
                 const bool Focus=Keys.Row==Index;
                 if (Focus)
                 {
-                    Round(L,Y,KeyWidth,KeyHeight,0,Cyan.CopyWithNewOpacity(.1f));
-                    Round(L,Y,3,KeyHeight,0,Cyan);
+                    Round(L,Y,KeyWidth,KeyHeight,0,Gold.CopyWithNewOpacity(.1f));
+                    Round(L,Y,3,KeyHeight,0,Gold);
                 }
                 Round(L,Y+KeyHeight+1,KeyWidth,1,0,Line);
-                Text(L+8,Y+4,11,ShadyportKeys::Label(Action),Focus ? Cyan : White,Bold);
+                Text(L+8,Y+4,11,ShadyportKeys::Label(Action),Focus ? Gold : White,Bold);
                 for (int32 Slot=0;Slot<2;++Slot)
                 {
                     const bool Alt=Slot!=0;
@@ -506,13 +558,13 @@ namespace ShadyportSettingsPanel
                     const bool Filled=Key.IsValid();
                     const bool Remove=Filled && !Capture;
                     const bool Changed=Alt ? Filled : Key!=ShadyportKeys::Default(Action);
-                    FString Name=Capture ? ShadyportText::Show(TEXT("Press…")) : Filled ? ShadyportKeys::Name(Action,Alt) : FString(TEXT("+"));
+                    FString Name=Capture ? FString(TEXT("Press…")) : Filled ? ShadyportKeys::Name(Action,Alt) : FString(TEXT("+"));
                     if (!Capture && Filled && Action==EShadyportAction::FastMove && !Key.IsMouseButton() && Key!=EKeys::MouseScrollUp && Key!=EKeys::MouseScrollDown)
                         Name+=TEXT(" + click");
-                    const float Size=FMath::Min(11.f,145.f/FMath::Max(1,Name.Len()));
+                    const float Size=FMath::Min(11.f,145.f/FMath::Max(1,ShadyportText::Show(Name).Len()));
                     const float Mid=Left+(ChipWidth-(Remove ? 23.f : 0.f))*.5f;
-                    Round(Left,Y,ChipWidth,KeyHeight,4,Capture ? Lime : Active ? Cyan : Dark,Line,1);
-                    Text(Mid-Name.Len()*Size*.34f,Y+5,Size,Name,Active ? Cobalt : !Filled ? Fog : Changed ? Lime : White,Bold);
+                    Round(Left,Y,ChipWidth,KeyHeight,4,Capture ? Lime : Active ? Gold : Dark,Line,1);
+                    Text(Mid,Y+5,Size,Name,Active ? Cobalt : !Filled ? Fog : Changed ? Lime : White,Bold,.5f);
                     if (Remove)
                     {
                         Round(Left+ChipWidth-23,Y,1,KeyHeight,0,Line);
@@ -528,25 +580,31 @@ namespace ShadyportSettingsPanel
             {
                 const float L=ExtraLeft(Slot);
                 const bool Focus=Keys.Row==ShadyportKeys::Count+Slot;
-                Round(L,ExtraTop,ExtraWidth,ExtraHeight,0,Focus ? Cyan : Dark,Slot==0 && !bDefault && !Focus ? Lime : Line,1.f);
+                Round(L,ExtraTop,ExtraWidth,ExtraHeight,0,Focus ? Gold : Dark,Slot==0 && !bDefault && !Focus ? Lime : Line,1.f);
                 Text(L+20,ExtraTop+9,13,Extras[Slot],Focus ? Cobalt : Slot==0 && !bDefault ? Lime : White,FName("Bold"));
             }
             const FString Notice=!Keys.Notice.IsEmpty() ? Keys.Notice :
                 FString(TEXT("The second binding is optional. To quick move, use Ctrl + left click or bind the wheel."));
             Text(X,635,11,Keys.bConfirm ? FString() : Notice,Keys.bWarning ? Alert : Keys.bCapture ? Lime : Fog,
-                Keys.bCapture || Keys.bWarning ? FName("Bold") : FName("Regular"));
+                FName("Regular"));
         }
-        Text(X,670,11,Panel.OnKeys() && !Panel.Keys.bCapture ?
-            TEXT("Click or Enter to edit     ·     Delete to remove     ·     Backspace to reset     ·     Wheel to scroll     ·     Esc to go back") :
-            Panel.Keys.bCapture ? TEXT("Press the new key       ESC   Cancel") :
-            TEXT("TAB   Switch section          ↑ ↓   Select          ← →   Adjust          ENTER   Change          ESC   Back"),Fog,Bold);
+        {
+            using ShadyportTambor::FHint;
+            constexpr FHint Pages[]={{TEXT("Tab"),TEXT("Switch section")},{TEXT("↑ ↓"),TEXT("Select")},{TEXT("← →"),TEXT("Adjust")},
+                {TEXT("Enter"),TEXT("Change")},{TEXT("Esc"),TEXT("Back")}};
+            constexpr FHint Editing[]={{TEXT("Enter"),TEXT("Edit")},{TEXT("Delete"),TEXT("Remove")},{TEXT("Backspace"),TEXT("Reset")},
+                {TEXT("Wheel"),TEXT("Scroll")},{TEXT("Esc"),TEXT("Back")}};
+            constexpr FHint Waiting[]={{TEXT("Esc"),TEXT("Cancel")}};
+            if (Panel.Keys.bCapture) Text(X+120,670,12,TEXT("Press the new key"),Lime,Bold);
+            Pen.Hints(X,680,Panel.Keys.bCapture ? TConstArrayView<FHint>(Waiting) : Panel.OnKeys() ? TConstArrayView<FHint>(Editing) : TConstArrayView<FHint>(Pages));
+        }
         if (Panel.Keys.bConfirm || Panel.bResetPrompt)
         {
             Round(0,0,1280,720,0,Color(4,13,27,.86f));
-            Round(130,286,1020,150,5,Color(17,40,60),Cyan,1);
-            Text(165,315,12,Panel.bResetPrompt ? FString(TEXT("Reset all keys and remove the secondary bindings?")) : Panel.Keys.Notice,White,Bold);
+            Round(130,286,1020,150,5,Color(14,28,44),Gold,1.5f);
+            Text(165,315,12,Panel.bResetPrompt ? FString(TEXT("Reset all keys and remove the secondary bindings?")) : Panel.Keys.Notice,White);
             Round(450,365,180,40,4,Dark,Fog,1);
-            Round(650,365,180,40,4,Cyan);
+            Round(650,365,180,40,4,Gold);
             Text(474,376,12,TEXT("Esc   Cancel"),White,Bold);
             Text(670,376,12,Panel.bResetPrompt ? TEXT("Enter   Reset") : TEXT("Enter   Confirm"),Cobalt,Bold);
         }

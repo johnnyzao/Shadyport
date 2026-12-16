@@ -1,6 +1,7 @@
 #include "ShadyportConnection.h"
 #include "ShadyportText.h"
 #include "ShadyportAdminMenu.h"
+#include "ShadyportFonts.h"
 #include "ShadyportSettings.h"
 #include "Misc/ConfigCacheIni.h"
 #include "ShadyportGame.h"
@@ -47,7 +48,7 @@ void UShadyportConnection::Initialize(FSubsystemCollectionBase& Collection)
             [
                 SNew(SBorder).Padding(12).BorderBackgroundColor(FLinearColor(.02f,.04f,.08f))
                 [
-                    SNew(STextBlock).ColorAndOpacity(FLinearColor::White)
+                    SNew(STextBlock).Font(ShadyportType::Font(ShadyportType::EFace::Text,11)).ColorAndOpacity(FLinearColor::White)
                     .Text(FText::FromString(ShadyportText::Show(Notice+TEXT("   Check the address in your base and try again."))))
                 ]
             ];

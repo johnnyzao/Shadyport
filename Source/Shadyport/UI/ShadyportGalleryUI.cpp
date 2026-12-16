@@ -1,10 +1,10 @@
 #include "ShadyportGallery.h"
-#include "ShadyportText.h"
 #include "ShadyportKeys.h"
 #include "ShadyportPeople.h"
 #include "ShadyportTrade.h"
 #include "ShadyportBruma.h"
 #include "ShadyportMenu.h"
+#include "ShadyportTambor.h"
 #include "ShadyportSettingsPanel.h"
 #include "ShadyportCar.h"
 #include "ShadyportLook.h"
@@ -16,8 +16,11 @@
 #include "Components/AudioComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Texture2D.h"
-#include "Fonts/CompositeFont.h"
+#include "Fonts/FontMeasure.h"
+#include "ShadyportText.h"
+#include "Framework/Application/SlateApplication.h"
 #include "HAL/FileManager.h"
+#include "ShadyportIntro.h"
 #include "Layout/Clipping.h"
 #include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
@@ -67,7 +70,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
     // Approved Sal & Cobalto palette
     const auto Cobalt=Color(12,23,38);
     const auto CobaltDeep=Color(6,13,24);
-    const auto Cyan=Color(74,216,232);
+    const auto Gold=ShadyportTambor::Gold;
     const auto Lime=Color(184,242,90);
     const auto White=Color(255,255,255);
     const auto Fog=Color(168,189,208);
@@ -81,37 +84,15 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         const FSlateRoundedBoxBrush Brush(FLinearColor::White,Radius,Outline,Border);
         FSlateDrawElement::MakeBox(Out,++Layer,Geo(X,Y,W,H),&Brush,ESlateDrawEffect::None,Fill);
     };
-    static const auto Bricolage=MakeShared<FCompositeFont>(NAME_None,
-        FPaths::ProjectContentDir()/TEXT("Slate/Fonts/Bricolage-SemiBold.ttf"),EFontHinting::Auto,EFontLoadingPolicy::LazyLoad);
-    const auto BrumaText=[&](float X,float Y,float Size,const TCHAR* Label,FLinearColor Tint,bool bShadow=true)
-    {
-        if (Tint.A<=.005f) return;
-        const FString Shown=ShadyportText::Show(Label);
-        const FSlateFontInfo Font(Bricolage,Size);
-        if (bShadow)
-        {
-            FLinearColor Sh=CobaltDeep; Sh.A=Tint.A*.68f;
-            FSlateDrawElement::MakeText(Out,++Layer,Geo(X+1.f,Y+2.f,680,120),Shown,Font,ESlateDrawEffect::None,Sh);
-        }
-        FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,680,120),Shown,Font,ESlateDrawEffect::None,Tint);
-    };
     const auto Text=[&](float X,float Y,float Size,const TCHAR* Label,FLinearColor Tint,const FName Typeface=FName("Regular"))
     {
         if (Tint.A<=.005f) return;
-        const auto Font=FCoreStyle::GetDefaultFontStyle(Typeface,Size);
+        const auto Face=ShadyportType::Face(Typeface);
+        const auto Font=ShadyportType::Font(Face,Size);
+        Y-=ShadyportType::Lift(Face,Size);
         FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,680,165),ShadyportText::Show(Label),Font,ESlateDrawEffect::None,Tint);
     };
-    const auto Stroke=[&](float X,float Y,TArray<FVector2f> Points,FLinearColor Tint,float Width=2.f)
-    {
-        if (Tint.A<=.005f) return;
-        FSlateDrawElement::MakeLines(Out,++Layer,Geo(X,Y,24,24),MoveTemp(Points),ESlateDrawEffect::None,Tint,true,Width);
-    };
-    const auto Diamond=[&](float CX,float CY,float R,FLinearColor Tint)
-    {
-        if (Tint.A<=.005f) return;
-        Stroke(0,0,{{CX,CY-R},{CX+R,CY},{CX,CY+R},{CX-R,CY},{CX,CY-R}},Tint,1.6f);
-        Round(CX-1.8f,CY-1.8f,3.6f,3.6f,0,Tint);
-    };
+    const ShadyportTambor::FPen Pen(G,Out,Layer,S,nullptr);
 
     const float T=Player.MenuTime;
     const float NormX=HoverPos.X>=0.f ? FMath::Clamp((float(HoverPos.X)-640.f)/640.f,-1.f,1.f) : 0.f;
@@ -119,6 +100,20 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
 
     Out.PushClip(FSlateClippingZone(G));
     const auto WholeView=G.ToPaintGeometry(ViewSize,FSlateLayoutTransform());
+
+    // The opening plays in the 3D scene behind this panel until its name is complete.
+    const bool bShowBoot=Player.Intro && Player.IsMenuLoading();
+    const float RevealT=bShowBoot ? FMath::Max(0.f,Player.Intro->Reveal()) : 10.f;
+    if (RevealT<=0.f)
+    {
+        // Covers the first frames, before the camera reaches the stage.
+        const float Veil=1.f-Smooth(.06f,.26f,Player.Intro->Elapsed());
+        if (Veil>.005f) FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
+            ESlateDrawEffect::None,CobaltDeep.CopyWithNewOpacity(Veil));
+        Out.PopClip();
+        return Layer;
+    }
+    const float SceneA=bShowBoot ? Smooth(.02f,.62f,RevealT) : 1.f;
 
     // 1. Live Farol · Sol da Foz full-bleed backdrop with breathing & cursor parallax
     if (Player.MenuArt)
@@ -134,11 +129,11 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         const float SwayY=NormY*7.f*S+FMath::Cos(T*.23f)*3.5f*S;
         const FVector2f Pos((ViewSize.X-DrawW)*.5f+SwayX,(ViewSize.Y-DrawH)*.5f+SwayY);
         FSlateDrawElement::MakeBox(Out,++Layer,G.ToPaintGeometry(FVector2f(DrawW,DrawH),FSlateLayoutTransform(Pos)),
-            &BgBrush,ESlateDrawEffect::None,FLinearColor::White);
+            &BgBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(SceneA));
     }
     else
     {
-        FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,CobaltDeep);
+        FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,CobaltDeep.CopyWithNewOpacity(SceneA));
     }
 
     // Subtle Sol da Foz coastal mist & sunlit dust motes
@@ -146,7 +141,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
     {
         const float MX=FMath::Fmod(T*(14.f+M*5.f)+M*390.f,1680.f)-200.f;
         const float MY=360.f+(M%2)*115.f+FMath::Sin(T*.4f+M)*14.f;
-        Round(MX,MY,420.f,92.f,46.f,Color(224,242,250,.045f));
+        Round(MX,MY,420.f,92.f,46.f,Color(224,242,250,.045f*SceneA));
     }
     for (int32 P=0;P<18;++P)
     {
@@ -155,29 +150,26 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         const float PY=FMath::Fmod(740.f-T*(3.f+(P%3)*2.f)+P*47.f+FMath::Sin(T+Seed)*12.f,740.f);
         const float Twinkle=.22f+.28f*FMath::Sin(T*1.6f+Seed);
         const float Rad=1.4f+(P%3)*.8f;
-        Round(PX,PY,Rad*2.f,Rad*2.f,Rad,Color(255,252,240,Twinkle));
+        Round(PX,PY,Rad*2.f,Rad*2.f,Rad,Color(255,252,240,Twinkle*SceneA));
     }
 
-    // Boot timeline: 0.0..3.2s = Lacre + Water Bubble + slow backdrop fade-in; 3.2..3.92s = wipe + staggered menu fade-in
-    const bool bShowBoot=Player.IsMenuLoading();
-    const float BootT=bShowBoot ? Player.MenuBootTime : 10.f;
-    const float BootP=FMath::Clamp(BootT/3.2f,0.f,1.f);
-    const float RevealT=FMath::Max(0.f,BootT-3.2f);
     const float MenuMaster=bShowBoot ? EaseOut(.15f,1.05f,RevealT) : 1.f;
 
     // Farol left architectural readability gradient (fades in with the menu UI)
-    if (MenuMaster>.005f || Player.bBase || Player.bSettings)
+    const bool bPage=Player.bBase || Player.bSettings;
+    if (MenuMaster>.005f || bPage)
     {
-        const float GA=Player.bBase || Player.bSettings ? 1.f : MenuMaster;
+        const float GA=bPage ? 1.f : MenuMaster;
         FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
             {FVector2f::ZeroVector,Color(8,17,30,.86f*GA)},
-            {FVector2f(Origin.X+420*S,0),Color(10,20,34,.56f*GA)},
-            {FVector2f(Origin.X+820*S,0),Color(10,20,34,.10f*GA)},
+            {FVector2f(Origin.X+420*S,0),Color(10,20,34,.68f*GA)},
+            {FVector2f(Origin.X+820*S,0),Color(10,20,34,.12f*GA)},
             {FVector2f(ViewSize.X,0),Color(10,20,34,.22f*GA)}
         },Orient_Vertical);
     }
 
     const float X=ShadyportMenu::Left;
+    if (bPage) Player.Stage.Page=1;
     if (Player.bSettings)
     {
         Layer=ShadyportSettingsPanel::Paint({Player.SettingsPanel,Player.Prefs},G,Out,Layer);
@@ -187,17 +179,15 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
     if (Player.bBase)
     {
         const auto Dark=Color(12,23,38,.92f);
-        Round(X,75,31,3,0,Cyan);
-        Text(X+44,65,11,TEXT("THE BAY     /     PORTUGAL"),Fog,FName("Bold"));
         if (Player.bGarageMenu)
         {
-            Text(X-3,92,42,TEXT("Garage"),White,FName("Black"));
+            Pen.Heading(TEXT("Garage"),T*.12f,1,108);
             Text(X,161,13,TEXT("CHANGE CAR"),Lime,FName("Bold"));
             for (int32 Variant=AShadyportCar::FirstGarageCar;Variant<=AShadyportCar::LastGarageCar;++Variant)
             {
                 const float Y=192+(Variant-AShadyportCar::FirstGarageCar)*58;
                 const bool Focus=Player.GarageFocus==Variant,Active=Player.GarageCarIndex==Variant;
-                Round(X,Y,378,54,8,Focus ? Cyan : Dark,Active ? Lime : Dark,Active ? 2 : 0);
+                Round(X,Y,378,54,8,Focus ? Gold : Dark,Active ? Lime : Dark,Active ? 2 : 0);
                 Text(X+20,Y+12,17,AShadyportCar::FleetName(Variant),Focus ? Cobalt : White,FName("Bold"));
                 if (Active) Text(X+302,Y+17,10,TEXT("ACTIVE"),Focus ? Cobalt : Lime,FName("Bold"));
             }
@@ -208,7 +198,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
             Out.PopClip();
             return Layer;
         }
-        Text(X-3,92,42,TEXT("My Base"),White,FName("Black"));
+        Pen.Heading(TEXT("My Base"),T*.12f,1,108);
         Text(X,172,13,TEXT("CHOOSE A ROLE"),Fog,FName("Bold"));
         const TCHAR* Descriptions[]={
             TEXT("Search the Bay for crates and sell at the dock."),
@@ -219,7 +209,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         {
             const float Y=205+I*79;
             const bool Focus=Player.BaseRow==I,Chosen=Player.BaseProfile==I;
-            Round(X,Y,474,71,8,Focus ? Cyan : Dark,Chosen ? Lime : Color(255,255,255,.14f),Chosen ? 2.f : 1.f);
+            Round(X,Y,474,71,8,Focus ? Gold : Dark,Chosen ? Lime : Color(255,255,255,.14f),Chosen ? 2.f : 1.f);
             Text(X+20,Y+8,17,ShadyportCity::Name(I),Focus ? Cobalt : White,FName("Bold"));
             Text(X+20,Y+39,12,Descriptions[I],Focus ? Cobalt : Fog);
             if (Chosen) Text(X+375,Y+11,10,TEXT("ACTIVE"),Focus ? Cobalt : Lime,FName("Bold"));
@@ -229,13 +219,13 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         {
             const float Y=447+I*43;
             const bool Focus=Player.BaseRow==3+I;
-            Round(X,Y,474,38,6,Focus ? Cyan : Dark,I==3 && !Focus ? Lime : Color(255,255,255,.12f),1.f);
+            Round(X,Y,474,38,6,Focus ? Gold : Dark,I==3 && !Focus ? Lime : Color(255,255,255,.12f),1.f);
             if (I==1) Text(X+20,Y+10,11,TEXT("IP AND PORT"),Focus ? Cobalt : Fog,FName("Bold"));
             Text(X+(I==1 ? 142 : 20),Y+7,14,Actions[I],Focus ? Cobalt : I==3 ? Lime : White,FName("Bold"));
         }
-        Round(810,80,394,270,12,Dark,Color(74,216,232,.35f),1.f);
-        Text(838,103,12,TEXT("VAULT    /    ON THIS PC"),Cyan,FName("Bold"));
-        Text(836,133,32,*FString::Printf(TEXT("%d credits"),Player.Home.Credits),White,FName("Black"));
+        Round(810,80,394,270,12,Dark,Gold.CopyWithNewOpacity(.35f),1.f);
+        Text(838,103,12,TEXT("VAULT    /    ON THIS PC"),Gold,FName("Bold"));
+        Text(836,133,32,*FString::Printf(TEXT("%d credits"),Player.Home.Credits),White,FName("Bold"));
         Round(838,201,338,1,0,Color(168,189,208,.28f));
         const int32 Counts[]={Player.Home.Hauls,Player.Home.Arrests,Player.Home.Deliveries};
         const TCHAR* Titles[]={TEXT("Bags extracted"),TEXT("Arrests"),TEXT("Deliveries")};
@@ -253,7 +243,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         Text(838,380,16,TEXT("TEST ZONE    /    ADMIN"),Lime,FName("Bold"));
         Text(838,414,12,TEXT("Rivermouth Yard · Free practice"),White);
         const bool GarageFocus=Player.BaseRow==8;
-        Round(810,462,394,65,12,GarageFocus ? Cyan : Dark,Lime,1);
+        Round(810,462,394,65,12,GarageFocus ? Gold : Dark,Lime,1);
         Text(838,470,11,TEXT("GARAGE"),GarageFocus ? Cobalt : Lime,FName("Bold"));
         Text(838,490,18,AShadyportCar::FleetName(Player.GarageCarIndex),GarageFocus ? Cobalt : White,FName("Bold"));
         Text(1054,495,12,TEXT("Change car"),GarageFocus ? Cobalt : Fog);
@@ -268,156 +258,80 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         return Layer;
     }
 
-    // 2. Approved Farol · Sal & Cobalto Menu UI (slow staggered fade-in after 100%)
-    if (BootT>=3.2f || !bShowBoot)
+    // 2. The cylinder holds one round for each row. The chosen round sits in front of its chamber.
+    auto& Stage=Player.Stage;
     {
-        const float BrandA=bShowBoot ? EaseOut(.25f,1.35f,RevealT) : 1.f;
-        const float BrandY=(1.f-BrandA)*10.f;
-
-        // Top-center live Bruma compass tracking cursor X
-        const float CompA=bShowBoot ? EaseOut(.34f,1.42f,RevealT) : 1.f;
-        if (CompA>.01f)
+        using namespace ShadyportTambor;
+        const float Dt=Stage.Clock.Tick();
+        if (Stage.Page!=0) { Stage.Page=0; Stage.Entered=0; Stage.Row=INDEX_NONE; }
+        Stage.Entered=bShowBoot ? RevealT : FMath::Max(Stage.Entered+Dt,0.f);
+        // The first entry follows the name. Coming back from a page is quicker.
+        const float Enter=bShowBoot ? FMath::Max(0.f,(RevealT-.35f)*.62f) : Stage.Entered;
+        const int32 Row=FMath::Clamp(Player.MenuRow,0,ShadyportMenu::Count-1);
+        const float Mid=ShadyportMenu::RowMiddle(Row);
+        const float PlateGoal=42+FPen::Width(ShadyportMenu::Names[Row],34)+62;
+        if (Stage.Row==INDEX_NONE)
         {
-            const float CX=640.f, CY=24.f+(1.f-CompA)*8.f;
-            const float ShiftX=NormX*34.f;
-            // Cyan center triangle
-            Stroke(0,0,{{CX-5,CY},{CX+5,CY},{CX,CY+6},{CX-5,CY}},Cyan.CopyWithNewOpacity(CompA),2.f);
-            for (int32 K=-12;K<=12;++K)
-            {
-                const float TX=CX+K*13.f+ShiftX;
-                const float Fade=FMath::Clamp(1.f-FMath::Abs(TX-CX)/165.f,0.f,1.f);
-                const float TH=(K%6==0) ? 9.f : 5.f;
-                Round(TX,CY+10.f,1.2f,TH,0,White.CopyWithNewOpacity(Fade*.62f*CompA));
-            }
-            Text(CX-88.f+ShiftX*.4f,CY+22.f,9,ShadyportText::Portuguese() ? TEXT("NO") : TEXT("NW"),Fog.CopyWithNewOpacity(.8f*CompA),FName("Bold"));
-            Text(CX-4.f+ShiftX*.4f,CY+22.f,9,TEXT("N"),Cyan.CopyWithNewOpacity(CompA),FName("Bold"));
-            Text(CX+72.f+ShiftX*.4f,CY+22.f,9,TEXT("NE"),Fog.CopyWithNewOpacity(.8f*CompA),FName("Bold"));
+            Stage.Spin.Set(RowSpin(Row,Mid));
+            Stage.PlateY.Set(Mid);
+            Stage.PlateW.Set(0);
+            Stage.Moved=10;
+            Stage.Row=Row;
         }
+        if (Stage.Row!=Row)
+        {
+            Stage.Row=Row;
+            Stage.Moved=0;
+            Stage.PlateW.X=FMath::Min(Stage.PlateW.X,PlateGoal)*.5f;
+        }
+        Stage.Moved+=Dt;
+        // Shortest way around to the chamber of the row.
+        const float Goal=RowSpin(Row,Mid);
+        Stage.Spin.To(Stage.Spin.X+FMath::FindDeltaAngleRadians(Stage.Spin.X,Goal),Dt,430,23);
+        Stage.PlateY.To(Mid,Dt,900,44);
+        if (Enter>.22f) Stage.PlateW.To(PlateGoal,Dt,620,32);
 
-        Text(X,94.f+BrandY,58,TEXT("Shadyport"),White.CopyWithNewOpacity(BrandA),FName("Black"));
+        const float Roll=ShadyportTambor::Out(Enter,0,.62f),Kick=Stage.Shot.T<.4f ? FMath::Exp(-Stage.Shot.T*13)*13 : 0.f;
+        const FVector2f Hub(HubX-(1-Roll)*430-Kick+NormX*5,HubY+NormY*3);
+        const float Idle=.012f*FMath::Sin(T*.7f);
+        const bool bGone=Stage.Shot.T<1.f && Stage.Fired==Row;
+        Pen.Wheel(Hub,HubR,Stage.Spin.X-(1-Roll)*3.4f+Idle,255&~(Enter>.22f ? 1u<<Row : 0u),ShadyportTambor::Smooth(Enter,0,.2f));
 
-        // Left vertical rail line + sliding Ciano Sinal active indicator
-        const float RailA=bShowBoot ? EaseOut(.40f,1.48f,RevealT) : 1.f;
-        const float RailTop=ShadyportMenu::Rows[0].Y+4.f;
-        const float RailBot=ShadyportMenu::Rows[ShadyportMenu::Count-1].Y+ShadyportMenu::Rows[ShadyportMenu::Count-1].Height-4.f;
-        Round(X,RailTop,1.2f,RailBot-RailTop,0,White.CopyWithNewOpacity(.22f*RailA));
-
-        const auto& ActiveRow=ShadyportMenu::Rows[FMath::Clamp(Player.MenuRow,0,ShadyportMenu::Count-1)];
-        Round(X-1.f,ActiveRow.Y+8.f,3.f,FMath::Max(22.f,ActiveRow.Height-16.f),1.5f,Cyan.CopyWithNewOpacity(RailA));
-
+        // The chosen row, then the others on top of the photo.
+        const float PlateA=bGone ? 0.f : ShadyportTambor::Smooth(Enter,.2f,.3f);
+        const float PlateX=RowLeft(Stage.PlateY.X)-14-Kick+NormX*5;
+        if (PlateA>0)
+        {
+            Pen.Box(PlateX+6,Stage.PlateY.X-18,FMath::Max(0.f,Stage.PlateW.X-30),48,Deep.CopyWithNewOpacity(.35f*PlateA),10);
+            Pen.Round(PlateX,Stage.PlateY.X-24,Stage.PlateW.X,48,PlateA);
+        }
         for (int32 I=0;I<ShadyportMenu::Count;++I)
         {
-            const auto& Row=ShadyportMenu::Rows[I];
-            const bool Active=I==Player.MenuRow;
-            const float ItemA=bShowBoot ? EaseOut(.40f+I*.07f,1.45f+I*.07f,RevealT) : 1.f;
-            if (ItemA<=.005f) continue;
-            const float ItemY=Row.Y+(1.f-ItemA)*10.f;
-            const float ShiftX=Active ? 12.f : 0.f;
-            const float TextX=X+20.f+ShiftX;
-            if (Active) Diamond(TextX-10.f,ItemY+Row.Height*.48f,4.5f,Cyan.CopyWithNewOpacity(ItemA));
-            const float FontPx=(I==ShadyportMenu::Map) ? 23.f : (I==ShadyportMenu::Quit ? 15.f : 18.f);
-            const FLinearColor LabelTint=Active ? (I==ShadyportMenu::Map ? Cyan : White) : White.CopyWithNewOpacity(.70f);
-            BrumaText(TextX,ItemY+(I==ShadyportMenu::Map ? 12.f : 7.f),FontPx,Row.Label,LabelTint.CopyWithNewOpacity(LabelTint.A*ItemA));
+            const float A=ShadyportTambor::Out(Enter,.16f+I*.05f,.48f+I*.05f);
+            if (A<=.005f) continue;
+            const float Middle=ShadyportMenu::RowMiddle(I),Start=ShadyportMenu::RowLeft(I)+(1-A)*-46+NormX*5;
+            // The lettering turns dark where the round covers it.
+            const float Pop=bGone ? 0.f : 1-ShadyportTambor::Smooth(FMath::Abs(Stage.PlateY.X-Middle),4,22);
+            if (I==Row && bGone) continue;
+            Pen.Label(Start+12*Pop,Middle,30+4*Pop,ShadyportMenu::Names[I],
+                FMath::Lerp(White,Ink,Pop*PlateA).CopyWithNewOpacity(FMath::Lerp(.88f,1.f,Pop)*A),0,false,Pop<.2f);
         }
-
-        // Bottom subtle key hints
-        const float HintA=bShowBoot ? EaseOut(.78f,1.72f,RevealT) : 1.f;
-        Text(X,666.f,10,TEXT("↑ ↓  NAVIGATE      ENTER  CONFIRM"),Fog.CopyWithNewOpacity(.78f*HintA),FName("Bold"));
+        constexpr FHint Keys[]={{TEXT("↑ ↓"),TEXT("Navigate")},{TEXT("Enter"),TEXT("Confirm")}};
+        Pen.Hints(1204,676,Keys,true,ShadyportTambor::Out(Enter,.5f,.9f));
     }
 
-    // 3. Approved 1-to-1 Pre-loader: Slow radial backdrop fade-in + Hexagonal Lacre (FU|GA) + Pixel-Accurate Glass Water Bubble + Lacre Curtain Wipe
-    if (bShowBoot && BootT<3.95f)
+    // 3. The finished name lands from the opening and stays as the menu title
+    if (Player.NameArt)
     {
-        const float WipeP=Smooth(3.20f,3.92f,BootT);
-        const float ClipRight=ViewSize.X*(1.f-WipeP);
-        if (ClipRight>2.f)
-        {
-            Out.PushClip(FSlateClippingZone(FSlateRect(0.f,0.f,ClipRight,ViewSize.Y)));
-
-            // Slow filmic radial Cobalto Noite fade-in of the live Farol backdrop from 0% -> 100%
-            const float VeilAlpha=FMath::Lerp(1.f,.16f,FMath::Pow(BootP,1.18f));
-            if (Player.BootVignetteTex)
-            {
-                FSlateBrush VigBrush;
-                VigBrush.SetResourceObject(Player.BootVignetteTex);
-                FSlateDrawElement::MakeBox(Out,++Layer,WholeView,&VigBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(VeilAlpha));
-            }
-            else
-            {
-                FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
-                    ESlateDrawEffect::None,CobaltDeep.CopyWithNewOpacity(VeilAlpha));
-            }
-
-            const float CX=640.f, CY=340.f;
-
-            // Center fracture line glow when the Lacre cracks (0.03 -> 0.22)
-            if (BootP>.03f && BootP<.22f)
-            {
-                const float F=1.f-FMath::Abs((BootP-.11f)/.09f);
-                Round(CX-44.f,CY-78.f,88.f,156.f,44.f,Cyan.CopyWithNewOpacity(F*.16f));
-                Round(CX-1.5f,CY-68.f,3.f,136.f,1.5f,Cyan.CopyWithNewOpacity(F*.88f));
-            }
-
-            // Phase A: Pointed Hexagonal FU | GA Lacre halves (1:1 SVG geometry baked into BootSealLeftTex / BootSealRightTex)
-            const float Crack=Smooth(.04f,.26f,BootP);
-            const float SealA=1.f-Smooth(.16f,.30f,BootP);
-            if (SealA>.01f && Player.BootSealLeftTex && Player.BootSealRightTex)
-            {
-                const float Split=Crack*272.f;
-                const float SW=136.f, SH=136.f;
-                FSlateBrush SealLBrush, SealRBrush;
-                SealLBrush.SetResourceObject(Player.BootSealLeftTex);
-                SealRBrush.SetResourceObject(Player.BootSealRightTex);
-                FSlateDrawElement::MakeBox(Out,++Layer,Geo(CX-SW-Split,CY-SH*.5f,SW,SH),&SealLBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(SealA));
-                FSlateDrawElement::MakeBox(Out,++Layer,Geo(CX+Split,CY-SH*.5f,SW,SH),&SealRBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(SealA));
-                Text(CX-SW+66.f-Split,CY-21.f,24,TEXT("FU"),White.CopyWithNewOpacity(SealA),FName("Black"));
-                Text(CX+24.f+Split,CY-21.f,24,TEXT("GA"),White.CopyWithNewOpacity(SealA),FName("Black"));
-            }
-
-            // Phase B: Pixel-accurate 1-to-1 Glass Water Bubble (waves, meniscus, caustics, micro-bubbles, glass reflection, Ciano Sinal ring)
-            const float Appear=Smooth(.10f,.28f,BootP);
-            const float WaterP=Smooth(.16f,.98f,BootP);
-            if (Appear>.01f)
-            {
-                const float Spring=Appear<1.f ? Appear+FMath::Sin(Appear*UE_PI)*.04f : 1.f;
-                const float BA=FMath::Min(1.f,Appear*1.2f);
-
-                if (Player.BootBubbleTex)
-                {
-                    constexpr float DrawSide=320.f; // Maps 114px internal radius cleanly to ~101px on 1280x720
-                    FSlateBrush BubBrush;
-                    BubBrush.SetResourceObject(Player.BootBubbleTex);
-                    FSlateDrawElement::MakeBox(Out,++Layer,Geo(CX-DrawSide*.5f,CY-DrawSide*.5f,DrawSide,DrawSide),
-                        &BubBrush,ESlateDrawEffect::None,White);
-                }
-
-                // Centered circular Lookout orb filling the entire white-rimmed medallion flush (zero inner gap)
-                const float MedR=38.f*Spring;
-                const float IconR=37.5f*Spring;
-                if (Player.LookoutArt)
-                {
-                    FSlateBrush IconBrush;
-                    IconBrush.SetResourceObject(Player.LookoutArt);
-                    FSlateDrawElement::MakeBox(Out,++Layer,Geo(CX-IconR,CY-IconR,IconR*2.f,IconR*2.f),
-                        &IconBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(BA));
-                }
-                Round(CX-MedR,CY-MedR,MedR*2.f,MedR*2.f,MedR,
-                    FLinearColor::Transparent,White.CopyWithNewOpacity(.34f*BA),1.5f);
-
-                // Minimal clean percentage below bubble
-                const FString PctStr=FString::Printf(TEXT("%02d%%"),FMath::RoundToInt(WaterP*100.f));
-                Text(CX-17.f,CY+124.f,12,*PctStr,White.CopyWithNewOpacity(.88f*BA),FName("Bold"));
-            }
-
-            // Leading Ciano Sinal edge on the sweeping Lacre curtain wipe
-            if (WipeP>.01f && WipeP<.99f)
-            {
-                FSlateDrawElement::MakeBox(Out,++Layer,
-                    G.ToPaintGeometry(FVector2f(2.5f,ViewSize.Y),FSlateLayoutTransform(FVector2f(ClipRight-2.5f,0.f))),
-                    FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,Cyan);
-            }
-            Out.PopClip();
-        }
+        const float Glide=bShowBoot ? Smooth(.18f,1.02f,RevealT) : 1.f;
+        const float W=FMath::Lerp(AShadyportIntro::NameWidth,430.f,Glide), H=W*AShadyportIntro::NameHeight/AShadyportIntro::NameWidth;
+        const float NameX=FMath::Lerp(640.f-AShadyportIntro::NameWidth*.5f,X,Glide);
+        const float NameY=FMath::Lerp(360.f,134.f,Glide)-H*.5f;
+        const float NameA=bShowBoot ? Smooth(0.f,.14f,RevealT) : 1.f;
+        FSlateBrush NameBrush;
+        NameBrush.SetResourceObject(Player.NameArt);
+        if (NameA>.005f)
+            FSlateDrawElement::MakeBox(Out,++Layer,Geo(NameX,NameY,W,H),&NameBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(NameA));
     }
 
     Out.PopClip();
@@ -431,9 +345,25 @@ int32 UShadyportGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G
     const auto* P=GetOwningPlayer<AShadyportGallery>();
     if (!P) return Layer;
     if (P->bFitting) return PaintWardrobe(*P,G,Out,Layer);
-    if (P->View==EGalleryView::Menu && P->bMap && !P->bBase && !P->bSettings)
-        return ShadyportWorldMap::Paint(P->WorldMap,P->MapTerrain,P->MapFog,G,Out,Layer);
-    if (P->View==EGalleryView::Menu) return PaintMenu(*P,G,Out,Layer);
+    if (P->View==EGalleryView::Menu)
+    {
+        auto& Shot=P->Stage.Shot;
+        Shot.T+=ShotClock.Tick();
+        const bool bMap=P->bMap && !P->bBase && !P->bSettings;
+        if (bMap)
+        {
+            P->Stage.Page=2;
+            Layer=ShadyportWorldMap::Paint(P->WorldMap,P->MapTerrain,P->MapFog,G,Out,Layer);
+        }
+        else Layer=PaintMenu(*P,G,Out,Layer);
+        const ShadyportTambor::FPen Pen(G,Out,Layer,Scale(G),nullptr);
+        // The map opens through the barrel of the shot.
+        if (bMap && Shot.T<.75f)
+            Pen.Barrel({FMath::Lerp(Shot.X+90,640.f,ShadyportTambor::Smooth(Shot.T,0,.4f)),FMath::Lerp(Shot.Y+24,360.f,ShadyportTambor::Smooth(Shot.T,0,.4f))},
+                30+3300*FMath::Pow(Shot.T/.75f,2.6f));
+        Shot.Paint(Pen);
+        return Layer;
+    }
     if (!P->Items.IsValidIndex(P->Selected)) return Layer;
     const auto& T=P->Items[P->Selected];
     const FVector2D Extent=(G.GetLocalSize()*.5)/Scale(G)-FVector2D(640,360);
@@ -498,7 +428,7 @@ FReply UShadyportGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerE
         if (I>=0 && I!=P->MenuRow)
         {
             P->MenuRow=I;
-            ShadyportSfx::MenuCue(P,false);
+            ShadyportSfx::Menu(P,ShadyportSfx::EMenu::Move);
         }
     }
     return FReply::Handled();
@@ -507,7 +437,7 @@ FReply UShadyportGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerE
 FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<AShadyportGallery>();
-    if (P && P->IsMenuLoading()) return FReply::Handled();
+    if (P && P->IsMenuLoading()) { P->Action(E.GetEffectingButton()); return FReply::Handled(); }
     if (P && P->bSettings && P->View==EGalleryView::Menu)
     {
         // While a key is being captured any mouse button becomes the new key.

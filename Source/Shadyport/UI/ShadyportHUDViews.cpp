@@ -60,7 +60,7 @@ namespace ShadyportHUDCanvas
                     for (int Off : {0,29}) B.Line(U,V+Off,U+11,V+Off+(J%2 ? 5 : -5),Sand,2.6f);
                 }
             }
-            B.Say(Table ? TEXT("Scoreboard") : TEXT("The Bay"),X+58,Y,53,Paper,700,0,-18);
+            B.SayTitle(Table ? TEXT("Scoreboard") : TEXT("The Bay"),X+58,Y,48,Paper,700);
             B.Say(FString(TEXT("Open Bay")),X+956,Y,31,Sand,225,2);
         }
 
@@ -212,7 +212,7 @@ namespace ShadyportHUDCanvas
                     B.Say(Captions[J],A+40,T+159+49*J,23,Paper);
                 }
             }
-            B.Say(TEXT("Open Bay  ·  The game keeps running"),
+            B.SayNote(TEXT("Open Bay  ·  The game keeps running"),
                 L,T+551,19,Haze,706);
             B.Frame(L+743,T+522,213,56,Haze);
             B.Say(TEXT("Back to match"),L+849,T+550,21,Paper,190,1);

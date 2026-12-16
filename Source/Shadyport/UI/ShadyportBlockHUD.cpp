@@ -25,6 +25,11 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
         B.Label(Text,X+1.2f,Y+1.4f,Size,Black,Limit,Centre);
         B.Label(Text,X,Y,Size,Color,Limit,Centre);
     };
+    const auto Message=[&](FString Text,float X,float Y,float Size,FLinearColor Color,float Limit)
+    {
+        B.Note(Text,X+1.2f,Y+1.4f,Size,Black,Limit,true);
+        B.Note(Text,X,Y,Size,Color,Limit,true);
+    };
     const auto Tint=[](int32 Profile){return Profile==ShadyportCity::Civil ? Mint : Profile==ShadyportCity::Thief ? Yellow : Blue;};
     if (Shop.bLab)
     {
@@ -35,7 +40,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
         if (Shop.Available(P) && (Shop.Near(P) || Shop.AtCars(P)))
             Label(ShadyportKeys::Name(EShadyportAction::Use)+(Shop.AtCars(P) ? TEXT("   Buy car") : TEXT("   Buy equipment")),Mid,H*.5f+80,20,Light,420,true);
         if (Now<NoticeUntil || Now<PC.MessageUntil)
-            Label(Now<PC.MessageUntil ? PC.CityMessage : Bulletin,Mid,H-190,20,Light,520,true);
+            Message(Now<PC.MessageUntil ? PC.CityMessage : Bulletin,Mid,H-190,20,Light,520);
         if (ShadyportKeys::Down(&PC,EShadyportAction::Scores) || PC.MapOpen())
         {
             UI.Panel(Mid-326,H*.5f-217,652,434,Paint(0x0C1726,.98f),12);
@@ -122,7 +127,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
             B.Label(Captions[I],L+603,Y,18,Light,188);
             B.Label(FString::FromInt(Counts[I]),L+806,Y,21,Gold,40,true);
         }
-        B.Label(TEXT("Practice does not affect your vault."),L+603,T+369,15,Muted,240);
+        B.Note(TEXT("Practice does not affect your vault."),L+603,T+369,15,Muted,240);
         return;
     }
 
@@ -161,7 +166,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
     else Objective=TEXT("Pick up the keycard");
     const auto Delta=Goal-P.GetActorLocation();
     const FBruma Overlay{{{B.HUD,B.Canvas,FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)},nullptr,B.BrumaAtlas}};
-    const FObjective Target{Goal,FString(ShadyportCity::Name(Job)).ToUpper(),Objective,
+    const FObjective Target{Goal,ShadyportType::Upper(ShadyportCity::Name(Job)),Objective,
         Goal==Ferry || Goal==Depot ? TEXT("Dock") : TEXT("Bank"),GoalIcon};
     DrawBruma(Overlay,nullptr,P,PC,GS,Target);
     if (Shop.Available(P))
@@ -200,7 +205,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
     if (PC.Cipher && GS.bLocked && PC.bCard && Delta.Size()<=ShadyportCity::Reach)
     {
         B.Panel(Mid-185,H*.5f+86,370,81,Black,10);
-        B.Label(TEXT("From right to left"),Mid,H*.5f+109,16,Light,333,true);
+        B.Note(TEXT("From right to left"),Mid,H*.5f+109,16,Light,333,true);
         const TCHAR* Digits[]={TEXT(""),TEXT("LEFT"),TEXT("UP"),TEXT("RIGHT")};
         for (int32 I=0;I<3;++I)
             B.Label(Digits[PC.Cipher/(I==0 ? 1 : I==1 ? 10 : 100)%10],Mid+95-I*95,H*.5f+144,21,
@@ -209,5 +214,5 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
     if (P.HasCase() && GS.HoldStart>=0)
         B.Bar(Mid-110,H-166,220,4,float(GS.Elapsed()-GS.HoldStart)/ShadyportRules::CaseState::Hold,Gold);
     if (Now<PC.MessageUntil || Now<NoticeUntil)
-        Label(Now<PC.MessageUntil ? PC.CityMessage : Bulletin,Mid,H-137,18,Light,490,true);
+        Message(Now<PC.MessageUntil ? PC.CityMessage : Bulletin,Mid,H-137,18,Light,490);
 }

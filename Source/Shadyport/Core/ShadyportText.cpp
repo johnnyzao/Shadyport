@@ -1,4 +1,5 @@
 #include "ShadyportText.h"
+#include "ShadyportFonts.h"
 #include "ShadyportSettings.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
@@ -19,8 +20,6 @@ namespace
     constexpr FEntry Portuguese[]={
 #include "ShadyportPortuguese.inl"
     };
-    // Follows accents, which FString::ToUpper does not.
-    FString Upper(const FString& Value) { return FText::FromString(Value).ToUpper().ToString(); }
     constexpr TCHAR LanguageKey[]=TEXT("Language");
 
     // FString keys ignore case by default. "Active" and "ACTIVE" are different captions here.
@@ -110,8 +109,8 @@ namespace
                 if (!English.Contains(TEXT("%")))
                 {
                     Exact.Add(English,Entry.Local);
-                    const FString Heading=Upper(English);
-                    if (!Capitals.Contains(Heading)) Capitals.Add(Heading,Entry.Local);
+                    const FString Upper=ShadyportType::Upper(English);
+                    if (!Capitals.Contains(Upper)) Capitals.Add(Upper,Entry.Local);
                     continue;
                 }
                 FTemplate Line;
@@ -139,8 +138,8 @@ namespace
                 return true;
             }
             // Headings capitalise a caption that is stored in sentence case.
-            if (Line.Len()>2 && Upper(Line).Equals(Line,ESearchCase::CaseSensitive))
-                if (const FString* Found=Capitals.Find(Line)) { Result=Upper(*Found); return true; }
+            if (Line.Len()>2 && ShadyportType::Upper(Line).Equals(Line,ESearchCase::CaseSensitive))
+                if (const FString* Found=Capitals.Find(Line)) { Result=ShadyportType::Upper(*Found); return true; }
             return false;
         }
 

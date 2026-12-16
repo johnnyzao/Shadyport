@@ -69,7 +69,7 @@ int32 UShadyportGalleryUI::PaintWardrobe(const AShadyportGallery& P,const FGeome
     D.Shade(-Ex,565,1280+2*Ex,155+Ey,Clear,RGB(0x060D18,.83f));
     D.Chevron(37,54,-1,Hot(20,30,169,45)?Gold:Ivory);
     D.Label(56,54,17,TEXT("BACK"),Hot(20,30,169,45)?Gold:Ivory,147);
-    D.Label(26,113,29,FString(Groups[Section]).ToUpper(),Ivory,265);
+    D.Title(26,113,29,ShadyportType::Upper(Groups[Section]),Ivory,265);
     D.Box(26,144,544,1,Line);
     D.Box(26,142,38,3,Gold);
     D.Box(16,Top+2,1,172,Line);
@@ -191,8 +191,8 @@ int32 UShadyportGalleryUI::PaintWardrobe(const AShadyportGallery& P,const FGeome
     if (Note.Contains(TEXT("_"))) Note=TEXT("In motion");
     if (Note.IsEmpty() && !P.bFaceMode && (P.Slot==3 || P.Outfit[3]))
         Note=TEXT("This backpack is a preview. In the Bay you wear the one from your inventory.");
-    if (!Note.IsEmpty()) D.Label(27,595,16,Note,Gold,530,false,true);
-    else if (Dirty) D.Label(27,595,15,TEXT("Unsaved changes"),Ivory,410,false,true);
+    if (!Note.IsEmpty()) D.Note(27,595,16,Note,Gold,530,false,true);
+    else if (Dirty) D.Note(27,595,15,TEXT("Unsaved changes"),Ivory,410,false,true);
     D.Box(27,612,386,1,Line);
     D.Box(27,624,174,44,Hot(27,624,174,44)?Ivory:Gold,4);
     D.Label(114,646,17,TEXT("Save and wear"),Night,159,true);

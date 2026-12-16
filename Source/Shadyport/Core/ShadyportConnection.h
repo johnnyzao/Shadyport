@@ -30,6 +30,8 @@ public:
     FString LastSale;
     int32 LastProfile=0;
     int32 LastGarageCar=1;
+    // Weapons loaded by the opening, one entry for each round of the cylinder.
+    TArray<TSharedPtr<struct FStreamableHandle>> Arsenal;
 #if !UE_BUILD_SHIPPING
     // A client travel creates a new controller. Consume each probe command once.
     FString LastProbeCommand;

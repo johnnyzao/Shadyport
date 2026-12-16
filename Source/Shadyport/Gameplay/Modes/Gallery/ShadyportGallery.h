@@ -8,6 +8,7 @@
 #include "ShadyportKeys.h"
 #include "ShadyportSettings.h"
 #include "ShadyportSettingsPanel.h"
+#include "ShadyportTambor.h"
 #include "ShadyportWorldMap.h"
 #include "ShadyportGallery.generated.h"
 
@@ -70,7 +71,11 @@ private:
     void FrameWardrobe();
     void Dress(FKey Key);
     float MenuTime=0;
-    float MenuBootTime=0;
+    // Cylinder, rounds and shots of the menu. Only the painting advances it.
+    mutable ShadyportTambor::FMenu Stage;
+    FTimerHandle Leaving;
+    void FireRow();
+    void LeaveMenu(TFunction<void(AShadyportGallery&)> Go);
     bool bMenuBootDone=false;
     bool IsMenuLoading() const { return View==EGalleryView::Menu && !bBase && !bMenuBootDone; }
     bool bMenuIdleLimit=false;
@@ -96,6 +101,7 @@ private:
     void SettingsRelease();
 #if !UE_BUILD_SHIPPING
     void SettingsProbe(const FString& Path);
+    void MenuProbe(const FString& Folder);
     void DisplayProbe(const FString& Path);
     void CrosshairProbe(const FString& Path);
 #endif
@@ -121,11 +127,8 @@ private:
     UPROPERTY() TArray<TObjectPtr<AActor>> Display;
     UPROPERTY() TObjectPtr<class UAudioComponent> MenuAmbience;
     UPROPERTY() TObjectPtr<class UTexture2D> MenuArt;
-    UPROPERTY() TObjectPtr<class UTexture2D> LookoutArt;
-    UPROPERTY() TObjectPtr<class UTexture2D> BootBubbleTex;
-    UPROPERTY() TObjectPtr<class UTexture2D> BootSealLeftTex;
-    UPROPERTY() TObjectPtr<class UTexture2D> BootSealRightTex;
-    UPROPERTY() TObjectPtr<class UTexture2D> BootVignetteTex;
+    UPROPERTY() TObjectPtr<class UTexture2D> NameArt;
+    UPROPERTY() TObjectPtr<class AShadyportIntro> Intro;
     UPROPERTY() TObjectPtr<class UTexture2D> ClothingArt;
     UPROPERTY() TObjectPtr<class UTexture2D> Portraits;
     UPROPERTY() TObjectPtr<class UTexture2D> CategoryArt;
@@ -162,6 +165,7 @@ public:
 private:
     FVector2D HoverPos=FVector2D(-1,-1);
     bool bSpinning=false;
+    mutable ShadyportTambor::FClock ShotClock;
     int32 PaintWardrobe(const AShadyportGallery& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer) const;
     bool WardrobeClick(AShadyportGallery& P,FVector2D V);
     int32 PaintMenu(const AShadyportGallery& Player, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer) const;

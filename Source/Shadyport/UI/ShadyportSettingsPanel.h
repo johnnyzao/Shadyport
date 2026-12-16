@@ -124,5 +124,8 @@ namespace ShadyportSettingsPanel
         bool bVeil=false;      // the match draws over the live game
     };
 
+    // Sound of an answer: chamber, tab, value or latch.
+    void Sound(const UObject* Owner,const FPanel& Panel,EResult Result);
+
     int32 Paint(const FView& View,const FGeometry& Geometry,FSlateWindowElementList& Out,int32 Layer);
 }

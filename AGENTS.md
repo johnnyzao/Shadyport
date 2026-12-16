@@ -15,7 +15,7 @@ O ponto de contacto do Shadyport é a conversa do líder no BitBuddies. Consulta
 
 ## Interface dos menus
 
-- Usa a entrada e o ecrã de carregamento como referências visuais. As Definições ocupam uma página inteira, com Geral, Vídeo, Controlos, Áudio, Teclas e Mira.
+- Usa a entrada e o [menu Tambor](Docs/Identidade/Menu.md) como referências visuais e sonoras. Os menus novos usam `ShadyportTambor` e `ShadyportSfx::Menu`. As Definições ocupam uma página inteira, com Geral, Vídeo, Controlos, Áudio, Teclas e Mira.
 - Mantém o título Shadyport sozinho. Até aprovação explícita da marca, não acrescentes grafismos ao título, slogans, subtítulos ou frases secundárias. Evita repetir a seleção em cartões ou etiquetas e nunca simules dados de estado. Conserva instruções necessárias, avisos e feedback das ações.
 
 ## Pasta de testes

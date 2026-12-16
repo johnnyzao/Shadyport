@@ -1,34 +1,28 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ShadyportTambor.h"
 
 namespace ShadyportMenu
 {
     enum ERow : int32 { Map, Outfit, Lab, Settings, Quit, Count };
 
-    struct FRow
-    {
-        const TCHAR* Label;
-        const TCHAR* Description;
-        float Y, Width, Height;
-    };
-
     constexpr float Left = 76;
-    constexpr FRow Rows[Count] = {
-        {TEXT("MAP"), TEXT("The Bay and my base"), 214, 345, 64},
-        {TEXT("WARDROBE"), nullptr, 289, 345, 40},
-        {TEXT("TEST ZONE"), nullptr, 335, 345, 40},
-        {TEXT("SETTINGS"), nullptr, 381, 345, 40},
-        {TEXT("QUIT"), nullptr, 431, 165, 40},
+    constexpr const TCHAR* Names[Count] = {
+        TEXT("MAP"), TEXT("WARDROBE"), TEXT("TEST ZONE"), TEXT("SETTINGS"), TEXT("QUIT")
     };
+    // The rows follow the edge of the cylinder, one for each chamber.
+    constexpr float RowStep = 56, RowWidth = 380;
+    inline float RowMiddle(int32 Row) { return ShadyportTambor::HubY + (Row - (Count - 1) * .5f) * RowStep; }
+    inline float RowLeft(int32 Row) { return ShadyportTambor::RowLeft(RowMiddle(Row)); }
 
     inline int32 Hit(FVector2D Position)
     {
         for (int32 Index = 0; Index < Count; ++Index)
         {
-            const FRow& Row = Rows[Index];
-            if (Position.X >= Left && Position.X < Left + Row.Width &&
-                Position.Y >= Row.Y && Position.Y < Row.Y + Row.Height)
+            const float Start = RowLeft(Index) - 12;
+            if (Position.X >= Start && Position.X < Start + RowWidth &&
+                FMath::Abs(Position.Y - RowMiddle(Index)) < RowStep * .5f)
                 return Index;
         }
         return INDEX_NONE;

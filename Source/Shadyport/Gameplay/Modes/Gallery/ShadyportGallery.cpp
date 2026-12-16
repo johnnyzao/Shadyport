@@ -4,7 +4,7 @@
 #include "UnrealClient.h"
 #include "TimerManager.h"
 #include "ShadyportMenu.h"
-#include "ShadyportBootBubble.h"
+#include "ShadyportIntro.h"
 #include "ShadyportConnection.h"
 #include "Engine/GameInstance.h"
 #include "ShadyportLook.h"
@@ -41,12 +41,10 @@ void AShadyportGallery::BeginPlay()
     Lens->GetCameraComponent()->bConstrainAspectRatio=false;
     SetViewTarget(Lens);
     Catalog();
+    ShadyportTambor::Warm();
+    ShadyportSfx::WarmMenu(GetWorld());
     MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/T_Baia.T_Baia"), nullptr, LOAD_NoWarn);
-    LookoutArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/T_Lookout.T_Lookout"), nullptr, LOAD_NoWarn);
-    BootBubbleTex=ShadyportBootBubble::CreateDynamicRGBA(ShadyportBootBubble::BubbleSize,ShadyportBootBubble::BubbleSize);
-    BootSealLeftTex=ShadyportBootBubble::BuildSealTexture(false);
-    BootSealRightTex=ShadyportBootBubble::BuildSealTexture(true);
-    BootVignetteTex=ShadyportBootBubble::BuildVignetteTexture();
+    NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/Tambor/T_Shadyport.T_Shadyport"), nullptr, LOAD_NoWarn);
     ClothingArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Pessoas/Ladrao1024/Cais/T_Cais_UI.T_Cais_UI"));
     Portraits=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Bruma/RostosLadrao.RostosLadrao"),nullptr,LOAD_NoWarn);
     CategoryArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Bruma/CategoriasBruma.CategoriasBruma"));
@@ -172,6 +170,8 @@ void AShadyportGallery::BeginPlay()
     FString SettingsShots;
     if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportSettingsProbe="),SettingsShots) && !SettingsShots.IsEmpty())
         SettingsProbe(SettingsShots);
+    if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportMenuProbe="),SettingsShots) && !SettingsShots.IsEmpty())
+        MenuProbe(SettingsShots);
     if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportDisplayProbe="),SettingsShots) && !SettingsShots.IsEmpty())
         DisplayProbe(SettingsShots);
     if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportCrosshairProbe="),SettingsShots) && !SettingsShots.IsEmpty())
@@ -237,9 +237,16 @@ void AShadyportGallery::SwitchView(EGalleryView Next)
             FParse::Param(FCommandLine::Get(),TEXT("ShadyportBlockTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("BahiaMenuTest")) ||
-            FParse::Param(FCommandLine::Get(),TEXT("ShadyportWardrobe"));
-        MenuBootTime=bAutoSkip ? 10.f : 0.f;
+            FParse::Param(FCommandLine::Get(),TEXT("ShadyportWardrobe")) ||
+            FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportSettingsProbe=")) ||
+            FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportMenuProbe=")) ||
+            FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportCrosshairProbe="));
         bMenuBootDone=bAutoSkip;
+        if (!bMenuBootDone && !Intro)
+        {
+            Intro=GetWorld()->SpawnActor<AShadyportIntro>(FVector(-40000,0,12000),FRotator::ZeroRotator);
+            Intro->Frame(Lens->GetCameraComponent(),FVector2D(1280,720));
+        }
         if (!MenuAmbience && ShadyportSfx::CanPlay(GetWorld()))
         {
             ShadyportSfx::ApplyStoredMaster(GetWorld());
@@ -275,9 +282,27 @@ bool AShadyportGallery::InputKey(const FInputKeyEventArgs& Args)
     return Handled;
 }
 
+void AShadyportGallery::FireRow()
+{
+    const float Middle=ShadyportMenu::RowMiddle(MenuRow);
+    Stage.Shot.Fire(ShadyportMenu::RowLeft(MenuRow)-14,Middle-24,FMath::Max(150.f,Stage.PlateW.X),48);
+    Stage.Fired=MenuRow;
+}
+
+// The shot is seen before the level changes or the game closes.
+void AShadyportGallery::LeaveMenu(TFunction<void(AShadyportGallery&)> Go)
+{
+    GetWorldTimerManager().SetTimer(Leaving,FTimerDelegate::CreateWeakLambda(this,[this,Go]{ Go(*this); }),.34f,false);
+}
+
 void AShadyportGallery::Action(FKey K)
 {
-    if (IsMenuLoading()) return;
+    if (GetWorldTimerManager().IsTimerActive(Leaving)) return;
+    if (IsMenuLoading())
+    {
+        if (Intro) Intro->Skip();
+        return;
+    }
     if (bSettings && View==EGalleryView::Menu) { SettingsAction(K); return; }
     if (bFitting && K!=EKeys::MouseScrollDown && K!=EKeys::MouseScrollUp && K!=EKeys::R && K!=EKeys::SpaceBar)
     {
@@ -300,16 +325,25 @@ void AShadyportGallery::Action(FKey K)
 #endif
     if (View==EGalleryView::Menu)
     {
-        if (bBase) { BaseAction(K); return; }
+        if (bBase)
+        {
+            const int32 Row=BaseRow,Car=GarageFocus;
+            const bool bGarage=bGarageMenu;
+            BaseAction(K);
+            if (BaseRow!=Row || GarageFocus!=Car) ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Move);
+            else if (bGarage!=bGarageMenu || !bBase) ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Back);
+            return;
+        }
         if (bMap) { MapResult(ShadyportWorldMap::Key(WorldMap,K)); return; }
         if (K==EKeys::Down || K==EKeys::Up)
         {
             MenuRow=(MenuRow+ShadyportMenu::Count+(K==EKeys::Down ? 1 : -1))%ShadyportMenu::Count;
-            ShadyportSfx::MenuCue(this,false);
+            ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Move);
         }
         if (K==EKeys::Enter)
         {
-            if (MenuRow!=ShadyportMenu::Quit) ShadyportSfx::MenuCue(this,true,MenuRow==ShadyportMenu::Map);
+            FireRow();
+            ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Fire,true);
             if (MenuRow==ShadyportMenu::Outfit)
             {
                 const int32 Id=Items.IndexOfByPredicate([&](const FShadyportEntry& Item)
@@ -323,11 +357,14 @@ void AShadyportGallery::Action(FKey K)
             else if (MenuRow==ShadyportMenu::Lab)
             {
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BLOCK menu=1"));
-                UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/Patio"),true,
-                    TEXT("Admin?Parque?Profile=1"));
+                LeaveMenu([](AShadyportGallery& G)
+                {
+                    UGameplayStatics::OpenLevel(&G,TEXT("/Game/Shadyport/Maps/Patio"),true,
+                        TEXT("Admin?Parque?Profile=1"));
+                });
             }
             else if (MenuRow==ShadyportMenu::Map) OpenMap();
-            else UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
+            else LeaveMenu([](AShadyportGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });
         }
         return;
     }
@@ -346,6 +383,40 @@ void AShadyportGallery::Action(FKey K)
 void AShadyportGallery::UpdateCamera(float Dt)
 {
     auto* Cam=Lens->GetCameraComponent();
+    if (Intro && IsMenuLoading())
+    {
+        int32 W=0,H=0;
+        GetViewportSize(W,H);
+        Intro->Advance(Dt);
+        Intro->Frame(Cam,FVector2D(W,H));
+        MenuTime+=Dt;
+        bMenuBootDone=Intro->Reveal()>=1.75f;
+#if !UE_BUILD_SHIPPING
+        // -ShadyportIntroProbe=<folder> saves ten frames of the opening each second and the finished menu.
+        FString Folder;
+        if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportIntroProbe="),Folder))
+        {
+            static int32 Shot=0;
+            if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportIntroSkip")) && Intro->Elapsed()>.5f) Action(EKeys::Enter);
+            if (bMenuBootDone || Intro->Elapsed()>=Shot*.1f)
+                FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,FString::Printf(TEXT("%03d.png"),Shot++)),true,false);
+            if (bMenuBootDone)
+            {
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_INTRO done time=%.2f rounds=%d"),Intro->Elapsed(),Intro->Rounds());
+                FTimerHandle Quit;
+                GetWorldTimerManager().SetTimer(Quit,FTimerDelegate::CreateLambda([]{ FPlatformMisc::RequestExit(false); }),1.5f,false);
+            }
+        }
+#endif
+        return;
+    }
+    if (Intro)
+    {
+        Cam->PostProcessSettings.bOverride_MotionBlurAmount=false;
+        Cam->bOverrideAspectRatioAxisConstraint=false;
+        Intro->Destroy();
+        Intro=nullptr;
+    }
     if (View==EGalleryView::Menu)
     {
         if (FPlatformProperties::RequiresCookedData() && !FApp::IsBenchmarking())
@@ -355,15 +426,7 @@ void AShadyportGallery::UpdateCamera(float Dt)
             SetMenuIdleLimit(Slate.GetCurrentTime()-LastActivity>=12.);
         }
         MenuTime+=Dt;
-        if (!bMenuBootDone)
-        {
-            MenuBootTime+=Dt;
-            if (BootBubbleTex && MenuBootTime<3.95f)
-            {
-                ShadyportBootBubble::RenderBubble(BootBubbleTex,FMath::Clamp(MenuBootTime/3.2f,0.f,1.f),MenuBootTime);
-            }
-            if (MenuBootTime>=4.95f) bMenuBootDone=true;
-        }
+        bMenuBootDone=true;
         const double Orbit=FMath::Sin(MenuTime*.19);
         const FVector Eye(-525+34*Orbit,-124-59*Orbit,161+11*Orbit);
         const FVector Centre(0,-430,93);
@@ -409,6 +472,7 @@ void AShadyportGallery::PlayerTick(float Dt)
     Super::PlayerTick(Dt);
     if (!Panel || !Lens) return;
     UpdateCamera(Dt);
+    ShadyportSfx::Menu(this,WorldMap.TakeCue(),true);
     if (bMap && !bBase && View==EGalleryView::Menu) MapResult(ShadyportWorldMap::Tick(WorldMap,Dt));
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);

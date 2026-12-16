@@ -736,9 +736,13 @@ void AShadyportPlayerController::SettingsResult(ShadyportSettingsPanel::EResult 
     using ShadyportSettingsPanel::EResult;
     switch (Result)
     {
-    case EResult::Moved: ShadyportSfx::MenuCue(this,false); break;
-    case EResult::Changed: ShadyportSfx::MenuCue(this,true); break;
-    case EResult::Back: SetSettingsOpen(false); break;
+    case EResult::Moved:
+    case EResult::Changed:
+    case EResult::Slid: ShadyportSettingsPanel::Sound(this,SettingsPanel,Result); break;
+    case EResult::Back:
+        ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Back);
+        SetSettingsOpen(false);
+        break;
     case EResult::ExitToMenu:
     {
         SetSettingsOpen(false);

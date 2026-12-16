@@ -453,7 +453,7 @@ void FShadyportAdminMenu::Draw(const ShadyportHUDCanvas::FClay& Board, const ASh
     Board.Panel(X, Y, 940.f, 592.f, Paint(0x0D202C, .97f), 16.f);
     Board.Panel(X, Y, 4.f, 592.f, Yellow, 0.f);
     B.Say(TEXT("MY BASE    /    ADMINISTRATOR"), X + 32.f, Y + 26.f, 13.f, Sand, 420.f);
-    B.Say(TEXT("Item inventory"), X + 32.f, Y + 54.f, 30.f, Paper, 420.f);
+    B.SayTitle(TEXT("Item inventory"), X + 32.f, Y + 54.f, 30.f, Paper, 420.f);
     B.Say(FString::Printf(TEXT("%d items   ·   %d spawned"), Items.Num(), Spawned.Num()), X + 868.f, Y + 46.f, 15.f, Haze, 280.f, 2);
     B.Say(TEXT("×"), X + 912.f, Y + 38.f, 28.f, Muted, 28.f, 1);
 
@@ -469,7 +469,7 @@ void FShadyportAdminMenu::Draw(const ShadyportHUDCanvas::FClay& Board, const ASh
     const int32 Start = PageStart(Row, Visible.Num());
     if (Visible.IsEmpty())
     {
-        B.Say(TEXT("No items in this category."), X + 40.f, Y + 180.f, 17.f, Haze, 400.f);
+        B.SayNote(TEXT("No items in this category."), X + 40.f, Y + 180.f, 17.f, Haze, 400.f);
     }
     for (int32 I = 0; I < AdminPageSize && Visible.IsValidIndex(Start + I); ++I)
     {
@@ -482,7 +482,7 @@ void FShadyportAdminMenu::Draw(const ShadyportHUDCanvas::FClay& Board, const ASh
         if (Selected) Board.Panel(X + 32.f, RY + 5.f, 3.f, 26.f, Yellow, 1.f);
         B.Say(FString::Printf(TEXT("%02d"), Start + I + 1), X + 48.f, RY + 18.f, 13.f, Selected ? Sand : Muted, 34.f);
         B.Say(Entry.Name, X + 88.f, RY + 18.f, 17.f, Selected ? Sand : Paper, 370.f);
-        B.Say(Entry.Detail, X + 480.f, RY + 18.f, 14.f, Haze, 280.f);
+        B.SayNote(Entry.Detail, X + 480.f, RY + 18.f, 14.f, Haze, 280.f);
         const TCHAR* Verb = (Entry.Kind == WeaponDesign || Entry.Kind == CaldeiraUtility || Entry.Kind == TradeItem)
             ? TEXT("Equip") : TEXT("Spawn");
         B.Say(Verb, X + 892.f, RY + 18.f, 14.f, Selected ? Sand : Mint, 110.f, 2);
@@ -491,11 +491,11 @@ void FShadyportAdminMenu::Draw(const ShadyportHUDCanvas::FClay& Board, const ASh
     const FString Foot = Status.IsEmpty()
         ? TEXT("Enter / Click: equip or spawn   ·   Space (weapons and plate): spawn 3D   ·   ") + ShadyportKeys::Name(EShadyportAction::Admin) + TEXT(" / Esc: close")
         : Status;
-    B.Say(Foot, X + 32.f, Y + 506.f, 14.f, Status.IsEmpty() ? Haze : Mint, 876.f);
+    B.SayNote(Foot, X + 32.f, Y + 506.f, 14.f, Status.IsEmpty() ? Haze : Mint, 876.f);
 
     Board.Panel(X + 32.f, Y + 526.f, 236.f, 42.f, Paint(0x1B313E, .95f), 5.f);
     B.Say(TEXT("Clear spawned  (Backspace)"), X + 150.f, Y + 547.f, 14.f, Paper, 224.f, 1);
 
     Board.Panel(X + 668.f, Y + 526.f, 240.f, 42.f, Yellow, 5.f);
-    B.Say(TEXT("Spawn / Equip  (Enter)"), X + 788.f, Y + 547.f, 15.f, Ink, 224.f, 1);
+    B.Say(TEXT("Spawn / Equip  (Enter)"), X + 788.f, Y + 547.f, 15.f, Night, 224.f, 1);
 }

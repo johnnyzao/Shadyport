@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadyport · Entrada e fontes 02</title><link rel="icon" href="lookout.png"><style>
+@font-face{font-family:Archivo;src:url(fontes/archivo-black.woff2)}
+@font-face{font-family:Barlow;src:url(fontes/barlow.woff2)}
+@font-face{font-family:Bric;font-weight:600;src:url(fontes/bricolage-grotesque.woff2)}
+:root{--ink:#1a2224;--dull:#50605e;--line:#16222132;--hot:#ef522b;--pad:clamp(18px,3.8vw,82px);--paper:#f8f8f3}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif}
+button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;touch-action:manipulation;transition:background .18s,color .18s,box-shadow .18s}
+button:hover,a:hover{color:#b63610}
+button:focus-visible,a:focus-visible{outline:3px solid #006f78;outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,a,.row,header,nav,.tools,.group,.brand{display:flex;align-items:center;justify-content:center;gap:9px}
+[hidden]{display:none!important}
+.app{min-height:570px;height:100dvh;display:flex;flex-direction:column}
+header{height:clamp(65px,8.7vh,89px);flex:none;padding:0 var(--pad);justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.logo{font:clamp(26px,2.1vw,38px)/1 Archivo;letter-spacing:-.088em;transform:skewX(-11deg);display:flex;align-items:center}
+.logo:before{content:'';width:.16em;height:.7em;border-left:.16em solid var(--hot);border-right:.16em solid var(--hot);margin-right:.16em}
+small,.mono{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand small{border-left:1px solid var(--line);padding:4px 0 4px 18px;margin-left:12px}
+header nav{position:absolute;left:50%;transform:translateX(-50%);gap:28px;height:100%}
+nav button{height:100%;position:relative;font-size:15px;font-weight:600;color:var(--dull);white-space:nowrap}
+nav svg{width:18px}
+nav button.on{color:var(--ink)}
+nav button.on:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--hot)}
+a{font-size:14px;font-weight:bold;border:1px solid var(--line);padding:10px 16px;border-radius:7px}
+a svg{width:17px;height:17px}
+main{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#f3f4ef 0,#e1e5df 60%,#d1d7d1);isolation:isolate}
+main:before{content:'';position:absolute;inset:0;background:radial-gradient(#25332e28 .82px,transparent 1px) center/21px 21px;mask-image:linear-gradient(90deg,black,transparent 34%,transparent 66%,black);pointer-events:none}
+.info,.status{position:absolute;z-index:2;top:clamp(20px,4vh,52px);left:var(--pad);pointer-events:none}
+.info small{display:flex;align-items:center;gap:9px;color:#425150}
+.info small:before{content:'';height:8px;width:8px;border-radius:50%;background:var(--hot)}
+h1,h2{font:normal clamp(38px, min(5.1vw,7.6vh),95px)/1 Archivo;letter-spacing:-.078em;text-transform:uppercase;margin:8px 0 6px;transform:skewX(-9deg);transform-origin:left bottom}
+#finish{font-size:clamp(14px,1.15vw,19px);color:var(--dull)}
+.status{left:auto;right:var(--pad);text-align:right;color:var(--dull);display:flex;align-items:center;gap:10px}
+.status svg{width:24px;height:24px}
+#orbit{position:absolute;inset:0;display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none;outline-offset:-4px}
+#orbit:active{cursor:grabbing}
+#orbit:after{content:'';position:absolute;bottom:15%;width:46%;height:5%;border-radius:100%;filter:blur(13px);background:#222e2b30;pointer-events:none;z-index:-1}
+#hero{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none;filter:drop-shadow(0 10px 7px #20292815)}
+.side{position:absolute;top:50%;transform:translateY(-50%);border:1px solid #21352d45;border-radius:50%;width:48px;height:48px;background:#fafbf647}
+.side:hover,.group button:hover{background:#fff;color:var(--ink)}
+#prev{left:var(--pad)}#next{right:var(--pad)}
+.tools{position:absolute;bottom:clamp(14px,3.3vh,39px);left:var(--pad);right:var(--pad);justify-content:space-between;pointer-events:none}
+.tools>*{pointer-events:all}
+.tools .row{color:var(--dull);font-size:14px;gap:11px}
+.tools .row svg{width:24px}
+.group{gap:2px;background:#fafaf5ea;border:1px solid #111d1d25;border-radius:10px;padding:4px;box-shadow:0 3px 8px #2b3c3207}
+.group button{border-radius:6px;min-width:36px;height:35px;font-size:14px;font-weight:600}
+#views{position:absolute;left:50%;transform:translateX(-50%)}
+#views button{padding:0 16px}
+#views .on,#play.on{background:var(--ink);color:white}
+#views #play{padding:0 9px;margin-left:3px}
+.group i{height:19px;width:1px;background:var(--line);margin:0 3px}
+#scale{font:13px Consolas,monospace;min-width:47px}
+#rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(8px,1vw,18px);padding:clamp(13px,2.45vh,36px) var(--pad);border-top:1px solid var(--line)}
+.item{position:relative;background:#e9ece6;border:1px solid #1c292519;border-radius:9px;overflow:hidden;flex-flow:column;justify-content:space-between;gap:0;flex-shrink:0}
+.item:hover{background:#dde2dc;color:inherit}
+.item.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#f4efe6}
+.item.on:before{content:'';position:absolute;right:12px;top:12px;width:8px;height:8px;background:var(--hot);border-radius:50%}
+.item img{width:93%;height:clamp(61px,min(7.7vw,12vh),168px);object-fit:contain;transition:transform .22s}
+.item:hover img{transform:translateY(-3px)}
+.item span{width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:0 13px 10px;font:600 clamp(14px,1.2vw,21px) Bric,Arial}
+.item small{font-weight:400;color:#5a645f}
+#collection{padding:clamp(30px,5vh,60px) var(--pad);flex:1;overflow:auto}
+h2{font-size:clamp(29px,3.7vw,68px);margin:0 0 26px}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(280px,22%)),1fr));gap:16px}
+#grid img{height:auto;max-height:30vh;margin:12px 0}
+#grid span{padding:0 21px 19px;font-size:21px}
+#grid small{font-size:13px}
+.full header,.full #rail{display:none}
+.full .app{min-height:0}
+
+/* Shadyport · só PC */
+.app{min-width:1080px}
+#rail{grid-template-columns:repeat(6,minmax(0,1fr))}
+.thumb{width:100%;height:clamp(78px,12.5vh,128px);background:#0C1726;display:grid;place-items:center}
+.thumb svg{width:74%;height:72%;fill:initial;stroke:none}
+.item span{padding:9px 13px 10px}.item.on:before{display:none}
+.item.ref{border-style:dashed}.item.ref .thumb{background:#2a3540}
+#grid{grid-template-columns:repeat(3,1fr)}#grid .thumb{height:27vh}#grid p{margin:0;padding:0 21px 20px;width:100%;text-align:left;font-size:15px;line-height:1.45;color:var(--dull)}#grid span{padding:15px 21px 6px}
+main{background:var(--fundo,#0C1726);transition:background .25s}main:before{opacity:.35}
+main.noite{--ink:#fff;--dull:#A8BDD0;--hot:#FF6B3D;color:#fff}main.noite .info small{color:#A8BDD0}
+main.noite .group,main .group{color:#1a2224}
+#orbit:after{display:none}#orbit{cursor:default}#orbit.mover{cursor:grab}
+#stage{position:absolute;inset:0;width:100%;height:100%;fill:initial;stroke:none;stroke-width:0}
+.cena .info{display:none}
+h1{font-size:clamp(30px,3.1vw,54px)}#finish{max-width:34ch;line-height:1.4}
+#opcoes{position:absolute;z-index:3;right:var(--pad);top:clamp(20px,4vh,52px);display:flex;gap:10px}
+#opcoes .group button{padding:0 13px}#opcoes .on{background:#1a2224;color:#fff}
+.cor{width:35px!important;min-width:35px!important;padding:0!important}.cor:before{content:'';width:19px;height:19px;border-radius:50%;background:var(--c);border:1px solid #1a222466}.cor.on:before{border-color:#fff}
+#tempo{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(clamp(14px,3.3vh,39px) + 54px);padding:4px 12px}
+#tempo input{width:min(34vw,520px);accent-color:#ef522b}#tempo output{font:13px Consolas,monospace;min-width:54px;text-align:right}#tempo button{padding:0 9px}
+#hint{max-width:25vw;font-size:14px;line-height:1.35;text-align:left}
+main .tools .row{color:var(--dull)}.escura .tools .row{color:#A8BDD0}
+#views .on,#play.on,#views .on:hover{background:#1a2224;color:#fff}
+.group button:hover{color:#1a2224}#opcoes .on:hover{background:#1a2224;color:#fff}
+.full .app{height:100dvh}
+
+/* Entradas e fontes */
+@font-face{font-family:BarlowC;src:url(fontes/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:BricV;src:url(fontes/bricolage-variavel.woff2);font-weight:200 800;font-stretch:75% 100%}
+@font-face{font-family:Rethink;src:url(fontes/rethink-sans.woff2);font-weight:400 800}
+@font-face{font-family:Geist;src:url(fontes/geist.woff2);font-weight:100 900}
+main:before{display:none}
+#painel{position:absolute;left:var(--pad);top:24px;bottom:24px;width:270px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;color:#fff}
+#painel h1{margin:2px 0 0;font-size:44px;color:#fff}#painel p{margin:0;font-size:15.5px;line-height:1.45;color:#C6D3E0}#painel b{color:#fff}
+#painel .setas{display:flex;gap:8px;margin-top:auto}#painel .setas button{width:44px;height:44px;border:1px solid #ffffff40;border-radius:50%}#painel .setas button:hover{background:#fff;color:#1a2224}
+#zona{position:absolute;left:calc(var(--pad) + 300px);right:var(--pad);top:20px;bottom:72px;display:grid;place-items:center;container-type:size;overflow:hidden}
+#tela{position:relative;width:min(100cqw,177.78cqh);aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#101c2e;container-type:inline-size;transform-origin:center}
+#tela>*{position:absolute;inset:0;width:100%;height:100%}#tela video{object-fit:cover}#tela svg{stroke:none;fill:initial;stroke-width:0}
+#barra{position:absolute;left:calc(var(--pad) + 300px);right:var(--pad);bottom:16px;display:flex;justify-content:center;gap:10px}
+#barra .group{color:#1a2224}#linha{width:min(26vw,460px);accent-color:#ef522b}#seg{font:13px Consolas,monospace;min-width:52px;text-align:right}#barra .group button{padding:0 11px}#barra .on,#barra .on:hover{background:#1a2224;color:#fff}
+#barra #tempo{position:static;transform:none;padding:4px 10px}#barra button{white-space:nowrap}
+.full #painel{display:none}.full #zona,.full #barra{left:var(--pad)}
+.thumb{overflow:hidden}.thumb img{width:100%!important;height:100%!important;max-height:none!important;margin:0!important;object-fit:cover!important}.thumb .aa{color:#fff;font-size:clamp(20px,1.9vw,38px);line-height:1;white-space:nowrap}
+#grid .thumb .aa{font-size:54px}
+/* cenas das fontes: 1cqw = 1% da largura */
+.cena{color:#fff;background:#0C1726;font-family:var(--x);font-weight:var(--xw);font-size:1.5cqw}.cena *{box-sizing:border-box}
+.cena .abs{position:absolute}.tt{font-family:var(--t);font-weight:var(--tw);font-stretch:var(--ts,100%);letter-spacing:var(--tl,0);line-height:1;text-transform:uppercase}.nn{font-family:var(--n);font-weight:var(--nw);line-height:1}.num .nn{font-variant-numeric:var(--num,tabular-nums)}#grid .item{justify-content:flex-start}
+.cena .foto{inset:0;background:url(baia.jpg) center/cover}.cena .veu{inset:0;background:linear-gradient(90deg,#0C1726ee,#0C172600 65%)}
+.sombra{text-shadow:0 .1cqw .5cqw #000c}
+.cart{background:#16273D;border-radius:.7cqw;padding:1.3cqw;display:flex;flex-direction:column;gap:.7cqw;width:20.5cqw;height:28cqw}.cart img{width:100%;height:11cqw;object-fit:contain}
+.cart i{font-style:normal;color:#A8BDD0;font-size:1.35cqw;line-height:1.35}.cart .nn{font-size:2.5cqw;color:#FFC81A;margin-top:auto}
+</style>
+<body class="num"><div class="app"><header>
+<div class="brand"><div class="logo">SHADYPORT</div><small>Entrada 02</small></div>
+<nav><button class="on" id="one" data-icon="box">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
+<div class="row"><a id="download" download data-icon="down"><span></span></a><a href="Shadyport-Entrada-fonte.zip" download data-icon="down" title="Cenas para o Blender 4.5 e dados das letras"><span>Cenas Blender</span></a></div></header>
+<main id="viewer" class="noite"><div id="painel">
+<div class="group" style="color:#1a2224"><button id="mE" style="padding:0 14px">Entradas</button><button id="mF" style="padding:0 14px">Fontes</button></div>
+<h1 id="name"></h1><p id="ideia"></p><p id="espera"></p>
+<div class="setas"><button id="prev" data-icon="left" title="Anterior (←)" aria-label="Anterior"></button><button id="next" data-icon="right" title="Seguinte (→)" aria-label="Seguinte"></button></div></div>
+<div id="zona"><div id="tela"></div></div>
+<div id="barra"><div class="group" id="tempo"><button id="play" aria-label="Reproduzir ou pausar" title="Reproduzir ou pausar (Espaço)"></button><button id="rep" title="Repetir (R)">Repetir</button><input id="linha" type="range" min="0" max="5.18" step="0.01" aria-label="Linha de tempo"><output id="seg"></output><button id="vel" title="Velocidade">1×</button><button id="lenta" title="Simula um carregamento demorado (E)">Espera longa</button></div>
+<div class="group" id="cenas"></div>
+<div class="group"><button id="minus" data-icon="minus" aria-label="Reduzir"></button><button id="scale" title="Repor zoom">100%</button><button id="plus" data-icon="plus" aria-label="Ampliar"></button><button id="full" title="Expandir vista (F)" aria-label="Expandir vista" data-icon="full"></button></div></div></main>
+<div id="rail"></div><section id="collection" hidden><h2>Coleção</h2><div id="grid"></div></section></div>
+<script src="referencia.js"></script><script src="galeria.js"></script></body></html>

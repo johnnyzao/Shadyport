@@ -54,14 +54,9 @@ namespace ShadyportSfx
         if (auto* Cue=Load(TEXT("Purchase"))) UGameplayStatics::PlaySound2D(Owner,Cue,.28f);
     }
 
-    inline void MenuCue(const UObject* Owner,bool bConfirm,bool bTravelling=false)
-    {
-        if (!CanPlay(Owner->GetWorld())) return;
-        auto* Cue=Load(bConfirm ? TEXT("SFX_MenuConfirm") : TEXT("SFX_MenuMove"));
-        if (!Cue) return;
-        if (bTravelling)
-            UGameplayStatics::SpawnSound2D(Owner,Cue,.46f,1.f,0.f,nullptr,true);
-        else
-            UGameplayStatics::PlaySound2D(Owner,Cue,bConfirm ? .46f : .36f);
-    }
+    // Menu sounds of the Tambor family (Tools/build_tambor_audio.py). Shared by the menu, Settings, map and shops.
+    enum class EMenu : uint8 { None, Move, Tab, Value, Latch, Back, Place, Fire, Count };
+    void Menu(const UObject* Owner,EMenu Cue,bool bTravelling=false);
+    void WarmMenu(UWorld* World);
+    inline void MenuCue(const UObject* Owner,bool bConfirm) { Menu(Owner,bConfirm ? EMenu::Latch : EMenu::Move); }
 }

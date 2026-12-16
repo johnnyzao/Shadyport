@@ -33,10 +33,18 @@ namespace ShadyportHUDCanvas
             Canvas.DrawItem(Ramp);
         }
         void Say(const FString& Value,float X,float Y,float Size,FLinearColor C,float Limit=0,
-                 int Align=0,int Spacing=0) const
+                 int Align=0,int Spacing=0,ShadyportType::EFace Face=ShadyportType::EFace::Label) const
         {
-            DrawLabel(Value,X,Y,Size,C,Limit,Align,false,Spacing,
+            DrawLabel(Value,X,Y,Size,C,Limit,Align,Face,Spacing,
                 C!=Night ? Paint(0x071323,.92f) : FLinearColor::Transparent);
+        }
+        void SayTitle(const FString& Value,float X,float Y,float Size,FLinearColor C,float Limit=0,int Align=0) const
+        {
+            Say(Value,X,Y,Size,C,Limit,Align,0,ShadyportType::EFace::Title);
+        }
+        void SayNote(const FString& Value,float X,float Y,float Size,FLinearColor C,float Limit=0,int Align=0) const
+        {
+            Say(Value,X,Y,Size,C,Limit,Align,0,ShadyportType::EFace::Text);
         }
         // AHUD runs after temporal AA. Fade each edge across one output pixel.
         void Line(float X1,float Y1,float X2,float Y2,FLinearColor Color,float Width=2.f) const

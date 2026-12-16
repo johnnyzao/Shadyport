@@ -1,9 +1,9 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "ShadyportText.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Engine/Texture2D.h"
 #include "ShadyportFonts.h"
+#include "ShadyportText.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
@@ -46,12 +46,23 @@ namespace ShadyportBruma
             Stops.Emplace(FVector2f(W,H),B);
             FSlateDrawElement::MakeGradient(Out,++L,At(X,Y,W,H),MoveTemp(Stops),Across?Orient_Vertical:Orient_Horizontal);
         }
-        void Label(float X,float Mid,float Px,const FString& Source,FLinearColor C,float Limit=0,bool Center=false,bool Shadow=false) const
+        void Label(float X,float Mid,float Px,const FString& Name,FLinearColor C,float Limit=0,bool Center=false,bool Shadow=false) const
+        {
+            Write(ShadyportType::EFace::Label,X,Mid,Px,Name,C,Limit,Center,Shadow);
+        }
+        void Title(float X,float Mid,float Px,const FString& Name,FLinearColor C,float Limit=0,bool Center=false,bool Shadow=false) const
+        {
+            Write(ShadyportType::EFace::Title,X,Mid,Px,Name,C,Limit,Center,Shadow);
+        }
+        void Note(float X,float Mid,float Px,const FString& Name,FLinearColor C,float Limit=0,bool Center=false,bool Shadow=false) const
+        {
+            Write(ShadyportType::EFace::Text,X,Mid,Px,Name,C,Limit,Center,Shadow);
+        }
+        void Write(ShadyportType::EFace Face,float X,float Mid,float Px,const FString& Source,FLinearColor C,float Limit,bool Center,bool Shadow) const
         {
             if (Source.IsEmpty()) return;
             const FString Name=ShadyportText::Show(Source);
-            static const auto Bricolage=ShadyportFace(TEXT("Bricolage-SemiBold.ttf"));
-            const FSlateFontInfo Font(Bricolage,Px*.75f);
+            const FSlateFontInfo Font=ShadyportType::Font(Face,Px*.75f);
             const auto Ext=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Name,Font);
             const float K=Limit>0 && Ext.X>Limit ? float(Limit/Ext.X) : 1.f;
             const FVector2f Pos=Origin+S*FVector2f(X-(Center?float(Ext.X)*K*.5f:0),Mid-float(Ext.Y)*K*.5f);
@@ -60,7 +71,7 @@ namespace ShadyportBruma
                 auto Geo=G.ToPaintGeometry(FVector2f(1280,100),FSlateLayoutTransform(S*K,Pos+Offset*S));
                 FSlateDrawElement::MakeText(Out,++L,Geo,Name,Font,ESlateDrawEffect::None,Color);
             };
-            if (Shadow) Text(FVector2f(1,2),RGB(0x03121C,.55f));
+            if (Shadow) Text(FVector2f(1,2),RGB(0x03121C,.55f*C.A));
             Text(FVector2f(0,0),C);
         }
         void Line(TArray<FVector2f> Points,FLinearColor C,float W=1.5f) const

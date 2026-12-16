@@ -194,7 +194,7 @@ void AShadyportHUD::DrawHUD()
         const FLinearColor Tint=Caldeira::Color(Hot?Caldeira::Fire:Caldeira::Gas);
         DrawRect(Tint.CopyWithNewOpacity(.13f),0,0,W,H);
         Board.Slab(CX-68,Height-151,136,35,Petrol,12);
-        Board.Label(Hot?TEXT("Burning"):TEXT("Gas"),CX,Height-134,17,Tint,120,true,true);
+        Board.Label(Hot?TEXT("Burning"):TEXT("Gas"),CX,Height-134,17,Tint,120,true);
     }
     DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
     if (bOccluded && !bMenu && Menu && Menu->FieldOpen())
@@ -236,7 +236,7 @@ void AShadyportHUD::DrawHUD()
         const float T=Height-193;
         const double Wait=P->UtilityReady.IsValidIndex(Slot)?P->UtilityReady[Slot]-Now:0;
         Board.Panel(CX-203,T,406,80,Night.CopyWithNewOpacity(.79f),3);
-        Board.Label(Caldeira::Label(Slot),CX-181,T+23,20,Caldeira::Color(Slot),224,false,true);
+        Board.Label(Caldeira::Label(Slot),CX-181,T+23,20,Caldeira::Color(Slot),224);
         Board.Label(Wait>0 ? FString::Printf(TEXT("%.1f s"),Wait):FString(TEXT("Ready")),CX+137,T+24,15,Ivory,88,true);
         const TCHAR* UtilityLabels[]={TEXT("Smoke"),TEXT("HE"),TEXT("Flash"),TEXT("Fire##utility"),TEXT("Signal"),TEXT("Gas"),TEXT("Decoy")};
         for(int32 I=0;I<Caldeira::Count;++I)
@@ -244,7 +244,7 @@ void AShadyportHUD::DrawHUD()
             const float L=CX-190+I*55;
             const bool Cooling=P->UtilityReady.IsValidIndex(I) && P->UtilityReady[I]>Now;
             Board.Panel(L,T+43,51,26,I==Slot ? Sand : Night,2);
-            Board.Label(UtilityLabels[I],L+25,T+56,13,I==Slot?Ink:Cooling?Muted:Caldeira::Color(I),46,true,true);
+            Board.Label(UtilityLabels[I],L+25,T+56,13,I==Slot?Ink:Cooling?Muted:Caldeira::Color(I),46,true);
         }
     }
     const auto* LocalProfile=P->GetPlayerState<AShadyportPlayerState>();
@@ -290,8 +290,8 @@ void AShadyportHUD::DrawHUD()
                 FLinearColor::White);
             if (Title.IsEmpty()) return;
             const float K=Unit/Scale;
-            Board.Label(Title,CX,CY+154*K,14*K,FLinearColor(0,0,0,Alpha),300*K,true,true);
-            Board.Label(Title,CX,CY+152*K,14*K,Ivory.CopyWithNewOpacity(Alpha),300*K,true,true);
+            Board.Label(Title,CX,CY+154*K,14*K,FLinearColor(0,0,0,Alpha),300*K,true);
+            Board.Label(Title,CX,CY+152*K,14*K,Ivory.CopyWithNewOpacity(Alpha),300*K,true);
         });
         static TStrongObjectPtr<UTexture2D> PlateSheet(LoadObject<UTexture2D>(
             nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/PlacaV1.PlacaV1")));
@@ -333,7 +333,7 @@ void AShadyportHUD::DrawHUD()
             DrawBruma(Bruma,nullptr,*P,*Menu,*GS,Target);
             if (Menu->FieldReady()) ShadyportFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
             if (Menu->FieldOpen()) return;
-            if (Menu->FieldNearbyBoot(*P)) Board.Label(TEXT("Open trunk"),CX,CY+64,17,Ivory,230,true,true);
+            if (Menu->FieldNearbyBoot(*P)) Board.Label(TEXT("Open trunk"),CX,CY+64,17,Ivory,230,true);
         }
         GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
         return;
@@ -394,7 +394,7 @@ void AShadyportHUD::DrawHUD()
             Detail=Entry.Name;
         }
         const FVector Delta=Goal-P->GetActorLocation();
-        const FObjective Target{Goal,FString(ShadyportCity::Name(Job)).ToUpper(),Task,Detail,GoalIcon};
+        const FObjective Target{Goal,ShadyportType::Upper(ShadyportCity::Name(Job)),Task,Detail,GoalIcon};
         if (bMap) { DrawChart(Bruma,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
         DrawBruma(Bruma,Chart.Get(),*P,*Menu,*GS,Target);
         if (!User->FieldOpen()) ShadyportTrade::Draw(Board,*User,P,Width,Height);
@@ -404,9 +404,9 @@ void AShadyportHUD::DrawHUD()
             if (User->FieldOpen()) return;
             if (const auto* Cache=AShadyportFieldCache::Nearby(*P))
                 Board.Label(FString::Printf(TEXT("Open %s"),AShadyportFieldCache::Label(
-                    static_cast<AShadyportFieldCache::EKind>(Cache->Kind))),CX,CY+64,17,Ivory,230,true,true);
+                    static_cast<AShadyportFieldCache::EKind>(Cache->Kind))),CX,CY+64,17,Ivory,230,true);
             else if (User->FieldNearbyBoot(*P))
-                Board.Label(TEXT("Open trunk"),CX,CY+64,17,Ivory,230,true,true);
+                Board.Label(TEXT("Open trunk"),CX,CY+64,17,Ivory,230,true);
         }
         if (Job!=Thief)
         {
@@ -420,36 +420,36 @@ void AShadyportHUD::DrawHUD()
                 if (!PC->ProjectWorldLocationToScreen(It->GetActorLocation()+FVector(0,0,124),Pixel)) continue;
                 const float PX=Pixel.X/Scale,PY=Pixel.Y/Scale;
                 Board.Panel(PX-68,PY-15,136,30,Night.CopyWithNewOpacity(.72f),3);
-                Board.Label(Job==Civil ? TEXT("Report") : Range<=210 ? TEXT("Arrest") : TEXT("Suspect"),PX,PY,16,Coral,118,true,true);
+                Board.Label(Job==Civil ? TEXT("Report") : Range<=210 ? TEXT("Arrest") : TEXT("Suspect"),PX,PY,16,Coral,118,true);
             }
         }
         if (Job==Thief && User->Cipher && GS->bLocked && Delta.Size()<=Reach && !bDriving)
         {
             Board.Panel(CX-201,CY+64,402,121,Night.CopyWithNewOpacity(.8f),3);
-            Board.Label(TEXT("Decode from right to left"),CX,CY+90,17,Ivory,366,true,true);
+            Board.Note(TEXT("Decode from right to left"),CX,CY+90,17,Ivory,366,true);
             const TCHAR* Symbols[]={TEXT(""),TEXT("LEFT"),TEXT("UP"),TEXT("RIGHT")};
             for (int32 I=0;I<3;++I)
             {
                 const int32 Digit=User->Cipher/(I==0 ? 1 : I==1 ? 10 : 100)%10;
                 Board.Panel(CX+53-I*105,CY+114,104,47,I<User->Decoded ? Mint : Night,3);
-                Board.Label(Symbols[Digit],CX+105-I*105,CY+138,20,I<User->Decoded ? Ink : Yellow,94,true,true);
+                Board.Label(Symbols[Digit],CX+105-I*105,CY+138,20,I<User->Decoded ? Ink : Yellow,94,true);
             }
         }
         else if (bOwn && GS->HoldStart>=0)
         {
             Board.Panel(CX-155,CY+110,310,64,Night.CopyWithNewOpacity(.72f),3);
-            Board.Label(TEXT("Boarding"),CX,CY+133,18,Ivory,270,true,true);
+            Board.Label(TEXT("Boarding"),CX,CY+133,18,Ivory,270,true);
             Board.Bar(CX-127,CY+153,254,6,float(Time-GS->HoldStart)/ShadyportRules::CaseState::Hold,Mint);
         }
         if (World->GetTimeSeconds()<User->MessageUntil)
         {
             Board.Panel(CX-221,Height-150,442,56,Night.CopyWithNewOpacity(.7f),3);
-            Board.Label(User->CityMessage,CX,Height-122,17,Ivory,408,true,true);
+            Board.Note(User->CityMessage,CX,Height-122,17,Ivory,408,true);
         }
         if (User->AdminMode())
         {
             Board.Panel(22,Height-115,216,32,Night.CopyWithNewOpacity(.78f),4);
-            Board.Label(TEXT("ADMIN  ·  K Inventory"),130,Height-99,14,Mint,200,true,true);
+            Board.Label(TEXT("ADMIN  ·  K Inventory"),130,Height-99,14,Mint,200,true);
         }
         return;
     }

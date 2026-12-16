@@ -1,6 +1,7 @@
 #include "ShadyportWorldMap.h"
-#include "ShadyportBootBubble.h"
+#include "ShadyportPixels.h"
 #include "ShadyportBruma.h"
+#include "ShadyportTambor.h"
 #include "Async/ParallelFor.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Engine/Texture2D.h"
@@ -89,10 +90,10 @@ namespace
 
     UTexture2D* Upload(int32 W, int32 H, TArray<uint8>&& Bytes)
     {
-        UTexture2D* Tex = ShadyportBootBubble::CreateDynamicRGBA(W, H);
+        UTexture2D* Tex = ShadyportPixels::CreateDynamicRGBA(W, H);
         if (!Tex) return nullptr;
         Tex->Filter = TF_Trilinear;
-        ShadyportBootBubble::UploadTexture(Tex, W, H, MoveTemp(Bytes));
+        ShadyportPixels::UploadTexture(Tex, W, H, MoveTemp(Bytes));
         return Tex;
     }
 
@@ -124,7 +125,9 @@ namespace
     }
     void FocusOn(FMap& M, int32 Place)
     {
+        const int32 Before = M.Focus;
         M.Focus = Place >= 0 && Place < PlaceCount ? Place : INDEX_NONE;
+        if (M.Focus != Before) M.Cue = M.Focus == INDEX_NONE ? ShadyportSfx::EMenu::Back : ShadyportSfx::EMenu::Place;
         if (M.Focus == INDEX_NONE) Go(M, 1, TW * .5, TH * .46);
         else Go(M, 2.6, Places[M.Focus].U * TW, Places[M.Focus].V * TH);
     }
@@ -147,6 +150,7 @@ namespace
     {
         if (M.Focus == INDEX_NONE || M.Entering != INDEX_NONE) return EResult::None;
         M.Entering = M.Focus;
+        M.Cue = ShadyportSfx::EMenu::Fire;
         Go(M, 5, Places[M.Focus].U * TW, Places[M.Focus].V * TH, .9);
         return EResult::None;
     }
@@ -263,6 +267,7 @@ EResult Tick(FMap& M, float Dt)
 int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometry& G, FSlateWindowElementList& Out, int32 Layer)
 {
     using namespace ShadyportBruma;
+    const FLinearColor Brass = ShadyportTambor::Gold;
     const FVector2D View = G.GetLocalSize();
     M.View = View;
     const float S = UiScale(View);
@@ -313,74 +318,76 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
             const double T = Q / 40.;
             Dash.Add(FVector2f(FMath::Square(1 - T) * A + 2 * (1 - T) * T * Mid + T * T * B));
         }
-        Lines(MoveTemp(Dash), RGB(0xFFFFFF, .5f), 1.6f * S);
+        Lines(MoveTemp(Dash), Brass.CopyWithNewOpacity(.75f), 2.f * S);
     }
 
     // Pinos
     for (int32 I = 0; I < PlaceCount; ++I)
     {
         const FVector2D C = Project(M, Places[I].U, Places[I].V);
-        const FLinearColor Tint = I == Bay ? Coral : Gold;
+        const FLinearColor Tint = ShadyportTambor::Ink;
         const bool Sel = M.Focus == I, Hov = M.Hover == I;
-        const double R = (Sel ? 22 : Hov ? 19 : 16) * S;
-        const double Pulse = FMath::Fmod(M.Time * 1.2 + I * .5, 1.);
-        Disc(C, R * (1 + Pulse * 1.6), FLinearColor::Transparent, Tint.CopyWithNewOpacity(float((1 - Pulse) * .7)), 2 * S);
-        Disc(C, R * 1.05, RGB(0x060D18, .72f));
-        if (Sel) Disc(C, R * 1.25, RGB(0x060D18, .92f), Gold, 2.5f * S);
+        const double R = (Sel ? 24 : Hov ? 21 : 18) * S;
+        const double Pulse = FMath::Fmod(M.Time * .8 + I * .5, 1.);
+        Disc(C, R * (1 + Pulse * 1.5), FLinearColor::Transparent, Brass.CopyWithNewOpacity(float((1 - Pulse) * .7)), 2 * S);
+        if (Sel)
+        {
+            // O destino escolhido fica no centro do tambor.
+            const ShadyportTambor::FPen Pen(G, Out, Layer, S, nullptr);
+            const FVector2D At = (C - View * .5) / S + FVector2D(640, 360);
+            Pen.Wheel(FVector2f(At), 62, float(M.Time * .35 + 2.6 * (1 - FMath::Pow(1 - M.TweenT, 3.))), 255, 1, 0, false);
+        }
+        Disc(C + FVector2D(0, 2 * S), R * 1.04, RGB(0x060D18, .7f));
+        Disc(C, R, Brass, RGB(0xB97A0A), 2 * S);
+        Disc(C, R * .84, RGB(0xFFD04A));
         if (I == Bay)
         {
             // Farol: torre, lanterna e telhado
-            Fill(C.X - R * .26, C.Y - R * .30, R * .52, R * .85, Tint);
-            Fill(C.X - R * .34, C.Y - R * .58, R * .68, R * .22, Tint);
-            Lines({FVector2f(C.X - R * .32, C.Y - R * .58), FVector2f(C.X, C.Y - R * .84), FVector2f(C.X + R * .32, C.Y - R * .58)}, Tint, 2 * S);
-            Fill(C.X - R * .26, C.Y + R * .08, R * .52, R * .1, RGB(0x0C1726));
+            const double F = R * .8;
+            Fill(C.X - F * .24, C.Y - F * .20, F * .48, F * .85, Tint);
+            Fill(C.X - F * .34, C.Y - F * .48, F * .68, F * .2, Tint);
+            Lines({FVector2f(C.X - F * .32, C.Y - F * .5), FVector2f(C.X, C.Y - F * .78), FVector2f(C.X + F * .32, C.Y - F * .5)}, Tint, 2 * S);
+            Fill(C.X - F * .24, C.Y + F * .12, F * .48, F * .12, RGB(0xFFD04A));
         }
         else
         {
-            // Terreno vazio: lote tracejado e losango
-            const double H = R * .63;
-            const FVector2D Corners[5] = {{-H, -H}, {H, -H}, {H, H}, {-H, H}, {-H, -H}};
-            for (int32 E = 0; E < 4; ++E)
-                for (int32 Q = 0; Q < 3; ++Q)
-                {
-                    const FVector2D P0 = C + FMath::Lerp(Corners[E], Corners[E + 1], Q / 3. + .04), P1 = C + FMath::Lerp(Corners[E], Corners[E + 1], Q / 3. + .24);
-                    Lines({FVector2f(P0), FVector2f(P1)}, Tint, 2 * S);
-                }
-            const double D = R * .3;
-            Lines({FVector2f(C.X, C.Y - D), FVector2f(C.X + D, C.Y), FVector2f(C.X, C.Y + D), FVector2f(C.X - D, C.Y), FVector2f(C.X, C.Y - D)}, Tint, 3 * S);
-            Fill(C.X - D * .45, C.Y - D * .45, D * .9, D * .9, Tint);
+            // Casa
+            const double F = R * .8;
+            Lines({FVector2f(C.X - F * .58, C.Y), FVector2f(C.X, C.Y - F * .56), FVector2f(C.X + F * .58, C.Y)}, Tint, 3 * S);
+            Fill(C.X - F * .4, C.Y + F * .02, F * .28, F * .5, Tint);
+            Fill(C.X + F * .12, C.Y + F * .02, F * .28, F * .5, Tint);
+            Fill(C.X - F * .4, C.Y - F * .12, F * .8, F * .24, Tint);
         }
         FVector2D L = (C - View * .5) / S + FVector2D(640, 360);
-        const double Gap = R * 1.25 / S + 10;
+        const double Gap = Sel ? 74 : R / S + 12;
         const double Limit = M.Focus != INDEX_NONE && L.Y > 225 && L.Y < 490 ? 880 : 1270;
         const double LabelWidth = I == Bay ? 125 : 180;
         L.X += L.X + Gap + LabelWidth > Limit ? -Gap - LabelWidth : Gap;
         const FPaper Paper(G, Out, Layer, S, nullptr);
-        Paper.Label(L.X, L.Y - 8, Sel ? 24 : 21, Places[I].Name, Ivory, 0, false, true);
-        Paper.Label(L.X, L.Y + 14, 11, Places[I].Sub, Tint, 0, false, true);
+        Paper.Label(L.X, L.Y - 8, Sel ? 24 : 21, ShadyportType::Upper(ShadyportText::Show(Places[I].Name)), Ivory, 0, false, true);
+        Paper.Label(L.X, L.Y + 14, 13, Places[I].Sub, Brass, 0, false, true);
     }
 
-    const FPaper P(G, Out, Layer, S, nullptr);
+    const ShadyportTambor::FPen P(G, Out, Layer, S, nullptr);
     // Título e instruções
     const FVector2D Extent = View * .5 / S - FVector2D(640, 360);
     P.Shade(-Extent.X, -Extent.Y, 1280 + Extent.X * 2, 190 + Extent.Y, RGB(0x060D18, .7f), RGB(0x060D18, 0));
     P.Shade(-Extent.X, 600, 1280 + Extent.X * 2, 120 + Extent.Y, RGB(0x060D18, 0), RGB(0x060D18, .7f));
-    P.Box(76, 74, 31, 3, Gold);
-    P.Label(120, 76, 14, TEXT("CHOOSE A DESTINATION"), Fog, 0, false, true);
-    P.Label(73, 126, 58, TEXT("Map"), Ivory, 0, false, true);
-    P.Label(76, 670, 14, TEXT("Drag: pan   ·   Wheel: zoom   ·   Esc: back"), Fog, 0, false, true);
+    P.Heading(TEXT("Map"), float(M.Time * .12), 1);
+    constexpr ShadyportTambor::FHint Hints[] = {{TEXT("Drag"), TEXT("Pan")}, {TEXT("Wheel"), TEXT("Zoom")}, {TEXT("Esc"), TEXT("Back")}};
+    P.Hints(76, 670, Hints);
 
     // Vistas: Mundo, Baía, A minha base
-    P.Box(468, 646, 310, 48, RGB(0x0C1726, .88f), 10);
+    P.Box(468, 646, 310, 48, RGB(0x0C1726, .88f), 6);
     const TCHAR* Views[3] = {TEXT("World"), TEXT("The Bay"), TEXT("My Base")};
     for (int32 K = 0; K < 3; ++K)
     {
         const FButton& Btn = ViewButtons[K];
         const bool On = (K == 0 && M.Focus == INDEX_NONE) || M.Focus == K - 1;
-        if (On) P.Box(Btn.X, Btn.Y, Btn.W, Btn.H, Ivory, 6);
+        if (On) P.Box(Btn.X, Btn.Y, Btn.W, Btn.H, Brass, 3);
         P.Label(Btn.X + Btn.W * .5f, Btn.Y + Btn.H * .5f, 15, Views[K], On ? Night : Ivory, 0, true);
     }
-    P.Box(1084, 646, 124, 48, RGB(0x0C1726, .88f), 10);
+    P.Box(1084, 646, 124, 48, RGB(0x0C1726, .88f), 6);
     P.Label(ZoomOut.X + 18, ZoomOut.Y + 18, 20, TEXT("−"), Ivory, 0, true);
     P.Label(1146, ZoomIn.Y + 18, 13, FString::Printf(TEXT("%d%%"), FMath::RoundToInt32(M.Zoom * 100)), Fog, 0, true);
     P.Label(ZoomIn.X + 18, ZoomIn.Y + 18, 20, TEXT("+"), Ivory, 0, true);
@@ -389,24 +396,27 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
     if (M.Focus != INDEX_NONE && M.Entering == INDEX_NONE)
     {
         const FPlace& Place = Places[M.Focus];
-        const FLinearColor Tint = M.Focus == Bay ? Coral : Gold;
-        const FSlateRoundedBoxBrush Card(FLinearColor::White, 12, Tint.CopyWithNewOpacity(.4f), 1);
+        const FSlateRoundedBoxBrush Card(FLinearColor::White, 5, Brass.CopyWithNewOpacity(.55f), 1.5f);
         FSlateDrawElement::MakeBox(Out, ++Layer, P.At(890, 250, 314, 220), &Card, ESlateDrawEffect::None, RGB(0x0C1726, .93f));
-        P.Label(912, 276, 12, Place.Sub, Tint);
+        P.Label(912, 276, 12, Place.Sub, Brass);
         P.Label(1182, 275, 18, TEXT("×"), Fog, 0, true);
-        P.Label(912, 316, 34, Place.Name, Ivory, 270);
-        P.Label(912, 356, 14, Place.Line1, Fog, 270);
-        P.Label(912, 378, 14, Place.Line2, Fog, 270);
-        P.Box(CardButton.X, CardButton.Y, CardButton.W, CardButton.H, Tint, 8);
-        P.Label(CardButton.X + CardButton.W * .5f, CardButton.Y + 22, 16, FString(Place.Cta) + TEXT("    Enter"), Night, 0, true);
+        P.Title(912, 316, 34, Place.Name, Ivory, 270);
+        P.Note(912, 356, 14, Place.Line1, Fog, 270);
+        P.Note(912, 378, 14, Place.Line2, Fog, 270);
+        P.Round(CardButton.X, CardButton.Y, CardButton.W, CardButton.H);
+        P.Label(CardButton.X + 24, CardButton.Y + 22, 20, ShadyportType::Upper(ShadyportText::Show(Place.Cta)), ShadyportTambor::Ink, CardButton.W - 80);
     }
 
     // Véu de entrada
     if (M.Entering != INDEX_NONE)
     {
-        const float Veil = float(FMath::Clamp((M.TweenT - .55) / .45, 0., 1.));
-        Fill(0, 0, View.X, View.Y, RGB(0x060D18, Veil));
-        P.Label(640, 350, 40, M.Entering == Bay ? TEXT("Entering the Bay") : TEXT("Entering base"), Ivory.CopyWithNewOpacity(Veil), 0, true);
+        // O cano fecha-se sobre o destino.
+        const float Close = float(FMath::Clamp(M.TweenT / .82, 0., 1.)), Veil = ShadyportTambor::Part(float(M.TweenT), .8f, .95f);
+        const FVector2D At = (Project(M, Places[M.Entering].U, Places[M.Entering].V) - View * .5) / S + FVector2D(640, 360);
+        if (Close < 1) P.Barrel(FVector2f(At), 1300 * FMath::Square(1 - Close));
+        else Fill(0, 0, View.X, View.Y, ShadyportTambor::Deep);
+        if (M.TweenT < .16) P.Flash(FVector2f(At), float(150 + 900 * M.TweenT), 1 - ShadyportTambor::Part(float(M.TweenT), .06f, .16f));
+        P.Title(640, 350, 40, M.Entering == Bay ? TEXT("Entering the Bay") : TEXT("Entering base"), Ivory.CopyWithNewOpacity(Veil), 0, true);
     }
     Out.PopClip();
     return Layer;
@@ -418,6 +428,7 @@ EResult Key(FMap& M, const FKey& K)
     if (K == EKeys::Escape || K == EKeys::RightMouseButton)
     {
         if (M.Focus != INDEX_NONE) { FocusOn(M, INDEX_NONE); return EResult::None; }
+        M.Cue = ShadyportSfx::EMenu::Back;
         return EResult::Close;
     }
     if (K == EKeys::One || K == EKeys::NumPadOne) FocusOn(M, Bay);
@@ -437,7 +448,13 @@ EResult Key(FMap& M, const FKey& K)
 
 void MouseMove(FMap& M, FVector2D Local)
 {
-    if (!M.bDrag) { M.Hover = PinAt(M, Local); return; }
+    if (!M.bDrag)
+    {
+        const int32 Pin = PinAt(M, Local);
+        if (Pin != M.Hover && Pin != INDEX_NONE) M.Cue = ShadyportSfx::EMenu::Move;
+        M.Hover = Pin;
+        return;
+    }
     const FVector2D Delta = Local - M.DragFrom;
     if (Delta.Size() > 4) M.bMoved = true;
     if (!M.bMoved) return;
@@ -482,6 +499,7 @@ EResult MouseUp(FMap& M, FVector2D Local)
 void Wheel(FMap& M, float Delta)
 {
     const double Zoom = FMath::Clamp(M.Zoom * (Delta > 0 ? 1.25 : .8), 1., 5.);
+    if (!FMath::IsNearlyEqual(Zoom, M.Zoom)) M.Cue = ShadyportSfx::EMenu::Value;
     Go(M, Zoom, M.CX, M.CY, .22);
 }
 }
