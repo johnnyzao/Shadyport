@@ -2,6 +2,8 @@
 #include "ShadyportGame.h"
 #include "ShadyportCar.h"
 #include "EngineUtils.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
 #include "StaticMeshResources.h"
 #include "Misc/CommandLine.h"
@@ -22,6 +24,44 @@ namespace ShadyportWalkthrough
         return FCrc::MemCrc32(&Buffer.VertexPosition(0),Buffer.GetNumVertices()*Buffer.GetStride());
     }
 
+    // The Bay no longer parks two cars, so the server brings its own to a clear
+    // deck above the map. Scenery changes cannot reach the collisions there.
+    const FVector FleetStage(60000,60000,20073);
+
+    static bool StageFleet(UWorld& World,TArrayView<AShadyportCar*> Cars)
+    {
+        static bool Ready=false;
+        if (!Ready && World.GetNetMode()!=NM_Client)
+        {
+            for (TActorIterator<AShadyportCar> It(&World);It;++It) It->Destroy();
+            auto* Deck=World.SpawnActor<AStaticMeshActor>(FleetStage-FVector(0,0,123),FRotator::ZeroRotator);
+            if (!Deck) return false;
+            Deck->SetMobility(EComponentMobility::Movable);
+            Deck->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube")));
+            Deck->GetStaticMeshComponent()->SetCollisionProfileName(TEXT("BlockAll"));
+            Deck->SetActorScale3D(FVector(100,100,1));
+            for (int32 K=0;K<Cars.Num();++K)
+            {
+                const FVector At=FleetStage+FVector(K*1200,0,0);
+                auto* Car=World.SpawnActor<AShadyportCar>(At,FRotator::ZeroRotator);
+                if (!Car) return false;
+                // Replicated markers identify the same car on both peers.
+                Car->bEast=K==1;
+                Car->bOpen=K==2;
+                Car->SetGarageHome(At);
+            }
+            Ready=true;
+        }
+        int32 Found=0;
+        for (auto*& Car:Cars) Car=nullptr;
+        for (TActorIterator<AShadyportCar> It(&World);It;++It,++Found)
+        {
+            const int32 K=It->bOpen ? 2 : It->bEast ? 1 : 0;
+            if (Cars.IsValidIndex(K)) Cars[K]=*It;
+        }
+        return Found==Cars.Num() && !Cars.Contains(nullptr);
+    }
+
     static void TickFleetChain(AShadyportCharacter& Runner)
     {
         auto* World=Runner.GetWorld();
@@ -35,8 +75,7 @@ namespace ShadyportWalkthrough
         constexpr int32 Cases[][3]={{3,1,2},{1,0,3},{0,2,1},{2,3,0}};
         if (Phase<0) return;
         AShadyportCar* Cars[3]={};
-        for (TActorIterator<AShadyportCar> It(World);It;++It)
-            Cars[It->bOpen ? 2 : It->bEast ? 1 : 0]=*It;
+        const bool Staged=World->GetGameState<AShadyportGameState>() && StageFleet(*World,Cars);
         auto Finish=[&](bool Ok)
         {
             if (!Ok)
@@ -48,7 +87,7 @@ namespace ShadyportWalkthrough
         };
         if (Now-Since>(Trial ? 20. : 120.)) return Finish(false);
         const auto* GS=World->GetGameState<AShadyportGameState>();
-        if (!Cars[0] || !Cars[1] || GS->PlayerArray.Num()<2 || GS->Elapsed()<200) return;
+        if (!Staged || GS->PlayerArray.Num()<2 || GS->Elapsed()<200) return;
         FString Log;
         if (!FParse::Value(FCommandLine::Get(),TEXT("abslog="),Log)) return Finish(false);
         FPaths::NormalizeFilename(Log);
@@ -61,18 +100,9 @@ namespace ShadyportWalkthrough
             return Write ? FFileHelper::SaveStringToFile(TEXT("ok"),*Path) : FPaths::FileExists(Path);
         };
         const auto& Models=Cases[Trial];
-        const FVector End(-13800,-11555,73);
+        const FVector End=FleetStage;
         if (!Client && Phase==0)
         {
-            if (!Trial)
-            {
-                Runner.StartLife({-11900,-11500,105},FRotator(0,180,0));
-                for (TActorIterator<AShadyportCharacter> It(World);It;++It)
-                    if (*It!=&Runner && !It->IsBot() && It->GetController())
-                        It->StartLife({-13650,-12200,105},FRotator::ZeroRotator);
-                Cars[2]=World->SpawnActor<AShadyportCar>(End,FRotator::ZeroRotator);
-            }
-            if (!Cars[2]) return Finish(false);
             for (int32 K=0;K<3;++K)
             {
                 Cars[K]->Park();
@@ -87,7 +117,6 @@ namespace ShadyportWalkthrough
             for (auto* Car:Cars) { Car->ResetMotion(); Car->ForceNetUpdate(); }
             Phase=1;
         }
-        if (!Cars[2]) return;
         for (int32 K=0;K<3;++K)
             if (FString(Cars[K]->FleetName())!=AShadyportCar::FleetName(Models[K])) return;
         if (Phase<=1)
@@ -95,7 +124,7 @@ namespace ShadyportWalkthrough
             for (int32 K=0;K<3;++K)
             {
                 auto* Car=Cars[K];
-                if (Car->Integrity!=100 || Car->HasDentMesh() || Car->Crumple || Car->SideFolds) return;
+                if (Car->Integrity!=100 || !Car->BodyMatchesDamage() || Car->Crumple || Car->SideFolds) return;
                 Original[K]=FleetMeshCRC(*Car);
                 Previous[K]=Car->GetActorLocation();
                 if (!Original[K]) return;
@@ -161,9 +190,9 @@ namespace ShadyportWalkthrough
         static uint32 BeforeA=0,BeforeB=0;
         constexpr int32 Count=AShadyportCar::LastGarageCar+1;
         if (Phase<0) return;
-        AShadyportCar *A=nullptr,*B=nullptr;
-        for (TActorIterator<AShadyportCar> It(World);It;++It)
-            (It->bEast ? B : A)=*It;
+        AShadyportCar* Cars[2]={};
+        const bool Staged=World->GetGameState<AShadyportGameState>() && StageFleet(*World,Cars);
+        auto *A=Cars[0],*B=Cars[1];
         auto Finish=[&](bool Ok)
         {
             if (!Ok && A && B)
@@ -177,7 +206,7 @@ namespace ShadyportWalkthrough
         if (Now-Since>(Trial==0 ? 115. : 15.)) return Finish(false);
         if (!FApp::CanEverRender() || (!Client && World->GetNetMode()!=NM_ListenServer)) return Finish(false);
         const auto* GS=World->GetGameState<AShadyportGameState>();
-        if (!A || !B || GS->PlayerArray.Num()<2 || GS->Elapsed()<200) return;
+        if (!Staged || GS->PlayerArray.Num()<2 || GS->Elapsed()<200) return;
 
         // Only acknowledge observations via the harness. All car state travels over Unreal replication.
         FString Log;
@@ -191,19 +220,11 @@ namespace ShadyportWalkthrough
             return Client ? FFileHelper::SaveStringToFile(TEXT("ok"),*Path) : FPaths::FileExists(Path);
         };
         const int32 I=Trial/Count,J=Trial%Count;
-        const FVector Target(-14000,-11555,73);
+        const FVector Target=FleetStage;
         if (Phase==0)
         {
             if (!Client)
             {
-                if (!Trial)
-                {
-                    // Keep both players outside the approach and the target's runout.
-                    Runner.StartLife({-12400,-11500,105},FRotator(0,180,0));
-                    for (TActorIterator<AShadyportCharacter> It(World);It;++It)
-                        if (*It!=&Runner && !It->IsBot() && It->GetController())
-                            It->StartLife({-13650,-12200,105},FRotator::ZeroRotator);
-                }
                 A->SetActorTickEnabled(true);
                 B->SetActorTickEnabled(true);
                 A->Park();
@@ -220,8 +241,8 @@ namespace ShadyportWalkthrough
         if (FString(A->FleetName())!=AShadyportCar::FleetName(I) || FString(B->FleetName())!=AShadyportCar::FleetName(J)) return;
         if (Phase==1)
         {
-            if (A->Integrity!=100 || B->Integrity!=100 || A->HasDentMesh() || B->HasDentMesh() ||
-                !B->GetActorLocation().Equals(Target,2.)) return;
+            if (A->Integrity!=100 || B->Integrity!=100 || A->Crumple || A->SideFolds || B->Crumple || B->SideFolds ||
+                !A->BodyMatchesDamage() || !B->BodyMatchesDamage() || !B->GetActorLocation().Equals(Target,2.)) return;
             BeforeA=FleetMeshCRC(*A);
             BeforeB=FleetMeshCRC(*B);
             if (!BeforeA || !BeforeB || !Observed()) return;

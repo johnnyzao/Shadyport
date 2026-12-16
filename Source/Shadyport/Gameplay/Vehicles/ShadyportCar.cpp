@@ -662,9 +662,14 @@ bool AShadyportCar::HasSmoke() const
     for (int32 I=16;I<24 && I<Plume.Num();++I) if (Plume[I]->IsVisible()) return true;
     return false;
 }
+bool AShadyportCar::BodyMatchesDamage() const
+{
+    return VisibleDents==Crumple && VisibleSideFolds==SideFolds && VisibleIntegrity==Integrity;
+}
 bool AShadyportCar::HasDentMesh() const
 {
     const auto* Original=FleetVariant ? FleetOriginal.Get() : OriginalBody.Get();
-    return (Crumple || SideFolds) && Original && PanelMesh()!=Original;
+    // The intact GT already uses a built mesh, so the pointer alone is not enough.
+    return (Crumple || SideFolds) && BodyMatchesDamage() && Original && PanelMesh()!=Original;
 }
 #endif

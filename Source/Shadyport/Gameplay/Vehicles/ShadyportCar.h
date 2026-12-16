@@ -154,6 +154,8 @@ private:
 public:
     friend struct FShadyportDamageTest;
     bool TestPaneAnchor(uint8 Bit,uint64& Anchor);
+    // The visible body already reflects the current damage or repair.
+    bool BodyMatchesDamage() const;
     bool HasDentMesh() const;
     const UStaticMesh* PanelMesh() const;
     bool HasSmoke() const;
