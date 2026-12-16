@@ -1,6 +1,7 @@
 #if !UE_BUILD_SHIPPING
 #include "FugaGame.h"
 #include "FugaTradeRules.h"
+#include "FugaCity.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
@@ -11,8 +12,38 @@
 // Exercise the replicated animation state independently of stock and market access.
 struct FFugaConsumeTest
 {
+    // Passive record for Tests/placas_rede.py: what this machine shows of the thief during a real use.
+    static void Watch(AFugaCharacter& R)
+    {
+        const auto* Member=R.GetPlayerState<AFugaPlayerState>();
+        if (R.IsBot() || !Member || Member->Profile!=FugaCity::Thief) return;
+        // Count samples after the use instead of seconds: a slow frame must not end the record early.
+        static double Next=0;
+        static int32 Tail=0;
+        const double Now=R.Clock(),Real=FPlatformTime::Seconds();
+        if (R.Consuming) Tail=5;
+        if (!Tail || Real<Next) return;
+        if (!R.Consuming) --Tail;
+        Next=Real+.04;
+        const auto Seen=[&R](const UStaticMeshComponent* Part)
+        {
+            return Part && Part->IsVisible() && Part->GetStaticMesh() &&
+                !(R.IsLocallyControlled() && Part->bOwnerNoSee);
+        };
+        const FString Held=R.BodySupply && R.BodySupply->GetStaticMesh() ? R.BodySupply->GetStaticMesh()->GetName() : TEXT("none");
+        const FVector Hand=R.GetMesh()->GetSocketLocation(TEXT("HandGrip_R"))-R.GetMesh()->GetBoneLocation(TEXT("pelvis"));
+        UE_LOG(LogTemp,Display,TEXT("PLATE_WATCH item=%d start=%d phase=%d first=%d body=%d view=%d gun=%d mesh=%s hand=%d armor=%d hp=%d hud=%d"),
+            int32(R.Consuming),FMath::RoundToInt32(R.ConsumeStart*1000.),
+            FMath::RoundToInt32((Now-R.ConsumeStart)/FMath::Max(.001,R.ConsumeEnd-R.ConsumeStart)*100.),
+            int32(R.bShowingFirstPerson),int32(Seen(R.BodySupply)),int32(Seen(R.ViewSupply)),
+            int32(R.Prop->IsVisible() || R.OuterProp->IsVisible()),*Held,FMath::RoundToInt32(Hand.Z*10.),
+            int32(R.Armor),int32(R.HP),FMath::RoundToInt32(R.LocalPlateDisplay.Visible*10.f));
+    }
+
     static void Tick(AFugaCharacter& R)
     {
+        static const bool bWatch=FParse::Param(FCommandLine::Get(),TEXT("FugaPlateWatch"));
+        if (bWatch) { Watch(R); return; }
         using namespace FugaTrade;
         static constexpr int Items[]={Plate,Dobra,Cafe,Fonte,Conserva,Posto,Estiva,Lota,Bica};
         constexpr int N=UE_ARRAY_COUNT(Items);
@@ -83,7 +114,11 @@ struct FFugaConsumeTest
                         R.GetController()->SetControlRotation((It->GetActorLocation()-R.GetActorLocation()).Rotation());
                 return;
             }
-            if (!R.Consuming || Now<R.ConsumeStart+.2 || Now>R.ConsumeEnd-.1) return;
+            // As on the host, judge a pose only after the tick that could draw it.
+            static double Before=0;
+            const double ShownAt=Before;
+            Before=Now;
+            if (!R.Consuming || ShownAt<R.ConsumeStart+.2 || Now>R.ConsumeEnd-.1) return;
             if (R.Consuming==Plate && Now>=R.ConsumeStart+1.72)
             {
                 if (R.BodySupply && R.ViewSupply && !R.BodySupply->IsVisible() && !R.ViewSupply->IsVisible())
@@ -102,8 +137,8 @@ struct FFugaConsumeTest
                 Passed &= R.BodySupply && R.BodySupply->IsVisible()==!Wear(Items[I]) && !R.ViewSupply->IsVisible();
                 UE_LOG(LogTemp,Display,TEXT("consume remote %d mask %d"),Items[I],Seen);
             }
-            if (Seen!=(1<<N)-1) return;
-            Passed &= RemoteSeated;
+            // The host repeats the plate in every pass. The deadline above fails a seat never seen.
+            if (Seen!=(1<<N)-1 || !RemoteSeated) return;
         }
         else
         {
@@ -128,6 +163,11 @@ struct FFugaConsumeTest
             constexpr double PassSeconds=N*1.25+Extra;
             const int Pass=int((Now-Start)/PassSeconds);
             const double Within=Now-Start-Pass*PassSeconds;
+            // The pose on screen belongs to the previous tick. After a slow frame, wait for one more.
+            static double Before=0;
+            const double Shown=Before-Start-Pass*PassSeconds;
+            const double ShownAt=Before;
+            Before=Now;
             const int Index=Within<1.25+Extra ? 0 : int((Within-Extra)/1.25);
             const int Step=Pass*N+Index;
             if (Step<4*N)
@@ -143,14 +183,14 @@ struct FFugaConsumeTest
                 if (bStrafe) R.AddMovementInput(R.GetActorRightVector(),Step%2 ? -.3f : .3f);
                 if (Switch && R.BodySupply && R.ViewSupply && R.bShowingFirstPerson==First)
                 {
-                    if (Within>=1.05 && Within<1.5 && R.BodySupply->IsVisible() &&
+                    if (Shown>=.85 && Within<1.6 && R.BodySupply->IsVisible() &&
                         R.ViewSupply->IsVisible() && R.ViewSupply->bOwnerNoSee==!First &&
                         R.BodySupply->bOwnerNoSee==First && R.BodySupply->GetStaticMesh())
                         Switched|=1<<Pass;
-                    if (Within>=1.72 && Within<1.95 && !R.BodySupply->IsVisible() && !R.ViewSupply->IsVisible())
+                    if (Shown>=1.64 && Within<2. && !R.BodySupply->IsVisible() && !R.ViewSupply->IsVisible())
                         Released|=1<<Pass;
                 }
-                if (Step==Last || Now<R.ConsumeStart+.54 || !R.Consuming) return;
+                if (Step==Last || Now<R.ConsumeStart+.54 || ShownAt<R.ConsumeStart+.3 || !R.Consuming) return;
                 Last=Step;
                 ++Seen;
                 const bool Ok=R.bShowingFirstPerson==First && R.BodySupply && R.ViewSupply &&
@@ -164,7 +204,9 @@ struct FFugaConsumeTest
                 return;
             }
             R.Consuming=0;
+            if (ShownAt<Start+4*PassSeconds) return;
             Passed &= Seen==4*N && Switched==15 && Released==15 && !R.bSupplyShown;
+            UE_LOG(LogTemp,Display,TEXT("consume steps %d switched %d released %d shown %d"),Seen,Switched,Released,int32(R.bSupplyShown));
         }
         Done=true;
         UE_LOG(LogTemp,Display,TEXT("FUGA_TEST %s consume_pose"),Passed ? TEXT("PASS") : TEXT("FAIL"));

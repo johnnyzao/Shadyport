@@ -9,6 +9,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/HUD.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "FugaBlock.h"
 #include "FugaContact.h"
@@ -187,6 +188,7 @@ void AFugaPlayerController::Probe()
                 const FKey K=Arg.StartsWith(TEXT("report")) ? EKeys::C :
                     Arg.StartsWith(TEXT("enter")) ? EKeys::Enter : Arg.StartsWith(TEXT("down")) ? EKeys::Down :
                     Arg.StartsWith(TEXT("bag")) ? FugaKeys::Get(EFugaAction::Inventory) :
+                    Arg.StartsWith(TEXT("view")) ? FugaKeys::Get(EFugaAction::Perspective) :
                     Arg.StartsWith(TEXT("store")) ? EKeys::BackSpace :
                     Arg.StartsWith(TEXT("drop")) ? EKeys::G : Arg.StartsWith(TEXT("close")) ? EKeys::Escape :
                     Arg.StartsWith(TEXT("left")) ? EKeys::Left : Arg.StartsWith(TEXT("right")) ? EKeys::Right :
@@ -215,6 +217,9 @@ void AFugaPlayerController::Probe()
                             It->Armor=FMath::Max(0,It->Armor-20);
                             It->ForceNetUpdate();
                         }
+                        // Real server damage: "hurt25" goes through protection, health and elimination.
+                        if (Arg.StartsWith(TEXT("hurt")) && FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
+                            It->UtilityDamage(FCString::Atoi(*Arg.Mid(4)),nullptr,It->GetActorLocation()+FVector(100,0,0));
                         if (Arg.StartsWith(TEXT("fall"))) World->GetAuthGameMode<AFugaGameMode>()->Eliminate(*It);
                     }
                     if (Member->Profile==FugaCity::Police && Arg.StartsWith(TEXT("arrest")))
@@ -225,6 +230,25 @@ void AFugaPlayerController::Probe()
                         {
                             It->StartLife(FugaCity::Market-FVector(340,45,-8),FRotator::ZeroRotator);
                             if (auto* Observer=It->GetController()) Observer->SetControlRotation(FRotator(-10,12,0));
+                        }
+                        if (Arg.StartsWith(TEXT("quay")) && FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
+                        {
+                            // Face the thief placed by the same command, to see the plate reach the vest.
+                            It->StartLife({14790,110,100},FRotator(0,210,0));
+                            if (auto* Observer=It->GetController()) Observer->ClientSetRotation(FRotator(-8,210,0));
+                        }
+                        if (Arg.StartsWith(TEXT("front")) && FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
+                        {
+                            // Stand where the thief's body is facing, whatever the camera does.
+                            for (TActorIterator<AFugaCharacter> Other(World);Other;++Other)
+                            {
+                                const auto* Suspect=Other->GetPlayerState<AFugaPlayerState>();
+                                if (!Suspect || Other->IsBot() || Suspect->Profile!=FugaCity::Thief) continue;
+                                const FVector Front=Other->GetMesh()->GetRightVector().GetSafeNormal2D();
+                                const FRotator Facing(0,(-Front).Rotation().Yaw,0);
+                                It->StartLife(Other->GetActorLocation()+Front*150.+FRotationMatrix(Facing).GetUnitAxis(EAxis::Y)*-45.,Facing);
+                                if (auto* Observer=It->GetController()) Observer->ClientSetRotation(FRotator(-6,Facing.Yaw+8,0));
+                            }
                         }
                         if (Arg.StartsWith(TEXT("job"))) It->StartLife({-1020,-430,300},FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("depot"))) It->StartLife({14980,-600,100},FRotator::ZeroRotator);

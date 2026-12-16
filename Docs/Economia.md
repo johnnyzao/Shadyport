@@ -103,3 +103,5 @@ python -B Tests/mochilas.py --port 18843 --capture output/economia/modelos
 python -B Tests/baia_aberta.py --port 18844
 python -B Tests/placas_rede.py --port 18845
 ```
+
+O ensaio das placas usa três máquinas: servidor, ladrão e um segundo jogador que observa. Compra e aplica placas nos cinco coletes, troca de câmara com **Z** a meio de cada gesto e interrompe a aplicação com dano na vida, dano na proteção e eliminação. Confirma nos dois ecrãs a Carvão na mão, a entrada no colete, a barra Cápsula e a conservação da placa. Com `--capture output/<pasta>` guarda as duas vistas. `Tests/plate_interrupt.py --consumables` repete a interrupção a solo e `Tests/PlatePose.ps1` verifica as poses. A inscrição Porto fica virada para fora, por isso lê-se na vista dos outros jogadores. O dono vê o verso da placa.
