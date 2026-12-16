@@ -24,6 +24,8 @@ struct FFugaDamageTest
         if (!World || World->GetNetMode()!=NM_Standalone || !World->GetAuthGameMode<AFugaGameMode>() ||
             !FParse::Param(FCommandLine::Get(),TEXT("FugaTraining"))) return;
 
+        // Synthetic runners have no city profiles. Restore city rules when the command ends.
+        TGuardValue<bool> Training(World->GetGameState<AFugaGameState>()->bCity,false);
         const FVector Centre(0,0,12000);
         const FRotator Facing(0,90,0);
         auto* Source=World->SpawnActor<AFugaCharacter>(Centre+FVector(500,0,0),Facing);
@@ -38,6 +40,7 @@ struct FFugaDamageTest
         Target->BotNumber=1;
         Target->bBotEast=true;
         Target->StartLife(Centre,Facing);
+        Target->Armor=0; // Patio spawns wear a vest, these checks measure unarmoured damage.
         // Independent expected HP deltas in documentation order, with both arms.
         constexpr int Expected[][5]={
             {23,15,13,13,11},{22,15,13,13,11},{11,9,7,7,6},{150,86,66,66,56},
@@ -78,6 +81,61 @@ struct FFugaDamageTest
         Source->SetActorLocationAndRotation(Centre-Facing.Vector()*82,Facing);
         Source->AimBot=Facing.Vector();
         Source->BotNumber=1;
+        // Shoulder camera sees the far head, but the eye path crosses another bot.
+        bool ShoulderPassed=false;
+        if (auto* NearBot=World->SpawnActor<AFugaCharacter>(Centre+FVector(800,0,0),Facing))
+        {
+            NearBot->BotNumber=2;
+            NearBot->bBotEast=true;
+            NearBot->StartLife(NearBot->GetActorLocation(),Facing);
+            Source->bCompact=true;
+            Source->SetActorLocation(Centre-Facing.Vector()*500);
+            const FVector Eye=Source->GetActorLocation()+FVector(0,0,Source->LowEyeHeight());
+            const FVector Lens=Source->ShoulderCamera(Eye,Facing,1,1,1);
+            const FVector AimPoint=Lens+Facing.Vector()*1200;
+            Target->SetActorLocation(AimPoint-FVector(0,0,80));
+            NearBot->SetActorLocation(Eye+(AimPoint-Eye)*.13-FVector(0,0,68));
+            Target->HP=NearBot->HP=100;
+            Target->Armor=NearBot->Armor=0;
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(ShoulderTest),false,Source);
+            FHitResult Sight,Path;
+            uint8 Surface=0;
+            uint64 Key=0;
+            FugaShot::Resolve(World,Lens,AimPoint+Facing.Vector()*100,Query,Sight,Surface,Key);
+            FugaShot::Resolve(World,Eye,Sight.ImpactPoint,Query,Path,Surface,Key);
+            auto Shoot=[&]()
+            {
+                Source->ServerReady=0;
+                Source->ResolveAttempt(Facing,1,1,1);
+            };
+            Shoot();
+            const int FarHP=Target->HP;
+            const bool Clear=Sight.GetActor()==Target && FugaShot::IsHead(Sight) &&
+                Path.GetActor()==NearBot && FarHP==78 && NearBot->HP==100;
+            auto* Obstacle=World->SpawnActor<AActor>();
+            auto* Cover=NewObject<UBoxComponent>(Obstacle);
+            Obstacle->SetRootComponent(Cover);
+            Cover->InitBoxExtent(FVector(9,3,150));
+            Cover->SetWorldLocation(Eye+(AimPoint-Eye)*.35);
+            Cover->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+            Cover->SetCollisionResponseToAllChannels(ECR_Block);
+            Cover->RegisterComponent();
+            Shoot();
+            const bool Protected=Target->HP==FarHP && NearBot->HP==100;
+            Obstacle->Destroy();
+            NearBot->SetActorLocation(Lens+Facing.Vector()*500-FVector(0,0,80));
+            Shoot();
+            const bool Front=Target->HP==FarHP && NearBot->HP==78;
+            ShoulderPassed=Clear && Protected && Front;
+            UE_LOG(LogTemp,Display,TEXT("FUGA_SHOULDER %s sight=%d head=%d path=%d hp=%d wall=%d front=%d"),
+                ShoulderPassed ? TEXT("PASS") : TEXT("FAIL"),Sight.GetActor()==Target,
+                FugaShot::IsHead(Sight),Path.GetActor()==NearBot,FarHP,Protected,Front);
+            NearBot->Destroy();
+            Source->bCompact=false;
+            Source->SetActorLocation(Centre-Facing.Vector()*82);
+            Target->SetActorLocation(Centre);
+        }
+
         Source->PrimaryDesign=0;
         Source->ServerReady=0;
         Source->ShieldUntil=Source->Clock()+10;
@@ -167,11 +225,12 @@ struct FFugaDamageTest
         Source->HitRunner(Target,MakeArrayView(&Centre,1));
         if (Target->HP==0 && Target->Out() && Source->Feedback.Damage==7 && Source->KOs==1) ++Passed;
         Target->StartLife(Centre,Facing);
+        Target->Armor=0; // Patio spawns wear a vest, these checks measure unarmoured damage.
         Source->HitRunner(Target,MakeArrayView(&Centre,1));
         if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
         Source->StartLife(Centre+FVector(500,0,0),Facing);
         if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
-        UE_LOG(LogTemp,Display,TEXT("FUGA_DAMAGE %s checks=%d/154"),Passed==154 && BodyOnly && ThroughVest && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        UE_LOG(LogTemp,Display,TEXT("FUGA_DAMAGE %s checks=%d/154"),Passed==154 && ShoulderPassed && BodyOnly && ThroughVest && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
         // Drive the same server path as regular play, away from level geometry.
         const FVector Garage=Centre+FVector(2500,0,0);
         auto* Car=World->SpawnActor<AFugaCar>(Garage,FRotator::ZeroRotator);

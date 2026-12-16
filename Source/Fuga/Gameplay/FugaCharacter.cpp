@@ -49,6 +49,7 @@ bool AFugaCharacter::ApplyArmorPlate()
 #include "FugaEstaleiro.h"
 #include "FugaCar.h"
 #include "FugaContact.h"
+#include "EngineUtils.h"
 #include "FugaShot.h"
 #include "FugaConnection.h"
 #include "FugaKeys.h"
@@ -686,6 +687,14 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
     TArray<AActor*,TInlineAllocator<7>> Counted;
     TArray<FVector_NetQuantize> Ends;
     Ends.Reserve(Pattern.Samples);
+    // Only the reticle selects characters. The eye path still checks scenery and vehicles,
+    // including cover behind a character that is outside the reticle.
+    FCollisionQueryParams CoverParams=Params;
+    if (!Camera.Equals(Start))
+    {
+        for (TActorIterator<AFugaCharacter> It(GetWorld());It;++It)
+            CoverParams.AddIgnoredActor(*It);
+    }
     const float MoveSpread=IsBot() ? 0.f : MovementSpread();
     for (int32 N=0;N<Pattern.Samples;++N)
     {
@@ -718,13 +727,7 @@ void AFugaCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,
                 FHitResult Cover;
                 uint8 CoverKind=FugaContact::Stone;
                 uint64 CoverAddress=0;
-                FugaShot::Resolve(GetWorld(),Start,Visible,Params,Cover,CoverKind,CoverAddress);
-                // An off-reticle character can obstruct the path, never turn a miss into damage.
-                if (Cover.bBlockingHit && Cover.GetActor()!=Hit.GetActor() && Cast<AFugaCharacter>(Cover.GetActor()))
-                {
-                    Ends.Emplace(Cover.ImpactPoint);
-                    Blocked=true; break;
-                }
+                FugaContact::Resolve(GetWorld(),Start,Visible,CoverParams,Cover,CoverKind,CoverAddress,/*AudioDetail=*/true);
                 if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() || (CoverKind!=Kind && Cover.Distance+0.1f<FVector::Distance(Start,Visible))))
                 {
                     Hit=Cover;
