@@ -363,7 +363,7 @@ void AShadyportCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
         View.Location=ShoulderCamera(Eye,Look,Third,Aim,Shoulder.Side());
         SetPerspectiveVisibility(FVector::DistSquared(View.Location,Eye)<FMath::Square(88.));
         if (!bShowingFirstPerson)
-            View.FOV=FMath::Lerp(View.FOV,BaseFov-7.f*Aim,Third);
+            View.FOV=FMath::Lerp(View.FOV,BaseFov-9.f*Aim,Third);
         return;
     }
     bShowingFirstPerson=false;

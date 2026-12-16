@@ -1,11 +1,11 @@
 #include "ShadyportBlockScene.h"
-#include "ShadyportText.h"
 #include "ShadyportBlockShop.h"
 #include "ShadyportScenery.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "ShadyportText.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"

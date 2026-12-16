@@ -5,8 +5,8 @@ namespace
 {
     FVector BoomOffset(float ShoulderAim,float Side)
     {
-        return FVector(-FMath::Lerp(257.,171.,double(ShoulderAim)),
-            FMath::Lerp(82.,65.,double(ShoulderAim))*Side,FMath::Lerp(21.,10.,double(ShoulderAim)));
+        return FVector(-FMath::Lerp(257.,132.,double(ShoulderAim)),
+            FMath::Lerp(82.,54.,double(ShoulderAim))*Side,FMath::Lerp(21.,7.,double(ShoulderAim)));
     }
 }
 

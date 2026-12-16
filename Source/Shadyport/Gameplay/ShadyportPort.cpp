@@ -1,10 +1,10 @@
 ﻿#include "ShadyportPort.h"
-#include "ShadyportText.h"
 
 #include "ShadyportCity.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "ShadyportText.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"

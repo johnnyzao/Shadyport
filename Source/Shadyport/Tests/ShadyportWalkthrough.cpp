@@ -232,7 +232,7 @@ namespace ShadyportWalkthrough
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE near-wall-release swing_deg=%.2f"),Swing);
             if (Swing>4.) return Finish(false);
             Report(TEXT("aim-release-third"));
-            // A wall along the right shoulder: Automática moves the lens over the left one.
+            // A wall along the right shoulder must not flip the lens to the left automatically.
             Panel->SetBoxExtent(FVector(200,10,130));
             Panel->SetWorldLocation(Eye+FVector(-100,60,0));
             Step=100;
@@ -805,6 +805,10 @@ namespace ShadyportWalkthrough
                 while (Controller->Keys().Row<int32(EShadyportAction::Reload)) Tap(EKeys::Down);
                 Tap(EKeys::Enter);
                 Tap(EKeys::M);
+                if (!Controller->Keys().bConfirm || ShadyportKeys::Get(EShadyportAction::Map)!=EKeys::M)
+                    return Finish(false);
+                Tap(EKeys::Enter);
+                if (Controller->CapturingKey()) return Finish(false);
                 FPerspectiveOptions SavedPerspective;
                 SavedPerspective.Load();
                 ShadyportKeys::Load();
@@ -841,7 +845,7 @@ namespace ShadyportWalkthrough
                 Key(EKeys::W,IE_Released);
                 Key(EKeys::LeftMouseButton,IE_Released);
                 Tap(EKeys::Escape);
-                if (!Controller->SettingsOpen() || Controller->ControlsOpen() || Controller->SettingsSelection()!=0)
+                if (!Controller->SettingsOpen() || !Controller->ControlsOpen() || Controller->Keys().Row!=0)
                     return Finish(false);
                 Tap(EKeys::Escape);
                 return Finish(!Controller->SettingsOpen());
