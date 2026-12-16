@@ -45,6 +45,7 @@ public:
     virtual bool InputKey(const FInputKeyEventArgs& Args) override;
 private:
     friend class UShadyportGalleryUI;
+    friend struct FShadyportAlphaNet;
     friend class UShadyportPlayTime;
     EGalleryView View=EGalleryView::Menu, ReturnView=EGalleryView::Menu;
     TArray<FShadyportEntry> Items;
@@ -82,6 +83,12 @@ private:
     double MenuOpenedAt=0;
     void SetMenuIdleLimit(bool Enable);
     bool bBase=false;
+    // Alpha-Tester room page.
+    bool bAlphaPage=false;
+    int32 AlphaRow=0;
+    void OpenAlpha();
+    void AlphaAction(FKey Key);
+    void TypeAddress(const FString& Typed);
     // Mapa do mundo: substitui «Jogar Bahia» e «A minha base» no menu.
     bool bMap=false;
     ShadyportWorldMap::FMap WorldMap;

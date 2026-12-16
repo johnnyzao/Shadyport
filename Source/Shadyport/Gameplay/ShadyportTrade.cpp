@@ -1,5 +1,6 @@
 #include "ShadyportTrade.h"
 #include "ShadyportSfx.h"
+#include "ShadyportAlpha.h"
 #include "ShadyportGame.h"
 #include "ShadyportConnection.h"
 #include "ShadyportPort.h"
@@ -67,6 +68,8 @@ void AShadyportPlayerController::ServerEnterCity_Implementation(const FString& D
 
 void AShadyportPlayerController::ClientStatement_Implementation(const FString& Data,int32 Job,int32 Value)
 {
+    // The free equipment of an Alpha-Tester room or the test zone never reaches the vault on this computer.
+    if (ShadyportAlpha::Equips(GetWorld())) return;
     ShadyportCity::FBase NewBase;
     if (!NewBase.Decode(Data)) return;
     Wallet=NewBase;

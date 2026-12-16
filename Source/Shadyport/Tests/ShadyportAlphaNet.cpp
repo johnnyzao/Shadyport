@@ -1,0 +1,289 @@
+#include "ShadyportAlphaNet.h"
+
+#if !UE_BUILD_SHIPPING
+#include "ShadyportAlpha.h"
+#include "ShadyportBlock.h"
+#include "ShadyportConnection.h"
+#include "ShadyportEstaleiro.h"
+#include "ShadyportGallery.h"
+#include "ShadyportGame.h"
+#include "ShadyportMenu.h"
+#include "Containers/Ticker.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "HAL/FileManager.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
+
+namespace
+{
+    bool bHost=false, bOver=false;
+    int32 Stage=0, MenuStage=0, Port=0, Visits=0;
+    double Since=0;
+    FString Folder;
+
+    void Advance(int32& Value,const TCHAR* Name)
+    {
+        ++Value;
+        Since=FPlatformTime::Seconds();
+        UE_LOG(LogTemp,Display,TEXT("ALPHA_NET OK role=%s step=%s"),bHost ? TEXT("host") : TEXT("guest"),Name);
+    }
+    void Finish(const FString& Error=FString())
+    {
+        bOver=true;
+        if (Error.IsEmpty()) UE_LOG(LogTemp,Display,TEXT("ALPHA_NET DONE role=%s"),bHost ? TEXT("host") : TEXT("guest"))
+        else UE_LOG(LogTemp,Error,TEXT("ALPHA_NET FAIL role=%s stage=%d menu=%d %s"),bHost ? TEXT("host") : TEXT("guest"),Stage,MenuStage,*Error);
+    }
+    void Shot(const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(Folder/Name,true,false); }
+    bool Waited(double Seconds) { return FPlatformTime::Seconds()-Since>=Seconds; }
+    bool VaultTouched() { return IFileManager::Get().FileExists(*(FPaths::ProjectSavedDir()/TEXT("SaveGames/Base-v1.txt"))); }
+}
+
+void FShadyportAlphaNet::Start(UShadyportConnection& Link)
+{
+    FString Role;
+    if (!FParse::Value(FCommandLine::Get(),TEXT("ShadyportAlphaNet="),Role)) return;
+    bHost=Role==TEXT("host");
+    FParse::Value(FCommandLine::Get(),TEXT("ShadyportAlphaPort="),Port);
+    FParse::Value(FCommandLine::Get(),TEXT("ShadyportAlphaShots="),Folder);
+    Since=FPlatformTime::Seconds();
+    FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(&Link,[&Link](float)
+    {
+        if (!bOver) Tick(Link);
+        return !bOver;
+    }),.1f);
+}
+
+void FShadyportAlphaNet::Tick(UShadyportConnection& Link)
+{
+    UWorld* World=Link.GetGameInstance()->GetWorld();
+    auto* Local=World ? World->GetFirstPlayerController() : nullptr;
+    if (!Local || !World->HasBegunPlay()) return;
+    if (auto* Gallery=Cast<AShadyportGallery>(Local)) { Menu(*Gallery); return; }
+    auto* PC=Cast<AShadyportPlayerController>(Local);
+    if (!PC) return;
+    if (!ShadyportAlpha::Active(World))
+    {
+        if (World->GetNetMode()!=NM_Client) Finish(TEXT("not an Alpha room"));
+        return;
+    }
+    if (bHost)
+    {
+        if (World->GetNetMode()!=NM_ListenServer) Finish(TEXT("the room did not open"));
+        else Host(*World);
+    }
+    else if (auto* Runner=Cast<AShadyportCharacter>(PC->GetPawn())) Guest(*PC,*Runner);
+}
+
+void FShadyportAlphaNet::Menu(AShadyportGallery& Gallery)
+{
+    if (Gallery.IsMenuLoading()) { Gallery.Action(EKeys::Enter); Since=FPlatformTime::Seconds(); return; }
+    if (!Waited(1.)) return;
+    switch (MenuStage)
+    {
+    case 0:
+        for (int32 I=0;I<ShadyportMenu::Alpha;++I) Gallery.Action(EKeys::Down);
+        if (Gallery.MenuRow!=ShadyportMenu::Alpha) { Finish(TEXT("menu row")); return; }
+        if (bHost) Shot(TEXT("menu.png"));
+        Advance(MenuStage,TEXT("menu"));
+        break;
+    case 1:
+        Gallery.Action(EKeys::Enter);
+        if (!Gallery.bAlphaPage) { Finish(TEXT("page closed")); return; }
+        if (!bHost)
+        {
+            Gallery.Action(EKeys::Down);
+            while (!Gallery.Address.IsEmpty()) Gallery.Action(EKeys::BackSpace);
+            Gallery.TypeAddress(TEXT("999.1"));
+            Gallery.Action(EKeys::Enter);
+            Gallery.Action(EKeys::Enter);
+            if (Gallery.Status.IsEmpty() || Gallery.AlphaRow!=ShadyportMenu::Endpoint) { Finish(TEXT("bad address accepted")); return; }
+            while (!Gallery.Address.IsEmpty()) Gallery.Action(EKeys::BackSpace);
+            Gallery.TypeAddress(FString::Printf(TEXT("127.0.0.1:%d\n"),Port));
+        }
+        Shot(bHost ? TEXT("page-host.png") : TEXT("page-guest.png"));
+        Advance(MenuStage,TEXT("page"));
+        break;
+    case 2:
+        ++MenuStage;
+        Since=FPlatformTime::Seconds();
+        Gallery.Action(EKeys::Enter);
+        if (!bHost) Gallery.Action(EKeys::Enter);
+        break;
+    case 3:
+        // The guest comes back by choice, with the room's address already filled in.
+        if (bHost || Visits!=1) { if (Waited(40.)) Finish(TEXT("travel failed: ")+Gallery.Status); return; }
+        if (!Gallery.bAlphaPage || Gallery.Address!=FString::Printf(TEXT("127.0.0.1:%d"),Port))
+        { Finish(TEXT("address lost ")+Gallery.Address); return; }
+        Advance(MenuStage,TEXT("back-in-menu"));
+        Gallery.AlphaRow=ShadyportMenu::Join;
+        Gallery.Action(EKeys::Enter);
+        break;
+    default:
+        if (Visits<2) { if (Waited(40.)) Finish(TEXT("rejoin failed")); return; }
+        if (!Gallery.bAlphaPage) { Finish(TEXT("host loss opened another page")); return; }
+        if (VaultTouched()) { Finish(TEXT("vault written")); return; }
+        Finish();
+    }
+}
+
+FString FShadyportAlphaNet::Fault(const AShadyportPlayerController& PC,const AShadyportCharacter& Runner,int32 Plates)
+{
+    TMap<int32,int32> Count;
+    int32 Weapons=0;
+    for (const auto* Items : {&PC.FieldPack,&PC.FieldEquipment})
+        for (const auto& Item : *Items)
+            if (ShadyportFieldGrid::IsWeapon(Item.Kind)) ++Weapons;
+            else ++Count.FindOrAdd(Item.Kind);
+    int32 Keys=0;
+    for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
+    if (Weapons==Estaleiro::Count && Count.FindRef(ShadyportTrade::Plate)==Plates && Keys==5 &&
+        Count.FindRef(ShadyportTrade::Dobra)==ShadyportAlpha::Bandages && Count.FindRef(ShadyportTrade::Posto)==ShadyportAlpha::Kits &&
+        Count.FindRef(ShadyportTrade::Lota)==1 && Runner.PlateVest==ShadyportTrade::Lota && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
+    return FString::Printf(TEXT("kit weapons=%d plates=%d bandages=%d kits=%d vest=%d keys=%d"),Weapons,
+        Count.FindRef(ShadyportTrade::Plate),Count.FindRef(ShadyportTrade::Dobra),Count.FindRef(ShadyportTrade::Posto),Runner.PlateVest,Keys);
+}
+
+void FShadyportAlphaNet::Host(UWorld& World)
+{
+    auto* PC=CastChecked<AShadyportPlayerController>(World.GetFirstPlayerController());
+    auto* Own=Cast<AShadyportCharacter>(PC->GetPawn());
+    AShadyportPlayerController* Remote=nullptr;
+    for (TActorIterator<AShadyportPlayerController> It(&World);It;++It) if (*It!=PC) Remote=*It;
+    auto* Rival=Remote ? Cast<AShadyportCharacter>(Remote->GetPawn()) : nullptr;
+    if (!Own) return;
+    if (Waited(100.)) { Finish(TEXT("timeout")); return; }
+    const auto Duel=[&]()->FString
+    {
+        if (const FString Error=Fault(*PC,*Own,ShadyportAlpha::Plates); !Error.IsEmpty()) return TEXT("host ")+Error;
+        if (const FString Error=Fault(*Remote,*Rival,ShadyportAlpha::Plates); !Error.IsEmpty()) return TEXT("guest ")+Error;
+        if (Own->East()==Rival->East()) return TEXT("same side");
+        if (Rival->HP!=100 || Rival->Armor!=100) return TEXT("guest protection");
+        const double Gap=FVector::Dist2D(Own->GetActorLocation(),Rival->GetActorLocation());
+        if (Gap<5000) return FString::Printf(TEXT("entries too close %.0f"),Gap);
+        FHitResult Wall;
+        FCollisionQueryParams Trace(SCENE_QUERY_STAT(AlphaEntry),false,Own);
+        Trace.AddIgnoredActor(Rival);
+        if (!World.LineTraceSingleByChannel(Wall,Own->GetPawnViewLocation(),Rival->GetPawnViewLocation(),ECC_Visibility,Trace))
+            return TEXT("entries see each other");
+        UE_LOG(LogTemp,Display,TEXT("ALPHA_NET entries gap=%.0f"),Gap);
+        return {};
+    };
+    const auto Hit=[](AShadyportCharacter& From,AShadyportCharacter& To)
+    {
+        const FVector Contact=To.GetActorLocation();
+        From.HitRunner(&To,MakeArrayView(&Contact,1),0);
+    };
+    switch (Stage)
+    {
+    case 0:
+        if (!Waited(5.)) return;
+        if (!PC->FieldReady()) { Finish(TEXT("host without kit")); return; }
+        if (World.GetGameState<AShadyportGameState>()->BotCount || PC->AdminMode()) { Finish(TEXT("bots or admin in the room")); return; }
+        Shot(TEXT("room-waiting.png"));
+        UE_LOG(LogTemp,Display,TEXT("ALPHA_NET room port=%d"),World.URL.Port);
+        Advance(Stage,TEXT("waiting"));
+        break;
+    case 1:
+    {
+        if (!Rival || !Remote->FieldReady() || !Rival->OnFootNow()) return;
+        // Give the guest time to see its full kit before the first hit.
+        static double Arrived=0;
+        if (!Arrived)
+        {
+            Arrived=Rival->Clock();
+            if (Rival->ShieldUntil<=Arrived) { Finish(TEXT("arrival without protection")); return; }
+        }
+        if (Rival->Clock()<Arrived+8.) return;
+        if (const FString Error=Duel(); !Error.IsEmpty()) { Finish(Error); return; }
+        Hit(*Rival,*Own);
+        if (Own->Armor>=100) { Finish(TEXT("guest cannot hurt the host")); return; }
+        for (int32 I=0;I<30 && Rival->Armor>50;++I) Hit(*Own,*Rival);
+        if (Rival->Armor>=100 || Rival->Out()) { Finish(TEXT("host cannot hurt the guest")); return; }
+        Advance(Stage,TEXT("damage-both-ways"));
+        break;
+    }
+    case 2:
+    {
+        // The guest needs a moment to see the spent plate before the knockout.
+        static double Spent=0;
+        if (!Rival || ShadyportTrade::Amount(Remote->Wallet.Carry,ShadyportTrade::Plate)==ShadyportAlpha::Plates) return;
+        if (!Spent) Spent=Rival->Clock();
+        if (Rival->Clock()<Spent+2.) return;
+        if (const FString Error=Fault(*Remote,*Rival,ShadyportAlpha::Plates-1); !Error.IsEmpty()) { Finish(Error); return; }
+        for (int32 I=0;I<60 && !Rival->Out();++I) Hit(*Own,*Rival);
+        if (!Rival->Out() || Own->KOs!=1) { Finish(TEXT("no knockout")); return; }
+        Advance(Stage,TEXT("plate-and-knockout"));
+        break;
+    }
+    case 3:
+        if (!Rival || Rival->Out()) return;
+        Own->Armor=100;
+        if (const FString Error=Duel(); !Error.IsEmpty()) { Finish(Error); return; }
+        Remote->ClientStatement(Remote->Wallet.Encode(),-2,0);
+        Advance(Stage,TEXT("return-with-kit"));
+        break;
+    case 4:
+        if (!Remote) Advance(Stage,TEXT("guest-left"));
+        break;
+    case 5:
+        if (!Rival || !Remote->FieldReady()) return;
+        if (const FString Error=Duel(); !Error.IsEmpty()) { Finish(Error); return; }
+        Advance(Stage,TEXT("guest-rejoined"));
+        break;
+    default:
+        if (!Waited(6.)) return;
+        if (VaultTouched()) { Finish(TEXT("vault written")); return; }
+        Finish();
+        // The guest must return to the room page when the host closes the game.
+        FPlatformMisc::RequestExit(false);
+    }
+}
+
+void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacter& Runner)
+{
+    if (Waited(100.)) { Finish(TEXT("timeout")); return; }
+    if (!PC.FieldReady()) return;
+    if (PC.bHasBase || !PC.LastSavedBase.IsEmpty()) { Finish(TEXT("vault opened")); return; }
+    switch (Stage)
+    {
+    case 0:
+        if (!Waited(2.) || Runner.Armor!=100) return;
+        if (const FString Error=Fault(PC,Runner,ShadyportAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
+        ++Visits;
+        Shot(TEXT("room-guest.png"));
+        Advance(Stage,TEXT("kit"));
+        break;
+    case 1:
+        if (Runner.Armor>=100 || Runner.Armor<=0 || !Waited(1.)) return;
+        if (PC.FieldPack.FilterByPredicate([](const FShadyportFieldItem& Item){ return Item.Kind==ShadyportTrade::Plate; }).Num()<ShadyportAlpha::Plates)
+        { Advance(Stage,TEXT("plate-used")); return; }
+        if (!PC.Applying) PC.ServerFieldUse(PC.FieldShortcuts[2]);
+        break;
+    case 2:
+        if (Runner.Out()) Advance(Stage,TEXT("out"));
+        break;
+    case 3:
+        if (Runner.Out() || Runner.Armor!=100 || !Waited(1.)) return;
+        if (const FString Error=Fault(PC,Runner,ShadyportAlpha::Plates); !Error.IsEmpty()) { if (Waited(8.)) Finish(Error); return; }
+        Advance(Stage,TEXT("returned"));
+        break;
+    case 4:
+        // By now the host has sent a statement with free equipment. The vault must stay closed.
+        if (!Waited(2.)) return;
+        if (VaultTouched()) { Finish(TEXT("vault written")); return; }
+        Advance(Stage,TEXT("vault-closed"));
+        // The same path as the Leave key.
+        PC.GetWorld()->GetGameState<AShadyportGameState>()->Block->Input(PC,ShadyportKeys::Get(EShadyportAction::Leave));
+        break;
+    case 5:
+        if (!Waited(2.) || Runner.Armor!=100) return;
+        if (const FString Error=Fault(PC,Runner,ShadyportAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
+        ++Visits;
+        Advance(Stage,TEXT("rejoined"));
+        break;
+    default: break;
+    }
+}
+#endif

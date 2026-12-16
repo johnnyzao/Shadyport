@@ -1,3 +1,4 @@
+#include "ShadyportAlpha.h"
 #include "ShadyportBlock.h"
 #include "ShadyportKeys.h"
 #include "ShadyportHUDViews.h"
@@ -35,9 +36,25 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
     {
         const FBruma UI{{{B.HUD,B.Canvas,B.Scale},nullptr,B.BrumaAtlas}};
         UI.Panel(24,22,321,65,Paint(0x0C1726,.88f),8);
-        UI.Say(TEXT("RIVERMOUTH YARD     /     ADMIN"),40,41,14,Paint(0x4AD8E8));
-        UI.Say(ShadyportKeys::Name(EShadyportAction::YardCars)+TEXT(" Cars   ")+ShadyportKeys::Name(EShadyportAction::YardShop)+TEXT(" Shop   ")+ShadyportKeys::Name(EShadyportAction::Trial3)+TEXT(" Bots   ")+ShadyportKeys::Name(EShadyportAction::Flight)+TEXT(" Flight"),40,68,15,Paper,289);
-        if (Shop.Available(P) && (Shop.Near(P) || Shop.AtCars(P)))
+        UI.Say(GS.bAlpha ? TEXT("ALPHA-TESTER     /     RIVERMOUTH YARD") : TEXT("RIVERMOUTH YARD     /     ADMIN"),40,41,14,Paint(0x4AD8E8));
+        if (GS.bAlpha)
+            UI.Say(ShadyportKeys::Name(EShadyportAction::Inventory)+TEXT(" Inventory   ")+ShadyportKeys::Name(EShadyportAction::Caldeira)+TEXT(" Utilities   ")+ShadyportKeys::Name(EShadyportAction::Leave)+TEXT(" Leave"),40,68,15,Paper,289);
+        else UI.Say(ShadyportKeys::Name(EShadyportAction::YardCars)+TEXT(" Cars   ")+ShadyportKeys::Name(EShadyportAction::YardShop)+TEXT(" Shop   ")+ShadyportKeys::Name(EShadyportAction::Trial3)+TEXT(" Bots   ")+ShadyportKeys::Name(EShadyportAction::Flight)+TEXT(" Flight"),40,68,15,Paper,289);
+        if (GS.bAlpha && GS.PlayerArray.Num()<2)
+        {
+            const UWorld* World=P.GetWorld();
+            UI.Panel(24,95,321,62,Paint(0x0C1726,.88f),8);
+            const bool Hosting=World->GetNetMode()==NM_ListenServer;
+            UI.Say(Hosting ? TEXT("Waiting for the other player") : World->GetNetMode()==NM_Client ? TEXT("Alone in the room") : TEXT("Could not open the room"),40,113,15,Paper,289);
+            if (Hosting)
+            {
+                // The private network address comes first. The port is the one the room really opened.
+                const auto& Addresses=ShadyportAlpha::HostAddresses();
+                UI.Say(Addresses.IsEmpty() ? TEXT("No local network available") :
+                    FString::Printf(TEXT("%s:%d"),*Addresses[0],World->URL.Port),40,138,18,Paint(0x4AD8E8),289);
+            }
+        }
+        if (!GS.bAlpha && Shop.Available(P) && (Shop.Near(P) || Shop.AtCars(P)))
             Label(ShadyportKeys::Name(EShadyportAction::Use)+(Shop.AtCars(P) ? TEXT("   Buy car") : TEXT("   Buy equipment")),Mid,H*.5f+80,20,Light,420,true);
         if (Now<NoticeUntil || Now<PC.MessageUntil)
             Message(Now<PC.MessageUntil ? PC.CityMessage : Bulletin,Mid,H-190,20,Light,520);
@@ -53,7 +70,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
             };
             UI.Frame(Mid-255,H*.5f-154,510,308,Paint(0x4AD8E8),3);
             Mark(-5000,0,TEXT("SHOPS")); Mark(3000,-3500,TEXT("RAMPS"));
-            Mark(5200,5000,TEXT("IMPACT")); Mark(9560,-1800,*(ShadyportKeys::Name(EShadyportAction::Trial3)+TEXT("  TARGETS"))); Mark(-7000,4000,TEXT("SLALOM"));
+            Mark(5200,5000,TEXT("IMPACT")); Mark(9560,-1800,*(GS.bAlpha ? FString(TEXT("TARGETS")) : ShadyportKeys::Name(EShadyportAction::Trial3)+TEXT("  TARGETS"))); Mark(-7000,4000,TEXT("SLALOM"));
             for (const auto& Agent:Agents) if (Agent.Pawn.IsValid())
             {
                 const auto Pt=Chart.Project(Agent.Pawn->GetActorLocation());
@@ -66,7 +83,8 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
             }
             auto Here=Chart.Project(P.GetActorLocation());
             B.Icon(Pointer,Here.X,Here.Y,24,90+PC.GetControlRotation().Yaw);
-            UI.Say(ShadyportKeys::Name(EShadyportAction::Trial1)+TEXT("   Restart      ")+ShadyportKeys::Name(EShadyportAction::Trial2)+TEXT("   Clear cars      ")+ShadyportKeys::Name(EShadyportAction::Leave)+TEXT("   Menu"),Mid,H*.5f+185,17,Haze,600,1);
+            if (GS.bAlpha) UI.Say(ShadyportKeys::Name(EShadyportAction::Leave)+TEXT("   Leave room"),Mid,H*.5f+185,17,Haze,600,1);
+            else UI.Say(ShadyportKeys::Name(EShadyportAction::Trial1)+TEXT("   Restart      ")+ShadyportKeys::Name(EShadyportAction::Trial2)+TEXT("   Clear cars      ")+ShadyportKeys::Name(EShadyportAction::Leave)+TEXT("   Menu"),Mid,H*.5f+185,17,Haze,600,1);
         }
         return;
     }

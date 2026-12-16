@@ -1,0 +1,139 @@
+#include "ShadyportAlpha.h"
+#include "ShadyportBlock.h"
+#include "ShadyportConnection.h"
+#include "ShadyportGame.h"
+#include "ShadyportSettings.h"
+#include "ShadyportTradeRules.h"
+#include "EngineUtils.h"
+#include "Engine/World.h"
+#include "IPAddress.h"
+#include "Misc/ConfigCacheIni.h"
+#include "SocketSubsystem.h"
+
+namespace
+{
+    constexpr TCHAR Section[]=TEXT("Shadyport.Alpha"), AddressKey[]=TEXT("Address");
+}
+
+bool ShadyportAlpha::Active(const UWorld* World)
+{
+    const auto* State=World ? World->GetGameState<AShadyportGameState>() : nullptr;
+    return State && State->bAlpha;
+}
+
+bool ShadyportAlpha::Equips(const UWorld* World)
+{
+    if (Active(World)) return true;
+    const auto* State=World ? World->GetGameState<AShadyportGameState>() : nullptr;
+    return State && State->Block && State->Block->Shop.bLab && World->GetNetMode()==NM_Standalone &&
+        World->URL.HasOption(TEXT("Kit"));
+}
+
+void ShadyportAlpha::AssignSide(const UWorld& World,AShadyportPlayerState& Player)
+{
+    int32 Balance=0;
+    if (const auto* State=World.GetGameState<AShadyportGameState>())
+        for (const auto& Other : State->PlayerArray)
+            if (const auto* Rival=Cast<AShadyportPlayerState>(Other.Get()); Rival && Rival!=&Player && !Rival->IsInactive())
+                Balance+=Rival->bEast ? -1 : 1;
+    Player.bEast=Balance>0;
+    Player.Profile=Player.bEast ? ShadyportCity::Police : ShadyportCity::Thief;
+}
+
+FTransform ShadyportAlpha::Entry(bool bEast,int32 Index)
+{
+    // West starts behind the shop counters. East starts behind the first impact wall, some 80 m away.
+    static const FVector2D West[]={{-4500,825},{-4500,-825}}, East[]={{2500,4700},{2500,5400}};
+    static const double Lane[]={0,-170,170};
+    const FVector2D Post=(bEast ? East : West)[Index%2];
+    return FTransform(FRotator(0,bEast ? 211 : 31,0),
+        FShadyportBlock::Origin+FVector(Post.X,Post.Y+Lane[Index/2%3],100));
+}
+
+void ShadyportAlpha::Step(AShadyportGameMode& Game)
+{
+    for (TActorIterator<AShadyportPlayerController> It(Game.GetWorld());It;++It)
+    {
+        auto* Runner=Cast<AShadyportCharacter>(It->GetPawn());
+        if (!Runner) continue;
+        if (!It->FieldReady())
+        {
+            It->EquipAlpha(*Runner);
+            // The same opening protection as every return.
+            Runner->ShieldUntil=Runner->Clock()+2.5;
+        }
+        if (Runner->GetActorLocation().Z<-500 && !Runner->Out()) Game.ResetRunner(Runner);
+        It->TradeTick(Runner);
+        It->FieldTick(*Runner);
+    }
+}
+
+void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
+{
+    if (!HasAuthority() || !ShadyportAlpha::Equips(GetWorld())) return;
+    using namespace ShadyportTrade;
+    Applying=FieldApplying=Meals=Bandages=0;
+    Runner.Consuming=0;
+    Runner.UtilityReady.Reset();
+    // This wallet only exists in this session. The player's vault is neither read nor written.
+    Wallet={};
+    Wallet.Vest=Lota;
+    Wallet.Owned=1<<Lota;
+    Wallet.Carry=Unit(Plate)*ShadyportAlpha::Plates+Unit(Dobra)*ShadyportAlpha::Bandages+Unit(Posto)*ShadyportAlpha::Kits;
+    // Weapons and shortcuts chosen by the player survive a knockout.
+    if (!bFieldReady) BeginField(Runner);
+    UpdateMarketVest(Runner,Lota,true);
+    Runner.Armor=ShadyportRules::PlateCapacity(Runner.PlateVest);
+    SyncFieldPack(Runner);
+    for (const uint8 Kind : {uint8(Plate),uint8(Dobra),uint8(Posto)})
+    {
+        const auto Bound=[&](const FShadyportFieldItem& Item){ return Item.Kind==Kind && FieldShortcuts.Contains(Item.Id); };
+        const auto* Item=FieldPack.FindByPredicate([Kind](const FShadyportFieldItem& Entry){ return Entry.Kind==Kind; });
+        const int32 Free=FieldShortcuts.IndexOfByKey(0);
+        if (Item && Free!=INDEX_NONE && !FieldPack.ContainsByPredicate(Bound)) FieldShortcuts[Free]=Item->Id;
+    }
+    FieldDefaultWeapon(Runner);
+    Runner.ForceNetUpdate();
+    ForceNetUpdate();
+    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_ALPHA kit player=%d east=%d pack=%d equipment=%d armor=%d at=%s"),
+        PlayerState ? PlayerState->GetPlayerId() : -1,int32(Runner.East()),FieldPack.Num(),FieldEquipment.Num(),
+        Runner.Armor,*Runner.GetActorLocation().ToCompactString());
+}
+
+const TArray<FString>& ShadyportAlpha::HostAddresses()
+{
+    static const TArray<FString> Found=[]
+    {
+        TArray<FString> Result;
+        TArray<TSharedPtr<FInternetAddr>> Adapters;
+        auto* Sockets=ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM);
+        if (!Sockets || !Sockets->GetLocalAdapterAddresses(Adapters)) return Result;
+        for (const auto& Adapter : Adapters)
+        {
+            uint32 Ip=0;
+            if (!Adapter.IsValid() || Adapter->GetProtocolType()!=FNetworkProtocolTypes::IPv4) continue;
+            Adapter->GetIp(Ip);
+            // 100.64.0.0/10 is the range used by private mesh networks such as Tailscale.
+            const bool bMesh=(Ip&0xFFC00000u)==0x64400000u;
+            const bool bLocal=(Ip>>24)==10 || (Ip&0xFFF00000u)==0xAC100000u || (Ip>>16)==0xC0A8u;
+            if (bMesh) Result.Insert(Adapter->ToString(false),0);
+            else if (bLocal) Result.Add(Adapter->ToString(false));
+        }
+        return Result;
+    }();
+    return Found;
+}
+
+FString ShadyportAlpha::LoadAddress(const FString& Fallback)
+{
+    FString Value;
+    return GConfig && !GGameUserSettingsIni.IsEmpty() &&
+        GConfig->GetString(Section,AddressKey,Value,GGameUserSettingsIni) && !Value.IsEmpty() ? Value : Fallback;
+}
+
+void ShadyportAlpha::SaveAddress(const FString& Address)
+{
+    if (!GConfig || GGameUserSettingsIni.IsEmpty()) return;
+    GConfig->SetString(Section,AddressKey,*Address,GGameUserSettingsIni);
+    ShadyportSettings::Commit();
+}

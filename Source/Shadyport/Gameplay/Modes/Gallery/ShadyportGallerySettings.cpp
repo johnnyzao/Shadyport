@@ -74,10 +74,11 @@ void AShadyportGallery::MenuProbe(const FString& Folder)
     };
     using ShadyportSettingsPanel::EPage;
     const TArray<FStep> Steps={
-        {1.2f,Press(EKeys::Down)},{1.6f,Press(EKeys::Down)},{2.f,Press(EKeys::Down)},
+        {1.2f,Press(EKeys::Down)},{1.6f,Press(EKeys::Down)},{2.f,Press(EKeys::Down)},{2.15f,Press(EKeys::Down)},
         {2.7f,Press(EKeys::Enter)},{3.8f,Press(EKeys::Down)},{4.2f,Tab(EPage::Graphics)},{4.8f,Tab(EPage::Controls)},
         {5.4f,Tab(EPage::Audio)},{6.f,Tab(EPage::Keys)},{6.6f,Tab(EPage::Crosshair)},{7.2f,Tab(EPage::General)},
-        {7.6f,Press(EKeys::Escape)},{8.4f,[](AShadyportGallery& G){ G.MenuRow=ShadyportMenu::Map; }},
+        {7.6f,Press(EKeys::Escape)},{8.4f,[](AShadyportGallery& G){ G.MenuRow=ShadyportMenu::Alpha; G.OpenAlpha(); }},
+        {8.9f,[](AShadyportGallery& G){ G.AlphaRow=ShadyportMenu::Back; G.Action(EKeys::Enter); G.MenuRow=ShadyportMenu::Map; }},
         {9.6f,Press(EKeys::Enter)},{11.f,Press(EKeys::One)},{12.f,Press(EKeys::Two)},{13.f,Press(EKeys::Zero)},
         {13.8f,Press(EKeys::One)},{14.6f,[](AShadyportGallery& G)
         {

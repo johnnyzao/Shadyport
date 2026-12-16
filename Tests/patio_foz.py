@@ -11,6 +11,8 @@ from simulacao import check
 POSTS = [(7900, y) for y in (-740, 0, 740, -1480, 1480)] + \
         [(7200, y) for y in (-1110, -370, 370, 1110)] + [(8600, y) for y in (-1110, 0, 1110)]
 
+KIT = "SHADYPORT_ALPHA kit .*pack=14 equipment=3 armor=100"
+
 def roaming():
     """Every bot wears a full vest, moves and stays inside its own circle."""
     travel = [set() for _ in POSTS]
@@ -29,6 +31,9 @@ def run():
     b.start("thief", "/Game/Shadyport/Maps/Menu", "-multiprocess", "-ShadyportBlockTest", "-DockShopTest", render=True)
     b.wait("thief", "SHADYPORT_PATIO bots=12 cars=0", 120)
     state("view=0 .*slots=0 .*pos=-5120,0", 30)
+    # Opened from the menu, the test zone starts with the Alpha-Tester equipment.
+    b.wait("thief", KIT)
+    state("empty=0")
     b.frame("entrada")
     key("F3")
     state("view=1 ")
@@ -70,7 +75,7 @@ def run():
     check("ride=1", 6)
     b.frame("volante")
     key("F5")
-    state("view=0 .*slots=0")
+    state("view=0 .*slots=0 .*empty=0")
     send("block flight")
     b.wait("thief", "SHADYPORT_BLOCK Flight .*Point")
     send("walk on")
@@ -86,6 +91,7 @@ def run():
     check(r"falls=1 .*vests=12 (?!.*:1\])", 12)
     send("tap home")
     b.wait("thief","SHADYPORT_BLOCK menu_return=1")
+    assert not (b.folder / "thief.cmd.base").exists(), "the test zone wrote the vault"
     print("PASS Patio da Foz")
 
 if __name__=="__main__":

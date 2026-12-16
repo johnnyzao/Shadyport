@@ -56,6 +56,7 @@ void AShadyportGallery::BeginPlay()
     Address=Link->LastAddress;
     BaseProfile=Link->LastProfile;
     if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap();
+    else if (GetWorld()->URL.HasOption(TEXT("Alpha")) || (Link->bAlpha && !Link->Notice.IsEmpty())) OpenAlpha();
     else if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
     {
         FString Probe;
@@ -325,6 +326,7 @@ void AShadyportGallery::Action(FKey K)
 #endif
     if (View==EGalleryView::Menu)
     {
+        if (bAlphaPage) { AlphaAction(K); return; }
         if (bBase)
         {
             const int32 Row=BaseRow,Car=GarageFocus;
@@ -360,9 +362,10 @@ void AShadyportGallery::Action(FKey K)
                 LeaveMenu([](AShadyportGallery& G)
                 {
                     UGameplayStatics::OpenLevel(&G,TEXT("/Game/Shadyport/Maps/Patio"),true,
-                        TEXT("Admin?Parque?Profile=1"));
+                        TEXT("Admin?Parque?Profile=1?Kit"));
                 });
             }
+            else if (MenuRow==ShadyportMenu::Alpha) OpenAlpha();
             else if (MenuRow==ShadyportMenu::Map) OpenMap();
             else LeaveMenu([](AShadyportGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });
         }

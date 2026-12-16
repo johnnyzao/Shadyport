@@ -1,4 +1,5 @@
 #include "ShadyportConnection.h"
+#include "ShadyportAlpha.h"
 #include "ShadyportBlock.h"
 #include "ShadyportFieldCache.h"
 #include "ShadyportBahia.h"
@@ -118,6 +119,12 @@ void AShadyportPlayerController::ResetPatioInventory(AShadyportCharacter& Runner
     FieldPack.Reset();
     FieldEquipment.Reset();
     FieldShortcuts.Init(0,5);
+    if (ShadyportAlpha::Equips(GetWorld()))
+    {
+        bFieldReady=false;
+        EquipAlpha(Runner);
+        return;
+    }
     bFieldReady=true;
     SyncFieldPack(Runner);
 }
@@ -289,7 +296,8 @@ void AShadyportPlayerController::SyncFieldTarget(AShadyportCharacter& Runner)
 void AShadyportPlayerController::FieldTick(AShadyportCharacter& Runner)
 {
     if (!HasAuthority() || !Bay(GetWorld())) return;
-    if (!bHasBase && !(AdminMode() && GetWorld()->GetGameState<AShadyportGameState>()->Block)) return;
+    if (!bHasBase && !ShadyportAlpha::Active(GetWorld()) &&
+        !(AdminMode() && GetWorld()->GetGameState<AShadyportGameState>()->Block)) return;
     if (!bFieldReady) BeginField(Runner);
     if (!bFieldReady) return;
     SyncFieldPack(Runner);
@@ -673,7 +681,7 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
         return;
     }
     // The test yard uses a temporary wallet, independent of the city account.
-    if (Item->bPersonal && (!AdminMode() || !ShadyportTrade::Amount(Wallet.Carry,Item->Kind))) return;
+    if (Item->bPersonal && ((!AdminMode() && !ShadyportAlpha::Active(GetWorld())) || !ShadyportTrade::Amount(Wallet.Carry,Item->Kind))) return;
     StartUse(*Runner,Item->Kind);
     FieldApplying=Applying ? ItemId : 0;
 }

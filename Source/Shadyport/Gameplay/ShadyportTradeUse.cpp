@@ -1,5 +1,6 @@
 #include "ShadyportTrade.h"
 #include "ShadyportConnection.h"
+#include "ShadyportAlpha.h"
 #include "ShadyportGame.h"
 #include "ShadyportCar.h"
 #include "EngineUtils.h"
@@ -213,7 +214,12 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
     Wallet.Carry-=Unit(Id);
     if (FieldApplying)
     {
-        for (int32& Key : FieldShortcuts) if (Key==FieldApplying) Key=0;
+        int32 Next=0;
+        // In a duel the key keeps serving the same supply until it runs out.
+        if (ShadyportAlpha::Equips(GetWorld()))
+            if (const auto* Spare=FieldPack.FindByPredicate([this,Id](const FShadyportFieldItem& Item)
+                { return Item.bPersonal && Item.Kind==Id && Item.Id!=FieldApplying && !FieldShortcuts.Contains(Item.Id); })) Next=Spare->Id;
+        for (int32& Key : FieldShortcuts) if (Key==FieldApplying) Key=Next;
         FieldPack.RemoveAll([this](const FShadyportFieldItem& Item){return Item.Id==FieldApplying;});
         FieldApplying=0;
     }

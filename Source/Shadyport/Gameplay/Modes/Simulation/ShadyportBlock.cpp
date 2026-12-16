@@ -1,4 +1,5 @@
 #include "ShadyportBlock.h"
+#include "ShadyportAlpha.h"
 #include "ShadyportKeys.h"
 #include "ShadyportCaldeira.h"
 #include "EngineUtils.h"
@@ -55,6 +56,13 @@ FVector FShadyportBlock::Spawn(int32 Id) const
 void FShadyportBlock::Begin(AShadyportGameMode& GM)
 {
     UWorld* World=GM.GetWorld();
+    if (ShadyportAlpha::Active(World))
+    {
+        // Only the players. The room is ready without waiting for the host's pawn.
+        bReady=true;
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_ALPHA room net=%d port=%d"),int32(World->GetNetMode()),World->URL.Port);
+        return;
+    }
     for (int32 I=Shop.bLab ? LabFirst : 1;I<=(Shop.bLab ? LabLast : 8);++I)
     {
         const FTransform T(FRotator::ZeroRotator,Spawn(I));
@@ -214,6 +222,7 @@ void FShadyportBlock::Reward(AShadyportGameMode& GM,uint8 Profile)
 void FShadyportBlock::Step(AShadyportGameMode& GM)
 {
     auto* World=GM.GetWorld();
+    if (ShadyportAlpha::Active(World)) { ShadyportAlpha::Step(GM); return; }
     if (!bReady) { Reset(GM,false); return; }
     if (Shop.bLab)
     {
@@ -344,6 +353,13 @@ void FShadyportBlock::Roam(AShadyportCharacter& Bot)
 bool FShadyportBlock::Input(AShadyportPlayerController& PC,const FKey& Key)
 {
     auto* World=PC.GetWorld();
+    if (ShadyportAlpha::Active(World))
+    {
+        // Every player leaves alone. The yard's reset, cars and shop belong to the solo rehearsal.
+        if (!ShadyportKeys::Is(EShadyportAction::Leave,Key)) return false;
+        UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Shadyport/Maps/Menu"),true,TEXT("Alpha"));
+        return true;
+    }
     auto* GM=World->GetAuthGameMode<AShadyportGameMode>();
     if (!GM || !bReady) return false;
     if (Shop.Input(PC,Key)) return true;

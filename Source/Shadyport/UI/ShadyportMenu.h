@@ -5,16 +5,22 @@
 
 namespace ShadyportMenu
 {
-    enum ERow : int32 { Map, Outfit, Lab, Settings, Quit, Count };
+    enum ERow : int32 { Map, Outfit, Lab, Alpha, Settings, Quit, Count };
 
     constexpr float Left = 76;
     constexpr const TCHAR* Names[Count] = {
-        TEXT("MAP"), TEXT("WARDROBE"), TEXT("TEST ZONE"), TEXT("SETTINGS"), TEXT("QUIT")
+        TEXT("MAP"), TEXT("WARDROBE"), TEXT("TEST ZONE"), TEXT("ALPHA-TESTER"), TEXT("SETTINGS"), TEXT("QUIT")
     };
     // The rows follow the edge of the cylinder, one for each chamber.
     constexpr float RowStep = 56, RowWidth = 380;
     inline float RowMiddle(int32 Row) { return ShadyportTambor::HubY + (Row - (Count - 1) * .5f) * RowStep; }
     inline float RowLeft(int32 Row) { return ShadyportTambor::RowLeft(RowMiddle(Row)); }
+
+    // Alpha-Tester page: open a room, address, join it and back.
+    enum EAlphaRow : int32 { Create, Endpoint, Join, Back, AlphaCount };
+    constexpr float AlphaWidth = 474;
+    constexpr float AlphaTop[AlphaCount] = {205, 275, 321, 391};
+    constexpr float AlphaHeight[AlphaCount] = {50, 40, 50, 40};
 
     inline int32 Hit(FVector2D Position)
     {

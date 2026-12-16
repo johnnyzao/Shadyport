@@ -29,7 +29,7 @@ public class Shadyport : ModuleRules
         PublicDependencyModuleNames.AddRange(new[] {
             "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "NetCore", "Niagara",
             "AssetRegistry", "UMG", "Slate", "SlateCore", "MeshDescription", "StaticMeshDescription",
-            "AudioMixer", "ApplicationCore"
+            "AudioMixer", "ApplicationCore", "Sockets"
         });
     }
 }
