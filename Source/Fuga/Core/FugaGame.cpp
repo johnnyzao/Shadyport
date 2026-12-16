@@ -142,6 +142,7 @@ void AFugaGameState::BeginPlay()
         Block=MakeShared<FFugaBlock>();
         Block->Shop.bLab=true;
     }
+    if (Block && Block->Shop.bLab && GetNetMode()!=NM_DedicatedServer) Block->Shop.PreloadCarPhotos();
     if (Block) FugaBlockScene::Build(GetWorld(),FFugaBlock::Origin,Block->Shop.bLab);
     else if (bCity)
     {

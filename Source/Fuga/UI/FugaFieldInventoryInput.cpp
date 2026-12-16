@@ -24,7 +24,7 @@ namespace
 
     UTexture2D* Icon(uint8 Kind)
     {
-        if (IsWeapon(Kind) && Kind!=32 && Kind!=33 && Kind!=37) return FFugaBlockShop::Photo(false,Kind-WeaponBase);
+        if (IsWeapon(Kind) && Kind!=32 && Kind!=33 && Kind!=37) return FFugaBlockShop::ItemPhoto(Kind-WeaponBase);
         if (!FugaTrade::Valid(Kind) && Kind!=32 && Kind!=33 && Kind!=37 && Kind!=Silk && Kind!=Watch && Kind!=Case)
             return nullptr;
         static TMap<uint8,TWeakObjectPtr<UTexture2D>> Textures;

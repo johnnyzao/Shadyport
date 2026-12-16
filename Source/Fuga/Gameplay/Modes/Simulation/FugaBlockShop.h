@@ -15,7 +15,10 @@ struct FFugaBlockShop
     inline static const FVector CarDesk{-3850,-825,0};
     TArray<TWeakObjectPtr<class AFugaCar>> Fleet;
     bool AtCars(const AFugaCharacter& P) const;
-    static class UTexture2D* Photo(bool Car,int32 Id);
+    static class UTexture2D* ItemPhoto(int32 Id);
+    void PreloadCarPhotos();
+    TArray<TSoftObjectPtr<UTexture2D>> CarPhotos;
+    TSharedPtr<struct FStreamableHandle> CarPhotoLoad;
     void ClearFleet();
     void BuyCar(AFugaPlayerController& PC);
     EView View=EView::Closed;

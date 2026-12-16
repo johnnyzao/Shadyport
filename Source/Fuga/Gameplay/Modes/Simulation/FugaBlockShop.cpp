@@ -2,6 +2,8 @@
 #include "FugaHomeMode.h"
 #include "FugaKeys.h"
 #include "Engine/Texture2D.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 #include "FugaCar.h"
 #include "FugaBlock.h"
 #include "FugaBrumaCanvas.h"
@@ -56,13 +58,25 @@ namespace FugaDockStore
     }
 }
 
-UTexture2D* FFugaBlockShop::Photo(bool Car,int32 Id)
+void FFugaBlockShop::PreloadCarPhotos()
+{
+    TArray<FSoftObjectPath> Paths;
+    for (int32 Id=0;Id<=AFugaCar::LastGarageCar;++Id)
+    {
+        Paths.Emplace(FString::Printf(TEXT("/Game/Fuga/Art/Barro/HUD/Patio/T_Car_%d.T_Car_%d"),Id,Id));
+        CarPhotos.Emplace(Paths.Last());
+    }
+    // Keep the textures resident until this yard session ends.
+    CarPhotoLoad=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+}
+
+UTexture2D* FFugaBlockShop::ItemPhoto(int32 Id)
 {
     static TMap<int32,TWeakObjectPtr<UTexture2D>> Images;
-    auto& Entry=Images.FindOrAdd((Car ? 100 : 0)+Id);
+    auto& Entry=Images.FindOrAdd(Id);
     if (!Entry.IsValid())
     {
-        const FString Name=FString::Printf(TEXT("T_%s_%d"),Car ? TEXT("Car") : TEXT("Item"),Id);
+        const FString Name=FString::Printf(TEXT("T_Item_%d"),Id);
         Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Fuga/Art/Barro/HUD/Patio/%s.%s"),*Name,*Name));
     }
     return Entry.Get();
@@ -318,7 +332,7 @@ void FFugaBlockShop::Draw(const FugaHUDCanvas::FClay& Board,const AFugaPlayerCon
     B.Say(bLab ? TEXT("PÁTIO DA FOZ     /     ADMIN") : TEXT("DOCA 09     /     SIMULAÇÃO"),X+136,Y+76,14,Cyan);
     const auto Image=[&](bool Car,int32 Id,float Left,float Top,float Width,float Height)
     {
-        auto* Tex=Photo(Car,Id);
+        auto* Tex=Car ? (CarPhotos.IsValidIndex(Id) ? CarPhotos[Id].Get() : nullptr) : ItemPhoto(Id);
         if (!Tex) return;
         const float RW=Tex->GetSizeX(),RH=Tex->GetSizeY();
         const float K=FMath::Min(Width/RW,Height/RH);
