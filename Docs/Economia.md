@@ -13,7 +13,7 @@ A visita começa com o equipamento do teu cofre. Um jogador novo tem dois bolsos
 1. Entra na Bahia como ladrão. A seda e o relógio rendem 1 400 créditos em duas visitas. Também podes juntar saldo com detenções ou entregas.
 2. Permanece a pé durante dois segundos na faixa marcada do cais de carga ou junto ao balcão lateral. O anfitrião fica na cidade e o cliente regressa à base.
 3. Na próxima visita encontra a **Casa da Maré** em frente à garagem de Poente. Aproxima-te do balcão verde e usa **E**. Escolhe a Bica e confirma a compra. O saldo desce 1 200 créditos e os dois espaços passam a quatro. A mochila acompanha a personagem.
-4. Consulta a carga com **B**. Podes usar artigos de consumo. Na loja, **← →** alternam as categorias, **↑ ↓** escolhem a peça e **Enter** confirma. **Backspace** guarda um artigo na reserva ou desequipa a peça. **Esc** fecha. Podes também clicar no artigo e na ação.
+4. Consulta a carga com **B**. Podes usar artigos de consumo. Na loja, as **setas** e a roda do rato percorrem as peças, **Tab** e **Shift+Tab** mudam de categoria e **Enter** confirma. **Backspace** guarda um artigo na reserva ou desequipa a peça. **Esc** fecha. Podes também clicar no artigo e na ação.
 
 ## Saque e venda
 

@@ -8,6 +8,7 @@
 class AShadyportPlayerController;
 class AShadyportCharacter;
 namespace ShadyportHUDCanvas { struct FClay; }
+namespace ShadyportStore { struct FPage; }
 
 UCLASS()
 class AShadyportConsignment : public AActor
@@ -25,6 +26,8 @@ namespace ShadyportTrade
     const TCHAR* ItemName(int Id);
     void Draw(const ShadyportHUDCanvas::FClay& Board,const AShadyportPlayerController& User,
         AShadyportCharacter* Runner,float W,float H);
+    // Tide House and the cargo, on the same page as the other shops.
+    void Page(const AShadyportPlayerController& User,ShadyportStore::FPage& Out);
     void DrawMap(const ShadyportHUDCanvas::FClay& Board,const AShadyportPlayerController& User,
         const FVector& Position,float L,float T);
 }

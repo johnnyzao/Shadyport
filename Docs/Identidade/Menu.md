@@ -7,7 +7,7 @@ Pedido pelo jogador em 16 de dezembro de 2026: levar a linguagem da [entrada](En
 - **Tambor.** É o centro do menu. Cada linha tem uma câmara e o tambor roda até ela. A escolha é uma bala dourada. Confirmar dispara-a: clarão, rasto, notas e a página nova.
 - **Páginas.** O título é acompanhado por um tambor pequeno. Nas Definições, a bala desliza até ao separador. Comutadores e barras usam a base da bala. O painel é o mesmo no menu e em partida.
 - **Mapa.** Abre pelo cano da arma e fecha-se sobre o destino ao entrar. Os destinos são moedas e o escolhido fica no centro de um tambor.
-- **Cores.** O dourado `#FFC01A` é o foco no menu, nas Definições e no mapa do menu. O Ciano Sinal continua no HUD da partida. A lima marca teclas alteradas e a laranja os avisos.
+- **Cores.** O dourado `#FFC01A` é o foco no menu, nas Definições, no mapa, nas lojas, no inventário de administrador e no [HUD da partida](HUD.md). O Ciano Sinal fica para as placas do colete. A lima marca teclas alteradas e a laranja os avisos.
 - **Letra.** Segue a [Contentor](Tipografia.md). As teclas úteis aparecem em baixo, cada uma na sua caixa.
 
 ## Som

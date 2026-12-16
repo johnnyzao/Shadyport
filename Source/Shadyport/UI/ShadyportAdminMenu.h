@@ -6,7 +6,7 @@
 class AActor;
 class AShadyportCharacter;
 class AShadyportPlayerController;
-namespace ShadyportHUDCanvas { struct FClay; }
+namespace ShadyportStore { struct FPage; }
 
 struct FShadyportAdminMenu
 {
@@ -35,6 +35,8 @@ struct FShadyportAdminMenu
     int32 Tab = 0;
     int32 Row = 0;
     FString Status;
+    FString Query;
+    bool bTyping = false;
     TArray<FEntry> Items;
     TArray<int32> Visible;
     TArray<TWeakObjectPtr<AActor>> Spawned;
@@ -43,10 +45,15 @@ struct FShadyportAdminMenu
     void Filter();
     void SetOpen(AShadyportPlayerController& PC, bool bEnable);
     bool Input(AShadyportPlayerController& PC, const FKey& Key);
-    void Draw(const ShadyportHUDCanvas::FClay& Board, const AShadyportPlayerController& PC, float Width, float Height) const;
+    void Page(ShadyportStore::FPage& Out) const;
     void ClearSpawned();
 
+    // Key of the photograph of an item, for the tests.
+    static FString PhotoKey(const FEntry& Entry);
+
 private:
+    bool Type(const AShadyportPlayerController& PC, const FKey& Key);
+    void Choose(const AShadyportPlayerController& PC, int32 NextTab);
     void Execute(AShadyportPlayerController& PC, AShadyportCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn);
     AActor* SpawnMeshInFront(AShadyportPlayerController& PC, AShadyportCharacter& Runner, const FString& Path, const FString& Label);
 };

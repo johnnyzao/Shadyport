@@ -144,7 +144,6 @@ void AShadyportGameState::BeginPlay()
         Block=MakeShared<FShadyportBlock>();
         Block->Shop.bLab=true;
     }
-    if (Block && Block->Shop.bLab && GetNetMode()!=NM_DedicatedServer) Block->Shop.PreloadCarPhotos();
     if (Block) ShadyportBlockScene::Build(GetWorld(),FShadyportBlock::Origin,Block->Shop.bLab);
     else if (bCity)
     {

@@ -1,4 +1,8 @@
-"""Import backpacks or set SHADYPORT_EQUIPAMENTO=Carvao for the approved plate and icon."""
+"""Import the approved equipment of the Tide House.
+
+SHADYPORT_EQUIPAMENTO=Carvao imports only the approved plate and its icon.
+SHADYPORT_EQUIPAMENTO=Faltam imports only the pieces without a model and leaves the others untouched.
+"""
 
 import json
 import os
@@ -20,6 +24,19 @@ packs = {
     "giro": "Giro",
     "mareta": "Mareta",
     "oficina": "Calafate",
+    "lota": "Lota",
+    "barra": "Barra",
+    "turno": "Turno",
+    "cabrestante": "Cabrestante",
+    "azulejo": "Azulejo",
+    "fonia": "Fonia",
+    "navegante": "Navegante",
+    "macaco": "Macaco",
+    "cantaro": "Cantaro",
+    "penso": "Penso",
+    "lata": "Lata",
+    "socorro": "Socorro",
+    "bule": "Bule",
 }
 assets = u.EditorAssetLibrary
 asset_tools = u.AssetToolsHelpers.get_asset_tools()
@@ -30,7 +47,11 @@ u.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.F
 clay = assets.load_asset("/Game/Shadyport/Art/Palette/M_Clay")
 assert clay, "M_Clay"
 
-plate = os.environ.get("SHADYPORT_EQUIPAMENTO") == "Carvao"
+choice = os.environ.get("SHADYPORT_EQUIPAMENTO")
+plate = choice == "Carvao"
+missing = choice == "Faltam"
+if missing:
+    packs = {k: v for k, v in packs.items() if not assets.does_asset_exist(f"{destination}/SM_{v}")}
 if plate:
     staging = project / "Assets/Equipamento/Carvao"
     colors = json.loads((staging / "paleta.json").read_text())
@@ -52,6 +73,8 @@ def material_for(key):
     assert key in colors, f"Unexpected material slot: {key}"
     name = f"MI_Equip_{key}"
     path = f"{destination}/{name}"
+    if missing and assets.does_asset_exist(path):
+        return assets.load_asset(path)
     instance = (
         assets.load_asset(path)
         if assets.does_asset_exist(path)

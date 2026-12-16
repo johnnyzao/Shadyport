@@ -3,7 +3,8 @@
 
 class AShadyportCharacter;
 class AShadyportPlayerController;
-namespace ShadyportHUDCanvas { struct FClay; struct FBruma; }
+namespace ShadyportHUDCanvas { struct FBruma; }
+namespace ShadyportStore { struct FPage; }
 
 // Owned by the standalone simulation, never by the profile or the shared city.
 struct FShadyportBlockShop
@@ -16,9 +17,6 @@ struct FShadyportBlockShop
     TArray<TWeakObjectPtr<class AShadyportCar>> Fleet;
     bool AtCars(const AShadyportCharacter& P) const;
     static class UTexture2D* ItemPhoto(int32 Id);
-    void PreloadCarPhotos();
-    TArray<TSoftObjectPtr<UTexture2D>> CarPhotos;
-    TSharedPtr<struct FStreamableHandle> CarPhotoLoad;
     void ClearFleet();
     void BuyCar(AShadyportPlayerController& PC);
     EView View=EView::Closed;
@@ -33,6 +31,6 @@ struct FShadyportBlockShop
     void Reset(AShadyportPlayerController& PC,AShadyportCharacter& P);
     void Select(int32 Id,AShadyportCharacter& P);
     bool Input(AShadyportPlayerController& PC,const FKey& Key);
-    void Draw(const ShadyportHUDCanvas::FClay& Board,const AShadyportPlayerController& PC) const;
+    void Page(const AShadyportPlayerController& PC,ShadyportStore::FPage& Out) const;
     void DrawGear(const ShadyportHUDCanvas::FBruma& B,const AShadyportCharacter& P) const;
 };

@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | Superfície / Noite | **Cobalto Noite** | `#0C1726` | `12, 23, 38` | Fundos translúcidos de painéis, véus de leitura, pré-carregamento e cartões de contexto. |
 | Texto / Marfim | **Branco Sal** | `#FFFFFF` | `255, 255, 255` | Tipografia principal ([Contentor](Tipografia.md)), mira, vida normal, munição e itens de menu. |
-| Acento Principal | **Ciano Sinal** | `#4AD8E8` | `74, 216, 232` | No HUD da partida: foco, bússola Bruma, losango de objetivo (`◇`), anel de progresso e destaques ativos. |
+| Acento Principal | **Ciano Sinal** | `#4AD8E8` | `74, 216, 232` | No HUD da partida: placas do colete, escudo e marcas próprias. O foco, a bússola e o objetivo usam o dourado `#FFC01A` do [Tambor](HUD.md). |
 | Alerta / Crítico | **Laranja Alerta** | `#FF6B3D` | `255, 107, 61` | Vida crítica, alertas de extração, avisos hostis e segunda barra de assinatura do wordmark `Shadyport`. |
 | Aliados / Ativo | **Lima Tático** | `#B8F25A` | `184, 242, 90` | Aliados, indicador de servidor/estado ativo na Baía e deteção periférica instantânea. |
 | Névoa / Secundário | **Névoa** | `#A8BDD0` | `168, 189, 208` | Legendas, metadados do servidor, direções secundárias da bússola e utilitários em espera. |

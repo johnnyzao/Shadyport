@@ -14,6 +14,9 @@ namespace ShadyportTambor
 
     // Loads the textures ahead of the first frame that draws them.
     void Warm();
+    // The same drawings for the HUD, which paints on Canvas.
+    enum class EArt : int32 { Cylinder, Coin, Brass, Bill };
+    UTexture2D* Art(EArt Id);
 
     struct FSpring
     {

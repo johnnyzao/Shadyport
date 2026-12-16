@@ -1,7 +1,7 @@
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportText.h"
 #include "ShadyportKeys.h"
-#include "ShadyportHUDClay.h"
+#include "ShadyportTamborCanvas.h"
 
 namespace ShadyportFieldInventoryUI
 {
@@ -13,8 +13,8 @@ namespace
 
     constexpr int32 Columns=6, Rows=4, KeyCount=5;
     constexpr float Gap=5.f, Padding=12.f, Header=46.f;
-    const auto White=Paint(0xfffdf8), Gold=Paint(0xffdb83), Teal=Paint(0xb4edec), Pale=Paint(0xd4e4e6);
-    const auto Deep=Paint(0x10252d,.93f);
+    const auto White=Paint(0xfffdf8), Gold=Paint(0xffc01a), Teal=Paint(0xfffdf8), Pale=Paint(0xa8bdd0);
+    const auto Deep=Paint(0x0c1726,.94f);
     const FLinearColor Tints[]={Paint(0xbac9cf),Paint(0x85dcac),Paint(0x80c8ff),Paint(0xdcacff),Paint(0xffcd62)};
     const TCHAR* const Levels[]={TEXT("Common"),TEXT("Uncommon"),TEXT("Rare"),TEXT("Epic"),TEXT("Legendary")};
 
@@ -237,7 +237,7 @@ namespace
 
     void Plus(const FClay& B,const FArea& A,bool Hover)
     {
-        const auto Color=Hover ? Gold : Paint(0xb4dce0,.4f);
+        const auto Color=Hover ? Gold : Paint(0xa8bdd0,.4f);
         B.Line(A.CX()-4,A.CY(),A.CX()+4,A.CY(),Color,1.6f);
         B.Line(A.CX(),A.CY()-4,A.CX(),A.CY()+4,Color,1.6f);
     }
@@ -283,7 +283,7 @@ namespace
         const FString& Caption,int32 Used,int32 Capacity,EBrumaIcon Icon=EBrumaIcon::None)
     {
         const auto Accent=Zone==EZone::Pack || Zone==EZone::Hotbar ? Gold : Teal;
-        Frame(B,A,Paint(0xb1d5de,.31f),Paint(0x0d222b,.91f),1,12);
+        Frame(B,A,Paint(0x4d627c,.55f),Paint(0x0f1c2e,.93f),1,12);
         const float Y=A.Y+Header*.5f;
         if (!B.BrumaIcon(Icon,A.X+23,Y,22)) HeadingMark(B,Zone,A.X+23,Y,Accent);
         const float Room=A.W-137;
@@ -297,9 +297,9 @@ namespace
     {
         const auto Tint=Tints[Rank(I)];
         const bool Chosen=V.Selected==I.Id;
-        const auto Edge=Chosen ? Gold : Hover ? White : Paint(0xc9eded,.20f);
-        const auto Face=Chosen ? Paint(0x4c4330) : Hover ? Paint(0x334a54) :
-            Rank(I)==4 ? Paint(0x483e2c,.93f) : Paint(0x203841,.88f);
+        const auto Edge=Chosen ? Gold : Hover ? White : Paint(0xa8bdd0,.20f);
+        const auto Face=Chosen ? Paint(0x24364f) : Hover ? Paint(0x2a3f5c) :
+            Rank(I)==4 ? Paint(0x3a3424,.93f) : Paint(0x1b2c44,.88f);
         Frame(B,A,Edge,Face,Chosen || Hover ? 2 : 1);
         if (!Chosen)
             B.Line(A.X+4,A.Y+A.H-1.4f,A.X+A.W-4,A.Y+A.H-1.4f,Tint,2);
@@ -313,12 +313,12 @@ namespace
 
         if (!Mounted && (I.Width>1 || I.Height>1))
         {
-            B.Panel(A.X+A.W-37,A.Y+5,32,17,Paint(0x021822,.86f),4);
+            B.Panel(A.X+A.W-37,A.Y+5,32,17,Paint(0x060d18,.86f),4);
             B.Label(Size(I),A.X+A.W-21,A.Y+13.5f,12,Tint,29,true);
         }
         if (const auto* Key=Find(V.Hotbar,I.Id))
             Badge(B,Mounted ? A.X+A.W-24 : A.X+5,A.Y+5,Key->Cell);
-        if (V.Dragged==I.Id) Fill(B,A,Paint(0x06161c,.58f));
+        if (V.Dragged==I.Id) Fill(B,A,Paint(0x060d18,.58f));
     }
 
     void DrawGrid(const FClay& B,const FView& V,const FArea& A,EZone Zone,const FHit& Over)
@@ -351,7 +351,7 @@ namespace
             if (!I)
             {
                 const auto R=CellArea(Area,N);
-                Frame(B,R,Hover ? White : Paint(0xc9eded,.13f),Paint(0x081b23,Hover ? .95f : .68f));
+                Frame(B,R,Hover ? White : Paint(0xa8bdd0,.13f),Paint(0x0a1524,Hover ? .95f : .68f));
                 Plus(B,R,Hover);
             }
             else if (N==I->Cell)
@@ -381,7 +381,7 @@ namespace
             if (const auto* I=AtSlot(V.Equipment,N)) DrawCard(B,V,A,*I,Hover,true);
             else
             {
-                Frame(B,A,Hover ? White : Paint(0xc9eded,.2f),Paint(0x0b1c22,.94f));
+                Frame(B,A,Hover ? White : Paint(0xa8bdd0,.2f),Paint(0x0a1524,.94f));
                 Plus(B,A,Hover);
             }
             B.Label(MountNames[N],A.X+10,A.Y+14,12,Pale,A.W-40);
@@ -394,7 +394,7 @@ namespace
         if (Closed)
         {
             const float X=L.Keys[0].X-32-(V.Unbound.Id ? 108+Gap : 0),Y=L.Keys[0].CY();
-            const auto Signal=Paint(0x4ad8e8);
+            const auto Signal=ShadyportHUDCanvas::Sand;
             B.Panel(X-25,Y-29,50,58,Paint(0x0c1726,.72f),5);
             HeadingMark(B,EZone::Pack,X,Y-11,Signal);
             B.Label(FString::Printf(TEXT("%d/%d"),V.UsedCells,Columns*Rows),X,Y+9,13,White,43,true);
@@ -411,7 +411,7 @@ namespace
             const bool Hover=!Closed && !V.Dragged && Over.Zone==EZone::Hotbar && Over.Cell==N;
             if (Closed)
             {
-                const auto Tint=Active ? Paint(0x4ad8e8) : Paint(0xffffff,.22f);
+                const auto Tint=Active ? ShadyportHUDCanvas::Sand : Paint(0xffffff,.22f);
                 B.Panel(A.X,A.Y,A.W,A.H,Paint(0x0c1726,I ? .72f : .45f),5);
                 if (I && I->Icon)
                     B.Panel(A.X+2,A.Y+2,A.W-4,A.H-24,Paint(0xa8bdd0,Active ? .74f : .55f),3);
@@ -420,8 +420,14 @@ namespace
                 if (I)
                 {
                     Art(B,*I,{A.X+4,A.Y+2,A.W-8,A.H-24});
-                    if (I->Ammo.Capacity) I->Ammo.Draw(B,I->Name,A.X,A.Y+A.H,A.W,Active);
-                    else B.Label(I->Name,A.CX(),A.Y+A.H-11,13,Active ? Tint : White,A.W-8,true);
+                    // The weapon in hand rides on the round. Its ammunition is on the cylinder above.
+                    if (Active)
+                    {
+                        ShadyportHUDCanvas::FTambor{{B}}.Round(A.X+3,A.Y+A.H-21,A.W-7,18);
+                        B.Label(I->Name,A.X+(A.W-17)*.5f,A.Y+A.H-12,13.5f,Paint(0x0a1019),A.W-30,true);
+                    }
+                    else if (I->Ammo.Capacity) I->Ammo.Draw(B,I->Name,A.X,A.Y+A.H,A.W,Active);
+                    else B.Label(I->Name,A.CX(),A.Y+A.H-11,13,White,A.W-8,true);
                 }
                 else B.Panel(A.CX()-6,A.CY()-1,12,2,Tint,1);
                 if (N>=0)
@@ -432,8 +438,8 @@ namespace
                 }
                 continue;
             }
-            const auto Edge=Hover ? White : Paint(0xc9eded,.23f);
-            const auto Face=Hover ? Paint(0x2d4550) : I ? Paint(0x203841,.90f) : Paint(0x071921,.67f);
+            const auto Edge=Hover ? White : Paint(0xa8bdd0,.23f);
+            const auto Face=Hover ? Paint(0x2a3f5c) : I ? Paint(0x1b2c44,.90f) : Paint(0x0a1524,.67f);
             Frame(B,A,Edge,Face,Active || Hover ? 2 : 1);
             if (I)
             {
@@ -450,7 +456,7 @@ namespace
     void DrawDetail(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
     {
         const auto& A=L.Detail;
-        Frame(B,A,Paint(0xb1d5de,.31f),Deep,1,10);
+        Frame(B,A,Paint(0x4d627c,.55f),Deep,1,10);
         const int32 Inspect=V.Dragged ? V.Dragged : Over.Id ? Over.Id : V.Selected;
         if (const auto* I=Visible(V,Inspect))
         {
@@ -470,8 +476,9 @@ namespace
             const auto& Button=L.Actions[N];
             const bool Hover=Over.Zone==EZone::Action && Over.Cell==N;
             const bool Primary=N==0 || L.Labels[0].IsEmpty();
-            Fill(B,Button,Hover ? White : Primary ? Gold : Paint(0x304650),6);
-            B.Label(L.Labels[N],Button.CX(),Button.CY(),16,Primary || Hover ? Deep : White,Button.W-12,true);
+            if (Primary) ShadyportHUDCanvas::FTambor{{B}}.Round(Button.X+(Hover ? 3 : 0),Button.Y+3,Button.W,Button.H-6);
+            else Frame(B,Button,Hover ? Gold : Pale,Paint(0x24364f),1.5f,6);
+            B.Label(L.Labels[N],Button.CX()-(Primary ? 10 : 0),Button.CY(),16,Primary ? Deep : Hover ? Gold : White,Button.W-(Primary ? 34 : 12),true);
         }
     }
 
@@ -533,7 +540,7 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
         const bool Closed=View.Mode==EMode::Closed;
         const float X=Closed ? Layout.Keys[KeyCount/2].CX() : Width*.5f;
         const float Y=(Closed ? Layout.Keys[0].Y : Layout.Pack.Y)-41;
-        Frame(Board,{X-182,Y,364,34},Paint(0x93d4b8,.75f),Deep,1,6);
+        Frame(Board,{X-182,Y,364,34},Paint(0xffc01a,.75f),Deep,1,6);
         Board.Note(View.Notice,X,Y+17,16,White,344,true);
     }
 }

@@ -2,8 +2,6 @@
 #include "ShadyportHomeMode.h"
 #include "ShadyportKeys.h"
 #include "Engine/Texture2D.h"
-#include "Engine/AssetManager.h"
-#include "Engine/StreamableManager.h"
 #include "ShadyportCar.h"
 #include "ShadyportBlock.h"
 #include "ShadyportBrumaCanvas.h"
@@ -13,12 +11,12 @@
 #include "ShadyportGame.h"
 #include "ShadyportSfx.h"
 #include "ShadyportSlotArt.h"
+#include "ShadyportStore.h"
 #include "ShadyportAmmoCard.h"
 #include "Engine/World.h"
 
 namespace ShadyportDockStore
 {
-    constexpr float CarStep=890.f/(AShadyportCar::LastGarageCar+1), CarWidth=CarStep-10.f;
     constexpr int32 ShopItemCount=Estaleiro::Count;
     constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900};
     static_assert(ShopItemCount==7 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
@@ -32,42 +30,19 @@ namespace ShadyportDockStore
     {
         return Estaleiro::Designs[Id].Name;
     }
-    // Both drawing and hit testing use the same centred 1152 x 684 canvas.
-    FVector2D Cell(int32 I) { return {136.+448*(I/5),146.+57*(I%5)}; }
-    bool Inside(FVector2D Pt,double X,double Y,double W,double H)
+    ShadyportStore::FHit Press(const AShadyportPlayerController& PC,const FShadyportBlockShop& Shop)
     {
-        return Pt.X>=X && Pt.X<X+W && Pt.Y>=Y && Pt.Y<Y+H;
+        ShadyportStore::FPage Page;
+        Shop.Page(PC,Page);
+        return ShadyportStore::Under(Page,ShadyportStore::Pointer(PC));
     }
-    FVector2D Cursor(const AShadyportPlayerController& PC)
+    bool Browse(const AShadyportPlayerController& PC,const FKey& Key,int32& Row,int32 Count)
     {
-        float X=0,Y=0;
-        int32 W=0,H=0;
-        PC.GetViewportSize(W,H);
-        const float K=FMath::Min(W/1152.f,H/684.f);
-        if (K<=0 || !PC.GetMousePosition(X,Y)) return {-1,-1};
-        return {(X-W*.5)/K+576.,(Y-H*.5)/K+342.};
+        const int32 Before=Row;
+        if (!ShadyportStore::Move(Key,Row,Count)) return false;
+        if (Row!=Before) ShadyportSfx::Menu(&PC,ShadyportSfx::EMenu::Move);
+        return true;
     }
-    int32 Hover(FVector2D Pt)
-    {
-        for (int32 I=0;I<ShopItemCount;++I)
-        {
-            const auto XY=Cell(I);
-            if (Inside(Pt,XY.X,XY.Y,432,51)) return I;
-        }
-        return INDEX_NONE;
-    }
-}
-
-void FShadyportBlockShop::PreloadCarPhotos()
-{
-    TArray<FSoftObjectPath> Paths;
-    for (int32 Id=0;Id<=AShadyportCar::LastGarageCar;++Id)
-    {
-        Paths.Emplace(FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Patio/T_Car_%d.T_Car_%d"),Id,Id));
-        CarPhotos.Emplace(Paths.Last());
-    }
-    // Keep the textures resident until this yard session ends.
-    CarPhotoLoad=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
 }
 
 UTexture2D* FShadyportBlockShop::ItemPhoto(int32 Id)
@@ -225,23 +200,22 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
         {
             constexpr int32 Count=AShadyportCar::LastGarageCar+1;
             if (Key==EKeys::Escape || ShadyportKeys::Is(EShadyportAction::Use,Key)) SetView(PC,EView::Closed);
-            else if (Key==EKeys::Left || Key==EKeys::Up || Key==EKeys::MouseScrollUp) Row=(Row+Count-1)%Count;
-            else if (Key==EKeys::Right || Key==EKeys::Down || Key==EKeys::MouseScrollDown) Row=(Row+1)%Count;
+            else if (Browse(PC,Key,Row,Count)) return true;
             else if (Key==EKeys::Enter) BuyCar(PC);
             else if (Key==EKeys::LeftMouseButton)
             {
-                const auto Pt=Cursor(PC);
-                if (Inside(Pt,776,552,240,48)) SetView(PC,EView::Closed);
-                for (int32 I=0;I<Count;++I)
-                    if (Inside(Pt,136+CarStep*I,164,CarWidth,285)) { Row=I; BuyCar(PC); break; }
+                const auto Hit=Press(PC,*this);
+                if (Hit.Is(ShadyportStore::EZone::Back)) SetView(PC,EView::Closed);
+                if (Hit.Is(ShadyportStore::EZone::Card)) Row=Hit.Index;
+                if (Hit.Is(ShadyportStore::EZone::Card) || Hit.Is(ShadyportStore::EZone::Action)) BuyCar(PC);
             }
             return true;
         }
     }
     const int32 Slot=Shortcut(Key);
     // The wheel always scrolls an open panel. Outside, the chosen keys cycle the gear.
-    const bool Next=Open() ? Key==EKeys::MouseScrollDown : ShadyportKeys::Is(EShadyportAction::NextItem,Key);
-    const bool Back=Open() ? Key==EKeys::MouseScrollUp : ShadyportKeys::Is(EShadyportAction::PreviousItem,Key);
+    const bool Next=!Open() && ShadyportKeys::Is(EShadyportAction::NextItem,Key);
+    const bool Back=!Open() && ShadyportKeys::Is(EShadyportAction::PreviousItem,Key);
     if (!Open())
     {
         if (ShadyportKeys::Is(EShadyportAction::Use,Key) && Near(*P)) SetView(PC,EView::Shop);
@@ -273,9 +247,7 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
     if (Key==EKeys::Escape || ShadyportKeys::Is(EShadyportAction::Use,Key) ||
         ShadyportKeys::Is(EShadyportAction::Inventory,Key) || (Buying && !bLab && !Near(*P)))
         SetView(PC,EView::Closed);
-    else if (Key==EKeys::Down || Next) Row=(Row+1)%ShopItemCount;
-    else if (Key==EKeys::Up || Back) Row=(Row+ShopItemCount-1)%ShopItemCount;
-    else if (Key==EKeys::Left || Key==EKeys::Right) Row=(Row+ShopItemCount/2)%ShopItemCount;
+    else if (Browse(PC,Key,Row,ShopItemCount)) return true;
     else if (Slot!=INDEX_NONE && !bLab)
     {
         if (Buying)
@@ -289,11 +261,10 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
     {
         if (Key==EKeys::LeftMouseButton)
         {
-            const auto Pt=Cursor(PC);
-            if (Inside(Pt,776,552,240,48)) { SetView(PC,EView::Closed); return true; }
-            const int32 Hit=Hover(Pt);
-            if (Hit==INDEX_NONE) return true;
-            Row=Hit;
+            const auto Hit=Press(PC,*this);
+            if (Hit.Is(ShadyportStore::EZone::Back)) { SetView(PC,EView::Closed); return true; }
+            if (Hit.Is(ShadyportStore::EZone::Card)) Row=Hit.Index;
+            else if (!Hit.Is(ShadyportStore::EZone::Action)) return true;
         }
         const bool bNewPurchase=Buying && !Slots.Contains(Row);
         if (bLab)
@@ -302,6 +273,7 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
             {
                 Slots.AddUnique(Row);
                 Selected=Row;
+                ShadyportStore::Fire();
                 if (bNewPurchase) ShadyportSfx::PurchaseCue(&PC);
                 else ShadyportSfx::MenuCue(&PC,true);
             }
@@ -311,114 +283,64 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
         if (Buying) Slots.AddUnique(Row);
         else if (!Slots.IsValidIndex(Row)) return true;
         Select(Buying ? Row : Slots[Row],*P);
+        ShadyportStore::Fire();
         if (bNewPurchase) { ShadyportSfx::PurchaseCue(&PC); return true; }
         ShadyportSfx::MenuCue(&PC,true);
     }
     return true;
 }
 
-void FShadyportBlockShop::Draw(const ShadyportHUDCanvas::FClay& Board,const AShadyportPlayerController& PC) const
+void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportStore::FPage& Out) const
 {
     using namespace ShadyportDockStore;
-    using namespace ShadyportHUDCanvas;
-    const FBruma B{Board};
-    const float X=(B.Canvas.SizeX/B.Scale-1152)*.5f,Y=(B.Canvas.SizeY/B.Scale-684)*.5f;
-    const auto Pt=Cursor(PC);
-    const int32 Mouse=Hover(Pt);
-    const bool Buying=View==EView::Shop;
-    B.Box(0,0,B.Canvas.SizeX/B.Scale,B.Canvas.SizeY/B.Scale,Paint(0x04101A,.55f));
-    B.Panel(X+109,Y+43,934,585,Paint(0x10232E,.97f),12);
-    const auto Cyan=Paint(0x4AD8E8);
-    B.Say(bLab ? TEXT("RIVERMOUTH YARD     /     ADMIN") : TEXT("DOCK 09     /     SIMULATION"),X+136,Y+76,14,Cyan);
-    const auto Image=[&](bool Car,int32 Id,float Left,float Top,float Width,float Height)
-    {
-        auto* Tex=Car ? (CarPhotos.IsValidIndex(Id) ? CarPhotos[Id].Get() : nullptr) : ItemPhoto(Id);
-        if (!Tex) return;
-        const float RW=Tex->GetSizeX(),RH=Tex->GetSizeY();
-        const float K=FMath::Min(Width/RW,Height/RH);
-        B.HUD.DrawTexture(Tex,(Left+(Width-K*RW)*.5f)*B.Scale,(Top+(Height-K*RH)*.5f)*B.Scale,
-            K*RW*B.Scale,K*RH*B.Scale,0,0,1,1,FLinearColor::White);
-    };
+    Out.Row=Row;
+    Out.Hints.Add({TEXT("Enter"),View==EView::Inventory || (View==EView::Shop && Slots.Contains(Row)) ? TEXT("Equip") : TEXT("Buy")});
     if (View==EView::Cars)
     {
-        B.SayTitle(TEXT("Buy car"),X+134,Y+111,34,Paper);
-        B.Say(TEXT("Unlimited balance"),X+1016,Y+94,20,Cyan,255,2);
+        Out.Title=TEXT("Buy car");
+        Out.Corner=TEXT("Unlimited balance");
+        Out.Note=TEXT("Delivered to the first free spot.");
         static const TCHAR* Models[]={TEXT("Sports car"),TEXT("Compact"),TEXT("Van"),TEXT("Off-road"),TEXT("SUV"),TEXT("Sedan")};
         static_assert(UE_ARRAY_COUNT(Models)==AShadyportCar::LastGarageCar+1);
+        // Car 0 of the studio is the same Tidal GT the yard delivers.
         for (int32 I=0;I<UE_ARRAY_COUNT(Models);++I)
-        {
-            const float L=X+136+CarStep*I,U=L+CarWidth*.5f;
-            const bool Focus=I==Row || Inside(Pt,L-X,164,CarWidth,285);
-            B.Panel(L,Y+164,CarWidth,285,Paint(0x203547),9);
-            if (Focus) B.Frame(L,Y+164,CarWidth,285,Cyan,2);
-            B.Say(FString::Printf(TEXT("0%d"),I+1),L+14,Y+187,15,Cyan);
-            Image(true,I,L+4,Y+207,CarWidth-8,119);
-            B.Say(AShadyportCar::FleetName(I),U,Y+342,23,Paper,CarWidth-10,1);
-            B.Say(Models[I],U,Y+368,15,Haze,CarWidth-10,1);
-            B.Panel(L+12,Y+396,CarWidth-24,38,Focus ? Cyan : Night,6);
-            B.Say(TEXT("Buy"),U,Y+415,17,Focus ? Night : Paper,CarWidth-30,1);
-        }
-        B.SayNote(TEXT("Delivered to the first free spot.   ")+ShadyportKeys::Name(EShadyportAction::Trial2)+TEXT("   Clear cars"),X+136,Y+490,17,Paper,860);
-        B.SayNote(TEXT("Arrows and Enter, or click, to buy"),X+136,Y+576,16,Haze,590);
-        B.Panel(X+776,Y+552,240,48,Inside(Pt,776,552,240,48) ? Paper : Cyan,5);
-        B.Say(TEXT("Close     Esc"),X+896,Y+576,18,Night,215,1);
+            Out.Cards.Add({ShadyportStudio::Car(I ? I+1 : 0),AShadyportCar::FleetName(I),Models[I]});
+        Out.Action=[](int32) { return FString(TEXT("Buy")); };
+        Out.Hints.Add({ShadyportKeys::Name(EShadyportAction::YardCars),TEXT("Close")});
         return;
     }
-    B.SayTitle(Buying ? TEXT("Buy equipment") : TEXT("Inventory"),X+134,Y+108,34,Paper);
-    B.Say(Buying ? TEXT("Unlimited balance") : FString::Printf(TEXT("%d of 10 shortcuts"),Slots.Num()),
-        X+1016,Y+83,20,Sand,255,2);
-    B.Say(TEXT("This session only"),X+1016,Y+109,16,Haze,232,2);
+    const bool Buying=View==EView::Shop;
+    Out.Title=Buying ? TEXT("Buy equipment") : TEXT("Inventory");
+    Out.Corner=Buying ? FString(TEXT("Unlimited balance")) : FString::Printf(TEXT("%d of 10 shortcuts"),Slots.Num());
+    Out.Note=bLab ? TEXT("Buying equips the item and stores the previous one in your backpack.") :
+        Buying && Slots.Contains(Row) && Slots.Num()>1 ? TEXT("To move the highlighted item, press the key of another occupied slot.") :
+        Buying ? TEXT("Each purchase takes the next free shortcut.") : TEXT("To buy more items, visit the shop on the right, past the car.");
+    const auto Held=[this,&PC](int32 Id) { return bLab ? PC.FieldOwnsDesign(Id) : Id==Selected; };
     for (int32 I=0;I<ShopItemCount;++I)
     {
-        const auto XY=Cell(I);
-        const float L=X+XY.X,T=Y+XY.Y;
         const int32 Id=Buying ? I : Slots.IsValidIndex(I) ? Slots[I] : INDEX_NONE;
-        const bool On=I==Row;
-        const auto Color=On ? Night : Paper;
-        B.Panel(L,T,432,51,On ? Sand : Mouse==I ? Paint(0x36505F) : Paint(0x243945),4);
-        if (I==Mouse) B.Frame(L,T,432,51,Sand,1.5f);
+        auto& Card=Out.Cards.AddDefaulted_GetRef();
         if (Id==INDEX_NONE)
         {
-            B.Say(FString::Printf(TEXT("%s     Empty"),*Digit(I)),L+15,T+25,17,Color);
+            Card.Name=TEXT("Empty");
+            Card.Corner=Digit(I);
+            Card.bEmpty=true;
             continue;
         }
         const int32 Slot=Slots.IndexOfByKey(Id);
-        Image(false,Id,L+3,T+2,79,47);
-        B.Say(ItemName(Id),L+85,T+16,18,Color,136);
-        B.Say(FString(TEXT("Weapon   /   "))+Estaleiro::Designs[Id].Finish,
-            L+85,T+36,12,On ? Night : Haze,134);
-        if (Buying) B.Say(FString::Printf(TEXT("%d cr"),Prices[Id]),L+261,T+25,15,Color,80,1);
-        const FString Action=Slot==INDEX_NONE ? TEXT("Buy") : bLab ? (PC.FieldOwnsDesign(Id) ? TEXT("Equipped") : TEXT("Equip")) :
-            FString::Printf(TEXT("%s   ·   %s"),Id==Selected ? TEXT("In use") : TEXT("Equip"),*Digit(Slot));
-        if (Slot==INDEX_NONE) B.Panel(L+307,T+10,112,31,On ? Night : Paint(0x354D59),4);
-        B.Say(Action,L+363,T+25,16,On && Slot!=INDEX_NONE ? Night : Sand,108,1);
+        Card.Photo=ShadyportStudio::Weapon(Id);
+        Card.Name=ItemName(Id);
+        Card.Detail=FString(TEXT("Weapon   /   "))+Estaleiro::Designs[Id].Finish;
+        if (Buying) Card.Price=FString::Printf(TEXT("%d cr"),Prices[Id]);
+        if (Slot!=INDEX_NONE && Held(Id)) Card.Mark=bLab ? TEXT("Equipped") : TEXT("In use");
+        if (Slot!=INDEX_NONE && !bLab) Card.Corner=Digit(Slot);
     }
-    if (bLab)
+    Out.Action=[this,Buying](int32 I)
     {
-        Image(false,Mouse==INDEX_NONE ? Row : Mouse,X+136,Y+438,194,105);
-        B.Say(ItemName(Mouse==INDEX_NONE ? Row : Mouse),X+357,Y+473,23,Paper,420);
-        B.SayNote(TEXT("Buying equips the item and stores the previous one in your backpack."),X+357,Y+509,16,Haze,655);
-    }
-    else
-    {
-    B.SayNote(Buying && Slots.Contains(Row) && Slots.Num()>1 ?
-        TEXT("To move the highlighted item, press the key of another occupied slot.") :
-        Buying ? TEXT("Each purchase takes the next free shortcut.") :
-        bLab ? ShadyportKeys::Name(EShadyportAction::YardShop)+TEXT("   Buy equipment") : TEXT("To buy more items, visit the shop on the right, past the car."),X+136,Y+456,16,Paper,850);
-    for (int32 I=0;I<ShopItemCount;++I)
-    {
-        const int32 Id=Slots.IsValidIndex(I) ? Slots[I] : INDEX_NONE;
-        const bool Active=Id!=INDEX_NONE && Id==Selected;
-        const float L=X+136+89*I;
-        B.Panel(L,Y+476,79,51,Active ? Sand : Paint(0x081722),4);
-        B.Say(Digit(I),L+39,Y+490,16,Active ? Night : Sand,74,1);
-        B.Say(Id==INDEX_NONE ? TEXT("Empty") : ItemName(Id),L+39,Y+511,15,Active ? Night : Haze,74,1);
-    }
-    }
-    B.SayNote(Buying ? TEXT("Use the mouse, or arrows and Enter, to buy or equip.") :
-        TEXT("Select an item with the mouse or its key."),X+136,Y+576,16,Haze,600);
-    B.Panel(X+776,Y+552,240,48,Inside(Pt,776,552,240,48) ? Paper : Sand,5);
-    B.Say(TEXT("Close     Esc"),X+896,Y+576,18,Night,215,1);
+        if (!Buying && !Slots.IsValidIndex(I)) return FString();
+        return FString(Buying && !Slots.Contains(I) ? TEXT("Buy") : TEXT("Equip"));
+    };
+    Out.Hints.Add({bLab ? ShadyportKeys::Name(EShadyportAction::YardShop) : FString(TEXT("Esc")),TEXT("Close")});
 }
 
 void FShadyportBlockShop::DrawGear(const ShadyportHUDCanvas::FBruma& B,const AShadyportCharacter& P) const

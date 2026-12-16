@@ -21,6 +21,8 @@
 #include "ShadyportFpsRules.h"
 #include "ShadyportPings.h"
 #include "ShadyportShot.h"
+#include "ShadyportStore.h"
+#include "ShadyportTamborCanvas.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -145,7 +147,7 @@ void AShadyportHUD::DrawHUD()
     auto* P=PC ? Cast<AShadyportCharacter>(PC->GetPawn()) : nullptr;
     const auto* GS=World ? World->GetGameState<AShadyportGameState>() : nullptr;
     if (!Canvas || !P || !GS || Canvas->SizeX<=0 || Canvas->SizeY<=0) return;
-    const auto* Menu=Cast<AShadyportPlayerController>(PC);
+    auto* Menu=Cast<AShadyportPlayerController>(PC);
     const bool bMenu=Menu && Menu->SettingsOpen();
 
     using namespace ShadyportHUDCanvas;
@@ -159,13 +161,13 @@ void AShadyportHUD::DrawHUD()
     const double Now=P->Clock();
     if (Menu && GS->Block && GS->Block->Shop.Open())
     {
-        GS->Block->Shop.Draw(Board,*Menu);
+        ShadyportStore::Show(*Menu);
         DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
         return;
     }
     if (Menu && Menu->Admin && Menu->Admin->bOpen)
     {
-        Menu->Admin->Draw(Board,*Menu,Width,Height);
+        ShadyportStore::Show(*Menu);
         return;
     }
     if (World->GetAuthGameMode<AShadyportHomeMode>()) return;
@@ -193,7 +195,7 @@ void AShadyportHUD::DrawHUD()
         const bool Hot=Now<P->BurnUntil;
         const FLinearColor Tint=Caldeira::Color(Hot?Caldeira::Fire:Caldeira::Gas);
         DrawRect(Tint.CopyWithNewOpacity(.13f),0,0,W,H);
-        Board.Slab(CX-68,Height-151,136,35,Petrol,12);
+        FTambor{{Board}}.Band(CX,Height-151,300,35);
         Board.Label(Hot?TEXT("Burning"):TEXT("Gas"),CX,Height-134,17,Tint,120,true);
     }
     DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
@@ -206,6 +208,11 @@ void AShadyportHUD::DrawHUD()
     const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
     const bool bMap=Menu->MapOpen();
 
+    const auto Offer=[&](const FString& What)
+    {
+        FTambor{{Board}}.Band(CX,CY+46,400,36);
+        Board.Label(What,CX,CY+64,17,Ivory,230,true);
+    };
     const auto DrawNotice=[&](float Top)
     {
         if (GetNetMode()!=NM_Standalone) return;
@@ -216,15 +223,15 @@ void AShadyportHUD::DrawHUD()
             Link->Notice.Reset();
             return;
         }
-        Board.Slab(CX-300,Top,600,65,Petrol,13);
+        FTambor{{Board}}.Band(CX,Top,900,65,.86f);
         Board.Text(Link->Notice,CX,Top+7,Coral,1.17f,565,true);
         Board.Text(TEXT("Quit the game and reconnect with Join."),CX,Top+37,Ivory,.94f,565,true);
     };
     DrawNotice(100);
     if (P->Out() && !bMap)
     {
-        Board.Slab(CX-143,CY+70,286,68,Petrol,15);
-        Board.Text(TEXT("Down"),CX,CY+77,Coral,1.14f,260,true);
+        FTambor{{Board}}.Band(CX,CY+60,560,86,.82f);
+        Board.Title(TEXT("Down"),CX-60,CY+84,30,Coral,120);
         Board.Text(FString::Printf(TEXT("Back in %d s"),FMath::Max(0,FMath::CeilToInt(float(P->ReturnAt-Now)))),
             CX,CY+108,Ivory,1.06f,260,true);
         return;
@@ -235,7 +242,7 @@ void AShadyportHUD::DrawHUD()
         const int32 Slot=P->Utility-1;
         const float T=Height-193;
         const double Wait=P->UtilityReady.IsValidIndex(Slot)?P->UtilityReady[Slot]-Now:0;
-        Board.Panel(CX-203,T,406,80,Night.CopyWithNewOpacity(.79f),3);
+        FTambor{{Board}}.Band(CX,T,640,80,.8f);
         Board.Label(Caldeira::Label(Slot),CX-181,T+23,20,Caldeira::Color(Slot),224);
         Board.Label(Wait>0 ? FString::Printf(TEXT("%.1f s"),Wait):FString(TEXT("Ready")),CX+137,T+24,15,Ivory,88,true);
         const TCHAR* UtilityLabels[]={TEXT("Smoke"),TEXT("HE"),TEXT("Flash"),TEXT("Fire##utility"),TEXT("Signal"),TEXT("Gas"),TEXT("Decoy")};
@@ -333,7 +340,7 @@ void AShadyportHUD::DrawHUD()
             DrawBruma(Bruma,nullptr,*P,*Menu,*GS,Target);
             if (Menu->FieldReady()) ShadyportFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
             if (Menu->FieldOpen()) return;
-            if (Menu->FieldNearbyBoot(*P)) Board.Label(TEXT("Open trunk"),CX,CY+64,17,Ivory,230,true);
+            if (Menu->FieldNearbyBoot(*P)) Offer(TEXT("Open trunk"));
         }
         GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
         return;
@@ -351,7 +358,7 @@ void AShadyportHUD::DrawHUD()
         if (!User || !PS) return;
         if (User->Trading())
         {
-            ShadyportTrade::Draw(Board,*User,P,Width,Height);
+            ShadyportStore::Show(*Menu);
             return;
         }
         const uint8 Job=PS->Profile;
@@ -403,10 +410,10 @@ void AShadyportHUD::DrawHUD()
             ShadyportFieldInventoryUI::Draw(Board,User->FieldView(),Width,Height);
             if (User->FieldOpen()) return;
             if (const auto* Cache=AShadyportFieldCache::Nearby(*P))
-                Board.Label(FString::Printf(TEXT("Open %s"),AShadyportFieldCache::Label(
-                    static_cast<AShadyportFieldCache::EKind>(Cache->Kind))),CX,CY+64,17,Ivory,230,true);
+                Offer(FString::Printf(TEXT("Open %s"),AShadyportFieldCache::Label(
+                    static_cast<AShadyportFieldCache::EKind>(Cache->Kind))));
             else if (User->FieldNearbyBoot(*P))
-                Board.Label(TEXT("Open trunk"),CX,CY+64,17,Ivory,230,true);
+                Offer(TEXT("Open trunk"));
         }
         if (Job!=Thief)
         {
@@ -419,13 +426,13 @@ void AShadyportHUD::DrawHUD()
                 FVector2D Pixel;
                 if (!PC->ProjectWorldLocationToScreen(It->GetActorLocation()+FVector(0,0,124),Pixel)) continue;
                 const float PX=Pixel.X/Scale,PY=Pixel.Y/Scale;
-                Board.Panel(PX-68,PY-15,136,30,Night.CopyWithNewOpacity(.72f),3);
+                FTambor{{Board}}.Band(PX,PY-15,190,30,.8f);
                 Board.Label(Job==Civil ? TEXT("Report") : Range<=210 ? TEXT("Arrest") : TEXT("Suspect"),PX,PY,16,Coral,118,true);
             }
         }
         if (Job==Thief && User->Cipher && GS->bLocked && Delta.Size()<=Reach && !bDriving)
         {
-            Board.Panel(CX-201,CY+64,402,121,Night.CopyWithNewOpacity(.8f),3);
+            FTambor{{Board}}.Band(CX,CY+64,640,121,.82f);
             Board.Note(TEXT("Decode from right to left"),CX,CY+90,17,Ivory,366,true);
             const TCHAR* Symbols[]={TEXT(""),TEXT("LEFT"),TEXT("UP"),TEXT("RIGHT")};
             for (int32 I=0;I<3;++I)
@@ -437,19 +444,22 @@ void AShadyportHUD::DrawHUD()
         }
         else if (bOwn && GS->HoldStart>=0)
         {
-            Board.Panel(CX-155,CY+110,310,64,Night.CopyWithNewOpacity(.72f),3);
+            FTambor{{Board}}.Band(CX,CY+110,520,64);
             Board.Label(TEXT("Boarding"),CX,CY+133,18,Ivory,270,true);
-            Board.Bar(CX-127,CY+153,254,6,float(Time-GS->HoldStart)/ShadyportRules::CaseState::Hold,Mint);
+            Board.Bar(CX-127,CY+153,254,6,float(Time-GS->HoldStart)/ShadyportRules::CaseState::Hold,Sand);
         }
         if (World->GetTimeSeconds()<User->MessageUntil)
         {
-            Board.Panel(CX-221,Height-150,442,56,Night.CopyWithNewOpacity(.7f),3);
+            FTambor{{Board}}.Band(CX,Height-150,700,56);
             Board.Note(User->CityMessage,CX,Height-122,17,Ivory,408,true);
         }
         if (User->AdminMode())
         {
-            Board.Panel(22,Height-115,216,32,Night.CopyWithNewOpacity(.78f),4);
-            Board.Label(TEXT("ADMIN  ·  K Inventory"),130,Height-99,14,Mint,200,true);
+            const FTambor Strip{{Board}};
+            Strip.Fade(0,Height-118,300,36,.72f,0,true);
+            Strip.Round(24,Height-106,27,12);
+            Strip.Say(TEXT("ADMIN"),59,Height-100,15,Paper);
+            Strip.Key(69+Strip.Wide(TEXT("ADMIN"),15),Height-100,ShadyportKeys::Name(EShadyportAction::Admin),TEXT("Inventory"),14);
         }
         return;
     }

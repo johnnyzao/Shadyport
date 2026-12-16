@@ -3,8 +3,8 @@
 
 namespace ShadyportHUDCanvas
 {
-    // Sal & Cobalto approved palette
-    inline const FLinearColor Paper=Paint(0xffffff), Sand=Paint(0x4ad8e8), Haze=Paint(0xa8bdd0),
+    // Sal & Cobalto approved palette. The focus is the gold of the menu and cyan is left to the armour.
+    inline const FLinearColor Paper=Paint(0xffffff), Sand=Paint(0xffc01a), Shield=Paint(0x4ad8e8), Steel=Paint(0x3a4a5e), Haze=Paint(0xa8bdd0),
         Alarm=Paint(0xff6b3d), Night=Paint(0x0c1726), Sea=Paint(0xb8f25a);
 
     struct FBruma : FClay

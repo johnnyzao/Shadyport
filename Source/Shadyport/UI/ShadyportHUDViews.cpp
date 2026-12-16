@@ -1,4 +1,5 @@
 #include "ShadyportHUDViews.h"
+#include "ShadyportTamborCanvas.h"
 #include "ShadyportChart.h"
 #include "ShadyportBlock.h"
 #include "ShadyportConnection.h"
@@ -116,9 +117,11 @@ namespace ShadyportHUDCanvas
     {
         const FShadyportChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,false,State.bCity && !State.Block);
         const FVector Loc=Player.GetActorLocation();
-        const float W=Mini ? 184.f : Chart.W,H=Mini ? 152.f : Chart.H;
-        const float L=Mini ? 58.f : Chart.L,T=Mini ? 46.f : Chart.T;
-        if (Mini && (Map || State.Block))
+        // In play the chart sits in the cylinder. The schematic of the test dock stays square.
+        const bool bRound=Mini && !State.Block;
+        const float W=bRound ? 176.f : Mini ? 184.f : Chart.W,H=bRound ? 176.f : Mini ? 152.f : Chart.H;
+        const float L=bRound ? 52.f : Mini ? 58.f : Chart.L,T=bRound ? 36.f : Mini ? 46.f : Chart.T;
+        if (Mini && State.Block)
         {
             B.Panel(L-5,T-5,W+10,H+10,Night.CopyWithNewOpacity(.55f),12);
             B.Panel(L-2,T-2,W+4,H+4,Paper.CopyWithNewOpacity(.60f),9);
@@ -165,11 +168,13 @@ namespace ShadyportHUDCanvas
         };
         const auto In=[&](const FVector2D& Q)
         {
+            if (bRound) return FVector2D::Distance(Q,FVector2D(L+W*.5,T+H*.5))<W*.5-9;
             return Q.X>L+9 && Q.X<L+W-9 && Q.Y>T+9 && Q.Y<T+H-9;
         };
         const auto Edge=[&](FVector2D Q)
         {
             const FVector2D Mid(L+W*.5,T+H*.5), D=Q-Mid;
+            if (bRound) return Mid+D/FMath::Max(1.,D.Size()/(W*.5-9));
             return Mid+D/FMath::Max3(1.,FMath::Abs(D.X)/(W*.5-10),FMath::Abs(D.Y)/(H*.5-10));
         };
         if (!Mini)
@@ -177,13 +182,62 @@ namespace ShadyportHUDCanvas
             B.Veil(L+478,T-132,753,1190);
             SheetTitle(B,L,T-60,State,false);
         }
-        if (!Mini || !Map) B.Box(L-3,T-3,W+6,H+6,Paint(0x081421,.65f));
-        if (Map)
+        if (bRound)
+        {
+            // Steel rim with the eight chambers and a window on the chart.
+            constexpr int32 Sides=56;
+            const FVector2D Mid(L+W*.5,T+H*.5);
+            const float R=W*.5f;
+            const auto Rim=[&](float Radius,FLinearColor Top,FLinearColor Bottom)
+            {
+                TArray<FVector2D> Edges;
+                for (int32 I=0;I<Sides;++I) Edges.Add(Mid+FVector2D(FMath::Sin(UE_TWO_PI*I/Sides),-FMath::Cos(UE_TWO_PI*I/Sides))*Radius);
+                FTambor{B}.Fan(Edges,Top,Bottom);
+            };
+            Rim(R+13,Night.CopyWithNewOpacity(.55f),Night.CopyWithNewOpacity(.75f));
+            Rim(R+10,Paint(0x6B7F99),Paint(0x25334A));
+            Rim(R+1.5f,Night,Night);
+            if (Map && Map->GetResource())
+            {
+                FCanvasTriangleItem Window(Mid,Mid,Mid,Map->GetResource());
+                Window.BlendMode=SE_BLEND_Opaque;
+                Window.TriangleList.Reset(Sides);
+                const auto Put=[&](FVector2D Way,FVector2D& Pos,FVector2D& UV,FLinearColor& Color)
+                {
+                    Pos=(Mid+Way*R)*B.Scale;
+                    UV=FVector2D(U+DU*(.5+.5*Way.X),V+DV*(.5+.5*Way.Y));
+                    Color=FLinearColor(.76f,.78f,.82f,1);
+                };
+                for (int32 I=0;I<Sides;++I)
+                {
+                    const auto Way=[&](int32 K) { return FVector2D(FMath::Sin(UE_TWO_PI*K/Sides),-FMath::Cos(UE_TWO_PI*K/Sides)); };
+                    auto& Tri=Window.TriangleList.AddDefaulted_GetRef();
+                    Put(FVector2D::ZeroVector,Tri.V0_Pos,Tri.V0_UV,Tri.V0_Color);
+                    Put(Way(I),Tri.V1_Pos,Tri.V1_UV,Tri.V1_Color);
+                    Put(Way(I+1),Tri.V2_Pos,Tri.V2_UV,Tri.V2_Color);
+                }
+                B.Canvas.DrawItem(Window);
+            }
+            const FVector2D Way=(Point(Target.Point)-Mid).GetSafeNormal();
+            for (int32 I=0;I<ShadyportTambor::Chambers;++I)
+            {
+                const FVector2D Out(FMath::Sin(ShadyportTambor::Notch*I),-FMath::Cos(ShadyportTambor::Notch*I)),At=Mid+Out*(R+5.8f);
+                B.Shape(At.X,At.Y,I ? 2.6f : 3.6f,false,I ? Night : Paper);
+            }
+            // Gold tooth towards the objective.
+            if (!Way.IsNearlyZero())
+            {
+                const FVector2D Side(-Way.Y,Way.X),Tip=Mid+Way*(R+15),Base=Mid+Way*(R+1);
+                FTambor{B}.Fan({Base+Side*7,Tip,Base-Side*7},Paint(0xFFD24A),Paint(0xF2A60C));
+            }
+        }
+        else if (!Mini || !Map) B.Box(L-3,T-3,W+6,H+6,Paint(0x081421,.65f));
+        if (Map && !bRound)
         {
             B.HUD.DrawTexture(Map,L*B.Scale,T*B.Scale,W*B.Scale,H*B.Scale,U,V,DU,DV,Paper);
             B.Box(L,T,W,H,Night.CopyWithNewOpacity(.24f));
         }
-        B.Frame(L,T,W,H,Paper.CopyWithNewOpacity(.55f),1);
+        if (!bRound) B.Frame(L,T,W,H,Paper.CopyWithNewOpacity(.55f),1);
         if (!Mini)
         {
             const auto Place=[&](float A,float D,float Size,const TCHAR* Caption,EBrumaIcon Icon=EBrumaIcon::None)
@@ -224,9 +278,10 @@ namespace ShadyportHUDCanvas
         }
         else
         {
-            B.Say(TEXT("N"),L+W-15,T+15,15,Paper,0,1);
-            B.Box(L+9,T+H-12,29,2,Night);
-            B.Box(L+9,T+H-13,29,1,Paper);
+            if (bRound) B.Say(TEXT("N"),L+W*.5f,T+13,15,Paper,0,1);
+            else B.Say(TEXT("N"),L+W-15,T+15,15,Paper,0,1);
+            if (!bRound) B.Box(L+9,T+H-12,29,2,Night);
+            if (!bRound) B.Box(L+9,T+H-13,29,1,Paper);
         }
         const auto Symbol=[&](const FVector& Pos,int Kind,FLinearColor Tint)
         {

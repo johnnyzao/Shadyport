@@ -92,10 +92,12 @@ try {
         $s=[Math]::Min($Width/1600.0,$Height/900.0)
         $ink=0
         $paper=0
-        # Sample the district title as well as the secondary line, which now uses Névoa.
-        for ($v=54;$v -lt 135;$v++) {
+        # The city names the district at the top right. The yard has its name and keys at the top left.
+        $first,$last=if ($City) {54,135} else {36,108}
+        for ($v=$first;$v -lt $last;$v++) {
             for ($u=72;$u -lt 320;$u++) {
-                $pixel=$frame.GetPixel([int]($Width-$u*$s),[int]($v*$s))
+                $at=if ($City) {$Width-$u*$s} else {$u*$s}
+                $pixel=$frame.GetPixel([int]$at,[int]($v*$s))
                 if ($pixel.R -lt 98 -and $pixel.G -lt 125) { $ink++ }
                 if ($pixel.R -gt 200 -and $pixel.G -gt 195) { $paper++ }
             }

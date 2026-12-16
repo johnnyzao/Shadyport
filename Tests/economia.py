@@ -111,8 +111,10 @@ def exercise():
     place("market2")
     bay.use("thief")
     state("shop=1")
-    tap("left")
-    tap("down")
+    # Consumables are the last section. The arrows move inside the grid.
+    for step in range(3):
+        bay.send("thief", f"press Tab {step}")
+    tap("right")
     tap("enter")
     state("credits=875 pack=1 vest=0 used=1")
     tap("store")

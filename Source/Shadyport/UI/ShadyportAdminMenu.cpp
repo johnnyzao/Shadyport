@@ -1,5 +1,4 @@
 #include "ShadyportAdminMenu.h"
-#include "ShadyportBrumaCanvas.h"
 #include "ShadyportCaldeira.h"
 #include "ShadyportCar.h"
 #include "ShadyportConnection.h"
@@ -7,6 +6,8 @@
 #include "ShadyportGame.h"
 #include "ShadyportSfx.h"
 #include "ShadyportShapes.h"
+#include "ShadyportStore.h"
+#include "ShadyportText.h"
 #include "ShadyportTrade.h"
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -18,7 +19,6 @@
 
 namespace
 {
-    constexpr int32 AdminPageSize = 9;
     const TCHAR* const CategoryLabels[FShadyportAdminMenu::CategoryCount] = {
         TEXT("Weapons"),
         TEXT("Utilities"),
@@ -27,9 +27,35 @@ namespace
         TEXT("Objects")
     };
 
-    int32 PageStart(int32 Row, int32 Total)
+    // Accents do not matter when searching.
+    FString Plain(const FString& Source)
     {
-        return FMath::Clamp(Row - AdminPageSize / 2, 0, FMath::Max(0, Total - AdminPageSize));
+        FString Out = Source.ToLower();
+        constexpr const TCHAR* From = TEXT("\u00E1\u00E0\u00E2\u00E3\u00E9\u00EA\u00ED\u00F3\u00F4\u00F5\u00FA\u00E7");
+        constexpr const TCHAR* To = TEXT("aaaaeeiooouc");
+        for (TCHAR& C : Out)
+            if (const TCHAR* At = FCString::Strchr(From, FChar::ToLower(C))) C = To[At - From];
+        return Out;
+    }
+
+    // Every entry is photographed from the model the game uses.
+    ShadyportStudio::FSubject Subject(const FShadyportAdminMenu::FEntry& Entry)
+    {
+        using namespace ShadyportStudio;
+        switch (Entry.Kind)
+        {
+        case FShadyportAdminMenu::CaldeiraUtility: return Utility(Entry.Index);
+        case FShadyportAdminMenu::TradeItem: return ShadyportStudio::Gear(Entry.Index);
+        case FShadyportAdminMenu::DrivableCar: return Car(Entry.Index);
+        case FShadyportAdminMenu::BuiltInProp:
+            return {Entry.Index == 0 ? FSubject::Bag : Entry.Index == 1 ? FSubject::Safe : FSubject::Plate};
+        default: return Mesh(Entry.AssetPath);
+        }
+    }
+
+    const TCHAR* Verb(const FShadyportAdminMenu::FEntry& Entry)
+    {
+        return Entry.Kind <= FShadyportAdminMenu::TradeItem ? TEXT("Equip") : TEXT("Spawn");
     }
 
     FVector SpawnPointInFront(const AShadyportCharacter& Runner, float Distance, float Lift = 0.f)
@@ -129,13 +155,15 @@ void FShadyportAdminMenu::Filter()
 {
     Visible.Reset();
     for (int32 I = 0; I < Items.Num(); ++I)
-        if (Items[I].Category == Tab) Visible.Add(I);
+        if (Items[I].Category == Tab && (Query.IsEmpty() || Plain(Items[I].Name).Contains(Plain(Query)) ||
+            Plain(ShadyportText::Show(Items[I].Name)).Contains(Plain(Query)))) Visible.Add(I);
     Row = Visible.IsEmpty() ? 0 : FMath::Clamp(Row, 0, Visible.Num() - 1);
 }
 
 void FShadyportAdminMenu::SetOpen(AShadyportPlayerController& PC, bool bEnable)
 {
     bOpen = bEnable;
+    bTyping = false;
     if (bOpen)
     {
         if (Items.IsEmpty()) RefreshCatalog();
@@ -296,6 +324,7 @@ void FShadyportAdminMenu::Execute(AShadyportPlayerController& PC, AShadyportChar
         break;
     }
 
+
     case BuiltInProp:
     {
         const FVector At = SpawnPointInFront(Runner, 240.f, 0.f);
@@ -325,51 +354,78 @@ void FShadyportAdminMenu::Execute(AShadyportPlayerController& PC, AShadyportChar
         break;
     }
 
-    ShadyportSfx::MenuCue(&PC, true);
+    ShadyportStore::Fire();
+    ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Fire);
+}
+
+void FShadyportAdminMenu::Choose(const AShadyportPlayerController& PC, int32 NextTab)
+{
+    if (NextTab == Tab) return;
+    Tab = NextTab;
+    Row = 0;
+    Status.Reset();
+    Filter();
+    ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Tab);
+}
+
+// Letters belong to the search box while it has the caret, so the key that closes the menu can be typed.
+bool FShadyportAdminMenu::Type(const AShadyportPlayerController& PC, const FKey& Key)
+{
+    const FString Name = Key.GetFName().ToString();
+    const FKey Digits[] = {EKeys::Zero, EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine};
+    if (Key == EKeys::BackSpace) Query.LeftChopInline(1);
+    else if (Key == EKeys::Escape) { Query.Reset(); bTyping = false; }
+    else if (Key == EKeys::Enter || Key == EKeys::Tab) { bTyping = false; return true; }
+    else if (Query.Len() >= 24) return Name.Len() == 1;
+    else if (Key == EKeys::SpaceBar) Query += TEXT(" ");
+    else if (Name.Len() == 1 && FChar::IsAlpha(Name[0])) Query += Name.ToLower();
+    else
+    {
+        int32 Digit = 0;
+        while (Digit < 10 && Digits[Digit] != Key) ++Digit;
+        if (Digit == 10) return false;
+        Query.AppendInt(Digit);
+    }
+    Row = 0;
+    Filter();
+    // The item may live in another section.
+    for (int32 I = 1; I < CategoryCount && Visible.IsEmpty() && !Query.IsEmpty(); ++I)
+    {
+        Tab = (Tab + 1) % CategoryCount;
+        Filter();
+    }
+    return true;
 }
 
 bool FShadyportAdminMenu::Input(AShadyportPlayerController& PC, const FKey& Key)
 {
     auto* Runner = Cast<AShadyportCharacter>(PC.GetPawn());
     if (!Runner) { SetOpen(PC, false); return true; }
+    if (bTyping && Type(PC, Key)) return true;
 
     if (Key == EKeys::Escape || ShadyportKeys::Is(EShadyportAction::Admin, Key))
     {
         SetOpen(PC, false);
+        ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Back);
         return true;
     }
-    if (Key == EKeys::Left || Key == EKeys::Right || Key == EKeys::Tab)
+    if (Key == EKeys::Tab)
     {
-        Tab = (Tab + CategoryCount + (Key == EKeys::Left ? -1 : 1)) % CategoryCount;
-        Row = 0;
-        Filter();
-        ShadyportSfx::MenuCue(&PC, false);
+        const bool bBack = PC.IsInputKeyDown(EKeys::LeftShift) || PC.IsInputKeyDown(EKeys::RightShift);
+        Choose(PC, (Tab + CategoryCount + (bBack ? -1 : 1)) % CategoryCount);
         return true;
     }
-    if (Key == EKeys::Up || Key == EKeys::MouseScrollUp)
+    const int32 Before = Row;
+    if (ShadyportStore::Move(Key, Row, Visible.Num()))
     {
-        if (!Visible.IsEmpty()) Row = (Row + Visible.Num() - 1) % Visible.Num();
+        if (Row != Before) { Status.Reset(); ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Move); }
         return true;
     }
-    if (Key == EKeys::Down || Key == EKeys::MouseScrollDown)
-    {
-        if (!Visible.IsEmpty()) Row = (Row + 1) % Visible.Num();
-        return true;
-    }
-    if (Key == EKeys::PageUp)
-    {
-        Row = FMath::Max(0, Row - AdminPageSize);
-        return true;
-    }
-    if (Key == EKeys::PageDown)
-    {
-        if (!Visible.IsEmpty()) Row = FMath::Min(Visible.Num() - 1, Row + AdminPageSize);
-        return true;
-    }
+    if (Key == EKeys::F) { bTyping = true; return true; }
     if (Key == EKeys::BackSpace)
     {
         ClearSpawned();
-        ShadyportSfx::MenuCue(&PC, true);
+        ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Latch);
         return true;
     }
     if (Key == EKeys::Enter || Key == EKeys::SpaceBar)
@@ -380,122 +436,53 @@ bool FShadyportAdminMenu::Input(AShadyportPlayerController& PC, const FKey& Key)
     }
     if (Key == EKeys::LeftMouseButton)
     {
-        float MX = 0.f, MY = 0.f;
-        int32 W = 0, H = 0;
-        if (!PC.GetMousePosition(MX, MY)) return true;
-        PC.GetViewportSize(W, H);
-        const float Scale = FMath::Min(W / 1152.f, H / 684.f);
-        if (Scale <= 0.f) return true;
-        const float X = (MX - W * .5f) / Scale + 470.f;
-        const float Y = (MY - H * .5f) / Scale + 296.f;
-
-        // Close button (top-right).
-        if (X >= 888.f && X <= 936.f && Y >= 14.f && Y <= 62.f)
+        ShadyportStore::FPage Now;
+        Page(Now);
+        const auto Hit = ShadyportStore::Under(Now, ShadyportStore::Pointer(PC));
+        bTyping = Hit.Is(ShadyportStore::EZone::Search);
+        switch (Hit.Zone)
         {
+        case ShadyportStore::EZone::Back:
             SetOpen(PC, false);
-            return true;
+            ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Back);
+            break;
+        case ShadyportStore::EZone::Tab: Choose(PC, Hit.Index); break;
+        case ShadyportStore::EZone::Card: Row = Hit.Index; Execute(PC, *Runner, Items[Visible[Row]], false); break;
+        case ShadyportStore::EZone::Action: Execute(PC, *Runner, Items[Visible[Row]], false); break;
+        case ShadyportStore::EZone::Second: ClearSpawned(); ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Latch); break;
+        default: break;
         }
-        // Category tabs.
-        if (Y >= 86.f && Y <= 128.f && X >= 32.f && X < 908.f)
-        {
-            const int32 NextTab = FMath::Clamp(int32((X - 32.f) / 175.f), 0, CategoryCount - 1);
-            if (NextTab != Tab)
-            {
-                Tab = NextTab;
-                Row = 0;
-                Filter();
-                ShadyportSfx::MenuCue(&PC, false);
-            }
-            return true;
-        }
-        // Item rows.
-        if (X >= 32.f && X < 908.f && Y >= 142.f && Y < 142.f + AdminPageSize * 40.f)
-        {
-            const int32 Start = PageStart(Row, Visible.Num());
-            const int32 Pick = Start + int32((Y - 142.f) / 40.f);
-            if (Visible.IsValidIndex(Pick))
-            {
-                Row = Pick;
-                Execute(PC, *Runner, Items[Visible[Row]], false);
-            }
-            return true;
-        }
-        // Footer buttons.
-        if (Y >= 522.f && Y <= 568.f)
-        {
-            if (X >= 32.f && X < 268.f) { ClearSpawned(); ShadyportSfx::MenuCue(&PC, true); }
-            else if (X >= 668.f && X < 908.f && Visible.IsValidIndex(Row))
-                Execute(PC, *Runner, Items[Visible[Row]], false);
-        }
-        return true;
     }
     return true;
 }
 
-void FShadyportAdminMenu::Draw(const ShadyportHUDCanvas::FClay& Board, const AShadyportPlayerController& PC, float Width, float Height) const
+void FShadyportAdminMenu::Page(ShadyportStore::FPage& Out) const
 {
-    using namespace ShadyportHUDCanvas;
-    const FBruma B{Board};
-    const float X = Width * .5f - 470.f;
-    const float Y = Height * .5f - 296.f;
-
-    float MX = -1.f, MY = -1.f;
-    int32 VW = 0, VH = 0;
-    PC.GetViewportSize(VW, VH);
-    const float K = FMath::Min(VW / 1152.f, VH / 684.f);
-    if (K > 0.f && PC.GetMousePosition(MX, MY))
+    Out.Title = TEXT("Item inventory");
+    Out.Corner = FString::Printf(TEXT("%d items   ·   %d spawned"), Items.Num(), Spawned.Num());
+    for (const TCHAR* Label : CategoryLabels) Out.Tabs.Add(Label);
+    Out.Tab = Tab;
+    Out.Row = Row;
+    Out.bSearch = true;
+    Out.bTyping = bTyping;
+    Out.Query = Query;
+    Out.Empty = Query.IsEmpty() ? TEXT("No items in this category.") : TEXT("No item matches your search.");
+    Out.Status = Status;
+    for (const int32 I : Visible)
+        Out.Cards.Add({Subject(Items[I]), Items[I].Name, Items[I].Detail});
+    Out.Action = [this](int32 I) { return Visible.IsValidIndex(I) ? FString(Verb(Items[Visible[I]])) : FString(); };
+    Out.Second = TEXT("Clear spawned  (Backspace)");
+    Out.bSecondLive = !Spawned.IsEmpty();
+    if (Visible.IsValidIndex(Row))
     {
-        MX = (MX - VW * .5f) / K + 470.f;
-        MY = (MY - VH * .5f) / K + 296.f;
+        const auto& Entry = Items[Visible[Row]];
+        Out.Hints.Add({TEXT("Enter"), Verb(Entry)});
+        if (Entry.Kind == WeaponDesign || (Entry.Kind == TradeItem && Entry.Index == ShadyportTrade::Plate))
+            Out.Hints.Add({ShadyportKeys::Name(EKeys::SpaceBar), TEXT("Spawn on the ground")});
     }
-
-    Board.Shade();
-    Board.Panel(X, Y, 940.f, 592.f, Paint(0x0D202C, .97f), 16.f);
-    Board.Panel(X, Y, 4.f, 592.f, Yellow, 0.f);
-    B.Say(TEXT("MY BASE    /    ADMINISTRATOR"), X + 32.f, Y + 26.f, 13.f, Sand, 420.f);
-    B.SayTitle(TEXT("Item inventory"), X + 32.f, Y + 54.f, 30.f, Paper, 420.f);
-    B.Say(FString::Printf(TEXT("%d items   ·   %d spawned"), Items.Num(), Spawned.Num()), X + 868.f, Y + 46.f, 15.f, Haze, 280.f, 2);
-    B.Say(TEXT("×"), X + 912.f, Y + 38.f, 28.f, Muted, 28.f, 1);
-
-    for (int32 I = 0; I < CategoryCount; ++I)
-    {
-        const float L = X + 32.f + I * 175.f;
-        const bool Active = I == Tab;
-        const bool Hover = MX >= 32.f + I * 175.f && MX < 32.f + (I + 1) * 175.f && MY >= 86.f && MY <= 128.f;
-        B.Say(CategoryLabels[I], L + 85.f, Y + 106.f, 16.f, Active ? Sand : Hover ? Paper : Haze, 164.f, 1);
-        Board.Line(L, Y + 126.f, L + 168.f, Y + 126.f, Active ? Yellow : Slate, Active ? 3.f : 1.5f);
-    }
-
-    const int32 Start = PageStart(Row, Visible.Num());
-    if (Visible.IsEmpty())
-    {
-        B.SayNote(TEXT("No items in this category."), X + 40.f, Y + 180.f, 17.f, Haze, 400.f);
-    }
-    for (int32 I = 0; I < AdminPageSize && Visible.IsValidIndex(Start + I); ++I)
-    {
-        const auto& Entry = Items[Visible[Start + I]];
-        const float RY = Y + 142.f + I * 40.f;
-        const bool Selected = Start + I == Row;
-        const bool Hover = MX >= 32.f && MX < 908.f && MY >= 142.f + I * 40.f && MY < 142.f + (I + 1) * 40.f;
-        if (Selected || Hover)
-            Board.Panel(X + 32.f, RY, 876.f, 36.f, Selected ? Paint(0x284352, .95f) : Paint(0x18303E, .85f), 5.f);
-        if (Selected) Board.Panel(X + 32.f, RY + 5.f, 3.f, 26.f, Yellow, 1.f);
-        B.Say(FString::Printf(TEXT("%02d"), Start + I + 1), X + 48.f, RY + 18.f, 13.f, Selected ? Sand : Muted, 34.f);
-        B.Say(Entry.Name, X + 88.f, RY + 18.f, 17.f, Selected ? Sand : Paper, 370.f);
-        B.SayNote(Entry.Detail, X + 480.f, RY + 18.f, 14.f, Haze, 280.f);
-        const TCHAR* Verb = (Entry.Kind == WeaponDesign || Entry.Kind == CaldeiraUtility || Entry.Kind == TradeItem)
-            ? TEXT("Equip") : TEXT("Spawn");
-        B.Say(Verb, X + 892.f, RY + 18.f, 14.f, Selected ? Sand : Mint, 110.f, 2);
-    }
-
-    const FString Foot = Status.IsEmpty()
-        ? TEXT("Enter / Click: equip or spawn   ·   Space (weapons and plate): spawn 3D   ·   ") + ShadyportKeys::Name(EShadyportAction::Admin) + TEXT(" / Esc: close")
-        : Status;
-    B.SayNote(Foot, X + 32.f, Y + 506.f, 14.f, Status.IsEmpty() ? Haze : Mint, 876.f);
-
-    Board.Panel(X + 32.f, Y + 526.f, 236.f, 42.f, Paint(0x1B313E, .95f), 5.f);
-    B.Say(TEXT("Clear spawned  (Backspace)"), X + 150.f, Y + 547.f, 14.f, Paper, 224.f, 1);
-
-    Board.Panel(X + 668.f, Y + 526.f, 240.f, 42.f, Yellow, 5.f);
-    B.Say(TEXT("Spawn / Equip  (Enter)"), X + 788.f, Y + 547.f, 15.f, Night, 224.f, 1);
+    Out.Hints.Add({TEXT("Tab"), TEXT("Section")});
+    Out.Hints.Add({TEXT("F"), TEXT("Search")});
+    Out.Hints.Add({ShadyportKeys::Name(EShadyportAction::Admin), TEXT("Close")});
 }
+
+FString FShadyportAdminMenu::PhotoKey(const FEntry& Entry) { return Subject(Entry).Key(); }

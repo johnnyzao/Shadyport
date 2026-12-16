@@ -170,6 +170,9 @@ private:
     bool bSettingsOpen=false;
     ShadyportSettingsPanel::FPanel SettingsPanel;
     UPROPERTY() TObjectPtr<class UShadyportSettingsWidget> SettingsView;
+public:
+    UPROPERTY() TObjectPtr<class UShadyportStoreWidget> StoreView;
+private:
     void SettingsResult(ShadyportSettingsPanel::EResult Result);
     bool SettingsStep(int32 Row,int32 Direction);
     bool SettingsSlide(int32 Row,float Fraction);

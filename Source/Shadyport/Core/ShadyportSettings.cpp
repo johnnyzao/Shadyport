@@ -568,7 +568,7 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
         if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>(); GS && GS->Block && GS->Block->Shop.Open())
         {
-            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up)))
+            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up || Key==EKeys::Left || Key==EKeys::Right)))
             {
                 MenuKeys.Add(Key);
                 GS->Block->Shop.Input(*this,Key);
@@ -577,7 +577,7 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
         }
         if (Admin && Admin->bOpen)
         {
-            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up)))
+            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up || Key==EKeys::Left || Key==EKeys::Right)))
             {
                 MenuKeys.Add(Key);
                 Admin->Input(*this,Key);
@@ -642,7 +642,7 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
         }
         if (Trading())
         {
-            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up)))
+            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up || Key==EKeys::Left || Key==EKeys::Right)))
             {
                 MenuKeys.Add(Key);
                 TradeInput(Key);

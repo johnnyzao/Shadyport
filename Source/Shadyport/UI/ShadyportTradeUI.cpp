@@ -2,7 +2,9 @@
 #include "ShadyportKeys.h"
 #include "ShadyportConnection.h"
 #include "ShadyportGame.h"
-#include "ShadyportBrumaCanvas.h"
+#include "ShadyportSfx.h"
+#include "ShadyportStore.h"
+#include "ShadyportTamborCanvas.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 
@@ -95,44 +97,52 @@ void AShadyportPlayerController::TradeInput(FKey Key)
     }
     const auto Items=Rows(*this);
     const int32 N=Items.Num();
-    if (bShop && (Key==EKeys::Right || Key==EKeys::Left))
+    const auto Section=[&](int32 Next)
     {
-        ShopTab=(ShopTab+(Key==EKeys::Right ? 1 : 3))%4;
+        ShopTab=Next;
         ShopRow=0;
+        ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Tab);
+    };
+    if (bShop && Key==EKeys::Tab)
+    {
+        Section((ShopTab+(IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift) ? 3 : 1))%4);
         return;
     }
-    if (Key==EKeys::Up || Key==EKeys::Down)
+    const int32 Before=ShopRow;
+    if (ShadyportStore::Move(Key,ShopRow,N))
     {
-        if (N) ShopRow=(ShopRow+(Key==EKeys::Up ? N-1 : 1))%N;
+        if (ShopRow!=Before) ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Move);
         return;
     }
     if (Key==EKeys::LeftMouseButton)
     {
-        float X=0,Y=0;
-        int32 W=0,H=0;
-        if (!GetMousePosition(X,Y)) return;
-        GetViewportSize(W,H);
-        const float Scale=FMath::Min(W/1152.f,H/684.f);
-        if (Scale<=0) return;
-        X=(X-W*.5f)/Scale+425; Y=(Y-H*.5f)/Scale+283;
-        if (X>785 && Y<74) { TradeMenu(false,false); return; }
-        if (bShop && Y>=90 && Y<=134 && X>=32 && X<816)
+        using ShadyportStore::EZone;
+        ShadyportStore::FPage View;
+        ShadyportTrade::Page(*this,View);
+        const auto Hit=ShadyportStore::Under(View,ShadyportStore::Pointer(*this));
+        if (Hit.Is(EZone::Back)) { ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Back); TradeMenu(false,false); return; }
+        if (Hit.Is(EZone::Tab)) { if (Hit.Index!=ShopTab) Section(Hit.Index); return; }
+        if (Hit.Is(EZone::Card))
         {
-            ShopTab=FMath::Clamp(int32((X-32)/196),0,3); ShopRow=0; return;
+            // Credits are real here, so a card is only chosen. Buying takes the button or Enter.
+            if (Hit.Index!=ShopRow) ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Move);
+            ShopRow=Hit.Index;
+            return;
         }
-        if (X>=32 && X<475 && Y>=155 && Y<155+N*(bShop ? 47 : 38))
-        {
-            ShopRow=int32((Y-155)/(bShop ? 47 : 38)); return;
-        }
-        if (Y<464 || Y>516) return;
-        if (X>=535 && X<818) Key=EKeys::Enter;
-        else if (X>=325 && X<515) Key=EKeys::BackSpace;
+        if (Hit.Is(EZone::Action)) Key=EKeys::Enter;
+        else if (Hit.Is(EZone::Second)) Key=EKeys::BackSpace;
         else return;
     }
     if (Key!=EKeys::Enter && Key!=EKeys::BackSpace) return;
     if (!Items.IsValidIndex(ShopRow)) { TradeMenu(false,false); return; }
     const int32 Id=Items[ShopRow];
-    if (bShop) ServerTrade(Id,Key==EKeys::BackSpace,false);
+    if (bShop)
+    {
+        // The server decides. The round only leaves when the same rules accept the order here.
+        ShadyportTrade::Kit Trial=Wallet;
+        if (Key==EKeys::Enter && ShadyportTrade::Order(Trial,Id,Goods().Load())==ShadyportTrade::Ok) ShadyportStore::Fire();
+        ServerTrade(Id,Key==EKeys::BackSpace,false);
+    }
     else if (Key==EKeys::Enter)
     {
         TradeMenu(false,false);
@@ -174,77 +184,74 @@ void ShadyportTrade::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPla
         else if (Thief && ShadyportCity::AtCounter(Here,ShadyportCity::Raids[1])) Prompt=TEXT("Rob the jewelry store   /   Watch   ·   2 slots");
         if (!Prompt.IsEmpty() && !Notice && Runner->OnFootNow())
         {
-            B.Panel(CX-225,H-150,450,54,Night.CopyWithNewOpacity(.72f),3);
+            FTambor{{B}}.Band(CX,H-150,620,54);
             B.Label(Prompt,CX,H-123,17,Ivory,413,true);
-            if (User.SaleStart>=0) B.Bar(CX-184,H-106,368,4,FMath::Clamp(float(Now-User.SaleStart)/2,0.f,1.f),Mint);
+            if (User.SaleStart>=0) B.Bar(CX-184,H-106,368,4,FMath::Clamp(float(Now-User.SaleStart)/2,0.f,1.f),Sand);
         }
-        return;
     }
-    const float X=CX-425,Y=H*.5f-283;
+}
+
+void ShadyportTrade::Page(const AShadyportPlayerController& User,ShadyportStore::FPage& Out)
+{
+    const auto& A=User.Wallet;
+    const auto G=User.Goods();
     const bool Shop=User.bShop;
     const auto Items=Rows(User);
-    const int32 Id=Items.IsValidIndex(User.ShopRow) ? Items[User.ShopRow] : 0;
-    const FLinearColor Tints[]={Ivory,Mint,Blue,Paint(0xD9B3FC),Paint(0xFFBB69)};
-    B.Shade();
-    B.Panel(X,Y,850,566,Paint(0x112A38,.97f),22);
-    B.Title(Shop ? TEXT("Tide House") : TEXT("Your cargo"),X+33,Y+43,31,Ivory,410);
-    B.Label(FString::Printf(TEXT("%d credits"),A.Credits),X+660,Y+43,22,Yellow,232,true);
-    B.Label(TEXT("×"),X+813,Y+42,30,Muted,28,true);
+    const FLinearColor Tints[]={ShadyportBruma::RGB(0xA8BDD0),ShadyportBruma::RGB(0x85DCAC),ShadyportBruma::RGB(0x80C8FF),
+        ShadyportBruma::RGB(0xD9B3FC),ShadyportBruma::RGB(0xFFBB69)};
+    Out.Title=Shop ? TEXT("Tide House") : TEXT("Your cargo");
+    Out.Corner=FString::Printf(TEXT("%d credits"),A.Credits);
+    Out.Empty=TEXT("No personal items.");
+    Out.Row=User.ShopRow;
     if (Shop)
     {
-        for (int I=0;I<4;++I)
-        {
-            const float Left=X+32+I*196;
-            B.Label(Tabs[I],Left+94,Y+110,18,User.ShopTab==I ? Yellow : Muted,180,true);
-            B.Line(Left,Y+134,Left+191,Y+134,User.ShopTab==I ? Yellow : Slate,3);
-        }
+        Out.Tab=User.ShopTab;
+        for (const auto* Name:Tabs) Out.Tabs.Add(Name);
     }
-    else
+    for (const int32 Id:Items)
     {
-        B.Label(FString::Printf(TEXT("%s    ·    %s    ·    %d of %d slots"),ItemName(A.Pack),
-            A.Vest ? ItemName(A.Vest) : TEXT("No vest"),Used,A.Capacity()),X+33,Y+107,20,Mint,760);
-        if (Items.IsEmpty()) B.Note(TEXT("No personal items."),X+34,Y+184,18,Muted,416);
+        auto& Card=Out.Cards.AddDefaulted_GetRef();
+        const bool Worn=Id==A.Pack || Id==A.Vest;
+        Card.Photo=ShadyportStudio::Gear(Id);
+        Card.Name=ItemName(Id);
+        Card.Detail=Levels[Rarity[Id]];
+        Card.Tint=Tints[Rarity[Id]];
+        Card.Body=ShadyportText::Show(Info[Id]);
+        if (Id>=Lota && Id<=Ribeira) Card.Body+=TEXT(". ")+ShadyportText::Show(Walk(Id) ? TEXT("You can put it on while walking") : TEXT("Stop to put on the vest"));
+        if (Id>=Escuta) Card.Body+=TEXT(". ")+ShadyportText::Show(FString::Printf(TEXT("%d slots each   ·   Carrying %d"),Size[Id-Escuta],Amount(A.Carry,Id)));
+        if (!Shop) Card.Price=FString::Printf(TEXT("× %d"),Amount(A.Carry,Id));
+        else if (!A.Has(Id) && !Amount(A.Reserve,Id)) Card.Price=FString::Printf(TEXT("%d cr"),Price[Id]);
+        if (Shop) Card.Mark=Worn ? FString(TEXT("Equipped")) : A.Has(Id) ? FString(TEXT("Purchased")) : Amount(A.Reserve,Id) ?
+            FString::Printf(TEXT("Reserve × %d"),Amount(A.Reserve,Id)) : Id<=Norteiro && Amount(A.Carry,Id) ? FString(TEXT("In cargo")) : FString();
     }
-    for (int I=0;I<Items.Num();++I)
-    {
-        const int J=Items[I],Step=Shop ? 47 : 38;
-        const float Top=Y+155+I*Step;
-        const bool Current=I==User.ShopRow;
-        if (Current) B.Panel(X+32,Top,442,Step-4,Paint(0x2F5160),10);
-        B.Shape(X+53,Top+Step*.5f-2,5,true,Tints[Rarity[J]]);
-        B.Label(ItemName(J),X+74,Top+Step*.5f-2,19,Current ? Ivory : Muted,209);
-        const bool Worn=J==A.Pack || J==A.Vest;
-        const FString Tag=!Shop ? FString::Printf(TEXT("× %d"),Amount(A.Carry,J)) :
-            Worn ? TEXT("Equipped") : A.Has(J) ? TEXT("Purchased") : Amount(A.Reserve,J) ?
-            FString::Printf(TEXT("Reserve × %d"),Amount(A.Reserve,J)) : J<=Norteiro && Amount(A.Carry,J) ?
-            TEXT("In cargo") : FString::Printf(TEXT("%d cr"),Price[J]);
-        B.Label(Tag,X+392,Top+Step*.5f-2,16,Worn ? Mint : Ivory,146,true);
-    }
-    B.Line(X+492,Y+155,X+492,Y+435,Slate,1);
-    B.Label(Id ? Levels[Rarity[Id]] : TEXT("Cargo"),X+516,Y+176,16,Tints[Rarity[Id]],279);
-    B.Title(Id ? ItemName(Id) : TEXT("Goods"),X+516,Y+211,27,Ivory,290);
-    if (Id) B.Note(Info[Id],X+516,Y+251,17,Ivory,298);
-    if (Id>=Lota && Id<=Ribeira)
-        B.Note(Walk(Id) ? TEXT("You can put it on while walking") : TEXT("Stop to put on the vest"),X+516,Y+281,16,Muted,296);
-    if (Id>=Escuta)
-        B.Label(FString::Printf(TEXT("%d slots each   ·   Carrying %d"),Size[Id-Escuta],Amount(A.Carry,Id)),X+516,Y+281,16,Muted,290);
-    B.Label(FString::Printf(TEXT("%s   ·   %d / %d"),ItemName(A.Pack),Used,A.Capacity()),X+516,Y+329,18,Ivory,290);
-    for (int I=0;I<A.Capacity();++I)
-        B.Panel(X+516+I*31,Y+349,26,10,I<A.Used() ? Mint : I<Used ? Yellow : Slate,3);
-    B.Label(FString::Printf(TEXT("Silk × %d     Watches × %d"),G.Cloth,G.Watches),X+516,Y+391,16,Muted,290);
-    B.Label(FString::Printf(TEXT("Dock sale   ·   %d cr"),G.Value()),X+516,Y+421,18,Yellow,295);
-    B.Line(X+32,Y+451,X+818,Y+451,Slate,1);
-    B.Note(TEXT("Personal equipment is protected"),X+33,Y+489,16,Muted,268);
+    Out.Action=[&User,Items](int32 I) { return Items.IsValidIndex(I) ? FString(Action(User,Items[I])) : FString(); };
     if (Shop)
     {
-        B.Panel(X+325,Y+464,190,52,Slate,10);
-        B.Label(TEXT("Store"),X+420,Y+490,17,Ivory,160,true);
+        Out.Second=TEXT("Store");
+        const int32 Id=Items.IsValidIndex(User.ShopRow) ? Items[User.ShopRow] : 0;
+        Out.bSecondLive=Id && (Id==A.Pack || Id==A.Vest || Amount(A.Carry,Id));
     }
-    B.Panel(X+535,Y+464,283,52,Yellow,10);
-    B.Label(Action(User,Id),X+676,Y+490,18,Ink,255,true);
-    const FString Status=User.Applying ? FString::Printf(TEXT("Applying %s   ·   %.1f s"),ItemName(User.Applying),FMath::Max(0.,User.ApplyEnd-Now)) :
-        Notice ? User.CityMessage : Shop ? TEXT("Your reserve stays in the shop. Changing backpacks keeps your cargo.") : TEXT("Only stolen goods can be dropped.");
-    B.Note(Status,X+34,Y+540,16,Notice ? Ivory : Muted,780);
+    auto& Load=Out.Load;
+    Load.Cells=A.Capacity();
+    Load.Own=A.Used();
+    Load.Used=Load.Own+G.Load();
+    Load.Name=ItemName(A.Pack);
+    Load.Value=FString::Printf(TEXT("Dock sale   ·   %d cr"),G.Value());
+    Load.Goods=FString::Printf(TEXT("Silk × %d     Watches × %d"),G.Cloth,G.Watches);
+    Load.Note=ShadyportText::Show(Shop ? TEXT("Your reserve stays in the shop. Changing backpacks keeps your cargo.") : TEXT("Only stolen goods can be dropped."))+
+        TEXT("  ·  ")+ShadyportText::Show(TEXT("Personal equipment is protected"));
+    const auto* World=User.GetWorld();
+    const double Now=World->GetGameState() ? World->GetGameState()->GetServerWorldTimeSeconds() : 0;
+    if (User.Applying) Out.Status=FString::Printf(TEXT("Applying %s   ·   %.1f s"),ItemName(User.Applying),FMath::Max(0.,User.ApplyEnd-Now));
+    else if (World->GetTimeSeconds()<User.MessageUntil) Out.Status=User.CityMessage;
+    const int32 Chosen=Items.IsValidIndex(User.ShopRow) ? Items[User.ShopRow] : 0;
+    if (!Chosen || (Chosen!=A.Pack && Chosen!=A.Vest)) Out.Hints.Add({TEXT("Enter"),Action(User,Chosen)});
+    if (Shop)
+    {
+        Out.Hints.Add({TEXT("Backspace"),TEXT("Store")});
+        Out.Hints.Add({TEXT("Tab"),TEXT("Section")});
+    }
+    Out.Hints.Add({TEXT("Esc"),TEXT("Close")});
 }
 
 void ShadyportTrade::DrawMap(const ShadyportHUDCanvas::FClay& B,const AShadyportPlayerController& User,const FVector& Position,float L,float T)
@@ -260,7 +267,7 @@ void ShadyportTrade::DrawMap(const ShadyportHUDCanvas::FClay& B,const AShadyport
         B.Line(X,Y,X+19,Y-14,Tint,2);
         B.Panel(X+12,Y-29,23,23,Tint,7);
         B.Label(FString::FromInt(I+1),X+23,Y-18,15,Ink,16,true);
-        B.Label(FString::Printf(TEXT("%d   %s"),I+1,Names[I]),L+689,T+165+I*39,19,Tint,183);
+        B.Label(FString::Printf(TEXT("%d   "),I+1)+ShadyportText::Show(Names[I]),L+689,T+165+I*39,19,Tint,183);
         B.Label(FString::Printf(TEXT("%.0f m"),FVector::Dist(Position,At)/100),L+921,T+165+I*39,16,Ivory,67,true);
     }
     B.Note(TEXT("Green · Buy    Coral · Rob"),L+689,T+332,15,Muted,246);

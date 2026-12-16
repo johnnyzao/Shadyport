@@ -1,5 +1,28 @@
 # HUD do Shadyport · Bruma
 
+**Tambor na partida · 16 de dezembro de 2026.** Aprovado pelo jogador e feito com o Claude, com autorização expressa para dispensar o Astra 6.3. O HUD, as lojas e o inventário de administrador usam a linguagem da [entrada](Entrada.md) e do [menu](Menu.md). Esta secção prevalece sobre as seguintes nas cores e nas formas.
+
+![HUD a pé na Baía](Tambor/HUD.jpg)
+
+- **Cor.** O dourado `#FFC01A` é o foco: rumo, objetivo, destino, arma ativa e avisos. O Ciano Sinal fica só para as placas do colete e o escudo. A laranja continua a ser perigo.
+- **Objetivo.** O modo leva uma bala dourada e o título usa a letra de título em maiúsculas, sobre uma faixa escura que se desvanece antes da bússola. O minimapa é redondo, com oito câmaras no aro e um dente dourado na direção do objetivo.
+- **Arma.** O tambor roda uma câmara por tiro e enche durante a recarga. O número grande é a carga atual. O nome da arma ativa assenta numa bala no atalho.
+- **Condução.** O mesmo tambor mostra a velocidade, com uma câmara acesa por cada 25 km/h. Ao lado ficam o nome do carro e a integridade.
+
+  ![HUD a conduzir](Tambor/Conducao.jpg)
+
+- **Avisos.** As ações e as mensagens usam faixas escuras que se desvanecem nas pontas, sem caixas. O centro continua livre.
+
+### Lojas e inventário de administrador
+
+![Casa da Maré](Tambor/Loja.jpg)
+
+![Inventário de administrador](Tambor/Admin.jpg)
+
+Todas as páginas são desenhadas por `ShadyportStore`. Cada dono preenche uma `FPage` com os cartões e mantém as suas regras de compra. As **setas** e a roda percorrem a grelha, **Tab** muda de secção, **Enter** confirma e **F** procura no administrador. No administrador e no Pátio, clicar num cartão confirma logo. Na Casa da Maré o cartão só escolhe, porque gasta créditos reais.
+
+As fotografias vêm de `ShadyportStudio`. O jogo põe o modelo real num cenário próprio, com as mesmas luzes, lente e fundo, e fotografa-o quando o cartão aparece pela primeira vez. Guarda as 72 mais recentes. Um item novo com modelo não precisa de imagem. Se o modelo faltar, o cartão mostra «Sem fotografia» e o registo do jogo escreve `SHADYPORT_PHOTO missing`. As peças da Casa da Maré importam-se com `Tools/import_equipamento.py`. `SHADYPORT_EQUIPAMENTO=Faltam` importa só as que ainda não existem.
+
 **Bruma Refinado · 16 de dezembro de 2026.** A proposta 01 foi escolhida para a pé e condução. Preserva a composição do Bruma. Usa Ciano Sinal no modo do objetivo, no rumo central, no contorno do destino e na velocidade. A vida e a integridade do veículo usam barras arredondadas. O minimapa tem contorno duplo e os atalhos inativos têm uma linha inferior discreta. A captura abaixo documenta a versão anterior.
 
 **Reforço de contraste · 16 de dezembro de 2026.** Pedido pelo jogador depois de experimentar o Refinado na Baía e feito com o Claude, com autorização expressa para dispensar o Astra 6.3. O objetivo assenta num fundo Cobalto Noite que prolonga o minimapa e se desvanece antes da bússola. A velocidade, o nome do carro e a integridade ficam num cartão escuro alinhado com os atalhos. A velocidade passa a tamanho 50 e o objetivo a 44. O nome do carro e o detalhe do objetivo usam Branco Sal.

@@ -24,6 +24,8 @@ namespace ShadyportTambor
         constexpr int32 Frames=8;
     }
 
+    UTexture2D* Art(EArt Id) { return Sheet(ESheet(Id)); }
+
     void Warm() { for (int32 I=0;I<Sheets;++I) Sheet(ESheet(I)); }
 
     void FSpring::To(float Goal,float Dt,float Stiffness,float Damping)
