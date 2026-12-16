@@ -26,7 +26,7 @@ namespace FugaReloadStrideTest
         {
             const FQuat Leg=Mesh->GetSocketTransform(TEXT("calf_l"),RTS_ParentBoneSpace).GetRotation();
             if (!Slowed) First=Leg;
-            Slowed|=FMath::IsNearlyEqual(Move->MaxWalkSpeed,448.f);
+            Slowed|=FMath::IsNearlyEqual(Move->MaxWalkSpeed,392.f);
             Stepped|=First.AngularDistance(Leg)>.15;
         }
         if (Age>2.2)

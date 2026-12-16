@@ -276,7 +276,7 @@ float AFugaCharacter::SprintSpeed() const
 }
 float AFugaCharacter::ApplyPaceLimit(uint8 Mode)
 {
-    const float Scale=ReloadUntil>Clock() ? .8f : 1.f;
+    const float Scale=ReloadUntil>Clock() ? .7f : 1.f;
     auto* Move=GetCharacterMovement();
     Move->MaxWalkSpeedCrouched=FugaLocomotion::CrouchSpeed*Scale;
     Move->MaxWalkSpeed=(Mode==1 ? SprintSpeed() : FugaFps::Pace(Mode))*Scale;
