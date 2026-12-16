@@ -1,5 +1,9 @@
 # HUD do Shadyport · Bruma
 
+**Bruma Refinado · 16 de dezembro de 2026.** A proposta 01 foi escolhida para a pé e condução. Preserva a composição do Bruma. Usa Ciano Sinal no modo do objetivo, no rumo central, no contorno do destino e na velocidade. A vida e a integridade do veículo usam barras arredondadas. O minimapa tem contorno duplo e os atalhos inativos têm uma linha inferior discreta. A captura abaixo documenta a versão anterior.
+
+**Reforço de contraste · 16 de dezembro de 2026.** Pedido pelo jogador depois de experimentar o Refinado na Baía e feito com o Claude, com autorização expressa para dispensar o Astra 6.3. O objetivo assenta num fundo Cobalto Noite que prolonga o minimapa e se desvanece antes da bússola. A velocidade, o nome do carro e a integridade ficam num cartão escuro alinhado com os atalhos. A velocidade passa a tamanho 50 e o objetivo a 44. O nome do carro e o detalhe do objetivo usam Branco Sal.
+
 **Direção visual aprovada pelo jogador em 12 de dezembro de 2026 · Série 02, proposta 05.** As palavras que orientam a escolha são «discreta, cinematográfica». A Baía ocupa o ecrã. O olhar encontra cada sinal perto daquilo a que diz respeito.
 
 ![Bruma na Baía, com o objetivo à esquerda, a bússola ao centro e a zona à direita](Bruma/EmJogo/cenas/baia/HUD.png)

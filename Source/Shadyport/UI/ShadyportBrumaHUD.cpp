@@ -64,7 +64,7 @@ namespace ShadyportHUDCanvas
                 const float Opacity=FMath::Clamp(1.f-FMath::Abs(Offset)/338.f,0.f,1.f);
                 B.Box(Pos,48,I%6 ? 1 : 2,I%6 ? 6 : 14,Paper.CopyWithNewOpacity(Opacity));
                 if (I%12==0 && Opacity>.2f) B.Say(Points[(I/12+8)%8],Pos,82,FMath::Abs(Offset)<39 ? 21 : 16,
-                    Paper.CopyWithNewOpacity(FMath::Min(1.f,Opacity*1.6f)),0,1,55);
+                    (FMath::Abs(Offset)<39 ? Sand : Paper).CopyWithNewOpacity(FMath::Min(1.f,Opacity*1.6f)),0,1,55);
             }
             if (!B.BrumaIcon(EBrumaIcon::Compass,X,36,22,false,-45.f-Angle))
                 for (int I=0;I<10;++I) B.Box(X-6+I*.6f,38+I,12-I*1.2f,1.3f,Sand);
@@ -110,6 +110,14 @@ namespace ShadyportHUDCanvas
             }
         }
 
+        // Bruma Refinado: 0.46% of the 1600-unit design width.
+        void StatusBar(const FBruma& B,float X,float Y,float Width,float Percent,FLinearColor Color)
+        {
+            constexpr float Height=7.4f;
+            B.Panel(X,Y,Width,Height,Paper.CopyWithNewOpacity(.32f),Height*.5f);
+            B.Panel(X,Y,Width*FMath::Clamp(Percent*.01f,0.f,1.f),Height,Color,Height*.5f);
+        }
+
         void VitalSigns(const FBruma& B,const AShadyportCharacter& P,const AShadyportGameState& GS,const AShadyportPlayerController& PC,float Bottom,
             FTeamOverlay& Overlay)
         {
@@ -149,8 +157,8 @@ namespace ShadyportHUDCanvas
             B.Say(Title,178,Bottom-(Slots ? 16 : 11),16,Paper,185,0,120);
             constexpr float Width=210.f;
             PlateCapsules(B,P,GS,PC,178,Bottom-2,Width);
-            B.Box(178,Bottom+9,Width,5,Paper.CopyWithNewOpacity(.30f));
-            B.Box(178,Bottom+9,Width*HP*.01f,5,C);
+            StatusBar(B,178,Bottom+9,Width,HP,C);
+
             float X=425;
             if (!Team.IsEmpty())
             {
@@ -226,6 +234,7 @@ namespace ShadyportHUDCanvas
                         B.Frame(L,Top,Width,76,Sand,2);
                         B.Box(L,Top,32,4,Sand);
                     }
+                    else B.Panel(L+2,Top+73,Width-4,2.5f,Paper.CopyWithNewOpacity(.27f),1.25f);
                     const float U=L+Width*.5f,V=Top+28;
                     ShadyportSlotArt::ItemGlyph(Id,
                         [&](float A,float D,float E,float F){B.Box(U+A,V+D,E,F,Color);},
@@ -240,12 +249,13 @@ namespace ShadyportHUDCanvas
             }
             if (P.Ride)
             {
-                B.BrumaIcon(EBrumaIcon::Car,W-51,Y-129,22);
-                B.Say(FString::Printf(TEXT("%.0f km/h"),FMath::Abs(P.Ride->Speed)*.036),W-72,Y-129,35,Paper,230,2);
+                // Same right edge and material as the shortcut cards below.
+                B.Panel(W-296,Y-164,264,130,Night.CopyWithNewOpacity(.72f),5);
+                B.BrumaIcon(EBrumaIcon::Car,W-52,Y-128,22);
+                B.Say(FString::Printf(TEXT("%.0f km/h"),FMath::Abs(P.Ride->Speed)*.036),W-72,Y-128,50,Sand,212,2);
                 B.Say(GS.Cargo==P.Ride ? TEXT("Bag on board") : P.Ride->bOpen ? TEXT("Trunk open") :
-                    P.Ride->Driver!=&P ? TEXT("Passenger") : P.Ride->FleetName(),W-72,Y-97,19,Sand,268,2);
-                B.Box(W-250,Y-78,178,4,Paper.CopyWithNewOpacity(.3f));
-                B.Box(W-250,Y-78,178*P.Ride->Integrity*.01f,4,P.Ride->Integrity<=40 ? Alarm : Mint);
+                    P.Ride->Driver!=&P ? TEXT("Passenger") : P.Ride->FleetName(),W-72,Y-86,20,Paper,212,2);
+                StatusBar(B,W-280,Y-61,208,P.Ride->Integrity,P.Ride->Integrity<=40 ? Alarm : Sea);
             }
             else if (P.HasCase() || PC.bParcel || PC.bCard)
             {
@@ -327,7 +337,8 @@ namespace ShadyportHUDCanvas
             B.Say(FString::Printf(TEXT("+ %d"),P.HP),45,H-62,32,Paper,142);
             return;
         }
-        B.Fade(0,0,W,215,.59f,0); B.Fade(0,H-250,W,250,0,.68f);
+        const float FadeHeight=H*.27f;
+        B.Fade(0,0,W,FadeHeight,.66f,0); B.Fade(0,H-FadeHeight,W,FadeHeight,0,.66f);
         const auto* PS=P.GetPlayerState<AShadyportPlayerState>();
         const bool ShowGuide=P.bShowGuide || GS.bCity;
         FTeamOverlay Overlay(P,GS,ShowGuide);
@@ -338,13 +349,15 @@ namespace ShadyportHUDCanvas
         }
         else if (ShowGuide)
         {
+            // Extends the chart frame and clears before the compass.
+            B.Fade(247,41,410,162,.80f,0,true);
             DrawChart(B,Map,P,PC,GS,Target,Overlay,true);
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
-            if (!B.BrumaIcon(Target.Icon,283,60,24)) B.Box(267,57,32,4,Sand);
-            B.Say(Target.Mode,311,60,16,Paper,235,0,160);
-            B.Say(Target.Task,266,102,36,Paper,362,0,-18);
+            if (!B.BrumaIcon(Target.Icon,283,73,24)) B.Box(267,71,32,4,Sand);
+            B.Say(Target.Mode,311,73,18,Sand,235,0,160);
+            B.Say(Target.Task,266,119,44,Paper,362,0,0);
             B.Say(FString::Printf(TEXT("%s  ·  %.0f m"),*Target.Detail,FVector::Dist(P.GetActorLocation(),Target.Point)/100),
-                267,142,21,Haze,347);
+                267,165,22,Paper.CopyWithNewOpacity(.88f),347);
             B.Say(GS.Block ? FString(TEXT("DOCK 09")) : ShadyportType::Upper(FString(District(P.GetActorLocation()))),W-73,66,22,Paper,369,2,160);
             B.BrumaIcon(EBrumaIcon::Lighthouse,W-50,66,23);
             if (GS.Block)
@@ -362,7 +375,8 @@ namespace ShadyportHUDCanvas
                 const float X=FMath::Clamp(float(Q.X),54.f,W-54);
                 float Y=FMath::Clamp(float(Q.Y)-42,225.f,H-276);
                 if (FMath::Abs(X-W*.5f)<70 && FMath::Abs(Y-H*.5f)<108) Y=H*.5f-121;
-                if (!B.BrumaIcon(Target.Icon,X,Y,27,true))
+                if (B.BrumaIcon(Target.Icon,X,Y,27,true)) B.Ring(X,Y,20,Sand,2);
+                else
                 {
                     B.Ring(X,Y,17,Night.CopyWithNewOpacity(.7f),4,4);
                     B.Ring(X,Y,17,Sand,2.4f,4);

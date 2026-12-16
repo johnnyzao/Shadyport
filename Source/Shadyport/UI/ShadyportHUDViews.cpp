@@ -118,6 +118,11 @@ namespace ShadyportHUDCanvas
         const FVector Loc=Player.GetActorLocation();
         const float W=Mini ? 184.f : Chart.W,H=Mini ? 152.f : Chart.H;
         const float L=Mini ? 58.f : Chart.L,T=Mini ? 46.f : Chart.T;
+        if (Mini && (Map || State.Block))
+        {
+            B.Panel(L-5,T-5,W+10,H+10,Night.CopyWithNewOpacity(.55f),12);
+            B.Panel(L-2,T-2,W+4,H+4,Paper.CopyWithNewOpacity(.60f),9);
+        }
         if (State.Block && Mini)
         {
             const FShadyportChart Dock(B.Canvas.SizeX,B.Canvas.SizeY,true);
@@ -172,7 +177,7 @@ namespace ShadyportHUDCanvas
             B.Veil(L+478,T-132,753,1190);
             SheetTitle(B,L,T-60,State,false);
         }
-        B.Box(L-3,T-3,W+6,H+6,Paint(0x081421,.65f));
+        if (!Mini || !Map) B.Box(L-3,T-3,W+6,H+6,Paint(0x081421,.65f));
         if (Map)
         {
             B.HUD.DrawTexture(Map,L*B.Scale,T*B.Scale,W*B.Scale,H*B.Scale,U,V,DU,DV,Paper);

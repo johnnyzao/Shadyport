@@ -416,6 +416,7 @@ namespace
                 if (I && I->Icon)
                     B.Panel(A.X+2,A.Y+2,A.W-4,A.H-24,Paint(0xa8bdd0,Active ? .74f : .55f),3);
                 if (Active) Outline(B,A,Tint,2,5);
+                else B.Panel(A.X+2,A.Y+A.H-3,A.W-4,2.5f,Paint(0xffffff,.27f),1.25f);
                 if (I)
                 {
                     Art(B,*I,{A.X+4,A.Y+2,A.W-8,A.H-24});
