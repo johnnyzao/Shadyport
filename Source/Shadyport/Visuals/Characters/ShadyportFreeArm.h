@@ -8,7 +8,8 @@ struct FShadyportFreeArm
     TArray<FEdge> Edges;
     double Goal=0, Base=0, Balance=0, Damper=0, Focus=0;
     double Phase=0, Run=0, Walk=0, Soft=0, Clock=0, Flow=0, RunPhase=0, WalkPhase=0;
-    void Tick(int32 Mode,double Target,double Dt);
+    // Stride is the normalized leg cycle. Negative keeps the arm on its own clock.
+    void Tick(int32 Mode,double Target,double Dt,double Stride=-1.);
     void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight);
 private:
     struct FJoint

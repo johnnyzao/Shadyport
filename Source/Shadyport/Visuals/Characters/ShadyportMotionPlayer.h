@@ -21,7 +21,15 @@ namespace Gesto11
 
 struct FShadyportMotionPlayer
 {
-    void Update(const AShadyportCharacter& Actor, EShadyportLowMove Move, double Elapsed, float Dt);
+    // Facing is the visible yaw. Strafing keeps the body on the view; otherwise it runs along its path.
+    // A mirrored (left-handed) body plays the opposite side, because the whole pose is reflected later.
+    struct FStance { double Facing=0.; bool Strafing=true, Mirrored=false; };
+    void Update(const AShadyportCharacter& Actor, EShadyportLowMove Move, double Elapsed, float Dt, const FStance& Stance);
+    // Torso, neck and arms of the sampled gait, blended over an equipped pose.
+    void ApplyUpper(const FReferenceSkeleton& Ref, TArrayView<FTransform> Pose, double Weight) const;
+    // Normalized stride, shared with the free arm. Negative outside the gaits.
+    double Stride() const;
+    bool Sample(const USkeletalMesh& Mesh);
     bool Apply(const USkeletalMesh& Mesh, TArrayView<FTransform> Pose, bool FreeHands, double Floor);
     bool bStudy=false;
     double BackwardLow=0.;
@@ -32,6 +40,8 @@ private:
     TArray<int32> Indices;
     TArray<FTransform> Previous, Local;
     int32 Current=INDEX_NONE, Pelvis=INDEX_NONE, Spine=INDEX_NONE;
+    int32 Wanted=INDEX_NONE;
+    double Held=0.;
     double Time=0., Blend=0., LastYaw=0., LastSlide=-1., SlideHeading=0., Heading=0.;
     bool bFalling=false, bRunningJump=false, bReady=false;
 };

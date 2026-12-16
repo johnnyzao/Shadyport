@@ -45,7 +45,7 @@ namespace
     }
 }
 
-void FShadyportFreeArm::Tick(int32 M,double Target,double Dt)
+void FShadyportFreeArm::Tick(int32 M,double Target,double Dt,double Stride)
 {
     if (Target!=Goal)
     {
@@ -75,7 +75,7 @@ void FShadyportFreeArm::Tick(int32 M,double Target,double Dt)
     const double Cycle=Running ? Period : Walking ? 1.28 : M==Gesto11::Idle ? 1.4 :
         M==Gesto11::Back ? 1.32 : M==Gesto11::Left || M==Gesto11::Right ? 1.12 : 2.;
     // Normalized phase survives a mode change, including the outgoing stride.
-    Phase=FMath::Frac(Phase+Dt/Cycle);
+    Phase=Stride>=0. ? FMath::Frac(Stride) : FMath::Frac(Phase+Dt/Cycle);
     Clock=FMath::Frac(Clock+Dt/Period);
     auto Sync=[&](double Previous,double Duration,bool Active,double Drive)
     {

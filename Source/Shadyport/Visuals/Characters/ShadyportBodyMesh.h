@@ -18,6 +18,15 @@ public:
     float JogTime=0.f, JogWeight=0.f;
     FShadyportMotionPlayer Motion;
     bool bMotionFree=false;
+    // Degrees the chest stays bladed behind the sights: a stock needs the shoulder back, a pistol does not.
+    float AimChest=30.f;
+    // Weapon held low: the torso belongs to the gait, not to the sighting pose of the weapon clip.
+    void SetCarry(bool bCarry,float Dt);
+    // Visible yaw relative to the actor. The actor turns at a constant rate; the body eases into and out of it.
+    void UpdateFacing(float ActorYaw,float Dt);
+    double FacingOffset() const { return Facing; }
+    double VisibleYaw() const { return LastActorYaw+Facing; }
+    bool IsStrafing() const { return bStrafing; }
     void UpdateLocomotion(EShadyportLowMove Move,bool bCrouched,double Elapsed,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt);
     void BeginStrideBlend();
     float ShoulderHeight() const;
@@ -44,7 +53,7 @@ public:
     virtual void FinalizeBoneTransform() override;
 
 private:
-    void ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref) const;
+    void ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,float Weight) const;
     void ApplyShootPose(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
     void BuildMirror(const FReferenceSkeleton& Ref);
     void ApplyMirror(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
@@ -91,6 +100,10 @@ private:
     float RunPhase=0;
     float RunWeight=0;
     float CarryStride=0;
+    float CarryWeight=0;
+    double Facing=0, FacingSpeed=0, LastActorYaw=0;
+    float ShootTarget=0;
+    bool bFacingReady=false, bStrafing=true;
     float ActionAge=0;
     float SlideSide=0;
     float LegYaw=0;

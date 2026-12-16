@@ -112,9 +112,19 @@ namespace Gesto11
         if (FMath::Abs(V.Y)>.38*Speed) return bLeft ? DiagonalLeft : DiagonalRight;
         return Speed>650. ? Sprint : Speed>330. ? Run : Walk;
     }
+
+    bool IsGait(int32 Id)
+    {
+        return (Id>=Walk && Id<=Right) || (Id>=LowWalk && Id<=LowRight) || Id==DiagonalLeft || Id==DiagonalRight || Id==RunBack;
+    }
 }
 
-void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportLowMove Move,double Elapsed,float Dt)
+double FShadyportMotionPlayer::Stride() const
+{
+    return Gesto11::IsGait(Current) ? Time/Gesto11::Library().Clips[Current].Duration : -1.;
+}
+
+void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportLowMove Move,double Elapsed,float Dt,const FStance& Stance)
 {
     using namespace Gesto11;
     const auto& Data=Library();
@@ -133,11 +143,21 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
 #endif
     const auto* Movement=Actor.GetCharacterMovement();
     const FVector Velocity=Actor.GetVelocity();
-    const double Yaw=Actor.GetActorRotation().Yaw;
+    const double Yaw=Stance.Facing;
     const double Rate=Current==INDEX_NONE ? 0. : FRotator::NormalizeAxis(Yaw-LastYaw)/FMath::Max(.001f,Dt);
     LastYaw=Yaw;
-    const FVector V=FRotator(0,Yaw,0).UnrotateVector(Velocity);
-    int32 Next=Ground(V,Actor.bIsCrouched,Rate);
+    FVector V=FRotator(0,Yaw,0).UnrotateVector(Velocity);
+    // While the body turns to its path the feet run forwards. Reading the sideways drift of
+    // the turn as a strafe used to cross seven clips in one reversal.
+    if (!Stance.Strafing) V=FVector(Velocity.Size2D(),0,0);
+    if (Stance.Mirrored) V.Y=-V.Y;
+    int32 Next=Ground(V,Actor.bIsCrouched,Stance.Mirrored ? -Rate : Rate);
+    // A reversal crosses zero speed and every sector in between. Change gait only once it lasts,
+    // but leave a standstill and change height at once.
+    Held=Next==Wanted ? Held+Dt : 0.;
+    Wanted=Next;
+    const bool bLow=Current==Crouch || (Current>=LowWalk && Current<=LowRight);
+    if (IsGait(Current) && bLow==Actor.bIsCrouched && Held<.1) Next=Current;
     BackwardLow=FMath::FInterpConstantTo(BackwardLow,Next==LowWalk && V.X<0 ? 1. : 0.,double(Dt),6.25);
     double Start=0;
     bool Continuous=false;
@@ -160,14 +180,15 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     }
     else if (Slide || (WasSlide && Age<Data.Clips[Current].Duration && Velocity.Size2D()<330.))
     {
-        Next=Slide ? (Move==EShadyportLowMove::SlideFront ? FrontSlide : Move==EShadyportLowMove::SlideLeft ? LeftSlide : RightSlide) : Current;
+        const bool bToLeft=(Move==EShadyportLowMove::SlideLeft)!=Stance.Mirrored;
+        Next=Slide ? (Move==EShadyportLowMove::SlideFront ? FrontSlide : bToLeft ? LeftSlide : RightSlide) : Current;
         if (Slide)
         {
             Start=(Next==FrontSlide ? .23 : .265)+FMath::Max(0.,Elapsed);
             if (Current!=Next || Elapsed<LastSlide)
-                SlideHeading=Velocity.Rotation().Yaw+(Next==LeftSlide ? 90. : Next==RightSlide ? -90. : 0.);
+                SlideHeading=Velocity.Rotation().Yaw+(Next==FrontSlide ? 0. : (Next==LeftSlide)!=Stance.Mirrored ? 90. : -90.);
         }
-        Heading=FRotator::NormalizeAxis(SlideHeading-Yaw);
+        Heading=FRotator::NormalizeAxis(SlideHeading-Yaw)*(Stance.Mirrored ? -1. : 1.);
     }
     else if (bFalling)
     {
@@ -185,6 +206,8 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     LastSlide=Slide ? Elapsed : -1.;
     if (Current!=Next || Restart || (bFalling && !Air) || (!bFalling && Air))
     {
+        // Carry the normalized stride across gaits, as the approved gallery does.
+        if (IsGait(Current) && IsGait(Next) && !Restart) Start=Stride()*Data.Clips[Next].Duration;
         Previous=Local;
         Blend=Continuous || Local.IsEmpty() ? .16 : 0.;
         Current=Next;
@@ -208,13 +231,12 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     Blend=FMath::Min(.16,Blend+Dt);
 }
 
-bool FShadyportMotionPlayer::Apply(const USkeletalMesh& Mesh,TArrayView<FTransform> Pose,bool FreeHands,double Floor)
+bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh)
 {
     using namespace Gesto11;
     if (Current==INDEX_NONE) return false;
     const auto& Data=Library();
     const auto& Ref=Mesh.GetRefSkeleton();
-    if (Pose.Num()!=Ref.GetNum()) return false;
     if (Skeleton.Get()!=&Mesh)
     {
         Skeleton=&Mesh;
@@ -291,6 +313,29 @@ bool FShadyportMotionPlayer::Apply(const USkeletalMesh& Mesh,TArrayView<FTransfo
     const FVector Offset=Local[Pelvis].GetLocation()-Ref.GetRefBonePose()[Pelvis].GetLocation();
     for (int32 I=1;I<Local.Num();++I)
         if (I!=Pelvis && Ref.GetParentIndex(I)==0) Local[I].AddToTranslation(Offset);
+    return true;
+}
+
+void FShadyportMotionPlayer::ApplyUpper(const FReferenceSkeleton& Ref,TArrayView<FTransform> Pose,double Weight) const
+{
+    if (Weight<=0. || !bReady || Local.Num()!=Pose.Num() || Ref.GetNum()!=Pose.Num()) return;
+    TArray<FTransform,TInlineAllocator<128>> Parts;
+    Parts.SetNum(Pose.Num());
+    for (int32 I=Spine;I<Pose.Num();++I)
+        if (I==Spine || Ref.BoneIsChildOf(I,Spine)) Parts[I]=Pose[I].GetRelativeTransform(Pose[Ref.GetParentIndex(I)]);
+    for (int32 I=Spine;I<Pose.Num();++I)
+    {
+        if (I!=Spine && !Ref.BoneIsChildOf(I,Spine)) continue;
+        // Offsets stay with the body, so the limbs keep their length.
+        Parts[I].SetRotation(FQuat::Slerp(Parts[I].GetRotation(),Local[I].GetRotation(),Weight).GetNormalized());
+        Pose[I]=Parts[I]*Pose[Ref.GetParentIndex(I)];
+    }
+}
+
+bool FShadyportMotionPlayer::Apply(const USkeletalMesh& Mesh,TArrayView<FTransform> Pose,bool FreeHands,double Floor)
+{
+    const auto& Ref=Mesh.GetRefSkeleton();
+    if (Pose.Num()!=Ref.GetNum() || !Sample(Mesh)) return false;
     // Keep equipment in its authored orientation above the waist.
     const FTransform Original=Pose[Pelvis];
     Pose[0]=Local[0];

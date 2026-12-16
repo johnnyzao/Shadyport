@@ -32,6 +32,7 @@
 #if !UE_BUILD_SHIPPING
 namespace ShadyportGestoTest { void Network(AShadyportCharacter&,const FShadyportGesto10&,bool,bool); void Tick(AShadyportCharacter&,const FShadyportGesto10&,UStaticMeshComponent&,UStaticMesh*); }
 namespace ShadyportConsumeTest { void Tick(AShadyportCharacter&); }
+namespace ShadyportPoseMotionTest { void Tick(AShadyportCharacter&); }
 namespace ShadyportAimPoseTest
 {
     void Tick(AShadyportCharacter&);
@@ -231,6 +232,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (bTestConsume) ShadyportConsumeTest::Tick(*this);
     static const bool bTestAim=FParse::Param(FCommandLine::Get(),TEXT("ShadyportAimPoseTest"));
     if (bTestAim && Local && GetNetMode()==NM_Standalone) ShadyportAimPoseTest::Tick(*this);
+    static const bool bTestMotion=FParse::Param(FCommandLine::Get(),TEXT("ShadyportPoseMotionTest"));
+    if (bTestMotion && Local && GetNetMode()==NM_Standalone) ShadyportPoseMotionTest::Tick(*this);
 #endif
     if (Local && LastPose<0 && GetNetMode()==NM_Standalone && ShadyportPeople::Supports(ShadyportLook::Active()))
     {
@@ -380,6 +383,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (GetNetMode()!=NM_DedicatedServer && bEvaluateBody)
     {
         CastChecked<UShadyportBodyMesh>(GetMesh())->bMotionFree=Carry && !HasCase() && !bConsuming && !Gesture.Active();
+        CastChecked<UShadyportBodyMesh>(GetMesh())->SetCarry(bGun && !HasCase() && Action!=2 && !bRagdoll,Dt);
         UpdateLowPose(Dt);
         // The held model follows the view pitch, so the shoulder view and other players
         // see the barrel on the line of fire instead of the idle clip's level hold.
@@ -392,6 +396,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         // While mirrored the body places the model itself (see UShadyportBodyMesh::HeldModel).
         const bool bPlaced=LeftHold>0.f || Body->HandMirror()>0.f;
         Body->HeldGrip=Estaleiro::ModelGrip(WorldDesign);
+        Body->AimChest=Model ? 12.f : 30.f;
         if (bPlaced!=(OuterProp->GetAttachSocketName()==NAME_None))
         {
             Body->HeldModel=OuterProp;

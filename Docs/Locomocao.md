@@ -8,6 +8,14 @@ Para deslizar, prime Ctrl durante o sprint no chão, já a pelo menos 640 cm/s. 
 
 O ensaio `Tests/Walkthrough.ps1 -Scenario LocomotionTest -Render -Fps 60 -NoCapture` verifica Ctrl em repouso com e sem Shift, deslocação agachada e deslizes em corrida. Para rede, acrescenta `-Pair -LagMs 50` e repete com `-ClientLocomotion`.
 
+## Mudança de direção e ombros com arma · 16 de dezembro de 2026
+
+Fora da mira o corpo vira-se para o caminho. A rotação visível acelera e trava de forma contínua, sem alterar a velocidade nem a colisão. Enquanto o corpo roda, as pernas usam a passada em frente. Uma passada nova só entra quando a direção se mantém durante 0,1 s e continua na mesma fase do ciclo. A apontar, mantêm-se os passos laterais e o recuo, trocados quando a arma está no ombro esquerdo.
+
+Com a arma em baixo, o tronco, o pescoço e os braços seguem o Gesto 11. Ao apontar, o peito abre para o alvo e fica a 30° na Vaga e a 12° na Brasa, sem mover as mãos nem a arma. Estes ângulos foram estudados no Clay Graph com o esqueleto do Ladrão e estão em `AimChest`. As clavículas têm um limite suave.
+
+Na Baía, `-game -ShadyportPoseMotionTest` percorre as poses nos dois ombros, a recarga e seis trocas rápidas de teclas. Acrescentar `-PoseShots=<pasta>` para guardar imagens e procurar `SHADYPORT_TEST` no log.
+
 ## Referência aprovada e captura de movimento · 13 de dezembro de 2026
 
 O [deslize frontal](Identidade/DeslizeFrontal/README.md) é a referência de movimento escolhida pelo jogador. Manter a curva de entrada, a travagem, o apoio nos dois joelhos e a recuperação. As alterações à entrada lateral têm um peso separado.

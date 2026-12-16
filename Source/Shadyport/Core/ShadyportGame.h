@@ -277,6 +277,7 @@ public:
     friend struct FShadyportDamageNet;
     friend struct FShadyportLowShotTest;
     friend struct FShadyportAimPoseTest;
+    friend struct FShadyportPoseMotionTest;
     friend struct FShadyportConsumeTest;
     // Caldeira. Slot zero leaves the previous loadout in the player's hands.
     UPROPERTY(Replicated) uint8 Utility = 0;
