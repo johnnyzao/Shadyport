@@ -18,7 +18,7 @@ class RecorteBank(unittest.TestCase):
         with (ROOT / 'Docs/Identidade/Inventario-Audio.csv').open(encoding='utf-8-sig') as file:
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Recorte 09']
         self.assertEqual(len(rows), len(expected))
-        self.assertEqual({p.stem for p in (ROOT / 'Content/Fuga/Audio/Recorte09').glob('*.uasset')}, set(expected))
+        self.assertEqual({p.stem for p in (ROOT / 'Content/Shadyport/Audio/Recorte09').glob('*.uasset')}, set(expected))
         distinct = set()
         for row in rows:
             source = ROOT / row['Fonte WAV']

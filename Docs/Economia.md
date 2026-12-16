@@ -1,4 +1,4 @@
-# FUGA · Comércio na Baía
+# Shadyport · Comércio na Baía
 
 **Referência do projeto.** [Saque e venda](#saque-e-venda) · [Preços e capacidade](#catálogo) · [Arte e capturas](#arte-e-capturas) · [Persistência e ensaios](#persistência-e-ensaios)
 
@@ -38,7 +38,7 @@ Sem mala na mão, **G** larga a mercadoria. Se o jogador cair a pé, a mercadori
 
 A primeira Estiva ocupa só um espaço na Calafate. O Lota acrescenta um à capacidade de qualquer conjunto. Se a carga exceder a capacidade da nova combinação, a troca fica bloqueada. Guarda artigos no balcão ou vende o saque. Uma peça comprada volta a ser equipada sem novo pagamento. Levantar uma unidade na reserva tem prioridade sobre adquirir outra.
 
-Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os restantes preços são valores iniciais para testar no FUGA. A tabela usada pelo servidor está em [FugaTradeRules.h](../Source/Fuga/Gameplay/FugaTradeRules.h).
+Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os restantes preços são valores iniciais para testar no Shadyport. A tabela usada pelo servidor está em [ShadyportTradeRules.h](../Source/Shadyport/Gameplay/ShadyportTradeRules.h).
 
 | Categoria | Artigos e preços em créditos |
 | --- | --- |

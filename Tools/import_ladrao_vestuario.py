@@ -6,7 +6,7 @@ from pathlib import Path
 import unreal as u
 
 
-ROOT = '/Game/Fuga/Pessoas/Ladrao1024'
+ROOT = '/Game/Shadyport/Pessoas/Ladrao1024'
 DEST = ROOT + '/Alfaiataria'
 LIB = u.EditorAssetLibrary
 TOOLS = u.AssetToolsHelpers.get_asset_tools()
@@ -95,7 +95,7 @@ return normalize(lerp(ScanNormal,float3(0,0,1),mask*amount));''',
         slot.set_editor_property('input_name', name)
         inputs.append(slot)
     color = node(u.MaterialExpressionCustom, 260, 0, inputs=inputs, description='Pigmento por zona',
-                 code=f'#define FUGA_CABECA {1 if part == "Cabeca" else 0}\n' + shader,
+                 code=f'#define SHADYPORT_CABECA {1 if part == "Cabeca" else 0}\n' + shader,
                  output_type=u.CustomMaterialOutputType.CMOT_FLOAT3)
     connect(base, 'RGB', color, 'Source')
     connect(bind, '', color, 'Bind')
@@ -159,7 +159,7 @@ def import_mesh(filename):
 
 
 if __name__ == '__main__':
-    filename = os.environ.get('FUGA_LADRAO_VESTUARIO_FBX')
+    filename = os.environ.get('SHADYPORT_LADRAO_VESTUARIO_FBX')
     if filename:
         import_mesh(Path(filename))
     else:

@@ -1,0 +1,68 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "ShadyportCadence.h"
+
+namespace ShadyportFps
+{
+    inline int32 ReloadAmount(int32 Loaded, int32 Capacity, int32 Reserve)
+    {
+        return FMath::Clamp(Capacity-Loaded,0,Reserve);
+    }
+
+    struct FMatchSlot
+    {
+        int32 Capacity;
+        double ReloadSeconds;
+    };
+
+    // Two replicated pools in the city. The gallery keeps its own numbered stock.
+    inline constexpr FMatchSlot Primary{24,1.32};
+    inline constexpr FMatchSlot Compact{10,1.05};
+    inline constexpr const FMatchSlot& MatchSlot(bool bCompact) { return bCompact ? Compact : Primary; }
+
+    enum class ETrigger : uint8 { Tap, Repeat, Burst };
+    struct FPattern
+    {
+        ETrigger Trigger;
+        double Interval;
+        int32 Samples;
+        double Drift;
+    };
+    constexpr double BurstInterval=.103;
+    inline constexpr FPattern Patterns[]={
+        {ETrigger::Repeat,VagaInterval,1,.022}, {ETrigger::Tap,.27,1,.010},
+        {ETrigger::Tap,.72,7,0},        {ETrigger::Tap,.82,1,0},
+        {ETrigger::Burst,.58,1,.015},   {ETrigger::Repeat,NorteInterval,1,.036},
+        {ETrigger::Tap,.93,3,0}
+    };
+
+    // Limits are in game units. ADS and walk share the same steady response.
+    inline float Movement(double Speed,double WalkSpeed,bool Steady,bool Sliding)
+    {
+        if (Sliding) return 1.45f;
+        if (Steady || Speed<=WalkSpeed*.56) return 0.f;
+        return float(FMath::Clamp(Speed/WalkSpeed,.58,1.55));
+    }
+    inline float VisualKick(float Move) { return Move==0 ? .085f : FMath::Min(1.18f,.76f*Move+.2f); }
+
+    // Only motion shifts the centre. The authored side samples move as a group.
+    inline FVector SampleDirection(FRotator View,int32 Index,int32 Sample,int32 Sequence,float Move)
+    {
+        static constexpr double Fan[][2]={{0,0},{-.305,.065},{.305,.065},
+            {-.156,-.062},{.156,-.062},{-.082,.097},{.082,.097}};
+        static constexpr double Drift[][2]={{.36,-.28},{.4,.7},{-.65,.4},{.6,-.3},{-.25,.94},{.8,.2},{-.5,-.4}};
+        if (Move==0 && !Sample) return View.Vector();
+        const auto& P=Patterns[Index];
+        const double Width=Index==2 ? 1. : .31;
+        const double Offset=Move*FMath::Max(.012,P.Drift);
+        const auto& XY=Drift[Sequence%UE_ARRAY_COUNT(Drift)];
+        return View.RotateVector(FVector(1,Fan[Sample][0]*Width+XY[0]*Offset,
+            Fan[Sample][1]*Width+XY[1]*Offset).GetSafeNormal());
+    }
+
+    inline constexpr float Pace(uint8 Mode)
+    {
+        return Mode==1 ? 860.f : Mode==2 ? 295.f : Mode==3 ? 175.f : 560.f;
+    }
+}

@@ -3,13 +3,13 @@ from pathlib import Path
 import unreal as u
 import os
 src=Path(__file__).resolve().parents[1]/'Assets/Interface/Bruma'
-dest='/Game/Fuga/Art/Bruma'
+dest='/Game/Shadyport/Art/Bruma'
 tools=u.AssetToolsHelpers.get_asset_tools()
 lib=u.EditorAssetLibrary
 ed=u.MaterialEditingLibrary
-skin_only=os.getenv('FUGA_WARDROBE_SKIN')=='1'
+skin_only=os.getenv('SHADYPORT_WARDROBE_SKIN')=='1'
 sheets=('Estudio','CategoriasBruma') if skin_only else ('Estudio','CategoriasBruma','RostosLadrao','Estilos')
-if os.getenv('FUGA_WARDROBE_PORTRAITS')=='1':
+if os.getenv('SHADYPORT_WARDROBE_PORTRAITS')=='1':
     sheets=('RostosLadrao',)
 for name in sheets:
     assert (src/(name+'.png')).is_file()

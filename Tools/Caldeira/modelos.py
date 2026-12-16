@@ -1,4 +1,4 @@
-"""Build the seven fictional FUGA props using Blender 4.5.
+"""Build the seven fictional Shadyport props using Blender 4.5.
 
 blender --background --python-exit-code 1 --python Tools/Caldeira/modelos.py
 Optional argument after -- selects one prop by its ASCII identifier.

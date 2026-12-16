@@ -1,0 +1,229 @@
+[CmdletBinding()]
+param(
+    [ValidateSet('Check','Build','Map','Play','Test','Editor','Live','Varanda','Solo','Host','Join','Pair','Package')]
+    [string]$Action='Check',
+    [string]$EngineRoot=$env:UE_ROOT,
+    [string]$Address='127.0.0.1',
+    [ValidateRange(1,65535)][int]$Port=7777,
+    [ValidatePattern('^[a-zA-Z0-9_-]{1,10}$')][string]$Nickname,
+    [switch]$Menu,
+    [switch]$Patio,
+    [switch]$Training,
+    [switch]$Base,
+    [switch]$CityServer,
+    [switch]$Wardrobe,
+    [switch]$FromSource,
+    [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
+)
+$ErrorActionPreference='Stop'
+$root=Split-Path -Parent $PSScriptRoot
+$project=Join-Path $root 'Shadyport.uproject'
+$modes='Play','Solo','Pair','Host','Join'
+$portable=Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Shadyport/Binaries/Win64/Shadyport.exe')
+$legacyPatio=$Training -or $Action -eq 'Varanda'
+if ($legacyPatio) {
+    if ($Action -notin 'Varanda','Live','Solo' -or $Menu -or $Base -or $Wardrobe -or $CityServer) { throw 'Use Live -Patio on its own.' }
+    if ($portable) { $Action='Solo' }
+    else { $Action='Live'; $Patio=$true; $FromSource=$false }
+}
+if ($portable) {
+    if ($Action -notin $modes -or $FromSource) { throw 'Use Play, Solo, Host, Join or Pair.' }
+    $root=$PSScriptRoot
+    $windows=$root
+} else {
+    $version=(Get-Content -Raw -Encoding utf8 -LiteralPath $project | ConvertFrom-Json).EngineAssociation
+    $dest=Join-Path $root 'Builds/Shadyport'
+    $windows=Join-Path $dest 'Windows'
+}
+$patioTravel='/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1'
+if ($Patio -and !$portable) {
+    if (!(Test-Path -LiteralPath (Join-Path $root 'Content/Shadyport/Maps/Patio.umap'))) { throw 'Missing Patio.umap.' }
+    $localEngine=Join-Path $HOME "Epic Games/UE_$version"
+    if (!$EngineRoot -and (Test-Path "$localEngine/Engine/Binaries/Win64/UnrealEditor.exe")) { $EngineRoot=$localEngine }
+}
+$map=Join-Path $root 'Content/Shadyport/Maps/Baia.umap'
+$game=Join-Path $windows 'Shadyport/Binaries/Win64/Shadyport.exe'
+if ($FromSource -and $Action -notin $modes) { throw 'FromSource requires a game mode.' }
+if ($Patio -and ($Action -ne 'Live' -or $Menu -or $Base -or $Wardrobe -or $CityServer)) { throw 'Use Live -Patio on its own.' }
+if ($Menu -and ($Action -ne 'Live' -or $Base -or $CityServer -or $Wardrobe)) { throw 'Use Live -Menu without another location.' }
+if (($Base -or $CityServer) -and ($Action -ne 'Live' -or $Wardrobe -or ($Base -and $CityServer))) { throw 'Use Live -Base or Live -CityServer.' }
+if ($Wardrobe -and ($Action -ne 'Live')) { throw 'Wardrobe requires Live without another location.' }
+if ($PSBoundParameters.ContainsKey('Suite') -and $Action -ne 'Test') { throw 'Suite requires Test.' }
+if ($Action -eq 'Test') {
+    if (!$PSBoundParameters.ContainsKey('Port')) { $Port=17847 }
+    & (Join-Path $PSScriptRoot 'Test-Shadyport.ps1') -Executable $game -Suite $Suite -Port $Port
+    return
+}
+$usePackage=($Action -in $modes) -and !$FromSource
+if ($usePackage -and !(Test-Path -LiteralPath $game)) {
+    throw 'Missing Windows build. Run .\Tools\Shadyport.ps1 Package or use -FromSource for development.'
+}
+if ($Action -eq 'Package' -and (Get-Process -Name Shadyport -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $game })) {
+    throw 'Close the running Shadyport build before packaging.'
+}
+if (!$usePackage) {
+    if (-not $EngineRoot) {
+        $location=Get-ItemProperty -LiteralPath "HKLM:/SOFTWARE/EpicGames/Unreal Engine/$version" -ErrorAction SilentlyContinue
+        $EngineRoot=$location.InstalledDirectory
+        if (-not $EngineRoot) { $EngineRoot=Join-Path $env:ProgramFiles "Epic Games/UE_$version" }
+    }
+    $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor.exe'
+    $build=Join-Path $EngineRoot 'Engine/Build/BatchFiles/Build.bat'
+    $uat=Join-Path $EngineRoot 'Engine/Build/BatchFiles/RunUAT.bat'
+    $vswhere=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+    $vs=if(Test-Path -LiteralPath $vswhere) { & $vswhere -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -latest -property installationPath }
+    if (!$vs -and (Test-Path -LiteralPath $vswhere)) {
+        # Some Build Tools installations omit the component registration.
+        $vs = & $vswhere -products '*' -all -property installationPath |
+            Where-Object { Test-Path -Path (Join-Path $_ 'VC/Tools/MSVC/*/bin/Hostx64/x64/cl.exe') } |
+            Select-Object -First 1
+    }
+    $sdk=Get-ChildItem -Path "${env:ProgramFiles(x86)}\Windows Kits\10\Include\*\um\Windows.h" -ErrorAction SilentlyContinue
+    $framework=Get-ChildItem -Path "${env:ProgramFiles(x86)}\Windows Kits\NETFXSDK\*\Include\um\mscoree.h" -ErrorAction SilentlyContinue
+    if ($Action -eq 'Check') {
+        [PSCustomObject]@{Version=$version;Editor=(Test-Path -LiteralPath $editor);MSVC=[bool]$vs;WindowsSDK=[bool]$sdk;FrameworkSDK=[bool]$framework;Map=(Test-Path -LiteralPath $map);Package=(Test-Path -LiteralPath $game);Root=$EngineRoot}
+        return
+    }
+    if (!(Test-Path -LiteralPath $editor)) { throw "Unreal Engine $version missing at $EngineRoot. Use -EngineRoot to override." }
+    if (!$vs -or !$sdk) { throw 'MSVC x64 and Windows SDK required.' }
+    if (!$framework) { throw 'The Unreal Editor build requires the .NET Framework SDK (4.8 recommended).' }
+}
+function Build-ShadyportEditor {
+    & $build ShadyportEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE
+    if ($LASTEXITCODE) {throw "UnrealBuildTool: $LASTEXITCODE"}
+    # The Niagara template stays in the developer's engine installation.
+    $effect=Join-Path $root 'Content/Shadyport/Effects/NS_Ricochet.uasset'
+    if (!(Test-Path -LiteralPath $effect)) {
+        $commandlet=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
+        $script=Join-Path $PSScriptRoot 'effects.py'
+        $opts='"'+$project+'" -run=pythonscript -script="'+$script+'" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding'
+        $run=Start-Process -FilePath $commandlet -ArgumentList $opts -WorkingDirectory $root -Wait -WindowStyle Hidden -PassThru
+        if ($run.ExitCode -ne 0 -or !(Test-Path -LiteralPath $effect)) {
+            throw 'Niagara setup failed. See Saved/Logs/Shadyport.log.'
+        }
+    }
+}
+function New-ShadyportMap {
+    $script=Join-Path $PSScriptRoot 'build_baia.py'
+    $marker=Join-Path $root 'Saved/Baia.ok'
+    if (Test-Path -LiteralPath $marker) {Remove-Item -LiteralPath $marker}
+    $commandlet=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
+    $opts='"' + $project + '" -run=pythonscript -script="' + $script + '" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding'
+    $process=Start-Process -FilePath $commandlet -ArgumentList $opts -WorkingDirectory $root -PassThru -WindowStyle Hidden
+    $process.WaitForExit()
+    if($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $marker) -or !(Test-Path -LiteralPath $map)){
+        throw 'Map generation failed. See Saved/Logs/Shadyport.log.'
+    }
+    Remove-Item -LiteralPath $marker
+}
+function Start-ShadyportGame([string]$Travel,[int]$Left) {
+    $app=if($usePackage){$game}else{$editor}
+    $prefix=if($usePackage){''}else{'"' + $project + '" '}
+    $opts=$prefix + $Travel + ' -game -nosplash -NoSteam'
+    # Two windows side by side. Every other launch follows the window chosen in Definições.
+    if ($Action -eq 'Pair') { $opts+=' -windowed -ResX=900 -ResY=600 -WinX=' + $Left + ' -WinY=70' }
+    Start-Process -FilePath $app -ArgumentList $opts -WorkingDirectory $root -PassThru -WindowStyle Normal
+}
+if($Action -eq 'Join' -and $Address -notmatch '^[a-zA-Z0-9.-]+(:[0-9]{1,5})?$'){throw 'Invalid host.'}
+if ($Action -eq 'Join') {
+    if ($Address -notmatch ':') { $Address+=":$Port" }
+    else {
+        $embeddedPort=[int]($Address.Split(':')[1])
+        if ($embeddedPort -lt 1 -or $embeddedPort -gt 65535) { throw 'Invalid port.' }
+    }
+}
+if ($Action -in 'Pair','Host' -and (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue)) {
+    throw "UDP $Port is in use."
+}
+$nameOption=if ($Nickname) { "?ShadyportName=$Nickname" } else { '' }
+if ($Action -eq 'Live') {
+    if (!($Patio -or $Menu -or $Base -or $CityServer -or $Wardrobe)) {
+        $Menu=$true
+    }
+    # A packaged build does not refresh the editor DLL. Rebuild only when stale.
+    $module=Get-Item -LiteralPath (Join-Path $root 'Binaries/Win64/UnrealEditor-Shadyport.dll') -ErrorAction SilentlyContinue
+    $devManifest=Join-Path $root 'Binaries/Win64/UnrealEditor.modules'
+    if (Test-Path -LiteralPath $devManifest) {
+        $devName=(Get-Content -Raw -LiteralPath $devManifest | ConvertFrom-Json).Modules.Shadyport
+        if ($devName -and [IO.Path]::GetFileName($devName) -eq $devName) {
+            $module=Get-Item -LiteralPath (Join-Path $root "Binaries/Win64/$devName") -ErrorAction SilentlyContinue
+        }
+    }
+    # Always launch the Development module built by Build-ShadyportEditor.
+    $newer=Get-ChildItem -LiteralPath (Join-Path $root 'Source') -Recurse -File |
+        Where-Object { $_.Extension -in '.cpp','.h','.inl','.cs' -and (!$module -or $_.LastWriteTimeUtc -gt $module.LastWriteTimeUtc) } |
+        Select-Object -First 1
+    if (!$module -or $newer) {
+        $active=Get-CimInstance Win32_Process -Filter "Name LIKE 'UnrealEditor%.exe'" |
+            Where-Object { $_.CommandLine -like "*$project*" }
+        if ($active -and $legacyPatio -and $module) {
+            Write-Warning "Opening Patio with the existing module $($module.Name). Pending source changes are not compiled."
+        } elseif ($active) {
+            throw 'Shadyport Live needs a rebuild. Close the active session before relaunching.'
+        } else {
+            Build-ShadyportEditor
+        }
+    }
+    if (!$Patio -and !(Test-Path -LiteralPath $map)) { New-ShadyportMap }
+    if (($Patio -or $Menu -or $Base -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Shadyport/Maps/Menu.umap'))) {
+        throw 'Missing Menu.umap. Restore the gallery map before starting Live.'
+    }
+    $options='"' + $project + '" '
+    if ($CityServer) {
+        if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "UDP $Port is in use." }
+        $serverPath=Join-Path $EngineRoot "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
+        $options+="/Game/Shadyport/Maps/Baia -server -port=$Port -MULTIHOME=127.0.0.1 -nullrhi -NoSound -NoLiveCoding -NoSteam -unattended -NoAnalytics -ModelContextProtocolPort=18591"
+        $city=Start-Process -FilePath $serverPath -ArgumentList $options -WorkingDirectory $root -WindowStyle Hidden -PassThru
+        Write-Output "Baía local 127.0.0.1:$Port   PID $($city.Id)"
+        return
+    } elseif ($Patio) {
+        $options+="$patioTravel$nameOption -LiveCoding -ModelContextProtocolPort=18592"
+    } elseif ($Menu) {
+        $options+='/Game/Shadyport/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593'
+    } elseif ($Base) {
+        $options+='/Game/Shadyport/Maps/Menu?game=/Script/Shadyport.ShadyportHomeMode -LiveCoding -ModelContextProtocolPort=18590'
+    } elseif ($Wardrobe) {
+        $options+='/Game/Shadyport/Maps/Menu -LiveCoding -ShadyportWardrobe -ModelContextProtocolPort=18378'
+    } else {
+        $options+='/Game/Shadyport/Maps/Baia -LiveCoding -ModelContextProtocolPort=18487'
+    }
+    $options+=' -game'
+    Start-Process -FilePath $editor -ArgumentList $options -WorkingDirectory $root -WindowStyle Normal
+    return
+}
+if (!$usePackage) { Build-ShadyportEditor }
+if ($Action -eq 'Build') { return }
+if (!$usePackage -and ($Action -eq 'Map' -or !(Test-Path -LiteralPath $map))) { New-ShadyportMap }
+$gallery=Join-Path $root 'Content/Shadyport/Maps/Menu.umap'
+if (!$usePackage -and $Action -in 'Play','Package' -and !(Test-Path -LiteralPath $gallery)) {
+    $generator=Join-Path $PSScriptRoot 'build_gallery.py'
+    $commandlet=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
+    $opts='"'+$project+'" -run=pythonscript -script="'+$generator+'" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding'
+    $run=Start-Process -FilePath $commandlet -ArgumentList $opts -WorkingDirectory $root -Wait -PassThru -WindowStyle Hidden
+    if ($run.ExitCode -ne 0 -or !(Test-Path -LiteralPath $gallery)) { throw 'Gallery generation failed.' }
+}
+switch ($Action) {
+    'Play' { Start-ShadyportGame '/Game/Shadyport/Maps/Menu' 10 }
+    'Editor' { Start-Process -FilePath $editor -ArgumentList ('"' + $project + '"') -WorkingDirectory $root }
+    'Solo' { if ($legacyPatio) { Start-ShadyportGame "$patioTravel$nameOption" 10 } else { Start-ShadyportGame "/Game/Shadyport/Maps/Baia$nameOption" 10 } }
+    'Host' { Start-ShadyportGame "/Game/Shadyport/Maps/Baia?listen$nameOption -port=$Port" 10 }
+    'Join' { Start-ShadyportGame "$Address$nameOption" 930 }
+    'Pair' {
+        $server=Start-ShadyportGame "/Game/Shadyport/Maps/Baia?listen$nameOption -port=$Port -MULTIHOME=127.0.0.1" 10
+        $ready=$false
+        for ($i=0; $i -lt 180; $i++) {
+            Start-Sleep -Seconds 1
+            if ($server.HasExited) { throw 'Local server stopped during startup.' }
+            if (Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $server.Id -ErrorAction SilentlyContinue) { $ready=$true;break }
+        }
+        if (!$ready) { throw "No server on UDP $Port. Check the host log and use Join once ready." }
+        Start-ShadyportGame "127.0.0.1:$Port" 930
+    }
+    'Package' {
+        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development -build -cook -map=/Game/Shadyport/Maps/Baia+/Game/Shadyport/Maps/Menu+/Game/Shadyport/Maps/Patio -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
+        if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
+        if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
+        Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Shadyport.ps1')
+        Copy-Item -LiteralPath (Join-Path $root 'Docs/Equipa.md') -Destination (Join-Path $dest 'Windows/Equipa.md')
+    }
+}

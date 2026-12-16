@@ -2,7 +2,7 @@
 from pathlib import Path
 import unreal as u
 src=Path(__file__).resolve().parents[1]/'Assets/Personagens/Modelos/Ladrao1024'
-dest='/Game/Fuga/Pessoas/Ladrao1024'
+dest='/Game/Shadyport/Pessoas/Ladrao1024'
 lib=u.EditorAssetLibrary
 tools=u.AssetToolsHelpers.get_asset_tools()
 ed=u.MaterialEditingLibrary

@@ -1,4 +1,4 @@
-"""Generate the original FUGA Ecos 07 preview bank from local audio and synthesis."""
+"""Generate the original Shadyport Ecos 07 preview bank from local audio and synthesis."""
 
 import argparse
 import base64
@@ -63,7 +63,7 @@ SURFACES = {
 
 
 def reload_profiles():
-    header = (ROOT / "Source/Fuga/Gameplay/Modes/ShootingRange/FugaRange.h").read_text(encoding="utf-8-sig")
+    header = (ROOT / "Source/Shadyport/Gameplay/Modes/ShootingRange/ShadyportRange.h").read_text(encoding="utf-8-sig")
     rows = re.findall(r'EReload::(Full|Step),\s*\d+,\s*([0-9.]+)f,', header)
     if len(rows) != len(MODELS):
         raise ValueError(f"Expected {len(MODELS)} reload profiles, found {len(rows)}")
@@ -239,8 +239,8 @@ def render():
     return bank
 
 
-CREDITS = """FUGA · ECOS 07
-Estudo de áudio para o arsenal original do FUGA. WAV PCM mono de 16 bits a 48 kHz.
+CREDITS = """Shadyport · ECOS 07
+Estudo de áudio para o arsenal original do Shadyport. WAV PCM mono de 16 bits a 48 kHz.
 
 Direto · Ataque imediato e cauda curta.
 Cinema · Corpo grave, cauda ampla e reflexões próximas.
@@ -250,8 +250,8 @@ Doca · Ataque definido com ecos mais espaçados.
 Anterior · Disparos originais de Estaleiro 07 e sons originais da Doca 07. Os impactos de personagem, cabeça e corpo não tinham equivalente. O mesmo som original ocupa as duas tomadas.
 
 Fontes e autoria
-Projeto FUGA e Codex · Assets/Armas/Estaleiro/Audio e Assets/Partilhados/Audio/Snap.wav, Stone.wav, Metal.wav, Wood.wav e Glass.wav.
-Tratamento, recargas e novos impactos · síntese e mistura desenvolvidas para o FUGA.
+Projeto Shadyport e Codex · Assets/Armas/Estaleiro/Audio e Assets/Partilhados/Audio/Snap.wav, Stone.wav, Metal.wav, Wood.wav e Glass.wav.
+Tratamento, recargas e novos impactos · síntese e mistura desenvolvidas para o Shadyport.
 Os WAV das misturas foram gerados localmente. Não contêm gravações externas nem recursos de terceiros.
 A referência Anterior preserva as amostras dos disparos. A recarga antiga usa Snap a partir de 24% da animação. Os impactos usam o ganho antigo de 0,34 da Doca 07. Os sons de referência a 44,1 kHz passaram para 48 kHz.
 As cinco misturas usam dois eventos de recarga por ciclo a 23% e 71%, ou 33% e 66% para Salina e Basalto.

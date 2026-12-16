@@ -6,7 +6,7 @@ import unreal as ue
 
 def import_menu():
     folder = Path(__file__).resolve().parents[1] / "Assets/Interface/Menu"
-    directory = "/Game/Fuga/Art/Menu"
+    directory = "/Game/Shadyport/Art/Menu"
     for name in ("T_Baia.png", "T_Lookout.png"):
         source = folder / name
         if not source.is_file():
@@ -26,7 +26,7 @@ def import_menu():
         asset.set_editor_property("mip_gen_settings", ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
         if not ue.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
             raise RuntimeError(f"Unable to save {name}")
-        ue.log(f"FUGA_MENU_IMPORT OK {asset.get_path_name()}")
+        ue.log(f"SHADYPORT_MENU_IMPORT OK {asset.get_path_name()}")
 
 
 if __name__ == "__main__":

@@ -27,9 +27,9 @@ def verify():
     levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
     check(levels.load_level(MAP), "Failed to load Baia")
     all_actors = ue.get_editor_subsystem(ue.EditorActorSubsystem).get_all_level_actors()
-    generated = [a for a in all_actors if a.actor_has_tag("FugaGenerated")]
+    generated = [a for a in all_actors if a.actor_has_tag("ShadyportGenerated")]
     world = ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world()
-    check(world.get_world_settings().get_editor_property("default_game_mode")==ue.FugaGameMode.static_class(),
+    check(world.get_world_settings().get_editor_property("default_game_mode")==ue.ShadyportGameMode.static_class(),
           "O modo principal da cidade não está ativo")
     city = [a for a in generated if a.actor_has_tag("FozWorld")]
     meshes = [a for a in generated if isinstance(a, ue.StaticMeshActor) and a not in city]
@@ -38,10 +38,10 @@ def verify():
     check(not any(a.get_actor_label()=="Muralha" and a.get_actor_location().y>0 for a in meshes),
           "Antiga muralha sul")
     check(sum(isinstance(a,ue.PointLight) for a in city)==115,"Candeeiros em falta")
-    batches=[a for a in city if isinstance(a,ue.FugaScenery)]
+    batches=[a for a in city if isinstance(a,ue.ShadyportScenery)]
     check(any(a.get_actor_enable_collision() for a in batches),"Missing city collision")
     check(all(a.get_editor_property("pieces").get_instance_count()>0 for a in batches),"Instâncias em falta")
-    check(not any(a.actor_has_tag("FugaFozStudy") for a in all_actors),"Voo no nível de jogo")
+    check(not any(a.actor_has_tag("ShadyportFozStudy") for a in all_actors),"Voo no nível de jogo")
     if "-run=pythonscript" in ue.SystemLibrary.get_command_line().lower():
         ue.log_warning("FOZ_PISO requer o editor com -ExecutePythonScript, sem -run=pythonscript")
     else:
@@ -58,16 +58,16 @@ def verify():
         actual = positions(a for a in generated if a.actor_has_tag(tag))
         check(actual == expected, f"{tag}: {actual} instead of {expected}")
     for name in COLORS:
-        check(ue.EditorAssetLibrary.load_asset("/Game/Fuga/Art/Palette/M_" + name), name)
+        check(ue.EditorAssetLibrary.load_asset("/Game/Shadyport/Art/Palette/M_" + name), name)
     for name in CUES:
-        cue = ue.EditorAssetLibrary.load_asset("/Game/Fuga/Audio/" + name)
+        cue = ue.EditorAssetLibrary.load_asset("/Game/Shadyport/Audio/" + name)
         check(isinstance(cue, ue.SoundWave), name)
     for name in ("EngineLoop","Horn","Siren","CatchBag"):
-        check(isinstance(ue.load_asset("/Game/Fuga/Audio/"+name),ue.SoundWave),name)
+        check(isinstance(ue.load_asset("/Game/Shadyport/Audio/"+name),ue.SoundWave),name)
     check(ue.load_asset("/Game/Vehicles/SportsCar/SM_SportsCar"),"sports car")
     for asset in ("Audio/MS_Pulse","Effects/NS_Ricochet"):
-        check(ue.load_asset("/Game/Fuga/"+asset),asset)
-    ue.log(f"FUGA_MAP PASS meshes={len(meshes)} starts={len(starts)} targets={len(TARGETS)} "
+        check(ue.load_asset("/Game/Shadyport/"+asset),asset)
+    ue.log(f"SHADYPORT_MAP PASS meshes={len(meshes)} starts={len(starts)} targets={len(TARGETS)} "
            f"materials={len(COLORS)} sounds={len(CUES)+4}")
 
 

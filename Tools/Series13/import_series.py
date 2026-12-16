@@ -1,4 +1,4 @@
-"""UnrealEditor-Cmd Fuga.uproject -run=pythonscript -script=.../Tools/Series13/import_series.py"""
+"""UnrealEditor-Cmd Shadyport.uproject -run=pythonscript -script=.../Tools/Series13/import_series.py"""
 from pathlib import Path
 import struct
 import wave
@@ -7,8 +7,8 @@ import unreal as ue
 
 
 SOURCE = Path(__file__).resolve().parents[2] / "Assets/Interface/HUD/Series13"
-HUD = "/Game/Fuga/Art/Barro/HUD"
-AUDIO = "/Game/Fuga/Audio"
+HUD = "/Game/Shadyport/Art/Barro/HUD"
+AUDIO = "/Game/Shadyport/Audio"
 
 
 def import_asset(source, destination, kind):

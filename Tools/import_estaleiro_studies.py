@@ -2,7 +2,7 @@
 
 Run with the Unreal Editor Python environment after generating the WAVs with
 Tools/estaleiro_audio_studies.py. The source folder may be overridden with
-FUGA_ESTALEIRO_STUDIES_SRC.
+SHADYPORT_ESTALEIRO_STUDIES_SRC.
 """
 
 import os
@@ -14,10 +14,10 @@ import unreal as ue
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path(os.environ.get(
-    "FUGA_ESTALEIRO_STUDIES_SRC",
+    "SHADYPORT_ESTALEIRO_STUDIES_SRC",
     PROJECT_ROOT / "Assets/Armas/Estaleiro/Audio" / "EstudosFPS" / "Exports",
 ))
-DESTINATION = "/Game/Fuga/Audio"
+DESTINATION = "/Game/Shadyport/Audio"
 NAME_PATTERN = re.compile(
     r"Estaleiro_[AB]_(?:Vaga|Salina)_(?:In|Out)_"
     r"(?:Shot[123]|Reload|Equip)\.wav$"

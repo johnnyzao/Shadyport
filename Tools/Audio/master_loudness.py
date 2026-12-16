@@ -1,4 +1,4 @@
-"""Masters FUGA game cues to a loudness target with a look-ahead peak limiter.
+"""Masters Shadyport game cues to a loudness target with a look-ahead peak limiter.
 
 Usage: python master_loudness.py <input-dir> <output-dir> NAME=TARGET_LUFS [...]
 The target is the momentary maximum (400 ms, BS.1770 K-weighted) of the

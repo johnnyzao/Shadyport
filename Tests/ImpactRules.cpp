@@ -1,6 +1,6 @@
-#include "../Source/Fuga/Gameplay/FugaImpactRules.h"
+#include "../Source/Shadyport/Gameplay/ShadyportImpactRules.h"
 
-using namespace FugaImpact;
+using namespace ShadyportImpact;
 static_assert(Landing(1800) == 0 && Landing(-455) == 0);
 static_assert(Landing(-800) == 0 && Landing(-801) > 0);
 static_assert(Landing(-1799) < 100 && Landing(-1800) == 100);

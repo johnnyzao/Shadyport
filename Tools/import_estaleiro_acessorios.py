@@ -9,8 +9,8 @@ import unreal as ue
 
 
 SOURCE = Path(__file__).resolve().parents[1] / "Assets/Armas/Estaleiro/Arte" / "Acessorios"
-DESTINATION = "/Game/Fuga/Estaleiro/Acessorios"
-PALETTE_BASE = "/Game/Fuga/Art/Palette/M_Clay"
+DESTINATION = "/Game/Shadyport/Estaleiro/Acessorios"
+PALETTE_BASE = "/Game/Shadyport/Art/Palette/M_Clay"
 MESHES = {
     "boia": "Boia",
     "vigia-farol": "VigiaFarol",
@@ -111,7 +111,7 @@ def validate_material(material, key, palette, parent):
 
 
 def run():
-    verify_only = os.environ.get("FUGA_ACESSORIOS_VERIFY") == "1"
+    verify_only = os.environ.get("SHADYPORT_ACESSORIOS_VERIFY") == "1"
     palette = json.loads((SOURCE / "paleta.json").read_text(encoding="utf-8"))
     parent = load_asset(PALETTE_BASE, ue.Material)
     report = {}
@@ -154,7 +154,7 @@ def run():
         }
         ue.log(f"ESTALEIRO_ACESSORIO {name} {report[slug]}")
 
-    if report_path := os.environ.get("FUGA_ACESSORIOS_REPORT"):
+    if report_path := os.environ.get("SHADYPORT_ACESSORIOS_REPORT"):
         Path(report_path).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     ue.log(f"ESTALEIRO_ACESSORIOS_OK count={len(report)} verify_only={verify_only}")
 

@@ -1,6 +1,6 @@
 # Bica · Saída durante a derrapagem · 15/12/2026
 
-A referência local é Bica-saida-1512.html. Para repetir no Unreal, abre o projeto em modo de jogo com /Game/Fuga/Maps/Baia?Garagem=1 -game -BicaSaida em Development, a solo.
+A referência local é Bica-saida-1512.html. Para repetir no Unreal, abre o projeto em modo de jogo com /Game/Shadyport/Maps/Baia?Garagem=1 -game -BicaSaida em Development, a solo.
 
 Entra com F. Acelera com W, larga W e vira com A ou D e Espaço. Prime F durante a derrapagem. Repete com S antes de sair. Acima de 12 graus de desvio, em marcha para a frente e sem travagem com S, o carro segue a trajetória de deslizamento. A travagem com S tem prioridade.
 

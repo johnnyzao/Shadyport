@@ -5,7 +5,7 @@ from struct import unpack
 import unreal as u
 root=Path(__file__).resolve().parents[1]
 src=root/'Assets/Personagens/Importacao'
-dest='/Game/Fuga/Pessoas/Retrato'
+dest='/Game/Shadyport/Pessoas/Retrato'
 lib=u.EditorAssetLibrary
 tools=u.AssetToolsHelpers.get_asset_tools()
 ed=u.MaterialEditingLibrary
@@ -129,15 +129,15 @@ def character(file,skel):
         assert 77<extent.z<104
     assert lib.save_loaded_asset(result,False)
     u.log('PERSON_OK '+result.get_path_name())
-if environ.get('FUGA_RETRATO_EYES')=='1':
+if environ.get('SHADYPORT_RETRATO_EYES')=='1':
     for key in ('Duarte','Leonor'):
         make_material(src/('T_'+key+'_Eyes.png'))
         make_material(src/('T_'+key+'_Lash.png'),True)
-elif environ.get('FUGA_RETRATO_MATERIALS')=='1':
+elif environ.get('SHADYPORT_RETRATO_MATERIALS')=='1':
     for key in ('Duarte','Leonor'):
         for kind in roughness:
             make_material(src/('T_'+key+'_'+kind+'.png'),True)
-elif environ.get('FUGA_PESSOAS_COAT_COLORS')=='1':
+elif environ.get('SHADYPORT_PESSOAS_COAT_COLORS')=='1':
     for key in ('Duarte','Leonor'):
         file=src/('T_'+key+'_Coat.png')
         assert lib.does_asset_exist(dest+'/'+file.stem)

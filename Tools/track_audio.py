@@ -42,13 +42,13 @@ def build(name, duration, loop=False):
     job = ue.AssetImportTask()
     job.automated = job.replace_existing = True
     job.filename = str(path)
-    job.destination_path = "/Game/Fuga/Audio"
+    job.destination_path = "/Game/Shadyport/Audio"
     ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([job])
     sound = ue.load_asset(job.destination_path + "/" + name)
     sound.set_editor_property("looping", loop)
     if not ue.EditorAssetLibrary.save_loaded_asset(sound, False):
         raise RuntimeError(name)
-    ue.log("FUGA_TRACK_AUDIO " + name)
+    ue.log("SHADYPORT_TRACK_AUDIO " + name)
 
 
 build("GT_Skid", 1.5, True)

@@ -4,7 +4,7 @@ import unreal as ue
 
 lib=ue.EditorAssetLibrary
 tools=ue.AssetToolsHelpers.get_asset_tools()
-folder="/Game/Fuga/Art/Palette"
+folder="/Game/Shadyport/Art/Palette"
 edit=ue.MaterialEditingLibrary
 def clay():
     if lib.does_asset_exist(folder+"/M_Clay"):
@@ -38,11 +38,11 @@ for file in sorted((Path(__file__).resolve().parents[1]/"Assets/Ambientes/Foz/Mo
     data.set_editor_property("auto_generate_collision",False)
     data.set_editor_property("normal_import_method",ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
     task=ue.AssetImportTask()
-    for k,v in dict(filename=str(file), destination_path="/Game/Fuga/Art/Barro", automated=True, save=False,
+    for k,v in dict(filename=str(file), destination_path="/Game/Shadyport/Art/Barro", automated=True, save=False,
                     replace_existing=True, options=settings).items():
         task.set_editor_property(k,v)
     tools.import_asset_tasks([task])
-    mesh=lib.load_asset("/Game/Fuga/Art/Barro/"+file.stem)
+    mesh=lib.load_asset("/Game/Shadyport/Art/Barro/"+file.stem)
     if not mesh: raise RuntimeError(file.name)
     bounds=mesh.get_bounding_box()
     size=bounds.max-bounds.min

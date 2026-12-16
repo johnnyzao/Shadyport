@@ -3,13 +3,13 @@ import unreal as ue
 
 def build_effects():
     lib = ue.EditorAssetLibrary
-    burst = "/Game/Fuga/Effects/NS_Ricochet"
+    burst = "/Game/Shadyport/Effects/NS_Ricochet"
     if not lib.does_asset_exist(burst):
         source = ue.load_asset("/Niagara/DefaultAssets/Templates/Systems/DirectionalBurst")
-        fx = ue.AssetToolsHelpers.get_asset_tools().duplicate_asset("NS_Ricochet", "/Game/Fuga/Effects", source)
+        fx = ue.AssetToolsHelpers.get_asset_tools().duplicate_asset("NS_Ricochet", "/Game/Shadyport/Effects", source)
         if not fx or not lib.save_loaded_asset(fx):
             raise RuntimeError(burst)
-    folder = "/Game/Fuga/Audio"
+    folder = "/Game/Shadyport/Audio"
     name = "MS_Pulse"
     if lib.does_asset_exist(folder+"/"+name):
         return
@@ -39,7 +39,7 @@ def build_effects():
     wire(node(builder.add_graph_input_node("Tone", "Float", pitch)), pin("Pitch Shift"))
     wire(out("Out Mono"), channels[0])
     wire(out("On Finished"), done)
-    asset, status = editor.build_to_asset(builder,"FUGA",name,folder)
+    asset, status = editor.build_to_asset(builder,"Shadyport",name,folder)
     check(status)
     if not asset or not lib.save_asset(folder+"/"+name,False):
         raise RuntimeError(name)

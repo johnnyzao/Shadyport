@@ -1,6 +1,6 @@
 # Identidade dos veículos
 
-**Aprovada em 14 de dezembro de 2026.** A tabela define as velocidades e distâncias de travagem da frota jogável do FUGA.
+**Aprovada em 14 de dezembro de 2026.** A tabela define as velocidades e distâncias de travagem da frota jogável do Shadyport.
 
 | Classe | Modelo | Massa relativa | Máxima | Marcha-atrás | 60–0 km/h | 100–0 km/h |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -20,4 +20,4 @@ A berlina desportiva usa provisoriamente o perfil do Vértice, com 3,164 m entre
 
 A massa de 2 100 kg e a força de travagem de 18 500 N dão uma desaceleração de 8,81 m/s². A 64,8 km/h, a distância teórica é de 18,39 m. Na Doca 08, o ensaio no Unreal 5.9 mediu 18,31 m com passos de 1/120 s.
 
-Consulta a [garagem e os controlos](../BaiaAberta.md#garagem-da-base), os [perfis de condução](../../Source/Fuga/Gameplay/Vehicles/FugaDriving.h) e o [catálogo da frota](../../Source/Fuga/Gameplay/Vehicles/FugaPlayableFleet.cpp).
+Consulta a [garagem e os controlos](../BaiaAberta.md#garagem-da-base), os [perfis de condução](../../Source/Shadyport/Gameplay/Vehicles/ShadyportDriving.h) e o [catálogo da frota](../../Source/Shadyport/Gameplay/Vehicles/ShadyportPlayableFleet.cpp).

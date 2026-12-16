@@ -1,4 +1,4 @@
-# FUGA · Identidade sonora das armas
+# Shadyport · Identidade sonora das armas
 
 **Direto 06 · Aprovado em 13 de dezembro de 2026.** A partida usa os nove WAV de [Direto 06](SomArmas/FUGA-Recargas-Direto.zip) nas recargas do Estaleiro. Estes ficheiros são a referência obrigatória para o som das armas. Antes de criar, rever ou integrar áudio, ouve os originais e consulta a [seleção completa](SomArmas/FUGA-Recargas-Selecao.zip).
 
@@ -34,14 +34,14 @@ Na Salina e no Basalto, a entrada a vazio tem um toque inicial próprio. Usa o f
 
 O [importador das recargas](../../Assets/Armas/Estaleiro/Audio/Lambda/import_polpa.py) usa o ZIP de Direto 06 e valida os nove nomes e os respetivos SHA-256. Os nomes internos `Polpa_reload*` mantêm as ligações da partida e da Doca 07 aos recursos existentes.
 
-Na raiz do FUGA, com `UE_ROOT` definido para a instalação do Unreal 5.9, o comando seguinte **só verifica** os recursos instalados. Reabre cada SoundWave, compara as amostras exportadas com o PCM original, verifica o carregamento direto em memória e confirma o tom e o volume do recurso a 1. O exportador do Unreal 5.9 passa por ponto flutuante, pelo que a comparação de exportação admite um passo de quantização de 16 bits.
+Na raiz do Shadyport, com `UE_ROOT` definido para a instalação do Unreal 5.9, o comando seguinte **só verifica** os recursos instalados. Reabre cada SoundWave, compara as amostras exportadas com o PCM original, verifica o carregamento direto em memória e confirma o tom e o volume do recurso a 1. O exportador do Unreal 5.9 passa por ponto flutuante, pelo que a comparação de exportação admite um passo de quantização de 16 bits.
 
 ```powershell
 $script = (Resolve-Path 'Assets/Armas/Estaleiro/Audio/Lambda/import_polpa.py').Path
-& "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$PWD/Fuga.uproject" -run=pythonscript "-script=$script" -NullRHI -unattended -NoSound -NoLiveCoding -FugaVerifyWeaponAudio
+& "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$PWD/Shadyport.uproject" -run=pythonscript "-script=$script" -NullRHI -unattended -NoSound -NoLiveCoding -ShadyportVerifyWeaponAudio
 ```
 
-Para repor as nove recargas, executa o mesmo comando sem `-FugaVerifyWeaponAudio` e acrescenta `'-ini:Editor:[AudioImporter]:EnableUEWavComp=False'`. Este parâmetro guarda o WAV de origem no recurso sem a transformação interna do editor e permite comparar o seu conteúdo com o WAV do ZIP. Volta a verificar numa segunda execução com `-FugaVerifyWeaponAudio`. O resultado esperado é `FUGA_DIRETO_PCM PASS 9 verify_only=True`. A conferência das amostras complementa a audição em partida.
+Para repor as nove recargas, executa o mesmo comando sem `-ShadyportVerifyWeaponAudio` e acrescenta `'-ini:Editor:[AudioImporter]:EnableUEWavComp=False'`. Este parâmetro guarda o WAV de origem no recurso sem a transformação interna do editor e permite comparar o seu conteúdo com o WAV do ZIP. Volta a verificar numa segunda execução com `-ShadyportVerifyWeaponAudio`. O resultado esperado é `SHADYPORT_DIRETO_PCM PASS 9 verify_only=True`. A conferência das amostras complementa a audição em partida.
 
 ## Seleção de identidade
 
@@ -66,7 +66,7 @@ Os disparos e os contactos com parede, metal, madeira e vidro conservam **Estalo
 
 A produção combinou fivela, roquete, tecido, objetos e fruta com tomadas locais de Stable Audio 3 Small-SFX Base na RTX 3060 Ti. As descrições, as sementes e a revisão do modelo estão em `FoleyCUDA/generation.json`. Para reproduzir a seleção, usa os WAV já arquivados em `FoleyCUDA/`. A montagem dispensa a placa gráfica e uma nova geração.
 
-1. Extrai `Fontes.zip` para uma pasta isolada dentro de `output/` na raiz do FUGA. Trabalha na pasta extraída, junto de `LEIA-ME.txt`.
+1. Extrai `Fontes.zip` para uma pasta isolada dentro de `output/` na raiz do Shadyport. Trabalha na pasta extraída, junto de `LEIA-ME.txt`.
 2. Usa Python com NumPy, SciPy, PyAV e pyloudnorm. A reprodução foi verificada com Python 3.13.15, NumPy 2.4.4, SciPy 1.18.1, PyAV 17.1.0 e pyloudnorm 0.2.0.
 3. Executa `python -B Assets/Armas/Estaleiro/Audio/Lambda/recargas_preview.py --out output/recargas`. Os cinco ZIP e o banco de audição ficam em `output/recargas/` dentro da cópia. O banco também contém a versão Anterior.
 4. Confere os SHA-256 dos WAV com os manifestos. O banco original `banco.js` do Direto 06 em Windows tem SHA-256 `25bbd9fb52196bf595e1087780cd91e4d5ddde227a7e2a35fe38ca28d1048472`. Os ZIP reconstruídos podem ter datas internas diferentes. Preserva o arquivo aprovado e limpa os temporários da verificação.

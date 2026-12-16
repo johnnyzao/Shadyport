@@ -37,7 +37,7 @@ def match_takes(mix, hz):
 
 def measure(folder):
     log = (folder / "motion.log").read_text(encoding="utf-8-sig")
-    events = re.findall(r"client\.log .*FUGA_VIEW event=.* mixElapsed=([\d.]+)", log)
+    events = re.findall(r"client\.log .*SHADYPORT_VIEW event=.* mixElapsed=([\d.]+)", log)
     if len(events) != 1:
         raise ValueError("Expected one remote event during recording")
     hz, samples = read_mix(folder / "RemoteMix.wav")

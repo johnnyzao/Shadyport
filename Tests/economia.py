@@ -37,7 +37,7 @@ def exercise():
     old = bay.folder / "thief.cmd.base"
     old.write_text("1200,1,0,0")
     opts = ["-TradeTest", "-multiprocess", "-NoAssetRegistryCacheWrite", "-NoSaveConfig", "-NoShaderWorker"]
-    bay.start("police", "/Game/Fuga/Maps/Baia?listen?Profile=1", f"-port={bay.args.port}",
+    bay.start("police", "/Game/Shadyport/Maps/Baia?listen?Profile=1", f"-port={bay.args.port}",
               "-MULTIHOME=127.0.0.1", *opts)
     state("ready=1", "police", 240)
     bay.start("thief", bay.endpoint + "?Profile=0", *opts)
@@ -50,7 +50,7 @@ def exercise():
     bay.frame("Loja")
     tap("down")
     tap("enter")
-    bay.wait("thief", "FUGA_CITY notice=Saldo insuficiente")
+    bay.wait("thief", "SHADYPORT_CITY notice=Insufficient balance")
     assert old.read_text() == "1200,1,0,0"
     tap("up")
     tap("enter")
@@ -71,7 +71,7 @@ def exercise():
     bay.use("thief")
     state("used=1 cap=4 goods=450 boxes=0")
     bay.use("thief")
-    bay.wait("thief", "FUGA_CITY notice=Loja vazia")
+    bay.wait("thief", "SHADYPORT_CITY notice=Shop empty")
     assert old.read_text() == "0,1,0,0,2,1,0,0,0"
     place("card")
     place("arrest")
@@ -96,7 +96,7 @@ def exercise():
     time.sleep(2.5)
     state("credits=0 pack=1 .*goods=950 boxes=0")
     place("exchange")
-    bay.wait("thief", "FUGA_CITY payout=0 saved=1 credits=950 value=950 pack=1")
+    bay.wait("thief", "SHADYPORT_CITY payout=0 saved=1 credits=950 value=950 pack=1")
     bay.wait("police", "players=1 .*locked=1", 100)
     assert old.read_text() == "950,1,0,0,2,1,0,0,0"
     # Same profile and a fresh controller. No starting grant or duplicate payment.
@@ -122,7 +122,7 @@ def exercise():
     tap("close")
     tap("bag")
     tap("enter")
-    bay.wait("thief", "FUGA_CITY notice=Vida completa")
+    bay.wait("thief", "SHADYPORT_CITY notice=Health full")
     state("credits=875 .*used=1")
     print("PASS / profile migration, purchases, replication, store, raid, cooldown, arrest, death, player drop, ferry sale, reconnect, consumable")
 
@@ -139,7 +139,7 @@ if __name__ == "__main__":
         except Exception:
             for role in bay.sessions:
                 print(role, "\n".join([s for s in bay.tail(role)
-                      if re.search("BAY_STATE|FUGA_CITY|Error:|Fatal|Failure|Travel:|LogNet:",s)][-10:]))
+                      if re.search("BAY_STATE|SHADYPORT_CITY|Error:|Fatal|Failure|Travel:|LogNet:",s)][-10:]))
             raise
         finally:
             for process in bay.sessions.values():

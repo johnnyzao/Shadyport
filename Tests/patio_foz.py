@@ -7,7 +7,7 @@ import baia_aberta as b
 from loja_doca09 import key, state, send
 from simulacao import check
 
-# Same posts as FFugaBlock::Spawn, in bot order.
+# Same posts as FShadyportBlock::Spawn, in bot order.
 POSTS = [(7900, y) for y in (-740, 0, 740, -1480, 1480)] + \
         [(7200, y) for y in (-1110, -370, 370, 1110)] + [(8600, y) for y in (-1110, 0, 1110)]
 
@@ -26,8 +26,8 @@ def roaming():
         assert max(math.dist(a, c) for a in seen for c in seen) > 60, (home, seen)
 
 def run():
-    b.start("thief", "/Game/Fuga/Maps/Menu", "-multiprocess", "-FugaBlockTest", "-DockShopTest", render=True)
-    b.wait("thief", "FUGA_PATIO bots=12 cars=0", 120)
+    b.start("thief", "/Game/Shadyport/Maps/Menu", "-multiprocess", "-ShadyportBlockTest", "-DockShopTest", render=True)
+    b.wait("thief", "SHADYPORT_PATIO bots=12 cars=0", 120)
     state("view=0 .*slots=0 .*pos=-5120,0", 30)
     b.frame("entrada")
     key("F3")
@@ -52,12 +52,12 @@ def run():
             key("Right")
             send("shop key LeftShift")
         key("Enter")
-        b.wait("thief", f"FUGA_PATIO car={model} bay={bay}", 10)
+        b.wait("thief", f"SHADYPORT_PATIO car={model} bay={bay}", 10)
         state("view=0 ")
     b.frame("entrega")
     key("F2")
     key("Enter")
-    b.wait("thief", "FUGA_BLOCK Lugares ocupados")
+    b.wait("thief", "SHADYPORT_BLOCK Spots occupied")
     key("F6")
     key("F2")
     key("Enter")
@@ -72,7 +72,7 @@ def run():
     key("F5")
     state("view=0 .*slots=0")
     send("block flight")
-    b.wait("thief", "FUGA_BLOCK Voo .*Orienta")
+    b.wait("thief", "SHADYPORT_BLOCK Flight .*Point")
     send("walk on")
     state(r"pos=-?[0-9]{1,3},0|pos=[1-9][0-9]{3},0", 4)
     send("walk off")
@@ -85,7 +85,7 @@ def run():
     check(r"falls=1 .*:1\]", 5)
     check(r"falls=1 .*vests=12 (?!.*:1\])", 12)
     send("tap home")
-    b.wait("thief","FUGA_BLOCK menu_return=1")
+    b.wait("thief","SHADYPORT_BLOCK menu_return=1")
     print("PASS Patio da Foz")
 
 if __name__=="__main__":
@@ -96,7 +96,7 @@ if __name__=="__main__":
         try:
             run()
         except BaseException:
-            print([s for s in b.tail("thief") if "FUGA_" in s or "Error:" in s][-7:])
+            print([s for s in b.tail("thief") if "SHADYPORT_" in s or "Error:" in s][-7:])
             raise
         finally:
             for proc in b.sessions.values():

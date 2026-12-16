@@ -32,7 +32,7 @@ if ($Scenario -in 'HandlingTest','PerspectiveTest' -and $Pair) { throw "$Scenari
 if ($ClientLocomotion -and (!$Pair -or $Scenario -ne 'LocomotionTest')) { throw 'ClientLocomotion requires LocomotionTest -Pair.' }
 if ($Accessories -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest')) { throw 'Accessories requires ViewTest -Pair -Render.' }
 $root=Split-Path -Parent $PSScriptRoot
-$project=Join-Path $root 'Fuga.uproject'
+$project=Join-Path $root 'Shadyport.uproject'
 $version=(Get-Content -Raw -Encoding utf8 -LiteralPath $project | ConvertFrom-Json).EngineAssociation
 $prefix=''
 if ($DebugGame -and $Executable) { throw 'DebugGame uses the project editor.' }
@@ -49,7 +49,7 @@ if ($Scenario -eq 'Art' -and (!$CaptureDirectory -or $Pair)) { throw 'Art requir
 if ($CaptureDirectory) {
     if (!$Render -or $NoCapture) { throw 'CaptureDirectory requires Render with captures enabled.' }
     . (Join-Path $PSScriptRoot 'Output.ps1')
-    $CaptureDirectory=Resolve-FugaTestOutput $CaptureDirectory
+    $CaptureDirectory=Resolve-ShadyportTestOutput $CaptureDirectory
     if (!(Test-Path -LiteralPath $CaptureDirectory -PathType Container)) { throw 'Expected a capture directory.' }
 }
 if ($Pair -and (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue)) {
@@ -57,29 +57,29 @@ if ($Pair -and (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinu
 }
 $run=New-Item -ItemType Directory -Path (Join-Path $root ('output/play-'+[guid]::NewGuid().ToString('N')))
 $sessions=@{}
-function Start-FugaTest([string]$Role,[string]$Travel) {
+function Start-ShadyportTest([string]$Role,[string]$Travel) {
     $log=Join-Path $run.FullName "$Role.log"
-    $flags="-game -FugaWalkthrough -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -NoLogTimes -forcelogflush -windowed -ResX=960 -ResY=600 -ExecCmds=`"t.MaxFPS $Fps`""
+    $flags="-game -ShadyportWalkthrough -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -NoLogTimes -forcelogflush -windowed -ResX=960 -ResY=600 -ExecCmds=`"t.MaxFPS $Fps`""
     if ($Atelier) {
         if (!$prefix -or !$Render) { throw 'Atelier requires rendering from editor sources.' }
-        $flags+=' -FugaAtelier'
+        $flags+=' -ShadyportAtelier'
     }
     if ($CarCamera) {
         if ($Scenario -ne 'PerspectiveTest') { throw 'CarCamera requires PerspectiveTest.' }
-        $flags+=' -FugaCarCamera'
+        $flags+=' -ShadyportCarCamera'
     }
-    $flags+=" -Fuga$Scenario"
-    if ($Scenario -eq 'FleetChain') { $flags+=' -FugaFleetNet' }
-    if ($Scenario -eq 'DriftExit') { $flags+=" -FugaDrift" }
-    if ($Scenario -eq 'Settings') { $flags+=' -FugaKeys' }
+    $flags+=" -Shadyport$Scenario"
+    if ($Scenario -eq 'FleetChain') { $flags+=' -ShadyportFleetNet' }
+    if ($Scenario -eq 'DriftExit') { $flags+=" -ShadyportDrift" }
+    if ($Scenario -eq 'Settings') { $flags+=' -ShadyportKeys' }
     if ($Scenario -eq 'PerspectiveTest' -or ($Scenario -eq 'LocomotionTest' -and !$Pair)) { $flags+=" -UseFixedTimeStep -FPS=$Fps" }
-    if ($ClientLocomotion) { $flags+=' -FugaClientLocomotion' }
-    if ($RemoteMotion) { $flags+=' -FugaRemoteMotion' }
+    if ($ClientLocomotion) { $flags+=' -ShadyportClientLocomotion' }
+    if ($RemoteMotion) { $flags+=' -ShadyportRemoteMotion' }
     if ($Accessories) {
         # Distinct local preferences. A remote mesh must use the other player's selection.
         $selection=if ($Role -eq 'host') {63} else {42}
-        $profile=@('Vaga','Brasa','Salina','Falesia','Duna','Norte','Basalto') | ForEach-Object {"[Fuga.Estaleiro]:$_=$selection"}
-        $flags+=' -FugaEquippedTest -ini:GameUserSettings:'+($profile -join ',')
+        $profile=@('Vaga','Brasa','Salina','Falesia','Duna','Norte','Basalto') | ForEach-Object {"[Shadyport.Estaleiro]:$_=$selection"}
+        $flags+=' -ShadyportEquippedTest -ini:GameUserSettings:'+($profile -join ',')
     }
     if ($DebugGame) { $flags+=' -Multiprocess' }
     # The settings walkthrough reopens its private UserDir INI to verify persistence.
@@ -98,38 +98,38 @@ function Start-FugaTest([string]$Role,[string]$Travel) {
     # Contacts needs both effect pools to compare the four material marks.
     if ($Render -and ($Role -ne 'host' -or $Scenario -in 'Contacts','FleetNet','FleetChain')) {
         $flags+=' -RenderOffscreen'
-        if (!$NoCapture -and $Role -ne 'host') { $flags+=' -FugaCapture' }
+        if (!$NoCapture -and $Role -ne 'host') { $flags+=' -ShadyportCapture' }
     } else { $flags+=' -nullrhi' }
     if ($WithAudio -and $Role -ne 'host') { $flags=$flags.Replace(' -NoSound ', ' -AudioMixer ') }
     if ($RemoteMotion -and $WithAudio -and $Role -eq 'client') {
-        $flags+=' -ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0 -ini:GameUserSettings:[Fuga.MatchSettings]:MasterVolume=100'
+        $flags+=' -ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0 -ini:GameUserSettings:[Shadyport.MatchSettings]:MasterVolume=100'
     }
     $flags+=' -UserDir="'+(Join-Path $run.FullName $Role)+'"'
     $arg=$prefix+$Travel+' '+$flags+' -abslog="'+$log+'"'
     $sessions[$Role]=Start-Process -FilePath $Executable -ArgumentList $arg -WorkingDirectory $root -WindowStyle Hidden -PassThru
     Write-Output "$Role pid=$($sessions[$Role].Id)"
 }
-function Read-FugaResult([string]$Role) {
+function Read-ShadyportResult([string]$Role) {
     $log=Join-Path $run.FullName "$Role.log"
     if (!(Test-Path -LiteralPath $log)) { return '' }
     # A client disconnect can write more than 160 lines between polls.
     if ($Scenario -eq 'ViewTest') {
-        return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'FUGA_TEST|FUGA_VIEW|Set new viewmode|missing usage flag|Fatal error|Assertion failed|Error:' |
+        return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'SHADYPORT_TEST|SHADYPORT_VIEW|Set new viewmode|missing usage flag|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
     if ($Scenario -in 'Duel','Varanda','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest') {
-        return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'FUGA_TEST|FUGA_FLEET_NET|FUGA_CHECK|FUGA_TRIAL|FUGA_CONTACT|FUGA_HANDLING|FUGA_PERSPECTIVE|FUGA_LOCOMOTION|Fatal error|Assertion failed|Error:' |
+        return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'SHADYPORT_TEST|SHADYPORT_FLEET_NET|SHADYPORT_CHECK|SHADYPORT_TRIAL|SHADYPORT_CONTACT|SHADYPORT_HANDLING|SHADYPORT_PERSPECTIVE|SHADYPORT_LOCOMOTION|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
     return (Get-Content -LiteralPath $log -Tail 160 -Encoding utf8) -join "`n"
 }
 try {
     $patio=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit' -or ($Scenario -eq 'ViewTest' -and !$Pair)
-    $map=if ($patio) {'/Game/Fuga/Maps/Patio?Admin?Parque?Profile=0'} else {'/Game/Fuga/Maps/Baia'}
+    $map=if ($patio) {'/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=0'} else {'/Game/Shadyport/Maps/Baia'}
     if ($Scenario -eq 'Duel' -and !$Pair) { throw 'Duel requires a second process (-Pair).' }
     if ($Scenario -in 'Pass','Range' -and $Pair) { throw "$Scenario uses a standalone runner." }
     if ($Pair) {
-        Start-FugaTest 'host' "${map}?listen -port=$Port -MULTIHOME=127.0.0.1"
+        Start-ShadyportTest 'host' "${map}?listen -port=$Port -MULTIHOME=127.0.0.1"
         $startupSeconds=if ($Scenario -eq 'Contacts') { 360 } else { 180 }
         $end=(Get-Date).AddSeconds($startupSeconds)
         do {
@@ -137,9 +137,9 @@ try {
             if ($sessions['host'].HasExited -or (Get-Date) -gt $end) {throw 'Host failed to start'}
         } until (Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $sessions['host'].Id -ErrorAction SilentlyContinue)
         $profile=if ($Scenario -eq 'Duel') {1} else {0}
-        Start-FugaTest 'client' "127.0.0.1:${Port}?Admin?Profile=$profile"
+        Start-ShadyportTest 'client' "127.0.0.1:${Port}?Admin?Profile=$profile"
     } else {
-        Start-FugaTest 'solo' $map
+        Start-ShadyportTest 'solo' $map
     }
     $end=(Get-Date).AddSeconds(300)
     $passed=@{}
@@ -147,16 +147,16 @@ try {
         Start-Sleep -Seconds 2
         foreach ($role in $sessions.Keys) {
             if ($passed[$role]) { continue }
-            $recent=Read-FugaResult $role
+            $recent=Read-ShadyportResult $role
             if ($Scenario -eq 'ViewTest' -and $recent -match 'Set new viewmode|missing usage flag') {
                 throw "Unexpected renderer change or missing material: $($Matches[0])"
             }
-            if ($recent -match 'FUGA_TEST FAIL|Fatal error|Assertion failed') {
+            if ($recent -match 'SHADYPORT_TEST FAIL|Fatal error|Assertion failed') {
                 ($recent -split "`n" | Select-Object -Last 24) | ForEach-Object { Write-Output "$role $_" }
                 throw "$role failed"
-            } elseif ($recent -match 'FUGA_TEST PASS.*') {
+            } elseif ($recent -match 'SHADYPORT_TEST PASS.*') {
                 Write-Output "$role $($Matches[0])"
-                $recent -split "`n" | Select-String 'FUGA_TRIAL|FUGA_CONTACT|FUGA_CHECK|FUGA_VIEW|FUGA_SETTINGS|FUGA_HANDLING|FUGA_PERSPECTIVE|FUGA_LOCOMOTION' | ForEach-Object { Write-Output "$role $_" }
+                $recent -split "`n" | Select-String 'SHADYPORT_TRIAL|SHADYPORT_CONTACT|SHADYPORT_CHECK|SHADYPORT_VIEW|SHADYPORT_SETTINGS|SHADYPORT_HANDLING|SHADYPORT_PERSPECTIVE|SHADYPORT_LOCOMOTION' | ForEach-Object { Write-Output "$role $_" }
                 $passed[$role]=$true
             } elseif ($sessions[$role].HasExited) {
                 throw "$role failed"
@@ -166,19 +166,19 @@ try {
     } until ($passed.Count -eq $sessions.Count)
     if ($Scenario -in 'FleetNet','FleetChain') {
         $chain=$Scenario -eq 'FleetChain'
-        # Match FugaFleetNetTest's LastGarageCar + 1, including the base GT.
+        # Match ShadyportFleetNetTest's LastGarageCar + 1, including the base GT.
         $fleetSize=6
         $count=if ($chain) {4} else {$fleetSize*$fleetSize}
         $label=if ($chain) {'chain'} else {'pair'}
         $rows=@{}
         foreach ($role in 'host','client') {
-            $rows[$role]=@(Select-String -LiteralPath (Join-Path $run.FullName "$role.log") -Pattern "FUGA_FLEET_NET $label=.*" |
+            $rows[$role]=@(Select-String -LiteralPath (Join-Path $run.FullName "$role.log") -Pattern "SHADYPORT_FLEET_NET $label=.*" |
                 ForEach-Object { $_.Matches[0].Value })
             if ($rows[$role].Count -ne $count) { throw "Incomplete fleet matrix on $role" }
         }
         for ($i=0; $i -lt $count; ++$i) {
             $fleetPair=if ($chain) {"$i"} else {"$([math]::Floor($i/$fleetSize))/$($i%$fleetSize)"}
-            if (!$rows.host[$i].StartsWith("FUGA_FLEET_NET $label=$fleetPair ") -or $rows.host[$i] -cne $rows.client[$i]) {
+            if (!$rows.host[$i].StartsWith("SHADYPORT_FLEET_NET $label=$fleetPair ") -or $rows.host[$i] -cne $rows.client[$i]) {
                 throw "Fleet mismatch $fleetPair host=$($rows.host[$i]) client=$($rows.client[$i])"
             }
             Write-Output $rows.host[$i]
@@ -189,7 +189,7 @@ try {
         # Compare actual material marks and both GT damage states between processes.
         $observations=@{}
         foreach ($role in 'host','client') {
-            $lines=(Select-String -LiteralPath (Join-Path $run.FullName "$role.log") -Encoding utf8 -Pattern 'FUGA_CHECK surface step=|FUGA_CHECK pair hp=|FUGA_CHECK pits=' |
+            $lines=(Select-String -LiteralPath (Join-Path $run.FullName "$role.log") -Encoding utf8 -Pattern 'SHADYPORT_CHECK surface step=|SHADYPORT_CHECK pair hp=|SHADYPORT_CHECK pits=' |
                 Select-Object -ExpandProperty Line) -join [Environment]::NewLine
             $values=@()
             foreach ($stage in 1..4) {
@@ -236,7 +236,7 @@ try {
                 Copy-Item -LiteralPath $mix.FullName -Destination $CaptureDirectory
             }
             Get-ChildItem -LiteralPath $run.FullName -Filter '*.log' |
-                Select-String 'InternalLoadLibrary.*UnrealEditor-Fuga-|FUGA_VIEW|FUGA_TEST|AudioMixer.*[Uu]nderrun|PktLag=' |
+                Select-String 'InternalLoadLibrary.*UnrealEditor-Shadyport-|SHADYPORT_VIEW|SHADYPORT_TEST|AudioMixer.*[Uu]nderrun|PktLag=' |
                 ForEach-Object { "$($_.Filename) $($_.Line)" } |
                 Set-Content -Encoding utf8 -LiteralPath (Join-Path $CaptureDirectory 'motion.log')
             if ($WithAudio) {
@@ -262,7 +262,7 @@ try {
     }
 } catch {
     foreach ($role in $sessions.Keys) {
-        (Read-FugaResult $role) -split "`n" | Select-String 'FUGA_FLEET_NET|FUGA_TRIAL|FUGA_CONTACT|FUGA_CHECK|FUGA_TEST|FUGA_VIEW|FUGA_FALL|FUGA_SETTINGS|FUGA_PERSPECTIVE|FUGA_LOCOMOTION|Error:|Fatal|Failed to load|Warning:' | Select-Object -Last 32 | ForEach-Object { Write-Output "$role $_" }
+        (Read-ShadyportResult $role) -split "`n" | Select-String 'SHADYPORT_FLEET_NET|SHADYPORT_TRIAL|SHADYPORT_CONTACT|SHADYPORT_CHECK|SHADYPORT_TEST|SHADYPORT_VIEW|SHADYPORT_FALL|SHADYPORT_SETTINGS|SHADYPORT_PERSPECTIVE|SHADYPORT_LOCOMOTION|Error:|Fatal|Failed to load|Warning:' | Select-Object -Last 32 | ForEach-Object { Write-Output "$role $_" }
     }
     throw
 } finally {

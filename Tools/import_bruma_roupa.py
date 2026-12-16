@@ -2,7 +2,7 @@
 from pathlib import Path
 import unreal as u
 src=Path(__file__).resolve().parents[1]/'Assets/Interface/Bruma/Vestuario.png'
-dest='/Game/Fuga/Art/Bruma'
+dest='/Game/Shadyport/Art/Bruma'
 job=u.AssetImportTask()
 for name,value in dict(filename=str(src),destination_path=dest,automated=True,save=False,
                        replace_existing=True,replace_existing_settings=True).items():

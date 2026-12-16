@@ -13,7 +13,7 @@ if ($EngineRoot) {
     $engineOption = ' -EngineRoot "{0}"' -f $EngineRoot
 }
 $shell = New-Object -ComObject WScript.Shell
-function New-FugaShortcut([string]$Folder, [string]$Name, [string]$Script, [string]$Mode) {
+function New-ShadyportShortcut([string]$Folder, [string]$Name, [string]$Script, [string]$Mode) {
     $launcher = Join-Path $PSScriptRoot $Script
     if (!(Test-Path -LiteralPath $launcher -PathType Leaf)) { throw "Missing launcher $launcher" }
     $path = Join-Path $Folder "$Name.lnk"
@@ -21,14 +21,14 @@ function New-FugaShortcut([string]$Folder, [string]$Name, [string]$Script, [stri
     $shortcut.TargetPath = $target
     $shortcut.WorkingDirectory = $root
     $shortcut.Arguments = ('-NoProfile -ExecutionPolicy Bypass -File "{0}" {1}' -f $launcher, $Mode).TrimEnd() + $engineOption
-    $shortcut.Description = if ($Mode -eq 'Live -Menu') { 'Abre o menu do FUGA em desenvolvimento' } else { $Name }
+    $shortcut.Description = if ($Mode -eq 'Live -Menu') { 'Abre o menu do Shadyport em desenvolvimento' } else { $Name }
     $shortcut.IconLocation = "$icon,0"
     $shortcut.WindowStyle = 7
     $shortcut.Save()
     Get-Item -LiteralPath $path
 }
 
-New-FugaShortcut $root 'Jogar FUGA' 'Fuga.ps1' 'Live -Menu'
+New-ShadyportShortcut $root 'Play Shadyport' 'Shadyport.ps1' 'Live -Menu'
 if ($Tecnicos) {
     $folder = Join-Path $PSScriptRoot 'Atalhos'
     [void][IO.Directory]::CreateDirectory($folder)
@@ -38,6 +38,6 @@ if ($Tecnicos) {
         'Vestuário' = 'Live -Wardrobe'
     }
     foreach ($entry in $modes.GetEnumerator()) {
-        New-FugaShortcut $folder "FUGA $($entry.Key)" 'Fuga.ps1' $entry.Value
+        New-ShadyportShortcut $folder "Shadyport $($entry.Key)" 'Shadyport.ps1' $entry.Value
     }
 }

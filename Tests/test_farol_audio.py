@@ -10,7 +10,7 @@ import wave
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BANK = ROOT / 'Content/Fuga/Audio'
+BANK = ROOT / 'Content/Shadyport/Audio'
 PROBE = None
 
 
@@ -27,7 +27,7 @@ class FarolAudio(unittest.TestCase):
             self.assertEqual(len(list((BANK / 'PaineisV4').glob(stem + '*.uasset'))), 4)
 
     def test_master(self):
-        source = (ROOT / 'Source/Fuga/Audio/FugaSfx.cpp').read_text(encoding='utf-8')
+        source = (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8')
         for key, value in {'Glue.Ratio': 2.4, 'Glue.ThresholdDb': -18, 'Glue.AttackTimeMsec': 3,
                            'Glue.ReleaseTimeMsec': 95, 'Glue.LookAheadMsec': 3,
                            'Limit.ThresholdDb': -1.5, 'Limit.ReleaseTimeMsec': 70}.items():
@@ -37,17 +37,17 @@ class FarolAudio(unittest.TestCase):
 
     def test_probe(self):
         if not PROBE:
-            self.skipTest('Pass the -FugaAudioProbeFarol log and FugaAudioProbe.wav')
+            self.skipTest('Pass the -ShadyportAudioProbeFarol log and ShadyportAudioProbe.wav')
         log, capture = PROBE
         text = log.read_text(encoding='utf-8-sig', errors='replace')
         self.assertIn('profile=Farol', text)
-        self.assertIn('FUGA_AUDIO_PROBE done', text)
-        cues = set(re.findall(r'FUGA_FAROL cue=(\S+)', text))
+        self.assertIn('SHADYPORT_AUDIO_PROBE done', text)
+        cues = set(re.findall(r'SHADYPORT_FAROL cue=(\S+)', text))
         expected = {'EngineLoop', 'Direto11_body_01', 'SFX_MenuConfirm', 'Lambda0_shot0_0',
                     'Cinema10_head_01', 'Series13_1', 'GT_Crash', 'SFX_CaseBounce', 'Hard1', 'Equip'}
         self.assertFalse(expected - cues, expected - cues)
         edges = [(float(db), float(t)) for db, t in
-                 re.findall(r'FUGA_FAROL motor_db=([-\d.]+) clock=([\d.]+)', text)]
+                 re.findall(r'SHADYPORT_FAROL motor_db=([-\d.]+) clock=([\d.]+)', text)]
         # A local HUD cue, a menu click and the combined voice/impact must each
         # clear the motor once. Recovery can land a fraction of a dB early.
         self.assertGreaterEqual(len(edges), 6, edges)
@@ -65,7 +65,7 @@ class FarolAudio(unittest.TestCase):
             # The world timer starts during map loading. The mixer can already
             # be rendering while the world is blocked on shader compilation.
             times = [datetime.strptime(t, '%Y.%m.%d-%H.%M.%S:%f') for t in
-                     re.findall(r'\[([\d.\-:]+)\].*FUGA_AUDIO_PROBE (?:start|done) ', text)]
+                     re.findall(r'\[([\d.\-:]+)\].*SHADYPORT_AUDIO_PROBE (?:start|done) ', text)]
             self.assertEqual(len(times), 2)
             duration = wav.getnframes() / wav.getframerate()
             self.assertGreater(duration, 4.5)

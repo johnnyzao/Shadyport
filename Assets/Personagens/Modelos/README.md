@@ -1,10 +1,10 @@
 # Duarte e Leonor · FUGA
 
-Dois perfis adultos com malha, vestuário e texturas próprios, ligados ao esqueleto corporal do jogo. Os ficheiros Blender incluem as texturas. Os GLB incluem as superfícies e pesos do esqueleto sem os clips de movimento do projeto. O Unreal usa os recursos em `Content/Fuga/Pessoas/Retrato` e as animações do FUGA.
+Dois perfis adultos com malha, vestuário e texturas próprios, ligados ao esqueleto corporal do jogo. Os ficheiros Blender incluem as texturas. Os GLB incluem as superfícies e pesos do esqueleto sem os clips de movimento do projeto. O Unreal usa os recursos em `Content/Shadyport/Pessoas/Retrato` e as animações do FUGA.
 
 ## Experimentar
 
-Na raiz do projeto, abrir `Tools/Fuga.ps1 Live -Wardrobe`. Usar PgUp ou PgDn para trocar de personagem, Tab para alternar entre o rosto e a roupa e as setas para escolher a categoria e a cor. Enter grava e equipa em solo. Espaço reproduz um movimento. Guardar ou descartar alterações antes de trocar de modelo. A gravação é independente por nome. O perfil anterior continua disponível no catálogo.
+Na raiz do projeto, abrir `Tools/Shadyport.ps1 Live -Wardrobe`. Usar PgUp ou PgDn para trocar de personagem, Tab para alternar entre o rosto e a roupa e as setas para escolher a categoria e a cor. Enter grava e equipa em solo. Espaço reproduz um movimento. Guardar ou descartar alterações antes de trocar de modelo. A gravação é independente por nome. O perfil anterior continua disponível no catálogo.
 
 Cada perfil tem oito variações do rosto. Estas mudam a forma do maxilar, nariz, testa, olhos e boca através de alvos de deformação. É possível alterar a cor dos olhos, pele, sobrancelhas e cabelo. O cabelo tem volumes opacos esculpidos sobre o crânio. Os mapas C2 usam pigmentos mate em 64 a 1024 px. O esqueleto corporal não inclui animação de expressões.
 
@@ -41,9 +41,9 @@ Para reconstruir os modelos, colocar estes dois arquivos sem extrair em `.artifa
 
 1. No Unreal Editor 5.9, executar `Tools/export_pessoas_rigs.py` via `-run=pythonscript` para preparar os FBX de referência do projeto.
 2. Correr `blender -b --factory-startup --python-exit-code 1 -P Tools/pessoas.py` com Blender 4.5 LTS. Substitui os ficheiros em `Assets/Personagens/Modelos` e os FBX e texturas em `Assets/Personagens/Importacao`.
-3. Antes de importar, repetir a geração da edição de rua descrita acima a partir dos modelos de base. No Unreal Editor, executar `Tools/import_pessoas.py` como no primeiro passo. Substitui apenas os modelos e materiais correspondentes em `/Game/Fuga/Pessoas/Retrato`. Confirmar as duas linhas `PERSON_OK` e os limites verticais no registo.
+3. Antes de importar, repetir a geração da edição de rua descrita acima a partir dos modelos de base. No Unreal Editor, executar `Tools/import_pessoas.py` como no primeiro passo. Substitui apenas os modelos e materiais correspondentes em `/Game/Shadyport/Pessoas/Retrato`. Confirmar as duas linhas `PERSON_OK` e os limites verticais no registo.
 4. Para refazer os retratos, repetir o comando Blender do segundo passo com `Tools/pessoas_studio.py` e `Tools/pessoas_duo.py` separadamente. Os PNG aparecem em `.artifacts/human-fuga`.
-5. Compilar FugaEditor Win64 DebugGame e executar `Tests/Gallery.ps1 -DebugGame`. O percurso curto usa `-game -GalleryTest -PeopleTest` com `-abslog` numa pasta exclusiva do teste, criada antes do arranque. Ao usar `-Multiprocess`, incluir `-MultiprocessSaveConfig` e um diretório de utilizador isolado. O teste nunca deve usar o perfil do jogador.
+5. Compilar ShadyportEditor Win64 DebugGame e executar `Tests/Gallery.ps1 -DebugGame`. O percurso curto usa `-game -GalleryTest -PeopleTest` com `-abslog` numa pasta exclusiva do teste, criada antes do arranque. Ao usar `-Multiprocess`, incluir `-MultiprocessSaveConfig` e um diretório de utilizador isolado. O teste nunca deve usar o perfil do jogador.
 
 Para ajustar apenas o mapa de cor da roupa, acrescentar `-- --coat-colors` ao comando do Blender. Para importar esses dois mapas, definir `FUGA_PESSOAS_COAT_COLORS=1` no processo do commandlet do Unreal.
 

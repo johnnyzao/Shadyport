@@ -2,14 +2,14 @@
 import os
 import unreal as ue
 
-practice = os.environ.get("FUGA_CREATE_RANGE") == "1"
-path = "/Game/Fuga/Maps/" + ("Treino" if practice else "Menu")
+practice = os.environ.get("SHADYPORT_CREATE_RANGE") == "1"
+path = "/Game/Shadyport/Maps/" + ("Treino" if practice else "Menu")
 levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
 if ue.EditorAssetLibrary.does_asset_exist(path) or not levels.new_level(path):
     raise RuntimeError("The gallery level already exists or could not be created")
 world = ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world()
-world.get_world_settings().set_editor_property("default_game_mode", ue.FugaGalleryMode.static_class())
+world.get_world_settings().set_editor_property("default_game_mode", ue.ShadyportGalleryMode.static_class())
 
 
 def spawn(cls, x, y, z, pitch=0, yaw=0):
@@ -31,4 +31,4 @@ sky.get_component_by_class(ue.SkyLightComponent).set_mobility(ue.ComponentMobili
 actors.select_nothing()
 if not levels.save_current_level():
     raise RuntimeError("Could not save gallery")
-ue.log("FUGA_GALLERY_MAP OK "+path)
+ue.log("SHADYPORT_GALLERY_MAP OK "+path)

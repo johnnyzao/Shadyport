@@ -1,0 +1,41 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class UStaticMesh;
+class UMaterialInterface;
+
+struct FShadyportPanelSource
+{
+    TArray<FVector3f> Points;
+    TArray<FIntVector> Faces;
+    TBitArray<> Glazing;
+    struct FSection { FName Slot; int32 End; };
+    TArray<FSection> Sections;
+    TArray<uint8> PaneBits;
+    uint8 Pane(int32 Face) const { return PaneBits.IsValidIndex(Face) ? PaneBits[Face] : 0; }
+    FBox Bounds{ForceInit};
+    static constexpr int32 BatchSize=64;
+    TArray<FBox> Batches;
+};
+
+namespace ShadyportFleetMeshes
+{
+    struct FGeometry : FShadyportPanelSource
+    {
+
+        FName Paint;
+        TArray<FVector3f> Normals;
+    };
+
+    struct FPart
+    {
+        FName Name;
+        FVector Offset;
+        TSharedPtr<FGeometry> Geometry;
+    };
+
+    UMaterialInterface* WindowMaterial();
+    bool Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts);
+    UStaticMesh* Build(const FGeometry& Geometry,const TArray<FVector3f>& Points,uint8 Broken=0);
+}

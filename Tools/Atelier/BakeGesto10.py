@@ -1,11 +1,11 @@
 """Bake the approved Gesto 10 rotations. Run with the UE 5.9 Python commandlet
-in Fuga.uproject, -run=pythonscript -script=<absolute path to this file> -NullRHI.
+in Shadyport.uproject, -run=pythonscript -script=<absolute path to this file> -NullRHI.
 Reads the four source clips without modifying them. Output order is large, small,
 then standing, 12 walking and 18 running phases, 16 gesture and 7 transition keys.
 """
 import unreal as u, math, os
 from pathlib import Path
-out=Path(__file__).resolve().parents[2]/'Source/Fuga/Visuals/Characters'
+out=Path(__file__).resolve().parents[2]/'Source/Shadyport/Visuals/Characters'
 V,R=u.Vector,u.Rotator
 clip=u.load_asset('/Game/Characters/Mannequins/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd')
 from math import sin,cos,pi,radians
@@ -190,7 +190,7 @@ def pose(action,k,n,stage):
  elif alpha:endpoint(d,not small,alpha)
  return d,alpha
 names=[b for b in bones if not b.startswith(('root','pelvis','thigh','calf','foot','ball'))]
-with (out/'FugaGesto10Data.inl').open('w',newline='\n') as f:
+with (out/'ShadyportGesto10Data.inl').open('w',newline='\n') as f:
  f.write('// Gesto 10, UE 5.9. Upper-body tracks in local space except spine_01 (component).\n')
  f.write('static const FName Tracks[]={'+','.join('TEXT("'+b+'")' for b in names)+'};\n')
  f.write('static constexpr int16 Keys[2][31][23]['+str(len(names)*4)+']={\n')

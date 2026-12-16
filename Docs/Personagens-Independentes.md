@@ -2,7 +2,7 @@
 
 ## Últimas indicações do jogador
 
-Conversa de 13 de dezembro de 2026 no BitBuddies. O jogador rejeitou a Sarja por reconhecer a base anterior e considerar a movimentação estranha. Pediu que o estudo ficasse totalmente à parte do FUGA.
+Conversa de 13 de dezembro de 2026 no BitBuddies. O jogador rejeitou a Sarja por reconhecer a base anterior e considerar a movimentação estranha. Pediu que o estudo ficasse totalmente à parte do Shadyport.
 
 > «Eu não quero que compres nada.»
 >
@@ -10,11 +10,11 @@ Conversa de 13 de dezembro de 2026 no BitBuddies. O jogador rejeitou a Sarja por
 >
 > «Estas personagens são completamente à parte»
 
-Usar fotografias e vídeos públicos para avaliar proporções, qualidade da pele, cabelo, roupa, texturas, postura e movimento de personagens originais. Sem comprar recursos ou reaproveitar os modelos, esqueletos, animações ou direção artística do FUGA. Manter a Sarja descartada. O jogador pediu o Astra 6.3 para esta direção artística. Não há aprovação das últimas propostas nem pedido de integração nesta fase.
+Usar fotografias e vídeos públicos para avaliar proporções, qualidade da pele, cabelo, roupa, texturas, postura e movimento de personagens originais. Sem comprar recursos ou reaproveitar os modelos, esqueletos, animações ou direção artística do Shadyport. Manter a Sarja descartada. O jogador pediu o Astra 6.3 para esta direção artística. Não há aprovação das últimas propostas nem pedido de integração nesta fase.
 
 ## Onde retomar
 
-O [estudo independente](Estudos/Figuras-urbanas/LEIA-ME.md) está guardado em documentação, fora do conteúdo jogável. Para continuar, extrair a [versão 01 completa](Estudos/Figuras-urbanas/Figuras-urbanas-01.zip) numa pasta de trabalho fora do FUGA. Preservar esta versão para comparação.
+O [estudo independente](Estudos/Figuras-urbanas/LEIA-ME.md) está guardado em documentação, fora do conteúdo jogável. Para continuar, extrair a [versão 01 completa](Estudos/Figuras-urbanas/Figuras-urbanas-01.zip) numa pasta de trabalho fora do Shadyport. Preservar esta versão para comparação.
 
 | Referência | Estado em 13 de dezembro |
 |---|---|

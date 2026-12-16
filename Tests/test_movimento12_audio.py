@@ -1,4 +1,4 @@
-"""Movimento 12. Optionally pass the native -FugaAudioProbeMovement log and WAV."""
+"""Movimento 12. Optionally pass the native -ShadyportAudioProbeMovement log and WAV."""
 from pathlib import Path
 import csv
 import hashlib
@@ -38,9 +38,9 @@ class MovementAudio(unittest.TestCase):
     def test_mixer(self):
         log, capture = map(Path, PROBE)
         lines = log.read_text(encoding='utf-8-sig', errors='replace')
-        events = re.findall(r'FUGA_MOVE M12_(\w+)_(Hard|Sand)_[1-4] gain=', lines)
+        events = re.findall(r'SHADYPORT_MOVE M12_(\w+)_(Hard|Sand)_[1-4] gain=', lines)
         self.assertEqual(events, [(cue, floor) for floor in FLOORS for cue in CUES])
-        self.assertIn('FUGA_AUDIO_PROBE done', lines)
+        self.assertIn('SHADYPORT_AUDIO_PROBE done', lines)
         with wave.open(str(capture)) as clip:
             hz, channels = clip.getframerate(), clip.getnchannels()
             frames = array('h', clip.readframes(clip.getnframes()))

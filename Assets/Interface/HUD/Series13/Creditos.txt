@@ -20,8 +20,8 @@ Na raiz do projeto, node Tools/Series13/render.cjs gera os seis atlas com Google
 Para recriar as seis falas atuais usa python Tools/Series13/laura.py com imageio-ffmpeg, NumPy e SciPy. Acrescenta --check para verificar os WAV. A edição separa as pausas, suaviza as extremidades e ajusta o ganho sem alterar ritmo ou afinação.
 Para a versão anterior em Source/Direto e a abertura opcional usa python Tools/Series13/mix.py --check para comparar os sete WAV com a edição das tomadas de Source/Takes. Sem --check, o script grava os WAV. Podes indicar uma seleção como python Tools/Series13/mix.py first 2 3. Ambiente usado — Python 3.13.15, NumPy 2.4.4, SciPy 1.18.1 e praat-parselmouth 0.4.7.
 Para importar no projeto com o Unreal Engine 5.9, executa este comando em PowerShell na raiz de FUGA.
-& "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/Fuga.uproject" -run=pythonscript "-script=$pwd/Tools/Series13/import_series.py" -unattended -nop4 -nosplash
-O importador atualiza as seis texturas em /Game/Fuga/Art/Barro/HUD e as seis vozes em /Game/Fuga/Audio/Laura1 e a abertura em /Game/Fuga/Audio. Com -SeriesVoicesOnly importa apenas as seis vozes da Laura. As texturas usam o grupo UI sem mipmaps e as vozes usam PCM com carregamento direto.
+& "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/Shadyport.uproject" -run=pythonscript "-script=$pwd/Tools/Series13/import_series.py" -unattended -nop4 -nosplash
+O importador atualiza as seis texturas em /Game/Shadyport/Art/Barro/HUD e as seis vozes em /Game/Shadyport/Audio/Laura1 e a abertura em /Game/Shadyport/Audio. Com -SeriesVoicesOnly importa apenas as seis vozes da Laura. As texturas usam o grupo UI sem mipmaps e as vozes usam PCM com carregamento direto.
 
 VERSÃO DIRETO E ABERTURA OPCIONAL · ORIGEM DAS VOZES
 A gravação de Linda Johnson, de uma leitura para LibriVox, corresponde ao excerto 4,717–5,363 s de LJ041-0179.

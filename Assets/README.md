@@ -1,6 +1,6 @@
 # FUGA · Originais
 
-Consulta o [índice por família](../Docs/Organizacao-FUGA.md#encontrar-os-originais) para encontrar arte, modelos, áudio e estudos. Os recursos importados ficam em [Content/Fuga](../Content/Fuga/).
+Consulta o [índice por família](../Docs/Organizacao-FUGA.md#encontrar-os-originais) para encontrar arte, modelos, áudio e estudos. Os recursos importados ficam em [Content/Shadyport](../Content/Shadyport/).
 
 ## Estúdio 3D
 
@@ -39,7 +39,7 @@ Para reimportar, prepara uma pasta temporária vazia em .artifacts e aponta FUGA
 ~~~powershell
 blender -b --factory-startup --python-exit-code 1 -P Tools/export_estaleiro.py -- $env:FUGA_ESTALEIRO_SRC
 if ($LASTEXITCODE) { throw 'Falha ao exportar o Estaleiro' }
-& "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$PWD/Fuga.uproject" -run=pythonscript "-script=$PWD/Tools/import_estaleiro.py" -NullRHI -unattended -NoSound -NoLiveCoding -nop4 -ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=False
+& "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$PWD/Shadyport.uproject" -run=pythonscript "-script=$PWD/Tools/import_estaleiro.py" -NullRHI -unattended -NoSound -NoLiveCoding -nop4 -ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=False
 if ($LASTEXITCODE) { throw 'Falha ao importar o Estaleiro' }
 ~~~
 

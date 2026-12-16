@@ -6,7 +6,7 @@ DEST = Path(__file__).resolve().parents[1] / "Docs" / "Baia.svg"
 
 def render():
     svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="900" viewBox="0 0 1240 900">',
-           '<title>FUGA · Baía da Maré · Planta de desenvolvimento</title>',
+           '<title>Shadyport · Baía da Maré · Planta de desenvolvimento</title>',
            '<rect width="1240" height="900" fill="#101c29"/>',
            '<g fill="#eaf4ef" font-family="Segoe UI, sans-serif">']
     def label(x,y,t,size=16,c="#eaf4ef",w=500):
@@ -22,7 +22,7 @@ def render():
         line=" ".join("%s,%s"%coords(*p) for p in points)
         svg.append(f'<polyline points="{line}" fill="none" stroke="{color}" stroke-width="4" stroke-linejoin="round" stroke-dasharray="9 6"/>')
     mint,coral,gold,gray="#62f3ce","#ff927b","#ffdc51","#a4bcce"
-    label(40,56,"FUGA",36,mint,800)
+    label(40,56,"Shadyport",36,mint,800)
     label(170,56,"Baía da Maré",34,"#ffffff",600)
     label(42,91,"PLANTA DE DESENVOLVIMENTO    /    450 × 350 m    /    NORTE ↑",15,gray)
     label(965,55,"BAÍA ABERTA",22,"#fff2dc",700)
@@ -68,7 +68,7 @@ def render():
     label(966,786,"Esc abre as definições.",14,gray)
     rect(40,857,100,4,mint)
     label(153,865,"50 m",14,gray)
-    label(665,865,"FUGA   /   PROTÓTIPO  0.3",14,gray)
+    label(665,865,"Shadyport   /   PROTÓTIPO  0.3",14,gray)
     svg.append("</g></svg>")
     DEST.parent.mkdir(exist_ok=True)
     DEST.write_text("\n".join(svg)+"\n", encoding="utf-8")

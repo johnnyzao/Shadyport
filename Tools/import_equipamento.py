@@ -1,4 +1,4 @@
-"""Import backpacks or set FUGA_EQUIPAMENTO=Carvao for the approved plate and icon."""
+"""Import backpacks or set SHADYPORT_EQUIPAMENTO=Carvao for the approved plate and icon."""
 
 import json
 import os
@@ -9,11 +9,11 @@ import unreal as u
 
 project = Path(__file__).resolve().parent.parent
 official_kit = project / "Assets/Equipamento" / "Revisao-03" / "kit.zip"
-kit = Path(os.environ.get("FUGA_EQUIPAMENTO_KIT", str(official_kit)))
+kit = Path(os.environ.get("SHADYPORT_EQUIPAMENTO_KIT", str(official_kit)))
 # Existing Unreal assets refer to these project-local FBX paths for reimport.
 staging = project / ".artifacts" / "equipamento-import"
 staging.mkdir(parents=True, exist_ok=True)
-destination = "/Game/Fuga/Equipamento"
+destination = "/Game/Shadyport/Equipamento"
 packs = {
     "bica": "Bica",
     "vazante": "Vazante",
@@ -27,10 +27,10 @@ materials = u.MaterialEditingLibrary
 meshes = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
 assert meshes, "Start Unreal with -ExecutePythonScript so the static mesh editor subsystem is available"
 u.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
-clay = assets.load_asset("/Game/Fuga/Art/Palette/M_Clay")
+clay = assets.load_asset("/Game/Shadyport/Art/Palette/M_Clay")
 assert clay, "M_Clay"
 
-plate = os.environ.get("FUGA_EQUIPAMENTO") == "Carvao"
+plate = os.environ.get("SHADYPORT_EQUIPAMENTO") == "Carvao"
 if plate:
     staging = project / "Assets/Equipamento/Carvao"
     colors = json.loads((staging / "paleta.json").read_text())
@@ -123,7 +123,7 @@ def import_pack(name):
     bounds = mesh.get_bounding_box()
     counts = [mesh.get_num_triangles(i) for i in range(3)]
     assert 0 < counts[2] < counts[1] < counts[0], (asset_name, counts)
-    u.log(f"FUGA_EQUIPAMENTO {asset_name} bounds={bounds.min}..{bounds.max} materials={len(slots)} triangles={counts}")
+    u.log(f"SHADYPORT_EQUIPAMENTO {asset_name} bounds={bounds.min}..{bounds.max} materials={len(slots)} triangles={counts}")
 
 
 if plate:
@@ -133,4 +133,4 @@ if plate:
 else:
     for pack in packs.values():
         import_pack(pack)
-u.log("FUGA_EQUIPAMENTO_IMPORT_DONE")
+u.log("SHADYPORT_EQUIPAMENTO_IMPORT_DONE")

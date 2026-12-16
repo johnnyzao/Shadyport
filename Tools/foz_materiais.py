@@ -27,7 +27,7 @@ return 100.*(drift-rest+(sizeFactor-1.)*localP);
 
 
 def material(ue, nome, fumo):
-    path="/Game/Fuga/Art/Foz"
+    path="/Game/Shadyport/Art/Foz"
     assets=ue.EditorAssetLibrary
     edit=ue.MaterialEditingLibrary
     if assets.does_asset_exist(path+"/"+nome):

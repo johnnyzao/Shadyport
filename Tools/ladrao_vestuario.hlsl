@@ -10,7 +10,7 @@ const float teal = smoothstep(.01, .07, min(g, b) - r);
 const float3 skin = saturate(Source * lerp(1, TintSkin / float3(.745, .418, .252), .65));
 float3 color = Source;
 
-#if FUGA_CABECA
+#if SHADYPORT_CABECA
 const float hairline = 170.5 - 4.8 * smoothstep(-6, 4, y);
 const float auburn = smoothstep(1.48, 1.85, r / max(g, .04)) * smoothstep(1.18, 1.55, g / max(b, .04));
 const float hair = max(smoothstep(172.3, 173.15, z), smoothstep(hairline - .3, hairline + .65, z) * auburn);

@@ -1,12 +1,12 @@
-#include "../Source/Fuga/Gameplay/FugaRules.h"
-#include "../Source/Fuga/Gameplay/Equipment/FugaCadence.h"
+#include "../Source/Shadyport/Gameplay/ShadyportRules.h"
+#include "../Source/Shadyport/Gameplay/Equipment/ShadyportCadence.h"
 #include <cassert>
 #include <initializer_list>
 #include <cstdio>
 
 int main()
 {
-    using namespace FugaRules;
+    using namespace ShadyportRules;
     constexpr int expected[][4]={
         {35,30,25,22},{27,20,17,15},{13,12,10,8},{150,95,73,62},
         {35,28,24,21},{22,15,13,11},{24,18,15,13}};
@@ -50,17 +50,17 @@ int main()
             {
                 const double t=double(frame)/fps;
                 if (t<due) continue;
-                assert(t-last>=FugaFps::ServerIntervalFactor*interval);
+                assert(t-last>=ShadyportFps::ServerIntervalFactor*interval);
                 if (--shots==1) return t;
-                due=FugaFps::NextRepeat(t,due,interval);
+                due=ShadyportFps::NextRepeat(t,due,interval);
                 last=t;
             }
             return 10.;
         };
-        const double vaga=elapsed(4,FugaFps::VagaInterval);
-        const double norte=elapsed(7,FugaFps::NorteInterval);
+        const double vaga=elapsed(4,ShadyportFps::VagaInterval);
+        const double norte=elapsed(7,ShadyportFps::NorteInterval);
         assert(fps<60 ? norte<=vaga : norte<vaga);
-        assert(elapsed(8,FugaFps::NorteInterval)>vaga);
+        assert(elapsed(8,ShadyportFps::NorteInterval)>vaga);
     }
     DamageEvent fan;
     for(int i=0;i<7;++i) fan.Add(Designs[2],HitZone::Torso,25.);

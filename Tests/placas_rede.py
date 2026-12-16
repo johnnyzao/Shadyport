@@ -186,13 +186,13 @@ def to_quay():
 def exercise():
     # Old format, Mareta and credits only. All other items come from the shop.
     (bay.folder / "thief.cmd.base").write_text("100000,0,0,0,16,4,0,0,0")
-    opts = ["-TradeTest", "-FugaConsumeTest", "-FugaPlateWatch", "-multiprocess",
+    opts = ["-TradeTest", "-ShadyportConsumeTest", "-ShadyportPlateWatch", "-multiprocess",
             "-NoAssetRegistryCacheWrite", "-NoSaveConfig", "-NoShaderWorker",
             *(["-ResX=800", "-ResY=500"] if bay.args.capture else
               # Measuring needs frames, not looks. Leave the GPU to any open game.
               ["-ResX=480", "-ResY=300", "-dpcvars=r.ScreenPercentage=40,sg.ShadowQuality=0,"
                "sg.GlobalIlluminationQuality=0,sg.ReflectionQuality=0,sg.PostProcessQuality=0,sg.EffectsQuality=0"])]
-    bay.start("police", "/Game/Fuga/Maps/Baia?listen?Profile=1", f"-port={bay.args.port}",
+    bay.start("police", "/Game/Shadyport/Maps/Baia?listen?Profile=1", f"-port={bay.args.port}",
               "-MULTIHOME=127.0.0.1", *opts)
     state("ready=1", "police", 240)
     bay.start("thief", bay.endpoint + "?Profile=0", *opts, render=True)
@@ -247,7 +247,7 @@ def exercise():
             press("bag")
             state("bag=1")
             press("enter")
-            bay.wait("thief", "FUGA_CITY notice=Proteção completa")
+            bay.wait("thief", "SHADYPORT_CITY notice=Protection full")
             state("vest=10 (?=.*armor=100 ).*used=1 .*applying=0")
             press("close")
             state("bag=0")
@@ -276,7 +276,7 @@ if __name__ == "__main__":
             exercise()
         except Exception:
             for role in bay.sessions:
-                print(role, *[s for s in bay.tail(role) if re.search("FUGA_CITY|TRADE_STATE|PLATE_WATCH|Error:|Fatal", s)][-8:], sep="\n")
+                print(role, *[s for s in bay.tail(role) if re.search("SHADYPORT_CITY|TRADE_STATE|PLATE_WATCH|Error:|Fatal", s)][-8:], sep="\n")
             raise
         finally:
             for process in bay.sessions.values():

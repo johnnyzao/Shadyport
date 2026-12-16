@@ -1,4 +1,4 @@
-# Ícones internos do FUGA · Bruma
+# Ícones internos do Shadyport · Bruma
 
 **Família aprovada para a interface em Sal & Cobalto.** A mala, o Maré GT, o ferry, o farol e a bússola são a referência para os restantes ícones do jogo. Reutiliza estes SVG sempre que o mesmo motivo aparecer no [HUD Bruma](HUD.md), no mapa ou nos menus.
 
@@ -32,12 +32,12 @@ O [atlas transparente](../../Assets/Interface/HUD/BrumaIcons.png) contém a vari
 
 ## Gerar e importar no Unreal 5.9
 
-Na raiz do FUGA, executa `node Tools/hud_bruma_icons.cjs`. O [gerador](../../Tools/hud_bruma_icons.cjs) usa Node.js e `@resvg/resvg-js` 2.6.2, a mesma instalação do provador em `.artifacts/bruma-provador`. Numa máquina nova, instala-a com `npm install --prefix .artifacts/bruma-provador --no-save @resvg/resvg-js@2.6.2`. Os SVG canónicos são suficientes para repetir a geração.
+Na raiz do Shadyport, executa `node Tools/hud_bruma_icons.cjs`. O [gerador](../../Tools/hud_bruma_icons.cjs) usa Node.js e `@resvg/resvg-js` 2.6.2, a mesma instalação do provador em `.artifacts/bruma-provador`. Numa máquina nova, instala-a com `npm install --prefix .artifacts/bruma-provador --no-save @resvg/resvg-js@2.6.2`. Os SVG canónicos são suficientes para repetir a geração.
 
 Com o caminho do UnrealEditor-Cmd.exe em `$editorCmd`, executa o [importador](../../Tools/import_hud.py) em PowerShell.
 
 ```powershell
-& $editorCmd (Resolve-Path Fuga.uproject).Path -run=pythonscript "-script=$((Resolve-Path Tools/import_hud.py).Path)" -BrumaIcons -NullRHI -NoLiveCoding -unattended
+& $editorCmd (Resolve-Path Shadyport.uproject).Path -run=pythonscript "-script=$((Resolve-Path Tools/import_hud.py).Path)" -BrumaIcons -NullRHI -NoLiveCoding -unattended
 ```
 
-A opção `-BrumaIcons` importa apenas `/Game/Fuga/Art/Barro/HUD/BrumaIcons.BrumaIcons`. A textura usa o grupo UI, compressão de ícones, sRGB, sem mipmaps e com streaming desativado.
+A opção `-BrumaIcons` importa apenas `/Game/Shadyport/Art/Barro/HUD/BrumaIcons.BrumaIcons`. A textura usa o grupo UI, compressão de ícones, sRGB, sem mipmaps e com streaming desativado.

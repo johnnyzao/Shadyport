@@ -1,7 +1,7 @@
 """Export the two source rigs used to bind the new characters to the project skeleton."""
 import unreal as u
 from pathlib import Path
-out=Path(__file__).resolve().parents[1]/'.artifacts/human-fuga'
+out=Path(__file__).resolve().parents[1]/'.artifacts/human-shadyport'
 out.mkdir(parents=True,exist_ok=True)
 for name in ['Manny','Quinn']:
     asset=u.EditorAssetLibrary.load_asset('/Game/Characters/Mannequins/Meshes/SKM_'+name+'_Simple')

@@ -2,7 +2,7 @@
 from pathlib import Path
 import unreal as ue
 
-dest = '/Game/Fuga/Art/Barro/HUD'
+dest = '/Game/Shadyport/Art/Barro/HUD'
 args = ue.SystemLibrary.get_command_line().split()
 if '-BahiaChart' in args:
     names = ['CartaBahia']

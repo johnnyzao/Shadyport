@@ -8,7 +8,7 @@ from foz_mundo import iluminar
 
 levels=ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 actors=ue.get_editor_subsystem(ue.EditorActorSubsystem)
-path="/Game/Fuga/Maps/Patio"
+path="/Game/Shadyport/Maps/Patio"
 def spawn(cls,label,x=0,y=0,z=0,pitch=0,yaw=0):
     actor=actors.spawn_actor_from_class(cls,ue.Vector(x*100,y*100,z*100),ue.Rotator(pitch=pitch,yaw=yaw,roll=0))
     actor.set_actor_label(label)
@@ -17,13 +17,13 @@ def spawn(cls,label,x=0,y=0,z=0,pitch=0,yaw=0):
 if not ue.EditorAssetLibrary.does_asset_exist(path):
     assert levels.new_level(path)
     world=ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world()
-    world.get_world_settings().set_editor_property("default_game_mode",ue.FugaGameMode.static_class())
+    world.get_world_settings().set_editor_property("default_game_mode",ue.ShadyportGameMode.static_class())
     spawn(ue.PlayerStart,"Entrada",-51.2,360,1).set_editor_property("player_start_tag","Nascente")
     iluminar(spawn)
     assert levels.save_current_level()
 
 source=Path(__file__).resolve().parents[1]/"Assets/Interface/Patio"
-destination="/Game/Fuga/Art/Barro/HUD/Patio"
+destination="/Game/Shadyport/Art/Barro/HUD/Patio"
 icons=sorted(source.glob("T_*.png"))
 tasks = []
 for icon in icons:
@@ -50,4 +50,4 @@ for icon in icons:
     texture.set_editor_property('never_stream', True)
     texture.set_editor_property('srgb', True)
     assert ue.EditorAssetLibrary.save_loaded_asset(texture, False), path
-    ue.log(f'FUGA_PATIO_ICON imported {path}')
+    ue.log(f'SHADYPORT_PATIO_ICON imported {path}')

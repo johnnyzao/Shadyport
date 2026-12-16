@@ -182,4 +182,4 @@ for key, (base, post) in variants.items():
     bpy.ops.export_scene.fbx(filepath=stem + ".fbx", use_selection=True, apply_scale_options="FBX_SCALE_NONE",
                              path_mode="COPY", embed_textures=False, mesh_smooth_type="FACE")
     bpy.ops.export_scene.gltf(filepath=stem + ".glb", use_selection=True, export_format="GLB")
-print("FUGA_CABECO_DONE")
+print("SHADYPORT_CABECO_DONE")

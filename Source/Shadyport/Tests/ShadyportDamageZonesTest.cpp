@@ -1,0 +1,332 @@
+#include "ShadyportGame.h"
+
+#if !UE_BUILD_SHIPPING
+#include "ShadyportCar.h"
+#include "ShadyportContact.h"
+#include "ShadyportShot.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/BoxComponent.h"
+#include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
+
+struct FShadyportDamageTest
+{
+    using HitZone=ShadyportRules::HitZone;
+    static_assert(ShadyportRules::BodyZoneAt(.62,.55)==HitZone::Arms);
+    static_assert(ShadyportRules::BodyZoneAt(-.15,.54)==HitZone::Torso);
+    static_assert(ShadyportRules::BodyZoneAt(.61,-.55)==HitZone::Arms);
+    static_assert(ShadyportRules::BodyZoneAt(-.16,.55)==HitZone::Legs);
+
+    static void TestDamageZones(UWorld* World)
+    {
+        if (!World || World->GetNetMode()!=NM_Standalone || !World->GetAuthGameMode<AShadyportGameMode>() ||
+            !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+
+        // Synthetic runners have no city profiles. Restore city rules when the command ends.
+        TGuardValue<bool> Training(World->GetGameState<AShadyportGameState>()->bCity,false);
+        const FVector Centre(0,0,12000);
+        const FRotator Facing(0,90,0);
+        auto* Source=World->SpawnActor<AShadyportCharacter>(Centre+FVector(500,0,0),Facing);
+        auto* Target=World->SpawnActor<AShadyportCharacter>(Centre,Facing);
+        if (!Source || !Target)
+        {
+            if (Source) Source->Destroy();
+            if (Target) Target->Destroy();
+            UE_LOG(LogTemp,Error,TEXT("SHADYPORT_DAMAGE FAIL spawn"));
+            return;
+        }
+        Target->BotNumber=1;
+        Target->bBotEast=true;
+        Target->StartLife(Centre,Facing);
+        Target->Armor=0; // Patio spawns wear a vest, these checks measure unarmoured damage.
+        // Independent expected HP deltas in documentation order, with both arms.
+        constexpr int Expected[][5]={
+            {35,30,25,25,22},{27,20,17,17,15},{13,12,10,10,8},{150,95,73,73,62},
+            {35,28,24,24,21},{22,15,13,13,11},{24,18,15,15,13}
+        };
+        int Passed=0;
+        for (const float Half : {92.f,ShadyportLocomotion::CrouchHalfHeight})
+        {
+            Target->GetCapsuleComponent()->SetCapsuleHalfHeight(Half);
+            const FVector Points[]={{0,0,.8*Half},{0,0,0},{0,-30,0},{0,30,0},{0,0,-.5*Half}};
+            for (int Bot=0;Bot<2;++Bot)
+            for (int Profile=0;Profile<7;++Profile)
+            {
+                Source->bCompact=Profile==1;
+                Source->PrimaryDesign=Profile==1 ? 0 : Profile;
+                Source->BotNumber=Bot;
+                for (int Index=0;Index<5;++Index)
+                {
+                    Target->HP=200; // Measure the full 150 before checking the normal HP cap.
+                    FHitResult Hit;
+                    const FVector End=Centre+Facing.RotateVector(Points[Index]);
+                    World->LineTraceSingleByChannel(Hit,End+Facing.Vector()*150,End,ECC_Visibility);
+                    const FVector Point=Hit.ImpactPoint;
+                    if (Hit.GetActor()==Target) Source->HitRunner(Target,MakeArrayView(&Point,1));
+                    const int Applied=200-Target->HP;
+                    if (Applied==Expected[Profile][Index] && (Source->IsBot() ||
+                        (Source->Feedback.Damage==Applied && Source->Feedback.Head==(Index==0)))) ++Passed;
+                    else UE_LOG(LogTemp,Error,TEXT("SHADYPORT_DAMAGE half=%.0f profile=%d point=%d applied=%d feedback=%d"),
+                        Half,Profile,Index,Applied,Source->Feedback.Damage);
+                }
+            }
+        }
+        // Exercise the real server dispatch at fixed geometry, including all fan samples.
+        auto* GS=World->GetGameState<AShadyportGameState>();
+        const double SavedStart=GS->StartSeconds;
+        GS->StartSeconds=-1;
+        Target->GetCapsuleComponent()->SetCapsuleHalfHeight(92);
+        Source->SetActorLocationAndRotation(Centre-Facing.Vector()*82,Facing);
+        Source->AimBot=Facing.Vector();
+        Source->BotNumber=1;
+        // Shoulder camera sees the far head, but the eye path crosses another bot.
+        bool ShoulderPassed=false;
+        if (auto* NearBot=World->SpawnActor<AShadyportCharacter>(Centre+FVector(800,0,0),Facing))
+        {
+            NearBot->BotNumber=2;
+            NearBot->bBotEast=true;
+            NearBot->StartLife(NearBot->GetActorLocation(),Facing);
+            Source->bCompact=true;
+            Source->SetActorLocation(Centre-Facing.Vector()*500);
+            const FVector Eye=Source->GetActorLocation()+FVector(0,0,Source->LowEyeHeight());
+            const FVector Lens=Source->ShoulderCamera(Eye,Facing,1,1,1);
+            const FVector AimPoint=Lens+Facing.Vector()*1200;
+            Target->SetActorLocation(AimPoint-FVector(0,0,80));
+            NearBot->SetActorLocation(Eye+(AimPoint-Eye)*.13-FVector(0,0,68));
+            Target->HP=NearBot->HP=100;
+            Target->Armor=NearBot->Armor=0;
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(ShoulderTest),false,Source);
+            FHitResult Sight,Path;
+            uint8 Surface=0;
+            uint64 Key=0;
+            ShadyportShot::Resolve(World,Lens,AimPoint+Facing.Vector()*100,Query,Sight,Surface,Key);
+            ShadyportShot::Resolve(World,Eye,Sight.ImpactPoint,Query,Path,Surface,Key);
+            auto Shoot=[&]()
+            {
+                Source->ServerReady=0;
+                Source->ResolveAttempt(Facing,1,1,1);
+            };
+            Shoot();
+            const int FarHP=Target->HP;
+            const bool Clear=Sight.GetActor()==Target && ShadyportShot::IsHead(Sight) &&
+                Path.GetActor()==NearBot && FarHP==73 && NearBot->HP==100;
+            auto* Obstacle=World->SpawnActor<AActor>();
+            auto* Cover=NewObject<UBoxComponent>(Obstacle);
+            Obstacle->SetRootComponent(Cover);
+            Cover->InitBoxExtent(FVector(9,3,150));
+            Cover->SetWorldLocation(Eye+(AimPoint-Eye)*.35);
+            Cover->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+            Cover->SetCollisionResponseToAllChannels(ECR_Block);
+            Cover->RegisterComponent();
+            Shoot();
+            const bool Protected=Target->HP==FarHP && NearBot->HP==100;
+            Obstacle->Destroy();
+            NearBot->SetActorLocation(Lens+Facing.Vector()*500-FVector(0,0,80));
+            Shoot();
+            const bool Front=Target->HP==FarHP && NearBot->HP==73;
+            ShoulderPassed=Clear && Protected && Front;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SHOULDER %s sight=%d head=%d path=%d hp=%d wall=%d front=%d"),
+                ShoulderPassed ? TEXT("PASS") : TEXT("FAIL"),Sight.GetActor()==Target,
+                ShadyportShot::IsHead(Sight),Path.GetActor()==NearBot,FarHP,Protected,Front);
+            NearBot->Destroy();
+            Source->bCompact=false;
+            Source->SetActorLocation(Centre-Facing.Vector()*82);
+            Target->SetActorLocation(Centre);
+        }
+
+        Source->PrimaryDesign=0;
+        Source->ServerReady=0;
+        Source->ShieldUntil=Source->Clock()+10;
+        const int Initial=Source->Ammo();
+        Source->bPressPending=true;
+        Source->BurstLeft=2;
+        Source->ServerAttempt_Implementation();
+        const bool Close=Source->bTucked && !Source->bPressPending && !Source->BurstLeft &&
+            Source->Ammo()==Initial && Source->ShieldUntil>Source->Clock() && !Source->ServerReady;
+        Source->SetActorLocation(Centre-Facing.Vector()*98);
+        Source->UpdateClearance(Facing);
+        const bool Held=Source->bTucked;
+        Source->UpdateClearance(FRotator::ZeroRotator);
+        const bool Turned=!Source->bTucked;
+        Source->SetActorLocation(Centre-Facing.Vector()*300);
+        auto* Wall=NewObject<UBoxComponent>(Target);
+        Wall->InitBoxExtent(FVector(100,3,150));
+        Wall->SetWorldLocation(Source->GetActorLocation()+Facing.Vector()*49);
+        Wall->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        Wall->SetCollisionResponseToAllChannels(ECR_Block);
+        Wall->RegisterComponent();
+        Source->ServerAttempt_Implementation();
+        const bool AtWall=Source->bTucked && Source->Ammo()==Initial && !Source->ServerReady;
+        Wall->DestroyComponent();
+        Source->UpdateClearance(Facing);
+        const bool Clearance=Close && Held && Turned && AtWall && !Source->bTucked;
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CLEARANCE %s player=%d held=%d turn=%d wall=%d clear=%d"),
+            Clearance ? TEXT("PASS") : TEXT("FAIL"),Close,Held,Turned,AtWall,!Source->bTucked);
+        // Clear of the proximity threshold while retaining all seven torso contacts.
+        Source->SetActorLocationAndRotation(Centre-Facing.Vector()*100-FVector(0,0,68),Facing);
+        for (const int Profile : {2,6})
+        {
+            Target->HP=100;
+            Source->PrimaryDesign=Profile;
+            Source->ServerReady=0;
+            Source->ServerAttempt_Implementation();
+            if (Target->HP==(Profile==2 ? 16 : 46)) ++Passed;
+            else UE_LOG(LogTemp,Error,TEXT("SHADYPORT_DAMAGE fan=%d hp=%d"),Profile,Target->HP);
+        }
+        Source->BotNumber=0;
+        Target->HP=100;
+        const FVector Mixed[]={Centre,Centre+FVector(0,0,75),Centre-FVector(0,0,40)};
+        Source->HitRunner(Target,Mixed);
+        if (Target->HP==45 && Source->Feedback.Damage==55 && Source->Feedback.Head) ++Passed;
+        GS->StartSeconds=SavedStart;
+        // Distance falloff measured from the shooter to each contact.
+        struct FRange { int Profile; double Metres; bool Head; int Expected; };
+        constexpr FRange Ranges[]={{0,15,true,35},{5,50,true,14},{0,150,true,32},{0,100,false,30},{3,100,true,150},{2,30,false,2}};
+        for (const FRange& R : Ranges)
+        {
+            Source->PrimaryDesign=R.Profile;
+            Source->BotNumber=0;
+            Source->SetActorLocation(Centre-Facing.Vector()*R.Metres*100.);
+            Target->HP=200;
+            const FVector Contact=R.Head ? Centre+FVector(0,0,75) : Centre;
+            Source->HitRunner(Target,MakeArrayView(&Contact,1));
+            const int Applied=200-Target->HP;
+            if (Applied==R.Expected && Source->Feedback.Damage==Applied && Source->Feedback.Head==R.Head) ++Passed;
+            else UE_LOG(LogTemp,Error,TEXT("SHADYPORT_DAMAGE range profile=%d metres=%.0f applied=%d expected=%d"),R.Profile,R.Metres,Applied,R.Expected);
+        }
+        Source->SetActorLocation(Centre+FVector(500,0,0));
+        Source->PrimaryDesign=3;
+        // Explicit server masks take precedence over the height fallback.
+        const FVector High=Centre+FVector(0,0,75);
+        Target->HP=100;
+        Target->Armor=100;
+        Source->HitRunner(Target,MakeArrayView(&High,1),0);
+        const bool BodyOnly=Target->HP==100 && Target->Armor==5 &&
+            Source->Feedback.Damage==95 && !Source->Feedback.Head;
+        Target->HP=100;
+        Target->Armor=100;
+        Source->HitRunner(Target,MakeArrayView(&Centre,1),1);
+        const bool ThroughVest=Target->HP==50 && Target->Armor==0 &&
+            Source->Feedback.Damage==150 && Source->Feedback.Head;
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VEST_ZONES %s"),BodyOnly && ThroughVest ? TEXT("PASS") : TEXT("FAIL"));
+        Target->Armor=0;
+        Target->HP=7;
+        Target->ShieldUntil=Target->Clock()+10;
+        Source->HitRunner(Target,MakeArrayView(&Centre,1));
+        if (Target->HP==7) ++Passed;
+        Target->ShieldUntil=0;
+        Target->bBotEast=false;
+        Source->HitRunner(Target,MakeArrayView(&Centre,1));
+        if (Target->HP==7) ++Passed;
+        Target->bBotEast=true;
+        Source->BotNumber=0;
+        Source->HitRunner(Target,MakeArrayView(&Centre,1));
+        if (Target->HP==0 && Target->Out() && Source->Feedback.Damage==7 && Source->KOs==1) ++Passed;
+        Target->StartLife(Centre,Facing);
+        Target->Armor=0; // Patio spawns wear a vest, these checks measure unarmoured damage.
+        Source->HitRunner(Target,MakeArrayView(&Centre,1));
+        if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
+        Source->StartLife(Centre+FVector(500,0,0),Facing);
+        if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DAMAGE %s checks=%d/154"),Passed==154 && ShoulderPassed && BodyOnly && ThroughVest && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        // Drive the same server path as regular play, away from level geometry.
+        const FVector Garage=Centre+FVector(2500,0,0);
+        auto* Car=World->SpawnActor<AShadyportCar>(Garage,FRotator::ZeroRotator);
+        bool Door=false, Through=false, Restored=false;
+        if (Car)
+        {
+            GS->StartSeconds=-1;
+            for (int32 Model=AShadyportCar::LastGarageCar;Model>=0;--Model)
+            {
+                if (!Car->SelectFleetCar(Model)) { UE_LOG(LogTemp,Error,TEXT("SHADYPORT_GLASS_MODEL FAIL select=%d"),Model); continue; }
+                Target->Ride=Car;
+                const FVector Head=Target->SeatedHead();
+                const FVector From=Head-FVector(0,400,0);
+                FHitResult First,Second;
+                uint8 Surface=0;
+                uint64 Anchor=0;
+                ShadyportShot::Resolve(World,From,Head,FCollisionQueryParams::DefaultQueryParam,First,Surface,Anchor);
+                const bool Pane=First.GetActor()==Car && Surface==ShadyportContact::Glass && Car->BreakPane(Anchor);
+                Car->UpdateBodyDamage(0.f);
+                ShadyportShot::Resolve(World,From,Head,FCollisionQueryParams::DefaultQueryParam,Second,Surface,Anchor);
+                const bool Clear=Second.GetActor()==Target && ShadyportShot::IsHead(Second);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GLASS_MODEL %s model=%d bit=%d first=%s second=%s"),
+                    Pane && Clear ? TEXT("PASS") : TEXT("FAIL"),Model,int(Car->BrokenPanes),
+                    *(First.ImpactPoint-Garage).ToString(),*(Second.ImpactPoint-Garage).ToString());
+                Target->Ride=nullptr;
+                FHitResult RepairedHit;
+                const bool Repaired=Car->RepairInPlace() && !Car->BrokenPanes && Car->Pits.IsEmpty();
+                if (!Repaired || !Car->PanelContact(From,Head,RepairedHit,Anchor,Surface) || Surface!=ShadyportContact::Glass)
+                    UE_LOG(LogTemp,Error,TEXT("SHADYPORT_GLASS_MODEL FAIL restore=%d"),Model);
+            }
+            Target->Ride=Car;
+            Car->Driver=Target;
+            Target->HP=1;
+            Target->Armor=0;
+            Target->ShieldUntil=0;
+            Source->BotNumber=1;
+            Source->bBotEast=false;
+            Source->PrimaryDesign=0;
+            Source->bCompact=false;
+            Source->AimBot=FVector::RightVector;
+            const auto Fire=[&](double Height)
+            {
+                Source->SetActorLocation(Garage+FVector(-22,-400,Height-Source->LowEyeHeight()));
+                Source->Charge=Source->Capacity();
+                Source->ServerReady=Source->EquipUntil=Source->ReloadUntil=0;
+                Source->ServerAttempt_Implementation();
+            };
+            Fire(-8.);
+            Door=Target->HP==1 && Car->BrokenPanes==0 && !Car->Pits.IsEmpty();
+            const auto* Before=Car->PanelMesh();
+            Fire(35.);
+            Car->UpdateBodyDamage(0.f);
+            if (FApp::CanEverRender())
+            {
+                const auto* After=Car->PanelMesh();
+                const int32 Slot=Before ? Before->GetMaterialIndex(TEXT("CabinGlass")) : INDEX_NONE;
+                const auto* Tint=Slot==INDEX_NONE ? nullptr : Before->GetMaterial(Slot);
+                const bool Rendered=Tint && Tint->GetBlendMode()==BLEND_Translucent &&
+                    After && After!=Before && After->GetNumTriangles(0)<Before->GetNumTriangles(0);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GLASS_RENDER %s slot=%d before=%d after=%d"),
+                    Rendered ? TEXT("PASS") : TEXT("FAIL"),Slot,Before ? Before->GetNumTriangles(0) : 0,
+                    After ? After->GetNumTriangles(0) : 0);
+            }
+            // Former track checks on the GT's atlas islands, frame and roof.
+            const auto CheckSurface=[&](FVector Begin,FVector End,uint8 Expected)
+            {
+                FHitResult Contact;
+                uint8 Surface=0;
+                uint64 Anchor=0;
+                return Car->PanelContact(Garage+Begin,Garage+End,Contact,Anchor,Surface) && Surface==Expected;
+            };
+            const bool Intact=CheckSurface({-22,310,37},{-22,0,37},ShadyportContact::Glass) &&
+                CheckSurface({65,0,180},{65,0,0},ShadyportContact::Glass) &&
+                CheckSurface({-114,0,180},{-114,0,0},ShadyportContact::Glass) &&
+                CheckSurface({-38,0,180},{-38,0,0},ShadyportContact::Metal) &&
+                CheckSurface({-22,-310,48},{-22,0,48},ShadyportContact::Metal) &&
+                !CheckSurface({-22,-310,37},{-22,0,37},ShadyportContact::Glass);
+            Through=Intact && Car->BrokenPanes==4 && Target->Out() && !Target->Ride && !Car->Driver;
+            FHitResult Face;
+            uint8 Kind=0;
+            uint64 Address=0;
+            Restored=Car->RepairInPlace() && !Car->BrokenPanes &&
+                Car->PanelContact(Garage+FVector(-22,-300,35),Garage+FVector(-22,0,35),Face,Address,Kind) &&
+                Kind==ShadyportContact::Glass;
+            GS->StartSeconds=SavedStart;
+            Car->Destroy();
+        }
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GLASS %s door=%d through=%d repair=%d"),
+            Door && Through && Restored ? TEXT("PASS") : TEXT("FAIL"),int(Door),int(Through),int(Restored));
+        Target->Destroy();
+        Source->Destroy();
+    }
+};
+namespace
+{
+    FAutoConsoleCommandWithWorld DamageZoneTest(TEXT("Shadyport.TestDamageZones"),TEXT("Check patio HP deltas."),
+        FConsoleCommandWithWorldDelegate::CreateStatic(&FShadyportDamageTest::TestDamageZones));
+}
+#endif

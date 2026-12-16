@@ -1,0 +1,283 @@
+#include "ShadyportCity.h"
+#include "ShadyportGame.h"
+#include "ShadyportCaldeira.h"
+#include "ShadyportBlock.h"
+#include "ShadyportConnection.h"
+#include "ShadyportPort.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Net/UnrealNetwork.h"
+
+void AShadyportPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AShadyportPlayerController,bParcel);
+    DOREPLIFETIME(AShadyportPlayerController,Cloth);
+    DOREPLIFETIME(AShadyportPlayerController,Watches);
+    DOREPLIFETIME(AShadyportPlayerController,SaleStart);
+    DOREPLIFETIME(AShadyportPlayerController,Applying);
+    DOREPLIFETIME(AShadyportPlayerController,ApplyEnd);
+    DOREPLIFETIME(AShadyportPlayerController,CoffeeUntil);
+    DOREPLIFETIME(AShadyportPlayerController,bCard);
+    DOREPLIFETIME(AShadyportPlayerController,Cipher);
+    DOREPLIFETIME(AShadyportPlayerController,Decoded);
+    DOREPLIFETIME(AShadyportPlayerController,Report);
+    DOREPLIFETIME(AShadyportPlayerController,ReportUntil);
+    DOREPLIFETIME(AShadyportPlayerController,bFieldReady);
+    DOREPLIFETIME(AShadyportPlayerController,FieldPack);
+    DOREPLIFETIME(AShadyportPlayerController,FieldEquipment);
+    DOREPLIFETIME(AShadyportPlayerController,FieldShortcuts);
+    DOREPLIFETIME(AShadyportPlayerController,FieldExternal);
+    DOREPLIFETIME(AShadyportPlayerController,FieldTitle);
+    DOREPLIFETIME(AShadyportPlayerController,FieldSubtitle);
+}
+
+void AShadyportPlayerController::CityNotice_Implementation(const FString& Message)
+{
+    CityMessage=Message;
+    MessageUntil=GetWorld()->GetTimeSeconds()+3.5;
+    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CITY notice=%s"),*Message);
+}
+
+
+void AShadyportPlayerController::ServerCityAction_Implementation(int32 Choice)
+{
+    if (Choice<1 || Choice>4) return;
+    if (auto* GM=GetWorld()->GetAuthGameMode<AShadyportGameMode>())
+        GM->CityAction(Cast<AShadyportCharacter>(GetPawn()),Choice);
+}
+
+void AShadyportGameMode::ClearJob(AShadyportCharacter* Player)
+{
+    if (auto* PS=Player->GetPlayerState<AShadyportPlayerState>()) PS->bWanted=false;
+    if (auto* GS=GetGameState<AShadyportGameState>(); GS->Block && Player->IsBot())
+    {
+        auto& Visit=GS->Block->Agents[Player->BotNumber];
+        Visit.bCard=Visit.bParcel=false;
+        Visit.Cipher=Visit.Decoded=0;
+    }
+    if (auto* PC=Cast<AShadyportPlayerController>(Player->GetController()))
+    {
+        PC->LoseGoods(Player,false);
+        PC->bCard=PC->bParcel=false;
+        PC->Cipher=PC->Decoded=0;
+    }
+}
+
+void AShadyportGameMode::ResetBank()
+{
+    auto* GS=GetGameState<AShadyportGameState>();
+    if (Rules.Owner>=0) Rules.Drop(Rules.Owner);
+    else ++Rules.Revision;
+    Holder.Reset();
+    GS->Cargo=nullptr;
+    GS->bLocked=true;
+    GS->bSealBroken=GS->bFlying=false;
+    GS->Bag=CaseStart;
+    GS->BagYaw=0;
+    BankTimeout=0;
+    if (GS->Block)
+        for (auto& Agent : GS->Block->Agents) Agent.Cipher=Agent.Decoded=0;
+    for (TActorIterator<AShadyportPlayerController> It(GetWorld());It;++It)
+    {
+        It->Cipher=It->Decoded=0;
+        if (auto* P=Cast<AShadyportCharacter>(It->GetPawn())) P->UseStart=0;
+    }
+    Publish();
+}
+
+void AShadyportGameMode::CityAction(AShadyportCharacter* Player,int32 Choice)
+{
+    using namespace ShadyportCity;
+    auto* GS=GetGameState<AShadyportGameState>();
+    if (!GS->bCity || !Player || !Player->OnFootNow()) return;
+    auto* PC=Cast<AShadyportPlayerController>(Player->GetController());
+    auto* PS=Player->GetPlayerState<AShadyportPlayerState>();
+    const double Now=GetWorld()->GetTimeSeconds();
+    auto* Block=GS->Block.Get();
+    if (Block && Block->Shop.bLab) return;
+    auto* Agent=Block && Player->IsBot() ? &Block->Agents[Player->BotNumber] : nullptr;
+    if (!PS || (!PC && !Agent)) return;
+    if (!Block && !PC->bHasBase) return;
+    auto& NextAction=Agent ? Agent->NextAction : PC->NextAction;
+    auto& NextReport=Agent ? Agent->NextReport : PC->NextReport;
+    auto& bParcel=Agent ? Agent->bParcel : PC->bParcel;
+    auto& bCard=Agent ? Agent->bCard : PC->bCard;
+    auto& Cipher=Agent ? Agent->Cipher : PC->Cipher;
+    auto& Decoded=Agent ? Agent->Decoded : PC->Decoded;
+    const auto Notify=[&](const TCHAR* Message){ if (PC) PC->CityNotice(Message); };
+    const auto Credit=[&](uint8 Job)
+    {
+        if (Block) Block->Reward(*this,Job);
+        else PC->CityReward(Job);
+    };
+    if (Now<NextAction) return;
+    NextAction=Now+.08;
+    const FVector Here=Player->GetActorLocation();
+    const auto Near=[&](FVector Point){return FVector::DistSquared(Here,Point)<=Reach*Reach;};
+    if (PS->Profile==Civil && Choice==0)
+    {
+        if (!bParcel && Near(Block ? FShadyportBlock::Dispatch : Dispatch))
+        {
+            bParcel=true;
+            Notify(TEXT("Package picked up   /   Deliver to the dock"));
+        }
+        else if (bParcel && Near(Block ? FShadyportBlock::Depot : Depot))
+        {
+            bParcel=false;
+            Credit(Civil);
+        }
+        return;
+    }
+    if ((PS->Profile==Civil && Choice==4) || (PS->Profile==Police && Choice==0))
+    {
+        const bool Witness=PS->Profile==Civil;
+        if (Witness && Now<NextReport) { Notify(TEXT("Wait before reporting again")); return; }
+        AShadyportCharacter* Suspect=nullptr;
+        double Distance=Witness ? 2500. : 210.;
+        for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
+        {
+            const auto* Other=It->GetPlayerState<AShadyportPlayerState>();
+            if (!Other || Other->Profile!=Thief || !Other->bWanted || !It->OnFootNow()) continue;
+            const double D=FVector::Dist(Here,It->GetActorLocation());
+            if (D>Distance || !Caldeira::CanSee(*Player,It->GetActorLocation())) continue;
+            if (PC)
+            {
+                if (!PC->LineOfSightTo(*It,Player->GetPawnViewLocation())) continue;
+            }
+            else
+            {
+                FCollisionQueryParams Sight(SCENE_QUERY_STAT(VisitSight),false,Player);
+                Sight.AddIgnoredActor(*It);
+                if (GetWorld()->LineTraceTestByChannel(Player->GetPawnViewLocation(),It->GetActorLocation(),ECC_Visibility,Sight)) continue;
+            }
+            Suspect=*It;
+            Distance=D;
+        }
+        if (!Suspect) { Notify(TEXT("No visible suspect nearby")); return; }
+        if (Witness)
+        {
+            NextReport=Now+10;
+            int32 Receivers=0;
+            if (Block) { Block->ReportCrime(GetWorld()); ++Receivers; }
+            for (TActorIterator<AShadyportPlayerController> It(GetWorld());It;++It)
+            {
+                const auto* Officer=It->GetPlayerState<AShadyportPlayerState>();
+                if (!Officer || Officer->Profile!=Police) continue;
+                It->Report=Suspect->GetActorLocation();
+                It->ReportUntil=GS->GetServerWorldTimeSeconds()+30;
+                It->CityNotice(TEXT("Civilian report   /   Last position marked"));
+                ++Receivers;
+            }
+            Notify(Receivers ? TEXT("Report sent to the police") : TEXT("No officers on duty"));
+        }
+        else
+        {
+            const bool Seized=Holder.Get()==Suspect;
+            ClearJob(Suspect);
+            if (Seized) ResetBank();
+            Eliminate(Suspect);
+            if (auto* Other=Cast<AShadyportPlayerController>(Suspect->GetController()))
+                Other->CityNotice(TEXT("Arrested   /   Loot seized, equipment kept"));
+            if (PC) PC->ReportUntil=0;
+            Credit(Police);
+        }
+        return;
+    }
+    if (!Block || PS->Profile!=Thief || !GS->bLocked) return;
+    if (!Choice && Near(Block ? FShadyportBlock::Card : Card))
+    {
+        bCard=true;
+        PS->bWanted=true;
+        Notify(TEXT("Keycard picked up"));
+        return;
+    }
+    if (!Near(Block ? FShadyportBlock::Vault : Vault) || !bCard) return;
+    if (!Choice)
+    {
+        if (!GS->bSealBroken)
+        {
+            GS->bSealBroken=true;
+            BankTimeout=Now+90;
+            Notify(TEXT("Seal destroyed   /   Connect the decoder"));
+        }
+        else if (!Cipher)
+        {
+            Cipher=100*FMath::RandRange(1,3)+10*FMath::RandRange(1,3)+FMath::RandRange(1,3);
+            Decoded=0;
+        }
+        return;
+    }
+    if (!Cipher || !GS->bSealBroken || Choice>3) return;
+    // The safe displays the encrypted symbols backwards. Decode from the right.
+    const int32 Divisor=Decoded==0 ? 1 : Decoded==1 ? 10 : 100;
+    if (Choice!=Cipher/Divisor%10)
+    {
+        Decoded=0;
+        Notify(TEXT("Wrong sequence   /   Start again from the right"));
+        return;
+    }
+    if (++Decoded<3) return;
+    if (!Block && !PC->FieldFitsCase())
+    {
+        Decoded=2;
+        Notify(TEXT("Free a two-by-two area for the bag"));
+        return;
+    }
+    if (!Rules.Pickup(PS->GetPlayerId(),Rules.Revision)) return;
+    Holder=Player;
+    Cipher=Decoded=0;
+    bCard=false;
+    GS->bLocked=false;
+    BankTimeout=0;
+    Publish();
+    Notify(TEXT("Vault open   /   Take the bag to the loading dock"));
+}
+
+void AShadyportGameMode::CityTick(float Dt)
+{
+    auto* GS=GetGameState<AShadyportGameState>();
+    const double Now=GetWorld()->GetTimeSeconds();
+    if (!GS->Block) TradeStep();
+    if (GS->bLocked)
+    {
+        if (BankTimeout>0 && Now>=BankTimeout) ResetBank();
+        return;
+    }
+    AdvanceBag(Dt);
+    if (Rules.Owner>=0 && (!Holder.IsValid() || (!Holder->GetController() && !(GS->Block && Holder->IsBot())))) DropCase(true);
+    auto* Runner=Holder.Get();
+    if (!Runner)
+    {
+        if (BankTimeout<=0) BankTimeout=Now+120;
+        if (Now>=BankTimeout) ResetBank();
+        return;
+    }
+    BankTimeout=0;
+    if (!Runner->OnFootNow() || !Runner->GetCharacterMovement()->IsMovingOnGround() ||
+        !(GS->Block ? GS->Block->Aboard(Runner->GetActorLocation()) : ShadyportPort::AtQuay(Runner->GetActorLocation())))
+    {
+        if (Rules.Started>=0) { Rules.Started=-1; Publish(); }
+        return;
+    }
+    if (Rules.Started<0) { Rules.Started=GS->Elapsed(); Publish(); return; }
+    if (GS->Elapsed()-Rules.Started<ShadyportRules::CaseState::Hold) return;
+    auto* PC=Cast<AShadyportPlayerController>(Runner->GetController());
+    const int32 Sale=PC ? PC->Goods().Value()+PC->FieldLootValue() : 0;
+    if (!GS->Block && (!PC || !PC->bHasBase)) return;
+    ClearJob(Runner);
+    ResetBank();
+    if (GS->Block)
+    {
+        GS->Block->Reward(*this,ShadyportCity::Thief);
+        ResetRunner(Runner);
+        return;
+    }
+    if (PC)
+    {
+        if (GetNetMode()==NM_ListenServer && PC->IsLocalController()) ResetRunner(Runner);
+        PC->CityReward(ShadyportCity::Thief,Sale,true);
+    }
+}

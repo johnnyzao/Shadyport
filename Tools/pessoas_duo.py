@@ -49,5 +49,5 @@ cam.data.lens=76
 orientation((0,0,1.576))
 scene.render.resolution_x=1440
 scene.render.resolution_y=900
-scene.render.filepath=str(root/'.artifacts/human-fuga/Duarte-Leonor.png')
+scene.render.filepath=str(root/'.artifacts/human-shadyport/Duarte-Leonor.png')
 bpy.ops.render.render(write_still=True)

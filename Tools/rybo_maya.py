@@ -1,4 +1,4 @@
-﻿"""Build the FUGA C2 runners in Blender 4.5.
+﻿"""Build the Shadyport C2 runners in Blender 4.5.
 
 blender -b --python-exit-code 1 --python Tools/rybo_maya.py -- Rybo
 blender -b --python-exit-code 1 --python Tools/rybo_maya.py -- Maya .artifacts/<run>
@@ -874,7 +874,7 @@ def validate(path):
     upper = [max(a["max"][i] for a in accessors) for i in range(3)]
     assert abs(lower[1]) < .001 and 1.72 < upper[1] < 2.1,(lower,upper)
     triangles = sum(contents["accessors"][p["indices"]]["count"]//3 for p in primitives)
-    print(f"FUGA_RUNNER {path.parent.name}/{path.name} min={lower} max={upper} "
+    print(f"SHADYPORT_RUNNER {path.parent.name}/{path.name} min={lower} max={upper} "
           f"triangles={triangles} bytes={length} clips={clips}",flush=True)
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -898,7 +898,7 @@ def validate(path):
     changes = [max((a-b).length for a,b in zip(samples[0],phase)) for phase in samples[1:]]
     assert max(changes) > .20,changes
     assert changes[-1] < .001,changes
-    print(f"FUGA_RUNNER_ROUNDTRIP {path.stem} samples={changes}", flush=True)
+    print(f"SHADYPORT_RUNNER_ROUNDTRIP {path.stem} samples={changes}", flush=True)
 
 
 if __name__ == "__main__":

@@ -26,17 +26,17 @@ def check_menu_idle(app):
                            creationflags=subprocess.CREATE_NO_WINDOW)
             text = log.read_text(encoding="utf-8", errors="replace")
             play = text.split("FPlatformMisc::RequestExit(", 1)[0]
-            if "FUGA_GALLERY clips=" not in play or re.search(
+            if "SHADYPORT_GALLERY clips=" not in play or re.search(
                     r"GALLERY_TEST FAIL|Fatal error|Ensure condition failed|: Error:", text):
                 raise RuntimeError(f"Menu failed during {mode} check")
             if mode == "manual":
-                if 't.MaxFPS = "30"' not in play or "FUGA_MENU idle=" in play:
+                if 't.MaxFPS = "30"' not in play or "SHADYPORT_MENU idle=" in play:
                     raise RuntimeError("The menu did not respect an explicit frame limit")
             else:
                 # The gallery sends Down and Enter after the catalogue check. EndPlay alone
                 # would also clear the cap, so require recovery before the first exit request.
-                if not re.search(r"FUGA_MENU idle=1 limit=60\.0.*GALLERY_TEST menu art="
-                                 r".*FUGA_MENU idle=0 limit=0\.0", play, re.DOTALL):
+                if not re.search(r"SHADYPORT_MENU idle=1 limit=60\.0.*GALLERY_TEST menu art="
+                                 r".*SHADYPORT_MENU idle=0 limit=0\.0", play, re.DOTALL):
                     raise RuntimeError("Missing idle cap or recovery during navigation")
             print("Menu", mode, "PASS")
 
@@ -47,13 +47,13 @@ def sample(app, frames, scene="Baia"):
     with tempfile.TemporaryDirectory(prefix="frames-", dir=output) as temp:
         log = Path(temp) / "game.log"
         route = {"Baia": "Baia", "Menu": "Menu", "Base": "Menu?Base"}[scene]
-        args = [str(app.resolve()), "/Game/Fuga/Maps/" + route, "-game",
+        args = [str(app.resolve()), "/Game/Shadyport/Maps/" + route, "-game",
                 "-NoSound", "-unattended", "-NoSteam", "-NoAnalytics", "-NoCrashDialog",
                 "-NoSplash", "-NoLiveCoding", "-windowed", "-ResX=1920", "-ResY=1080",
                 "-RenderOffscreen", "-forcelogflush", "-ExecCmds=t.MaxFPS 0",
                 f"-csvCaptureFrames={frames}", f"-UserDir={temp}", f"-abslog={log}"]
         if scene == "Baia":
-            args.append("-FugaWalkthrough")
+            args.append("-ShadyportWalkthrough")
         startup = subprocess.STARTUPINFO()
         startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         startup.wShowWindow = subprocess.SW_HIDE
@@ -63,7 +63,7 @@ def sample(app, frames, scene="Baia"):
             while proc.poll() is None and time.monotonic() < expiry:
                 time.sleep(.5)
                 text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
-                if "FUGA_TEST FAIL" in text or "Fatal error" in text:
+                if "SHADYPORT_TEST FAIL" in text or "Fatal error" in text:
                     raise RuntimeError(text[-700:])
                 if "CSV finalize time" in text:
                     break
@@ -80,8 +80,8 @@ def sample(app, frames, scene="Baia"):
         if len(rows) < frames:
             raise RuntimeError("Incomplete CSV")
         level = route.split("?")[0]
-        load = re.search(r"Took ([\d.]+) seconds to LoadMap\(/Game/Fuga/Maps/" + level + r"\)", text)
-        if not load or (scene != "Baia" and "FUGA_GALLERY clips=" not in text):
+        load = re.search(r"Took ([\d.]+) seconds to LoadMap\(/Game/Shadyport/Maps/" + level + r"\)", text)
+        if not load or (scene != "Baia" and "SHADYPORT_GALLERY clips=" not in text):
             raise RuntimeError("The expected scene did not load")
         print(app, scene, "1080p, uncapped, offscreen, no audio", f"map_load_ms={1000*float(load[1]):.1f}")
         for key in ("FrameTime", "GameThreadTime", "RenderThreadTime", "GPUTime", "RHI/DrawCalls"):
@@ -96,12 +96,12 @@ def sample(app, frames, scene="Baia"):
             print(f"{key} n={len(values)} median={middle:.2f} p95={p95:.2f} p99={p99:.2f}{timing}")
         print("material fallbacks", text.count("missing usage flag"),
               "renderer switches", text.count("Set new viewmode"),
-              "first plate", "FUGA_TEST step=1 " in text)
+              "first plate", "SHADYPORT_TEST step=1 " in text)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("game", type=Path, help="internal Fuga/Binaries/Win64/Fuga.exe")
+    parser.add_argument("game", type=Path, help="internal Shadyport/Binaries/Win64/Shadyport.exe")
     parser.add_argument("--frames", type=int, default=1200)
     parser.add_argument("--scene", choices=["Baia", "Menu", "Base", "MenuIdle"], default="Baia",
                         help="MenuIdle tests idle and recovery without recording a CSV")

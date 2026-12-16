@@ -1,0 +1,1913 @@
+#include "ShadyportWalkthrough.h"
+#include "CoreMinimal.h"
+
+#if !UE_BUILD_SHIPPING
+#include "ShadyportGame.h"
+#include "ShadyportEstaleiro.h"
+#include "ShadyportConnection.h"
+#include "ShadyportRunnerAppearance.h"
+#include "ShadyportSettings.h"
+#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/AnimationAsset.h"
+#include "Audio.h"
+#include "AudioDevice.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "ShadyportCar.h"
+#include "ShadyportBlock.h"
+#include "ShadyportContact.h"
+#include "EngineUtils.h"
+#include "Components/BoxComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "InputKeyEventArgs.h"
+#include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
+#include "UnrealClient.h"
+
+// Only enabled by -ShadyportWalkthrough, one local player per test process.
+// Each process checks the state it observes through its own local controller.
+namespace ShadyportWalkthrough
+{
+    void TickFleetNet(AShadyportCharacter& Runner);
+
+    static void TickPerspective(AShadyportCharacter& Runner,APlayerController& PC,const AShadyportGameState& GS)
+    {
+        UWorld* World=Runner.GetWorld();
+        if (GS.Elapsed()<0) return;
+        const double Now=World->GetTimeSeconds();
+        const FVector Start(-14200,-11500,3598);
+        static int32 Step=0;
+        static double Changed=Now;
+        static UBoxComponent* Panel=nullptr;
+        static AShadyportCar* Car=nullptr;
+        static FRotator BeforeExit;
+        static int32 AmmoBefore=0;
+        static FRotator Firing;
+        static bool bDone=false;
+        if (bDone) return;
+        const auto Key=[&](FKey K,bool bDown)
+        {
+            PC.InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                K,bDown ? IE_Pressed : IE_Released,bDown ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+        };
+        const auto Next=[&](){ ++Step; Changed=Now; };
+        const auto Finish=[&](bool bPass)
+        {
+            bDone=true;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s perspective step=%d age=%.3f"),bPass ? TEXT("PASS") : TEXT("FAIL"),Step,Now-Changed);
+        };
+        if (Now-Changed>4.) return Finish(false);
+        FMinimalViewInfo View;
+        Runner.CalcCamera(0,View);
+        static const FName EyeName(TEXT("Eyes"));
+        const auto* Eyes=FindObjectFast<UCameraComponent>(&Runner,EyeName);
+        if (!Eyes) return Finish(false);
+        const FVector Eye=Eyes->GetComponentLocation();
+        const double Distance=FVector::Dist(View.Location,Eye);
+        // Positive over the right shoulder, negative over the left.
+        const double Lateral=FVector::DotProduct(View.Location-Eye,FRotationMatrix(View.Rotation).GetUnitAxis(EAxis::Y));
+        const double Age=Now-Changed;
+        const auto Report=[&](const TCHAR* State)
+        {
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE %s elapsed_ms=%.0f offset=%.1f"),State,Age*1000.,Distance);
+        };
+        // The world point under the reticle must survive a change of perspective.
+        static FVector Held;
+        const auto Aimed=[&]()
+        {
+            FHitResult Hit;
+            const FVector End=View.Location+View.Rotation.Vector()*4500.;
+            return World->LineTraceSingleByChannel(Hit,View.Location,End,ECC_Visibility,
+                FCollisionQueryParams(SCENE_QUERY_STAT(PerspectiveHeld),false,&Runner)) ? FVector(Hit.ImpactPoint) : End;
+        };
+        const auto KeepsPoint=[&](const TCHAR* State)
+        {
+            const double Drift=FVector::Dist(Aimed(),Held);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE %s held_drift=%.2f"),State,Drift);
+            return Drift<6.;
+        };
+        // Third person holds the weapon in the hand under the lens: right shoulder right hand, left shoulder left hand,
+        // with the barrel still along the view.
+        const auto Holds=[&](const TCHAR* State,bool bLeft)
+        {
+            static const FName ModelName(TEXT("EstaleiroRemote"));
+            const auto* Model=FindObjectFast<UStaticMeshComponent>(&Runner,ModelName);
+            if (!Model) return false;
+            const FVector Right=FRotationMatrix(View.Rotation).GetUnitAxis(EAxis::Y);
+            const FVector At=Model->GetComponentLocation();
+            const double Side=FVector::DotProduct(At-Eye,Right);
+            const double Facing=FVector::DotProduct(Model->GetForwardVector().GetSafeNormal2D(),View.Rotation.Vector().GetSafeNormal2D());
+            const double ToLeft=FVector::Dist(At,Runner.GetMesh()->GetSocketLocation(TEXT("hand_l")));
+            const double ToRight=FVector::Dist(At,Runner.GetMesh()->GetSocketLocation(TEXT("hand_r")));
+            const double FromLens=FVector::DotProduct(At-View.Location,Right);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE %s hold_side=%.1f facing=%.3f to_left=%.1f to_right=%.1f from_lens=%.1f"),
+                State,Side,Facing,ToLeft,ToRight,FromLens);
+            return (bLeft ? Side<-5. && ToLeft<ToRight : Side>5. && ToRight<ToLeft) && Facing>.9;
+        };
+        const auto PlaceBox=[&](FVector Centre,FVector Extent)
+        {
+            auto* Fixture=World->SpawnActor<AActor>();
+            auto* Box=NewObject<UBoxComponent>(Fixture);
+            Fixture->SetRootComponent(Box);
+            Box->SetBoxExtent(Extent);
+            Box->SetCollisionProfileName(TEXT("BlockAll"));
+            Box->RegisterComponent();
+            Box->SetWorldLocation(Centre);
+            return Box;
+        };
+        static double StandingZ=0.;
+        switch (Step)
+        {
+        case 0:
+        {
+            // A clear runway above the map makes the centre-ray and wall
+            // checks independent of parked cars and changing city geometry.
+            PlaceBox(Start-FVector(0,0,118),FVector(2600,900,20));
+            Runner.StartLife(Start,FRotator::ZeroRotator);
+            PC.SetControlRotation(FRotator::ZeroRotator);
+            if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCarCamera")))
+            {
+                Step=107;
+                Changed=Now;
+                return;
+            }
+            Panel=PlaceBox(Start+FVector(1000,0,45),FVector(10,110,130));
+            return Next();
+        }
+        case 1:
+            if (Age<.20) return;
+            if (Distance<235 || Runner.GetMesh()->bOwnerNoSee) return Finish(false);
+            StandingZ=View.Location.Z;
+            Runner.Crouch();
+            Step=201;
+            Changed=Now;
+            return;
+        case 201:
+            if (!Runner.bIsCrouched || Age<.5) return;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE crouch_delta_cm=%.3f"),View.Location.Z-StandingZ);
+            if (FMath::Abs(View.Location.Z-StandingZ)>1.) return Finish(false);
+            Runner.UnCrouch();
+            return Next();
+        case 202:
+            if (Runner.bIsCrouched || Age<.5) return;
+            if (FMath::Abs(View.Location.Z-StandingZ)>1.) return Finish(false);
+            Step=1;
+            Held=Aimed();
+            Key(EKeys::W,true);
+            Key(EKeys::Z,true);
+            return Next();
+        case 2:
+        {
+            Key(EKeys::Z,false);
+            FHitResult Hit;
+            const FVector End=View.Location+PC.GetControlRotation().Vector()*4500.;
+            World->LineTraceSingleByChannel(Hit,View.Location,End,ECC_Visibility,
+                FCollisionQueryParams(SCENE_QUERY_STAT(PerspectiveTest),false,&Runner));
+            const double Centre=FVector::DotProduct((Hit.ImpactPoint-View.Location).GetSafeNormal(),View.Rotation.Vector());
+            if (Hit.GetComponent()!=Panel || Centre<.99999)
+            {
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE centre=%.8f hit=%s eye=%s rot=%s"),
+                    Centre,*GetNameSafe(Hit.GetComponent()),*Eye.ToString(),*View.Rotation.ToString());
+                return Finish(false);
+            }
+            if (Distance>.5) return;
+            if (Age<.11 || Age>.21 || !Runner.GetMesh()->bOwnerNoSee || Runner.GetVelocity().X<1 ||
+                !KeepsPoint(TEXT("first-keeps-point"))) return Finish(false);
+            Report(TEXT("manual-first"));
+            Key(EKeys::W,false);
+            Key(EKeys::Z,true);
+            return Next();
+        }
+        case 3:
+            Key(EKeys::Z,false);
+            if (Distance<267) return;
+            if (Age<.07 || Age>.16) return Finish(false);
+            if (!KeepsPoint(TEXT("third-keeps-point"))) return Finish(false);
+            Report(TEXT("manual-third"));
+            // Put a collision surface just behind the pawn's eye.
+            Panel->SetWorldLocation(Eye-FVector(65,0,0));
+            return Next();
+        case 4:
+            if (Distance>.5 || !Runner.GetMesh()->bOwnerNoSee) return Finish(false);
+            Report(TEXT("wall"));
+            Panel->SetWorldLocation(Eye+FVector(250,0,0));
+            Runner.PerspectiveOptions.Mode=ShadyportSettings::EPerspectiveMode::Automatic;
+            // The perspective switches turned the view onto the held point; firing must not turn it further.
+            Firing=PC.GetControlRotation();
+            AmmoBefore=Runner.Ammo();
+            Key(EKeys::LeftMouseButton,true);
+            return Next();
+        case 5:
+            if (!View.Rotation.Equals(Firing,.01) || !PC.GetControlRotation().Equals(Firing,.01)) return Finish(false);
+            if (Age<.25) return;
+            // Aim and release with a wall just ahead: releasing must not swing the view onto it.
+            Panel->SetWorldLocation(Eye+FVector(120,0,0));
+            if (Runner.Ammo()>=AmmoBefore || Distance<235 || Runner.Aim>.01f ||
+                !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
+            Report(TEXT("fire-third-no-zoom"));
+            Key(EKeys::LeftMouseButton,false);
+            Key(EKeys::RightMouseButton,true);
+            return Next();
+        case 6:
+            if (Age<.35) return;
+            if (Distance>.5 || !Runner.ShowsFirstPerson() || Runner.Aim<.98f || View.FOV>=Runner.BaseFov-5.f)
+                return Finish(false);
+            Report(TEXT("aim-held-first"));
+            Firing=PC.GetControlRotation();
+            Key(EKeys::RightMouseButton,false);
+            return Next();
+        case 7:
+        {
+            if (Age<.4) return;
+            if (Distance<235 || Runner.Aim>.01f || !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
+            const double Swing=FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(
+                FVector::DotProduct(Firing.Vector(),PC.GetControlRotation().Vector()),-1.,1.)));
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE near-wall-release swing_deg=%.2f"),Swing);
+            if (Swing>4.) return Finish(false);
+            Report(TEXT("aim-release-third"));
+            // A wall along the right shoulder: Automática moves the lens over the left one.
+            Panel->SetBoxExtent(FVector(200,10,130));
+            Panel->SetWorldLocation(Eye+FVector(-100,60,0));
+            Step=100;
+            Changed=Now;
+            return;
+        }
+        case 100:
+            if (Age<.6) return;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE shoulder-wall lateral=%.1f"),Lateral);
+            if (Lateral<-1. || !Holds(TEXT("hold-right-wall"),false)) return Finish(false);
+            Report(TEXT("shoulder-stays-right"));
+            Panel->DestroyComponent();
+            Step=101;
+            Changed=Now;
+            return;
+        case 101:
+            if (Age<.4) return;
+            if (Lateral<40 || !Holds(TEXT("hold-right"),false)) return Finish(false);
+            Report(TEXT("shoulder-clear-right"));
+            Key(EKeys::N,true);
+            Step=102;
+            Changed=Now;
+            return;
+        case 102:
+            Key(EKeys::N,false);
+            if (Age<.4) return;
+            if (Lateral>-40 || !Holds(TEXT("hold-left"),true)) return Finish(false);
+            Report(TEXT("shoulder-key-left"));
+            // From the left shoulder: aim into first person and back, keeping the point under the reticle.
+            // A panel ahead gives the reticle a real point, as in the right-shoulder checks.
+            Panel=PlaceBox(Eye+View.Rotation.Vector()*1000,FVector(10,300,250));
+            Step=106;
+            Changed=Now;
+            return;
+        case 106:
+            if (Age<.1) return;
+            Held=Aimed();
+            Key(EKeys::RightMouseButton,true);
+            Step=104;
+            Changed=Now;
+            return;
+        case 104:
+            if (Age<.35) return;
+            if (Distance>.5 || !Runner.ShowsFirstPerson() || !KeepsPoint(TEXT("left-first-keeps-point"))) return Finish(false);
+            Report(TEXT("left-aim-first"));
+            Key(EKeys::RightMouseButton,false);
+            Step=105;
+            Changed=Now;
+            return;
+        case 105:
+            if (Age<.4) return;
+            if (Lateral>-40 || !KeepsPoint(TEXT("left-third-keeps-point"))) return Finish(false);
+            Report(TEXT("left-aim-release"));
+            Panel->DestroyComponent();
+            Key(EKeys::N,true);
+            Step=103;
+            Changed=Now;
+            return;
+        case 103:
+            Key(EKeys::N,false);
+            if (Age<.4) return;
+            if (Lateral<40 || !Holds(TEXT("hold-right-again"),false)) return Finish(false);
+            Report(TEXT("shoulder-key-right"));
+            [[fallthrough]];
+        case 107:
+            if (Age<.4) return;
+            Car=World->SpawnActor<AShadyportCar>(Runner.GetActorLocation()+FVector(0,220,-32),FRotator::ZeroRotator);
+            if (!Car) return Finish(false);
+            Car->bEast=Runner.East();
+            Key(EKeys::RightMouseButton,true);
+            Step=8;
+            Changed=Now;
+            return;
+        case 8:
+            if (Distance>240 || Distance<1) return;
+            Key(EKeys::F,true);
+            return Next();
+        case 9:
+            Key(EKeys::F,false);
+            if (Runner.Ride!=Car || Car->Driver!=&Runner || Distance<400) return Finish(false);
+            {
+                static FRotator Initial, HeldCamera;
+                static bool Sent=false, Moved=false;
+                if (!Sent)
+                {
+                    Initial=View.Rotation;
+                    Sent=true;
+                    for (const FKey& Axis : {EKeys::MouseX,EKeys::MouseY})
+                        PC.InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                            FInputDeviceId::CreateFromInternalId(0),Axis,Axis==EKeys::MouseX ? 9000.f : 80.f,World->GetDeltaSeconds(),1,FPlatformTime::Cycles64()));
+                    return;
+                }
+                if (!Moved)
+                {
+                    if (FMath::Abs(FRotator::NormalizeAxis(View.Rotation.Yaw-Initial.Yaw))<.1 ||
+                        FMath::Abs(View.Rotation.Pitch-Initial.Pitch)<.1) return;
+                    HeldCamera=View.Rotation;
+                    Moved=true;
+                    Report(TEXT("driver_mouse"));
+                }
+                if (!View.Rotation.Equals(HeldCamera,.01)) return Finish(false);
+                if (Age<1.65) return;
+                Report(TEXT("driver_no_recenter"));
+            }
+            Report(TEXT("driver"));
+            Key(EKeys::RightMouseButton,false);
+            Key(EKeys::Z,true);
+            Key(EKeys::W,true);
+            return Next();
+        case 10:
+            Key(EKeys::Z,false);
+            if (Car->Speed<450.) return;
+            BeforeExit=View.Rotation;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE exit_view=%s car_yaw=%.1f"),*BeforeExit.ToString(),Car->GetActorRotation().Yaw);
+            if (FMath::Abs(FRotator::NormalizeAxis(BeforeExit.Yaw-Car->GetActorRotation().Yaw))<5.) return Finish(false);
+            Key(EKeys::F,true);
+            return Next();
+        case 11:
+            Key(EKeys::F,false);
+            Key(EKeys::W,false);
+            if (Runner.Ride || Distance<170) return Finish(false);
+            if (!View.Rotation.Equals(BeforeExit,.1) ||
+                FMath::Abs(FRotator::NormalizeAxis(Runner.GetActorRotation().Yaw-BeforeExit.Yaw))>.1) return Finish(false);
+            Report(TEXT("moving-exit-third"));
+            Key(EKeys::Z,true);
+            return Next();
+        case 12:
+            Key(EKeys::Z,false);
+            if (Distance>.5) return;
+            if (Age>.25) return Finish(false);
+            Report(TEXT("moving-exit-first"));
+            Car->Speed=0;
+            Car->SetActorLocation(Runner.GetActorLocation()+FVector(0,220,-32),false,nullptr,ETeleportType::TeleportPhysics);
+            {
+                FActorSpawnParameters Params;
+                Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                auto* Driver=World->SpawnActor<AShadyportCharacter>(
+                    Car->GetActorLocation(),Car->GetActorRotation(),Params);
+                if (!Driver) return Finish(false);
+                Driver->Ride=Car;
+                Car->Driver=Driver;
+            }
+            Key(EKeys::F,true);
+            return Next();
+        case 13:
+            Key(EKeys::F,false);
+            if (Runner.Ride!=Car || Car->Driver==&Runner || Distance<400) return Finish(false);
+            PC.InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                FInputDeviceId::CreateFromInternalId(0),EKeys::MouseX,-700.f,World->GetDeltaSeconds(),1,FPlatformTime::Cycles64()));
+            Report(TEXT("passenger"));
+            return Next();
+        case 14:
+            BeforeExit=View.Rotation;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE exit_view=%s car_yaw=%.1f"),*BeforeExit.ToString(),Car->GetActorRotation().Yaw);
+            Key(EKeys::F,true);
+            return Next();
+        case 15:
+            Key(EKeys::F,false);
+            if (Runner.Ride || Distance>.5 || !Runner.ShowsFirstPerson()) return Finish(false);
+            if (!View.Rotation.Equals(BeforeExit,.1)) return Finish(false);
+            Report(TEXT("passenger-exit-first"));
+            Runner.PerspectiveOptions.bAimToggle=true;
+            Key(EKeys::Z,true);
+            return Next();
+        case 16:
+            Key(EKeys::Z,false);
+            if (Age<.15) return;
+            if (Distance<235) return Finish(false);
+            Runner.PerspectiveOptions.Mode=ShadyportSettings::EPerspectiveMode::Automatic;
+            Key(EKeys::RightMouseButton,true);
+            return Next();
+        case 17:
+            if (Age<.35) return;
+            if (Distance>.5 || Runner.Aim<.98f) return Finish(false);
+            Key(EKeys::RightMouseButton,false);
+            return Next();
+        case 18:
+            if (Age<.25) return;
+            if (Distance>.5 || Runner.Aim<.98f) return Finish(false);
+            Report(TEXT("toggle-keeps-aim"));
+            Key(EKeys::RightMouseButton,true);
+            return Next();
+        case 19:
+            Key(EKeys::RightMouseButton,false);
+            if (Age<.4) return;
+            if (Distance<235 || Runner.Aim>.01f || !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
+            Report(TEXT("toggle-second-press-third"));
+            return Finish(true);
+        }
+    }
+
+    static void TickHandling(AShadyportCharacter& Runner,APlayerController& PC,const AShadyportGameState& GS)
+    {
+        UWorld* World=Runner.GetWorld();
+        const double Now=World->GetTimeSeconds();
+        auto* Movement=Runner.GetCharacterMovement();
+        static int32 Model=0, Stage=0;
+        static double Changed=Now;
+        static bool bFinished=false;
+        static FTransform ReadyPose;
+        static float ReadyFov=0;
+        static double AtSpeed=0;
+        if (bFinished || GS.Elapsed()<0) return;
+
+        auto Key=[&](FKey K,bool bDown)
+        {
+            if (PC.IsInputKeyDown(K)!=bDown)
+                PC.InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                    FInputDeviceId::CreateFromInternalId(0),K,bDown ? IE_Pressed : IE_Released,
+                    bDown ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+        };
+        auto Next=[&](){ ++Stage; Changed=Now; };
+        auto Finish=[&](bool bPass)
+        {
+            bFinished=true;
+            for (const FKey& K:{EKeys::W,EKeys::LeftAlt,EKeys::LeftShift,EKeys::LeftControl,EKeys::R,
+                    EKeys::RightMouseButton,EKeys::LeftMouseButton}) Key(K,false);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s handling model=%d stage=%d speed=%.1f aim=%.3f ammo=%d slide=%d crouch=%d"),
+                bPass ? TEXT("PASS") : TEXT("FAIL"),Model+1,Stage,Runner.GetVelocity().Size2D(),
+                Runner.Aim,Runner.Ammo(),Runner.Sliding(),Movement->IsCrouching());
+        };
+        if (World->GetNetMode()!=NM_Standalone || Now-Changed>15.)
+            return Finish(false);
+
+        UStaticMeshComponent* ModelMesh=nullptr;
+        if (Stage>=2)
+        {
+            TInlineComponentArray<UStaticMeshComponent*> Pieces(&Runner);
+            for (auto* Item:Pieces)
+                if (Item->GetFName()==TEXT("EstaleiroLocal")) { ModelMesh=Item; break; }
+        }
+        auto* Arms=ModelMesh ? Cast<USkeletalMeshComponent>(ModelMesh->GetAttachParent()) : nullptr;
+        auto* Eyes=Arms ? Cast<UCameraComponent>(Arms->GetAttachParent()) : nullptr;
+        if (Stage>=2 && (!Arms || !Eyes || !ModelMesh->GetStaticMesh() ||
+            ModelMesh->GetAttachSocketName()!=TEXT("HandGrip_R") ||
+            !ModelMesh->GetStaticMesh()->GetPathName().StartsWith(Estaleiro::Designs[Model].MeshPath())))
+            return Finish(false);
+
+        const auto Pose=[&](){ return Arms->GetRelativeTransform(); };
+        const auto Clip=[&](const TCHAR* Name)
+        {
+            auto* Node=Arms->GetSingleNodeInstance();
+            return Node && GetNameSafe(Node->GetCurrentAsset()).Contains(Name);
+        };
+        const auto Photo=[&](const TCHAR* Name)
+        {
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_HANDLING model=%d state=%s speed=%.1f ammo=%d fov=%.2f"),
+                Model+1,Name,Runner.GetVelocity().Size2D(),Runner.Ammo(),Eyes->FieldOfView);
+            if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCapture")))
+                FScreenshotRequest::RequestScreenshot(
+                    FPaths::ProjectSavedDir()/FString::Printf(TEXT("Handling-%d-%s.png"),Model+1,Name),false,false);
+        };
+        const double Age=Now-Changed;
+        const double Speed=Runner.GetVelocity().Size2D();
+        // Explicit fixtures set the position and stock. Selection and every move
+        // and action under test go through the ordinary input bindings.
+        switch (Stage)
+        {
+        case 0:
+            Runner.StartLife(FVector(-14200,-11500,105),FRotator::ZeroRotator);
+            PC.SetControlRotation(FRotator::ZeroRotator);
+            // Keys 1/2 are rifle and pistol slots; Salina has no direct key.
+            if (Model==2) Runner.SelectDesign(2); else Key(ShadyportKeys::Get(ShadyportKeys::Slot(Model)),true);
+            return Next();
+        case 1:
+            if (Model!=2) Key(ShadyportKeys::Get(ShadyportKeys::Slot(Model)),false);
+            if (Age<.8 || Runner.DesignIndex()!=Model || !Movement->IsMovingOnGround()) return;
+            return Next();
+        case 2:
+            ReadyPose=Pose();
+            ReadyFov=Eyes->FieldOfView;
+            AtSpeed=0;
+            Key(EKeys::W,true);
+            Key(EKeys::LeftShift,true);
+            return Next();
+        case 3:
+            // Velocity changes before UpdateRig. Sample after the gait blend has settled.
+            if (Speed<800.) { AtSpeed=0; return; }
+            if (!AtSpeed) AtSpeed=Now;
+            if (Now-AtSpeed<.32) return;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK sprint model=%d dt=%.3f fov=%.2f ready=%.2f shift=%.2f"),
+                Model+1,Age,Eyes->FieldOfView,ReadyFov,FVector::Dist(Pose().GetLocation(),ReadyPose.GetLocation()));
+            if (Pose().Equals(ReadyPose,1.f) || Eyes->FieldOfView<=ReadyFov+.2f) return Finish(false);
+            Photo(TEXT("Run"));
+            Key(EKeys::LeftControl,true);
+            return Next();
+        case 4:
+            if (!Runner.Sliding() || !Movement->IsCrouching() || Age<.15) return;
+            if (Pose().Equals(ReadyPose,1.f)) return Finish(false);
+            Photo(TEXT("Slide"));
+            Key(EKeys::W,false);
+            Key(EKeys::LeftShift,false);
+            return Next();
+        case 5:
+            if (Runner.Sliding() || Speed>20. || Age<.65) return;
+            if (!Movement->IsCrouching() || Pose().Equals(ReadyPose,.2f)) return Finish(false);
+            Photo(TEXT("Crouch"));
+            Key(EKeys::RightMouseButton,true);
+            return Next();
+        case 6:
+            if (Runner.Aim<.98f) return;
+            Key(EKeys::LeftMouseButton,true);
+            return Next();
+        case 7:
+            if (Age>.24) return Finish(false);
+            if (Runner.Ammo()==Runner.Capacity()) return;
+            if (Runner.Ammo()!=Runner.Capacity()-1) return Finish(false);
+            Key(EKeys::LeftMouseButton,false);
+            Key(EKeys::RightMouseButton,false);
+            Key(EKeys::LeftControl,false);
+            return Next();
+        case 8:
+            if (Age<.65 || Runner.Aim>.01f || Movement->IsCrouching()) return;
+            if (Runner.Ammo()!=Runner.Capacity()-(Model==4 ? 3 : 1)) return Finish(false);
+            Key(EKeys::R,true);
+            return Next();
+        case 9:
+            Key(EKeys::R,false);
+            if (Runner.ReloadUntil<=Runner.Clock() || Age<.2) return;
+            if (!Clip(TEXT("Reload"))) return Finish(false);
+            Photo(TEXT("Partial"));
+            return Next();
+        case 10:
+            if (Runner.ReloadUntil>0 || Age<.25) return;
+            if (Runner.Ammo()!=Runner.Capacity()) return Finish(false);
+            (Runner.bCompact ? Runner.SpareCharge : Runner.Charge)=0;
+            Key(EKeys::R,true);
+            return Next();
+        case 11:
+            Key(EKeys::R,false);
+            if (Runner.ReloadUntil<=Runner.Clock() || Age<.2) return;
+            if (!Clip(TEXT("Reload")) || Runner.Ammo()!=0) return Finish(false);
+            Photo(TEXT("Empty"));
+            return Next();
+        case 12:
+            if (Runner.ReloadUntil>0 || Age<.25) return;
+            if (Runner.Ammo()!=Runner.Capacity()) return Finish(false);
+            Key(EKeys::W,true);
+            Key(EKeys::LeftShift,true);
+            return Next();
+        case 13:
+            if (Age<.4 || Speed<690.) return;
+            Key(EKeys::RightMouseButton,true);
+            return Next();
+        case 14:
+            if (Age<.42 || Runner.Aim<.98f) return;
+            if (Speed<100. || Speed>185. || Movement->MaxWalkSpeed!=175.f) return Finish(false);
+            Key(EKeys::LeftMouseButton,true);
+            return Next();
+        case 15:
+            if (Runner.Ammo()==Runner.Capacity()) return;
+            Key(EKeys::LeftMouseButton,false);
+            if (Age<.35) return;
+            if (Runner.Ammo()!=Runner.Capacity()-(Model==4 ? 3 : 1)) return Finish(false);
+            Key(EKeys::LeftShift,false);
+            Key(EKeys::RightMouseButton,false);
+            Key(EKeys::LeftAlt,true);
+            return Next();
+        case 16:
+            if (Age<.4) return;
+            if (Speed<100. || Speed>185. || Movement->MaxWalkSpeed!=175.f || Runner.Aim>.01f) return Finish(false);
+            Key(EKeys::LeftAlt,false);
+            return Next();
+        case 17:
+            if (Age<.45 || Speed<480.) return;
+            if (Movement->MaxWalkSpeed!=560.f) return Finish(false);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK pace=%d ads_shift=slow alt=slow release=walk"),Model+1);
+            Key(EKeys::W,false);
+            if (Model==Estaleiro::Count-1) return Next();
+            ++Model;
+            Stage=0;
+            Changed=Now;
+            return;
+        case 18:
+            if (Age>.2) Finish(true);
+            return;
+        }
+    }
+
+    void TickVaranda(AShadyportCharacter& Runner);
+    void BuildVarandaPlatform(UWorld& World);
+
+    static const FVector PatioRoad=FShadyportBlock::Origin+FVector(0,8175,0);
+    static AShadyportCar* PutTestCar(UWorld& World,const FVector& Location)
+    {
+        auto* Car=World.SpawnActor<AShadyportCar>(Location,FRotator::ZeroRotator);
+        if (Car)
+        {
+            Car->SetGarageHome(Location);
+            Car->Park();
+        }
+        return Car;
+    }
+
+    static bool EquipPatioWeapon(AShadyportCharacter& Runner,int32 Design)
+    {
+        auto* Controller=Cast<AShadyportPlayerController>(Runner.GetController());
+        return Controller && Controller->EquipPatioItem(Runner,Design);
+    }
+    void Tick(AShadyportCharacter& Runner)
+    {
+        UWorld* World = Runner.GetWorld();
+        auto* PC = Cast<APlayerController>(Runner.GetController());
+        const auto* GS = World->GetGameState<AShadyportGameState>();
+        const auto* PS = Runner.GetPlayerState<AShadyportPlayerState>();
+        if (!GS || !PC || !PS || !World->GetGameViewport()) return;
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportPerspectiveTest")))
+            return TickPerspective(Runner,*PC,*GS);
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportFleetNet"))) return TickFleetNet(Runner);
+        const bool bSettingsTest=FParse::Param(FCommandLine::Get(),TEXT("ShadyportSettings"));
+        if (!bSettingsTest) Runner.PerspectiveOptions.Mode=ShadyportSettings::EPerspectiveMode::Third;
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportLocomotionTest")))
+            return TickLocomotion(Runner,*PC,*GS);
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportHandlingTest")))
+            return TickHandling(Runner,*PC,*GS);
+
+        static int32 Step = 0;
+        static double Start = World->GetTimeSeconds();
+        static double Changed = Start;
+        static bool bCaptured = false;
+        static bool bFinished = false;
+        if (bFinished) return;
+        const double Now = World->GetTimeSeconds();
+        const FVector P = Runner.GetActorLocation();
+        const auto Finish = [&](bool bOk)
+        {
+            bFinished = true;
+            UE_LOG(LogTemp, Display, TEXT("SHADYPORT_TEST %s step=%d pos=%s players=%d"),
+                bOk ? TEXT("PASS") : TEXT("FAIL"), Step, *P.ToString(),
+                GS->PlayerArray.Num());
+        };
+        const TCHAR* Args=FCommandLine::Get();
+        const bool bPatioTest=bSettingsTest || FParse::Param(Args,TEXT("ShadyportCoast")) ||
+            FParse::Param(Args,TEXT("ShadyportDrift")) || FParse::Param(Args,TEXT("ShadyportRange")) ||
+            FParse::Param(Args,TEXT("ShadyportDuel")) || FParse::Param(Args,TEXT("ShadyportPass")) ||
+            FParse::Param(Args,TEXT("ShadyportVaranda")) ||
+            (World->GetNetMode()==NM_Standalone && FParse::Param(Args,TEXT("ShadyportViewTest")));
+        if (bPatioTest && !World->GetMapName().EndsWith(TEXT("Patio"))) return Finish(false);
+        if (Now - Start > 155) { Finish(false); return; }
+        // Begin watching occupancy as soon as the client has a player state.
+        // The entire acceleration phase can finish during the normal two-second warm-up.
+        const bool bCoast=FParse::Param(FCommandLine::Get(),TEXT("ShadyportCoast"));
+        if (Now - Start < 2 && !(bCoast && World->GetNetMode()==NM_Client)) return;
+        const bool bObserver = World->GetNetMode()==NM_ListenServer;
+        if (bSettingsTest)
+        {
+            using namespace ShadyportSettings;
+            auto* Controller=CastChecked<AShadyportPlayerController>(PC);
+            static FVector Centre;
+            static int32 Ammo=0,Elapsed=0;
+            const auto Key=[&](FKey K,EInputEvent Event) {
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                    FInputDeviceId::CreateFromInternalId(0),K,Event,Event==IE_Released ? 0.f : 1.f,false,FPlatformTime::Cycles64()));
+            };
+            const auto Tap=[&](FKey K){ Key(K,IE_Pressed); Key(K,IE_Released); };
+            const auto Advance=[&](){ Changed=Now; ++Step; };
+            const auto Photo=[&](const TCHAR* Name){
+                if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCapture")))
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,true,false);
+            };
+            if (Step && Now-Changed>4) return Finish(false);
+            switch (Step)
+            {
+            case 0:
+                if (GS->Elapsed()<500 || !EquipPatioWeapon(Runner,0)) break;
+                Photo(TEXT("HUD.png"));
+                Key(EKeys::RightMouseButton,IE_Pressed);
+                Advance();
+                break;
+            case 1:
+                if (Runner.GetCharacterMovement()->MaxWalkSpeed!=ShadyportFps::Pace(2)) break;
+                Centre=P;
+                Ammo=Runner.Ammo();
+                Elapsed=GS->Elapsed();
+                Tap(EKeys::Escape);
+                if (!Controller->SettingsOpen() || PC->IsInputKeyDown(EKeys::RightMouseButton)) return Finish(false);
+                Key(EKeys::W,IE_Pressed);
+                Key(EKeys::LeftMouseButton,IE_Pressed);
+                Tap(EKeys::F2);
+                // General toggles, then camera, mouse and audio in their own tabs.
+                Tap(EKeys::Enter);
+                Tap(EKeys::Down); Tap(EKeys::Enter);
+                Tap(EKeys::Down); Tap(EKeys::Enter);
+                Tap(EKeys::Tab); Tap(EKeys::PageUp); // Vídeo > HUD e câmara
+                Tap(EKeys::Down); Tap(EKeys::Right);
+                Tap(EKeys::Down); Tap(EKeys::Enter);
+                if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First) return Finish(false);
+                Tap(EKeys::Right);
+                if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::Third) return Finish(false);
+                Tap(EKeys::Left);
+                Tap(EKeys::Tab); Tap(EKeys::Right);
+                Tap(EKeys::Tab);
+                for (int32 I=0;I<4;++I) Tap(EKeys::Left);
+                Advance();
+                break;
+            case 2:
+            {
+                if (Now-Changed<.75) break;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SETTINGS dist=%.2f ammo=%d aim=%.3f fov=%.2f sens=%.8f confirm=%d volume=%d time=%d w=%d mouse=%d"),
+                    FVector::Dist2D(Centre,P),Runner.Ammo()-Ammo,Runner.Aim,Runner.BaseFov,Runner.Sensitivity,
+                    int32(Runner.bConfirmSound),Runner.MasterVolume,GS->Elapsed()-Elapsed,int32(PC->IsInputKeyDown(EKeys::W)),int32(PC->IsInputKeyDown(EKeys::LeftMouseButton)));
+                if (FVector::Dist2D(Centre,P)>10 || Runner.Ammo()!=Ammo || Runner.Aim>.05f ||
+                    Runner.BaseFov!=98 || !FMath::IsNearlyEqual(Runner.Sensitivity,.13f,.00001f) ||
+                    Runner.bConfirmSound || Runner.bAutoReload || Runner.MasterVolume!=80 || Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First ||
+                    !Runner.PerspectiveOptions.bAimToggle || GS->Elapsed()<Elapsed+500 ||
+                    PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::LeftMouseButton))
+                    return Finish(false);
+                FConfigFile Saved;
+                // UE 5.9 uses a branch name for GGameUserSettingsIni. Reopen the real file
+                // to verify persistence independently of the in-memory GConfig cache.
+                const FString Filename=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
+                Saved.Read(Filename);
+                bool bConfirmation=true,bToggle=false,bAutoReloadSaved=true;
+                float SavedFov=0,SavedSensitivity=0;
+                int32 SavedVolume=0,SavedMode=INDEX_NONE;
+                if (!Saved.GetFloat(Section,Fov,SavedFov) || SavedFov!=98 ||
+                    !Saved.GetFloat(Section,Sensitivity,SavedSensitivity) || !FMath::IsNearlyEqual(SavedSensitivity,.13f,.00001f) ||
+                    !Saved.GetBool(Section,Confirmation,bConfirmation) || bConfirmation ||
+                    !Saved.GetInt(Section,Volume,SavedVolume) || SavedVolume!=80 ||
+                    !Saved.GetInt(Section,PerspectiveKey,SavedMode) || SavedMode!=int32(EPerspectiveMode::First) ||
+                    !Saved.GetBool(Section,AimToggle,bToggle) || !bToggle ||
+                    !Saved.GetBool(Section,AutoReload,bAutoReloadSaved) || bAutoReloadSaved)
+                    return Finish(false);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SETTINGS input bloqueado, relógio ativo e preferências gravadas"));
+                Photo(TEXT("Definicoes.png"));
+                Advance();
+                break;
+            }
+            case 3:
+            {
+                if (Now-Changed<.4) break;
+                Tap(EKeys::Tab);
+                if (!Controller->ControlsOpen()) return Finish(false);
+                for (int32 I=0;I<int32(EShadyportAction::Perspective);++I) Tap(EKeys::Down);
+                if (Controller->Keys().Action()!=EShadyportAction::Perspective) return Finish(false);
+                Tap(EKeys::Enter);
+                Tap(EKeys::Gamepad_FaceButton_Bottom);
+                if (!Controller->Keys().bWarning || !Controller->CapturingKey()) return Finish(false);
+                Tap(EKeys::O);
+                if (Controller->CapturingKey() || ShadyportKeys::Get(EShadyportAction::Perspective)!=EKeys::O) return Finish(false);
+                // Agachar and Deslizar start on one key. Moving Deslizar leaves Agachar on Ctrl.
+                if (ShadyportKeys::Get(EShadyportAction::Slide)!=ShadyportKeys::Get(EShadyportAction::Crouch)) return Finish(false);
+                while (Controller->Keys().Row>int32(EShadyportAction::Slide)) Tap(EKeys::Up);
+                Tap(EKeys::Enter);
+                Tap(EKeys::ThumbMouseButton2);
+                // A key that used to be fixed takes part in the normal swap.
+                while (Controller->Keys().Row<int32(EShadyportAction::Reload)) Tap(EKeys::Down);
+                Tap(EKeys::Enter);
+                Tap(EKeys::M);
+                FPerspectiveOptions SavedPerspective;
+                SavedPerspective.Load();
+                ShadyportKeys::Load();
+                if (ShadyportKeys::Get(EShadyportAction::Slide)!=EKeys::ThumbMouseButton2 || ShadyportKeys::Get(EShadyportAction::Crouch)!=EKeys::LeftControl ||
+                    ShadyportKeys::Get(EShadyportAction::Reload)!=EKeys::M || ShadyportKeys::Get(EShadyportAction::Map)!=EKeys::R) return Finish(false);
+                if (SavedPerspective.Mode!=EPerspectiveMode::First ||
+                    !SavedPerspective.bAimToggle || ShadyportKeys::Get(EShadyportAction::Perspective)!=EKeys::O)
+                    return Finish(false);
+                Photo(TEXT("Controlos.png"));
+                Advance();
+                break;
+            }
+            case 4:
+                if (Now-Changed<.4) break;
+                // From the key list, Esc returns straight to the match.
+                Tap(EKeys::Escape);
+                if (Controller->SettingsOpen()) return Finish(false);
+                Key(EKeys::W,IE_Repeat);
+                Key(EKeys::LeftMouseButton,IE_Repeat);
+                Advance();
+                break;
+            case 5:
+                if (Now-Changed<.35) break;
+                if (FVector::Dist2D(Centre,P)>10 || Runner.Ammo()!=Ammo) return Finish(false);
+                Key(EKeys::W,IE_Released);
+                Key(EKeys::RightMouseButton,IE_Released);
+                Key(EKeys::LeftMouseButton,IE_Released);
+                Key(EKeys::W,IE_Pressed);
+                Key(EKeys::LeftMouseButton,IE_Pressed);
+                Advance();
+                break;
+            case 6:
+                if (FVector::Dist2D(Centre,P)<40 || Runner.Ammo()==Ammo) break;
+                Key(EKeys::W,IE_Released);
+                Key(EKeys::LeftMouseButton,IE_Released);
+                Tap(EKeys::Escape);
+                if (!Controller->SettingsOpen() || Controller->ControlsOpen() || Controller->SettingsSelection()!=0)
+                    return Finish(false);
+                Tap(EKeys::Escape);
+                return Finish(!Controller->SettingsOpen());
+            }
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportContacts")))
+        {
+            // Seed position and cargo. Exercise play input for the drive and the final hits.
+            const bool Replica=World->GetNetMode()==NM_Client;
+            static TWeakObjectPtr<AShadyportCar> Car;
+            static int32 Before=0;
+            static bool Fast=false;
+            static double Reached=-1;
+            const uint8 Samples[]={ShadyportContact::Glass,ShadyportContact::Wood,ShadyportContact::Metal,ShadyportContact::Stone};
+            auto Key=[&](FKey K,bool Down)
+            {
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                    K,Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+            };
+            auto Next=[&](){Changed=Now; ++Step;};
+            auto Photo=[&](const FString& File)
+            {
+                if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCapture")))
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/File,false,false);
+            };
+            // The local test runner gives both processes a private log folder.
+            // Synchronise fixture changes only. State, impacts and motion still
+            // have to reach and pass all assertions on the observing client.
+            auto PeerReady=[&](int32 Stage)
+            {
+                if (!Replica && !bObserver) return true;
+                FString WalkthroughLogPath;
+                if (!FParse::Value(FCommandLine::Get(),TEXT("abslog="),WalkthroughLogPath)) return false;
+                FPaths::NormalizeFilename(WalkthroughLogPath);
+                const FString Folder=FPaths::GetPath(WalkthroughLogPath);
+                if (!FPaths::GetCleanFilename(Folder).StartsWith(TEXT("play-"))) return false;
+                const FString Ack=Folder/FString::Printf(TEXT("observed-%d.ready"),Stage);
+                if (Replica) return FFileHelper::SaveStringToFile(TEXT("ok"),*Ack);
+                return FPaths::FileExists(Ack);
+            };
+            TActorIterator<AShadyportContactFX> ItFX(World);
+            auto* FX=ItFX ? *ItFX : nullptr;
+            // The editor may still be validating platforms while the listen server is already live.
+            if (Now-Changed>(Step==0 && bObserver ? 110. : 30.) || (!bObserver && !FX))
+                return Finish(false);
+            if (Step==0)
+            {
+                if (GS->Elapsed()<200 || !PeerReady(0)) return;
+                if (bObserver)
+                {
+                    if (GS->PlayerArray.Num()<GS->BotCount+2) return;
+                    AShadyportCharacter* Watcher=nullptr;
+                    for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+                        if (*It!=&Runner && !It->IsBot() && It->GetController()) { Watcher=*It; break; }
+                    if (!Watcher) return;
+                    Watcher->StartLife({-13650,-11900,105},FRotator::ZeroRotator);
+                }
+                if (!Replica)
+                {
+                    FHitResult Window;
+                    if (!World->LineTraceSingleByChannel(Window,{-9200,-10220,177},{-8600,-10220,177},
+                        ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(GlassTest),false,&Runner))) return Finish(false);
+                    uint8 Kind=ShadyportContact::Surface(Window);
+                    ShadyportContact::Dress(World,Window,Kind);
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK facade kind=%d x=%.1f"),Kind,Window.ImpactPoint.X);
+                    if (Kind!=ShadyportContact::Glass || FMath::Abs(Window.ImpactPoint.X+8742.75)>1) return Finish(false);
+                    // The new Foz facade has a centre mullion on this same
+                    // window. Its previous point is now blank wall.
+                    for (int32 Y:{-10250,-10510})
+                    {
+                        FHitResult Face;
+                        uint64 Anchor=0;
+                        ShadyportContact::Resolve(World,{-9200,double(Y),177},{-8600,double(Y),177},
+                            FCollisionQueryParams(SCENE_QUERY_STAT(TrimTest),false,&Runner),Face,Kind,Anchor);
+                        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK trim y=%d kind=%d x=%.1f"),Y,Kind,Face.ImpactPoint.X);
+                        if (!Face.bBlockingHit || Kind!=(Y==-10250 ? ShadyportContact::Wood : ShadyportContact::Stone)) return Finish(false);
+                    }
+                    Runner.StartLife({-12800,-11900,105},FRotator::ZeroRotator);
+                }
+                Next();
+                return;
+            }
+            if (Step<=4)
+            {
+                const double X=-12400.-270.*(Step-1);
+                const FVector Target(X,-12343,163);
+                if (!Replica)
+                {
+                    PC->SetControlRotation((Target-P-FVector(0,0,68)).Rotation());
+                    if (Now-Changed<(Step==1 ? 2.8 : .68)) { Before=Runner.Ammo(); return; }
+                    if (Runner.Ammo()==Before) { Key(EKeys::LeftMouseButton,true); return; }
+                    Key(EKeys::LeftMouseButton,false);
+                }
+                if (FX)
+                {
+                    if (Replica && FX->MarkCount()<Step) return;
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK surface step=%d kind=%d point=%s marks=%d"),Step,
+                        FX->LastKind,*FX->LastPoint.ToString(),FX->MarkCount());
+                    // The game's authored pattern can land off centre. Probe the actual face at
+                    // both points and compare the replicated coordinates in Walkthrough.ps1.
+                    FHitResult CentreFace,MarkedFace;
+                    const FVector AlongY(0,12,0);
+                    const auto OnPanel=[&](FVector Point,FHitResult& Face)
+                    {
+                        return World->LineTraceSingleByChannel(Face,Point+AlongY,Point-AlongY,ECC_Visibility);
+                    };
+                    if (FX->MarkCount()!=Step || FX->LastKind!=Samples[Step-1] ||
+                        FVector::Distance(FX->LastPoint,Target)>270./4 ||
+                        !OnPanel(Target,CentreFace) || !OnPanel(FX->LastPoint,MarkedFace) ||
+                        CentreFace.GetComponent()!=MarkedFace.GetComponent() ||
+                        FVector::Distance(MarkedFace.ImpactPoint,FX->LastPoint)>.2) return Finish(false);
+                    Photo(FString::Printf(TEXT("Surface%d.png"),Step));
+                }
+                if (!PeerReady(Step)) return;
+                Next();
+                return;
+            }
+            if (Step==5)
+            {
+                if (Now-Changed<.55) return;
+                for (TActorIterator<AShadyportCar> It(World);It;++It)
+                    if (It->bEast==(Replica ? !Runner.East() : Runner.East())) { Car=*It; break; }
+                if (!Car.IsValid()) return;
+                if (!Replica)
+                {
+                    Car->SetActorLocationAndRotation({-12700,-11500,73},FRotator(0,180,0));
+                    Car->ResetMotion();
+                    Car->ForceNetUpdate();
+                    Runner.StartLife({-12400,-11500,105},FRotator(0,180,0));
+                }
+                Next();
+                return;
+            }
+            if (!Car.IsValid()) return Finish(false);
+            if (Step==6)
+            {
+                if (!Replica && !Car->Driver && Now-Changed>.45) Key(EKeys::F,true);
+                if (!Car->Driver || !PeerReady(6)) return;
+                if (!Replica) { Key(EKeys::F,false); Key(EKeys::W,true); }
+                Next();
+                return;
+            }
+            static int32 RevisionAtLoad=0;
+            if (Step==8)
+            {
+                if (!Replica)
+                {
+                    auto* State=World->GetGameState<AShadyportGameState>();
+                    State->bLocked=false;
+                    State->Cargo=Car.Get();
+                    State->ForceNetUpdate();
+                }
+                if (GS->Cargo!=Car.Get() || !Car->Driver || !PeerReady(8)) return;
+                RevisionAtLoad=GS->Revision;
+                Next();
+                return;
+            }
+            static uint32 WallDent=0;
+            if (Step==9)
+            {
+                if (!Replica && Now-Changed>1.3 && Car->Running())
+                {
+                    WallDent=Car->Crumple;
+                    const FTransform Pose=Car->GetActorTransform();
+                    FHitResult Panel;
+                    uint8 Kind=0;
+                    uint64 PitAddress=0;
+                    if (!Car->PanelContact(Pose.TransformPosition({-320,0,-12}),Pose.GetLocation(),Panel,PitAddress,Kind))
+                        return Finish(false);
+                    for (int32 N=0;N<ShadyportDriving::CriticalLimit-4;++N) Car->RegisterPulse(PitAddress);
+                    if (Car->Crumple!=WallDent || Car->CriticalCount()!=ShadyportDriving::CriticalLimit-4) return Finish(false);
+                }
+                if (Car->Running() || Car->Driver || GS->Cargo || GS->Revision<=RevisionAtLoad) return;
+                if (!PeerReady(9) || Car->Pits.Num()!=ShadyportDriving::CriticalLimit-4) return;
+                WallDent=Car->Crumple;
+                const double Dist=FVector::Dist2D(GS->Bag,Car->GetActorLocation());
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK disabled hp=%d bag=%.1f mesh=%d"),Car->Integrity,Dist,int(Car->HasDentMesh()));
+                if (!Car->Integrity || Car->bBurnt || Dist<150 || Dist>400 || (!Replica && Runner.Ride)) return Finish(false);
+                if (!Replica)
+                {
+                    Runner.StartLife({-14200,-11500,105},FRotator(0,180,0));
+                    Before=Runner.Ammo();
+                }
+                Next();
+                return;
+            }
+            if (Step==10)
+            {
+                if (!Car->bBurnt)
+                {
+                    if (!Replica)
+                    {
+                        PC->SetControlRotation((Car->GetActorLocation()-P-FVector(0,0,95)).Rotation());
+                        if (Now-Changed>1.35) Key(EKeys::LeftMouseButton,true);
+                    }
+                    return;
+                }
+                if (!Replica) Key(EKeys::LeftMouseButton,false);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK wreck hp=0 shots=%d crumple=%08x"),Replica ? -1 : Before-Runner.Ammo(),Car->Crumple);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK pits=%d anchor=%016llx"),Car->Pits.Num(),Car->Pits.IsEmpty() ? 0ull : Car->Pits.Last());
+                if (Car->Integrity || Car->Pits.Num()!=ShadyportDriving::CriticalLimit || Car->Crumple!=WallDent ||
+                    Car->Driver || (!Replica && Before-Runner.Ammo()!=4)) return Finish(false);
+                Next();
+                return;
+            }
+            if (Step==11)
+            {
+                if (Now-Changed<1)
+                {
+                    if (Car->Integrity || Car->Driver || FMath::Abs(Car->Speed)>1) return Finish(false);
+                    if (Now-Changed>.25 && !bCaptured) { Photo(TEXT("Wreck.png")); bCaptured=true; }
+                    return;
+                }
+                if (Car->Integrity!=100 || Car->bBurnt || Car->Crumple || !Car->Pits.IsEmpty() || Car->HasDentMesh() || FVector::Dist(Car->Home(),Car->GetActorLocation())>2) return;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK repaired hp=%d delay=%.2f"),Car->Integrity,Now-Changed);
+                // Only the server owns the 20 s timer. A rendering client can
+                // lose local simulation time under load. It must still observe
+                // both states and the fully repaired car back at its garage.
+                if ((!Replica && (Now-Changed<19 || Now-Changed>21)) ||
+                    Car->Driver || !Car->Running()) return Finish(false);
+                Next();
+                return;
+            }
+            // Repeat in a match with the other team's parked GT. The second
+            // player must see the same two damaged panels and lateral travel.
+            static TWeakObjectPtr<AShadyportCar> SecondGT;
+            if (Step==12)
+            {
+                if (Now-Changed<.65 || !PeerReady(12)) return;
+                for (TActorIterator<AShadyportCar> It(World);It;++It)
+                    if (It->bEast!=Car->bEast) { SecondGT=*It; break; }
+                if (!SecondGT.IsValid()) return Finish(false);
+                if (!Replica)
+                {
+                    Car->SetActorLocationAndRotation({-12700,-11500,73},FRotator(0,180,0));
+                    SecondGT->SetActorLocationAndRotation({-14350,-11555,73},FRotator(0,90,0));
+                    for (auto* GT:{Car.Get(),SecondGT.Get()}) { GT->ResetMotion(); GT->ForceNetUpdate(); }
+                    Runner.StartLife({-12400,-11500,105},FRotator(0,180,0));
+                }
+                Next();
+                return;
+            }
+            if (Step==13)
+            {
+                if (!Replica && Now-Changed>.5) Key(EKeys::F,true);
+                if (!Car->Driver) return;
+                if (!Replica) { Key(EKeys::F,false); Key(EKeys::W,true); }
+                Next();
+                return;
+            }
+            if (Step==14)
+            {
+                if (!SecondGT.IsValid()) return Finish(false);
+                if (Car->Integrity==100 || SecondGT->Integrity==100) return;
+                if (!Replica) Key(EKeys::W,false);
+                Next();
+                return;
+            }
+            if (Step==15)
+            {
+                if (Now-Changed<.55) return;
+                if (!SecondGT.IsValid()) return Finish(false);
+                const double Travel=-14350.-SecondGT->GetActorLocation().X;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK pair hp=%d/%d dents=%08x/%08x folds=%012llx/%012llx travel=%.1f"),Car->Integrity,
+                    SecondGT->Integrity,Car->Crumple,SecondGT->Crumple,Car->SideFolds,SecondGT->SideFolds,Travel);
+                return Finish(Car->Running() && !Car->bBurnt && !SecondGT->bBurnt && Car->Integrity==SecondGT->Integrity && Travel>60 &&
+                    (Car->Crumple&255u) && !Car->SideFolds && (SecondGT->Crumple&0xffff0000u) && SecondGT->SideFolds &&
+                    (!FApp::CanEverRender() || (Car->HasDentMesh() && SecondGT->HasDentMesh())));
+            }
+            const double X=Car->GetActorLocation().X;
+            Fast|=Car->Speed>1500;
+            if (X < -14830) return Finish(false);
+            if (X>-14780 || !Fast) return;
+            if (Reached<0) { Reached=Now; Photo(TEXT("Garage.png")); }
+            if (Now-Reached<.8) return;
+            if (!Replica) Key(EKeys::W,false);
+            if (FX && (FMath::Abs(FX->LastPoint.X+15050.)>3 || FX->LastKind!=ShadyportContact::Metal)) return Finish(false);
+            if (Now-Reached<3.6) return;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK garage x=%.2f speed=%.1f marks=%d"),X,Car->Speed,FX ? FX->MarkCount() : -1);
+            if (FMath::Abs(Car->Speed)>=1 || Car->Integrity==100 || !Car->Running() ||
+                (FX && (FX->MarkCount() || FX->ChipCount()))) return Finish(false);
+            Next();
+            return;
+        }
+        if (bCoast)
+        {
+            // The host drives at authoritative speed. The client only watches replicated actors.
+            const bool bReplica=World->GetNetMode()==NM_Client;
+            static TWeakObjectPtr<AShadyportCar> TestCar;
+            static TWeakObjectPtr<AShadyportCharacter> RemoteDriver;
+            static FVector CoastStart, CoastHeading, FootStart;
+            static double LastDistance=0, StoppedAt=0;
+            static float LastSpeed=0;
+            const auto Key=[&](FKey K,bool Down){
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                    FInputDeviceId::CreateFromInternalId(0),K,Down ? IE_Pressed : IE_Released,
+                    Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+            };
+            const auto Next=[&](){Changed=Now; ++Step;};
+            const auto Fail=[&](const TCHAR* Reason){
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK Coast %s %s speed=%.1f distance=%.1f"),
+                    bReplica ? TEXT("observer") : TEXT("driver"),Reason,TestCar.IsValid() ? TestCar->Speed : 0.f,LastDistance);
+                Finish(false);
+            };
+            if (Now-Changed>15) return Fail(TEXT("timeout"));
+            if (bReplica && Step==0)
+            {
+                for (TActorIterator<AShadyportCar> It(World);It;++It)
+                    if (It->Driver && It->Driver!=&Runner && It->Driver->Ride==*It)
+                    {
+                        TestCar=*It;
+                        RemoteDriver=It->Driver.Get();
+                        Step=3;
+                        Changed=Now;
+                        break;
+                    }
+                return;
+            }
+            if (Step==0)
+            {
+                if (GS->Elapsed()<200 || (bObserver && GS->PlayerArray.Num()<GS->BotCount+2)) return;
+                AShadyportCharacter* Observer=nullptr;
+                if (bObserver)
+                {
+                    for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+                        if (*It!=&Runner && !It->IsBot() && It->GetController()) { Observer=*It; break; }
+                    if (!Observer) return;
+                }
+                const FVector StartOnRoad=PatioRoad+FVector(2094,0,73);
+                TestCar=PutTestCar(*World,StartOnRoad);
+                if (!TestCar.IsValid()) return Fail(TEXT("missing test car"));
+                Runner.StartLife(StartOnRoad+FVector(-300,0,32),FRotator::ZeroRotator);
+                if (Observer) Observer->StartLife(PatioRoad+FVector(800,0,105),FRotator::ZeroRotator);
+                if (!bObserver)
+                {
+                    auto* User=CastChecked<AShadyportPlayerController>(Runner.GetController());
+                    for (int Seat : {0,1,2})
+                    for (float Kmh : {0.f,20.f,29.9f,30.f,30.1f})
+                    {
+                        TestCar->Park();
+                        TestCar->Speed=float(Kmh/.036);
+                        TestCar->Driver=Seat==0 ? &Runner : nullptr;
+                        Runner.Ride=TestCar.Get();
+                        Runner.RideSeat=Seat;
+                        Runner.CarLook={67,5,true};
+                        Runner.UseCar();
+                        const bool Blocked=Kmh>30;
+                        if (!!Runner.Ride!=Blocked || Runner.HP!=100)
+                            return Fail(TEXT("exit gate or health"));
+                        if (!Blocked && ((Runner.GetActorLocation().Y>StartOnRoad.Y)!=(Seat==1) ||
+                            !User->GetControlRotation().Equals(FRotator(-8,67,0),.1) ||
+                            !Runner.GetActorRotation().Equals(FRotator(0,67,0),.1)))
+                            return Fail(TEXT("exit side or view"));
+                    }
+                    TestCar->Park();
+                    Runner.Ride=nullptr;
+                    Runner.RideSeat=0;
+                    Runner.CarLook={};
+                    TestCar->Driver=nullptr;
+                    TestCar->ResetMotion();
+                    Runner.StartLife(StartOnRoad+FVector(-300,0,32),FRotator::ZeroRotator);
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK Coast 15 seat/speed exits passed"));
+                }
+                Next();
+                return;
+            }
+            AShadyportCar* Car=TestCar.Get();
+            AShadyportCharacter* Driver=bReplica ? RemoteDriver.Get() : &Runner;
+            if (!Car || !Driver) return Fail(TEXT("missing car or driver"));
+            if (Step==1 && Now-Changed>(bObserver ? 2.5 : .5))
+            {
+                // Start seated so the exit test is independent of nearby parked cars.
+                Driver->Ride=Car;
+                Driver->RideSeat=0;
+                Car->Driver=Driver;
+                Driver->ForceNetUpdate();
+                Car->ForceNetUpdate();
+                Next();
+            }
+            else if (Step==2 && Driver->Ride==Car && Car->Driver==Driver)
+            {
+                Key(EKeys::F,false);
+                Key(EKeys::W,true);
+                Next();
+            }
+            else if (Step==3 && !bReplica && Car->Speed>=1250)
+            {
+                if (Car->Speed>1400 || FMath::Abs(Car->Slip)>2 || Car->Driver!=Driver || Driver->Ride!=Car)
+                    return Fail(TEXT("invalid straight-line exit speed or occupancy"));
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK Coast F pressed at %.1f cm/s"),Car->Speed);
+                Key(EKeys::W,false);
+                Key(EKeys::F,true);
+                Next();
+            }
+            else if (Step==4 && !bReplica && Now-Changed>.10)
+            {
+                if (Driver->Ride!=Car || Car->Driver!=Driver || Driver->HP!=100)
+                    return Fail(TEXT("fast exit was not blocked"));
+                Key(EKeys::F,false);
+                Step=8;
+            }
+            else if (Step==8)
+            {
+                Car->Speed=833.3333f;
+                Key(EKeys::F,true);
+                Step=7;
+            }
+            else if ((Step==7 || (bReplica && Step==3)) && Driver->OnFootNow() && !Car->Driver)
+            {
+                if (Car->Speed<(bReplica ? 400.f : 700.f) || Car->Speed>834 || FMath::Abs(Car->Slip)>2)
+                    return Fail(TEXT("car failed to roll immediately after exit"));
+                if (!bReplica) Key(EKeys::F,false);
+                // Retry at 30 km/h after a blocked fast exit. Check health immediately.
+                if (!bReplica)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK Coast exit HP=%d"),Driver->HP);
+                    if (Driver->HP != 100) return Fail(TEXT("exit changed health"));
+                }
+                CoastStart=Car->GetActorLocation();
+                CoastHeading=Car->GetActorForwardVector();
+                FootStart=Driver->GetActorLocation();
+                LastSpeed=Car->Speed;
+                Step=5;
+                Changed=Now;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK Coast %s on foot, unoccupied speed=%.1f"),
+                    bReplica ? TEXT("observer") : TEXT("driver"),LastSpeed);
+            }
+            else if (Step==5 || Step==6)
+            {
+                const FVector Offset=Car->GetActorLocation()-CoastStart;
+                const double Distance=FVector::DotProduct(Offset,CoastHeading);
+                const float Tolerance=bReplica ? 2.f : .1f;
+                if (!Driver->OnFootNow() || Car->Driver || Car->Speed<0 || Car->Speed>LastSpeed+Tolerance ||
+                    Distance<LastDistance-Tolerance || FMath::Abs(FVector::CrossProduct(CoastHeading,Offset).Z)>35)
+                    return Fail(TEXT("coast lost forward deceleration or unoccupied state"));
+                LastDistance=Distance;
+                LastSpeed=Car->Speed;
+                if (Step==5 && Car->Speed==0)
+                {
+                    if (Distance<(bReplica ? 180 : 300) || Now-Changed<(bReplica ? .4 : .7))
+                        return Fail(TEXT("car stopped too early"));
+                    StoppedAt=Distance;
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK Coast %s stopped after %.1f cm in %.2fs"),
+                        bReplica ? TEXT("observer") : TEXT("driver"),Distance,Now-Changed);
+                    Next();
+                }
+                else if (Step==6)
+                {
+                    if (Car->Speed!=0 || FMath::Abs(Distance-StoppedAt)>2) return Fail(TEXT("car moved after stopping"));
+                    if (Now-Changed<.35) return;
+                    if (!bReplica && !PC->IsInputKeyDown(EKeys::W)) Key(EKeys::W,true);
+                    if (FVector::DotProduct(Driver->GetActorLocation()-FootStart,CoastHeading)>85)
+                    {
+                        if (!bReplica) Key(EKeys::W,false);
+                        Finish(true);
+                    }
+                }
+            }
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportDrift")))
+        {
+            const auto Key=[&](FKey K,bool Pressed){
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                    FInputDeviceId::CreateFromInternalId(0),K,Pressed ? IE_Pressed : IE_Released,Pressed ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+            };
+            const auto Next=[&](){Changed=Now; ++Step;};
+            auto* Car=Runner.Ride.Get();
+            static TWeakObjectPtr<AShadyportCar> SlidingCar;
+            static FVector ExitPoint,ExitPath;
+            static FRotator DriftView;
+            const bool ExitTest=FParse::Param(FCommandLine::Get(),TEXT("ShadyportDriftExit"));
+            if (Now-Changed>15 || (Step>1 && Step<6 && !Car)) return Finish(false);
+            if (Step==6)
+            {
+                if (!SlidingCar.IsValid()) return Finish(false);
+                if (Car) return;
+                FMinimalViewInfo FootView;
+                Runner.CalcCamera(0,FootView);
+                if (!FootView.Rotation.Equals(DriftView,.1) ||
+                    FMath::Abs(FRotator::NormalizeAxis(Runner.GetActorRotation().Yaw-DriftView.Yaw))>.1)
+                    return Finish(false);
+                if (SlidingCar->Speed!=0) return;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK drift_view before=%s after=%s"),
+                    *DriftView.ToString(),*FootView.Rotation.ToString());
+                const FVector Travel=SlidingCar->GetActorLocation()-ExitPoint;
+                const double Alignment=Travel.GetSafeNormal2D().Dot(ExitPath);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK drift_exit distance=%.1f alignment=%.3f elapsed=%.2f"),
+                    Travel.Size2D(),Alignment,Now-Changed);
+                return Finish(Travel.Size2D()>80. && Travel.Size2D()<650. && Alignment>.96 && Now-Changed<1.);
+            }
+            if (!Step && GS->Elapsed()>200)
+            {
+                const FVector StartOnRoad=PatioRoad+FVector(2094,0,73);
+                if (!PutTestCar(*World,StartOnRoad)) return Finish(false);
+                Runner.StartLife(StartOnRoad+FVector(-300,0,32),FRotator::ZeroRotator);
+                PC->SetControlRotation(FRotator::ZeroRotator);
+                Next();
+            }
+            else if (Step==1 && Car)
+            {
+                Key(EKeys::F,false); Key(EKeys::W,true); Next();
+            }
+            else if (Step==1 && Now-Changed>.35 && !PC->IsInputKeyDown(EKeys::F)) Key(EKeys::F,true);
+            else if (Step==2 && Car->Speed>(ExitTest ? 1650.f : 1350.f))
+            {
+                if (ExitTest)
+                    PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                        FInputDeviceId::CreateFromInternalId(0),EKeys::MouseX,10000.f,World->GetDeltaSeconds(),1,FPlatformTime::Cycles64()));
+                Key(EKeys::A,true); Key(EKeys::SpaceBar,true); Next();
+            }
+            else if (Step==3 && ExitTest && Car->Slip>36)
+            {
+                FMinimalViewInfo DriverView;
+                Runner.CalcCamera(0,DriverView);
+                DriftView=DriverView.Rotation;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK drift_look view=%.1f car=%.1f slip=%.1f"),
+                    DriftView.Yaw,Car->GetActorRotation().Yaw,Car->Slip);
+                Car->Speed=820.f; // Preserve slip but stay below the voluntary exit cap.
+                SlidingCar=Car;
+                ExitPoint=Car->GetActorLocation();
+                ExitPath=FRotator(0,Car->GetActorRotation().Yaw+Car->Slip,0).Vector();
+                Runner.UseCar(); // Exit before the next physics step changes the slip angle.
+                Key(EKeys::A,false); Key(EKeys::SpaceBar,false); Key(EKeys::W,false);
+                Changed=Now; Step=6;
+            }
+            else if (Step==3 && !ExitTest && Car->Slip>21)
+            {
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK drift angle=%.1f speed=%.1f"),Car->Slip,Car->Speed);
+                if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCapture")))
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Derrapagem.png"),false,false);
+                Key(EKeys::A,false); Key(EKeys::SpaceBar,false); Next();
+            }
+            else if (Step==4 && Now-Changed>.45)
+            {
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK recovery angle=%.1f speed=%.1f"),Car->Slip,Car->Speed);
+                if (FMath::Abs(Car->Slip)>2 || Car->Speed<950) return Finish(false);
+                Key(EKeys::W,false); Key(EKeys::SpaceBar,true); Next();
+            }
+            else if (Step==5 && Car->Speed==0) { Key(EKeys::SpaceBar,false); Finish(Car->Slip==0); }
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportArt")))
+        {
+            // Developer-only camera tour of the Baía map.
+            struct FSpot { const TCHAR* Name; FVector Eye, Target; float Fov; };
+            static const FSpot Spots[]={
+                {TEXT("Poente"),{-131,-118,2.1},{-138,-115,1.1},54},
+                {TEXT("Nascente"),{-131,118,2.1},{-138,115,1.1},54},
+                {TEXT("Garagem"),{-140,-111.5,1.48},{-134,-109.1,1.08},62},
+                {TEXT("Mercado"),{29,-4,2.1},{57,1,4.0},73},
+                {TEXT("Rua"),{50,15.2,1.75},{116,14,5.3},76},
+                {TEXT("Cambio"),{-51,-8,3.8},{-8,1,10.6},71},
+                {TEXT("Cais"),{137,-13,4.7},{169,1,3.2},75},
+                {TEXT("Baia"),{7,29,18},{96,3,2},68}
+            };
+            static TWeakObjectPtr<ACameraActor> Camera;
+            if (!Camera.IsValid())
+            {
+                Camera=World->SpawnActor<ACameraActor>();
+                if (!Camera.IsValid() || World->GetNetMode()!=NM_Standalone) return Finish(false);
+                PC->SetViewTarget(Camera.Get());
+                if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
+                Camera->GetCameraComponent()->bConstrainAspectRatio=false;
+                Changed=Now;
+            }
+            if (Step==UE_ARRAY_COUNT(Spots))
+            {
+                if (Now-Changed>.6) Finish(true);
+                return;
+            }
+            ShadyportRunnerAppearance::Atelier(Camera->GetCameraComponent());
+            const auto& Spot=Spots[Step];
+            FVector Eye=Spot.Eye*100,Target=Spot.Target*100;
+            Camera->SetActorLocationAndRotation(Eye,(Target-Eye).Rotation());
+            Camera->GetCameraComponent()->SetFieldOfView(Spot.Fov);
+            if (Now-Changed>1.2)
+            {
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/(FString(Spot.Name)+TEXT(".png")),false,false);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_ART %s"),Spot.Name);
+                Changed=Now;
+                ++Step;
+            }
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportViewTest")))
+        {
+            auto Key=[&](FKey K,bool Down) {
+                if (PC->IsInputKeyDown(K)!=Down)
+                    PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                        FInputDeviceId::CreateFromInternalId(0),K,Down ? IE_Pressed : IE_Released,
+                        Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+            };
+            auto Photo=[&](const TCHAR* Name) {
+                if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCapture")))
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,false,false);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW %s aim=%.3f"),Name,Runner.Aim);
+                Changed=Now;
+                ++Step;
+            };
+            if (World->GetNetMode()!=NM_Standalone)
+            {
+                // The client requests each design. The host mirrors only what the server
+                // accepted. The client then inspects the actual remote mesh and socket.
+                AShadyportCharacter* Other=nullptr;
+                for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+                    if (*It!=&Runner && !It->IsBot()) Other=*It;
+                if (!Other) return;
+                if (bObserver && Step==0)
+                {
+                    Runner.StartLife(FVector(910,0,300),FRotator::ZeroRotator);
+                    Other->StartLife(FVector(500,0,300),FRotator::ZeroRotator);
+                    // A refill-on-swap bug is invisible when both slots start full.
+                    Runner.Charge=Other->Charge=13;
+                    Runner.SpareCharge=Other->SpareCharge=4;
+                    ++Step;
+                    Changed=Now;
+                    return;
+                }
+                if (Step==0)
+                {
+                    if (FVector::Dist2D(P,Other->GetActorLocation())>650.) return;
+                    if (FApp::CanEverRender())
+                    {
+                        auto* Camera=World->SpawnActor<ACameraActor>();
+                        const auto Target=Other->GetActorLocation()+FVector(30,0,40);
+                        const auto From=Target+FVector(75,-141,21);
+                        Camera->SetActorLocationAndRotation(From,(Target-From).Rotation());
+                        Camera->GetCameraComponent()->SetFieldOfView(50);
+                        Camera->GetCameraComponent()->bConstrainAspectRatio=false;
+                        PC->SetViewTarget(Camera);
+                    }
+                    ++Step;
+                    Changed=Now;
+                    return;
+                }
+                // The listen host can see the newly connected pawn before the
+                // rendering client has finished its initial shader setup.
+                if (Now-Changed>((bObserver && Step<=2) ? 55. : 15.))
+                {
+                    UE_LOG(LogTemp,Error,TEXT("SHADYPORT_VIEW timeout step=%d local=%d remote=%d"),
+                        Step,Runner.DesignIndex()+1,Other->DesignIndex()+1);
+                    return Finish(false);
+                }
+                const bool Motion=FParse::Param(FCommandLine::Get(),TEXT("ShadyportRemoteMotion"));
+                // World time on a new rendering client still includes samples taken
+                // during the level load. Let it settle before requesting the second
+                // design. The host already waits for that request at step two.
+                if (Motion && !bObserver && Step==2 && Now-Start<22.)
+                {
+                    Changed=Now;
+                    return;
+                }
+                if (Motion && Step>Estaleiro::Count)
+                {
+                    // The replicated end of the final swap gives both processes a common clock.
+                    auto* Actor=bObserver ? &Runner : Other;
+                    if (!Actor->bCompact)
+                    {
+                        if (bObserver && Now-Changed>1.) Key(EKeys::Two,true);
+                        return;
+                    }
+                    const double SinceEquip=Actor->Clock()-Actor->EquipUntil;
+                    // Give the idle pose its own window, separate from the walk.
+                    const double T=SinceEquip-.65;
+                    if (bObserver)
+                    {
+                        Key(EKeys::Two,false);
+                        Key(EKeys::W,T>=.25 && T<1.6);
+                        Key(EKeys::LeftShift,T>=.88 && T<1.6);
+                        Key(EKeys::RightMouseButton,T>=2.2 && T<3.3);
+                        Key(EKeys::LeftMouseButton,T>=2.85 && Runner.SpareCharge==4);
+                        Key(EKeys::R,T>=3.9 && T<4.2);
+                        static bool bSawAim=false,bSawReload=false;
+                        if (Runner.Aim>.95) bSawAim=true;
+                        if (Runner.SpareCharge==3 && Runner.ReloadUntil>Runner.Clock()) bSawReload=true;
+                        if (T>6.5) Finish(bSawAim && bSawReload && Runner.Aim<.01 && Runner.Charge==13 &&
+                            Runner.SpareCharge==Runner.Capacity() && Other->Charge==13 && Other->SpareCharge==4);
+                        return;
+                    }
+                    auto* Camera=Cast<ACameraActor>(PC->GetViewTarget());
+                    if (!Camera) return Finish(false);
+                    Camera->SetActorLocation(Actor->GetMesh()->GetComponentLocation()+FVector(105,-141,151));
+                    const bool Audio=FParse::Param(FCommandLine::Get(),TEXT("AudioMixer"));
+                    static bool Recording=false;
+                    static double MixStart=0;
+                    if (Audio && !Recording && T>1.9)
+                    {
+                        auto Device=World->GetAudioDevice();
+                        if (!Device.IsValid()) return Finish(false);
+                        Device->StartRecording(nullptr,5.f);
+                        MixStart=FPlatformTime::Seconds();
+                        Recording=true;
+                    }
+                    static int32 Events=0;
+                    static double LastEvent=-10;
+                    if (Actor->RemoteAt>LastEvent)
+                    {
+                        LastEvent=Actor->RemoteAt;
+                        ++Events;
+                        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW event=%.3f source=%s mixElapsed=%.4f"),T,*Actor->GetName(),
+                            Recording ? FPlatformTime::Seconds()-MixStart : -1.);
+                    }
+                    struct FSample { double At; const TCHAR* Name; const TCHAR* Clip; };
+                    static const FSample Samples[]={
+                        {-.19,TEXT("Equip"),TEXT("Equip")},{.12,TEXT("Ready"),TEXT("Idle")},
+                        {.62,TEXT("Walk"),TEXT("Jog")},{1.29,TEXT("Run"),TEXT("Jog")},
+                        {2.08,TEXT("Stop"),TEXT("Idle")},{2.55,TEXT("Aim"),TEXT("Idle")},
+                        {2.96,TEXT("Action"),TEXT("Idle")},{3.68,TEXT("Exit"),TEXT("Idle")},
+                        // Reload samples use fractions of the replicated cycle. Other times are relative to equip.
+                        {.18,TEXT("Start"),TEXT("Reload")},{.50,TEXT("Middle"),TEXT("Reload")},
+                        {.80,TEXT("End"),TEXT("Reload")},{5.32,TEXT("Return"),TEXT("Idle")}};
+                    const int32 I=Step-Estaleiro::Count-1;
+                    if (I<UE_ARRAY_COUNT(Samples))
+                    {
+                        const auto& Sample=Samples[I];
+                        if (I>=8 && I<=10)
+                        {
+                            if (!Actor->ReloadUntil && I==8 && T<4.8) return;
+                            const double Fraction=1.-(Actor->ReloadUntil-Actor->Clock())/ShadyportFps::Compact.ReloadSeconds;
+                            if (Fraction<Sample.At) return;
+                            if (Fraction>Sample.At+.19) return Finish(false);
+                            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW reload=%s progress=%.3f"),Sample.Name,Fraction);
+                        }
+                        else if (I==6 ? Events==0 : (I<2 ? SinceEquip : T)<Sample.At) return;
+                        auto* Node=Actor->GetMesh()->GetSingleNodeInstance();
+                        const FString Clip=Node ? GetNameSafe(Node->GetCurrentAsset()) : FString();
+                        const double Speed=Actor->GetVelocity().Size2D();
+                        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW t=%.3f speed=%.1f clip=%s frameSec=%.3f"),SinceEquip,Speed,*Clip,Node ? Node->GetCurrentTime() : 0.f);
+                        if (!Clip.Contains(Sample.Clip) || (I==2 && (Speed<100 || Speed>620)) ||
+                            (I==3 && Speed<=620) || (I>=8 && I<=10 && Actor->ReloadUntil<=Actor->Clock())) return Finish(false);
+                        Photo(*FString::Printf(TEXT("Motion-%02d-%s.png"),I,Sample.Name));
+                        return;
+                    }
+                    if (T<5.7) return;
+                    if (Recording)
+                    {
+                        auto Device=World->GetAudioDevice();
+                        if (!Device.IsValid()) return Finish(false);
+                        float Channels=0,Rate=0,Peak=0;
+                        const auto& Mix=Device->StopRecording(nullptr,Channels,Rate);
+                        TArray<int16> PCM;
+                        PCM.Reserve(Mix.Num());
+                        for (float V:Mix) { Peak=FMath::Max(Peak,FMath::Abs(V)); PCM.Add(int16(FMath::Clamp(V,-1.f,1.f)*32767)); }
+                        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW mix peak=%.4f samples=%d channels=%.0f rate=%.0f"),Peak,Mix.Num(),Channels,Rate);
+                        if (Peak<.001f || Peak>=1 || Rate<=0 || Channels<1 || Mix.Num()<3*Rate*Channels) return Finish(false);
+                        TArray<uint8> Wave;
+                        SerializeWaveFile(Wave,reinterpret_cast<const uint8*>(PCM.GetData()),PCM.Num()*2,int32(Channels),int32(Rate));
+                        if (!FFileHelper::SaveArrayToFile(Wave,*(FPaths::ProjectSavedDir()/TEXT("RemoteMix.wav")))) return Finish(false);
+                    }
+                    return Finish((!Audio || Recording) && Events==1 && !Actor->ReloadUntil && Runner.Charge==13 && Runner.SpareCharge==4);
+                }
+                static bool Sent=false;
+                const int32 Index=Step-1;
+                if (!Sent)
+                {
+                    if (Now-Changed<.55 || (bObserver && Other->DesignIndex()!=Index)) return;
+                    if (Index==2) Runner.SelectDesign(2);
+                    else Key(ShadyportKeys::Get(ShadyportKeys::Slot(Index)),true);
+                    Sent=true;
+                    Changed=Now;
+                    return;
+                }
+                if (Index!=2) Key(ShadyportKeys::Get(ShadyportKeys::Slot(Index)),false);
+                if (Now-Changed<.80) return;
+                if (Runner.DesignIndex()!=Index || Other->DesignIndex()!=Index) return;
+                // Charges are owner-only. Only the server can inspect both players.
+                if (Runner.Charge!=13 || Runner.SpareCharge!=4 ||
+                    (bObserver && (Other->Charge!=13 || Other->SpareCharge!=4)))
+                {
+                    UE_LOG(LogTemp,Error,TEXT("SHADYPORT_VIEW unexpected stock local=%d,%d server_peer=%d,%d"),
+                        Runner.Charge,Runner.SpareCharge,Other->Charge,Other->SpareCharge);
+                    return Finish(false);
+                }
+                const bool Equipped=FParse::Param(FCommandLine::Get(),TEXT("ShadyportEquippedTest"));
+                if (Equipped)
+                {
+                    const int32 LocalLimit=bObserver ? (Index==1 ? 15 : 36) : (Index==1 ? 13 : 30);
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW kit=%d peer=%d capacity=%d"),int32(Runner.ActiveKit()),
+                        int32(Other->ActiveKit()),Runner.Capacity());
+                    if (Runner.ActiveKit()!=(bObserver ? 63 : 42) || Other->ActiveKit()!=(bObserver ? 42 : 63) ||
+                        Runner.Capacity()!=LocalLimit) return Finish(false);
+                }
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW model=%d main=%d compact=%d remote=%d"),
+                    Index+1,Runner.Charge,Runner.SpareCharge,Other->DesignIndex()+1);
+                if (!bObserver && FApp::CanEverRender())
+                {
+                    TInlineComponentArray<UStaticMeshComponent*> Pieces(Other);
+                    const auto* Remote=Pieces.FindByPredicate([](UStaticMeshComponent* Item){
+                        return Item->GetFName()==TEXT("EstaleiroRemote");
+                    });
+                    if (!Remote || !(*Remote)->GetStaticMesh() || (*Remote)->GetAttachParent()!=Other->GetMesh() ||
+                        (*Remote)->GetAttachSocketName()!=TEXT("HandGrip_R") ||
+                        !(*Remote)->GetStaticMesh()->GetPathName().StartsWith(Estaleiro::Designs[Index].MeshPath()))
+                        return Finish(false);
+                    if (Equipped)
+                    {
+                        int32 VisibleParts=0;
+                        for (USceneComponent* Child:(*Remote)->GetAttachChildren())
+                            if (auto* Part=Cast<UStaticMeshComponent>(Child); Part && Part->GetStaticMesh() &&
+                                Part->GetStaticMesh()->GetPathName().StartsWith(TEXT("/Game/Shadyport/Estaleiro/Acessorios/")) &&
+                                Part->IsVisible() && Part->GetCollisionEnabled()==ECollisionEnabled::NoCollision) ++VisibleParts;
+                        if (VisibleParts!=3) return Finish(false);
+                    }
+                }
+                Sent=false;
+                const auto Name=FString::Printf(TEXT("Remote-%d.png"),Index+1);
+                Photo(*Name);
+                if (!Motion && Step>Estaleiro::Count) Finish(true);
+                return;
+            }
+            if (Now-Changed>10) { Finish(false); return; }
+            switch (Step)
+            {
+            case 0:
+                if (GS->Elapsed()<200 || !EquipPatioWeapon(Runner,1) || !EquipPatioWeapon(Runner,0)) break;
+                Changed=Now; ++Step; break;
+            case 1:
+                if (Runner.Clock()<Runner.EquipUntil) break;
+                if (Runner.Ammo()==Runner.Capacity()) { Key(EKeys::LeftMouseButton,true); break; }
+                Key(EKeys::LeftMouseButton,false);
+                Photo(TEXT("Trail.png")); break;
+            case 2:
+                if (Now-Changed<.35) break;
+                Key(EKeys::RightMouseButton,true);
+                Changed=Now; ++Step; break;
+            case 3:
+                if (Now-Changed>.65 && Runner.Aim>.995f) Photo(TEXT("VagaView.png"));
+                break;
+            case 4:
+                Key(EKeys::D,true);
+                if (Now-Changed>.45 && Runner.Aim>.995f) Photo(TEXT("MovingView.png"));
+                break;
+            case 5:
+                Key(EKeys::D,false); Key(EKeys::RightMouseButton,false);
+                if (Runner.Aim<.01f && EquipPatioWeapon(Runner,1)) { Changed=Now; ++Step; }
+                break;
+            case 6:
+                if (!Runner.bCompact || Now-Changed<.7) break;
+                Key(EKeys::RightMouseButton,true);
+                Changed=Now; ++Step; break;
+            case 7:
+                if (Now-Changed>.65 && Runner.Aim>.995f) Photo(TEXT("BrasaView.png"));
+                break;
+            case 8:
+                Key(EKeys::RightMouseButton,false);
+                if (Now-Changed>.4 && Runner.Aim<.005f)
+                {
+                    if (Runner.DesignIndex()!=1) return Finish(false);
+                    if (!EquipPatioWeapon(Runner,3)) return Finish(false);
+                    Key(EKeys::J,true);
+                    Changed=Now; ++Step;
+                }
+                break;
+            case 9:
+                if (Now-Changed<.7) break;
+                Key(EKeys::J,false);
+                if (Runner.DesignIndex()!=3 || Runner.Pendant!=1 || Runner.Ammo()>=Runner.Capacity()) return Finish(false);
+                Photo(TEXT("FalesiaView.png"));
+                break;
+            case 10:
+                if (Now-Changed>.25)
+                {
+                    // Key 1 is the rifle slot and would keep Falésia, so Vaga is selected directly.
+                    if (!EquipPatioWeapon(Runner,0)) return Finish(false);
+                    Changed=Now; ++Step;
+                }
+                break;
+            case 11:
+                if(Now-Changed<.8) break;
+                if(Runner.DesignIndex()!=0) return Finish(false);
+                Photo(TEXT("VagaRest.png"));
+                break;
+            case 12:
+                if (Now-Changed>.25) Finish(true);
+                break;
+            }
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportVaranda"))) return TickVaranda(Runner);
+
+        const auto Key=[&](FKey Input,bool bDown)
+        {
+            if (PC->IsInputKeyDown(Input)!=bDown)
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                    FInputDeviceId::CreateFromInternalId(0),Input,bDown ? IE_Pressed : IE_Released,
+                    bDown ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+        };
+        const auto Advance=[&]()
+        {
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST step=%d pos=%s carrier=%d hp=%d"),Step,*P.ToString(),GS->Carrier,Runner.HP);
+            Changed=Now;
+            ++Step;
+        };
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportRange")))
+        {
+            static TWeakObjectPtr<AShadyportPlate> Plate;
+            static bool bFell=false, bReloaded=false;
+            if (Now-Changed>15) return Finish(false);
+            if (!Step)
+            {
+                if (!EquipPatioWeapon(Runner,0)) return Finish(false);
+                Runner.StartLife(PatioRoad+FVector(-1200,0,105),FRotator::ZeroRotator);
+                Plate=World->SpawnActor<AShadyportPlate>(PatioRoad+FVector(0,0,78),FRotator::ZeroRotator);
+                if (!Plate.IsValid()) return Finish(false);
+                Advance();
+            }
+            else if (Step==1 && Now-Changed>.4 && Plate.IsValid())
+            {
+                FMinimalViewInfo Camera;
+                Runner.CalcCamera(0,Camera);
+                PC->SetControlRotation((Plate->GetActorLocation()+FVector(0,0,65)-Camera.Location).Rotation());
+                Key(EKeys::RightMouseButton,true);
+                Advance();
+            }
+            else if (Step==2)
+            {
+                if (Plate.IsValid() && Plate->Segments()==0)
+                {
+                    if (Runner.Ammo()>=Runner.Capacity()) return Finish(false);
+                    Key(EKeys::LeftMouseButton,false);
+                    Key(EKeys::RightMouseButton,false);
+                    Key(EKeys::R,true);
+                    Advance();
+                }
+                else if (Runner.Aim>.98f) Key(EKeys::LeftMouseButton,true);
+            }
+            else if (Step==3 && Plate.IsValid())
+            {
+                Key(EKeys::R,false);
+                bReloaded|=Runner.ReloadUntil>Runner.Clock();
+                bFell|=Plate->Segments()==0 && Plate->TiltDegrees()>75;
+                if (bFell && bReloaded && Plate->Segments()==3 && Plate->TiltDegrees()<1 && Runner.Ammo()==Runner.Capacity())
+                {
+                    if (!EquipPatioWeapon(Runner,1)) return Finish(false);
+                    Key(EKeys::RightMouseButton,true);
+                    Advance();
+                }
+            }
+            else if (Step==4 && Runner.Aim>.98f && Runner.Ammo()==10)
+            {
+                Key(EKeys::RightMouseButton,false);
+                Key(EKeys::LeftShift,true);
+                Key(EKeys::W,true);
+                Advance();
+            }
+            else if (Step==5 && P.X>-700)
+            {
+                Key(EKeys::LeftControl,true);
+                if (Runner.Sliding()) Finish(true);
+                else if (P.X>500) Finish(false);
+            }
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportPass")))
+        {
+            static TWeakObjectPtr<AShadyportCar> Car;
+            auto* Mode=World->GetAuthGameMode<AShadyportGameMode>();
+            if (!Mode || Now-Changed>18) return Finish(false);
+            if (Step==0)
+            {
+                BuildVarandaPlatform(*World);
+                Car=PutTestCar(*World,PatioRoad+FVector(2321,0,73));
+                if (!Car.IsValid()) return Finish(false);
+                Mode->PrepareTrial(1);
+                Mode->Trial=0;
+                Car->TrialSpeed=0;
+                Car->SetActorLocation(PatioRoad+FVector(2321,0,73));
+                Car->bOpen=true;
+                Car->OpenAngle=68;
+                Runner.StartLife(PatioRoad+FVector(910,0,300),FRotator::ZeroRotator);
+                PC->SetControlRotation(FRotator::ZeroRotator);
+                Advance();
+            }
+            else if (Step==1 && Runner.HasCase() && Now-Changed>.35)
+            {
+                Key(EKeys::V,true);
+                Advance();
+            }
+            else if (Step==2 && GS->bFlying)
+            {
+                Key(EKeys::V,false);
+                Advance();
+            }
+            else if (Step==3 && GS->Cargo==Car.Get() && !GS->bFlying && GS->Carrier<0 && !Car->bOpen)
+            {
+                Runner.StartLife(PatioRoad+FVector(1965,0,105),FRotator::ZeroRotator);
+                Advance();
+            }
+            else if (Step==4 && Now-Changed>.5)
+            {
+                Mode->Interact(&Runner,GS->Revision,false);
+                Advance();
+            }
+            else if (Step==5 && Runner.HasCase())
+            {
+                Key(EKeys::G,true);
+                Advance();
+            }
+            else if (Step==6 && GS->Carrier<0 && !GS->Cargo && !GS->bFlying)
+            {
+                Key(EKeys::G,false);
+                Finish(FVector::Dist2D(GS->Bag,P)<140 && !Car->bOpen);
+            }
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportDuel")))
+        {
+            AShadyportCharacter* Other=nullptr;
+            for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+                if (*It!=&Runner && !It->IsBot()) { Other=*It; break; }
+            if (Now-Changed>20) return Finish(false);
+            if (!Other) return;
+            static double NextSample=0;
+            if (Now>=NextSample)
+            {
+                NextSample=Now+1;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST Duel step=%d self=%s other=%s ride=%d carrier=%d hp=%d/%d ammo=%d kos=%d"),
+                    Step,*P.ToString(),*Other->GetActorLocation().ToString(),int32(Runner.Ride!=nullptr),
+                    GS->Carrier,Runner.HP,Other->HP,Runner.Ammo(),Runner.KOs);
+            }
+            if (bObserver)
+            {
+                if (Step==0)
+                {
+                    const FVector StartOnRoad=PatioRoad+FVector(-1700,0,73);
+                    if (!PutTestCar(*World,StartOnRoad) || !EquipPatioWeapon(*Other,0)) return Finish(false);
+                    Other->StartLife(StartOnRoad+FVector(-300,0,32),FRotator::ZeroRotator);
+                    Advance();
+                }
+                else if (Step==1 && Other->Ride && Other->Ride->Speed>350 && Other->Ride->bOpen) Advance();
+                else if (Step==2 && !Other->Ride && Now-Changed>1.5)
+                {
+                    auto* Mode=World->GetAuthGameMode<AShadyportGameMode>();
+                    if (!Mode) return Finish(false);
+                    Mode->PrepareTrial(1);
+                    Mode->Trial=0;
+                    Runner.StartLife(PatioRoad+FVector(910,0,105),FRotator::ZeroRotator);
+                    Other->StartLife(PatioRoad+FVector(-420,0,105),FRotator::ZeroRotator);
+                    Other->GetController()->SetControlRotation(FRotator::ZeroRotator);
+                    CastChecked<APlayerController>(Other->GetController())->ClientSetRotation(FRotator::ZeroRotator,true);
+                    Advance();
+                }
+                else if (Step==3 && Runner.Out() && Runner.bRagdoll && GS->Carrier<0 && Other->KOs==1) Advance();
+                else if (Step==4 && !Runner.Out() && Runner.HP==100 && FVector::Dist2D(P,PatioRoad)>1000)
+                    Finish(!Runner.HasCase() && Other->KOs==1);
+                return;
+            }
+            if (Step==0 && FMath::Abs(P.Y-PatioRoad.Y)<100 && P.X<-1800 && Now-Start>3.5)
+            {
+                Key(EKeys::F,true);
+                Advance();
+            }
+            else if (Step==1 && Runner.Ride)
+            {
+                Key(EKeys::F,false); Key(EKeys::X,true); Key(EKeys::W,true);
+                Advance();
+            }
+            else if (Step==2 && Runner.Ride && Runner.Ride->bOpen && Runner.Ride->Speed>500)
+            {
+                Key(EKeys::W,false); Key(EKeys::X,false); Key(EKeys::SpaceBar,true);
+                Advance();
+            }
+            else if (Step==3 && Runner.Ride && FMath::Abs(Runner.Ride->Speed)<20)
+            {
+                Key(EKeys::SpaceBar,false); Key(EKeys::F,true);
+                Advance();
+            }
+            else if (Step==4 && !Runner.Ride && FMath::Abs(P.X+420)<80 && Other->HasCase() && Now-Changed>3.5)
+            {
+                Key(EKeys::F,false);
+                FMinimalViewInfo Lens;
+                Runner.CalcCamera(0.f,Lens);
+                PC->SetControlRotation((Other->GetActorLocation()+FVector(0,0,20)-Lens.Location).Rotation());
+                Key(EKeys::LeftMouseButton,true);
+                Advance();
+            }
+            else if (Step==5 && Runner.KOs==1 && Other->Out() && GS->Carrier<0)
+            {
+                Key(EKeys::LeftMouseButton,false);
+                Advance();
+            }
+            else if (Step==6 && Other->GetMesh()->IsSimulatingPhysics(TEXT("pelvis"))) Advance();
+            else if (Step==7 && !Other->Out() && Other->HP==100)
+                Finish(!Other->HasCase() && Runner.KOs==1);
+            return;
+        }
+        Finish(false);
+    }
+}
+#endif

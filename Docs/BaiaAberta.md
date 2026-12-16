@@ -1,16 +1,16 @@
-# FUGA · Bahia
+# Shadyport · Bahia
 
-**13 de dezembro de 2026.** A primeira opção do menu, **Jogar Bahia**, abre a cidade de loot em [Baia.umap](../Content/Fuga/Maps/Baia.umap). A entrada direta usa o perfil e o carro da sessão. Para os alterar ou entrar num servidor, escolhe **A minha base**. O nível [Foz.umap](../Content/Fuga/Maps/Foz.umap) continua reservado à inspeção.
+**13 de dezembro de 2026.** A primeira opção do menu, **Jogar Bahia**, abre a cidade de loot em [Baia.umap](../Content/Shadyport/Maps/Baia.umap). A entrada direta usa o perfil e o carro da sessão. Para os alterar ou entrar num servidor, escolhe **A minha base**. O nível [Foz.umap](../Content/Shadyport/Maps/Foz.umap) continua reservado à inspeção.
 
 ### Entradas na periferia · revisão 04
 
-O servidor baralha [oito entradas](../Source/Fuga/Gameplay/FugaBahia.h) por visita ou regresso. O Porto combina Arriba e Nascente com as duas entradas da muralha. Gaia conserva 05 e 08, a Marina conserva 09 e 10. Os locais 06 e 07 têm apenas loot. A Ilha do Meio e as pontes ficam livres para circulação. O jogador e o carro partilham a entrada inicial. A base privada e os dados gravados mantêm-se. A missão do cofre está desativada na cidade.
+O servidor baralha [oito entradas](../Source/Shadyport/Gameplay/ShadyportBahia.h) por visita ou regresso. O Porto combina Arriba e Nascente com as duas entradas da muralha. Gaia conserva 05 e 08, a Marina conserva 09 e 10. Os locais 06 e 07 têm apenas loot. A Ilha do Meio e as pontes ficam livres para circulação. O jogador e o carro partilham a entrada inicial. A base privada e os dados gravados mantêm-se. A missão do cofre está desativada na cidade.
 
 As caixas têm coordenadas independentes. Entre os centros das entradas há pelo menos 132 m. A estimativa de percurso até à caixa mais próxima varia entre 99 e 111 m, com uma grelha de 1 m sobre o piso da cidade baixa. As distâncias estimadas não garantem tempos iguais em jogo. **E** abre a caixa, **B** mostra a mochila e **M** abre a carta.
 
 Os valores seguintes são de ensaio. Uma entrada fica fora do sorteio se houver outro jogador ativo a menos de 80 m, se o servidor tiver linha de vista direta para outro jogador até 180 m, ou se a posição ficar a menos de 75 m de uma das dez caixas. Os tiros bloqueiam as entradas a menos de 100 m da trajetória durante 12 segundos, com mais 6,5 m de margem para a posição lateral. Quando não há local seguro para uma nova ligação, a cidade recusa a entrada com um aviso. No regresso após eliminação, volta a verificar a cada segundo.
 
-Em Development, usa `-BahiaEntry=N` com N igual a 1, 2, 3, 4, 5, 8, 9 ou 10 para repetir uma entrada. Com `-BahiaReview=<pasta absoluta em output>`, o [ensaio](../Source/Fuga/Tests/FugaBahiaTest.cpp) verifica piso, cápsula e espaço dos três carros e guarda a entrada e a vista aérea. A galeria 04 usa a mesma vista larga da carta. Para a carta usa `-BahiaChart` a 1920 × 1472, copia bahia.png para Assets/Interface/HUD/CartaBahia.png e executa Tools/import_hud.py no Unreal com `-BahiaChart`.
+Em Development, usa `-BahiaEntry=N` com N igual a 1, 2, 3, 4, 5, 8, 9 ou 10 para repetir uma entrada. Com `-BahiaReview=<pasta absoluta em output>`, o [ensaio](../Source/Shadyport/Tests/ShadyportBahiaTest.cpp) verifica piso, cápsula e espaço dos três carros e guarda a entrada e a vista aérea. A galeria 04 usa a mesma vista larga da carta. Para a carta usa `-BahiaChart` a 1920 × 1472, copia bahia.png para Assets/Interface/HUD/CartaBahia.png e executa Tools/import_hud.py no Unreal com `-BahiaChart`.
 
 **Direção de jogo aprovada pelo jogador em 12 de dezembro de 2026.** A base pertence ao jogador e fica fora dos servidores da cidade. O jogador decide quando entra e escolhe **Ladrão**, **Polícia** ou **Civil**. Cada perfil tem objetivos próprios. Cada entrada e extração preserva a sessão dos restantes jogadores.
 
@@ -30,7 +30,7 @@ Cada modelo usa a afinação completa da sua classe. Dois modelos da mesma class
 
 A [identidade dos veículos](Identidade/Veiculos.md) reúne a tabela aprovada de massas, velocidades e distâncias de travagem.
 
-Ao adicionar um modelo em [FugaPlayableFleet.cpp](../Source/Fuga/Gameplay/Vehicles/FugaPlayableFleet.cpp), escolhe a classe existente. Ajusta os valores comuns em [FugaDriving.h](../Source/Fuga/Gameplay/Vehicles/FugaDriving.h). Para comparar as colisões em rede na Baía, corre `Tests/Walkthrough.ps1 -Scenario FleetNet -Pair -Render -NoCapture`. O ensaio compara a integridade, as amolgadelas, as dobras laterais e os vértices da carroçaria no servidor e no cliente.
+Ao adicionar um modelo em [ShadyportPlayableFleet.cpp](../Source/Shadyport/Gameplay/Vehicles/ShadyportPlayableFleet.cpp), escolhe a classe existente. Ajusta os valores comuns em [ShadyportDriving.h](../Source/Shadyport/Gameplay/Vehicles/ShadyportDriving.h). Para comparar as colisões em rede na Baía, corre `Tests/Walkthrough.ps1 -Scenario FleetNet -Pair -Render -NoCapture`. O ensaio compara a integridade, as amolgadelas, as dobras laterais e os vértices da carroçaria no servidor e no cliente.
 
 **Colisões em cadeia.** O intervalo de 0,54 s que evita contar duas vezes a pressão entre para-choques aplica-se a cada par. Se um carro for empurrado contra outro, esse novo contacto pode causar danos imediatamente. O ensaio `Tests/Walkthrough.ps1 -Scenario FleetChain -Pair -Render -NoCapture` alterna os quatro modelos entre as três posições. Só o primeiro carro arranca. Os três ficam livres até estabilizarem. O teste exige danos na traseira e na frente do carro intermédio, dobras laterais no último e resultados iguais nos dois processos. Acrescenta `-LagMs 60` para repetir com atraso simulado.
 
@@ -65,9 +65,9 @@ O mapa tem recipientes com conteúdo próprio e a bagageira guarda os objetos qu
 
 ## Executar em desenvolvimento
 
-Abre **Jogar FUGA** e escolhe **A minha base**. O atalho técnico opcional **FUGA Live** entra diretamente na base. Se não houver um servidor local a correr, na raiz do FUGA, com o módulo de editor atualizado, executa uma vez `Tools/Fuga.ps1 Live -CityServer` para criar uma Baía independente neste PC. A consola mostra o PID do processo e o endereço local. Abre `Tools/Fuga.ps1 Live -Base` e escolhe **Entrar no servidor**. O endereço inicial é `127.0.0.1:7777`. Usa a opção `-Port` se a porta estiver ocupada.
+Abre **Play Shadyport** e escolhe **A minha base**. O atalho técnico opcional **Shadyport Live** entra diretamente na base. Se não houver um servidor local a correr, na raiz do Shadyport, com o módulo de editor atualizado, executa uma vez `Tools/Shadyport.ps1 Live -CityServer` para criar uma Baía independente neste PC. A consola mostra o PID do processo e o endereço local. Abre `Tools/Shadyport.ps1 Live -Base` e escolhe **Entrar no servidor**. O endereço inicial é `127.0.0.1:7777`. Usa a opção `-Port` se a porta estiver ocupada.
 
-Para jogar em LAN com anfitrião, inicia `UnrealEditor-Win64-DebugGame.exe` com o caminho absoluto de `Fuga.uproject` seguido de `/Game/Fuga/Maps/Baia?listen?Profile=0 -port=17931 -game`. Os restantes jogadores usam o endereço IPv4 desse PC e a porta 17931 na base. Todos têm de usar a mesma compilação. O anfitrião de uma sessão listen mantém a cidade aberta e regressa à garagem após a extração. No servidor independente todos podem voltar à base. O executável Windows 0.4 anterior ainda usa as regras antigas.
+Para jogar em LAN com anfitrião, inicia `UnrealEditor-Win64-DebugGame.exe` com o caminho absoluto de `Shadyport.uproject` seguido de `/Game/Shadyport/Maps/Baia?listen?Profile=0 -port=17931 -game`. Os restantes jogadores usam o endereço IPv4 desse PC e a porta 17931 na base. Todos têm de usar a mesma compilação. O anfitrião de uma sessão listen mantém a cidade aberta e regressa à garagem após a extração. No servidor independente todos podem voltar à base. O executável Windows 0.4 anterior ainda usa as regras antigas.
 
 ## Limites atuais e testes
 
@@ -79,7 +79,7 @@ O banco mantém o trabalho civil. O limite configurado de 24 ligações é provi
 
 ## Caldeira
 
-O atalho [FUGA - Caldeira na Baia](Organizacao-FUGA.md#atalhos-técnicos) abre a Doca 09 como ladrão no projeto principal. A [sala Caldeira](Organizacao-FUGA.md#atalhos-técnicos) preserva o estudo original para comparar os modelos e os efeitos.
+O atalho [Shadyport - Caldeira na Baia](Organizacao-FUGA.md#atalhos-técnicos) abre a Doca 09 como ladrão no projeto principal. A [sala Caldeira](Organizacao-FUGA.md#atalhos-técnicos) preserva o estudo original para comparar os modelos e os efeitos.
 
 Na Baía ou na Doca 09, a pé e de mãos livres, **U** abre a seleção de utilitários. Usa **1–7** ou a roda para escolher, o botão esquerdo para lançar e o direito, **Q** ou **U** para guardar. Cada peça tem o seu próprio tempo de recuperação. Depois do lançamento, a personagem volta ao equipamento do Estaleiro. O perfil civil mantém o trabalho e as denúncias.
 

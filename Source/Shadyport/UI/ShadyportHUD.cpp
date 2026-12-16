@@ -1,0 +1,456 @@
+#include "ShadyportHomeMode.h"
+#include "Engine/Texture2D.h"
+#include "UObject/StrongObjectPtr.h"
+#include "ShadyportGame.h"
+#if !UE_BUILD_SHIPPING
+#include "ShadyportDamageNet.h"
+#endif
+#include "ShadyportCaldeira.h"
+#include "ShadyportCity.h"
+#include "ShadyportBahia.h"
+#include "ShadyportTrade.h"
+#include "ShadyportFieldInventoryUI.h"
+#include "ShadyportFieldCache.h"
+#include "ShadyportBlock.h"
+#include "ShadyportEstaleiro.h"
+#include "ShadyportCar.h"
+#include "ShadyportConnection.h"
+#include "ShadyportAdminMenu.h"
+#include "ShadyportHUDViews.h"
+#include "ShadyportCrosshair.h"
+#include "ShadyportFpsRules.h"
+#include "ShadyportPings.h"
+#include "ShadyportShot.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+
+namespace
+{
+    using namespace ShadyportHUDCanvas;
+
+
+    // Only the local player has a crosshair, so one state per process is enough.
+    struct FCrosshairState
+    {
+        float Move=0;
+        bool bAlly=false;
+        double NextLook=0;
+    };
+
+    void DrawCrosshair(UCanvas& Canvas,const APlayerController& PC,const AShadyportCharacter& P,bool bThroughSight,float MoveSpread,double ShotAge)
+    {
+        static FCrosshairState State;
+        const ShadyportCrosshair::FStyle& Style=ShadyportCrosshair::Current();
+        UWorld* World=P.GetWorld();
+        const double Now=World->GetTimeSeconds();
+        const float Pixel=FMath::Min(Canvas.SizeX/1920.f,Canvas.SizeY/1080.f);
+        const float Dot=FMath::Min(Canvas.SizeX/1152.f,Canvas.SizeY/684.f);
+
+        // The same spread the server applies to the shot, projected with the current field of view.
+        const double Spread=MoveSpread*FMath::Max(.012,ShadyportFps::Patterns[P.DesignIndex()].Drift);
+        const float Fov=PC.PlayerCameraManager ? PC.PlayerCameraManager->GetFOVAngle() : 94.f;
+        const float Target=float(Spread/FMath::Tan(FMath::DegreesToRadians(Fov*.5f))*Canvas.SizeX*.5/FMath::Max(.01f,Pixel));
+        State.Move=FMath::FInterpTo(State.Move,Target,World->GetDeltaSeconds(),18.f);
+
+        if (!Style.bAllyWarning) State.bAlly=false;
+        else if (Now>=State.NextLook || Now<State.NextLook-1.)
+        {
+            State.NextLook=Now+.08;
+            FVector Eye;
+            FRotator Look;
+            PC.GetPlayerViewPoint(Eye,Look);
+            FHitResult Hit;
+            uint8 Kind=0;
+            uint64 Address=0;
+            ShadyportShot::Resolve(World,Eye,Eye+Look.Vector()*20000.,FCollisionQueryParams(SCENE_QUERY_STAT(ShadyportCrosshair),false,&P),Hit,Kind,Address);
+            const auto* Other=Cast<AShadyportCharacter>(Hit.GetActor());
+            State.bAlly=Other && ShadyportPings::AreAllies(P,*Other);
+        }
+
+        TArray<ShadyportCrosshair::FVertex> Points;
+        if (State.bAlly) ShadyportCrosshair::BuildWarning(Pixel,Points);
+        else ShadyportCrosshair::Build(Style,bThroughSight,Pixel,Dot,ShadyportCrosshair::Opening(Style,State.Move,ShotAge),Points);
+        if (Points.Num()<3) return;
+        const FVector2f Centre(Canvas.SizeX*.5f,Canvas.SizeY*.5f);
+        FCanvasTriangleItem Item(FVector2D::ZeroVector,FVector2D::ZeroVector,FVector2D::ZeroVector,GWhiteTexture);
+        Item.TriangleList.SetNum(Points.Num()/3);
+        Item.BlendMode=SE_BLEND_Translucent;
+        for (int32 I=0;I<Item.TriangleList.Num();++I)
+        {
+            FCanvasUVTri& Tri=Item.TriangleList[I];
+            const ShadyportCrosshair::FVertex* V=&Points[I*3];
+            Tri.V0_Pos=FVector2D(Centre+V[0].At);
+            Tri.V1_Pos=FVector2D(Centre+V[1].At);
+            Tri.V2_Pos=FVector2D(Centre+V[2].At);
+            Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+            Tri.V0_Color=V[0].Color;
+            Tri.V1_Color=V[1].Color;
+            Tri.V2_Color=V[2].Color;
+        }
+        Canvas.DrawItem(Item);
+    }
+
+    void DrawDamageFeedback(UCanvas& Canvas,float Scale,double Age)
+    {
+        constexpr float Duration=.65f;
+        if (Age<0 || Age>=Duration) return;
+
+        const float W=Canvas.SizeX,H=Canvas.SizeY;
+        const float Inset=48.f*Scale;
+        const FVector2D Edge[]={{0,0},{W,0},{W,H},{0,H}};
+        const FVector2D Inner[]={{Inset,Inset},{W-Inset,Inset},{W-Inset,H-Inset},{Inset,H-Inset}};
+        const float Fade=1.f-FMath::SmoothStep(.14f,Duration,float(Age));
+        const auto Tint=Alarm.CopyWithNewOpacity(.94f*Fade);
+        const auto Clear=Tint.CopyWithNewOpacity(0.f);
+
+        FCanvasTriangleItem Frame(Edge[0],Edge[1],Inner[0],GWhiteTexture);
+        Frame.BlendMode=SE_BLEND_Translucent;
+        Frame.TriangleList.Reset(8);
+        const auto AddTriangle=[&](FVector2D A,FVector2D B,FVector2D C,FLinearColor AtB)
+        {
+            auto& Tri=Frame.TriangleList.AddDefaulted_GetRef();
+            Tri.V0_Pos=A; Tri.V1_Pos=B; Tri.V2_Pos=C;
+            Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+            Tri.V0_Color=Tint; Tri.V1_Color=AtB; Tri.V2_Color=Clear;
+        };
+        for (int32 I=0;I<4;++I)
+        {
+            const int32 Next=(I+1)%4;
+            AddTriangle(Edge[I],Edge[Next],Inner[Next],Tint);
+            AddTriangle(Edge[I],Inner[Next],Inner[I],Clear);
+        }
+        Canvas.DrawItem(Frame);
+    }
+}
+
+void AShadyportHUD::BeginPlay()
+{
+    Super::BeginPlay();
+    MareSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/Mare12.Mare12"));
+    BrumaPoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/BrumaPoints.BrumaPoints"));
+    Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/Barro.Barro"));
+    const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
+    Chart=LoadObject<UTexture2D>(nullptr,State && State->bCity && !State->Block ?
+        TEXT("/Game/Shadyport/Art/Barro/HUD/CartaBahia.CartaBahia") : TEXT("/Game/Shadyport/Art/Barro/HUD/CartaBruma.CartaBruma"));
+    BrumaIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/BrumaIcons.BrumaIcons"));
+}
+
+void AShadyportHUD::DrawHUD()
+{
+    Super::DrawHUD();
+    UWorld* World=GetWorld();
+    auto* PC=GetOwningPlayerController();
+    auto* P=PC ? Cast<AShadyportCharacter>(PC->GetPawn()) : nullptr;
+    const auto* GS=World ? World->GetGameState<AShadyportGameState>() : nullptr;
+    if (!Canvas || !P || !GS || Canvas->SizeX<=0 || Canvas->SizeY<=0) return;
+    const auto* Menu=Cast<AShadyportPlayerController>(PC);
+    const bool bMenu=Menu && Menu->SettingsOpen();
+
+    using namespace ShadyportHUDCanvas;
+    const float W=Canvas->SizeX,H=Canvas->SizeY;
+    const float Scale=FMath::Min(W/1152.f,H/684.f);
+    const float Width=W/Scale,Height=H/Scale;
+    const float X=W*.5f,Y=H*.5f;
+    const float CX=Width*.5f,CY=Height*.5f;
+    const FLinearColor ReticleShadow(.008f,.016f,.038f,.85f),ReticleLight(.94f,.96f,1);
+    const FClay Board{{*this,*Canvas,Scale},Relief.Get(),BrumaIcons.Get()};
+    const double Now=P->Clock();
+    if (Menu && GS->Block && GS->Block->Shop.Open())
+    {
+        GS->Block->Shop.Draw(Board,*Menu);
+        DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
+        return;
+    }
+    if (Menu && Menu->Admin && Menu->Admin->bOpen)
+    {
+        Menu->Admin->Draw(Board,*Menu,Width,Height);
+        return;
+    }
+    if (World->GetAuthGameMode<AShadyportHomeMode>()) return;
+    const int32 Time=GS->Elapsed();
+    // Keep pause controls accessible above the occlusion layer.
+    bool bOccluded=false;
+    if (!P->Out() && Now<P->BlindUntil)
+    {
+        const float A=FMath::Clamp(float((P->BlindUntil-Now)/.6),0.f,1.f);
+        DrawRect(FLinearColor::White.CopyWithNewOpacity(A),0,0,W,H);
+        bOccluded=true;
+    }
+    else if (!P->Out() && PC->PlayerCameraManager)
+    {
+        const FVector Eye=PC->PlayerCameraManager->GetCameraLocation();
+        if (Caldeira::Obscured(World,Eye,Eye))
+        {
+            const float Fog=.38f+.03f*FMath::Sin(float(Now)*2.1f);
+            DrawRect(FLinearColor(Fog,Fog+.06f,Fog+.1f),0,0,W,H);
+            bOccluded=true;
+        }
+    }
+    if (!bOccluded && !bMenu && !P->Out() && (Now<P->BurnUntil || Now<P->GasUntil))
+    {
+        const bool Hot=Now<P->BurnUntil;
+        const FLinearColor Tint=Caldeira::Color(Hot?Caldeira::Fire:Caldeira::Gas);
+        DrawRect(Tint.CopyWithNewOpacity(.13f),0,0,W,H);
+        Board.Slab(CX-68,Height-151,136,35,Petrol,12);
+        Board.Label(Hot?TEXT("Burning"):TEXT("Gas"),CX,Height-134,17,Tint,120,true,true);
+    }
+    DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
+    if (bOccluded && !bMenu && Menu && Menu->FieldOpen())
+        ShadyportFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
+    if (bOccluded || bMenu) return;
+    const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr;
+    const bool bTransport=bDriving && GS->Cargo==P->Ride;
+    if (!Menu) return;
+    const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
+    const bool bMap=Menu->MapOpen();
+
+    const auto DrawNotice=[&](float Top)
+    {
+        if (GetNetMode()!=NM_Standalone) return;
+        auto* Link=World->GetGameInstance()->GetSubsystem<UShadyportConnection>();
+        if (!Link || Link->Notice.IsEmpty()) return;
+        if (ShadyportKeys::Pressed(PC,EShadyportAction::Trial4))
+        {
+            Link->Notice.Reset();
+            return;
+        }
+        Board.Slab(CX-300,Top,600,65,Petrol,13);
+        Board.Text(Link->Notice,CX,Top+7,Coral,1.17f,565,true);
+        Board.Text(TEXT("Quit the game and reconnect with Join."),CX,Top+37,Ivory,.94f,565,true);
+    };
+    DrawNotice(100);
+    if (P->Out() && !bMap)
+    {
+        Board.Slab(CX-143,CY+70,286,68,Petrol,15);
+        Board.Text(TEXT("Down"),CX,CY+77,Coral,1.14f,260,true);
+        Board.Text(FString::Printf(TEXT("Back in %d s"),FMath::Max(0,FMath::CeilToInt(float(P->ReturnAt-Now)))),
+            CX,CY+108,Ivory,1.06f,260,true);
+        return;
+    }
+
+    if (P->Utility && P->Utility<=Caldeira::Count && !bDriving && !bOwn && !bMap)
+    {
+        const int32 Slot=P->Utility-1;
+        const float T=Height-193;
+        const double Wait=P->UtilityReady.IsValidIndex(Slot)?P->UtilityReady[Slot]-Now:0;
+        Board.Panel(CX-203,T,406,80,Night.CopyWithNewOpacity(.79f),3);
+        Board.Label(Caldeira::Label(Slot),CX-181,T+23,20,Caldeira::Color(Slot),224,false,true);
+        Board.Label(Wait>0 ? FString::Printf(TEXT("%.1f s"),Wait):FString(TEXT("Ready")),CX+137,T+24,15,Ivory,88,true);
+        const TCHAR* UtilityLabels[]={TEXT("Smoke"),TEXT("HE"),TEXT("Flash"),TEXT("Fire##utility"),TEXT("Signal"),TEXT("Gas"),TEXT("Decoy")};
+        for(int32 I=0;I<Caldeira::Count;++I)
+        {
+            const float L=CX-190+I*55;
+            const bool Cooling=P->UtilityReady.IsValidIndex(I) && P->UtilityReady[I]>Now;
+            Board.Panel(L,T+43,51,26,I==Slot ? Sand : Night,2);
+            Board.Label(UtilityLabels[I],L+25,T+56,13,I==Slot?Ink:Cooling?Muted:Caldeira::Color(I),46,true,true);
+        }
+    }
+    const auto* LocalProfile=P->GetPlayerState<AShadyportPlayerState>();
+    if (!bMap && !Menu->FieldOpen() && !bOwn && !bDriving && !FShadyportBlockShop::EmptyHands(*P) &&
+        !(GS->bCity && LocalProfile && LocalProfile->Profile==ShadyportCity::Civil))
+    {
+        // Keep the centre clear when looking through the sight.
+        const bool bThroughSight=P->ShowsFirstPerson() && P->Aim>.8f;
+        if (bThroughSight)
+        {
+            Estaleiro::Lens(P->DesignIndex(),P->Aim,[&](float A,float B,float C,float D,float W,FLinearColor Color){
+                DrawLine(X+A*Scale,Y+B*Scale,X+C*Scale,Y+D*Scale,Color,W*Scale);
+            });
+        }
+        DrawCrosshair(*Canvas,*PC,*P,bThroughSight,P->CrosshairSpread(),P->ShotAge());
+        if (P->MarkerSeconds>0)
+        {
+            const float Duration=P->bLastCleared ? .25f : .14f;
+            const float Life=FMath::Clamp(P->MarkerSeconds/Duration,0.f,1.f);
+            // Minimalist X hitmarker around the crosshair: compact, clean diagonals only.
+            const float Gap=(2.6f+1.4f*Life*Life)*Scale;
+            const float End=Gap+(P->bLastCleared ? 2.6f : 2.1f)*Scale;
+            const float Stroke=(P->bLastCleared ? 1.6f : 1.3f)*Scale;
+            const float Outline=Stroke+1.2f*Scale;
+            const FLinearColor Signal=ReticleLight.CopyWithNewOpacity(FMath::Min(1.f,Life*3.5f));
+            const FLinearColor Shadow=ReticleShadow.CopyWithNewOpacity(Signal.A*.82f);
+            for (int32 DX : {-1,1})
+            for (int32 DY : {-1,1})
+            {
+                DrawLine(X+DX*Gap,Y+DY*Gap,X+DX*End,Y+DY*End,Shadow,Outline);
+                DrawLine(X+DX*Gap,Y+DY*Gap,X+DX*End,Y+DY*End,Signal,Stroke);
+            }
+        }
+    }
+
+    if (!bMap && !Menu->FieldOpen())
+    {
+        const float Unit=FMath::Min(W/960.f,H/540.f);
+        P->Feedback.Badge(Now,[&](UTexture2D* Sheet,int32 Frame,const FString& Title,float Alpha)
+        {
+            DrawTexture(Sheet,X-64*Unit,Y+38*Unit,128*Unit,128*Unit,
+                (Frame%8)*.125f,(Frame/8)*.125f,.125f,.125f,
+                FLinearColor::White);
+            if (Title.IsEmpty()) return;
+            const float K=Unit/Scale;
+            Board.Label(Title,CX,CY+154*K,14*K,FLinearColor(0,0,0,Alpha),300*K,true,true);
+            Board.Label(Title,CX,CY+152*K,14*K,Ivory.CopyWithNewOpacity(Alpha),300*K,true,true);
+        });
+        static TStrongObjectPtr<UTexture2D> PlateSheet(LoadObject<UTexture2D>(
+            nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/PlacaV1.PlacaV1")));
+        // Follow the breaking hit's trajectory on its own clock, even during a burst.
+        const float BreakAge=float(Now-P->Feedback.ArmorBreakAt);
+        constexpr float BreakDuration=.93f;
+        if (PlateSheet.IsValid() && P->Feedback.ArmorBreakAt>=0. && BreakAge>=0.f && BreakAge<BreakDuration)
+        {
+            const float Progress=BreakAge/BreakDuration;
+            const int32 Cell=FMath::Min(43,FMath::FloorToInt(44.f*Progress));
+            const float Right=-69.f-14.f*FMath::Min(1.f,BreakAge/.39f);
+            const float Top=-20.f-47.f*(1.f-FMath::Exp(-5.f*BreakAge));
+            const float Size=76.f*Unit;
+            const float CenterX=X+(Right+29.f)*Unit;
+            // The animated atlas already contains the fade.
+            const float Opacity=1.f;
+            DrawTexture(PlateSheet.Get(),CenterX-Size*.5f,Y+Top*Unit-Size*.5f,Size,Size,
+                (Cell%8)*.125f,(Cell/8)*.125f,.125f,.125f,FLinearColor(1,1,1,Opacity));
+        }
+        P->Feedback.Draw(Now,[&](bool Mare,int32 Tile,float DX,float DY,float Side,float Alpha)
+        {
+            UTexture2D* Sheet=Mare ? MareSheet.Get() : BrumaPoints.Get();
+            if (!Sheet) return;
+            // Bruma tiles 0-51 are hit markers. Only 52-61 are body digits.
+            const bool BlueDigit=P->Feedback.ArmorHit && !Mare && Tile>=52 && Tile<=61;
+            const FLinearColor Tint=BlueDigit ? FLinearColor(.018f,.64f,1.f,Alpha) : FLinearColor(1,1,1,Alpha);
+            DrawTexture(Sheet,X+(DX-Side*.5f)*Unit,Y+(DY-Side*.5f)*Unit,Side*Unit,Side*Unit,
+                (Tile%8)*.125f,(Tile/8)*.125f,.125f,.125f,Tint);
+#if !UE_BUILD_SHIPPING
+            if (FShadyportDamageNet::Enabled()) FShadyportDamageNet::ObserveTile(Mare,Tile,P->Feedback.HitAt);
+#endif
+        });
+    }
+    if (GS->Block && GS->Block->Shop.bLab)
+    {
+        const FObjective Target{P->GetActorLocation(),TEXT("ADMIN"),TEXT("Rivermouth Yard"),TEXT("Free practice"),EBrumaIcon::None};
+        if (!bMap)
+        {
+            DrawBruma(Bruma,nullptr,*P,*Menu,*GS,Target);
+            if (Menu->FieldReady()) ShadyportFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
+            if (Menu->FieldOpen()) return;
+            if (Menu->FieldNearbyBoot(*P)) Board.Label(TEXT("Open trunk"),CX,CY+64,17,Ivory,230,true,true);
+        }
+        GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
+        return;
+    }
+    if (GS->Block)
+    {
+        if (const auto* User=Cast<AShadyportPlayerController>(PC)) GS->Block->Draw(Board,*User,*P,*GS,Width,Height);
+        return;
+    }
+    if (GS->bCity)
+    {
+        using namespace ShadyportCity;
+        const auto* User=Cast<AShadyportPlayerController>(PC);
+        const auto* PS=P->GetPlayerState<AShadyportPlayerState>();
+        if (!User || !PS) return;
+        if (User->Trading())
+        {
+            ShadyportTrade::Draw(Board,*User,P,Width,Height);
+            return;
+        }
+        const uint8 Job=PS->Profile;
+        const FLinearColor Tint=Job==Thief ? Yellow : Job==Police ? Blue : Mint;
+        const bool Alert=User->ReportUntil>GS->GetServerWorldTimeSeconds();
+        FVector Goal=Vault;
+        FString Task,Detail;
+        EBrumaIcon GoalIcon=EBrumaIcon::None;
+        if (Job==Police)
+        {
+            if (Alert) Goal=User->Report;
+            Task=Alert ? TEXT("Investigate the report") : TEXT("Patrol the bank");
+            Detail=Alert ? TEXT("Last known position") : TEXT("Arrest suspects up close");
+        }
+        else if (Job==Civil)
+        {
+            Goal=User->bParcel ? Depot : Dispatch;
+            Task=User->bParcel ? TEXT("Deliver the package") : TEXT("Pick up a package");
+            Detail=User->bParcel ? TEXT("Unloading Dock") : TEXT("Green counter at the bank");
+        }
+        else if (bOwn || bTransport)
+        {
+            Goal=GS->Pier;
+            GoalIcon=EBrumaIcon::Luggage;
+            Task=bTransport ? TEXT("Park at the dock") : TEXT("Deliver to the dock");
+            Detail=bTransport ? TEXT("Take the bag and continue on foot") : TEXT("Unloading Dock");
+        }
+        else if (User->Goods().Value()+User->FieldLootValue()>0 && !User->bCard)
+        {
+            Goal=GS->Pier;
+            GoalIcon=EBrumaIcon::Luggage;
+            Task=TEXT("Sell the loot at the dock");
+            Detail=TEXT("Loading Dock");
+        }
+        else
+        {
+            const auto& Entry=ShadyportBahia::NearestLoot(P->GetActorLocation());
+            Goal=Entry.Loot();
+            Task=TEXT("Explore the Bay");
+            Detail=Entry.Name;
+        }
+        const FVector Delta=Goal-P->GetActorLocation();
+        const FObjective Target{Goal,FString(ShadyportCity::Name(Job)).ToUpper(),Task,Detail,GoalIcon};
+        if (bMap) { DrawChart(Bruma,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
+        DrawBruma(Bruma,Chart.Get(),*P,*Menu,*GS,Target);
+        if (!User->FieldOpen()) ShadyportTrade::Draw(Board,*User,P,Width,Height);
+        if (User->FieldReady())
+        {
+            ShadyportFieldInventoryUI::Draw(Board,User->FieldView(),Width,Height);
+            if (User->FieldOpen()) return;
+            if (const auto* Cache=AShadyportFieldCache::Nearby(*P))
+                Board.Label(FString::Printf(TEXT("Open %s"),AShadyportFieldCache::Label(
+                    static_cast<AShadyportFieldCache::EKind>(Cache->Kind))),CX,CY+64,17,Ivory,230,true,true);
+            else if (User->FieldNearbyBoot(*P))
+                Board.Label(TEXT("Open trunk"),CX,CY+64,17,Ivory,230,true,true);
+        }
+        if (Job!=Thief)
+        {
+            for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+            {
+                const auto* Suspect=It->GetPlayerState<AShadyportPlayerState>();
+                if (!Suspect || !Suspect->bWanted || !It->OnFootNow()) continue;
+                const double Range=FVector::Dist(It->GetActorLocation(),P->GetActorLocation());
+                if (Range>2500 || !PC->LineOfSightTo(*It,P->GetPawnViewLocation()) || !Caldeira::CanSee(*P,It->GetActorLocation())) continue;
+                FVector2D Pixel;
+                if (!PC->ProjectWorldLocationToScreen(It->GetActorLocation()+FVector(0,0,124),Pixel)) continue;
+                const float PX=Pixel.X/Scale,PY=Pixel.Y/Scale;
+                Board.Panel(PX-68,PY-15,136,30,Night.CopyWithNewOpacity(.72f),3);
+                Board.Label(Job==Civil ? TEXT("Report") : Range<=210 ? TEXT("Arrest") : TEXT("Suspect"),PX,PY,16,Coral,118,true,true);
+            }
+        }
+        if (Job==Thief && User->Cipher && GS->bLocked && Delta.Size()<=Reach && !bDriving)
+        {
+            Board.Panel(CX-201,CY+64,402,121,Night.CopyWithNewOpacity(.8f),3);
+            Board.Label(TEXT("Decode from right to left"),CX,CY+90,17,Ivory,366,true,true);
+            const TCHAR* Symbols[]={TEXT(""),TEXT("LEFT"),TEXT("UP"),TEXT("RIGHT")};
+            for (int32 I=0;I<3;++I)
+            {
+                const int32 Digit=User->Cipher/(I==0 ? 1 : I==1 ? 10 : 100)%10;
+                Board.Panel(CX+53-I*105,CY+114,104,47,I<User->Decoded ? Mint : Night,3);
+                Board.Label(Symbols[Digit],CX+105-I*105,CY+138,20,I<User->Decoded ? Ink : Yellow,94,true,true);
+            }
+        }
+        else if (bOwn && GS->HoldStart>=0)
+        {
+            Board.Panel(CX-155,CY+110,310,64,Night.CopyWithNewOpacity(.72f),3);
+            Board.Label(TEXT("Boarding"),CX,CY+133,18,Ivory,270,true,true);
+            Board.Bar(CX-127,CY+153,254,6,float(Time-GS->HoldStart)/ShadyportRules::CaseState::Hold,Mint);
+        }
+        if (World->GetTimeSeconds()<User->MessageUntil)
+        {
+            Board.Panel(CX-221,Height-150,442,56,Night.CopyWithNewOpacity(.7f),3);
+            Board.Label(User->CityMessage,CX,Height-122,17,Ivory,408,true,true);
+        }
+        if (User->AdminMode())
+        {
+            Board.Panel(22,Height-115,216,32,Night.CopyWithNewOpacity(.78f),4);
+            Board.Label(TEXT("ADMIN  ·  K Inventory"),130,Height-99,14,Mint,200,true,true);
+        }
+        return;
+    }
+}

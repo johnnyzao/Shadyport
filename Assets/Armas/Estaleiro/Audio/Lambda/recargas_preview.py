@@ -383,7 +383,7 @@ Cortes, filtros, alterações de velocidade e mistura a 48 kHz. A versão anteri
     bank = "const AUDITION=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
     (out / "banco.js").write_text(bank, encoding="utf-8")
     with zipfile.ZipFile(out / "Fontes.zip", "w", zipfile.ZIP_DEFLATED) as z:
-        paths = {ROOT / "Tools/ecos_audio.py", ROOT / "Source/Fuga/Gameplay/Modes/ShootingRange/FugaRange.h"}
+        paths = {ROOT / "Tools/ecos_audio.py", ROOT / "Source/Shadyport/Gameplay/Modes/ShootingRange/FugaRange.h"}
         paths.update(HERE / (stem + ".py") for stem in (
             "recargas_preview", "foley", "polpa_reload", "rutura", "impactos", "studio",
             "audicao", "galeria_impactos"))

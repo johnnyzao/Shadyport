@@ -5,7 +5,7 @@ from pathlib import Path
 import unreal as ue
 
 source = Path(__file__).resolve().parents[1] / 'Assets/Interface/Inventario'
-destination = '/Game/Fuga/Art/Barro/HUD/Inventario'
+destination = '/Game/Shadyport/Art/Barro/HUD/Inventario'
 icons = sorted(source.glob('T_Field_*.png'), key=lambda icon: int(icon.stem.rsplit('_', 1)[1]))
 if 'only_icon' in globals():
     icons = [icon for icon in icons if icon.stem == only_icon]
@@ -36,4 +36,4 @@ for icon in icons:
     texture.set_editor_property('never_stream', True)
     texture.set_editor_property('srgb', True)
     assert ue.EditorAssetLibrary.save_loaded_asset(texture, False), path
-    ue.log(f'FUGA_FIELD_ICON imported {path}')
+    ue.log(f'SHADYPORT_FIELD_ICON imported {path}')

@@ -17,7 +17,7 @@ class FozTest(unittest.TestCase):
 
     def test_layout(self):
         self.assertEqual(self.groups, foz.build())
-        self.assertNotEqual(foz.MAP, "/Game/Fuga/Maps/Baia")
+        self.assertNotEqual(foz.MAP, "/Game/Shadyport/Maps/Baia")
         for (shape, color), parts in self.groups.items():
             self.assertIn(shape, ("Box", "Cylinder", "Sphere"))
             self.assertIn(color, foz.PALETTE)

@@ -1,10 +1,10 @@
-#include "../../Source/Fuga/Gameplay/FugaRules.h"
-#include "../../Source/Fuga/Visuals/Characters/FugaPlateMotion.h"
+#include "../../Source/Shadyport/Gameplay/ShadyportRules.h"
+#include "../../Source/Shadyport/Visuals/Characters/ShadyportPlateMotion.h"
 #include <cassert>
 #include <cstdio>
 int main()
 {
-    using namespace FugaRules;
+    using namespace ShadyportRules;
     static_assert(PlateSeconds==2.);
     constexpr int slots[]={4,4,3,2,1};
     for (int v=6;v<=10;++v)
@@ -21,7 +21,7 @@ int main()
     float last=0;
     for (int ms=0;ms<=2000;++ms)
     {
-        const auto m=FugaConsume::PlateMotion(float(ms/(1000.*PlateSeconds)));
+        const auto m=ShadyportConsume::PlateMotion(float(ms/(1000.*PlateSeconds)));
         assert(m.Slide>=last && m.Slide<=1);
         assert(m.Held==(ms>120 && ms<1620));
         assert(m.Release==0 || (!m.Held && m.Slide==1));

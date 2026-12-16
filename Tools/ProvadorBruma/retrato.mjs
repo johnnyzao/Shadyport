@@ -28,7 +28,7 @@ colors[8]=colors[9]='392920 B5A483 654032 B55B38 DAAC60 A8A3A1 ECE2D6 CBC6BD 898
 const pigment=[6,7,5,8,9,0,10,1,4,11,12,13,14,15,2,16,17,18,3,19,20,21,22,23,24,25,26,27,28,29]
 const zero=()=>[...Array(10).fill(0),5]
 let id=0,mode=1,cat=10,draft=zero(),saved=[zero(),zero()],undo=[],last='',model,rotation=.30,zoom=1,spin=false,anim=false,loadId=0
-const cache=[],materials={},key='Fuga.Bruma.Retrato.01'
+const cache=[],materials={},key='Shadyport.Bruma.Retrato.01'
 try{const m=JSON.parse(localStorage.getItem(key));if(m&&m.saved.length===2&&m.saved.every(row=>row.length===11&&row.every((v,i)=>Number.isInteger(v)&&v>=0&&v<([6,7,7,6,6,6,6,6,30,30,8][i])))){saved=m.saved;id=m.id?1:0;draft=[...saved[id]]}}catch{}
 const dirty=()=>draft.some((v,i)=>v!==saved[id][i])
 const text=s=>$('#status').textContent=s
@@ -41,7 +41,7 @@ async function switchTo(i){
  id=i;draft=[...saved[i]];undo=[];focus();paintUI()
  const request=++loadId;$('#load').hidden=false
  if(!cache[i]){
-  const packed=Uint8Array.from(atob(window.fugaMeshes[i]),s=>s.charCodeAt(0))
+  const packed=Uint8Array.from(atob(window.shadyportMeshes[i]),s=>s.charCodeAt(0))
   const stream=new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
   const glb=new Uint8Array(stream.length)
   let t=0

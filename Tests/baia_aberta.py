@@ -9,14 +9,14 @@ import subprocess
 import tempfile
 import time
 import winreg
-from fuga_output import OUTPUT, capture_directory
+from shadyport_output import OUTPUT, capture_directory
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("--development", action="store_true", help="Use the same editor module as Live")
 parser.add_argument("--capture", type=capture_directory)
 parser.add_argument("--port", type=int, default=18338)
-parser.add_argument("--executable", type=Path, help="Packaged Fuga/Binaries/Win64/Fuga.exe")
+parser.add_argument("--executable", type=Path, help="Packaged Shadyport/Binaries/Win64/Shadyport.exe")
 args = parser.parse_args()
 OUTPUT.mkdir(exist_ok=True)
 if args.executable:
@@ -28,7 +28,7 @@ else:
             engine = winreg.QueryValueEx(key, "InstalledDirectory")[0]
     editor = "UnrealEditor-Cmd.exe" if args.development else "UnrealEditor-Win64-DebugGame-Cmd.exe"
     launch = [Path(engine) / "Engine/Binaries/Win64" / editor,
-              ROOT / "Fuga.uproject"]
+              ROOT / "Shadyport.uproject"]
 endpoint = f"127.0.0.1:{args.port}"
 sessions = {}
 
@@ -38,7 +38,7 @@ def start(who, url, *extra, render=False):
                "-NoSteam", "-NoAnalytics", "-NoCrashDialog", "-NoLogTimes", "-forcelogflush",
                "-windowed", "-ResX=1152", "-ResY=720", "-ExecCmds=t.MaxFPS 35",
                f"-ModelContextProtocolPort={18671+len(sessions)}", f"-UserDir={folder/who}",
-               f"-abslog={folder/who}.log", f"-FugaBayProbe={folder/who}.cmd",
+               f"-abslog={folder/who}.log", f"-ShadyportBayProbe={folder/who}.cmd",
                "-RenderOffscreen" if render or (args.capture and who == "thief") else "-nullrhi"]
     sessions[who] = subprocess.Popen([*launch, url, *extra, *options],
                                      cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -59,7 +59,7 @@ def wait(who, pattern, seconds=30):
         if sessions[who].poll() is not None:
             raise RuntimeError(f"{who} exited")
         lines = tail(who)
-        if not pattern.startswith("FUGA_"):
+        if not pattern.startswith("SHADYPORT_"):
             lines = [line for line in lines if "BAY_STATE" in line][-1:]
         for line in reversed(lines):
             if re.search(pattern, line):
@@ -106,12 +106,12 @@ def frame(name):
 
 
 def exercise():
-    start("civil", "/Game/Fuga/Maps/Baia?listen?Profile=2", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
+    start("civil", "/Game/Shadyport/Maps/Baia?listen?Profile=2", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
     wait("civil", "job=2 ", 200)
     start("police", endpoint+"?Profile=1")
     wait("police", "job=1 ", 200)
     if args.capture:
-        start("thief", "/Game/Fuga/Maps/Menu?Base", f"-FugaBayFirst={args.port}")
+        start("thief", "/Game/Shadyport/Maps/Menu?Base", f"-ShadyportBayFirst={args.port}")
     else:
         start("thief", endpoint)
     wait("thief", "job=0 players=3", 240)
@@ -133,11 +133,11 @@ def exercise():
     wait("police", "report=1")
     send("civil", "place arrest")
     use("police")
-    wait("police", "FUGA_CITY payout=1 saved=1 credits=450")
+    wait("police", "SHADYPORT_CITY payout=1 saved=1 credits=450")
     wait("thief", "out=1")
     send("civil", "place depot")
     use("civil")
-    wait("civil", "FUGA_CITY payout=2 saved=1 credits=300")
+    wait("civil", "SHADYPORT_CITY payout=2 saved=1 credits=300")
     wait("thief", "out=0")
     send("civil", "place watch")
     wait("thief", "x=4525 ")
@@ -151,11 +151,11 @@ def exercise():
     send("thief", "walk on")
     wait("thief", r"x=15[0-4]\d\d")
     send("thief", "walk off")
-    wait("thief", "FUGA_CITY payout=0 saved=1 credits=950")
+    wait("thief", "SHADYPORT_CITY payout=0 saved=1 credits=950")
     wait("civil", "players=2 .*locked=1", 65)
     assert (folder / "thief.cmd.base").read_text() == "950,0,0,0"
     if args.capture:
-        wait("thief", "FUGA_BASE credits=950 hauls=0", 120)
+        wait("thief", "SHADYPORT_BASE credits=950 hauls=0", 120)
         home = folder / "thief.cmd.home.png"
         for _ in range(120):
             if home.exists():
@@ -179,7 +179,7 @@ if __name__ == "__main__":
             exercise()
         except Exception:
             for role in sessions:
-                print(role, "\n".join([s for s in tail(role) if re.search("BAY_STATE|FUGA_CITY|Error:|Fatal|Failure|Travel:|LogNet:", s)][-7:]))
+                print(role, "\n".join([s for s in tail(role) if re.search("BAY_STATE|SHADYPORT_CITY|Error:|Fatal|Failure|Travel:|LogNet:", s)][-7:]))
             raise
         finally:
             for process in sessions.values():

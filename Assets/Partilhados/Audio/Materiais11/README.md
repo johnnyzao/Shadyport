@@ -6,5 +6,5 @@ O manifesto aprovados.csv identifica as 27 tomadas pelo SHA256 do PCM. origens.t
 
 Para reimportar os 19 WAV no Unreal 5.9, executar Tools/Audio/import_apoio.py com -run=pythonscript e -FugaMateriais11. Acrescentar -FugaVerifySupport para apenas verificar. Executar Tests/test_materiais_audio.py para conferir fontes e pacotes.
 
-Para ouvir a sequência de controlo, abrir /Game/Fuga/Maps/Menu em Development com -game -FugaWardrobe -FugaMaterialsProbe -FugaAudioProbe=<pasta>. O teste usa componentes com materiais da paleta e reproduz os oito grupos em sequência. Não verifica a cobertura de cada fachada no mapa. A classificação de tijolo requer M_brick ou a etiqueta Brick.
+Para ouvir a sequência de controlo, abrir /Game/Shadyport/Maps/Menu em Development com -game -FugaWardrobe -FugaMaterialsProbe -FugaAudioProbe=<pasta>. O teste usa componentes com materiais da paleta e reproduz os oito grupos em sequência. Não verifica a cobertura de cada fachada no mapa. A classificação de tijolo requer M_brick ou a etiqueta Brick.
 Na verificação de 14/12/2026, Baia.umap não apresentou referência direta a M_brick. Falta confirmar a colocação em partida. A cor brick no gerador não basta para classificar uma parede.

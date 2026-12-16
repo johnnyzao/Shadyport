@@ -9,7 +9,7 @@ import unreal as ue
 root=Path(__file__).resolve().parents[5]
 src=Path(os.environ["FUGA_LAMBDA_BANK"]).read_text(encoding="utf-8-sig")
 bank=json.loads(src.split("=",1)[1].strip().rstrip(";"))
-folder="/Game/Fuga/Audio"
+folder="/Game/Shadyport/Audio"
 with tempfile.TemporaryDirectory(prefix="lambda-import-",dir=root/"output") as tmp:
     for number,style in enumerate(("direto","cinema","arcade","pop","neon")):
         tasks=[]

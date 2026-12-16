@@ -3,8 +3,8 @@ from pathlib import Path
 import os
 import unreal as u
 
-src=Path(os.environ['FUGA_CAIS'])
-dest='/Game/Fuga/Pessoas/Ladrao1024/Cais'
+src=Path(os.environ['SHADYPORT_CAIS'])
+dest='/Game/Shadyport/Pessoas/Ladrao1024/Cais'
 lib=u.EditorAssetLibrary
 tools=u.AssetToolsHelpers.get_asset_tools()
 edit=u.MaterialEditingLibrary
@@ -95,7 +95,7 @@ def import_mesh(file,mat):
 icon('T_Cais_UI.png')
 for n in range(1,6):
     icon(f'T_Mochila{n:02}.png')
-if not os.environ.get('FUGA_CAIS_ICONS'):
+if not os.environ.get('SHADYPORT_CAIS_ICONS'):
     mat=material()
     files=sorted(src.glob('*.fbx'))
     assert len(files)==23

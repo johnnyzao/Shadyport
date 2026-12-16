@@ -6,7 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "Assets"
-MODULE = ROOT / "Source/Fuga"
+MODULE = ROOT / "Source/Shadyport"
 # AssetImportData stores the source filename in a JSON tag in the package.
 SOURCE = re.compile(rb'"RelativeFilename"\s*:\s*"([^"]+)"')
 
@@ -18,18 +18,18 @@ class ProjectLayout(unittest.TestCase):
                        "Ambientes/Foz", "Interface", "Partilhados"):
             self.assertTrue((ASSETS / family).is_dir(), family)
         for name in ("Baia", "Menu", "Patio"):
-            self.assertTrue((ROOT / "Content/Fuga/Maps" / f"{name}.umap").is_file(), name)
+            self.assertTrue((ROOT / "Content/Shadyport/Maps" / f"{name}.umap").is_file(), name)
 
     def test_continuous_session(self):
         # Walkthrough and observation flags must never select gameplay rules.
-        game = (MODULE / "Core/FugaGame.cpp").read_text(encoding="utf-8-sig")
-        init = game.split("void AFugaGameMode::InitGameState()", 1)[1].split(
-            "void AFugaGameMode::BeginPlay()", 1)[0]
+        game = (MODULE / "Core/ShadyportGame.cpp").read_text(encoding="utf-8-sig")
+        init = game.split("void AShadyportGameMode::InitGameState()", 1)[1].split(
+            "void AShadyportGameMode::BeginPlay()", 1)[0]
         self.assertNotIn("FCommandLine", init)
         self.assertEqual(re.findall(r"GS->bCity\s*=\s*([^;]+);", game), ["true"])
         self.assertNotIn("NM_Standalone", init)
         self.assertIn('TEXT("Patio")', init)
-        suite = (ROOT / "Tools/Test-Fuga.ps1").read_text(encoding="utf-8-sig")
+        suite = (ROOT / "Tools/Test-Shadyport.ps1").read_text(encoding="utf-8-sig")
         scenarios = set(re.findall(r"-Scenario (\w+)", suite))
         self.assertEqual(scenarios, {"Range", "Pass", "Settings", "Drift", "Coast",
                                      "ViewTest", "Varanda", "Duel"})
@@ -37,7 +37,7 @@ class ProjectLayout(unittest.TestCase):
         self.assertEqual(suite.count("python -B $teams "), 2)
 
     def test_import_sources(self):
-        for content in ("Content/Fuga", "Tools/Caldeira/Content"):
+        for content in ("Content/Shadyport", "Tools/Caldeira/Content"):
             checked = 0
             for package in (ROOT / content).rglob("*.uasset"):
                 for entry in set(SOURCE.findall(package.read_bytes())):
@@ -56,12 +56,12 @@ class ProjectLayout(unittest.TestCase):
             self.assertGreater(checked, 0, content)
 
     def test_module_includes(self):
-        rules = (MODULE / "Fuga.Build.cs").read_text(encoding="utf-8-sig")
+        rules = (MODULE / "Shadyport.Build.cs").read_text(encoding="utf-8-sig")
         paths = [MODULE / name for name in re.findall(r'Path\.Combine\(ModuleDirectory, "([^"]+)"\)', rules)]
         for source in MODULE.rglob("*"):
             if source.suffix not in (".h", ".cpp", ".inl"):
                 continue
-            includes = re.findall(r'#include "(Fuga\w+\.(?:h|inl))"', source.read_text(encoding="utf-8-sig"))
+            includes = re.findall(r'#include "(Shadyport\w+\.(?:h|inl))"', source.read_text(encoding="utf-8-sig"))
             for header in includes:
                 candidates = {folder / header for folder in [source.parent, *paths]}
                 self.assertEqual(sum(p.is_file() for p in candidates), 1, (source, header))

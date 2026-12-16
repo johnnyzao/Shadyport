@@ -12,7 +12,7 @@ function pack(buf){
  return require('node:zlib').gzipSync(shuffled,{level:9}).toString('base64')
 }
 const files=['Duarte','Leonor'].map(n=>pack(fs.readFileSync(path.join(root,'Assets/Personagens/Modelos/'+n+'.glb'))))
-fs.writeFileSync(path.join(out,'pessoas.js'),'window.fugaMeshes='+JSON.stringify(files))
+fs.writeFileSync(path.join(out,'pessoas.js'),'window.shadyportMeshes='+JSON.stringify(files))
 for(const f of ['bricolage-grotesque.woff2','bricolage-grotesque-LICENSE.txt'])fs.copyFileSync(path.join(root,'Docs/Identidade/Bruma/Personagem',f),path.join(out,f))
 for(const item of ['Estilos','Estudio','Rostos','Categorias'])fs.copyFileSync(path.join(root,'Assets/Interface/Bruma/'+item+'.png'),path.join(out,(item==='Estilos'?'Vestuario':item)+'.png'))
 fs.copyFileSync(path.join(deps,'three/LICENSE'),path.join(out,'three-LICENSE.txt'))

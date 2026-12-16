@@ -1,4 +1,4 @@
-"""UE 5.9 commandlet. Resources for the main FUGA project in /Game/Fuga/Caldeira."""
+"""UE 5.9 commandlet. Resources for the main Shadyport project in /Game/Shadyport/Caldeira."""
 import os, json
 from pathlib import Path
 import unreal as u
@@ -6,7 +6,7 @@ import unreal as u
 here=Path(__file__).resolve().parent
 models=here.parent/'Assets/Granadas/Caldeira/Modelos'
 audio=here.parent/'Assets/Granadas/Caldeira/Audio'
-folder='/Game/Fuga/Caldeira'
+folder='/Game/Shadyport/Caldeira'
 tools=u.AssetToolsHelpers.get_asset_tools()
 lib=u.EditorAssetLibrary
 ed=u.MaterialEditingLibrary

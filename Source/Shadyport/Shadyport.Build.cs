@@ -1,0 +1,35 @@
+using UnrealBuildTool;
+
+public class Shadyport : ModuleRules
+{
+    public Shadyport(ReadOnlyTargetRules Target) : base(Target)
+    {
+        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+        // The Shadyport source files use private helpers with names that repeat across files.
+        bUseUnity = false;
+        // UE 5.9 excludes Tests/ from game targets. Non-shipping builds call these probes.
+        if (Target.Type == TargetType.Game && Target.Configuration != UnrealTargetConfiguration.Shipping)
+            bForceIncludeTestsFolder = true;
+        PrivateIncludePaths.AddRange(new[] {
+            System.IO.Path.Combine(ModuleDirectory, "Core"),
+            System.IO.Path.Combine(ModuleDirectory, "Gameplay"),
+            System.IO.Path.Combine(ModuleDirectory, "Gameplay/Vehicles"),
+            System.IO.Path.Combine(ModuleDirectory, "Gameplay/Equipment"),
+            System.IO.Path.Combine(ModuleDirectory, "Gameplay/Modes"),
+            System.IO.Path.Combine(ModuleDirectory, "Gameplay/Modes/Simulation"),
+            System.IO.Path.Combine(ModuleDirectory, "Gameplay/Modes/Gallery"),
+            System.IO.Path.Combine(ModuleDirectory, "Visuals"),
+            System.IO.Path.Combine(ModuleDirectory, "Visuals/Vehicles"),
+            System.IO.Path.Combine(ModuleDirectory, "Visuals/Characters"),
+            System.IO.Path.Combine(ModuleDirectory, "UI"),
+            System.IO.Path.Combine(ModuleDirectory, "Audio"),
+            System.IO.Path.Combine(ModuleDirectory, "Tests"),
+        });
+        PrivateDependencyModuleNames.Add("RenderCore");
+        PublicDependencyModuleNames.AddRange(new[] {
+            "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "NetCore", "Niagara",
+            "AssetRegistry", "UMG", "Slate", "SlateCore", "MeshDescription", "StaticMeshDescription",
+            "AudioMixer", "ApplicationCore"
+        });
+    }
+}

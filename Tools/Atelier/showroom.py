@@ -2,7 +2,7 @@
 
 Usage: python -I showroom.py <capture folder> <destination folder>
 The capture folder holds Showroom_<n>.png and its custom-depth mask, written by
-the Fuga.Showroom console command. Writes T_Car_<n>.png at 1152x720.
+the Shadyport.Showroom console command. Writes T_Car_<n>.png at 1152x720.
 """
 import sys
 from pathlib import Path

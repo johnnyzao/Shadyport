@@ -17,7 +17,7 @@ class SupportBank(unittest.TestCase):
         self.assertEqual(len({r['Pacote Unreal'] for r in rows}), len(rows))
         bank = ROOT / 'Assets/Partilhados/Audio/ApoioV2'
         self.assertEqual({ROOT / r['Fonte WAV'] for r in new}, set(bank.glob('*.wav')))
-        routing = (ROOT / 'Source/Fuga/Audio/FugaSfx.cpp').read_text(encoding='utf-8')
+        routing = (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8')
         v3 = [r for r in rows if r['Estado'] == 'Apoio V3']
         self.assertEqual(len(v3), 9)
         self.assertEqual({ROOT / r['Fonte WAV'] for r in v3}, set(bank.with_name('ApoioV3').glob('*.wav')))
@@ -35,13 +35,13 @@ class SupportBank(unittest.TestCase):
         self.assertTrue(all('/PaineisV4/' in r['Pacote Unreal'] for r in panels))
         panel_folder = ROOT / 'Assets/Veiculos/Audio/PaineisV4'
         self.assertEqual({ROOT / r['Fonte WAV'] for r in panels}, set(panel_folder.glob('*.wav')))
-        panel_player = (ROOT / 'Source/Fuga/Audio/FugaPanelAudio.cpp').read_text(encoding='utf-8')
-        self.assertIn('/Game/Fuga/Audio/PaineisV4/', panel_player)
+        panel_player = (ROOT / 'Source/Shadyport/Audio/ShadyportPanelAudio.cpp').read_text(encoding='utf-8')
+        self.assertIn('/Game/Shadyport/Audio/PaineisV4/', panel_player)
         self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels}), 12)
         lamps = [r for r in rows if '/FaroisV1/' in r['Pacote Unreal']]
         self.assertEqual({Path(r['Fonte WAV']).stem for r in lamps}, {f'Lamp{i}' for i in range(1, 5)})
-        self.assertNotIn('/Game/Fuga/Audio/FaroisV1/', panel_player)
-        self.assertIn('/Game/Fuga/Audio/Materiais11/', panel_player)
+        self.assertNotIn('/Game/Shadyport/Audio/FaroisV1/', panel_player)
+        self.assertIn('/Game/Shadyport/Audio/Materiais11/', panel_player)
         self.assertIn('TEXT("Lamp"),4,.78f,false', panel_player)
         self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels + lamps}), 16)
         for row in new + v3 + panels + lamps:

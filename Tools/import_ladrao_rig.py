@@ -2,7 +2,7 @@
 import unreal as u
 from pathlib import Path
 src=Path(__file__).resolve().parents[1]/'Assets/Personagens/Modelos/Ladrao1024'
-dest='/Game/Fuga/Pessoas/Ladrao1024'
+dest='/Game/Shadyport/Pessoas/Ladrao1024'
 lib=u.EditorAssetLibrary
 u.SystemLibrary.execute_console_command(None,'Interchange.FeatureFlags.Import.FBX 0')
 skel=lib.load_asset('/Game/Characters/Mannequins/Meshes/SK_Mannequin')

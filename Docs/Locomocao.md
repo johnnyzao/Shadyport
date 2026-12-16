@@ -1,4 +1,4 @@
-# FUGA · Locomoção a pé
+# Shadyport · Locomoção a pé
 
 Ctrl agacha enquanto estiver premido. Agachado é a postura mais baixa. A velocidade máxima agachado é 300 cm/s e a semi-altura da cápsula é 59 cm.
 
@@ -20,7 +20,7 @@ A personagem usa captura de movimento do [CMU Graphics Lab](https://mocap.cs.cmu
 | 127_13 | 18–96 | Mudança de apoio na entrada lateral, espelhada conforme o lado |
 | 133_01 | 436–536 | Descida da bacia na entrada lateral |
 
-Para regenerar os dados, executar `python -B Tools/BakeLocomotion.py` com NumPy e SciPy. O conversor verifica as assinaturas SHA-256, resolve a hierarquia BVH, adapta as medidas ao esqueleto e escreve [as pistas a 60 Hz](../Source/Fuga/Visuals/Characters/FugaMotionData.inl). O [componente da personagem](../Source/Fuga/Visuals/Characters/FugaBodyMesh.cpp) interpola estes dados diretamente no Unreal e ajusta as articulações ao piso. O deslocamento continua sob controlo da simulação. Não há ficheiros BVH a carregar em jogo nem sequências UAnimSequence novas no editor.
+Para regenerar os dados, executar `python -B Tools/BakeLocomotion.py` com NumPy e SciPy. O conversor verifica as assinaturas SHA-256, resolve a hierarquia BVH, adapta as medidas ao esqueleto e escreve [as pistas a 60 Hz](../Source/Shadyport/Visuals/Characters/ShadyportMotionData.inl). O [componente da personagem](../Source/Shadyport/Visuals/Characters/ShadyportBodyMesh.cpp) interpola estes dados diretamente no Unreal e ajusta as articulações ao piso. O deslocamento continua sob controlo da simulação. Não há ficheiros BVH a carregar em jogo nem sequências UAnimSequence novas no editor.
 ### Proteção da referência frontal
 
 Manter inalterado o ficheiro aprovado. A marcha agachada tem uma fase própria e a pose frontal conserva o ciclo anterior. Para comparar, guardar a saída de `Tests\Walkthrough.ps1 -Scenario LocomotionTest -Render -Fps 60` em UTF-8 numa pasta de teste e executar `python -B Tests/compare_front_slide.py caminho_do_log`. A verificação compara as 36 amostras de distância e velocidade com a referência. Para os ossos aceita uma leitura vizinha da referência ou a mesma amostra da execução de controlo [8061](../Tests/Fixtures/Locomotion/FrontBefore8065.csv).

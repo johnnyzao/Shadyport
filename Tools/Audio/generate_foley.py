@@ -62,7 +62,7 @@ def main():
     import torch
 
     if not torch.cuda.is_available():
-        raise SystemExit("CUDA is unavailable. Use the FUGA Stable Audio environment on an NVIDIA GPU.")
+        raise SystemExit("CUDA is unavailable. Use the Shadyport Stable Audio environment on an NVIDIA GPU.")
     device = torch.cuda.get_device_name()
     print(f"Loading {MODEL_ID} on {device}", flush=True)
     model = load_model(torch)

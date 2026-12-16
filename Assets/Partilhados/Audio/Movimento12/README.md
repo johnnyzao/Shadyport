@@ -29,7 +29,7 @@ O ficheiro SHA256SUMS identifica os WAV finais. A partir da raiz do projeto, exe
 | selecao.wav | 38c8dab49e84a59f7fcc2dcf88b930e3816966d0a53093e3c23a6c3f2c972c9f |
 | selecao.json | d2e9d3470dde5e44be7ce3e2f0620e1522d7011af0fbcfd6e9540a86dbef082d |
 
-Para importar, executar o commandlet PythonScript do Unreal 5.9 com Fuga.uproject, -run=pythonscript e -script apontado a Tools/Audio/import_movimento12.py. Usar -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding. Numa nova execução acrescentar -FugaVerifyMovimento12 para ler e verificar apenas os recursos gravados. O destino é /Game/Fuga/Audio/Movimento12. O importador exige PCM, FORCE_INLINE, volume e tom unitários e ausência de ciclo.
+Para importar, executar o commandlet PythonScript do Unreal 5.9 com Shadyport.uproject, -run=pythonscript e -script apontado a Tools/Audio/import_movimento12.py. Usar -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding. Numa nova execução acrescentar -FugaVerifyMovimento12 para ler e verificar apenas os recursos gravados. O destino é /Game/Shadyport/Audio/Movimento12. O importador exige PCM, FORCE_INLINE, volume e tom unitários e ausência de ciclo.
 
 As 583 680 amostras da soma do banco da galeria coincidiram com os WAV de produção. Após importação e reabertura em Unreal 5.9.0, a exportação SoundExporterWAV teve uma diferença de uma unidade em 959 amostras, dentro da tolerância do importador de Apoio. As restantes coincidiram. Esta verificação cobre os recursos, sem medir a saída do misturador da partida.
 

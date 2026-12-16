@@ -3,7 +3,7 @@ param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][i
 if ($AllPanes -and $Windshield) { throw 'Choose either -AllPanes or -Windshield.' }
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-$project=Join-Path $root 'Fuga.uproject'
+$project=Join-Path $root 'Shadyport.uproject'
 if (!$EngineRoot) {
     $version=(Get-Content -Raw -LiteralPath $project | ConvertFrom-Json).EngineAssociation
     $EngineRoot=(Get-ItemProperty -LiteralPath "HKLM:/SOFTWARE/EpicGames/Unreal Engine/$version").InstalledDirectory
@@ -16,10 +16,10 @@ $held=$false
 $jobs=@{}
 function Start-DamagePeer([string]$role,[string]$travel) {
     $log=Join-Path $dir "$role.log"
-    $options='-FugaGlassNet -FugaDamageNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
+    $options='-ShadyportGlassNet -ShadyportDamageNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
-    if ($Windshield) { $options+=' -FugaWindshield' }
-    if ($AllPanes) { $options+=' -FugaAllPanes' }
+    if ($Windshield) { $options+=' -ShadyportWindshield' }
+    if ($AllPanes) { $options+=' -ShadyportAllPanes' }
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
     $arguments='"'+$project+'" '+$travel+' '+$options
     $jobs[$role]=Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList $arguments -WindowStyle Hidden -PassThru
@@ -30,7 +30,7 @@ try {
     if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "Port $Port busy" }
     $dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/glass-net-'+[guid]::NewGuid().ToString('N')))).FullName
     Write-Output $dir
-    Start-DamagePeer server "/Game/Fuga/Maps/Baia -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
+    Start-DamagePeer server "/Game/Shadyport/Maps/Baia -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
     $end=(Get-Date).AddSeconds(180)
     do {
         Start-Sleep -Seconds 1

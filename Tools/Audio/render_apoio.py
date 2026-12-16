@@ -1,4 +1,4 @@
-"""Rebuild FUGA's support bank from archived CUDA takes and CC0 object recordings."""
+"""Rebuild Shadyport's support bank from archived CUDA takes and CC0 object recordings."""
 
 import argparse
 from functools import lru_cache

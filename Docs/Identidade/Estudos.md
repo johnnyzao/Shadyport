@@ -1,4 +1,4 @@
-# FUGA · Estudos de identidade
+# Shadyport · Estudos de identidade
 
 **Histórico.** O utilizador aprovou [C2 · Barro mate](Baia-em-jogo.md) no segundo estudo. Essa é a referência para o menu, o HUD e os efeitos sonoros.
 
@@ -27,7 +27,7 @@ As cores abaixo são amostras sRGB para os estudos. As cores dos materiais, dos 
 **Recomendação inicial.** A escala real, os materiais e a luz fria assentam na Baía e nos modelos atuais. É a direção que melhor aproxima o thriller portuário da improvisação do jogo. A bagageira, as mãos e o cais continuam reconhecíveis num fotograma pequeno. O custo criativo está em manter a noite clara o suficiente para jogar.
 
 - **Cor e forma.** Azul petróleo `#244A5A`, ferrugem `#B84D4C`, marfim `#E9E1D2` e carvão `#101D24`. A iluminação fria dá espaço à mala `#FFD232`. Claridade localizada nos patamares, marcas de cal nas paredes e brilho contido no pavimento.
-- **Tipografia.** Barlow Condensed Semibold para a palavra FUGA e cabeçalhos. Barlow para texto corrido e números tabulares para o relógio. Título largo, alinhado como a sinalética pintada num cais. Texto de instruções em caixa normal.
+- **Tipografia.** Barlow Condensed Semibold para a palavra Shadyport e cabeçalhos. Barlow para texto corrido e números tabulares para o relógio. Título largo, alinhado como a sinalética pintada num cais. Texto de instruções em caixa normal.
 - **Menu.** A baía ocupa a imagem e a sinalética organiza os pontos de entrada. O foco usa marfim e uma alteração de contorno. Movimento lento de maré e reflexos distantes deixam a navegação estável.
 - **HUD.** Caixa carvão apenas onde a imagem interfere com a leitura. Objetivo e distância agrupados. Pouca ornamentação durante a corrida e a mira.
 - **Som.** Vento entre fachadas, esteira do ferry e chapa húmida dão a escala. Para a mala, fecho seco quando entra, impacto de chapa no ressalto e toque curto de metal na confirmação de posse. Reservar as caudas longas para o fundo sonoro.
@@ -57,7 +57,7 @@ A baía parece construída à mão. Vãos de gesso, barro e esmalte dão caráct
 
 ## Regras partilhadas para a aprovação
 
-- **Marca.** FUGA é o nome do jogo. Baía da Maré é o lugar. Cada proposta procura uma assinatura tipográfica própria que leia bem como título de ecrã, cabeçalho pequeno e versão monocromática.
+- **Marca.** Shadyport é o nome do jogo. Baía da Maré é o lugar. Cada proposta procura uma assinatura tipográfica própria que leia bem como título de ecrã, cabeçalho pequeno e versão monocromática.
 - **Mala e sinais.** Usar o amarelo vivo apenas na mala, no ícone e nas chamadas que a identificam. Usar um ponto neutro ou mudança de contorno no foco do menu, no relógio e noutros sistemas. Uma mala em voo, no chão ou em posse conserva identidade visual e recebe um estado próprio confirmado pelo servidor.
 - **Instruções.** Mensagens em português de Portugal e com verbos de ação. A voz do jogo é breve e direta, com espaço para a conversa entre jogadores. Visuais e som ajudam a distinguir passe, receção, ressalto e mudança de posse.
 - **Feedback.** Um único som por confirmação de posse. Receção e ressalto devem distinguir-se pelo ataque e pela duração, de modo a funcionarem a volume moderado. Ícone ou texto cobre todos os estados que o jogador precisa de reconhecer com o áudio desligado.

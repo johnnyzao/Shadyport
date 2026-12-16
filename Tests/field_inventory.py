@@ -11,13 +11,13 @@ import tempfile
 import time
 import winreg
 
-from fuga_output import OUTPUT, capture_directory
+from shadyport_output import OUTPUT, capture_directory
 
 
 ROOT = Path(__file__).resolve().parents[1]
 # The boot scenario needs a garage vehicle in the city.
-BAIA = "/Game/Fuga/Maps/Baia?Profile=0?Garagem=1"
-PROBE_LINE = "FUGA_FIELD_PROBE "
+BAIA = "/Game/Shadyport/Maps/Baia?Profile=0?Garagem=1"
+PROBE_LINE = "SHADYPORT_FIELD_PROBE "
 
 
 def engine_editor():
@@ -389,16 +389,16 @@ def main():
     with tempfile.TemporaryDirectory(prefix="field-inventory-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
         command = [
-            str(editor), str(ROOT / "Fuga.uproject"), BAIA, "-game", "-RenderOffscreen",
+            str(editor), str(ROOT / "Shadyport.uproject"), BAIA, "-game", "-RenderOffscreen",
             "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended", "-NoSteam",
             "-multiprocess", "-NoAssetRegistryCacheWrite", "-NoSaveConfig",
             "-NoAnalytics", "-NoCrashDialog", "-NoLogTimes", "-forcelogflush",
             "-windowed", "-ResX=1152", "-ResY=720", "-ExecCmds=t.MaxFPS 35",
             f"-ModelContextProtocolPort={probe_port}", f"-UserDir={folder / 'user'}",
-            f"-abslog={folder / 'field.log'}", f"-FugaBayProbe={folder / 'field.cmd'}", "-FugaFieldTest",
+            f"-abslog={folder / 'field.log'}", f"-ShadyportBayProbe={folder / 'field.cmd'}", "-ShadyportFieldTest",
         ]
         if args.dual:
-            command.append("-FugaKeys")
+            command.append("-ShadyportKeys")
         process = subprocess.Popen(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
         probe = Probe(process, folder)
         try:
@@ -425,7 +425,7 @@ def main():
                 exercise(probe, args.capture)
         except Exception:
             log_lines = [line for line in probe.tail().splitlines()
-                         if any(marker in line for marker in (PROBE_LINE, "Error:", "Fatal", "FUGA_CITY"))]
+                         if any(marker in line for marker in (PROBE_LINE, "Error:", "Fatal", "SHADYPORT_CITY"))]
             print("\n".join(log_lines[-12:] or probe.tail().splitlines()[-24:]), flush=True)
             raise
         finally:

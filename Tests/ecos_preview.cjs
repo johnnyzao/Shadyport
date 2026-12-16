@@ -1,4 +1,4 @@
-// Run from FUGA with Playwright available on NODE_PATH. No changes to the player's Chrome profile.
+// Run from Shadyport with Playwright available on NODE_PATH. No changes to the player's Chrome profile.
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')

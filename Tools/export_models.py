@@ -37,7 +37,7 @@ def finish(folder,name):
     bpy.ops.object.delete()
     bpy.ops.import_scene.gltf(filepath=str(path))
     assert any(ob.type=="MESH" for ob in bpy.context.scene.objects),path
-    print("FUGA_GLB",path.stem,len(bpy.context.scene.objects),path.stat().st_size)
+    print("SHADYPORT_GLB",path.stem,len(bpy.context.scene.objects),path.stat().st_size)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
 

@@ -8,14 +8,14 @@ if __name__ == "__main__":
         if bay.args.capture:
             bay.args.capture.mkdir(parents=True,exist_ok=True)
         try:
-            bay.start("thief","/Game/Fuga/Maps/Baia?Profile=0","-TradeTest","-multiprocess",
+            bay.start("thief","/Game/Shadyport/Maps/Baia?Profile=0","-TradeTest","-multiprocess",
                       "-NoAssetRegistryCacheWrite","-NoSaveConfig","-NoShaderWorker")
             state("ready=1 .*credits=0 pack=0 vest=0 used=0 cap=2 goods=0 boxes=0",seconds=200)
             bay.send("thief","place market")
             bay.use("thief")
             state("shop=1")
             tap("enter")
-            bay.wait("thief","FUGA_CITY notice=Saldo insuficiente")
+            bay.wait("thief","SHADYPORT_CITY notice=Insufficient balance")
             tap("close")
             bay.send("thief","place silk")
             bay.use("thief")
@@ -26,17 +26,17 @@ if __name__ == "__main__":
             state("goods=450 boxes=0")
             bay.send("thief","place watch")
             bay.use("thief")
-            bay.wait("thief","FUGA_CITY notice=Precisas de dois")
+            bay.wait("thief","SHADYPORT_CITY notice=You need two free slots")
             state("credits=0 .*used=1 cap=2 goods=450 boxes=0")
             assert not (bay.folder/"thief.cmd.base").exists()
             bay.send("thief","place deck")
-            bay.wait("thief","FUGA_CITY payout=0 saved=1 credits=450 value=450 pack=0")
+            bay.wait("thief","SHADYPORT_CITY payout=0 saved=1 credits=450 value=450 pack=0")
             if bay.args.capture:
-                bay.wait("thief","FUGA_BASE credits=450 hauls=0",120)
+                bay.wait("thief","SHADYPORT_BASE credits=450 hauls=0",120)
             else:
                 # The gallery intentionally skips UI and profile display under NullRHI.
                 for _ in range(240):
-                    if any("Load map complete /Game/Fuga/Maps/Menu" in s for s in bay.tail("thief")):
+                    if any("Load map complete /Game/Shadyport/Maps/Menu" in s for s in bay.tail("thief")):
                         break
                     bay.time.sleep(.25)
                 else:

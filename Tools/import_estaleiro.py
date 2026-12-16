@@ -1,11 +1,11 @@
-﻿"""Run with the Unreal Python commandlet and FUGA_ESTALEIRO_SRC set to the FBX staging directory."""
+﻿"""Run with the Unreal Python commandlet and SHADYPORT_ESTALEIRO_SRC set to the FBX staging directory."""
 import os, json
 from pathlib import Path
 import unreal as ue
 
-src=Path(os.environ['FUGA_ESTALEIRO_SRC'])
-folder='/Game/Fuga/Estaleiro'
-audio='/Game/Fuga/Audio'
+src=Path(os.environ['SHADYPORT_ESTALEIRO_SRC'])
+folder='/Game/Shadyport/Estaleiro'
+audio='/Game/Shadyport/Audio'
 root=Path(__file__).resolve().parents[1]
 tools=ue.AssetToolsHelpers.get_asset_tools()
 lib=ue.EditorAssetLibrary

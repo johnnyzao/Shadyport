@@ -350,7 +350,7 @@ void ABancada::DrawHUD()
     float K=FMath::Clamp(W/1152.f,.68f,1.8f);
     FLinearColor Ink(.014f,.028f,.034f,.92f);
     DrawRect(Ink,0,0,W,54*K);
-    DrawText(FString(TEXT("FUGA    /    CALDEIRA     +     "))+Labels[Choice],FLinearColor::White,23*K,16*K,GEngine->GetLargeFont(),.95f*K);
+    DrawText(FString(TEXT("Shadyport    /    CALDEIRA     +     "))+Labels[Choice],FLinearColor::White,23*K,16*K,GEngine->GetLargeFont(),.95f*K);
     DrawText(Muted?TEXT("SEM SOM"):Paused?TEXT("EM PAUSA"):TEXT("ENSAIO"),FLinearColor(1,.54f,.23f),W-126*K,17*K,GEngine->GetMediumFont(),K);
     DrawRect(Ink,0,H-53*K,W,53*K);
     DrawText(TEXT("1 Fumo     2 HE     3 Flash     4 Molotov     5 Sinal     6 Gás     7 Isco      /     R Repetir    Espaço Pausa    M Som    Esc Sair"),FLinearColor::White,20*K,H-36*K,GEngine->GetMediumFont(),K);

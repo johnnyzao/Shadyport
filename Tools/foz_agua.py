@@ -13,7 +13,7 @@ return lerp(float3(0.044,0.53,0.67), float3(0.87,1.0,1.0), foam);
 
 def cascata(ue):
     assets = ue.EditorAssetLibrary
-    folder = "/Game/Fuga/Art/Foz"
+    folder = "/Game/Shadyport/Art/Foz"
     path = folder+"/M_Queda"
     if assets.does_asset_exist(path):
         material = assets.load_asset(path)

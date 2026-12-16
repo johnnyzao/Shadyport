@@ -1,6 +1,6 @@
 # Ladrão 1024 · Malha jogável
 
-O jogador e o Mostruário usam `/Game/Fuga/Pessoas/Ladrao1024/Alfaiataria/SK_Ladrao` através de `FugaPeople::MainMesh`. A seleção de personagens apresenta uma entrada. Os ficheiros anteriores `SK_Ladrao` e `SK_Ladrao1024` na pasta superior ficam fora dessa seleção. A versão estática `SM_Ladrao1024` serve de referência.
+O jogador e o Mostruário usam `/Game/Shadyport/Pessoas/Ladrao1024/Alfaiataria/SK_Ladrao` através de `FugaPeople::MainMesh`. A seleção de personagens apresenta uma entrada. Os ficheiros anteriores `SK_Ladrao` e `SK_Ladrao1024` na pasta superior ficam fora dessa seleção. A versão estática `SM_Ladrao1024` serve de referência.
 
 O original `Ladrao1024.glb` reúne o corpo Rodin Gen-2.5 High e a cabeça TRELLIS.2 1024. SHA-256 `03cd85e967922f661e85109a62f39584b21a45f87fb8e0f35e364ec32698e6d7`. Os pontos de referência e as coordenadas de textura do script de preparação correspondem a esta montagem.
 
@@ -17,7 +17,7 @@ Executar na raiz do FUGA com Blender 4.5 e Unreal 5.9. O projeto já inclui os m
 ```powershell
 $ue = 'E:/EpicGames/UE_5.9/Engine/Binaries/Win64'
 blender -b --factory-startup --python-exit-code 1 -P Tools/rig_ladrao1024.py
-& "$ue/UnrealEditor-Cmd.exe" "$PWD/Fuga.uproject" -run=pythonscript "-script=$PWD/Tools/import_ladrao_rig.py" -AllowCommandletRendering -unattended -NoLiveCoding
+& "$ue/UnrealEditor-Cmd.exe" "$PWD/Shadyport.uproject" -run=pythonscript "-script=$PWD/Tools/import_ladrao_rig.py" -AllowCommandletRendering -unattended -NoLiveCoding
 ```
 
 ## Vestuário
@@ -28,17 +28,17 @@ Para reproduzir as miniaturas, executar o mapa Menu com `-game -FugaWardrobe -Wa
 
 ## Verificação no motor
 
-Com o módulo FugaEditor compilado, abrir o Mostruário em modo de jogo. Espaço reproduz a animação selecionada.
+Com o módulo ShadyportEditor compilado, abrir o Mostruário em modo de jogo. Espaço reproduz a animação selecionada.
 
 ```powershell
-& "$ue/UnrealEditor.exe" "$PWD/Fuga.uproject" /Game/Fuga/Maps/Menu -game -FugaInventory -FugaInspect=SK_Ladrao -LiveCoding
+& "$ue/UnrealEditor.exe" "$PWD/Shadyport.uproject" /Game/Shadyport/Maps/Menu -game -FugaInventory -FugaInspect=SK_Ladrao -LiveCoding
 ```
 
 Para registar a corrida na Baía, o teste usa a personagem da partida com a câmara a acompanhá-la de três quartos até às costas. Grava dois segundos a 30 imagens por segundo. O modo de gravação termina em separado e não atribui um resultado ao teste de locomoção.
 
 ```powershell
 $out = New-Item -ItemType Directory -Path "output/ladrao-$([guid]::NewGuid().ToString('N'))"
-& "$ue/UnrealEditor-Cmd.exe" "$PWD/Fuga.uproject" /Game/Fuga/Maps/Baia -game -FugaWalkthrough -FugaLocomotionTest -FugaSprintCapture -UseFixedTimeStep -FPS=60 "-LocomotionShots=$($out.FullName)" -RenderOffscreen -windowed -ResX=1024 -ResY=640 -NoLiveCoding -NoSound -unattended "-abslog=$($out.FullName)/sprint.log"
+& "$ue/UnrealEditor-Cmd.exe" "$PWD/Shadyport.uproject" /Game/Shadyport/Maps/Baia -game -FugaWalkthrough -FugaLocomotionTest -FugaSprintCapture -UseFixedTimeStep -FPS=60 "-LocomotionShots=$($out.FullName)" -RenderOffscreen -windowed -ResX=1024 -ResY=640 -NoLiveCoding -NoSound -unattended "-abslog=$($out.FullName)/sprint.log"
 ```
 
 Para verificar os 22 passos de locomoção com imagens, substituir `-FugaSprintCapture` por `-FugaCapture` e manter o passo fixo. Para medir em tempo real, retirar as opções de captura e de passo fixo. Na revisão de 14 de dezembro, passaram o Mostruário, a locomoção em tempo real sem capturas e os 22 passos com captura a 60 Hz fixos. Ao gravar PNG em tempo real, o teste voltou a exceder o limite de aceleração no passo 13. A aprovação visual continua em aberto.

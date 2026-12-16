@@ -26,7 +26,7 @@ def montar(spawn, *, jogavel):
     def headland(color, positions, uvs=None, shader=None):
         # A malha física tem dados próprios. O voo pode manter o cenário aberto.
         if jogavel and shader:
-            surface=assets.load_asset("/Game/Fuga/Art/Foz/SM_Arriba_"+color)
+            surface=assets.load_asset("/Game/Shadyport/Art/Foz/SM_Arriba_"+color)
         else:
             surface=superficie(color,positions,uvs,shader,"SM_Solo_" if jogavel else "SM_Arriba_")
         if not surface:
@@ -40,7 +40,7 @@ def montar(spawn, *, jogavel):
             obj.static_mesh_component.set_static_mesh(surface)
             bloquear(obj,obj.static_mesh_component)
             return
-        component = spawn(ue.FugaScenery,"Arriba "+color).get_editor_property("pieces")
+        component = spawn(ue.ShadyportScenery,"Arriba "+color).get_editor_property("pieces")
         component.set_static_mesh(surface)
         if shader:
             component.set_cast_shadow(False)
@@ -56,7 +56,7 @@ def montar(spawn, *, jogavel):
         headland(color, positions)
 
     positions,uvs=zip(*(corner for face in agua() for corner in face))
-    headland("Ribeiro",positions,uvs,assets.load_asset("/Game/Fuga/Art/Foz/M_Queda") if jogavel else cascata(ue))
+    headland("Ribeiro",positions,uvs,assets.load_asset("/Game/Shadyport/Art/Foz/M_Queda") if jogavel else cascata(ue))
 
     def lotes():
         for key,pecas in groups.items():
@@ -72,17 +72,17 @@ def montar(spawn, *, jogavel):
 
 
     for (shape, color, solid), pieces in lotes():
-        obj = spawn(ue.FugaScenery, shape+" "+color)
+        obj = spawn(ue.ShadyportScenery, shape+" "+color)
         mesh = obj.get_editor_property("pieces")
         # A floresta usa a esfera de 168 triângulos do Barro. Preservam-se o
         # relevo de fundo, os cilindros largos dos cais e as suas silhuetas originais.
         if shape=="Sphere" and max(max(p[3:6]) for p in pieces)<36:
-            model=assets.load_asset("/Game/Fuga/Art/Barro/SM_Pebble")
+            model=assets.load_asset("/Game/Shadyport/Art/Barro/SM_Pebble")
         elif shape=="Cylinder" and max(max(p[3:5]) for p in pieces)<14:
-            model=assets.load_asset("/Game/Fuga/Art/Barro/SM_Reed")
+            model=assets.load_asset("/Game/Shadyport/Art/Barro/SM_Reed")
         else:
             model = assets.load_asset("/Engine/BasicShapes/"+("Cube" if shape == "Box" else shape))
-        mat = assets.load_asset("/Game/Fuga/Art/Barro/M_"+color)
+        mat = assets.load_asset("/Game/Shadyport/Art/Barro/M_"+color)
         if not model or not mat:
             raise RuntimeError((shape, color))
         mesh.set_static_mesh(model)
@@ -98,7 +98,7 @@ def montar(spawn, *, jogavel):
             raise RuntimeError(color)
 
     if jogavel:
-        folder="/Game/Fuga/Art/Foz/"
+        folder="/Game/Shadyport/Art/Foz/"
         kits={k:(assets.load_asset(folder+"SM_Rua_"+k),
                  assets.load_asset(folder+("M_Fumo" if k=="Fumo" else "M_Rua")))
               for k in ambiente.modelos}
@@ -108,7 +108,7 @@ def montar(spawn, *, jogavel):
         kits=construir(ue,superficie)
     for nome,items in ambiente.modelos.items():
         model,mat=kits[nome]
-        obj=spawn(ue.FugaScenery,"Foz "+nome)
+        obj=spawn(ue.ShadyportScenery,"Foz "+nome)
         comp=obj.get_editor_property("pieces")
         comp.set_static_mesh(model)
         comp.set_material(0,mat)
@@ -134,7 +134,7 @@ def montar(spawn, *, jogavel):
         l.set_attenuation_radius(1100.)
         l.set_light_color(ue.LinearColor(.57,.84,1.,1.) if frio else ue.LinearColor(1.,.51,.18,1.))
         l.set_intensity(3.1 if frio else 4.8)
-    ue.log("FUGA_RUA modelos=%d instancias=%d luzes=%d" % (len(ambiente.modelos),
+    ue.log("SHADYPORT_RUA modelos=%d instancias=%d luzes=%d" % (len(ambiente.modelos),
         sum(map(len,ambiente.modelos.values())),len(ambiente.luzes)))
     if not jogavel:
         spawn(ue.PlayerStart, "Voo livre", -89, 408, 9.3, 5, -31)

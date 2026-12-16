@@ -24,4 +24,4 @@ node_modules/
 !.env.example
 
 # Gerado a partir da instalação local do Niagara
-/Content/Fuga/Effects/NS_Ricochet.uasset
+/Content/Shadyport/Effects/NS_Ricochet.uasset

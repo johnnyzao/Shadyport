@@ -163,7 +163,7 @@ function draw(){
  if(page===0){
   back.style.backgroundImage='url('+(menu?'Rua':'Cais')+'.png)'
   $('#decor').innerHTML='<svg class="gulls" width="115" height="65" viewBox="0 0 115 65"><path d="M3 26q18-6 26 6q6-13 22-13M74 13q10-2 15 5q6-8 16-8M58 54q7-2 12 4q4-6 13-6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>'
-  ui.innerHTML='<div class="lobby"><div class="kicker">Baía da Maré</div><h1>Fuga</h1><div class="links"><button class="play" data-go="1">Jogar '+arrow+'</button><button data-go="6">Campo de ensaio</button><button data-go="2">Mostruário</button><button id="prefs">Definições</button></div></div><div class="call"><small>Personagem</small><button data-person="'+(1-person)+'">‹ &nbsp; '+runners[person]+' &nbsp; ›</button></div>'
+  ui.innerHTML='<div class="lobby"><div class="kicker">Baía da Maré</div><h1>Shadyport</h1><div class="links"><button class="play" data-go="1">Jogar '+arrow+'</button><button data-go="6">Campo de ensaio</button><button data-go="2">Mostruário</button><button id="prefs">Definições</button></div></div><div class="call"><small>Personagem</small><button data-person="'+(1-person)+'">‹ &nbsp; '+runners[person]+' &nbsp; ›</button></div>'
   foot.innerHTML='<small>Cenário</small>'+buttons('menu',['Cais','Mercado'],menu)+gap+'<small>Menu em estudo</small><button data-go="6">Experimentar efeitos ↗</button>'
  }
  if([1,4,6].includes(page)){

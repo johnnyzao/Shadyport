@@ -2,7 +2,7 @@ from pathlib import Path
 import bpy, math, sys
 from mathutils import Vector
 ROOT=Path(__file__).resolve().parents[1]
-folder=ROOT/'.artifacts/human-fuga'
+folder=ROOT/'.artifacts/human-shadyport'
 def point(o,target):
     o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
 def lamp(name,x,y,z,power,size,rgb):

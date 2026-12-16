@@ -1,4 +1,4 @@
-# FUGA · Duas perspetivas a pé
+# Shadyport · Duas perspetivas a pé
 
 **Identidade aprovada · 13 de dezembro de 2026**
 
@@ -56,4 +56,4 @@ O ensaio na Baía verificou a troca em movimento, o centro da vista, o recuo jun
 | 60 FPS | 167 ms | 117 ms |
 | 120 FPS | 158 ms | 108 ms |
 
-Para repetir no projeto, usa `Tests/Walkthrough.ps1 -Scenario PerspectiveTest` na Baía. O ensaio confirma a mão da arma nos dois ombros e o ponto visado ao entrar e sair da primeira pessoa sobre o ombro esquerdo (deriva medida de 0,02 cm). Corre-o com `-Render`: sem renderização, a pose da personagem não é calculada. O ensaio de pose de mira (`-FugaAimPoseTest`) aceita `-AimLeft` para repetir as verificações sobre o ombro esquerdo. Os ensaios a 60 FPS passaram nos sete modelos, nas vistas fixas e na troca por **Z**. O ensaio `Tests/Walkthrough.ps1 -Scenario Settings` confirmou a seleção dos três modos e a gravação da preferência.
+Para repetir no projeto, usa `Tests/Walkthrough.ps1 -Scenario PerspectiveTest` na Baía. O ensaio confirma a mão da arma nos dois ombros e o ponto visado ao entrar e sair da primeira pessoa sobre o ombro esquerdo (deriva medida de 0,02 cm). Corre-o com `-Render`: sem renderização, a pose da personagem não é calculada. O ensaio de pose de mira (`-ShadyportAimPoseTest`) aceita `-AimLeft` para repetir as verificações sobre o ombro esquerdo. Os ensaios a 60 FPS passaram nos sete modelos, nas vistas fixas e na troca por **Z**. O ensaio `Tests/Walkthrough.ps1 -Scenario Settings` confirmou a seleção dos três modos e a gravação da preferência.

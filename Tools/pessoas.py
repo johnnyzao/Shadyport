@@ -5,7 +5,7 @@ from pathlib import Path
 import gzip, json, zipfile, re, sys, math
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
-CACHE=ROOT/'.artifacts/human-fuga'
+CACHE=ROOT/'.artifacts/human-shadyport'
 OUT=ROOT/'Assets/Personagens/Importacao'
 MODEL=ROOT/'Assets/Personagens/Modelos'
 for directory in (OUT, MODEL): directory.mkdir(exist_ok=True,parents=True)

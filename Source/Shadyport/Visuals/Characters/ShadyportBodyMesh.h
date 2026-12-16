@@ -1,0 +1,87 @@
+#pragma once
+
+#include "Components/SkeletalMeshComponent.h"
+#include "ShadyportLocomotion.h"
+#include "ShadyportGesto10.h"
+#include "ShadyportBodyMesh.generated.h"
+
+UCLASS()
+class UShadyportBodyMesh final : public USkeletalMeshComponent
+{
+    GENERATED_BODY()
+
+public:
+    FShadyportGesto10 Gesto;
+    TWeakObjectPtr<UAnimSequence> ReloadJog;
+    float JogTime=0.f, JogWeight=0.f;
+    void UpdateLocomotion(EShadyportLowMove Move,bool bCrouched,double Elapsed,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt);
+    void BeginStrideBlend();
+    float ShoulderHeight() const;
+    // Raises or lowers the torso so the held barrel follows the view pitch.
+    // Grip is the model rotation relative to HandGrip_R.
+    void SetAim(float Pitch,float Weight,const FQuat& Grip,float Dt,bool bInstant);
+    // Holds the clip's first frame on the torso, from spine_01 up, over the current legs.
+    // Recoil (0..~1.4) briefly lifts the chest after a shot.
+    void SetShootPose(const class UAnimSequence* Clip,float Weight,float Recoil,float Dt);
+    // Target 0 holds the weapon in the right hand, 1 mirrors the body into a left-handed hold.
+    void SetHandMirror(float Target,float Dt,bool bInstant);
+    float HandMirror() const { return MirrorWeight; }
+    // The held model. While it is attached to the component root, the body places it in the
+    // gripping hand after the final pose, blending between the right and the mirrored left grip.
+    TWeakObjectPtr<USceneComponent> HeldModel;
+    // The model's own transform relative to the HandGrip_R socket.
+    FTransform HeldGrip=FTransform::Identity;
+    bool bWasTuckedProxy=false;
+    virtual void TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* TickFunction) override;
+    virtual void FinalizeBoneTransform() override;
+
+private:
+    void ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref) const;
+    void ApplyShootPose(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
+    void BuildMirror(const FReferenceSkeleton& Ref);
+    void ApplyMirror(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
+    void PlaceHeldModel(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref);
+    float MirrorLinear=0;
+    float MirrorWeight=0;
+    TWeakObjectPtr<const class USkeletalMesh> MirrorMesh;
+    // Per bone: the opposite-side bone and the fixed local correction that maps the
+    // mirrored reference pose of that bone onto its own reference pose.
+    TArray<int32> MirrorPartner;
+    TArray<FMatrix> MirrorFix;
+    TBitArray<> MirrorUpper;
+    int32 MirrorHips=INDEX_NONE, MirrorSpine=INDEX_NONE;
+    int32 GripBone=INDEX_NONE, GripPartner=INDEX_NONE;
+    FTransform GripRight;
+    FMatrix GripLeft=FMatrix::Identity;
+    TWeakObjectPtr<const class UAnimSequence> ShootClip;
+    TWeakObjectPtr<const class UAnimSequence> CachedShootClip;
+    TArray<FQuat> ShootLocal;
+    TBitArray<> ShootTracked;
+    FQuat ShootRoot=FQuat::Identity;
+    float ShootWeight=0;
+    float ShootRecoil=0;
+    float AimPitch=0;
+    float AimWeight=0;
+    FQuat AimGrip=FQuat::Identity;
+    TArray<FTransform> PreviousStride;
+    struct FBendMemory
+    {
+        FVector Point=FVector::ZeroVector;
+        bool bValid=false;
+    };
+    FBendMemory Knees[2];
+    float PoseDelta=0;
+    bool bFrontSlide=false;
+    float BlendAge=0;
+    float CrouchWeight=0;
+    float SlideWeight=0;
+    FVector StepDirection=FVector::ZeroVector;
+    float Cycle=0;
+    float FrontCycle=0;
+    float FrontStepWeight=0;
+    float RunPhase=0;
+    float RunWeight=0;
+    float ActionAge=0;
+    float SlideSide=0;
+    float LegYaw=0;
+};

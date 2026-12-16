@@ -15,7 +15,7 @@ except ImportError:
 ROOT = (Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()))
         if ue else Path(__file__).resolve().parents[2])
 BANK = ROOT / "Assets/Partilhados/Audio/Movimento12"
-DEST = "/Game/Fuga/Audio/Movimento12"
+DEST = "/Game/Shadyport/Audio/Movimento12"
 APPROVED = "13c83b0958ea3736f35037691071374953c7f4d5eb8bcf9e0bd97bfd987f287d"
 EVENTS = (
     ("Walk", "andar", 230), ("Run", "correr", 200), ("Crouch", "baixo", 240),
@@ -109,7 +109,7 @@ def verify(sound, expected, folder):
 
 def run_unreal():
     expected = originals()
-    verify_only = "-fugaverifymovimento12" in ue.SystemLibrary.get_command_line().lower()
+    verify_only = "-shadyportverifymovimento12" in ue.SystemLibrary.get_command_line().lower()
     if not verify_only:
         tasks = []
         for name in CUES:

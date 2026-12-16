@@ -25,7 +25,7 @@ def spawn(cls, x, y, z, pitch=0, yaw=0):
                                         ue.Rotator(pitch=pitch, yaw=yaw, roll=0))
 
 def material(name):
-    folder = "/Game/Fuga/Art/Palette"
+    folder = "/Game/Shadyport/Art/Palette"
     path = folder + "/M_" + name
     if assets.does_asset_exist(path):
         return assets.load_asset(path)
@@ -64,15 +64,15 @@ def import_audio():
         task.set_editor_property("replace_existing", True)
         task.set_editor_property("save", True)
         task.set_editor_property("filename", str(path))
-        task.set_editor_property("destination_path", "/Game/Fuga/Audio")
+        task.set_editor_property("destination_path", "/Game/Shadyport/Audio")
         ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-        if not assets.does_asset_exist("/Game/Fuga/Audio/"+path.stem):
+        if not assets.does_asset_exist("/Game/Shadyport/Audio/"+path.stem):
             raise RuntimeError("Audio import failed " + path.stem)
 
 def dress(parts, tag):
     from barro import batches, PALETTE
     bucket=batches(parts)
-    folder="/Game/Fuga/Art/Barro"
+    folder="/Game/Shadyport/Art/Barro"
     def clay(key):
         path=folder+"/M_"+key
         if assets.does_asset_exist(path):
@@ -100,7 +100,7 @@ def dress(parts, tag):
     shapes={name:assets.load_asset(folder+"/SM_"+name) for name in ("Bevel","Soap","Lip","Reed","Pebble")}
     shapes["Box"]=assets.load_asset("/Engine/BasicShapes/Cube")
     for (shape,color,range_m),pieces in bucket.items():
-        a=spawn(ue.FugaScenery,0,0,0)
+        a=spawn(ue.ShadyportScenery,0,0,0)
         tag(a,"Barro "+shape+" "+color+" "+str(range_m))
         mesh=a.get_editor_property("pieces")
         mesh.set_static_mesh(shapes[shape])
@@ -125,7 +125,7 @@ def build():
     if assets.does_asset_exist(MAP):
         if not levels.load_level(MAP):
             raise RuntimeError("Cannot load Baia")
-        previous = [a for a in actors.get_all_level_actors() if a.actor_has_tag("FugaGenerated")]
+        previous = [a for a in actors.get_all_level_actors() if a.actor_has_tag("ShadyportGenerated")]
         if not previous:
             raise RuntimeError("Refusing to edit a map without generated actors")
         if not actors.destroy_actors(previous):
@@ -134,7 +134,7 @@ def build():
         raise RuntimeError("Cannot create Baia")
     def tag(a, name, extra=None):
         a.set_actor_label(name)
-        a.set_editor_property("tags", ["FugaGenerated"] + ([extra] if extra else []))
+        a.set_editor_property("tags", ["ShadyportGenerated"] + ([extra] if extra else []))
     materials = {key: material(key) for key in COLORS}
     cube = assets.load_asset("/Engine/BasicShapes/Cube.Cube")
     if not cube:
@@ -171,18 +171,18 @@ def build():
         text.set_text(label)
         text.set_world_size(size*100)
         text.set_horizontal_alignment(ue.HorizTextAligment.EHTA_CENTER)
-    sign("CASA  DE  CAMBIO",-17.3,0,5.59,1.08)
-    sign("MERCADO   DA   MARE",53.35,0,4.04,1.07)
+    sign("EXCHANGE",-17.3,0,5.59,1.08)
+    sign("TIDE   MARKET",53.35,0,4.04,1.07)
     sign("FERRY",163.36,0,3.84,.85)
     for side in (-1,1):
-        sign("<<   COFRE" if side>0 else "COFRE   >>",-88.73,115*side,3.91,1.35)
-        sign("AVENIDA   DO   CAIS",-82,98.28*side,3.93,1.62,-90*side)
+        sign("<<   VAULT" if side>0 else "VAULT   >>",-88.73,115*side,3.91,1.35)
+        sign("DOCK   AVENUE",-82,98.28*side,3.93,1.62,-90*side)
     def cidade(cls,label,x=0,y=0,z=0,pitch=0,yaw=0):
         obj=spawn(cls,x,y,z,pitch,yaw)
         tag(obj,label,"FozWorld")
         return obj
     world=ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world()
-    world.get_world_settings().set_editor_property("default_game_mode",ue.FugaGameMode.static_class())
+    world.get_world_settings().set_editor_property("default_game_mode",ue.ShadyportGameMode.static_class())
     montar(cidade,jogavel=True)
     for side in (-1,1):
         for n,lane in enumerate((-4,0,4),1):

@@ -3,7 +3,7 @@ import tempfile, os
 from gradio_client import Client
 from PIL import Image
 out=Path(__file__).resolve().parent
-root=next(p for p in out.parents if (p/'Fuga.uproject').exists())
+root=next(p for p in out.parents if (p/'Shadyport.uproject').exists())
 face="Stylised realistic 3D game art. One handsome lean adult male thief, fair skin, clean shaven angular jaw, high sculpted swept copper red pompadour with dark brown skin fade, thick black round clear eyeglasses, teal paisley bandana around neck tied with short knot behind, mouth visible."
 coat=" Mustard yellow hip length bomber jacket with folded collar and ribbed hem, narrow horizontal cobalt blue chest stripe, dark triangular sleeve badge, one wide black strap from left shoulder diagonally across back to compact black sling bag, black wristwatch, dark navy cargo joggers, white leather sneakers."
 light=" Soft studio light, seamless light grey backdrop, no text, no labels."

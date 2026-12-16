@@ -1,4 +1,4 @@
-"""Render the three generic Rebite vehicle loops from the FUGA source bank."""
+"""Render the three generic Rebite vehicle loops from the Shadyport source bank."""
 from pathlib import Path
 import hashlib
 

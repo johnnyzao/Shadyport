@@ -4,7 +4,7 @@ from pathlib import Path
 from mathutils import Vector
 root=Path(__file__).resolve().parents[1]
 src=root/'Assets/Personagens/Modelos/Ladrao1024'
-base=Path(sys.argv[-1]).resolve() if '--' in sys.argv else root/'.artifacts/human-fuga/Manny.fbx'
+base=Path(sys.argv[-1]).resolve() if '--' in sys.argv else root/'.artifacts/human-shadyport/Manny.fbx'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=str(base),use_anim=False)
 rig=next(o for o in bpy.context.scene.objects if o.type=='ARMATURE')

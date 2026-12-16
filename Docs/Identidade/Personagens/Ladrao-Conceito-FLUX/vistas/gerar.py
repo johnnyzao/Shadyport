@@ -3,7 +3,7 @@ import tempfile, os, shutil
 from gradio_client import Client
 from PIL import Image
 out=Path(__file__).resolve().parent
-root=next(p for p in out.parents if (p/'Fuga.uproject').exists())
+root=next(p for p in out.parents if (p/'Shadyport.uproject').exists())
 base=(out.parent/'COMO-FOI-GERADO.md').read_text(encoding='utf8').split('```')[1].strip()
 face="Same fair skinned young adult man, angular face, strong dark eyebrows, blue eyes, towering flame-shaped copper quiff with short brown faded sides, thick black round glasses with clear lenses, teal triangular bandana with fine white paisley covering mouth and chin, tied in a visible small knot with two short ends at nape. Mustard turned up collar."
 prompts={

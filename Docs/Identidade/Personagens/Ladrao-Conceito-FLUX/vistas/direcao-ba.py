@@ -3,7 +3,7 @@ import tempfile, os
 from gradio_client import Client
 from PIL import Image
 out=Path(__file__).resolve().parent
-root=next(p for p in out.parents if (p/'Fuga.uproject').exists())
+root=next(p for p in out.parents if (p/'Shadyport.uproject').exists())
 head="Fair skinned young adult man, clean shaven slim angular face, defined jaw, straight nose, dark eyebrows, thick black rounded glasses with clear lenses. Tall copper red quiff sculpted into distinct curved pointed locks swept upwards and back, close faded dark brown sides."
 clothes=" Short mustard yellow zipped bomber ending at the waist, ribbed waistband and cuffs, full length sleeves, bold cobalt stripe across chest and upper sleeves, dark triangular sleeve badge, plain mustard back crossed by one wide black strap from left shoulder, black watch on left wrist, loose dark navy cargo joggers down to white low top sneakers."
 style=" Stylised polished 3D game character, soft studio lighting, plain grey background, no text."

@@ -1,4 +1,4 @@
-"""FUGA · Vozes da Maré 12 para séries. Renderiza as tomas integrais a 48 kHz mono."""
+"""Shadyport · Vozes da Maré 12 para séries. Renderiza as tomas integrais a 48 kHz mono."""
 from pathlib import Path
 import numpy as np
 from scipy import signal

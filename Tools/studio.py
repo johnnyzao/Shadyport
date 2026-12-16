@@ -99,6 +99,6 @@ for screen in bpy.data.screens:
             space.region_3d.view_perspective="CAMERA"
             space.region_3d.view_camera_zoom=8
             space.region_3d.view_distance=21
-bpy.ops.wm.save_as_mainfile(filepath=str(root/"Partilhados/FUGA.blend"),compress=True)
-print("FUGA_STUDIO",[(s.name,len(s.objects)) for s in bpy.data.scenes])
+bpy.ops.wm.save_as_mainfile(filepath=str(root/"Partilhados/Shadyport.blend"),compress=True)
+print("SHADYPORT_STUDIO",[(s.name,len(s.objects)) for s in bpy.data.scenes])
 

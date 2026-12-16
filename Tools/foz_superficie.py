@@ -12,7 +12,7 @@ def superficie(color, positions, uvs=None, shader=None, prefix="SM_Arriba_"):
     buf.uv0 = [ue.Vector2D(u,v) for u,v in uvs]
     geometry.append_buffers_to_mesh(buf)
     geometry.set_per_face_normals()
-    path = "/Game/Fuga/Art/Foz/"+prefix+color
+    path = "/Game/Shadyport/Art/Foz/"+prefix+color
     if assets.does_asset_exist(path):
         surface = assets.load_asset(path)
         _,result = ue.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(
@@ -24,7 +24,7 @@ def superficie(color, positions, uvs=None, shader=None, prefix="SM_Arriba_"):
             geometry,path,opts)
     if not surface or result != ue.GeometryScriptOutcomePins.SUCCESS:
         raise RuntimeError("Failed to build " + path)
-    surface.set_material(0,shader or assets.load_asset("/Game/Fuga/Art/Barro/M_"+color))
+    surface.set_material(0,shader or assets.load_asset("/Game/Shadyport/Art/Barro/M_"+color))
     if not assets.save_loaded_asset(surface,only_if_is_dirty=False):
         raise RuntimeError("Failed to save " + path)
     return surface

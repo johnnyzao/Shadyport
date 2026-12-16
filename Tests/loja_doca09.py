@@ -13,7 +13,7 @@ def state(pattern, seconds=6):
     while time.monotonic() < end:
         if b.sessions["thief"].poll() is not None:
             raise RuntimeError("Unreal exited")
-        latest = next((s for s in reversed(b.tail("thief")) if "FUGA_SHOP " in s), "")
+        latest = next((s for s in reversed(b.tail("thief")) if "SHADYPORT_SHOP " in s), "")
         if re.search(pattern, latest):
             return latest
         time.sleep(.025)
@@ -32,8 +32,8 @@ def run():
     # Mouse hit tests need a real viewport even without persistent captures.
     b.args.capture = b.args.capture or b.folder / "frames"
     b.args.capture.mkdir(parents=True, exist_ok=True)
-    b.start("thief", "/Game/Fuga/Maps/Baia?Admin?Simulacao?Profile=1", "-multiprocess", "-DockShopTest")
-    b.wait("thief", "FUGA_BLOCK reset profile=1", 240)
+    b.start("thief", "/Game/Shadyport/Maps/Baia?Admin?Simulacao?Profile=1", "-multiprocess", "-DockShopTest")
+    b.wait("thief", "SHADYPORT_BLOCK reset profile=1", 240)
     send("block P")
     initial = state(r"view=0 near=0 slots=0 .*empty=1")
     ammo = re.search(r"ammo=(\d+)", initial).group(1)
@@ -118,9 +118,9 @@ def run():
     log = (b.folder / "thief.log").read_text(encoding="utf-8", errors="replace")
     assert not (b.folder / "thief.cmd.base").exists()
     errors = [line for line in log.splitlines() if any(x in line for x in
-              ("FUGA_CITY payout=", "Ensure condition failed", "Fatal error:", ": Error:"))]
+              ("SHADYPORT_CITY payout=", "Ensure condition failed", "Fatal error:", ": Error:"))]
     assert not errors, errors[:8]
-    loaded = re.search(r"InternalLoadLibrary: 'Fuga' \('([^']+\.dll)'\)", log)
+    loaded = re.search(r"InternalLoadLibrary: 'Shadyport' \('([^']+\.dll)'\)", log)
     if loaded:
         binary = b.Path(loaded.group(1)).resolve()
         print(binary.name, hashlib.sha256(binary.read_bytes()).hexdigest().upper())

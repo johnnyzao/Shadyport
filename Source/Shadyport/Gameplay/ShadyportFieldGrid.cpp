@@ -1,0 +1,162 @@
+#include "ShadyportFieldGrid.h"
+#include "ShadyportEstaleiro.h"
+#include "ShadyportTrade.h"
+
+namespace
+{
+    struct FTraits
+    {
+        const TCHAR* Detail;
+        uint8 Rarity;
+        uint8 Width;
+        uint8 Height;
+    };
+
+    // Dimensions are explicit per item. The old market capacity still uses ShadyportTrade::Kit.
+    constexpr FTraits TradeTraits[]={
+        {TEXT(""),0,0,0},
+        {TEXT("Waterproof backpack"),0,2,1},
+        {TEXT("Messenger bag"),1,1,2},
+        {TEXT("Hiking backpack"),2,2,2},
+        {TEXT("Saddlebag"),3,2,2},
+        {TEXT("Travel backpack"),4,2,1},
+        {TEXT("Work vest"),0,2,2},
+        {TEXT("Flotation vest"),0,2,2},
+        {TEXT("Cargo vest"),2,2,2},
+        {TEXT("Protective vest"),3,2,2},
+        {TEXT("Regatta vest"),4,2,2},
+        {TEXT("Radio"),2,1,1},
+        {TEXT("Compass"),4,1,1},
+        {TEXT("Repair kit"),3,2,1},
+        {TEXT("Canteen"),0,1,1},
+        {TEXT("Bandage"),0,1,1},
+        {TEXT("Sardines"),1,1,1},
+        {TEXT("Medkit"),2,2,1},
+        {TEXT("Coffee thermos"),3,1,2},
+        {TEXT("Armor plate"),0,1,1}
+    };
+    static_assert(UE_ARRAY_COUNT(TradeTraits)==ShadyportTrade::Count);
+    static_assert(ShadyportTrade::Count<=ShadyportFieldGrid::WeaponBase);
+    static_assert(ShadyportFieldGrid::WeaponBase+Estaleiro::Count<=ShadyportFieldGrid::Silk);
+
+    FTraits Traits(uint8 Kind)
+    {
+        using namespace ShadyportFieldGrid;
+        if (ShadyportTrade::Valid(Kind)) return TradeTraits[Kind];
+        if (IsWeapon(Kind))
+        {
+            const int32 Design=Kind-WeaponBase;
+            return {Design==1 ? TEXT("Pistol") : TEXT("Primary weapon"),2,2,1};
+        }
+        switch (Kind)
+        {
+        case Silk: return {TEXT("Fabric Shop"),1,1,1};
+        case Watch: return {TEXT("Jewelry Store"),3,2,1};
+        case Case: return {TEXT("Bank valuables"),3,2,2};
+        default: return {TEXT(""),0,0,0};
+        }
+    }
+
+    bool Fits(int32 Cell,const FTraits& Shape)
+    {
+        using namespace ShadyportFieldGrid;
+        return Shape.Width && Shape.Height && Cell>=0 && Cell<Capacity &&
+            Cell%Columns+Shape.Width<=Columns && Cell/Columns+Shape.Height<=Rows;
+    }
+
+    bool Overlaps(int32 A,const FTraits& ShapeA,int32 B,const FTraits& ShapeB)
+    {
+        using ShadyportFieldGrid::Columns;
+        const int32 AX=A%Columns,AY=A/Columns,BX=B%Columns,BY=B/Columns;
+        return AX<BX+ShapeB.Width && BX<AX+ShapeA.Width && AY<BY+ShapeB.Height && BY<AY+ShapeA.Height;
+    }
+}
+
+bool ShadyportFieldGrid::IsWeapon(uint8 Kind)
+{
+    return Kind>=WeaponBase && Kind<WeaponBase+Estaleiro::Count;
+}
+
+bool ShadyportFieldGrid::IsVest(uint8 Kind)
+{
+    return Kind>=ShadyportTrade::Lota && Kind<=ShadyportTrade::Ribeira;
+}
+
+bool ShadyportFieldGrid::Valid(uint8 Kind)
+{
+    return Traits(Kind).Width>0;
+}
+
+ShadyportFieldGrid::FDefinition ShadyportFieldGrid::Describe(uint8 Kind)
+{
+    const FTraits Shape=Traits(Kind);
+    if (!Shape.Width) return {};
+
+    const TCHAR* Name=TEXT("");
+    int32 Value=0;
+    if (ShadyportTrade::Valid(Kind))
+    {
+        Name=ShadyportTrade::ItemName(Kind);
+        Value=ShadyportTrade::Price[Kind];
+    }
+    else if (IsWeapon(Kind))
+    {
+        const int32 Design=Kind-WeaponBase;
+        Name=Estaleiro::Designs[Design].Name;
+    }
+    else
+    {
+        switch (Kind)
+        {
+        case Silk: Name=TEXT("Silk"); Value=ShadyportTrade::Goods{1,0}.Value(); break;
+        case Watch: Name=TEXT("Watch"); Value=ShadyportTrade::Goods{0,1}.Value(); break;
+        case Case: Name=TEXT("Bag"); Value=1200; break;
+        }
+    }
+    return {Name,Shape.Detail,Value,Shape.Rarity,Shape.Width,Shape.Height};
+}
+
+bool ShadyportFieldGrid::CanPlace(const TArray<FShadyportFieldItem>& Items,const FShadyportFieldItem& Item,int32 Cell,int32 IgnoreId)
+{
+    const FTraits Shape=Traits(Item.Kind);
+    if (Item.Id<=0 || !Fits(Cell,Shape)) return false;
+    for (const FShadyportFieldItem& Present : Items)
+    {
+        if (IgnoreId>0 && Present.Id==IgnoreId) continue;
+        const FTraits OtherShape=Traits(Present.Kind);
+        if (Present.Id<=0 || !Fits(Present.Cell,OtherShape) || Overlaps(Cell,Shape,Present.Cell,OtherShape)) return false;
+    }
+    return true;
+}
+
+int32 ShadyportFieldGrid::FirstFit(const TArray<FShadyportFieldItem>& Items,const FShadyportFieldItem& Item,int32 IgnoreId)
+{
+    for (int32 Cell=0;Cell<Capacity;++Cell)
+        if (CanPlace(Items,Item,Cell,IgnoreId)) return Cell;
+    return INDEX_NONE;
+}
+
+bool ShadyportFieldGrid::Insert(TArray<FShadyportFieldItem>& Items,FShadyportFieldItem Item,int32 Cell)
+{
+    if (Items.ContainsByPredicate([&Item](const FShadyportFieldItem& Present){ return Present.Id==Item.Id; })) return false;
+    if (Cell==INDEX_NONE)
+    {
+        Cell=FirstFit(Items,Item);
+        if (Cell==INDEX_NONE) return false;
+    }
+    else if (!CanPlace(Items,Item,Cell)) return false;
+    Item.Cell=uint8(Cell);
+    Items.Add(Item);
+    return true;
+}
+
+int32 ShadyportFieldGrid::Used(const TArray<FShadyportFieldItem>& Items)
+{
+    int32 Total=0;
+    for (const FShadyportFieldItem& Item : Items)
+    {
+        const FTraits Shape=Traits(Item.Kind);
+        Total+=Shape.Width*Shape.Height;
+    }
+    return Total;
+}

@@ -1,4 +1,4 @@
-"""Import only the support bank. Run in UE with -FugaVerifySupport to check disk assets."""
+"""Import only the support bank. Run in UE with -ShadyportVerifySupport to check disk assets."""
 from pathlib import Path
 import tempfile
 import wave
@@ -6,7 +6,7 @@ import unreal as ue
 
 ROOT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()))
 BANK = ROOT / "Assets/Partilhados/Audio/ApoioV2"
-DEST = "/Game/Fuga/Audio"
+DEST = "/Game/Shadyport/Audio"
 NAMES = """Equip Hurt Slide Step1 Step2 Step3 Step4 Jump Land GT_Crash GT_Landing
 GT_Wreck GT_Glass GT_Metal GT_Skid EngineLoop Horn Siren SFX_Harbour CatchBag
 SFX_CaseThrow SFX_CaseCatch SFX_CaseBounce Tap SFX_MenuMove SFX_MenuConfirm Ping Chime""".split()
@@ -17,13 +17,13 @@ REPLACEMENTS = set("""Slide GT_Crash GT_Landing GT_Skid EngineLoop Horn Siren SF
 CatchBag SFX_CaseThrow SFX_CaseCatch SFX_CaseBounce SFX_MenuMove SFX_MenuConfirm Ping Chime""".split())
 
 
-MATERIAIS11 = "-fugamateriais11" in ue.SystemLibrary.get_command_line().lower()
-RECORTE = "-fugarecorte09" in ue.SystemLibrary.get_command_line().lower()
-V3 = "-fugasupportv3" in ue.SystemLibrary.get_command_line().lower()
-LAMPS = "-fugacarlamps" in ue.SystemLibrary.get_command_line().lower()
-TYRES = "-fugacartyres" in ue.SystemLibrary.get_command_line().lower()
-PANELS = TYRES or "-fugacarpanels" in ue.SystemLibrary.get_command_line().lower()
-REBITE = "-fugarebite" in ue.SystemLibrary.get_command_line().lower()
+MATERIAIS11 = "-shadyportmateriais11" in ue.SystemLibrary.get_command_line().lower()
+RECORTE = "-shadyportrecorte09" in ue.SystemLibrary.get_command_line().lower()
+V3 = "-shadyportsupportv3" in ue.SystemLibrary.get_command_line().lower()
+LAMPS = "-shadyportcarlamps" in ue.SystemLibrary.get_command_line().lower()
+TYRES = "-shadyportcartyres" in ue.SystemLibrary.get_command_line().lower()
+PANELS = TYRES or "-shadyportcarpanels" in ue.SystemLibrary.get_command_line().lower()
+REBITE = "-shadyportrebite" in ue.SystemLibrary.get_command_line().lower()
 if REBITE:
     BANK = ROOT / "Assets/Veiculos/Audio/Rebite"
     NAMES = ["Engine", "Road", "Slip"]
@@ -97,7 +97,7 @@ def verify(sound, expected, folder):
 
 
 def run():
-    verify_only = "-fugaverifysupport" in ue.SystemLibrary.get_command_line().lower()
+    verify_only = "-shadyportverifysupport" in ue.SystemLibrary.get_command_line().lower()
     files = {path.stem: path for path in BANK.glob("*.wav")}
     if PANELS and not (RECORTE or MATERIAIS11):
         files = {k: v for k, v in files.items() if k.startswith("Tyre") == TYRES}

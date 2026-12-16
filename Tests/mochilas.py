@@ -17,7 +17,7 @@ if __name__ == "__main__":
             # The existing screenshot helper renders the process named thief.
             # Here it is the civil observer. Only the customer has a balance.
             (bay.folder/"customer.cmd.base").write_text("80000,0,0,0")
-            bay.start("thief","/Game/Fuga/Maps/Baia?listen?Profile=2",
+            bay.start("thief","/Game/Shadyport/Maps/Baia?listen?Profile=2",
                       f"-port={bay.args.port}","-MULTIHOME=127.0.0.1",*opts)
             state("ready=1",seconds=200)
             bay.start("customer",bay.endpoint+"?Profile=0",*opts)

@@ -42,7 +42,7 @@ A Baía conserva os dois espaços replicados, o principal de 24 e a Brasa de 10 
 
 ### Manuseamento e acessórios · revisão B
 
-Os sete modelos usam os perfis de movimento de `FugaViewHandling.h`, combinados com as animações do esqueleto existente. A corrida, a passagem para deslize e o regresso à mira usam transições graduais. Não há novos clips de terceira pessoa. A [coleção aprovada](Estaleiro/Acessorios/index.html#bruma-baixa) está integrada na Doca 07, no Mostruário e na Baía.
+Os sete modelos usam os perfis de movimento de `ShadyportViewHandling.h`, combinados com as animações do esqueleto existente. A corrida, a passagem para deslize e o regresso à mira usam transições graduais. Não há novos clips de terceira pessoa. A [coleção aprovada](Estaleiro/Acessorios/index.html#bruma-baixa) está integrada na Doca 07, no Mostruário e na Baía.
 
 ### Equipar os nove acessórios
 
@@ -56,7 +56,7 @@ Na Doca 07 escolhe um modelo com **1–7**. Usa **K** ou abre **Tab** e clica em
 
 A Vigia do Farol e o Astrolábio aproximam mais a vista no jogo. A Bruma Baixa baixa o volume da ação local e remota. Os carregadores épico e lendário dão mais espaço. Usa **R** para enchê-lo. A troca nunca concede carga gratuita. Na Doca, remover uma peça devolve o excesso à reserva. Na Baía, mudar para um modelo principal com menos capacidade limita a carga partilhada à capacidade desse modelo.
 
-A seleção é guardada em GameUserSettings, na secção Fuga.Estaleiro. A personagem comunica-a ao servidor quando entra em jogo. Cada jogador vê os acessórios do outro. O servidor aplica os limites do catálogo. Os ficheiros aprovados estão em [Models](../Assets/Armas/Estaleiro/Modelos/Acessorios), [Arte](../Assets/Armas/Estaleiro/Arte/Acessorios) e [Content](../Content/Fuga/Estaleiro/Acessorios). O importador é [import_estaleiro_acessorios.py](../Tools/import_estaleiro_acessorios.py). A galeria documenta o desenho e as decisões locais do estudo, sem escrever no perfil do jogo.
+A seleção é guardada em GameUserSettings, na secção Shadyport.Estaleiro. A personagem comunica-a ao servidor quando entra em jogo. Cada jogador vê os acessórios do outro. O servidor aplica os limites do catálogo. Os ficheiros aprovados estão em [Models](../Assets/Armas/Estaleiro/Modelos/Acessorios), [Arte](../Assets/Armas/Estaleiro/Arte/Acessorios) e [Content](../Content/Shadyport/Estaleiro/Acessorios). O importador é [import_estaleiro_acessorios.py](../Tools/import_estaleiro_acessorios.py). A galeria documenta o desenho e as decisões locais do estudo, sem escrever no perfil do jogo.
 
 As provas específicas estão em `Tests/Gallery.ps1 -DebugGame -Range -Accessories -FixedStep -Fps 60` e `Tests/Walkthrough.ps1 -DebugGame -Render -Pair -Scenario ViewTest -Accessories -RemoteMotion -CaptureDirectory output/estaleiro-rede`.
 
@@ -116,7 +116,7 @@ python -B Tests/measure_range.py $destino.FullName
 .\Tests\Walkthrough.ps1 -DebugGame -Scenario ViewTest -Pair -Render -CaptureDirectory $destino.FullName
 .\Tests\Walkthrough.ps1 -DebugGame -Scenario ViewTest -Pair -RemoteMotion -Render -WithAudio -LagMs 60 -CaptureDirectory $destino.FullName
 .\Tests\Walkthrough.ps1 -DebugGame -Scenario Duel -Pair
-.\Tools\Fuga.ps1 Live -Range -RangeModel 2
+.\Tools\Shadyport.ps1 Live -Range -RangeModel 2
 ```
 
 ## Matriz de validação técnica
@@ -147,7 +147,7 @@ O centro da câmara permanece estável no treino. O impulso e o retorno são apl
 
 ## Resultados de 12 de dezembro
 
-A compilação DebugGame 7707 do FugaEditor tem SHA-256 `2A6E3720E2E72A0ED844ED6E1CA5EB17C3C07393A2C47A4BD85002EE32CB260A`. Passaram [check.ps1](../.artifacts/fps07-check.log), o [Mostruário, passo 74](../.artifacts/fps07-gallery2.log), o [ViewTest a solo, passo 12](../.artifacts/fps07-solo.log), o [ViewTest em dois processos, passos 8 e 8](../.artifacts/fps07-testPair.log) e o [Duel, passos 6 e 8](../.artifacts/fps07-duel.log). O Mostruário falhou primeiro no passo 49 porque o modo Multiprocess do Unreal suprime a escrita de configuração. O ensaio passou depois de isolar o perfil temporário e autorizar a sua escrita nesse processo.
+A compilação DebugGame 7707 do ShadyportEditor tem SHA-256 `2A6E3720E2E72A0ED844ED6E1CA5EB17C3C07393A2C47A4BD85002EE32CB260A`. Passaram [check.ps1](../.artifacts/fps07-check.log), o [Mostruário, passo 74](../.artifacts/fps07-gallery2.log), o [ViewTest a solo, passo 12](../.artifacts/fps07-solo.log), o [ViewTest em dois processos, passos 8 e 8](../.artifacts/fps07-testPair.log) e o [Duel, passos 6 e 8](../.artifacts/fps07-duel.log). O Mostruário falhou primeiro no passo 49 porque o modo Multiprocess do Unreal suprime a escrita de configuração. O ensaio passou depois de isolar o perfil temporário e autorizar a sua escrita nesse processo.
 
 ### Ritmo de jogo
 
@@ -188,7 +188,7 @@ Ouvi os doze excertos captados pelo motor numa redução para mono a 16 kHz. A r
 
 ### Atalho e rede
 
-O atalho opcional `Tools/Atalhos/FUGA Campo de Treino.lnk` executa `Tools/Fuga.ps1 Live -Range` com UE 5.9. Com a Doca 07 DebugGame em execução, o atalho dá foco à sessão existente e indica o módulo que o processo carregou. Uma sessão nova começa com a Vaga ou com o modelo pedido. O manifesto da raiz pode mudar durante uma compilação de outra frente.
+O atalho opcional `Tools/Atalhos/Shadyport Campo de Treino.lnk` executa `Tools/Shadyport.ps1 Live -Range` com UE 5.9. Com a Doca 07 DebugGame em execução, o atalho dá foco à sessão existente e indica o módulo que o processo carregou. Uma sessão nova começa com a Vaga ou com o modelo pedido. O manifesto da raiz pode mudar durante uma compilação de outra frente.
 
 A [repetição em dois processos com atraso configurado de 60 ms](../.artifacts/fps07-lag.log) passou o passo 8 dos dois lados, com 13 e 4 cargas nas sete trocas. O parâmetro PktLag foi confirmado no servidor. Não foi medido o tempo de ida e volta. A [vista remota](../.artifacts/fps07-lag/review.jpg) e o [ensaio de mira a 74°](../.artifacts/fps07-shortcut/review.jpg) usam o módulo 8414, SHA-256 `9961230A81AF75852BB09BDED91C43CBD9012A9A12E58E0523F02BA2DB31A845`. A prova a 74° passou o passo 109. O teste de rede não injeta perda de pacotes.
 

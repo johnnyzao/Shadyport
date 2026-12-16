@@ -1,10 +1,10 @@
-# Foley local do FUGA
+# Foley local do Shadyport
 
 O gerador produz fontes curtas de foley para montagem com as gravações e os tempos das animações do jogo. O código do Stable Audio 3 fica em `.runtime/audio/stable-audio-3`, separado dos assets Unreal. Os pesos e o ambiente Python também ficam em `.runtime/audio/`.
 
 ## Instalar no Windows
 
-Na raiz do FUGA, em PowerShell 7, com `git`, `uv` e uma NVIDIA com driver CUDA disponível, corre `./Tools/Audio/Install-StableAudio.ps1`. O instalador fixa a revisão do código e dos pesos e verifica o acesso à GPU.
+Na raiz do Shadyport, em PowerShell 7, com `git`, `uv` e uma NVIDIA com driver CUDA disponível, corre `./Tools/Audio/Install-StableAudio.ps1`. O instalador fixa a revisão do código e dos pesos e verifica o acesso à GPU.
 
 ## Gerar fontes de foley
 

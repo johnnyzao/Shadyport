@@ -1,0 +1,664 @@
+#include "ShadyportCar.h"
+#include "DrawDebugHelpers.h"
+#include "Engine/Engine.h"
+#include "TimerManager.h"
+#include "ShadyportContact.h"
+#include "ShadyportDents.h"
+#include "ShadyportDriving.h"
+#include "ShadyportImpactRules.h"
+#include "ShadyportSfx.h"
+#include "ShadyportPanelAudio.h"
+#include "ShadyportGame.h"
+#include "ShadyportConnection.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/AudioComponent.h"
+#include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Net/UnrealNetwork.h"
+#include "Sound/SoundWave.h"
+
+AShadyportCar::AShadyportCar()
+{
+    bReplicates=true;
+    bAlwaysRelevant=true;
+    SetReplicateMovement(true);
+    SetNetUpdateFrequency(50);
+    PrimaryActorTick.bCanEverTick=true;
+    PrimaryActorTick.TickGroup=TG_PostPhysics;
+    Hull=CreateDefaultSubobject<UBoxComponent>(TEXT("Chassis"));
+    SetRootComponent(Hull);
+    Hull->SetBoxExtent(FVector(ShadyportDriving::HalfLength,ShadyportDriving::HalfWidth,48));
+    Hull->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+    Hull->SetCollisionResponseToChannel(ECC_Camera,ECR_Ignore);
+    Hull->SetCollisionResponseToChannel(ECC_PhysicsBody,ECR_Ignore);
+    Body=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mare"));
+    Body->SetupAttachment(Hull);
+    Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Body->SetRelativeLocation(FVector(0,0,-59));
+    Motor=CreateDefaultSubobject<UAudioComponent>(TEXT("Motor"));
+    RoadAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("Rolling"));
+    SlipAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("Skidding"));
+    for (UAudioComponent* Layer : {Motor.Get(),RoadAudio.Get(),SlipAudio.Get()})
+    {
+        Layer->SetupAttachment(Hull);
+        Layer->bAutoActivate=false;
+    }
+}
+void AShadyportCar::BeginPlay()
+{
+    Super::BeginPlay();
+    auto SportsCarMesh=[](const TCHAR* Name){
+        return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Vehicles/SportsCar/SM_SportsCar%s"),Name));
+    };
+    OriginalBody=SportsCarMesh(TEXT(""));
+    Body->SetStaticMesh(OriginalBody);
+    auto Part=[&](UStaticMesh* Asset,FVector Position)
+    {
+        auto* C=NewObject<UStaticMeshComponent>(this);
+        C->SetupAttachment(Body);
+        C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        C->SetStaticMesh(Asset);
+        C->SetRelativeLocation(Position);
+        C->RegisterComponent();
+        return C;
+    };
+    auto* Wheel=SportsCarMesh(TEXT("_Wheel"));
+    for (double X : {151.,-141.})
+        for (int32 Side : {-1,1}) Wheels.Add(Part(Wheel,FVector(X,Side*87,26)));
+    OriginalGlass=SportsCarMesh(TEXT("_Glass"));
+    Lenses=Part(OriginalGlass,FVector::ZeroVector);
+    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
+    {
+        Dents=MakeShared<FShadyportDents>();
+        Dents->Prepare(Body,Lenses);
+    }
+    for (int32 Slot=0;Slot<Body->GetNumMaterials();++Slot)
+        if (Body->GetMaterial(Slot) && Body->GetMaterial(Slot)->GetName().Contains(TEXT("Body")))
+            Paint=Body->CreateDynamicMaterialInstance(Slot);
+    Lid=Part(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube")),FVector(-175,0,82));
+    Lid->SetRelativeScale3D(FVector(.53,1.28,.045));
+    Lid->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Palette/M_rubber")));
+    if (ShadyportSfx::CanPlay(GetWorld()))
+        if (auto* Bank=GetWorld()->GetSubsystem<UShadyportPanelAudio>()) Bank->Prepare();
+    if (ShadyportSfx::CanPlay(GetWorld()))
+    {
+        auto Bind=[](UAudioComponent* Layer,const TCHAR* Path)
+        {
+            auto* Wave=LoadObject<USoundWave>(nullptr,Path);
+            ShadyportSfx::Route(Wave);
+            Layer->SetSound(Wave);
+        };
+        Bind(Motor,TEXT("/Game/Shadyport/Audio/Rebite/Engine.Engine"));
+        Bind(RoadAudio,TEXT("/Game/Shadyport/Audio/Rebite/Road.Road"));
+        Bind(SlipAudio,TEXT("/Game/Shadyport/Audio/Rebite/Slip.Slip"));
+    }
+    if (GetNetMode()!=NM_DedicatedServer) CrashSound=ShadyportSfx::Load(TEXT("GT_Crash"));
+    if (GetNetMode()!=NM_DedicatedServer) WreckSound=ShadyportSfx::Load(TEXT("GT_Wreck"));
+    Smooth=GetActorLocation();
+    SmoothYaw=GetActorRotation().Yaw;
+    FleetReady=true;
+    if (FleetVariant) ApplyFleetVariant(FleetVariant);
+}
+void AShadyportCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AShadyportCar,FleetVariant);
+    DOREPLIFETIME(AShadyportCar,bEast);
+    DOREPLIFETIME(AShadyportCar,bOpen);
+    DOREPLIFETIME(AShadyportCar,OpenAngle);
+    DOREPLIFETIME(AShadyportCar,Driver);
+    DOREPLIFETIME(AShadyportCar,Speed);
+    DOREPLIFETIME(AShadyportCar,Gas);
+    DOREPLIFETIME(AShadyportCar,Slip);
+    DOREPLIFETIME(AShadyportCar,Rack);
+    DOREPLIFETIME(AShadyportCar,bBicaRearLocked);
+    DOREPLIFETIME(AShadyportCar,Integrity);
+    DOREPLIFETIME(AShadyportCar,Crumple);
+    DOREPLIFETIME(AShadyportCar,SideFolds);
+    DOREPLIFETIME(AShadyportCar,BrokenPanes);
+    DOREPLIFETIME(AShadyportCar,Pits);
+    DOREPLIFETIME(AShadyportCar,bBurnt);
+}
+int32 AShadyportCar::Seats() const
+{
+    int32 Count=0;
+    for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It) if (It->Ride==this) ++Count;
+    return Count;
+}
+AShadyportCar* AShadyportCar::Near(AActor* Player,bool Rear)
+{
+    AShadyportCar* Best=nullptr;
+    const auto* Pawn=Cast<APawn>(Player);
+    const auto* PC=Pawn ? Pawn->GetController() : nullptr;
+    double Dist=Rear ? 225 : (Player->GetActorLocation().X<-12600 ? 720 : 360);
+    for (TActorIterator<AShadyportCar> It(Player->GetWorld());It;++It)
+    {
+        if (!It->Running()) continue;
+        const double D=FVector::Distance(Rear ? It->Boot() : It->GetActorLocation(),Player->GetActorLocation());
+        if (!Rear && PC && D<(Player->GetActorLocation().X<-12600 ? 720. : 360.) && It->GetOwner()==PC)
+            return *It;
+        if (D<Dist) { Best=*It; Dist=D; }
+    }
+    return Best;
+}
+void AShadyportCar::Park()
+{
+    BicaMotion={};
+    bBicaRearLocked=false;
+    Speed=Turn=Gas=Rack=Slip=0;
+    Driver=nullptr;
+    bOpen=Brake=bCoasting=bSlidingExit=false;
+    SetActorLocationAndRotation(Home(),FRotator::ZeroRotator);
+    OpenAngle=0;
+    ClearContact();
+    ResetDamage();
+#if !UE_BUILD_SHIPPING
+    TrialSpeed=0;
+#endif
+    ResetMotion();
+    ForceNetUpdate();
+}
+void AShadyportCar::ReleaseDriver(bool bVoluntary)
+{
+    Driver=nullptr;
+    Gas=Turn=0;
+    Brake=true;
+    const bool bStopping=IsBica() && BicaMotion.Braking;
+    BicaMotion={};
+    bSlidingExit=bVoluntary && !bStopping && FMath::Abs(Slip)>12.f && Speed>0;
+    bCoasting=bVoluntary && !bStopping && Speed!=0 && !bSlidingExit;
+    ForceNetUpdate();
+}
+void AShadyportCar::ResetMotion()
+{
+    PreviousLocation=GetActorLocation();
+    PreviousYaw=GetActorRotation().Yaw;
+    PreviousAngle=OpenAngle;
+}
+void AShadyportCar::ClearContact()
+{
+    ContactVelocity=ImpactDirection=FVector::ZeroVector;
+    ImpactAge=1.f;
+    ImpactStrength=ImpactCooldown=0.f;
+}
+
+bool AShadyportCar::IsAudioTyre(const UPrimitiveComponent* Part) const
+{
+    if (!Part) return false;
+    for (const auto& Wheel : (FleetVariant ? FleetWheels : Wheels))
+        if (Part==Wheel.Get()) return true;
+    return false;
+}
+
+bool AShadyportCar::IsAudioPanel(const UPrimitiveComponent* Part) const
+{
+    if (!Part) return false;
+    // The GT has a separate lens mesh. Lights and wheels are separate from the body.
+    if (!FleetVariant) return Part==Body.Get() || Part==Lid.Get();
+    if (IsAudioTyre(Part)) return false;
+    for (const auto& Panel:FleetParts) if (Part==Panel.Get()) return true;
+    return false;
+}
+
+void AShadyportCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_NetQuantizeNormal Normal,
+                                        uint8 Surface,uint8 Strength)
+{
+    if (GetNetMode()==NM_DedicatedServer) return;
+    ImpactAge=0.f;
+    ImpactStrength=Strength/255.f;
+    ImpactDirection=Normal;
+    ShadyportContact::ShowCar(GetWorld(),Point,Normal,Surface,ImpactStrength);
+    if (!CrashSound || !ShadyportSfx::CanPlay(GetWorld())) return;
+    const bool Glazed=Surface==ShadyportContact::Glass;
+    if (Glazed)
+        if (auto* Shards=ShadyportSfx::Load(TEXT("GT_Glass")))
+            UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,.27f+.48f*ImpactStrength);
+    const float Gain=(.16f+.36f*ImpactStrength)*(Glazed ? .6f : 1.f);
+    if (const auto* Player=GetWorld()->GetFirstPlayerController())
+    {
+        const float Distance=FVector::Dist(Player->PlayerCameraManager
+            ? Player->PlayerCameraManager->GetCameraLocation() : GetActorLocation(),Point);
+        if (Distance<4500.f)
+            UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Point,Gain*(1.f-Distance/4500.f));
+    }
+}
+
+FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator& Facing,
+                             const FVector& DriveDirection,float Step)
+{
+    auto* World=GetWorld();
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(DriveContact),false,this);
+    const auto Shapes=CollisionShapes(FleetVariant);
+    int32 ContactShape=0;
+    auto Sweep=[&](FHitResult& Hit,const FVector& Start,const FVector& End)
+    {
+        const FQuat Rotation=FRotator(0,Facing.Yaw,0).Quaternion();
+        bool Blocked=false;
+        for (int32 I=0;I<Shapes.Num();++I)
+        {
+            const auto& Shape=Shapes[I];
+            const FVector Offset=Rotation.RotateVector(Shape.Centre);
+            FHitResult PartHit;
+            if (!World->SweepSingleByChannel(PartHit,Start+Offset,End+Offset,Rotation,
+                    ECC_WorldDynamic,FCollisionShape::MakeBox(Shape.Extent),Query))
+                continue;
+            if (Blocked && (PartHit.Time>Hit.Time ||
+                (PartHit.Time==Hit.Time && PartHit.PenetrationDepth<=Hit.PenetrationDepth)))
+                continue;
+            // Return the chassis pivot. The impact point stays on the surfaces.
+            PartHit.Location-=Offset;
+            Hit=PartHit;
+            ContactShape=I;
+            Blocked=true;
+        }
+        return Blocked;
+    };
+    const FVector Velocity=DriveDirection*Speed+ContactVelocity;
+    ContactVelocity*=FMath::Exp((!PairCooldowns.IsEmpty() ? -3.2f : -11.f)*Step);
+    if (ContactVelocity.SizeSquared()<1.) ContactVelocity=FVector::ZeroVector;
+    FHitResult Hit;
+    if (!Sweep(Hit,From,To))
+    {
+        // At rest a substep can be shorter than the half-centimetre skin.
+        // Confirm the support is still there before suppressing drive into it.
+        // Reverse and tangential motion remain free even when the obstacle moves.
+        const FVector Delta=To-From;
+        if (Velocity.SizeSquared()<FMath::Square(170.) && !Delta.IsNearlyZero() &&
+            Sweep(Hit,From,To+Delta.GetSafeNormal2D()*.55) && !Hit.bStartPenetrating &&
+            Hit.Normal.Dot(Delta.GetSafeNormal2D())<-.98)
+        {
+            Speed=Slip=Rack=0;
+            ContactVelocity=FVector::ZeroVector;
+            return From;
+        }
+        return To;
+    }
+    // A yaw change can overlap a corner before any translation. Retry with the last
+    // clear orientation so turning beside a kerb still allows reversing away.
+    if (Hit.bStartPenetrating && !FMath::IsNearlyEqual(Facing.Yaw,GetActorRotation().Yaw))
+    {
+        Slip=FRotator::NormalizeAxis(Facing.Yaw+Slip-GetActorRotation().Yaw);
+        Facing.Yaw=GetActorRotation().Yaw;
+        if (!Sweep(Hit,From,To)) return To;
+    }
+    const FVector Normal=Hit.Normal.GetSafeNormal2D();
+    if (Normal.IsNearlyZero() || Hit.bStartPenetrating)
+    {
+        Speed=Rack=Slip=0;
+        ContactVelocity=FVector::ZeroVector;
+        return From;
+    }
+    if (auto* Other=Cast<AShadyportCar>(Hit.GetActor()))
+        return ResolvePair(*Other,Hit,Shapes[ContactShape],Facing,Velocity,Normal);
+    const float AlongNormal=FVector::DotProduct(Velocity,Normal);
+    uint8 Finish=ShadyportContact::Surface(Hit);
+    const bool Pane=Finish==ShadyportContact::Glass;
+    const auto Contact=Pane ? ShadyportDriving::AgainstPane(AlongNormal) : ShadyportDriving::AgainstWall(AlongNormal);
+    const FVector Tangent=(Velocity-Normal*AlongNormal)*Contact.Grip;
+    const FVector Safe=Hit.Location+Normal*.5;
+    const bool bHardHit=Contact.Closing>=170.f && (ImpactCooldown<=0.f || ImpactDirection.Dot(Normal)<.7);
+    if (bHardHit)
+    {
+        ImpactCooldown=.26f;
+        ImpactDirection=Normal;
+        const float Strength=FMath::Clamp(Contact.Closing/2950.f,0.f,1.f);
+        FHitResult Visual=Hit;
+        Visual.TraceStart=Hit.ImpactPoint+Normal*145.;
+        if (!Pane) ShadyportContact::Dress(World,Visual,Finish);
+        WallImpact(Visual.ImpactPoint,Visual.ImpactNormal,Finish,uint8(FMath::RoundToInt(Strength*255.f)));
+        // An oblique corner can rotate the chassis against a wall as well.
+        const FVector Arm=Hit.ImpactPoint-Hit.Location;
+        const FVector Force=Tangent+Normal*Contact.Rebound-Velocity;
+        const FVector Side=Facing.UnrotateVector(-Normal);
+        const bool Flush=FMath::Max(FMath::Abs(Side.X),FMath::Abs(Side.Y))>.9998;
+        const FVector Lever=Flush ? Normal*Arm.Dot(Normal) : Arm;
+        if (!Flush)
+        {
+            const auto Model=CollisionBody();
+            const float ContactSpin=ShadyportDriving::SpinDegrees(FVector::CrossProduct(Lever,Force).Z*Model.Mass,Model);
+            YawKick=FMath::Clamp(YawKick+ContactSpin*.27f,-165.f,165.f);
+        }
+        RecordCollision(-Normal,Lever,Force,Contact.Closing,false,Pane);
+    }
+    Speed=Tangent.Dot(DriveDirection);
+    if (FMath::Abs(Speed)<1.f) Speed=0.f;
+    ContactVelocity=Tangent-DriveDirection*Speed+(bHardHit ? Normal*Contact.Rebound : FVector::ZeroVector);
+    if (bHardHit) Rack*=.55f;
+    if (!Speed) Slip=Rack=0.f;
+
+    // Finish the remaining time sliding along the obstacle. Sweep again so a
+    // corner can stop the slide without allowing the hull to cross a second wall.
+    const FVector End=Safe+Tangent*Step*(1.f-Hit.Time);
+    FHitResult Corner;
+    if (!Tangent.IsNearlyZero() && Sweep(Corner,Safe,End))
+        return Corner.bStartPenetrating ? Safe : Corner.Location;
+    return End;
+}
+
+void AShadyportCar::Tick(float Dt)
+{
+    Super::Tick(Dt);
+    ImpactCooldown=FMath::Max(0.f,ImpactCooldown-Dt);
+    if (!PairCooldowns.IsEmpty())
+        for (auto It=PairCooldowns.CreateIterator();It;++It)
+            if (!It.Key().IsValid() || (It.Value()-=Dt)<=0.f) It.RemoveCurrent();
+    const auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
+    if (HasAuthority() && bRemoveWhenVacant && (!GS || GS->Cargo!=this) && Seats()==0)
+    {
+        Destroy();
+        return;
+    }
+    if (HasAuthority())
+    {
+        if (!Running() && RecoverAt>0 && GetWorld()->TimeSeconds>=RecoverAt)
+        {
+            FCollisionQueryParams Q(SCENE_QUERY_STAT(GarageReturn),false,this);
+            if (!IsParkingBlocked(*GetWorld(),FleetVariant,Home(),Q)) Park();
+            else RecoverAt=GetWorld()->TimeSeconds+1.;
+        }
+        ResetMotion();
+        if (!IsValid(Driver) || Driver->Ride!=this)
+        {
+            Driver=nullptr;
+            for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
+                if (It->Ride==this) {Driver=*It; Driver->RideSeat=0; Driver->ForceNetUpdate(); break;}
+        }
+        const bool bActiveSession=GS && GS->Elapsed()>=0;
+        bSlidingExit=bSlidingExit && !Driver && Speed>0 && bActiveSession;
+        bCoasting=bCoasting && !Driver && Speed!=0 && bActiveSession;
+        if (!Driver || GetWorld()->TimeSeconds-InputTime>.42 || !bActiveSession)
+        { Gas=Turn=0; Brake=!bCoasting; }
+#if !UE_BUILD_SHIPPING
+        if (!Running() || Driver || !GS || GS->Elapsed()<0 || GetActorLocation().X>4500 || FMath::Abs(GetActorLocation().Y-44175)>3000) TrialSpeed=0;
+        if (TrialSpeed>0) { Gas=TrialSpeed/2950.f; Brake=false; }
+#endif
+        if (!Running()) { Gas=Turn=0; Brake=true; }
+        const bool bBica=IsBica();
+        bBicaRearLocked=bBica && Brake && !bSlidingExit && Speed!=0;
+        if (!Speed || bSlidingExit) BicaMotion.Entry=0;
+        if (Gas>=0) BicaMotion.Braking=false;
+        float Left=FMath::Min(Dt,.15f);
+        while (Left>0 && (Gas!=0 || Speed!=0 || YawKick!=0 || !ContactVelocity.IsZero()))
+        {
+            const float Step=FMath::Min(Left,bBica ? 1.f/120.f : .016f);
+            Left-=Step;
+            float Yaw=0.f;
+            if (bSlidingExit) ShadyportDriving::CoastSideways(Step,Speed,Rack,Slip);
+            else Yaw=ShadyportDriving::Advance(Step,Gas*ShadyportDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip,DriveTune(),bBica ? &BicaMotion : nullptr);
+            Yaw+=RotatePush(Step);
+            FRotator Face=GetActorRotation()+FRotator(0,Yaw,0);
+            const FVector From=GetActorLocation();
+            const FVector Travel=FRotator(0,Face.Yaw+Slip,0).Vector();
+            FVector To=From+(Travel*Speed+ContactVelocity)*Step;
+            // The pedestrian crossing limit belongs to the old arena. Bahia has roads beyond it.
+            FHitResult Ground;
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(Drive),false,this);
+            if (!GetWorld()->LineTraceSingleByChannel(Ground,To+FVector(0,0,30),To-FVector(0,0,155),ECC_WorldStatic,Query)
+                || Ground.ImpactPoint.Z<-1 || Ground.ImpactPoint.Z>From.Z-42 || ((!GS || !GS->bCity) && To.X>15600))
+            {
+                Speed=Slip=Rack=0;
+                ContactVelocity=FVector::ZeroVector;
+                break;
+            }
+            To.Z=Ground.ImpactPoint.Z+73;
+            To=SweepDrive(From,To,Face,Travel,Step);
+            SetActorLocationAndRotation(To,Face);
+        }
+    }
+    UpdateBodyDamage(Dt);
+    const int32 Tint=bBurnt ? 2 : int32(bEast);
+    if (Scheme!=Tint && Paint)
+    {
+        Scheme=Tint;
+        Paint->SetVectorParameterValue(TEXT("Paint Tint"),bBurnt ? FLinearColor(.036f,.047f,.060f) : bEast ? FLinearColor(1,.094f,.008f) : FLinearColor(.025f,.52f,.47f));
+    }
+    const float K=FMath::Abs(Speed)/2950.f;
+    Spin=FMath::Fmod(Spin-Speed*Dt*1.46f,360.f);
+    for (int32 I=0; I<Wheels.Num(); ++I)
+    {
+        const double Damage=(I<2 ? Crumple&255u : (Crumple>>8)&255u)*.01;
+        const double Buckled=FMath::Max(0.,2*Damage-1.);
+        const double Side=I%2 ? 1. : -1.;
+        const int32 Panel=(I%2 ? 3 : 0)+(I<2 ? 2 : 0);
+        const double SideDamage=((SideFolds>>(8*Panel))&255ull)*.01;
+        const FVector Centre(I<2 ? 151.-23.*Damage : -141.+17.*Damage,Side*(87.-6.*Damage-23.*SideDamage),26.);
+        const double Yaw=(I%2 ? 0 : 180)+(I<2 ? Rack*24 : 0)+Side*(Buckled*(I%2 ? 13. : 20.)+SideDamage*(I<2 ? 14. : -14.));
+        Wheels[I]->SetRelativeLocationAndRotation(Centre,FRotator(I%2 ? -Spin : Spin,Yaw,Buckled*10.));
+    }
+    if (HasAuthority()) OpenAngle=FMath::FInterpTo(OpenAngle,bOpen ? 68.f : 0.f,Dt,9);
+    MoveFleetParts(Dt);
+    const double Tail=((Crumple>>8)&255u)*.01;
+    const FRotator Tilt(-OpenAngle+10.*Tail,0,3.*Tail);
+    Lid->SetRelativeLocationAndRotation(FVector(-149+18.*Tail,0,82+6.*Tail)+Tilt.RotateVector(FVector(-26,0,0)),Tilt);
+    if (FVector::DistSquared(Smooth,GetActorLocation())>1e6) Smooth=GetActorLocation();
+    Smooth=FMath::VInterpTo(Smooth,GetActorLocation(),Dt,20);
+    SmoothYaw+=FRotator::NormalizeAxis(GetActorRotation().Yaw-SmoothYaw)*FMath::Min(1.f,Dt*18);
+    const bool bMala=bOpen || (GS && (GS->bFlying || GS->Cargo==this));
+    const bool Precise=bMala || HasAuthority();
+    FRotator BodyAngle=Precise ? GetActorRotation() : FRotator(0,SmoothYaw,0);
+    if (!bMala) BodyAngle.Roll+=Rack*K*2.7;
+    if (!bMala && ImpactAge<.42f)
+    {
+        const FVector Local=FRotator(0,BodyAngle.Yaw,0).UnrotateVector(ImpactDirection);
+        const float Rock=ImpactStrength*FMath::Exp(-10.f*ImpactAge)*FMath::Sin(25.f*ImpactAge);
+        BodyAngle.Pitch+=6.5f*Local.X*Rock;
+        BodyAngle.Roll-=8.f*Local.Y*Rock;
+    }
+    ImpactAge=FMath::Min(1.f,ImpactAge+Dt);
+    Body->SetWorldLocationAndRotation((Precise ? GetActorLocation() : Smooth)-FVector(0,0,59),BodyAngle);
+    auto* PC=GetWorld()->GetFirstPlayerController();
+    const float Distance=PC && PC->GetPawn() ? FVector::Distance(PC->GetPawn()->GetActorLocation(),GetActorLocation()) : 1e5;
+    if (!Motor->GetSound()) return;
+    const float Near=FMath::Clamp(1.f-Distance/3200.f,0.f,1.f);
+    const float V=FMath::Min(K,1.f);
+    const bool Powered=Running() && Driver!=nullptr;
+    AudioLoad=FMath::FInterpTo(AudioLoad,Powered ? FMath::Abs(Gas) : 0.f,Dt,12.f);
+    const float Slide=FMath::Clamp((FMath::Abs(Slip)-7.f)/19.f,0.f,1.f);
+    AudioSlide=FMath::FInterpTo(AudioSlide,Slide*FMath::Min(1.f,V*4.f),Dt,16.f);
+    auto Mix=[Near](UAudioComponent* Layer,float Gain,float Pitch)
+    {
+        if (Gain*Near<.001f)
+        {
+            if (Layer->IsPlaying())
+            {
+                UE_LOG(LogTemp,Verbose,TEXT("Rebite stop %s"),*GetNameSafe(Layer->GetSound()));
+                Layer->Stop();
+            }
+            return;
+        }
+        Layer->SetVolumeMultiplier(Gain*Near);
+        Layer->SetPitchMultiplier(Pitch);
+        if (!Layer->IsPlaying())
+        {
+            Layer->Play();
+            UE_LOG(LogTemp,Verbose,TEXT("Rebite start %s playing=%d gain=%.3f pitch=%.3f"),
+                *GetNameSafe(Layer->GetSound()),int32(Layer->IsPlaying()),Gain*Near,Pitch);
+        }
+    };
+    Mix(Motor,Powered ? (.35f+.30f*V)*(.77f+.52f*AudioLoad) : 0.f,
+        .97f+1.07f*V+.48f*AudioLoad+.21f*FMath::Frac(3.f*V));
+    // Tyres still roll when the driver jumps out of a moving car.
+    Mix(RoadAudio,.25f*FMath::Sqrt(V),.32f+1.5f*V);
+    Mix(SlipAudio,.33f*AudioSlide,1.f);
+}
+void AShadyportCar::Follow(FShadyportCarLook& Look,FMinimalViewInfo& View)
+{
+    const FVector Pivot=Smooth+FVector(0,0,121);
+    Look.BeginView(SmoothYaw);
+    const float ChaseYaw=Look.Yaw;
+    const FVector Back=Pivot+FRotator(Look.Pitch,ChaseYaw,0).RotateVector(FVector(-690,0,165));
+    FHitResult Hit;
+    FCollisionQueryParams Q(SCENE_QUERY_STAT(Chase),false,this);
+    View.Location=GetWorld()->SweepSingleByChannel(Hit,Pivot,Back,FQuat::Identity,ECC_Camera,
+        FCollisionShape::MakeSphere(15),Q) ? Hit.Location : Back;
+    View.Rotation=Look.Rotation();
+    View.FOV=87.f;
+}
+void AShadyportCharacter::UseCar()
+{
+    ServerUseCar(Ride && CarLook.bInitialized ? CarLook.Rotation() : GetControlRotation());
+}
+void AShadyportCharacter::ServerUseCar_Implementation(FRotator ExitView)
+{
+    if (Out()) return;
+    if (Ride) { Dismount(false,ExitView); return; }
+    if (HasCase()) return;
+    auto* Car=AShadyportCar::Near(this);
+    const auto* Bay=GetWorld()->GetGameState<AShadyportGameState>();
+    if (!Car || FMath::Abs(Car->Speed)>120 || Car->Seats()>=3 || ((!Bay || !Bay->bCity) && Car->bEast!=East())) return;
+    FHitResult Check;
+    FCollisionQueryParams Q(SCENE_QUERY_STAT(EnterCar),false,this);
+    if (Car->GetOwner()==GetController())
+    {
+        // Pawns can overlap at a city start. An overlapping capsule should not
+        // occlude access to the owner's parked car. World blockers still apply.
+        const auto* Capsule=GetCapsuleComponent();
+        for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
+        {
+            if (*It==this) continue;
+            const auto* Other=It->GetCapsuleComponent();
+            const auto Delta=It->GetActorLocation()-GetActorLocation();
+            if (Delta.SizeSquared2D()<FMath::Square(Capsule->GetScaledCapsuleRadius()+Other->GetScaledCapsuleRadius()) &&
+                FMath::Abs(Delta.Z)<Capsule->GetScaledCapsuleHalfHeight()+Other->GetScaledCapsuleHalfHeight())
+                Q.AddIgnoredActor(*It);
+        }
+    }
+    if (GetWorld()->LineTraceSingleByChannel(Check,GetActorLocation(),Car->GetActorLocation(),ECC_Visibility,Q) &&
+        Check.GetActor()!=Car) return;
+    RideSeat=0;
+    if (Car->Driver)
+    {
+        RideSeat=1;
+        for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
+            if (It->Ride==Car && It->RideSeat==1) { RideSeat=2; break; }
+    }
+    Ride=Car;
+    if (!Car->Driver) Car->Driver=this;
+    UseStart=ReloadUntil=0;
+    ForceNetUpdate();
+}
+void AShadyportCharacter::ServerHatch_Implementation()
+{
+    AShadyportCar* Car=Ride ? Ride.Get() : AShadyportCar::Near(this,true);
+    if (!Out() && Car && Car->Running() && (!Ride || Car->Driver==this) && GetWorld()->GetGameState<AShadyportGameState>()->Cargo!=Car)
+    { Car->bOpen=!Car->bOpen; Car->ForceNetUpdate(); }
+}
+
+
+void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
+{
+    if (!Ride) return;
+    auto* Car=Ride.Get();
+    if (!ShadyportImpact::CanExit(Car->ExitSpeedCmSec(), bForce)) return;
+    FVector Exit=Car->GetActorLocation();
+    bool Free=false;
+    const bool bRollingExit=!bForce && FMath::Abs(Car->Speed)>420;
+    const FVector Extent=Car->CollisionExtent();
+    const double Side=(RideSeat==1 ? -1. : 1.)*(Extent.Y+88.), End=Extent.X+102.;
+    for (FVector Offset : {FVector(0,-Side,0),FVector(0,Side,0),FVector(-End,0,0),FVector(End+1.,0,0)})
+    {
+        // Avoid stepping directly into the path of a rolling chassis.
+        if (bRollingExit && (Car->Speed*Offset.X>0 ||
+            (FMath::Abs(Car->Slip)>10 && Car->Speed*Car->Slip*Offset.Y>0))) continue;
+        auto Pos=Car->GetActorTransform().TransformPosition(Offset);
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(LeaveCar),false,this);
+        Query.AddIgnoredActor(Car);
+        FHitResult Floor;
+        if (!GetWorld()->LineTraceSingleByChannel(Floor,Pos+FVector(0,0,70),Pos-FVector(0,0,130),ECC_Visibility,Query)
+            || Floor.ImpactPoint.Z<-1 || Floor.ImpactNormal.Z<.8) continue;
+        Pos=Floor.ImpactPoint+FVector(0,0,98);
+        if (!GetWorld()->OverlapBlockingTestByChannel(Pos,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(40,92),Query)
+            && !GetWorld()->LineTraceTestByChannel(Exit,Pos,ECC_Visibility,Query)) {Exit=Pos; Free=true; break;}
+    }
+    if (!Free && !bForce) return;
+    RideSeat=0;
+    Ride=nullptr;
+#if !UE_BUILD_SHIPPING
+    if (!bForce && Car->Driver==this && GetNetMode()==NM_Standalone &&
+        Car->FleetIndex()==1 && FParse::Param(FCommandLine::Get(),TEXT("BicaSaida")))
+    {
+        struct FExitTrace
+        {
+            FTimerHandle Timer;
+            FVector Last;
+            double Distance=0;
+            float Elapsed=0;
+        };
+        auto Trace=MakeShared<FExitTrace>();
+        Trace->Last=Car->GetActorLocation();
+        const TWeakObjectPtr<AShadyportCar> Vehicle(Car);
+        GetWorldTimerManager().SetTimer(Trace->Timer,FTimerDelegate::CreateWeakLambda(this,[this,Vehicle,Trace,Exit]()
+        {
+            AShadyportCar* Bica=Vehicle.Get();
+            Trace->Elapsed+=.025f;
+            if (!Bica || Ride || Bica->Driver || Trace->Elapsed>16.f)
+            {
+                GetWorldTimerManager().ClearTimer(Trace->Timer);
+                return;
+            }
+            const FVector Here=Bica->GetActorLocation();
+            Trace->Distance+=FVector::Dist2D(Trace->Last,Here);
+            const FVector Ground(0,0,66);
+            if (FVector::Dist2D(Trace->Last,Here)>.01)
+                DrawDebugLine(GetWorld(),Trace->Last-Ground,Here-Ground,FColor::Cyan,false,12.f,0,5.f);
+            Trace->Last=Here;
+            DrawDebugSphere(GetWorld(),Exit-FVector(0,0,85),18.f,12,FColor::Yellow,false,.04f,0,2.f);
+            if (GEngine)
+                GEngine->AddOnScreenDebugMessage(1731512,.15f,FColor::Cyan,
+                    FString::Printf(TEXT("BICA | Desde F: %.2f m  |  Personagem ao centro do carro: %.2f m"),
+                    Trace->Distance*.01,FVector::Dist2D(GetActorLocation(),Here)*.01));
+        }),.025f,true);
+    }
+#endif
+    if (Car->Driver==this) Car->ReleaseDriver(!bForce);
+    if (!Free && !Car->Running())
+    {
+        if (auto* GM=GetWorld()->GetAuthGameMode<AShadyportGameMode>()) { GM->ResetRunner(this); return; }
+    }
+    SetActorLocation(Exit,false,nullptr,ETeleportType::TeleportPhysics);
+    if (!Car->Running() && !Out())
+        GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    ResetView(Exit);
+    if (auto* PC=Cast<APlayerController>(Controller))
+    {
+        if (bForce || ExitView.ContainsNaN()) ExitView=Car->GetActorRotation();
+        const FRotator Facing(FMath::ClampAngle(ExitView.Pitch,-84.,84.),
+            FRotator::NormalizeAxis(ExitView.Yaw),0.);
+        PC->SetControlRotation(Facing);
+        SetActorRotation(FRotator(0.,Facing.Yaw,0.),ETeleportType::TeleportPhysics);
+        // The owning client retains its latest local camera while waiting for Ride to replicate.
+        if (bForce) PC->ClientSetRotation(Facing,true);
+    }
+    ForceNetUpdate();
+}
+void AShadyportCharacter::ServerDrive_Implementation(int8 Throttle,int8 Steer,bool bBrake)
+{
+    if (!Ride || !Ride->Running() || Ride->Driver!=this || Out()) return;
+    Ride->Gas=FMath::Clamp(int32(Throttle),-1,1);
+    Ride->Turn=FMath::Clamp(int32(Steer),-1,1);
+    Ride->Brake=bBrake;
+    Ride->InputTime=GetWorld()->TimeSeconds;
+}
+
+#if !UE_BUILD_SHIPPING
+const UStaticMesh* AShadyportCar::PanelMesh() const
+{
+    return FleetParts.IsEmpty() ? Body->GetStaticMesh() : FleetParts[0]->GetStaticMesh();
+}
+bool AShadyportCar::HasSmoke() const
+{
+    for (int32 I=16;I<24 && I<Plume.Num();++I) if (Plume[I]->IsVisible()) return true;
+    return false;
+}
+bool AShadyportCar::HasDentMesh() const
+{
+    const auto* Original=FleetVariant ? FleetOriginal.Get() : OriginalBody.Get();
+    return (Crumple || SideFolds) && Original && PanelMesh()!=Original;
+}
+#endif

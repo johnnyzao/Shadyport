@@ -1,7 +1,7 @@
 """Geometry in metres, X towards the ferry, Y towards the east. No editor dependencies."""
 from dataclasses import dataclass
 
-MAP = "/Game/Fuga/Maps/Baia"
+MAP = "/Game/Shadyport/Maps/Baia"
 COLORS = {
     "slate":"202C41", "road":"344359", "paving":"9CA8AF", "foam":"F7EAD4",
     "blue":"247997", "brick":"C26954", "lime":"ECDBB7", "ochre":"D99767",
