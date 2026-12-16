@@ -575,7 +575,8 @@ namespace ShadyportWalkthrough
         case 32:
             if (Age<.85) return;
             Key(EKeys::S,false);
-            return Finish(CastChecked<UShadyportBodyMesh>(Runner.GetMesh())->Motion.Clip()==Gesto11::RunBack);
+            // Outside the sights the body turns to its path, so a reversal ends running forwards.
+            return Finish(CastChecked<UShadyportBodyMesh>(Runner.GetMesh())->Motion.Clip()==Gesto11::Run);
         }
     }
 }
