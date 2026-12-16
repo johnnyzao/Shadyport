@@ -29,7 +29,7 @@ Em terceira pessoa, a personagem segura a arma do lado da câmara. Sobre o ombro
 
 No carro, o condutor e os passageiros usam a vista exterior. Entrar cancela a mira, mesmo a meio da transição, e sair recupera a perspetiva escolhida a pé.
 
-**Desde 16 de dezembro de 2026.** Ao agachar em terceira pessoa, a câmara desce de 181 para 150 cm do chão, com uma transição de cerca de 150 ms. A apontar sobre o ombro, desce para 136 cm. Assim, quem se abriga atrás de um carro vê e dispara menos por cima dele. O tiro acompanha a altura da câmara.
+**Desde 16 de dezembro de 2026.** Ao agachar em terceira pessoa, a câmara desce de 181 para 160 cm do chão, com uma transição de cerca de 150 ms. A apontar sobre o ombro, desce de 167 para 146 cm. São os mesmos 21 cm que a arma desce, para a vista manter a altura sobre ela. Assim, quem se abriga atrás de um carro vê e dispara menos por cima dele. O tiro acompanha a altura da câmara.
 
 ## Controlos no Unreal
 

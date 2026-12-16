@@ -46,7 +46,7 @@ struct FShadyportLowShotTest
             // Settle the crouch blend that sets the height of the shoulder camera.
             auto* Pose=CastChecked<UShadyportBodyMesh>(Runner->GetMesh());
             Pose->UpdateLocomotion(EShadyportLowMove::None,bLow,0,0,0,FVector::ZeroVector,2.f);
-            if (!FMath::IsNearlyEqual(Pose->ShoulderHeight(),bLow ? 129.f : 160.f,.1f)) bPassed=false;
+            if (!FMath::IsNearlyEqual(Pose->ShoulderHeight(),bLow ? 139.f : 160.f,.1f)) bPassed=false;
             const double Half=Runner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 
             // Returns whether the car took the shot, with the panes under the reticle already broken.
@@ -123,7 +123,7 @@ struct FShadyportLowShotTest
                 Box->RegisterComponent();
                 return Holder;
             };
-            const FRotator Down(bLow ? -5 : -12,90,0);
+            const FRotator Down(bLow ? -7 : -12,90,0);
             bool bSeen=false,bSide=false,bFired=false;
             const bool bOpen=Shoot(Down,0,bSeen,bSide,bFired) && bSeen;
             // A corner in front of the body, beside the line of the lens.
