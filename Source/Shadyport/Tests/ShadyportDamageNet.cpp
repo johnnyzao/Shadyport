@@ -102,6 +102,7 @@ void FShadyportDamageNet::ObserveTile(bool Mare,int Tile,double HitAt)
 void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
 {
     if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportTyreNet"))) return TickTyres(Runner);
+    if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportRespawnNet"))) return TickRespawn(Runner);
     UWorld* World=Runner.GetWorld();
     const bool Server=World->GetNetMode()==NM_DedicatedServer || (World->GetNetMode()==NM_ListenServer && FParse::Param(FCommandLine::Get(),TEXT("ShadyportKillNet")));
     if (!Server && (World->GetNetMode()!=NM_Client || !Runner.IsLocallyControlled())) return;
