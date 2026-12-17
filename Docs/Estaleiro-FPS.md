@@ -28,7 +28,7 @@ As únicas categorias que a implementação anterior distinguia na partida eram 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 01 Vaga | Rifle contínua | Um evento, mantém para repetir | 146 ms, placa volta em 420 ms | 170 ms | 12 + 36 | 1,15 s ou 1,43 s | 62°, anel aberto | Ataque definido e corpo médio, A/B |
 | 02 Brasa | Compacta semiautomática | Um evento, requer largar | 270 ms, placa volta em 720 ms | 150 ms | 8 + 24 | 0,92 s ou 1,15 s | 67°, anel aberto | Estalido seco, síntese |
-| 03 Salina | Shotgun de leque | Uma ação imediata com sete trajetórias em leque | 720 ms, placas voltam em 1,25 s | 190 ms, arco mais largo | 4 + 12 | 0,55 s por unidade, mais 0,15 s na primeira em vazio | 60°, anel aberto | Corpo oco na referência, A/B |
+| 03 Salina | Shotgun de leque | Uma ação imediata com sete trajetórias em cone, uma ao centro e seis num anel de 0,065 rad | 720 ms, placas voltam em 1,25 s | 190 ms, arco mais largo | 4 + 12 | 0,55 s por unidade, mais 0,15 s na primeira em vazio | 60°, anel aberto | Corpo oco na referência, A/B |
 | 04 Falésia | Rifle de precisão | Uma ação por pressão | 820 ms, placa volta em 1,55 s | 270 ms | 5 + 15 | 1,49 s ou 1,80 s | 45°, círculo largo | Ataque grave com ressalto, síntese |
 | 05 Duna | Carabina de rajada | Série de até três eventos por pressão, mesmo ao largar | 103 ms entre eventos, recuperação de 580 ms após o último | 210 ms por impulso | 9 + 27 | 1,33 s ou 1,56 s | 63°, anel aberto | Corpo denso e cauda texturada, síntese |
 | 06 Norte | Automática ligeira | Um evento, mantém para repetir | 88 ms, placa volta em 320 ms | 130 ms | 16 + 48 | 0,81 s ou 1,00 s | 65°, anel aberto | Vibração curta, síntese |

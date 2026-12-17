@@ -34,7 +34,7 @@ namespace ShadyportFps
         {ETrigger::Repeat,VagaInterval,1,.022}, {ETrigger::Tap,.27,1,.010},
         {ETrigger::Tap,.72,7,0},        {ETrigger::Tap,.82,1,0},
         {ETrigger::Burst,.58,1,.015},   {ETrigger::Repeat,NorteInterval,1,.036},
-        {ETrigger::Tap,.93,3,0}
+        {ETrigger::Tap,.93,7,0}
     };
 
     // Limits are in game units. ADS and walk share the same steady response.
@@ -46,6 +46,11 @@ namespace ShadyportFps
     }
     inline float VisualKick(float Move) { return Move==0 ? .085f : FMath::Min(1.18f,.76f*Move+.2f); }
 
+    // Salina and Basalto: one pellet on the centre and six on a ring, in radians.
+    // Each shot turns the ring by a fixed step, so server and client stay in step.
+    constexpr double ShotgunRing=.065, ShotgunTurn=23.;
+    constexpr bool IsShotgun(int32 Index) { return Index==2 || Index==6; }
+
     // Only motion shifts the centre. The authored side samples move as a group.
     inline FVector SampleDirection(FRotator View,int32 Index,int32 Sample,int32 Sequence,float Move)
     {
@@ -54,11 +59,20 @@ namespace ShadyportFps
         static constexpr double Drift[][2]={{.36,-.28},{.4,.7},{-.65,.4},{.6,-.3},{-.25,.94},{.8,.2},{-.5,-.4}};
         if (Move==0 && !Sample) return View.Vector();
         const auto& P=Patterns[Index];
-        const double Width=Index==2 ? 1. : .31;
         const double Offset=Move*FMath::Max(.012,P.Drift);
         const auto& XY=Drift[Sequence%UE_ARRAY_COUNT(Drift)];
-        return View.RotateVector(FVector(1,Fan[Sample][0]*Width+XY[0]*Offset,
-            Fan[Sample][1]*Width+XY[1]*Offset).GetSafeNormal());
+        double X=Fan[Sample][0]*.31, Y=Fan[Sample][1]*.31;
+        if (IsShotgun(Index))
+        {
+            X=Y=0;
+            if (Sample)
+            {
+                const double Angle=FMath::DegreesToRadians(30.+60.*(Sample-1)+ShotgunTurn*(Sequence%16));
+                X=FMath::Cos(Angle)*ShotgunRing;
+                Y=FMath::Sin(Angle)*ShotgunRing;
+            }
+        }
+        return View.RotateVector(FVector(1,X+XY[0]*Offset,Y+XY[1]*Offset).GetSafeNormal());
     }
 
     inline constexpr float Pace(uint8 Mode)

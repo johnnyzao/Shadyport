@@ -12,9 +12,9 @@ Os valores abaixo são decisões de equilíbrio do Shadyport para personagens co
 | Falésia | Sniper convencional | 150 | 95 | 73 | 62 | 1 |
 | Duna | Carabina de rajada | 35 | 28 | 24 | 21 | 1 por evento da série |
 | Norte | SMG convencional | 22 | 15 | 13 | 11 | 1 |
-| Basalto | Pulso triplo | 24 | 18 | 15 | 13 | até 3 |
+| Basalto | Shotgun de tiro único | 10 | 9 | 8 | 7 | até 7 |
 
-Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Sete contactos da Salina no tronco somam 84. Na Basalto, cabeça, tronco e pernas somam 55. Basta um contacto na cabeça para a confirmação indicar cabeça. A perda comunicada nunca excede a vida restante.
+Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Sete contactos da Salina no tronco somam 84. Na Basalto, sete contactos somam 63 no tronco e chegam ao teto de 70 na cabeça. Basta um contacto na cabeça para a confirmação indicar cabeça. A perda comunicada nunca excede a vida restante.
 
 O servidor preserva as restrições de equipa, proteção inicial e imunidade dos civis na cidade. Os efeitos de área, veículos e alvos de pontuação seguem regras próprias. Esta tabela exprime dano direto sem modificadores de distância ou equipamento de proteção.
 
@@ -51,7 +51,7 @@ A simulação de [DamageBalance.cpp](../Tests/DamageBalance.cpp) registou empate
 
 A interpolação é linear entre pontos. Braços e pernas seguem a proporção do tronco. O servidor arredonda uma vez por evento e alvo.
 
-A Duna mantém o dano até 100 m e conserva 83% aos 200 m. A Brasa e a Basalto mantêm o dano até 18 m e descem até 50% aos 45 m e 35% aos 40 m, respetivamente. A Salina desce de 100% aos 6 m para 20% aos 20 m. A Salina e a Basalto conservam o teto de 90 por evento e alvo. A Falésia mantém o dano a todas as distâncias.
+A Duna mantém o dano até 100 m e conserva 83% aos 200 m. A Brasa e a Basalto mantêm o dano até 18 m e descem até 50% aos 45 m e 35% aos 40 m, respetivamente. A Salina desce de 100% aos 6 m para 20% aos 20 m. A Salina conserva o teto de 90 por evento e alvo. A Basalto tem teto de 70. As duas lançam sete bagos em cone, um ao centro e seis num anel de 0,065 rad, e a Basalto dá entre 60 e 70 à queima-roupa (17 de dezembro de 2026). A Falésia mantém o dano a todas as distâncias.
 
 ## Referências anteriores à V2 para futuros modelos
 
