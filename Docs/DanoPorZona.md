@@ -111,3 +111,18 @@ Com a compilação DebugGame, executar em PowerShell a partir da raiz do projeto
 - `./Tests/GlassNet.ps1 -DebugGame -AllPanes` compara 45 estados por cliente, incluindo cada quebra e a reparação dos seis modelos. O servidor usa um segmento curto sobre cada painel para verificar a colisão. Os ficheiros sincronizam as etapas e cada cliente lê o seu próprio carro replicado.
 - `./Tests/GlassNet.ps1 -DebugGame` e `./Tests/GlassNet.ps1 -DebugGame -Windshield` exercitam o disparo na janela do condutor e no para-brisas, respetivamente.
 - Se o motor estiver fora do registo do Windows, indicar a pasta de instalação com `-EngineRoot`. As capturas e os registos ficam em `output/glass-net-*`.
+
+## Atropelamento · 17 de dezembro de 2026
+
+Um carro nunca mata. O dano máximo é 60, mesmo a 200 km/h, e deixa sempre pelo menos 1 de vida. O colete absorve primeiro e só depois desconta na vida. Uma pessoa a pé nunca trava um carro como se fosse parede. O servidor só conta a velocidade que o próprio carro produziu. A velocidade emprestada por um empurrão de outro carro fica registada à parte e nunca causa dano. Um carro empurrado contra alguém apenas o afasta para o lado livre, com um empurrão rente ao chão. É a regra anti-PIT.
+
+| Velocidade própria | Reação | Dano |
+| --- | --- | ---: |
+| menos de 15 km/h, ou só emprestada | empurrão para o lado, sem queda | 0 |
+| 15 a 40 km/h | projeção curta e queda | 8 a 24 |
+| 40 a 72 km/h | projeção alta | 25 a 59 |
+| 72 km/h ou mais | projeção alta e longa, sem KO | 60 |
+
+O dano conta para quem conduz ou para o último condutor até 4 s depois de sair. Não há dano entre colegas de equipa, envolvendo civis na cidade, durante a proteção inicial nem ao próprio condutor. Nesses casos a projeção mantém-se. Em cada contacto, o carro afasta a pessoa do volume que vai varrer nesse mesmo passo, para ela nunca ficar dentro da carroçaria. Se estiver encostada a uma parede, segura o carro como um obstáculo. O mesmo carro só volta a magoar a mesma pessoa 0,6 s depois. A projeção vertical fica abaixo do limiar de dano da queda. Corpos caídos e ocupantes não travam o carro.
+
+Regras em `ShadyportImpact::RunOver` ([ShadyportImpactRules.h](../Source/Shadyport/Gameplay/ShadyportImpactRules.h)), aplicação em `AShadyportCar::RunOver` e `AShadyportCar::ClearPath`. Teste no Pátio: `Shadyport.TestRunOver`. Cenário fixo na Zona de Testes, à direita da entrada: um carro teu, um carro parado com um alvo sem colete à frente, e um alvo com colete na faixa ao lado.

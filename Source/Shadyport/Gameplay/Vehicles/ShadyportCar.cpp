@@ -192,7 +192,7 @@ void AShadyportCar::ResetMotion()
 }
 void AShadyportCar::ClearContact()
 {
-    ContactVelocity=ImpactDirection=FVector::ZeroVector;
+    ContactVelocity=ImpactDirection=Lent=FVector::ZeroVector;
     ImpactAge=1.f;
     ImpactStrength=ImpactCooldown=0.f;
 }
@@ -240,10 +240,11 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
                              const FVector& DriveDirection,float Step)
 {
     auto* World=GetWorld();
-    const FCollisionQueryParams Query(SCENE_QUERY_STAT(DriveContact),false,this);
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(DriveContact),false,this);
     const auto Shapes=CollisionShapes(FleetVariant);
     int32 ContactShape=0;
-    auto Sweep=[&](FHitResult& Hit,const FVector& Start,const FVector& End)
+    const FVector Velocity=DriveDirection*Speed+ContactVelocity;
+    auto SweepShapes=[&](FHitResult& Hit,const FVector& Start,const FVector& End)
     {
         const FQuat Rotation=FRotator(0,Facing.Yaw,0).Quaternion();
         bool Blocked=false;
@@ -266,7 +267,24 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
         }
         return Blocked;
     };
-    const FVector Velocity=DriveDirection*Speed+ContactVelocity;
+    // People on foot never stop a car like a wall, unless they are pinned. The first touch
+    // hurts and launches them, every touch clears them out of the car's path at once, so
+    // nobody ends up inside the body. Riders and knocked-out bodies are ignored.
+    auto Sweep=[&](FHitResult& Hit,const FVector& Start,const FVector& End)
+    {
+        for (int32 Passed=0;SweepShapes(Hit,Start,End);++Passed)
+        {
+            auto* Runner=Cast<AShadyportCharacter>(Hit.GetActor());
+            if (!Runner || Passed>=6) return true;
+            if (Runner->OnFootNow())
+            {
+                if (!Struck.Contains(Runner)) RunOver(*Runner,Hit,Velocity);
+                if (!ClearPath(*Runner,Hit,(End-Start)*(1.f-Hit.Time))) return true;
+            }
+            Query.AddIgnoredActor(Runner);
+        }
+        return false;
+    };
     ContactVelocity*=FMath::Exp((!PairCooldowns.IsEmpty() ? -3.2f : -11.f)*Step);
     if (ContactVelocity.SizeSquared()<1.) ContactVelocity=FVector::ZeroVector;
     FHitResult Hit;
@@ -355,6 +373,8 @@ void AShadyportCar::Tick(float Dt)
     if (!PairCooldowns.IsEmpty())
         for (auto It=PairCooldowns.CreateIterator();It;++It)
             if (!It.Key().IsValid() || (It.Value()-=Dt)<=0.f) It.RemoveCurrent();
+    for (auto It=Struck.CreateIterator();It;++It)
+        if (!It.Key().IsValid() || (It.Value()-=Dt)<=0.f) It.RemoveCurrent();
     const auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
     if (HasAuthority() && bRemoveWhenVacant && (!GS || GS->Cargo!=this) && Seats()==0)
     {
@@ -375,6 +395,11 @@ void AShadyportCar::Tick(float Dt)
             Driver=nullptr;
             for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
                 if (It->Ride==this) {Driver=*It; Driver->RideSeat=0; Driver->ForceNetUpdate(); break;}
+        }
+        if (Driver)
+        {
+            LastDriver=Driver;
+            LastDriverAt=GetWorld()->TimeSeconds;
         }
         const bool bActiveSession=GS && GS->Elapsed()>=0;
         bSlidingExit=bSlidingExit && !Driver && Speed>0 && bActiveSession;
@@ -414,7 +439,9 @@ void AShadyportCar::Tick(float Dt)
             To.Z=Ground.ImpactPoint.Z+73;
             To=SweepDrive(From,To,Face,Travel,Step);
             SetActorLocationAndRotation(To,Face);
+            DecayLent(FRotator(0,Face.Yaw+Slip,0).Vector()*Speed+ContactVelocity,Step);
         }
+        if (!Speed && ContactVelocity.IsZero()) Lent=FVector::ZeroVector;
     }
     UpdateBodyDamage(Dt);
     const int32 Tint=bBurnt ? 2 : int32(bEast);

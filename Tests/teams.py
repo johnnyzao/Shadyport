@@ -14,6 +14,8 @@ APP = ROOT / "Builds/Shadyport/Windows/Shadyport/Binaries/Win64/Shadyport.exe"
 MAP = "/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1"
 MENU = "/Game/Shadyport/Maps/Menu"
 PATIO_TARGETS = 12
+# The run-over rig parks two cars beside the entrance (FShadyportBlock::BuildRig).
+RIG_CARS = 2
 
 
 def wait(label, predicate, timeout=35):
@@ -101,7 +103,7 @@ class Player:
 def solo(app, run):
     p = Player(app, run, "solo", MAP)
     try:
-        wait("patio", lambda: p.check(mode=0, humans=1, bots=PATIO_TARGETS, cars=0, profile=1)
+        wait("patio", lambda: p.check(mode=0, humans=1, bots=PATIO_TARGETS, cars=RIG_CARS, profile=1)
              and int(p.last["ms"]) > 500, 100)
         assert p.last["startxy"] == "-5120,0", p.last
         print("PASS Patio solo", p.last)
@@ -156,7 +158,7 @@ def exercise(app, run, port, pictures):
         host = start("Host", MAP+"?listen?MaxPlayers=3?ShadyportName=Ines",
                      extra=f"-port={port} -MULTIHOME=127.0.0.1")
         active.append(host)
-        stable(cars=0)
+        stable(cars=RIG_CARS)
         first = start("Rui", render=bool(pictures))
         active.append(first)
         stable()
@@ -164,10 +166,10 @@ def exercise(app, run, port, pictures):
         assert first.last["name"] == "Rui" and host.last["name"] == "Ines"
         capture(first, "Dupla")
         host.send("drive " + first.last["me"])
-        stable(cars=1, driver=first.last["me"])
+        stable(cars=RIG_CARS+1, driver=first.last["me"])
         first.leave()
         active.remove(first)
-        stable(cars=1, driver=-1)
+        stable(cars=RIG_CARS+1, driver=-1)
         second = start("Rui2", addr+"?Profile=0?ShadyportName=Rui")
         active.append(second)
         stable()

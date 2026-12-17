@@ -30,6 +30,21 @@ struct FShadyportBlock
         FVector Goal=FVector::ZeroVector;
     };
     FAgent Agents[LabLast+1];
+    // Run-over rig in the test zone (ShadyportRunOverRig.cpp), beside the entrance.
+    // Shunt lane: your car, a parked car and someone standing just ahead of it.
+    // Open lane: someone standing alone, level with the first. Offsets from Origin.
+    static constexpr int32 RigFirst=LabLast+1, RigLast=LabLast+2;
+    inline static const FVector RigStart{-9000,-3000,73};
+    inline static const FVector RigParked{-5000,-3000,73};
+    inline static const FVector RigOpen{0,-4200,0};
+    TWeakObjectPtr<AShadyportCharacter> RigBots[RigLast-RigFirst+1];
+    TWeakObjectPtr<AShadyportCar> RigCars[2];
+    double RigIdleAt=0;
+    static FVector RigPost(int32 Id);
+    void BuildRig(AShadyportGameMode& GM);
+    void ResetRig(AShadyportGameMode& GM);
+    bool HoldRig(AShadyportCharacter& Bot);
+    void TendRig(UWorld& World);
     FShadyportBlockShop Shop;
     TWeakObjectPtr<AShadyportCar> Cars[3];
     double TrafficAt=0,PatrolAt=0,EnterAt=0,StepAt=0,NoticeUntil=0;

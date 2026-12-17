@@ -1,5 +1,6 @@
 #include "ShadyportBlockScene.h"
 #include "ShadyportBlockShop.h"
+#include "ShadyportBlock.h"
 #include "ShadyportScenery.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
@@ -189,6 +190,17 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         }
         for (int I=0;I<7;++I)
             Solid({-9600.+I*940,3600.+(I%2)*890,55},{110,110,110},TEXT("azul"));
+        // Run-over rig: shunt lane and open lane, start line, parked bay and the two marks.
+        for (const double Lane : {FShadyportBlock::RigStart.Y,FShadyportBlock::RigOpen.Y})
+        {
+            for (const double Edge : {-1.,1.})
+                Paint({(FShadyportBlock::RigStart.X+FShadyportBlock::RigPost(FShadyportBlock::RigFirst).X+600.)*.5,Lane+Edge*450,1},
+                      {FShadyportBlock::RigPost(FShadyportBlock::RigFirst).X+600.-FShadyportBlock::RigStart.X,14,1},TEXT("ivory"));
+            Paint({FShadyportBlock::RigStart.X+320,Lane,1},{18,900,1},TEXT("ivory"));
+        }
+        Paint({FShadyportBlock::RigParked.X,FShadyportBlock::RigParked.Y,.8},{560,260,1},TEXT("azul"));
+        for (int32 Id=FShadyportBlock::RigFirst;Id<=FShadyportBlock::RigLast;++Id)
+            Paint(FShadyportBlock::RigPost(Id)+FVector(0,0,1.2),{150,150,1},TEXT("terracotta"));
         return;
     }
 

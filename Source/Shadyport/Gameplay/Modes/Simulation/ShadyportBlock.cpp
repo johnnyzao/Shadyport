@@ -43,6 +43,7 @@ FVector FShadyportBlock::Spawn(int32 Id) const
         };
         static_assert(UE_ARRAY_COUNT(Posts)==LabLast-LabFirst+1);
         if (Id>=LabFirst && Id<=LabLast) return Origin+FVector(Posts[Id-LabFirst],100);
+        if (Id>=RigFirst && Id<=RigLast) return Origin+RigPost(Id)+FVector(0,0,100);
         return Origin+FVector(-5120,0,100);
     }
     static const FVector Starts[]={
@@ -87,7 +88,10 @@ void FShadyportBlock::Begin(AShadyportGameMode& GM)
     }
     if (Shop.bLab)
     {
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PATIO bots=%d cars=0"),GM.GetGameState<AShadyportGameState>()->BotCount);
+        // The run-over rig stays apart from the targets: its two rivals are not counted as bots.
+        BuildRig(GM);
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PATIO bots=%d cars=%d rig=%d"),GM.GetGameState<AShadyportGameState>()->BotCount,
+            int32(RigCars[0].IsValid())+int32(RigCars[1].IsValid()),int32(RigBots[0].IsValid())+int32(RigBots[1].IsValid()));
         return;
     }
     for (int32 I=0;I<3;++I)
@@ -131,6 +135,7 @@ void FShadyportBlock::Reset(AShadyportGameMode& GM,bool Cycle)
         GM.ResetRunner(P);
         PC->ResetPatioInventory(*P);
         for (auto& Agent:Agents) if (Agent.Pawn.IsValid()) GM.ResetRunner(Agent.Pawn.Get());
+        ResetRig(GM);
         Falls=0;
         bReady=true;
         Announce(World,TEXT("Rivermouth Yard   /   Free practice"));
@@ -235,6 +240,7 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
                 PC->FieldTick(*P);
             }
         }
+        TendRig(*World);
         return;
     }
     if (Shop.Open())
@@ -332,7 +338,7 @@ void FShadyportBlock::Walk(AShadyportCharacter& Bot)
 
 void FShadyportBlock::Roam(AShadyportCharacter& Bot)
 {
-    if (!bReady || bPaused || Bot.Out()) return;
+    if (!bReady || bPaused || Bot.Out() || HoldRig(Bot)) return;
     const double Now=Bot.GetWorld()->GetTimeSeconds();
     auto& A=Agents[Bot.BotNumber];
     // The deadline also covers a blocked path, so a bot never pushes against a parked car for long.

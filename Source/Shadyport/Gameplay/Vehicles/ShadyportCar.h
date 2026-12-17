@@ -135,6 +135,18 @@ private:
     void UpdateBodyDamage(float Dt);
     void ReceivePush(FVector Velocity,const FVector& Arm,const FVector& Impulse);
     float RotatePush(float Step);
+    // Velocity lent by other cars' pushes. It never counts towards running someone over.
+    FVector Lent=FVector::ZeroVector;
+    void DecayLent(const FVector& Velocity,float Step);
+    // Moves someone on foot out of the car's next sweep. False when they are pinned and hold the car.
+    bool ClearPath(AShadyportCharacter& Runner,const FHitResult& Hit,const FVector& Travel);
+    // People on foot this car has just struck, and the time left before it can hurt them again.
+    TMap<TWeakObjectPtr<AShadyportCharacter>,float> Struck;
+    TWeakObjectPtr<AShadyportCharacter> LastDriver;
+    double LastDriverAt=-10;
+    AShadyportCharacter* Culprit() const;
+    void RunOver(AShadyportCharacter& Runner,const FHitResult& Hit,const FVector& Velocity);
+    friend struct FShadyportRunOverTest;
     FVector ResolvePair(AShadyportCar& Other,const FHitResult& Hit,const FShadyportCarShape& Shape,
                         const FRotator& Facing,FVector Velocity,FVector Normal);
     UFUNCTION(NetMulticast,Unreliable) void GlassBurst(uint64 Anchor);
