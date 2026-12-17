@@ -171,6 +171,14 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         Meshes.Add(Mesh);
         Sources.Add(Part.Geometry);
     }
+    TArray<ShadyportFleetMeshes::FPart> Bay;
+    if (bRender && Variant && (!ShadyportFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay) || Bay.Num()!=5)) return false;
+    for (auto& Piece:MotorParts) Piece->DestroyComponent();
+    MotorParts.Reset();
+    ReleaseGTBonnet();
+    Bonnet=nullptr;
+    HoodPhase=0;
+    HoodOpen=false;
     PrepareFleetPanels(Sources);
     FleetOriginal=Meshes.IsEmpty() ? nullptr : Meshes[0];
     for (const auto& Part:FleetParts) Part->DestroyComponent();
@@ -232,7 +240,19 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
             FleetHubs.Add(Component->GetRelativeLocation());
         }
         if (Name=="Boot") FleetDoors.Add(Component);
+        if (Name=="Hood") Bonnet=Component;
         if (Name.StartsWith(TEXT("Porta_"))) FleetDoors.Add(Component);
+    }
+    for (const auto& Part:Bay)
+    {
+        auto* Piece=NewObject<UStaticMeshComponent>(this);
+        Piece->SetupAttachment(Body);
+        Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Piece->SetStaticMesh(ShadyportFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points));
+        HoodAnchors[MotorParts.Num()]=Part.Offset+FVector(0,0,-14);
+        Piece->SetRelativeLocation(HoodAnchors[MotorParts.Num()]);
+        Piece->RegisterComponent();
+        MotorParts.Add(Piece);
     }
     if (FParse::Param(FCommandLine::Get(),TEXT("FleetBalance")))
     {

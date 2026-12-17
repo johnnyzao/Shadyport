@@ -289,6 +289,7 @@
 {TEXT("Use the canteen once between doses"),TEXT("Usa o cantil uma vez entre doses")},
 {TEXT("Put on a vest first"),TEXT("Veste primeiro um colete")},
 {TEXT("Protection full"),TEXT("Proteção completa")},
+{TEXT("Stand still to repair the car"),TEXT("Para de andar para reparar o carro")},
 {TEXT("Move close to a damaged, stopped car"),TEXT("Aproxima-te de um carro danificado e parado")},
 {TEXT("Interrupted   /   Item and balance kept"),TEXT("Interrompido   /   Artigo e saldo mantidos")},
 {TEXT("Health full   /   Item kept"),TEXT("Vida completa   /   Artigo guardado")},

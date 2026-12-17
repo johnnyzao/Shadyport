@@ -149,7 +149,8 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         else if (Equipped) V.PrimaryAction=TEXT("Store");
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
         else if (IsUtility(Selected->Kind)) V.PrimaryAction=TEXT("Use");
-        else if (Selected->Kind>=ShadyportTrade::Escuta && Selected->Kind<ShadyportTrade::Count) V.PrimaryAction=TEXT("Use");
+        else if (Selected->Kind>=ShadyportTrade::Escuta && Selected->Kind<ShadyportTrade::Count &&
+            Selected->Kind!=ShadyportTrade::Estiva) V.PrimaryAction=TEXT("Use");
         if (V.Mode==EMode::Player && Selected->Kind!=Case &&
             (V.bSelectedBound || ((!IsWeapon(Selected->Kind) || Equipped) && FreeShortcut(FieldShortcuts,Selected->Kind)!=INDEX_NONE)))
             V.SecondaryAction=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
@@ -236,6 +237,7 @@ void AShadyportPlayerController::FieldButton(int32 Action)
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Equipment),INDEX_NONE);
     else
     {
+        if (Item->Kind==ShadyportTrade::Estiva) return;
         const bool Throw=IsUtility(Item->Kind);
         SelectFieldItem(FieldSelected);
         if (Throw) CloseFieldInventory();
@@ -245,12 +247,17 @@ void AShadyportPlayerController::FieldButton(int32 Action)
 uint8 AShadyportPlayerController::HeldSupply() const
 {
     const auto* Item=HeldFieldId && bFieldReady ? Find(FieldPack,HeldFieldId) : nullptr;
-    // Cocaine is never held: its hotbar key starts the use straight away.
-    return Item && Item->Kind>=ShadyportTrade::Estiva && Item->Kind<ShadyportTrade::Count && Item->Kind!=ShadyportTrade::Cocaine ? Item->Kind : 0;
+    return Item && Item->Kind>ShadyportTrade::Estiva && Item->Kind<ShadyportTrade::Count && Item->Kind!=ShadyportTrade::Cocaine ? Item->Kind : 0;
 }
 
 void AShadyportPlayerController::SelectFieldItem(int32 Id)
 {
+    const auto* Item=Find(FieldPack,Id);
+    if (Item && Item->Kind==ShadyportTrade::Estiva)
+    {
+        if (!FieldOpen() && !Applying && FieldShortcuts.Contains(Id)) ServerFieldUse(Id);
+        return;
+    }
     const int32 Previous=HeldFieldId;
     HeldFieldId=HeldFieldId==Id ? 0 : Id;
     if (!HeldFieldId) return;
@@ -260,7 +267,6 @@ void AShadyportPlayerController::SelectFieldItem(int32 Id)
         return;
     }
     // Cocaine is used at once: whatever was selected before, a weapon or a held item, stays selected and comes back after the use.
-    const auto* Item=Find(FieldPack,Id);
     const bool bCocaine=Item && Item->Kind==ShadyportTrade::Cocaine;
     HeldFieldId=bCocaine ? Previous : 0;
     if (bCocaine && FieldOpen()) CloseFieldInventory();
@@ -320,7 +326,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         else if (FieldLocalMode==Mode(EMode::Player))
         {
             const auto* Supply=FieldPack.FindByPredicate([](const FShadyportFieldItem& Item)
-                { return Item.Kind>=ShadyportTrade::Escuta && Item.Kind<ShadyportTrade::Count; });
+                { return Item.Kind>=ShadyportTrade::Escuta && Item.Kind<ShadyportTrade::Count && Item.Kind!=ShadyportTrade::Estiva; });
             if (Supply) { FieldSelected=Supply->Id; SelectFieldItem(Supply->Id); }
         }
         return true;

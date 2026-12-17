@@ -2,6 +2,10 @@
 
 #if !UE_BUILD_SHIPPING
 #include "ShadyportCar.h"
+#include "ShadyportConnection.h"
+#include "ShadyportTrade.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Engine/GameViewportClient.h"
 #include "Components/StaticMeshComponent.h"
 #include "ShadyportFleetMeshes.h"
 #include "ShadyportContact.h"
@@ -12,14 +16,115 @@
 #include "Components/BoxComponent.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "EngineUtils.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Camera/CameraActor.h"
 
 struct FShadyportDamageTest
 {
+    static void RepairNet(UWorld* World,ELevelTick TickType,float Dt);
     using HitZone=ShadyportRules::HitZone;
     static_assert(ShadyportRules::BodyZoneAt(.62,.55)==HitZone::Arms);
     static_assert(ShadyportRules::BodyZoneAt(-.15,.54)==HitZone::Torso);
     static_assert(ShadyportRules::BodyZoneAt(.61,-.55)==HitZone::Arms);
     static_assert(ShadyportRules::BodyZoneAt(-.16,.55)==HitZone::Legs);
+
+    static void TestRepairHood(UWorld* World)
+    {
+        if (!World || World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+        auto* PC=Cast<AShadyportPlayerController>(World->GetFirstPlayerController());
+        if (!PC || !PC->GetPawn() || PC->Applying) return;
+        const FVector Centre(0,0,12000);
+        auto* Car=World->SpawnActor<AShadyportCar>(Centre,FRotator::ZeroRotator);
+        auto* Mechanic=World->SpawnActor<AShadyportCharacter>(Centre+FVector(-310,0,0),FRotator::ZeroRotator);
+        if (Car && Mechanic)
+        {
+            Mechanic->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+            for (int32 Model=0;Model<=AShadyportCar::LastGarageCar;++Model)
+            {
+                const bool Selected=Car->SelectFleetCar(Model);
+                int32 Passed=0;
+                const FVector Edge=Car->CollisionExtent()+FVector(90,90,0);
+                for (const FVector Offset:{FVector(-Edge.X,0,0),FVector(Edge.X,0,0),FVector(0,Edge.Y,0),FVector(0,-Edge.Y,0)})
+                {
+                    Mechanic->SetActorLocation(Centre+Offset);
+                    Car->BrokenPanes=1;
+                    PC->StartUse(*Mechanic,ShadyportTrade::Estiva);
+                    if (!PC->Applying)
+                        UE_LOG(LogTemp,Error,TEXT("SHADYPORT_KIT_START model=%d grounded=%d speed=%.2f onfoot=%d"),
+                            Model,int(Mechanic->GetCharacterMovement()->IsMovingOnGround()),Mechanic->GetVelocity().Size2D(),int(Mechanic->OnFootNow()));
+                    Car->UpdateHood(.5f);
+                    const bool Moving=Car->Bonnet && Car->HoodPhase>0 && Car->HoodPhase<1;
+                    Car->UpdateHood(.6f);
+                    const bool Open=Moving && Car->bRepairHood && Car->Bonnet->GetRelativeRotation().Pitch>39;
+                    Mechanic->GetCharacterMovement()->Velocity=FVector(15,0,0);
+                    PC->TradeTick(Mechanic);
+                    Mechanic->GetCharacterMovement()->StopMovementImmediately();
+                    Car->UpdateHood(.8f);
+                    if (Selected && Open && !Car->bRepairHood && Car->HoodPhase==0) ++Passed;
+                }
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_REPAIR_HOOD %s model=%d directions=%d/4"),
+                    Passed==4 ? TEXT("PASS") : TEXT("FAIL"),Model,Passed);
+            }
+            PC->RepairTarget.Reset();
+            if (auto* Player=Cast<AShadyportCharacter>(PC->GetPawn()))
+            {
+                TGuardValue<bool> City(World->GetGameState<AShadyportGameState>()->bCity,true);
+                TGuardValue<bool> Ready(PC->bFieldReady,true);
+                TGuardValue<TArray<FShadyportFieldItem>> Pack(PC->FieldPack,TArray<FShadyportFieldItem>());
+                TGuardValue<TArray<int32>> Keys(PC->FieldShortcuts,TArray<int32>({0,0,0,0}));
+                TGuardValue<int32> Held(PC->HeldFieldId,0);
+                TGuardValue<int32> SelectedItem(PC->FieldSelected,90001);
+                auto& Kit=PC->FieldPack.AddDefaulted_GetRef();
+                Kit.Id=90001;
+                Kit.Kind=ShadyportTrade::Estiva;
+                auto* Move=Player->GetCharacterMovement();
+                const FVector OldPosition=Player->GetActorLocation(),OldVelocity=Move->Velocity;
+                const auto OldMode=Move->MovementMode;
+                Move->SetMovementMode(MOVE_Walking);
+                Move->StopMovementImmediately();
+                const FVector Near=Centre+FVector(0,Car->CollisionExtent().Y+90,0);
+                Player->SetActorLocation(Near);
+                PC->ServerFieldUse(90001);
+                const bool Unbound=!PC->Applying;
+                PC->FieldShortcuts[2]=90001;
+                PC->FieldButton(0);
+                const bool Inventory=!PC->Applying && !PC->HeldFieldId;
+                const auto Press=[&]()
+                {
+                    PC->FieldInput(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                        ShadyportKeys::Get(EShadyportAction::Slot3),IE_Pressed,1.f,false,FPlatformTime::Cycles64()),*Player);
+                };
+                Player->SetActorLocation(Near+FVector(0,150,0));
+                Press();
+                const bool Far=!PC->Applying;
+                Player->SetActorLocation(Near);
+                Move->Velocity=FVector(60,0,0);
+                Press();
+                const bool Walking=!PC->Applying;
+                Move->StopMovementImmediately();
+                Press();
+                const bool Started=PC->Applying==ShadyportTrade::Estiva && !PC->HeldFieldId && PC->RepairTarget.Get()==Car;
+                Move->Velocity=FVector(10,0,0);
+                PC->TradeTick(Player);
+                const bool Kept=!PC->Applying && PC->FieldPack.Num()==1 && PC->FieldShortcuts[2]==90001 && Car->BrokenPanes;
+                Move->StopMovementImmediately();
+                Press();
+                PC->ApplyEnd=0;
+                PC->TradeTick(Player);
+                const bool Done=PC->FieldPack.IsEmpty() && !Car->BrokenPanes && !PC->FieldShortcuts[2];
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_KIT_SLOT %s unbound=%d inventory=%d far=%d walking=%d start=%d keep=%d done=%d"),
+                    Unbound && Inventory && Far && Walking && Started && Kept && Done ? TEXT("PASS") : TEXT("FAIL"),
+                    int(Unbound),int(Inventory),int(Far),int(Walking),int(Started),int(Kept),int(Done));
+                Player->SetActorLocation(OldPosition);
+                Move->SetMovementMode(OldMode);
+                Move->Velocity=OldVelocity;
+                PC->RepairTarget.Reset();
+            }
+        }
+        if (Mechanic) Mechanic->Destroy();
+        if (Car) Car->Destroy();
+    }
 
     static void TestDamageZones(UWorld* World)
     {
@@ -357,6 +462,22 @@ struct FShadyportDamageTest
             Restored=Car->RepairInPlace() && !Car->BrokenPanes &&
                 Car->PanelContact(Garage+FVector(-22,-300,35),Garage+FVector(-22,0,35),Face,Address,Kind) &&
                 Kind==ShadyportContact::Glass;
+            Car->BrokenPanes=1;
+            const bool GlassOnly=Car->Integrity==100 && Car->RepairInPlace() && !Car->BrokenPanes;
+            Car->Crumple=1;
+            const bool BodyRepair=Car->RepairInPlace() && !Car->Crumple;
+            Car->Integrity=0;
+            Car->TyreHits=3;
+            Car->BrokenPanes=1;
+            Car->MotorHits=Car->ReserveHits=1;
+            const bool Full=Car->RepairInPlace() && Car->Integrity==100 && !Car->TyreHits &&
+                !Car->BrokenPanes && !Car->CriticalCount() && !Car->RepairInPlace();
+            Car->Integrity=0;
+            Car->bBurnt=true;
+            const bool Blocked=!Car->RepairInPlace() && Car->bBurnt && !Car->Integrity;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_REPAIR %s glass=%d body=%d full=%d exploded=%d"),
+                GlassOnly && BodyRepair && Full && Blocked ? TEXT("PASS") : TEXT("FAIL"),
+                int(GlassOnly),int(BodyRepair),int(Full),int(Blocked));
             GS->StartSeconds=SavedStart;
             Car->Destroy();
         }
@@ -368,7 +489,10 @@ struct FShadyportDamageTest
 };
 namespace
 {
+    FAutoConsoleCommandWithWorld RepairHoodTest(TEXT("Shadyport.TestRepairHood"),TEXT("Check repair from all sides."),
+        FConsoleCommandWithWorldDelegate::CreateStatic(&FShadyportDamageTest::TestRepairHood));
     FAutoConsoleCommandWithWorld DamageZoneTest(TEXT("Shadyport.TestDamageZones"),TEXT("Check patio HP deltas."),
         FConsoleCommandWithWorldDelegate::CreateStatic(&FShadyportDamageTest::TestDamageZones));
 }
+#include "ShadyportRepairNet.inl"
 #endif

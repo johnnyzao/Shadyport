@@ -82,6 +82,8 @@ public:
     void SetGarageHome(const FVector& Location) { GarageHome=Location; }
     void ReleaseGarageOwner();
     static FVector FleetExtent(int32 Variant);
+    void UpdateHood(float Dt, bool Toggle=false, float Cycle=-1.f);
+    UPROPERTY(Replicated) bool bRepairHood=false;
     int32 FleetIndex() const { return FleetVariant; }
     FVector CollisionExtent() const { return FleetExtent(FleetVariant); }
     static bool IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query);
@@ -198,6 +200,12 @@ private:
     float AudioLoad=0.f;
     float AudioSlide=0.f;
     UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Paint;
+    UPROPERTY() TObjectPtr<class UStaticMeshComponent> Bonnet;
+    UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> MotorParts;
+    FVector HoodAnchors[5]{};
+    float HoodPhase=0;
+    void ReleaseGTBonnet();
+    bool HoodOpen=false;
     void MoveFleetParts(float Dt);
     // Resting hub in body space, before any flat.
     FVector WheelHub(int32 Wheel) const;

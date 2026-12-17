@@ -3,6 +3,7 @@
 #include "ShadyportAlpha.h"
 #include "ShadyportGame.h"
 #include "ShadyportCar.h"
+#include "ShadyportRepair.h"
 #include "ShadyportDownRules.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -56,6 +57,12 @@ void AShadyportPlayerController::FinishOrder(int32 Id,bool Store)
 
 void AShadyportPlayerController::ServerTrade_Implementation(int32 Id,bool Store,bool Use)
 {
+    ProcessTrade(Id,Store,Use,0);
+}
+
+void AShadyportPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 ItemId)
+{
+    if (Use && Id==ShadyportTrade::Estiva && (!ItemId || !FieldShortcuts.Contains(ItemId))) return;
     using namespace ShadyportTrade;
     const auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
     auto* P=Cast<AShadyportCharacter>(GetPawn());
@@ -69,8 +76,8 @@ void AShadyportPlayerController::ServerTrade_Implementation(int32 Id,bool Store,
     {
         if (!Store && Amount(Wallet.Carry,Id))
         {
-            FieldApplying=0;
             StartUse(*P,Id);
+            FieldApplying=Applying==Id ? ItemId : 0;
         }
         return;
     }
@@ -120,13 +127,14 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
     }
     if (Id==Estiva)
     {
-        double Best=360.;
+        if (!PaceAllowed(Runner,Id)) { CityNotice(TEXT("Stand still to repair the car")); return; }
+        double Best=ShadyportRepair::Reach;
         RepairTarget.Reset();
         for (TActorIterator<AShadyportCar> It(GetWorld());It;++It)
         {
-            if (!It->Integrity || (It->Integrity>=100 && !It->TyreHits) || It->bBurnt || FMath::Abs(It->Speed)>5) continue;
-            const double D=It->GetDistanceTo(&Runner);
-            if (D<Best) { Best=D; RepairTarget=*It; }
+            if (!ShadyportRepair::CanRepair(**It)) continue;
+            const double D=ShadyportRepair::Distance(**It,Runner);
+            if (D<=Best) { Best=D; RepairTarget=*It; }
         }
         if (!RepairTarget.IsValid()) { CityNotice(TEXT("Move close to a damaged, stopped car")); return; }
     }
@@ -137,6 +145,11 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
         !(Id==Dobra && Wallet.Vest==Turno && Quick)) Seconds+=.5;
     Applying=Id;
     ApplyEnd=Now+Seconds;
+    if (Id==Estiva)
+    {
+        RepairTarget->bRepairHood=true;
+        RepairTarget->ForceNetUpdate();
+    }
     // Everyone sees the use: the controller state replicates to its owner only.
     Runner.Consuming=uint8(Id);
     Runner.ConsumeStart=Now;
@@ -181,8 +194,7 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
     const int32 Watched=Applying==Seringa ? Runner->DownHP : Runner->HP;
     if (!PaceAllowed(*Runner,Applying) || Watched<HealthAtUse || Runner->Armor<ArmorAtUse ||
         (Wear(Applying) && !ShadyportCity::AtCounter(Runner->GetActorLocation(),ShadyportCity::Market)) ||
-        (Applying==Estiva && (!Car || Car->GetDistanceTo(Runner)>360 || Car->Integrity==0 ||
-            (Car->Integrity>=100 && !Car->TyreHits) || FMath::Abs(Car->Speed)>5)))
+        (Applying==Estiva && (!Car || ShadyportRepair::Distance(*Car,*Runner)>ShadyportRepair::Reach || !ShadyportRepair::CanRepair(*Car))))
     {
         Applying=FieldApplying=0;
         FinishGesture();

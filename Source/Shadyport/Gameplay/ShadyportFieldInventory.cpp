@@ -744,10 +744,10 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
         return;
     }
     if (!Supplies(Item->Kind) || Applying) return;
+    if (Item->Kind==ShadyportTrade::Estiva && (FieldAuthorityMode || !FieldShortcuts.Contains(ItemId))) return;
     if (Item->bPersonal && !GetWorld()->GetGameState<AShadyportGameState>()->Block)
     {
-        ServerTrade(Item->Kind,false,true);
-        if (Applying==Item->Kind) FieldApplying=Item->Id;
+        ProcessTrade(Item->Kind,false,true,ItemId);
         return;
     }
     // The test yard uses a temporary wallet, independent of the city account.

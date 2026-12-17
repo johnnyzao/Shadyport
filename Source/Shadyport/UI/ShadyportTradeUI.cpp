@@ -38,7 +38,7 @@ namespace
         }
         else
             for (int32 I=ShadyportTrade::Escuta;I<ShadyportTrade::Count;++I)
-                if (ShadyportTrade::Amount(User.Wallet.Carry,I)) Items.Add(I);
+                if (I!=ShadyportTrade::Estiva && ShadyportTrade::Amount(User.Wallet.Carry,I)) Items.Add(I);
         return Items;
     }
     const TCHAR* Action(const AShadyportPlayerController& User,int32 Id)
