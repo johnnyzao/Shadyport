@@ -646,7 +646,9 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     // Aim, crouch, slide, wall hold and reload keep the torso of their own clips.
     const double Upper=!bMotionFree && Runner ? FMath::SmoothStep(0.,1.,double(CarryWeight))*
         (1.-Runner->TuckBlend)*(1.-FMath::Min(1.f,CrouchWeight+SlideWeight)) : 0.;
-    if (JogWeight<=0.f && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !IsSimulatingPhysics())
+    // Reloading keeps the approved Gesto 11 stride: the legs and pelvis walk, the reload clip keeps the torso.
+    // The compact jog below is only the fallback when the stride is not sampled.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !IsSimulatingPhysics())
     {
         const auto* Movement=Runner->GetCharacterMovement();
         const double GroundOffset=Movement->IsMovingOnGround() ? -FMath::Clamp(double(Movement->CurrentFloor.GetDistanceToFloor()),0.,4.) : 0.;
