@@ -2,6 +2,7 @@
 
 #if !UE_BUILD_SHIPPING
 #include "ShadyportCar.h"
+#include "ShadyportCaldeira.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "ShadyportConnection.h"
@@ -262,11 +263,31 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
                     Controller.ServerFieldMove(0,Ids[I],uint8(EZone::Hotbar),I+2);
                 return Controller.FieldView().UtilityCount;
             };
-            bOk=Bind()==4;
+            using namespace ShadyportFieldGrid;
+            using namespace ShadyportTrade;
+            bOk=HotbarSize(Empty)==2 && HotbarSize(Bica)==3 && HotbarSize(Vazante)==3 &&
+                HotbarSize(Giro)==4 && HotbarSize(Mareta)==5 && HotbarSize(Calafate)==6;
+            bOk&=AcceptsShortcut(0,WeaponBase) && !AcceptsShortcut(1,Dobra) &&
+                AcceptsShortcut(4,UtilityBase) && !AcceptsShortcut(4,Plate) &&
+                AcceptsShortcut(5,Dobra) && AcceptsShortcut(5,Posto) && AcceptsShortcut(5,Conserva) &&
+                !AcceptsShortcut(5,UtilityBase) && !AcceptsShortcut(5,Plate);
+            const TArray<FShadyportFieldItem> Pack={{1,UtilityBase},{2,Plate}};
+            const TArray<int32> Keys={0,0,2,0,1,0};
+            bOk&=!CanBindShortcut(Keys,Pack,{},Pack[0],2) && CanBindShortcut(Keys,Pack,{},Pack[0],3);
+            const TArray<FShadyportFieldItem> Decoys={{3,UtilityBase+Caldeira::Decoy}};
+            for (const int32 Backpack : {int32(Mareta),int32(Calafate)})
+            {
+                TArray<int32> Slots;
+                Slots.Init(0,HotbarSize(Backpack));
+                bOk&=FreeShortcut(Slots,Decoys[0].Kind)==4 &&
+                    CanBindShortcut(Slots,Decoys,{},Decoys[0],4) &&
+                    !CanBindShortcut(Slots,Decoys,{},Decoys[0],5);
+            }
+            bOk&=Bind()==Initial.UtilityCapacity;
             Controller.ServerFieldUse(Ids[0]);
             bOk&=Runner->Utility==1;
             Controller.ServerFieldMove(0,Ids[4],uint8(EZone::Hotbar),0);
-            bOk&=Controller.FieldView().UtilityCount==4;
+            bOk&=Controller.FieldView().UtilityCount==Initial.UtilityCapacity;
         }
     }
     else if (Verb==TEXT("vest") && Parts.Num()==2 && Controller.HasAuthority())

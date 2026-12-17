@@ -96,6 +96,8 @@
 {TEXT("Mouse sensitivity"),TEXT("Sensibilidade do rato")},
 {TEXT("Master volume"),TEXT("Volume geral")},
 {TEXT("Ambience"),TEXT("Ambiente")},
+{TEXT("Grenades"),TEXT("Granadas")},
+{TEXT("Healing"),TEXT("Curas")},
 {TEXT("Weapons"),TEXT("Armas")},
 {TEXT("Impacts"),TEXT("Impactos")},
 {TEXT("Eliminations"),TEXT("Eliminações")},

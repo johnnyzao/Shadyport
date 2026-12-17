@@ -28,7 +28,11 @@ namespace ShadyportFieldGrid
     inline constexpr int32 Columns=6, Rows=5, Capacity=Columns*Rows;
 
     inline constexpr uint8 UtilityBase=70;
-    inline constexpr int32 UtilitySlots=4;
+    int32 HotbarSize(int32 Pack);
+    bool AcceptsShortcut(int32 Cell,uint8 Kind);
+    int32 FreeShortcut(const TArray<int32>& Keys,uint8 Kind);
+    bool CanBindShortcut(const TArray<int32>& Keys,const TArray<FShadyportFieldItem>& Pack,
+        const TArray<FShadyportFieldItem>& Equipment,const FShadyportFieldItem& Item,int32 Cell);
     inline bool IsUtility(uint8 K) { return K>=UtilityBase && K<UtilityBase+7; }
 
     struct FDefinition

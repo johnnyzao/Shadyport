@@ -81,7 +81,8 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     if (!bFieldReady) return V;
     if (GetWorld()->GetTimeSeconds()<MessageUntil && FieldOpen()) V.Notice=CityMessage;
     const auto* Runner=Cast<AShadyportCharacter>(GetPawn());
-    V.UtilityCapacity=UtilitySlots;
+    V.SlotCount=FMath::Clamp(FieldShortcuts.Num(),2,6);
+    V.UtilityCapacity=FMath::Min(3,V.SlotCount-2);
     const int32 Active=Runner ? Runner->DesignIndex() : INDEX_NONE;
     for (int32 I=0;I<FieldShortcuts.Num();++I)
     {
@@ -150,7 +151,7 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         else if (IsUtility(Selected->Kind)) V.PrimaryAction=TEXT("Use");
         else if (Selected->Kind>=ShadyportTrade::Escuta && Selected->Kind<ShadyportTrade::Count) V.PrimaryAction=TEXT("Use");
         if (V.Mode==EMode::Player && Selected->Kind!=Case &&
-            (!IsUtility(Selected->Kind) || V.bSelectedBound || V.UtilityCount<V.UtilityCapacity))
+            (V.bSelectedBound || ((!IsWeapon(Selected->Kind) || Equipped) && FreeShortcut(FieldShortcuts,Selected->Kind)!=INDEX_NONE)))
             V.SecondaryAction=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
     }
     float Width=0,Height=0;
@@ -174,10 +175,7 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
             else if (Target.Zone==EZone::Equipment)
                 V.bCanDrop=Target.Cell==2 ? IsVest(Item->Kind) : IsWeapon(Item->Kind);
             else if (Target.Zone==EZone::Hotbar)
-                V.bCanDrop=Item->Kind!=Case &&
-                    (!IsUtility(Item->Kind) || V.UtilityCount<V.UtilityCapacity || FieldShortcuts.Contains(Item->Id) ||
-                        V.Hotbar.ContainsByPredicate([&](const FItem& Entry){ return Entry.Cell==Target.Cell && Entry.UtilityIndex!=INDEX_NONE; })) &&
-                    (Find(FieldPack,Item->Id) || Find(FieldEquipment,Item->Id));
+                V.bCanDrop=CanBindShortcut(FieldShortcuts,FieldPack,FieldEquipment,*Item,Target.Cell);
         }
     }
     return V;
@@ -225,7 +223,7 @@ void AShadyportPlayerController::FieldButton(int32 Action)
     if (Action==1)
     {
         const bool Bound=FieldShortcuts.Contains(FieldSelected);
-        const int32 Slot=Bound ? INDEX_NONE : FieldShortcuts.IndexOfByKey(0);
+        const int32 Slot=Bound ? INDEX_NONE : FreeShortcut(FieldShortcuts,Item->Kind);
         if (Bound || Slot!=INDEX_NONE) ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Hotbar),Slot);
         else CityNotice(TEXT("Hotbar full. Drag onto the number you want to replace."));
         return;

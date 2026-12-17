@@ -87,13 +87,6 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
     UpdateMarketVest(Runner,Vigia,true);
     Runner.Armor=ShadyportRules::PlateCapacity(Runner.PlateVest);
     SyncFieldPack(Runner);
-    for (const uint8 Kind : {uint8(Plate),uint8(Dobra),uint8(Posto)})
-    {
-        const auto Bound=[&](const FShadyportFieldItem& Item){ return Item.Kind==Kind && FieldShortcuts.Contains(Item.Id); };
-        const auto* Item=FieldPack.FindByPredicate([Kind](const FShadyportFieldItem& Entry){ return Entry.Kind==Kind; });
-        const int32 Free=FieldShortcuts.IndexOfByKey(0);
-        if (Item && Free!=INDEX_NONE && !FieldPack.ContainsByPredicate(Bound)) FieldShortcuts[Free]=Item->Id;
-    }
     FieldDefaultWeapon(Runner);
     Runner.ForceNetUpdate();
     ForceNetUpdate();
