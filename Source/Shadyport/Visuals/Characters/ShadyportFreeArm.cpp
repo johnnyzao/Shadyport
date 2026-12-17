@@ -161,12 +161,18 @@ void FShadyportFreeArm::Apply(TArrayView<FTransform> Pose,const FReferenceSkelet
     const double Dy=.433+.005*Turn-Anchor.Y,Dz=.098+.18*Turn-Anchor.Z;
     const V FastClav(FMath::Sqrt(FMath::Max(.001,Collar.SizeSquared()-Dy*Dy-Dz*Dz)),Dy,Dz);
     const V SlowClav(1,-.30,.035+.13*FMath::Cos(G+.25));
-    const V IdleClav(1,-.31+.023*Beat,.25-.17*Flow+.05*Beat);
+    // At rest the collar keeps its bind angle on the chest, as with empty hands: the shoulder neither
+    // drops nor rolls forward because the other hand carries a weapon.
+    const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05"));
+    const FQuat ChestTurn=Pose.IsValidIndex(Chest) ? Pose[Chest].GetRotation()*
+        FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Chest).GetRotation().Inverse() : FQuat::Identity;
+    const V IdleClav=Preview(ChestTurn.RotateVector(Bind(Arm).GetLocation()-Bind(Clav).GetLocation())).GetSafeNormal()+
+        V(0,.023*Beat,.01*Beat);
     const V Direction=(IdleClav.GetSafeNormal()*(1.-Swing)+FastClav.GetSafeNormal()*R+SlowClav.GetSafeNormal()*W).GetSafeNormal();
     const Q CollarQ=Q::FindBetweenNormals(Collar.GetSafeNormal(),Direction);
     const V Shoulder=Center+Anchor+Direction*Collar.Size();
-    const V Wrist=FMath::Lerp(Center,Preview(Pose[Belt].GetLocation()),.55)+
-        V(.188+.004*Beat,.063+.012*Flow+.007*Beat,.086+.012*Flow+.005*Beat);
+    // At rest the free arm hangs almost straight beside the thigh, the elbow only just behind the shoulder.
+    const V Wrist=Center+V(.205+.004*Beat,-.085+.012*Flow+.007*Beat,.055+.008*Flow+.005*Beat);
     const V Axis=(Wrist-Shoulder).GetSafeNormal();
     const double A=Upper.Size(),B=Lower.Size(),D=(Wrist-Shoulder).Size();
     if (D<UE_SMALL_NUMBER || A<UE_SMALL_NUMBER || B<UE_SMALL_NUMBER) return;

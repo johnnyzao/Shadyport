@@ -111,6 +111,34 @@ namespace
         Part.SetOwnerNoSee(Leader.bOwnerNoSee);
         Part.SetVisibility(Leader.IsVisible());
     }
+    TArray<FTransform> Spaces(const FReferenceSkeleton& Ref)
+    {
+        TArray<FTransform> Space=Ref.GetRawRefBonePose();
+        for (int32 I=0;I<Space.Num();++I)
+            if (const int32 Parent=Ref.GetRawParentIndex(I); Parent!=INDEX_NONE) Space[I]*=Space[Parent];
+        return Space;
+    }
+    // The worn body copies the bones of SK_Ladrao, whose rest pose turns the hands by about 21° and the
+    // pelvis by about 6°. Rest every bone of the body at its own joint with the rotation of the matching
+    // SK_Ladrao bone: each part then moves from the rest it was modelled in and keeps its joint on the
+    // copied one, so the hands stay on the grip.
+    void Align(USkeletalMeshComponent& Rig,const USkeletalMeshComponent& Leader)
+    {
+        const auto* Mesh=Rig.GetSkeletalMeshAsset();
+        const auto* Lead=Leader.GetSkeletalMeshAsset();
+        if (!Mesh || !Lead) return;
+        const auto& Ref=Mesh->GetRefSkeleton();
+        const auto& LeadRef=Lead->GetRefSkeleton();
+        const TArray<FTransform> Own=Spaces(Ref), Copied=Spaces(LeadRef);
+        TArray<FTransform> Rest=Own;
+        for (int32 I=0;I<Rest.Num();++I)
+            if (const int32 Match=LeadRef.FindRawBoneIndex(Ref.GetBoneName(I)); Copied.IsValidIndex(Match))
+                Rest[I].SetRotation(Copied[Match].GetRotation());
+        TArray<FTransform> Local=Rest;
+        for (int32 I=0;I<Local.Num();++I)
+            if (const int32 Parent=Ref.GetRawParentIndex(I); Parent!=INDEX_NONE) Local[I]=Rest[I].GetRelativeTransform(Rest[Parent]);
+        Rig.SetRefPoseOverride(Local);
+    }
     // Hair rides on the head bone and keeps its own morph targets.
     void Strands(USkeletalMeshComponent& Body,FName Tag,const FString& Mesh,const FString& FaceId,FLinearColor A,FLinearColor B,bool bFine,float Rough)
     {
@@ -387,9 +415,12 @@ void Wear(USkeletalMeshComponent& Leader,const FLook& Look,bool bView)
         Rig->RegisterComponent();
     }
     Hide(Leader);
+    // -StreetRawPose keeps the copied rest pose, to compare with the aligned one.
+    static const bool bRaw=FParse::Param(FCommandLine::Get(),TEXT("StreetRawPose"));
     if (!bView)
     {
         Apply(*Rig,Look);
+        if (!bRaw) Align(*Rig,Leader);
         return;
     }
     // The camera sits inside the chest. This material keeps the arms alone.
@@ -405,6 +436,7 @@ void Wear(USkeletalMeshComponent& Leader,const FLook& Look,bool bView)
     auto Arms=Look;
     Arms[Cut]=Arms[Beard]=0;
     Apply(*Rig,Arms);
+    if (!bRaw) Align(*Rig,Leader);
 }
 
 TArray<uint8> Pack(const FLook& Look)
@@ -426,9 +458,18 @@ FLook Read()
 {
     FLook Look=Hero(0);
 #if !UE_BUILD_SHIPPING
-    // Lets a network test start two different characters.
+    // Lets a network test start two different characters, and the body tests pick a sex and a body.
+    const auto Pick=[](FLook Chosen)
+    {
+        int32 Value=0;
+        if (FParse::Value(FCommandLine::Get(),TEXT("StreetSex="),Value)) SetSex(Chosen,Value);
+        if (FParse::Value(FCommandLine::Get(),TEXT("StreetBody="),Value)) Chosen[Body]=Value;
+        Check(Chosen);
+        return Chosen;
+    };
     int32 Fixed=0;
-    if (FParse::Value(FCommandLine::Get(),TEXT("StreetHero="),Fixed)) return Hero(Fixed);
+    if (FParse::Value(FCommandLine::Get(),TEXT("StreetHero="),Fixed)) return Pick(Hero(Fixed));
+    if (FParse::Param(FCommandLine::Get(),TEXT("StreetPick"))) return Pick(Look);
 #endif
     FConfigFile Profile;
     Profile.Read(File());

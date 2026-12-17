@@ -11,6 +11,104 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "UnrealClient.h"
+#include "Components/CapsuleComponent.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Rendering/SkeletalMeshLODRenderData.h"
+#include "Rendering/SkeletalMeshRenderData.h"
+#include "Rendering/SkinWeightVertexBuffer.h"
+#include "StaticMeshResources.h"
+#include "ShadyportSkinSample.h"
+
+// -PoseSkin: the visible body's deformed skin (with its body morphs), every other frame, and the props it
+// carries (weapon, backpack), for the collision check of Tests/pele.py: no body part may enter another,
+// the ground or what it carries, beyond 1.2 cm of skin contact.
+namespace ShadyportPoseSkin
+{
+    static void SaveProp(const UStaticMeshComponent& Part,const FString& Path)
+    {
+        const UStaticMesh* Mesh=Part.GetStaticMesh();
+        const FStaticMeshRenderData* Data=Mesh ? Mesh->GetRenderData() : nullptr;
+        if (!Data || !Data->LODResources.Num()) return;
+        const FStaticMeshLODResources& Lod=Data->LODResources[0];
+        if (!Lod.VertexBuffers.PositionVertexBuffer.GetVertexData()) return;
+        FString Text;
+        for (uint32 V=0;V<Lod.VertexBuffers.PositionVertexBuffer.GetNumVertices();++V)
+        {
+            const FVector3f P=Lod.VertexBuffers.PositionVertexBuffer.VertexPosition(V);
+            Text+=FString::Printf(TEXT("v %f %f %f\n"),P.X,P.Y,P.Z);
+        }
+        const FIndexArrayView Index=Lod.IndexBuffer.GetArrayView();
+        for (int32 I=0;I+2<Index.Num();I+=3) Text+=FString::Printf(TEXT("f %d %d %d\n"),Index[I],Index[I+1],Index[I+2]);
+        FFileHelper::SaveStringToFile(Text,*Path);
+    }
+    static void Dump(AShadyportCharacter& R,USkeletalMeshComponent& Body,const FString& Folder,const TCHAR* Case,int32 Design,double Age)
+    {
+        USkeletalMeshComponent* Worn=nullptr;
+        for (USceneComponent* Child : Body.GetAttachChildren())
+            if (auto* Part=Cast<USkeletalMeshComponent>(Child); Part && Part->ComponentHasTag(TEXT("ShadyportStreet")) && Part->GetSkeletalMeshAsset()) Worn=Part;
+        const FSkeletalMeshLODRenderData* Lod=Worn ? ShadyportSkinSample::Lod(*Worn) : nullptr;
+        if (!Lod) return;
+        const FSkinWeightVertexBuffer& Weights=*Worn->GetSkinWeightBuffer(0);
+        const auto& Ref=Worn->GetSkeletalMeshAsset()->GetRefSkeleton();
+        constexpr uint32 Every=3;
+        TArray<FVector3f> Rest;
+        ShadyportSkinSample::Bind(*Worn,Rest);
+        const FString Base=Folder/TEXT("skin");
+        if (!IFileManager::Get().FileExists(*(Base+TEXT("_topology.txt"))))
+        {
+            FString Text=FString::Printf(TEXT("bones %d\n"),Ref.GetRawBoneNum());
+            for (int32 I=0;I<Ref.GetRawBoneNum();++I)
+            {
+                const FVector P=FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,I).GetLocation();
+                Text+=FString::Printf(TEXT("%s %d %f %f %f\n"),*Ref.GetBoneName(I).ToString(),Ref.GetRawParentIndex(I),P.X,P.Y,P.Z);
+            }
+            for (uint32 I=0;I<uint32(Rest.Num());I+=Every)
+                Text+=FString::Printf(TEXT("v %d %f %f %f\n"),ShadyportSkinSample::Dominant(*Lod,Weights,I),Rest[I].X,Rest[I].Y,Rest[I].Z);
+            FFileHelper::SaveStringToFile(Text,*(Base+TEXT("_topology.txt")));
+        }
+        TArray<FMatrix44f> Spaces;
+        Worn->CacheRefToLocalMatrices(Spaces);
+        TArray<FVector3f> Skin;
+        ShadyportSkinSample::Skin(*Worn,Rest,Skin,Every);
+        const FTransform Frame=Worn->GetComponentTransform();
+        // The capsule hovers a little above the walkable floor; the skin is measured against the floor itself.
+        const auto* Walk=R.GetCharacterMovement();
+        const double Gap=Walk && Walk->CurrentFloor.bBlockingHit ? Walk->CurrentFloor.GetDistanceToFloor() : 0.;
+        const FVector Floor=Frame.InverseTransformPosition(R.GetActorLocation()-FVector(0,0,R.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Gap));
+        // Everything visible the third person body carries: the held model and the backpack.
+        TArray<const UStaticMeshComponent*> Carried;
+        TArray<USceneComponent*> Parts;
+        Body.GetChildrenComponents(true,Parts);
+        for (const USceneComponent* Part : Parts)
+            if (const auto* Mesh=Cast<UStaticMeshComponent>(Part); Mesh && Mesh->GetStaticMesh() && Mesh->IsVisible() && !Mesh->bOnlyOwnerSee)
+                Carried.Add(Mesh);
+        TArray<uint8> Bytes;
+        const auto Name=[&](const FString& Text,int32 Size)
+        {
+            TArray<ANSICHAR> Fixed; Fixed.SetNumZeroed(Size);
+            FCStringAnsi::Strncpy(Fixed.GetData(),TCHAR_TO_ANSI(*Text),Size);
+            Bytes.Append(reinterpret_cast<const uint8*>(Fixed.GetData()),Size);
+        };
+        const auto Floats=[&](std::initializer_list<float> Values){ for (float V : Values) Bytes.Append(reinterpret_cast<const uint8*>(&V),sizeof(float)); };
+        Name(Case,16);
+        Floats({float(Design),float(Age),float(Floor.Z),float(Carried.Num())});
+        for (const UStaticMeshComponent* Part : Carried)
+        {
+            const FString Id=Part->GetStaticMesh()->GetName();
+            if (!IFileManager::Get().FileExists(*(Folder/(TEXT("prop_")+Id+TEXT(".txt"))))) SaveProp(*Part,Folder/(TEXT("prop_")+Id+TEXT(".txt")));
+            Name(Id,32);
+            const FTransform Held=Part->GetComponentTransform().GetRelativeTransform(Frame);
+            const FVector L=Held.GetLocation(), S=Held.GetScale3D(); const FQuat Q=Held.GetRotation();
+            Floats({float(L.X),float(L.Y),float(L.Z),float(Q.X),float(Q.Y),float(Q.Z),float(Q.W),float(S.X),float(S.Y),float(S.Z)});
+        }
+        Floats({float(Skin.Num())});
+        Bytes.Append(reinterpret_cast<const uint8*>(Skin.GetData()),Skin.Num()*sizeof(FVector3f));
+        Floats({float(Spaces.Num())});
+        for (const FMatrix44f& M : Spaces) for (int32 Row=0;Row<4;++Row) for (int32 Col=0;Col<3;++Col) Floats({M.M[Row][Col]});
+        FFileHelper::SaveArrayToFile(Bytes,*(Base+TEXT(".bin")),&IFileManager::Get(),FILEWRITE_Append);
+    }
+}
 
 // -ShadyportPoseMotionTest [-PoseShots=<folder>]: with a weapon in hand, both shoulders stay inside
 // the range of a human collar in every gait, and fast WASD reversals never spin or snap the body.
@@ -45,6 +143,10 @@ struct FShadyportPoseMotionTest
 
     static void Tick(AShadyportCharacter& R)
     {
+        // -PosePack=<1..5> wears a backpack for the whole run, as the market does.
+        static int32 Pack=-1;
+        if (Pack<0 && !FParse::Value(FCommandLine::Get(),TEXT("PosePack="),Pack)) Pack=0;
+        if (Pack>0) if (auto* Identity=R.GetPlayerState<AShadyportPlayerState>()) Identity->MarketPack=uint8(Pack);
         static const FCase Cases[]={{TEXT("idle"),Still},{TEXT("run"),W},{TEXT("sprint"),W|Sprint},
             {TEXT("aim"),Aim},{TEXT("aim_fwd"),W|Aim},{TEXT("aim_left"),A|Aim},{TEXT("aim_right"),D|Aim},
             {TEXT("aim_back"),S|Aim},{TEXT("low"),Low},{TEXT("low_walk"),W|Low},{TEXT("reload"),Still}};
@@ -112,9 +214,46 @@ struct FShadyportPoseMotionTest
         const int32 Design=Flip ? 0 : (Step/UE_ARRAY_COUNT(Cases))%2;
         const bool Left=!Flip && Step/UE_ARRAY_COUNT(Cases)>=2;
         R.PerspectiveOptions.ShoulderMode=Left ? ShadyportSettings::EShoulderMode::Left : ShadyportSettings::EShoulderMode::Right;
-        if (R.DesignIndex()!=Design) R.SelectDesign(Design);
         const FCase& Case=Flip ? Flips[Step-Poses] : Cases[Step%UE_ARRAY_COUNT(Cases)];
         const double Age=Now-At;
+        // -PoseDraw: standing still, put the weapon away at 1 s and draw it again at 2 s, and log the body
+        // every frame, to catch any jump when the draw hands over to the idle.
+        static const bool bDraw=FParse::Param(FCommandLine::Get(),TEXT("PoseDraw"));
+        // -PoseDraw: put the weapon away at 1 s and draw it again at 2.6 s, standing and running, with the
+        // rifle and the pistol, on the right shoulder.
+        const int32 InCase=Step%UE_ARRAY_COUNT(Cases);
+        const bool bDrawing=bDraw && !Flip && Step<2*int32(UE_ARRAY_COUNT(Cases)) && InCase<=1;
+        // -PoseJumps: the body every frame, relative to the pelvis, for Tests/saltos.py to find any pose that
+        // snaps from one frame to the next, in every case and every transition.
+        static const bool bJumps=FParse::Param(FCommandLine::Get(),TEXT("PoseJumps"));
+        if ((bJumps || bDrawing) && Age>.05)
+        {
+            const FQuat Frame(FVector::UpVector,FMath::DegreesToRadians(-Body->FacingOffset()));
+            const FVector Hip=Body->GetBoneLocation(TEXT("pelvis"),EBoneSpaces::ComponentSpace);
+            const FVector Root=Frame.RotateVector(Hip-Body->GetComponentTransform().InverseTransformPosition(R.GetActorLocation()));
+            FString Line=FString::Printf(TEXT(" pelvis=%.2f,%.2f,%.2f"),Root.X,Root.Y,Root.Z);
+            for (const TCHAR* Bone : {TEXT("spine_05"),TEXT("head"),TEXT("clavicle_l"),TEXT("clavicle_r"),TEXT("lowerarm_l"),TEXT("hand_l"),
+                TEXT("lowerarm_r"),TEXT("hand_r"),TEXT("calf_l"),TEXT("foot_l"),TEXT("calf_r"),TEXT("foot_r")})
+            {
+                const FVector P=Frame.RotateVector(Body->GetBoneLocation(Bone,EBoneSpaces::ComponentSpace)-Hip);
+                Line+=FString::Printf(TEXT(" %s=%.2f,%.2f,%.2f"),Bone,P.X,P.Y,P.Z);
+            }
+            UE_LOG(LogTemp,Display,TEXT("POSE_JUMP %s%s d%d%s t=%.3f holstered=%d gesto=%d%s"),Case.Name,bDrawing ? TEXT("_draw") : TEXT(""),Design,
+                Left ? TEXT("_left") : TEXT(""),Age,int32(R.bHolstered),Body->Gesto.Model,*Line);
+            // -PoseFilm=<case>: one picture a frame of that case (design 0, right shoulder), to look at a jump.
+            static FString Film;
+            static const bool bFilm=FParse::Value(FCommandLine::Get(),TEXT("PoseFilm="),Film);
+            if (bFilm && !Folder.IsEmpty() && !Left && Design==0 && Film==FString(Case.Name)+(bDrawing ? TEXT("_draw") : TEXT("")))
+                FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("film_%s_%04d.png"),*Film,int32(Age*1000.)),false,false);
+        }
+        if (bDrawing && Age>1.)
+        {
+            static int32 DoneStep=-1, Done=0;
+            if (DoneStep!=Step) { DoneStep=Step; Done=0; }
+            if (Done==0) { R.SelectDesign(Design,true); Done=1; }
+            else if (Done==1 && Age>2.6) { R.SelectDesign(Design,true); Done=2; }
+        }
+        else if (R.DesignIndex()!=Design) R.SelectDesign(Design);
         // Uneven presses catch every phase of the stride. The first second settles the gait.
         const bool Second=Flip && Age>1. && FMath::Frac((Age-1.)/.46)<.5;
         Drive(R,Flip ? (Second ? Case.Input>>8 : Case.Input&255) : Case.Input);
@@ -123,8 +262,12 @@ struct FShadyportPoseMotionTest
         {
             static const double Orbit[]={35.,90.,180.,-35.};
             const double Yaw=R.GetActorRotation().Yaw+Orbit[FMath::Min(Shot,3)];
-            const FVector Eye=R.GetActorLocation()+FRotator(0,Yaw,0).RotateVector(FVector(430,0,45));
-            Lens->SetActorLocationAndRotation(Eye,(R.GetActorLocation()+FVector(0,0,12)-Eye).Rotation());
+            // -PoseHand frames the right hand on the grip from 45 cm instead of the whole body.
+            static const bool bHand=FParse::Param(FCommandLine::Get(),TEXT("PoseHand"));
+            const FVector Focus=bHand ? R.GetMesh()->GetSocketLocation(TEXT("hand_r"))+FVector(0,0,-8) : R.GetActorLocation()+FVector(0,0,12);
+            const FVector Eye=bHand ? Focus+FRotator(-10,Yaw-90,0).RotateVector(FVector(45,0,0))
+                : R.GetActorLocation()+FRotator(0,Yaw,0).RotateVector(FVector(430,0,45));
+            Lens->SetActorLocationAndRotation(Eye,(Focus-Eye).Rotation());
             if (!Folder.IsEmpty() && PC->GetViewTarget()!=Lens.Get()) PC->SetViewTarget(Lens.Get());
         }
         // The reload starts late enough for the pictures to catch both hands on the weapon.
@@ -161,19 +304,34 @@ struct FShadyportPoseMotionTest
                 LastRate=Rate;
                 Switches+=Body->Motion.Clip()!=LastClip;
             }
+            // -PoseSway: head and shoulders relative to the pelvis, every frame, to measure how much they bob.
+            if (!Flip && !Left && FParse::Param(FCommandLine::Get(),TEXT("PoseSway")))
+            {
+                const FVector Hip=Body->GetBoneLocation(TEXT("pelvis"),EBoneSpaces::ComponentSpace);
+                const auto Near=[&](const TCHAR* Bone){ return Frame.RotateVector(Body->GetBoneLocation(Bone,EBoneSpaces::ComponentSpace)-Hip); };
+                const FVector H=Near(TEXT("head")), L=Near(TEXT("clavicle_l")), Rc=Near(TEXT("clavicle_r"));
+                UE_LOG(LogTemp,Display,TEXT("POSE_SWAY %s %d %.3f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f"),Case.Name,Design,Age,
+                    H.X,H.Y,H.Z,L.X,L.Y,L.Z,Rc.X,Rc.Y,Rc.Z);
+            }
+            // -PoseSkin=<folder>: the skin for Tests/pele.py, without the screenshots of -PoseShots.
+            static FString SkinFolder;
+            static const bool bSkin=FParse::Value(FCommandLine::Get(),TEXT("PoseSkin="),SkinFolder);
+            if (bSkin && GFrameCounter%2==0)
+                ShadyportPoseSkin::Dump(R,*Body,SkinFolder,*(FString(Case.Name)+(Left ? TEXT("_l") : TEXT(""))),Design,Age);
             LastYaw=Yaw; HasLast=true;
             LastClip=Body->Motion.Clip();
             if (Flip && FParse::Param(FCommandLine::Get(),TEXT("PoseTrace")))
                 UE_LOG(LogTemp,Display,TEXT("POSE_TRACE %s t=%.3f key=%d yaw=%.1f rate=%.0f vel=%.0f,%.0f clip=%d"),Case.Name,Age,int32(Second),
                     Yaw,LastRate,R.GetVelocity().X,R.GetVelocity().Y,LastClip);
         }
-        if (!Folder.IsEmpty() && Age>1.2+.17*Shot && Shot<(Flip ? 8 : 4))
+        if (bDrawing && Age<4.5) return;
+        if (!Folder.IsEmpty() && !bDrawing && Age>1.2+.17*Shot && Shot<(Flip ? 8 : 4))
         {
             FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("%s_d%d%s_%d.png"),Case.Name,Design,Left ? TEXT("_left") : TEXT(""),Shot),false,false);
             ++Shot;
             return;
         }
-        if (Age<(Flip ? 4. : 2.2)) return;
+        if (Age<(Flip ? 4. : FParse::Param(FCommandLine::Get(),TEXT("PoseSway")) ? 6. : 2.2)) return;
         if (FParse::Param(FCommandLine::Get(),TEXT("PoseDump")) && !Flip && !Left && (Case.Input==Aim || Case.Input==Still))
         {
             const auto& Ref=Body->GetSkeletalMeshAsset()->GetRefSkeleton();
@@ -186,12 +344,59 @@ struct FShadyportPoseMotionTest
                 UE_LOG(LogTemp,Display,TEXT("POSE_BONE %s %d %s %d %f %f %f %f %f %f %f %f %f %f %f %f %f %f"),Case.Name,Design,*Ref.GetBoneName(I).ToString(),
                     Ref.GetParentIndex(I),P.X,P.Y,P.Z,Q.X,Q.Y,Q.Z,Q.W,B.X,B.Y,B.Z,C.X,C.Y,C.Z,C.W);
             }
+            // Visible right hand bones in the held model's own space, to check the grip against the weapon mesh.
+            if (R.OuterProp && R.OuterProp->GetStaticMesh())
+                for (USceneComponent* Child : Body->GetAttachChildren())
+                    if (const auto* Worn=Cast<USkeletalMeshComponent>(Child); Worn && Worn->ComponentHasTag(TEXT("ShadyportStreet")) && Worn->GetSkeletalMeshAsset())
+                    {
+                        const FTransform Held=R.OuterProp->GetComponentTransform();
+                        const auto& Own=Worn->GetSkeletalMeshAsset()->GetRefSkeleton();
+                        for (int32 I=0;I<Own.GetRawBoneNum();++I)
+                        {
+                            const FString Name=Own.GetBoneName(I).ToString();
+                            if (!Name.EndsWith(TEXT("_r")) || !(Name.StartsWith(TEXT("hand")) || Name.StartsWith(TEXT("index")) ||
+                                Name.StartsWith(TEXT("middle")) || Name.StartsWith(TEXT("ring")) || Name.StartsWith(TEXT("pinky")) ||
+                                Name.StartsWith(TEXT("thumb")) || Name.StartsWith(TEXT("lowerarm")))) continue;
+                            const FVector P=Held.InverseTransformPosition(Worn->GetBoneLocation(Own.GetBoneName(I)));
+                            UE_LOG(LogTemp,Display,TEXT("POSE_GRIP %s %d %s %s %f %f %f"),Case.Name,Design,*R.OuterProp->GetStaticMesh()->GetName(),*Name,P.X,P.Y,P.Z);
+                        }
+                        for (const TCHAR* Part : {TEXT("pelvis"),TEXT("thigh_r"),TEXT("spine_02")})
+                        {
+                            const FVector P=Held.InverseTransformPosition(Worn->GetBoneLocation(Part));
+                            UE_LOG(LogTemp,Display,TEXT("POSE_GRIP %s %d %s %s %f %f %f"),Case.Name,Design,*R.OuterProp->GetStaticMesh()->GetName(),Part,P.X,P.Y,P.Z);
+                        }
+                    }
+            // Rest pose of the worn street body, in its own component space.
+            for (USceneComponent* Child : Body->GetAttachChildren())
+                if (const auto* Worn=Cast<USkeletalMeshComponent>(Child); Worn && Worn->ComponentHasTag(TEXT("ShadyportStreet")) && Worn->GetSkeletalMeshAsset())
+                {
+                    const auto& Own=Worn->GetSkeletalMeshAsset()->GetRefSkeleton();
+                    for (int32 I=0;I<Own.GetRawBoneNum();++I)
+                    {
+                        const FTransform Bind=FAnimationRuntime::GetComponentSpaceTransformRefPose(Own,I);
+                        const FVector B=Bind.GetLocation();
+                        const FQuat C=Bind.GetRotation();
+                        UE_LOG(LogTemp,Display,TEXT("POSE_WORN %s %d %s %s %f %f %f %f %f %f %f"),Case.Name,Design,
+                            *Worn->GetSkeletalMeshAsset()->GetName(),*Own.GetBoneName(I).ToString(),B.X,B.Y,B.Z,C.X,C.Y,C.Z,C.W);
+                    }
+                }
+            // The held weapon in the body's component space, to rebuild the hand and grip elsewhere.
+            if (const auto* Held=Cast<UStaticMeshComponent>(Body->HeldModel.Get()); Held && Held->GetStaticMesh())
+            {
+                const FTransform T=Held->GetRelativeTransform();
+                const FVector P=T.GetLocation(), S=T.GetScale3D();
+                const FQuat Q=T.GetRotation();
+                UE_LOG(LogTemp,Display,TEXT("POSE_HELD %s %d %s %f %f %f %f %f %f %f %f %f %f"),Case.Name,Design,
+                    *Held->GetStaticMesh()->GetPathName(),P.X,P.Y,P.Z,Q.X,Q.Y,Q.Z,Q.W,S.X,S.Y,S.Z);
+            }
         }
         const bool Ok=Worst[0]<30. && Worst[1]<30. && MaxRate<1000. && FMath::Abs(Travel)<400. && (!Flip || (Snap<2100. && Switches<16 && MaxJerk<20000.));
         Passed&=Ok;
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_POSE %s design=%d left=%d collar=%.1f/%.1f arm=%.1f/%.1f yaw_rate=%.0f yaw_accel=%.0f travel=%.0f switches=%d snap=%.0f@%s ok=%d"),
             Case.Name,Design,Left,Worst[0],Worst[1],Worst[2],Worst[3],MaxRate,MaxJerk,Travel,Switches,Snap,Joints[SnapBone],Ok);
         ++Step;
+        // -PoseQuick stops after the rifle held low: idle, run and sprint on the right shoulder.
+        if (Step==3 && FParse::Param(FCommandLine::Get(),TEXT("PoseQuick"))) Step=Total;
         Begin();
     }
 };

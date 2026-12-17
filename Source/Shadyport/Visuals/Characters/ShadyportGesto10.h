@@ -8,6 +8,9 @@ struct FShadyportGesto10
     int32 Shown=INDEX_NONE;
     double Time=0;
     double Release=0;
+    // Hand-over from the gesture to the live pose after putting the weapon away, long enough that
+    // the arm eases into the idle instead of snapping back to it.
+    static constexpr double Settle=.45;
     bool Initialized=false;
     bool Moving=false;
     bool Active() const { return Moving || Release>0; }
@@ -17,7 +20,26 @@ struct FShadyportGesto10
     double Duration() const { return Gesture(); }
     bool Visible() const { return Model!=INDEX_NONE && Time>=Gesture()*.36; }
 
+    // Time since the gesture started moving, and its weight at that moment: a draw eases in from there
+    // instead of taking the whole body in one frame.
+    double Entry=1.;
+    double EntryFrom=0.;
+    double Weight() const
+    {
+        const double Out=Moving ? 1. : FMath::SmoothStep(0.,Settle,Release);
+        return Moving ? FMath::Lerp(EntryFrom,Out,FMath::SmoothStep(0.,.15,Entry)) : Out;
+    }
+
     void Tick(int32 Target,double Dt)
+    {
+        const bool bWasMoving=Moving;
+        const double Before=Weight();
+        Advance(Target,Dt);
+        if (Moving && !bWasMoving) { Entry=0.; EntryFrom=Before; }
+        else Entry+=Dt;
+    }
+
+    void Advance(int32 Target,double Dt)
     {
         if (!Initialized)
         {
@@ -37,7 +59,7 @@ struct FShadyportGesto10
         }
         if (Target==INDEX_NONE)
         {
-            if (Moving) Release=.12;
+            if (Moving) Release=Settle;
             Moving=false;
         }
         else

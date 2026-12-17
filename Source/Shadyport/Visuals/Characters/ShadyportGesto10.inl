@@ -17,9 +17,11 @@ namespace ShadyportGesto10
         const int32 I=FMath::FloorToInt(Frame);
         const auto& Data=Keys[State.Small()?1:0];
         // Hand over to the live posture after waist contact, in either direction.
-        const double Weight=(State.Moving ? 1. : FMath::SmoothStep(0.,.12,State.Release))*
-            (1.-FMath::SmoothStep(7.,15.,Stage));
+        const double Weight=State.Weight()*(1.-FMath::SmoothStep(7.,15.,Stage));
         if (Weight<=0.) return;
+        // Standing still the draw moves only the right arm. The chest, the collars and the free arm stay in
+        // the empty-handed idle, so nothing shifts when the gesture hands over to the idle at the end.
+        const int32 Arm=Count==1 ? Ref.FindBoneIndex(TEXT("upperarm_r")) : INDEX_NONE;
         TArray<FTransform,TInlineAllocator<128>> Parts;
         Parts.SetNum(Pose.Num());
         for (int32 J=Root+1;J<Pose.Num();++J)
@@ -29,6 +31,7 @@ namespace ShadyportGesto10
         {
             const int32 J=Ref.FindBoneIndex(Tracks[T]);
             if (J!=Root && (J<=Root || !Ref.BoneIsChildOf(J,Root))) continue;
+            if (Arm!=INDEX_NONE && J!=Arm && !Ref.BoneIsChildOf(J,Arm)) continue;
             const auto Read=[&](int32 K,int32 S)
             {
                 const int16* Q=&Data[Start+K][S][4*T];

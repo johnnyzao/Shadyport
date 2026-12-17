@@ -59,6 +59,35 @@ namespace
         {TEXT("upperarm_r"),TEXT("lowerarm_r"),TEXT("hand_r"),-1.}
     };
 
+    // Weapon held low in the right hand, posed in Clay Graph on the Humanoit body (output/anim-clay).
+    // The forearm leaves the pistol grip below the bore and on the inner side of the stock, as when
+    // shooting, so the stock stays outside the forearm; the muzzle points down across the right shin.
+    // Weapon is the mesh rotation in component space, Hand the wrist beside the pelvis, Bend the elbow.
+    struct FCarry { FRotator Weapon; FVector Hand; FVector Bend; };
+    const FCarry Carry{{-86.,90.,0.},{-31.5,4.7,2.3},{.155,-.965,-.212}};
+    // Peak arm swing at full stride, in degrees about the shoulder.
+    constexpr double CarrySwingDegrees=20.;
+
+    // Right fingers closed round the pistol grip, the index along the frame: rotation of each finger
+    // bone relative to hand_r, in component space.
+    struct FGripFinger { const TCHAR* Bone; FQuat Rotation; };
+    const FGripFinger GripFingers[]={
+        {TEXT("index_01_r"),FQuat(-0.01763,-0.02686,-0.20833,0.97753)},
+        {TEXT("index_02_r"),FQuat(-0.02017,0.03403,-0.54427,0.83798)},
+        {TEXT("index_03_r"),FQuat(0.03222,-0.07491,0.75168,-0.65447)},
+        {TEXT("middle_01_r"),FQuat(0.00275,-0.18432,0.73374,-0.65395)},
+        {TEXT("middle_02_r"),FQuat(0.09251,-0.28011,0.95304,0.06847)},
+        {TEXT("middle_03_r"),FQuat(0.13574,-0.28147,0.82209,0.47594)},
+        {TEXT("ring_01_r"),FQuat(0.10443,0.14229,-0.68350,0.70829)},
+        {TEXT("ring_02_r"),FQuat(-0.04192,-0.30705,0.94808,-0.07150)},
+        {TEXT("ring_03_r"),FQuat(0.01275,-0.34969,0.88813,0.29796)},
+        {TEXT("pinky_01_r"),FQuat(0.21308,0.09926,-0.67709,0.69735)},
+        {TEXT("pinky_02_r"),FQuat(-0.14186,-0.31931,0.93548,-0.05279)},
+        {TEXT("pinky_03_r"),FQuat(-0.07898,-0.38237,0.87820,0.27625)},
+        {TEXT("thumb_01_r"),FQuat(-0.53253,0.30192,-0.09124,0.78545)},
+        {TEXT("thumb_02_r"),FQuat(-0.57594,0.01732,-0.55622,0.59884)},
+        {TEXT("thumb_03_r"),FQuat(0.45867,0.17360,0.80629,-0.33074)}};
+
     void TransformBranch(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Root,
         const FQuat& Rotation,const FVector& Target)
     {
@@ -879,6 +908,14 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         if (AimWeight>0.f) ApplyAim(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),float(FMath::Lerp(1.,double(ShootWeight),Upper)));
         // The same hand target is used at rest and in motion. Only the pump
         // and torso lean follow the stride. Keep the waist contact unmodified.
+        // How much of the empty-handed idle the carry uses. Standing still, drawing or not, the free left arm
+        // and both collars stay in the idle clip: the walking pose of the free arm turned the left hand palm
+        // out at the end of every draw. Eased, so the first step never snaps from one pose to the other.
+        {
+            const double Goal=bOutside ? (1.-double(RunWeight))*(1.-double(CarryStride)) : 0.;
+            const double Dt=GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.;
+            CarryStill=Dt>0. && Dt<.25 ? FMath::Lerp(CarryStill,Goal,1.-FMath::Exp(-Dt/.25)) : Goal;
+        }
         float HoldWeight=Posture;
         if (Gesto.Active() && bOutside && !Runner->ShowConsumeGesture() && !Runner->HasCase())
         {
@@ -898,6 +935,26 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             if (Pose.IsValidIndex(Pelvis) && Pose.IsValidIndex(Spine))
             {
                 const FVector Base=Pose[Pelvis].GetLocation();
+                // The carry was posed on a square stance. Follow the hips when the stance turns, so the hand
+                // stays beside the thigh instead of drifting in front of the body.
+                FQuat Stance=FQuat::Identity;
+                {
+                    const int32 ThighL=Ref.FindBoneIndex(Legs[0].Upper), ThighR=Ref.FindBoneIndex(Legs[1].Upper);
+                    if (Pose.IsValidIndex(ThighL) && Pose.IsValidIndex(ThighR))
+                    {
+                        const FVector Hips=(Pose[ThighL].GetLocation()-Pose[ThighR].GetLocation()).GetSafeNormal2D();
+                        const FVector Bind=(FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,ThighL).GetLocation()-
+                            FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,ThighR).GetLocation()).GetSafeNormal2D();
+                        // Eased, so the idle sway of the hips does not twist the hand on the weapon.
+                        if (!Hips.IsNearlyZero() && !Bind.IsNearlyZero())
+                        {
+                            const double Raw=FMath::RadiansToDegrees(FMath::Atan2(Bind.X*Hips.Y-Bind.Y*Hips.X,Bind.X*Hips.X+Bind.Y*Hips.Y));
+                            const double Dt=GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.;
+                            CarryStanceYaw=Dt>0. && Dt<.25 ? FMath::Lerp(CarryStanceYaw,Raw,1.-FMath::Exp(-Dt/.3)) : Raw;
+                            Stance=FQuat(FVector::UpVector,FMath::DegreesToRadians(CarryStanceYaw));
+                        }
+                    }
+                }
                 double Pump=0.;
                 if (bCarryRun)
                 {
@@ -917,23 +974,77 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                 const FQuat Lean=FQuat(FVector::UpVector,FMath::DegreesToRadians((bCarryRun ? 5. : 10.)*Pump*Swing*Legacy))*
                     FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-10.*RunWeight*Swing*Legacy));
                 TransformBranch(Pose,Ref,Spine,Lean,Pose[Spine].GetLocation());
+                // Standing still with the weapon is the empty-handed idle: only the right arm changes, holding the
+                // weapon low. Walking and running keep the carry below.
+                const double Still=CarryStill;
+                // Carrying keeps both collars at their bind angle on the chest, as with empty hands. The weight
+                // hangs from the right hand; neither shoulder drops nor rolls back behind the torso.
+                for (const TCHAR* Name : {TEXT("clavicle_l"),TEXT("clavicle_r")})
+                {
+                    const int32 Collar=Ref.FindBoneIndex(Name), Parent=Collar>0 ? Ref.GetParentIndex(Collar) : INDEX_NONE;
+                    if (!Pose.IsValidIndex(Collar) || !Pose.IsValidIndex(Parent)) continue;
+                    const FQuat Bind=Pose[Parent].GetRotation()*Ref.GetRefBonePose()[Collar].GetRotation();
+                    const FQuat Now=Pose[Collar].GetRotation();
+                    const FQuat Target=FQuat::Slerp(Now,Bind,double(Swing)*(1.-Still)).GetNormalized();
+                    TransformBranch(Pose,Ref,Collar,Target*Now.Inverse(),Pose[Collar].GetLocation());
+                }
                 for (const auto& Arm : Arms)
                 {
                     const int32 Wrist=Ref.FindBoneIndex(Arm.End);
                     if (!Pose.IsValidIndex(Wrist)) continue;
                     if (Arm.Side>0) continue;
-                    const FVector Goal=Base+(bCarryRun ? FVector(-27.,2.-14.*Pump,-7.-4.*Pump)
-                                                      : FVector(-27.,2.,-7.));
-                    const FVector Bend(Arm.Side*.28,-1.,-.12);
+                    const FVector Goal=Base+Stance.RotateVector(Carry.Hand);
                     const FQuat Before=Pose[Wrist].GetRotation();
                     FBendMemory Memory;
                     Reach(Pose,Ref,Arm,FMath::Lerp(Pose[Wrist].GetLocation(),Goal,double(Swing)),
-                        Bend,Swing,0.,0.,Memory,0.,true);
+                        Stance.RotateVector(Carry.Bend),Swing,0.,0.,Memory,0.,true);
                     {
                         const FQuat Socket=GetSocketTransform(TEXT("HandGrip_R"),RTS_ParentBoneSpace).GetRotation();
-                        const FQuat Down=FRotator(-86.,90.,0.).Quaternion()*(Socket*AimGrip).Inverse();
-                        const FQuat Hold=FQuat::Slerp(Before,Down,Swing).GetNormalized();
-                        TransformBranch(Pose,Ref,Wrist,Hold*Pose[Wrist].GetRotation().Inverse(),Pose[Wrist].GetLocation());
+                        const FQuat Down=Stance*Carry.Weapon.Quaternion()*(Socket*AimGrip).Inverse();
+                        const FQuat Grip=FQuat::Slerp(Before,Down,Swing).GetNormalized();
+                        TransformBranch(Pose,Ref,Wrist,Grip*Pose[Wrist].GetRotation().Inverse(),Pose[Wrist].GetLocation());
+                    }
+                    for (const FGripFinger& Finger : GripFingers)
+                    {
+                        const int32 Bone=Ref.FindBoneIndex(Finger.Bone);
+                        if (!Pose.IsValidIndex(Bone)) continue;
+                        const FQuat Now=Pose[Bone].GetRotation();
+                        const FQuat Closed=FQuat::Slerp(Now,Pose[Wrist].GetRotation()*Finger.Rotation,Swing).GetNormalized();
+                        TransformBranch(Pose,Ref,Bone,Closed*Now.Inverse(),Pose[Bone].GetLocation());
+                    }
+                    // Open the fist around the Breaker grip without passing through it, fitted against the weapon mesh:
+                    // degrees about each chain's curl axis at the 01, 02 and 03 joints, then a sideways swing at 01.
+                    static const struct { const TCHAR* Chain[4]; double Angle[4]; } GripOpen[]={
+                        {{TEXT("index_metacarpal_r"),TEXT("index_01_r"),TEXT("index_02_r"),TEXT("index_03_r")},{0.,4.,0.,6.}},
+                        {{TEXT("middle_metacarpal_r"),TEXT("middle_01_r"),TEXT("middle_02_r"),TEXT("middle_03_r")},{-35.,-35.,0.,0.}},
+                        {{TEXT("ring_metacarpal_r"),TEXT("ring_01_r"),TEXT("ring_02_r"),TEXT("ring_03_r")},{-24.,-8.,-14.,0.}},
+                        {{TEXT("pinky_metacarpal_r"),TEXT("pinky_01_r"),TEXT("pinky_02_r"),TEXT("pinky_03_r")},{-25.,-15.,-14.,0.}},
+                        {{TEXT("hand_r"),TEXT("thumb_01_r"),TEXT("thumb_02_r"),TEXT("thumb_03_r")},{-20.,-1.,0.,-20.}}};
+                    for (const auto& Finger : GripOpen)
+                    {
+                        int32 J[4];
+                        bool bValid=true;
+                        for (int32 K=0;K<4;++K) bValid&=Pose.IsValidIndex(J[K]=Ref.FindBoneIndex(Finger.Chain[K]));
+                        if (!bValid) continue;
+                        const FVector A=Pose[J[2]].GetLocation()-Pose[J[1]].GetLocation(), B=Pose[J[3]].GetLocation()-Pose[J[2]].GetLocation();
+                        const FVector Curl=(A^B).GetSafeNormal(), Side=A.GetSafeNormal()^Curl;
+                        if (Curl.IsNearlyZero()) continue;
+                        for (int32 K=0;K<3;++K)
+                        {
+                            FQuat Turn(Curl,FMath::DegreesToRadians(Finger.Angle[K]*Swing));
+                            if (K==0) Turn=FQuat(Side,FMath::DegreesToRadians(Finger.Angle[3]*Swing))*Turn;
+                            TransformBranch(Pose,Ref,J[K+1],Turn,Pose[J[K+1]].GetLocation());
+                        }
+                    }
+                    // The arm swings from the shoulder and the weapon follows the hand, never the other way
+                    // round: the forearm keeps its place beside the stock while the muzzle sways with the stride.
+                    const int32 Shoulder=Ref.FindBoneIndex(Arm.Upper);
+                    if (Pose.IsValidIndex(Shoulder))
+                    {
+                        const double Breath=1.2*FMath::Sin(GetWorld()->GetTimeSeconds()*2.*UE_DOUBLE_PI/3.6)*(1.-RunWeight);
+                        const double Angle=(-CarrySwingDegrees*Pump+Breath)*Swing;
+                        TransformBranch(Pose,Ref,Shoulder,FQuat(Stance.RotateVector(FVector::ForwardVector),FMath::DegreesToRadians(Angle)),
+                            Pose[Shoulder].GetLocation());
                     }
                 }
             }
@@ -942,7 +1053,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         {
             const double Draw=FMath::SmoothStep(.65,1.,Gesto.Time/Gesto.Gesture());
             FreeArm.Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),
-                Draw*(1.-FreeArm.Focus)*Posture);
+                Draw*(1.-FreeArm.Focus)*Posture*(1.-CarryStill));
         }
         if (Runner->TuckBlend>0.f)
         {
@@ -992,6 +1103,57 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->ShowConsumeGesture() &&
         Runner->OnFootNow() && !IsSimulatingPhysics())
         ApplyConsumeArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner);
+    // A clip that starts or ends in one frame (the end of a reload, a weapon swap, a new crouch clip) would
+    // snap the body. Ease from the last pose shown into the new one instead, in each bone's parent space.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !IsSimulatingPhysics())
+    {
+        auto& Pose=GetEditableComponentSpaceTransforms();
+        const auto& Ref=Mesh->GetRefSkeleton();
+        const double Dt=GetWorld()->GetDeltaSeconds();
+        if (PoseBlendAge<PoseBlendTime && PoseBlendFrom.Num()==Pose.Num() && Pose.Num()==Ref.GetNum())
+        {
+            PoseBlendAge+=Dt;
+            const double Alpha=FMath::SmoothStep(0.,1.,FMath::Clamp(PoseBlendAge/PoseBlendTime,0.,1.));
+            TArray<FTransform,TInlineAllocator<128>> Local;
+            Local.SetNum(Pose.Num());
+            for (int32 I=0;I<Pose.Num();++I)
+            {
+                const int32 Parent=Ref.GetParentIndex(I);
+                const FTransform Now=Parent>=0 ? Pose[I].GetRelativeTransform(Pose[Parent]) : Pose[I];
+                const FTransform From=Parent>=0 ? PoseBlendFrom[I].GetRelativeTransform(PoseBlendFrom[Parent]) : PoseBlendFrom[I];
+                Local[I].SetRotation(FQuat::Slerp(From.GetRotation(),Now.GetRotation(),Alpha).GetNormalized());
+                Local[I].SetTranslation(FMath::Lerp(From.GetTranslation(),Now.GetTranslation(),Alpha));
+                Local[I].SetScale3D(Now.GetScale3D());
+            }
+            for (int32 I=0;I<Pose.Num();++I)
+            {
+                const int32 Parent=Ref.GetParentIndex(I);
+                Pose[I]=Parent>=0 ? Local[I]*Pose[Parent] : Local[I];
+            }
+        }
+        if (bPoseBlendQueued && PoseBlendLast.Num()==Pose.Num())
+        {
+            // Start from what was on screen last frame, before this frame's new clip.
+            PoseBlendFrom=PoseBlendLast;
+            PoseBlendAge=0.;
+            for (int32 I=0;I<Pose.Num();++I) Pose[I]=PoseBlendFrom[I];
+        }
+        bPoseBlendQueued=false;
+        PoseBlendLast=Pose;
+    }
+    // No arm sinks into the visible body's own trunk, hips or thighs (AGENTS.md anatomy rule, Tests/pele.py).
+    // Hands on the weapon at the sight or in another hold keep the pose those layers placed.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !IsSimulatingPhysics() &&
+        !Runner->ShowConsumeGesture() && !Runner->HasCase())
+    {
+        const USkeletalMeshComponent* Worn=nullptr;
+        for (const USceneComponent* Child : GetAttachChildren())
+            if (const auto* Part=Cast<USkeletalMeshComponent>(Child); Part && Part->ComponentHasTag(TEXT("ShadyportStreet"))) Worn=Part;
+        // AimWeight only says the weapon is ready in hand; the sight hold is ShootWeight.
+        const double Free=(1.-ShootWeight)*(1.-MirrorWeight);
+        const double Weight[2]={Free,Free};
+        SkinClearance.Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Worn,Weight,GetWorld()->GetDeltaSeconds());
+    }
     // The actor may have turned since the last update. Hold the eased heading, not the offset.
     const double Turned=Runner && bFacingReady && !bStrafing ? FRotator::NormalizeAxis(VisibleYaw()-Runner->GetActorRotation().Yaw) : Facing;
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Turned!=0. &&

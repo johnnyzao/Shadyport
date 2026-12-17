@@ -5,6 +5,7 @@
 #include "ShadyportGesto10.h"
 #include "ShadyportMotionPlayer.h"
 #include "ShadyportFreeArm.h"
+#include "ShadyportSkinClearance.h"
 #include "ShadyportBodyMesh.generated.h"
 
 UCLASS()
@@ -36,11 +37,18 @@ public:
     // Holds the clip's first frame on the torso, from spine_01 up, over the current legs.
     // Recoil (0..~1.4) briefly lifts the chest after a shot.
     void SetShootPose(const class UAnimSequence* Clip,float Weight,float Recoil,float Dt);
+    // The next frame eases from the pose on screen into whatever the new clip gives, over Seconds.
+    void BeginPoseBlend(double Seconds=.2) { bPoseBlendQueued=true; PoseBlendTime=FMath::Max(.01,Seconds); }
     // Target 0 holds the weapon in the right hand, 1 mirrors the body into a left-handed hold.
     void SetHandMirror(float Target,float Dt,bool bInstant);
 #if !UE_BUILD_SHIPPING
     float WorldPoseWeight() const { return ShootWeight; }
     double GestureFocus() const { return FreeArm.Focus; }
+    FString DebugWeights() const
+    {
+        return FString::Printf(TEXT("aim=%.2f shoot=%.2f mirror=%.2f focus=%.2f still=%.2f run=%.2f stride=%.2f facing=%.1f push=%.1f,%.1f"),
+            AimWeight,ShootWeight,MirrorWeight,FreeArm.Focus,CarryStill,RunWeight,CarryStride,Facing,SkinClearance.Pushed(0),SkinClearance.Pushed(1));
+    }
 #endif
     float HandMirror() const { return MirrorWeight; }
     // The held model. While it is attached to the component root, the body places it in the
@@ -76,6 +84,15 @@ private:
     TBitArray<> ShootTracked;
     FQuat ShootRoot=FQuat::Identity;
     FShadyportFreeArm FreeArm;
+    FShadyportSkinClearance SkinClearance;
+    // Hip turn the one-handed carry follows, eased.
+    double CarryStanceYaw=0.;
+    // Share of the empty-handed idle in the one-handed carry, eased.
+    double CarryStill=0.;
+    // Cross-fade from the last pose shown when a clip changes in one frame (see BeginPoseBlend).
+    TArray<FTransform> PoseBlendFrom, PoseBlendLast;
+    double PoseBlendAge=1.e9, PoseBlendTime=.2;
+    bool bPoseBlendQueued=false;
     float ShootWeight=0;
     float ShootRecoil=0;
     float AimPitch=0;

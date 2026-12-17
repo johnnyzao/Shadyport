@@ -12,11 +12,14 @@ namespace Gesto11
         float Duration=0;
         int32 Frames=0;
         TArray<float> Data;
+        // Average rotation of each track, the centre the upper body settles around.
+        TArray<FQuat> Mean;
     };
 
     struct FLibrary
     {
         TArray<FName> Names;
+        TArray<bool> Quiet;
         FClip Clips[SlotCount];
         int32 Width=0;
         bool Valid=false;
@@ -48,6 +51,11 @@ namespace Gesto11
                 const FName Key(ANSI_TO_TCHAR(Name));
                 if (Names.Contains(Key)) return false;
                 Names.Add(Key);
+                static const FName Settle[]={TEXT("spine_03"),TEXT("spine_04"),TEXT("spine_05"),TEXT("neck_01"),
+                    TEXT("neck_02"),TEXT("head"),TEXT("clavicle_l"),TEXT("clavicle_r")};
+                bool bQuiet=false;
+                for (const FName& S:Settle) bQuiet|=S==Key;
+                Quiet.Add(bQuiet);
             }
             for (int32 I=0;I<SlotCount;++I)
             {
@@ -67,12 +75,28 @@ namespace Gesto11
                     for (int32 K=5;K<Width;K+=4)
                         if (!FQuat(P[K],P[K+1],P[K+2],P[K+3]).IsNormalized()) return false;
                 }
+                Clip.Mean.SetNum(Bones);
+                for (uint32 K=0;K<Bones;++K)
+                {
+                    const float* F=Clip.Data.GetData()+5+4*K;
+                    const FQuat First(F[0],F[1],F[2],F[3]);
+                    FVector4 Sum(0,0,0,0);
+                    for (int32 J=0;J<Clip.Frames;++J)
+                    {
+                        const float* Q=F+J*Width;
+                        const double Sign=First.X*Q[0]+First.Y*Q[1]+First.Z*Q[2]+First.W*Q[3]<0 ? -1. : 1.;
+                        Sum+=FVector4(Q[0],Q[1],Q[2],Q[3])*Sign;
+                    }
+                    Clip.Mean[K]=FQuat(Sum.X,Sum.Y,Sum.Z,Sum.W).GetNormalized();
+                }
             }
             UE_LOG(LogTemp,Display,TEXT("Gesto11: loaded %d clips, %d tracks at 60 Hz"),Count,Names.Num());
             return Reader.AtEnd();
         }
 
-        void Sample(int32 Id,double Time,const TArray<int32>& Map,int32 Hips,TArray<FTransform>& Pose) const
+        // Calm keeps that share of the clip's sway on the upper spine, neck and collars: the head
+        // and shoulders stay readable instead of rocking with every breath or stride.
+        void Sample(int32 Id,double Time,const TArray<int32>& Map,int32 Hips,TArray<FTransform>& Pose,double Calm=1.) const
         {
             const FClip& Clip=Clips[Id];
             const int32 Index=FMath::Clamp(FMath::FloorToInt(Time*60.),0,Clip.Frames-2);
@@ -85,7 +109,9 @@ namespace Gesto11
             {
                 const int32 K=5+4*I;
                 const FQuat From(A[K],A[K+1],A[K+2],A[K+3]),To(B[K],B[K+1],B[K+2],B[K+3]);
-                Pose[Map[I]].SetRotation(FQuat::Slerp(From,To,T).GetNormalized());
+                FQuat Q=FQuat::Slerp(From,To,T).GetNormalized();
+                if (Calm<1. && Quiet[I]) Q=FQuat::Slerp(Clip.Mean[I],Q,Calm).GetNormalized();
+                Pose[Map[I]].SetRotation(Q);
             }
         }
     };
@@ -261,6 +287,7 @@ bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh)
         bChecked=true;
         FShadyportMotionPlayer Probe;
         Probe.Blend=.16;
+        Probe.bRaw=true;
         int32 Frames=0;
         double Cm=0., Degrees=0.;
         TArray<FTransform> Sample=Ref.GetRefBonePose();
@@ -291,7 +318,8 @@ bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh)
     }
 #endif
     Local=Ref.GetRefBonePose();
-    Data.Sample(Current,Time,Indices,Pelvis,Local);
+    const double Calm=bRaw || Current!=Idle ? 1. : .35;
+    Data.Sample(Current,Time,Indices,Pelvis,Local,Calm);
     if (bStudy)
     {
         const FClip& Clip=Data.Clips[Current];

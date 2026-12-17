@@ -301,7 +301,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         Prop->SetStaticMesh(Models[Design]);
         Estaleiro::AttachModel(Prop,Design);
         OuterProp->SetStaticMesh(Models[WorldDesign]);
-        Estaleiro::AttachModel(OuterProp,WorldDesign);
+        Estaleiro::AttachModel(OuterProp,WorldDesign,true);
         Estaleiro::SetTag(LocalTag,Design,Pendant);
         Estaleiro::SetTag(RemoteTag,WorldDesign,Pendant);
         if (Utility || Releasing)
@@ -330,6 +330,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
         const int32 PreviousPose=LastPose;
         AnimStart=Now;
         LastPose=Pose;
+        // The reload clip ends in one frame. Ease the body from it into the carry.
+        if (PreviousPose>=0 && PreviousPose<8 && PreviousPose%4==2 && Pose!=PreviousPose)
+            CastChecked<UShadyportBodyMesh>(GetMesh())->BeginPoseBlend(.22);
         Arms->SetVisibility(Local && !Carry,true);
         OuterProp->SetVisibility(!Carry,true);
         if (Local && bGun && Action==2)
@@ -387,7 +390,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (GetNetMode()!=NM_DedicatedServer && bEvaluateBody)
     {
         CastChecked<UShadyportBodyMesh>(GetMesh())->bMotionFree=Carry && !HasCase() && !bConsuming && !Gesture.Active();
-        CastChecked<UShadyportBodyMesh>(GetMesh())->SetCarry(bGun && !HasCase() && Action!=2 && !bRagdoll,Dt);
+        // Empty hands and a lowered weapon share the gait's torso. Keeping it through the draw and the holster
+        // stops the chest from swapping clips at the start of a draw and snapping back when the holster ends.
+        CastChecked<UShadyportBodyMesh>(GetMesh())->SetCarry((bGun || Carry) && !HasCase() && Action!=2 && !bRagdoll,Dt);
         UpdateLowPose(Dt);
         // The held model follows the view pitch, so the shoulder view and other players
         // see the barrel on the line of fire instead of the idle clip's level hold.
@@ -399,7 +404,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         Body->SetHandMirror(LeftHold,Dt,false);
         // While mirrored the body places the model itself (see UShadyportBodyMesh::HeldModel).
         const bool bPlaced=LeftHold>0.f || Body->HandMirror()>0.f;
-        Body->HeldGrip=Estaleiro::ModelGrip(WorldDesign);
+        Body->HeldGrip=Estaleiro::BodyGrip(WorldDesign);
         Body->AimChest=Model ? 12.f : 30.f;
         if (bPlaced!=(OuterProp->GetAttachSocketName()==NAME_None))
         {
@@ -408,7 +413,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
             else
             {
                 OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
-                Estaleiro::AttachModel(OuterProp,WorldDesign);
+                Estaleiro::AttachModel(OuterProp,WorldDesign,true);
             }
         }
         Body->SetAim(FRotator::NormalizeAxis(GetBaseAimRotation().Pitch)*(1.f-TuckBlend),bReady ? 1.f : 0.f,

@@ -35,9 +35,17 @@ namespace Estaleiro
         const FQuat Orientation=Grip.Quaternion().Inverse()*Rest.Quaternion()*FRotator(0,90,0).Quaternion();
         return FTransform(Orientation,Orientation.RotateVector(Designs[Model].Centre));
     }
-    inline void AttachModel(UStaticMeshComponent* Item,int32 Model)
+    // The body seen from outside holds the Breaker with its palm beside the grip, not sunk into it.
+    // The first person view keeps ModelGrip so the sight line is unchanged.
+    inline FTransform BodyGrip(int32 Model)
     {
-        const FTransform Grip=ModelGrip(Model);
+        FTransform Grip=ModelGrip(Model);
+        if (Model==0) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(0,-2.5,0)));
+        return Grip;
+    }
+    inline void AttachModel(UStaticMeshComponent* Item,int32 Model,bool bBody=false)
+    {
+        const FTransform Grip=bBody ? BodyGrip(Model) : ModelGrip(Model);
         Item->SetRelativeLocationAndRotation(Grip.GetLocation(),Grip.GetRotation());
     }
     inline void SetTag(UStaticMeshComponent* Part,int32 Model,int32 Style)
