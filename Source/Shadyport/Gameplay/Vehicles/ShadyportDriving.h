@@ -268,7 +268,9 @@ namespace ShadyportDriving
             float frontForce=0, rearForce=0;
             if (braking)
             {
-                const float stop=-direction*tune.BrakeForce();
+                // Extra pedal braking only when reversing input while moving forward.
+                const float boost=forward>0.f && throttle<0.f && !handbrake ? 1.15f : 1.f;
+                const float stop=-direction*tune.BrakeForce()*boost;
                 frontForce=stop*.6f*frontGrip;
                 rearForce=stop*.4f*rearGrip;
             }
