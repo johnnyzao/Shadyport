@@ -42,6 +42,8 @@ struct FShadyportAdminMenu
     TArray<int32> Visible;
     TArray<TWeakObjectPtr<AActor>> Spawned;
 
+    bool bObjectsReady = false;
+    void LoadObjects();
     void RefreshCatalog();
     void Filter();
     void SetOpen(AShadyportPlayerController& PC, bool bEnable);

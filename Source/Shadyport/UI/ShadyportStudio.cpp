@@ -349,6 +349,17 @@ namespace ShadyportStudio
                 if (!Model.IsValid())
                 {
                     if (Loading.IsValid() && !Loading->HasLoadCompleted()) return true;
+#if WITH_EDITOR
+                    // Async loading can finish before the mesh compiler. Registering a
+                    // preview component then forces the game thread to wait for the build.
+                    if (Subject.Kind==FSubject::Mesh)
+                    {
+                        UObject* Asset=Loading.IsValid() ? Loading->GetLoadedAsset() : nullptr;
+                        if (!Asset) Asset=FSoftObjectPath(Subject.Path).ResolveObject();
+                        if (const auto* MeshAsset=Cast<UStaticMesh>(Asset); MeshAsset && MeshAsset->IsCompiling())
+                            return true;
+                    }
+#endif
                     Model=Pose();
                     if (!Model.IsValid() || !Frame(*Model)) { if (bPortrait) Focus={}; Finish(false); }
                     return true;

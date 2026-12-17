@@ -299,8 +299,44 @@ void ShadyportFleetMeshes::ShowPanes(UStaticMeshComponent& Part,uint8 Broken)
     }
 }
 
+namespace
+{
+    // LoadRaised owns these six immutable body geometries for the life of the game.
+    // Wheels and temporary meshes never enter this table.
+    struct FBodyTemplate
+    {
+        TUniquePtr<FMeshDescription> Layout;
+        TWeakObjectPtr<UStaticMesh> Original;
+    };
+    TMap<const ShadyportFleetMeshes::FGeometry*,FBodyTemplate> BodyTemplates;
+}
 UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<FVector3f>& Points)
 {
+    check(IsInGameThread());
+    auto* Cached=BodyTemplates.Find(&Geometry);
+    if (Cached && Cached->Layout && Cached->Original.IsValid() && Points.Num()==Geometry.Points.Num())
+    {
+        if (&Points==&Geometry.Points) return Cached->Original.Get();
+        // Faces have separate, consecutive vertices. Only positions and UVs
+        // change on impact. Preserve the intact normals and material groups.
+        FMeshDescription& Layout=*Cached->Layout;
+        FStaticMeshAttributes Attributes(Layout);
+        auto Positions=Attributes.GetVertexPositions();
+        auto UV=Attributes.GetVertexInstanceUVs();
+        for (int32 I=0;I<Points.Num();++I)
+        {
+            const FVector3f P=Points[I];
+            Positions[FVertexID(I)]=P;
+            UV.Set(FVertexInstanceID(I),0,FVector2f(P.X*.01f,(P.Y+P.Z)*.01f));
+        }
+        auto* Bent=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
+        Bent->GetStaticMaterials()=Cached->Original->GetStaticMaterials();
+        UStaticMesh::FBuildMeshDescriptionsParams Fast;
+        Fast.bMarkPackageDirty=false;
+        Fast.bCommitMeshDescription=false;
+        Fast.bFastBuild=true;
+        return Bent->BuildFromMeshDescriptions({&Layout},Fast) ? Bent : nullptr;
+    }
     const FString Paint=Geometry.Paint.ToString();
     FMeshDescription Description;
     FStaticMeshAttributes Fields(Description);
@@ -354,7 +390,13 @@ UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<
     Params.bMarkPackageDirty=false;
     Params.bCommitMeshDescription=false;
     Params.bFastBuild=true;
-    return Mesh->BuildFromMeshDescriptions({&Description},Params) ? Mesh : nullptr;
+    if (!Mesh->BuildFromMeshDescriptions({&Description},Params)) return nullptr;
+    if (Cached && &Points==&Geometry.Points)
+    {
+        Cached->Original=Mesh;
+        Cached->Layout=MakeUnique<FMeshDescription>(MoveTemp(Description));
+    }
+    return Mesh;
 }
 
 bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts)
@@ -450,6 +492,7 @@ bool ShadyportFleetMeshes::LoadRaised(int32 Variant,const TCHAR* Slug,const TCHA
         Part.Offset.Z=Raised;
         Part.Geometry=Geometry;
     }
+    if (!Loaded.IsEmpty()) BodyTemplates.FindOrAdd(Loaded[0].Geometry.Get());
     Cache.Add(FName(Slug),Loaded);
     Parts=MoveTemp(Loaded);
     return true;

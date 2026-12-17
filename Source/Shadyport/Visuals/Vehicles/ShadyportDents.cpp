@@ -1,4 +1,5 @@
 #include "ShadyportDents.h"
+#include "Async/Async.h"
 #include "ShadyportFleetMeshes.h"
 #include "ShadyportFleetHeight.h"
 #include "MeshElementRemappings.h"
@@ -279,31 +280,8 @@ namespace
         return Description.Triangles().Num()>0;
     }
 
-    // Render meshes are identical for GTs with the same damage signature.
-    // Keep only weak mesh handles so the engine can reclaim unused variants.
-    struct FVariants
+    void Deform(FMeshDescription& Description,const FBox& Bounds,const FDamageSignature& Damage)
     {
-        TWeakObjectPtr<UStaticMesh> Source;
-        TWeakObjectPtr<UStaticMesh> Body;
-        TMap<FDamageSignature,TWeakObjectPtr<UStaticMesh>> Built;
-    };
-
-    UStaticMesh* BuildDentedMesh(UStaticMesh& Source,UStaticMesh& Body,const FDamageSignature& Damage)
-    {
-        check(IsInGameThread());
-        static FVariants Panels,Lenses;
-        auto& Cache=(&Source==&Body) ? Panels : Lenses;
-        if (Cache.Source.Get()!=&Source || Cache.Body.Get()!=&Body)
-        {
-            Cache.Source=&Source;
-            Cache.Body=&Body;
-            Cache.Built.Reset();
-        }
-        if (auto* Ready=Cache.Built.FindRef(Damage).Get()) return Ready;
-        const auto* Rest=FShadyportDents::RestMesh(Source);
-        if (!Rest) return nullptr;
-        FMeshDescription Description(*Rest);
-        const FBox Bounds=FShadyportDents::RaisedBounds(Body);
         const FDeformation Shape{Bounds.GetCenter(),Bounds.GetExtent().ComponentMax(FVector(1.)),Damage};
         FStaticMeshAttributes Attr(Description);
         auto Positions=Attr.GetVertexPositions();
@@ -328,6 +306,76 @@ namespace
             Positions[Vertex]=FVector3f(Bent);
         }
 
+    }
+
+    // Only the intact template and in-flight work need strong references.
+    struct FVariants
+    {
+        TSharedPtr<const FMeshDescription> Base;
+        TStrongObjectPtr<UStaticMesh> Intact;
+        TMap<FDamageSignature,TFuture<bool>> Jobs;
+        TMap<FDamageSignature,TStrongObjectPtr<UStaticMesh>> Pending;
+        TWeakObjectPtr<UStaticMesh> Source;
+        TWeakObjectPtr<UStaticMesh> Body;
+        TMap<FDamageSignature,TWeakObjectPtr<UStaticMesh>> Built;
+    };
+
+    UStaticMesh* BuildDentedMesh(UStaticMesh& Source,UStaticMesh& Body,const FDamageSignature& Damage,bool* Waiting=nullptr)
+    {
+        check(IsInGameThread());
+        static FVariants Panels,Lenses;
+        auto& Cache=(&Source==&Body) ? Panels : Lenses;
+        if (Cache.Source.Get()!=&Source || Cache.Body.Get()!=&Body)
+        {
+            Cache.Base.Reset();
+            Cache.Intact.Reset();
+            Cache.Jobs.Reset();
+            Cache.Pending.Reset();
+            Cache.Source=&Source;
+            Cache.Body=&Body;
+            Cache.Built.Reset();
+        }
+        // Publish only completed meshes on the game thread. A repair or a later
+        // hit can supersede a job, so never install a result from a callback.
+        for (auto It=Cache.Jobs.CreateIterator();It;++It)
+        {
+            if (!It.Value().IsReady()) continue;
+            const auto Key=It.Key();
+            if (Cache.Built.Num()>=48) Cache.Built.Reset();
+            Cache.Built.Add(Key,It.Value().Get() ? Cache.Pending[Key].Get() : nullptr);
+            Cache.Pending.Remove(Key);
+            It.RemoveCurrent();
+        }
+        if (auto* Ready=Cache.Built.FindRef(Damage).Get()) return Ready;
+        if (Cache.Intact.IsValid() && Damage==FDamageSignature{}) return Cache.Intact.Get();
+        if (Waiting && Cache.Base && Cache.Intact.IsValid())
+        {
+            if (const auto* Failed=Cache.Built.Find(Damage); Failed && Failed->IsExplicitlyNull()) return nullptr;
+            *Waiting=true;
+            if (Cache.Jobs.Contains(Damage) || Cache.Jobs.Num()>=4) return nullptr;
+            auto* Result=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
+            Result->GetStaticMaterials()=Cache.Intact->GetStaticMaterials();
+            Result->CreateBodySetup();
+            Cache.Pending.Add(Damage,TStrongObjectPtr<UStaticMesh>(Result));
+            const FBox Bounds=FShadyportDents::RaisedBounds(Body);
+            Cache.Jobs.Add(Damage,Async(EAsyncExecution::ThreadPool,
+                [Base=Cache.Base,Keep=TStrongObjectPtr<UStaticMesh>(Result),Bounds,Damage]()
+                {
+                    FMeshDescription Copy(*Base);
+                    Deform(Copy,Bounds,Damage);
+                    UStaticMesh::FBuildMeshDescriptionsParams Params;
+                    Params.bMarkPackageDirty=false;
+                    Params.bCommitMeshDescription=false;
+                    Params.bFastBuild=true;
+                    return Keep->BuildFromMeshDescriptions({&Copy},Params);
+                }));
+            return nullptr;
+        }
+        const auto* Rest=FShadyportDents::RestMesh(Source);
+        if (!Rest) return nullptr;
+        FMeshDescription Description(*Rest);
+        const FBox Bounds=FShadyportDents::RaisedBounds(Body);
+        FStaticMeshAttributes Attr(Description);
         auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
         Mesh->GetStaticMaterials()=Source.GetStaticMaterials();
         if (&Source==&Body)
@@ -385,11 +433,17 @@ namespace
 #endif
         }
 
+        if (!(Damage==FDamageSignature{})) Deform(Description,Bounds,Damage);
         UStaticMesh::FBuildMeshDescriptionsParams Params;
         Params.bMarkPackageDirty=false;
         Params.bCommitMeshDescription=false;
         Params.bFastBuild=true;
         if (!Mesh->BuildFromMeshDescriptions({&Description},Params)) return nullptr;
+        if (Damage==FDamageSignature{})
+        {
+            Cache.Base=MakeShared<FMeshDescription>(MoveTemp(Description));
+            Cache.Intact.Reset(Mesh);
+        }
         if (Cache.Built.Num()>=48) Cache.Built.Reset();
         Cache.Built.Add(Damage,Mesh);
         return Mesh;
@@ -466,9 +520,9 @@ void FShadyportDents::Prepare(UStaticMeshComponent* Body,UStaticMeshComponent* L
     }
 }
 
-void FShadyportDents::Apply(UStaticMeshComponent* Body,uint32 Packed,uint8 /*Integrity*/,uint64 SideFolds,uint8 Broken)
+bool FShadyportDents::Apply(UStaticMeshComponent* Body,uint32 Packed,uint8 /*Integrity*/,uint64 SideFolds,uint8 Broken)
 {
-    if (!IsValid(Body) || !FApp::CanEverRender() || !Body->GetStaticMesh()) return;
+    if (!IsValid(Body) || !FApp::CanEverRender() || !Body->GetStaticMesh()) return true;
     if (!Original.IsValid()) Original=Body->GetStaticMesh();
     const FDamageSignature Next{Packed,SideFolds&0xffffffffffffull};
     if (VisibleBroken!=Broken)
@@ -476,30 +530,32 @@ void FShadyportDents::Apply(UStaticMeshComponent* Body,uint32 Packed,uint8 /*Int
         ShadyportFleetMeshes::ShowPanes(*Body,Broken);
         VisibleBroken=Broken;
     }
-    if (Next==FDamageSignature{VisibleDamage,VisibleSideFolds}) return;
-    VisibleDamage=Next.Packed;
-    VisibleSideFolds=Next.SideFolds;
+    if (Next==FDamageSignature{VisibleDamage,VisibleSideFolds}) return true;
+    bool Waiting=false;
 
 #if !UE_BUILD_SHIPPING
     const double Start=FPlatformTime::Seconds();
 #endif
-    UStaticMesh* Mesh=BuildDentedMesh(*Original.Get(),*Original.Get(),Next);
-    if (Mesh && Glass.IsValid() && OriginalGlass.IsValid())
+    UStaticMesh* Mesh=BuildDentedMesh(*Original.Get(),*Original.Get(),Next,&Waiting);
+    if ((Mesh || Waiting) && Glass.IsValid() && OriginalGlass.IsValid())
     {
-        auto* Lenses=BuildDentedMesh(*OriginalGlass.Get(),*Original.Get(),Next);
-        if (Lenses) Glass->SetStaticMesh(Lenses);
+        auto* Lenses=BuildDentedMesh(*OriginalGlass.Get(),*Original.Get(),Next,&Waiting);
+        if (!Waiting && Lenses) Glass->SetStaticMesh(Lenses);
     }
 #if !UE_BUILD_SHIPPING
-    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DENTS zones=%08x mesh=%d ms=%.2f side=%012llx"),
+    if (!Waiting) UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DENTS zones=%08x mesh=%d ms=%.2f side=%012llx"),
         Next.Packed,int(Mesh!=nullptr),1000.*(FPlatformTime::Seconds()-Start),static_cast<unsigned long long>(Next.SideFolds));
 #endif
+    if (Waiting) return false;
+    VisibleDamage=Next.Packed;
+    VisibleSideFolds=Next.SideFolds;
     if (Mesh)
     {
         Body->SetStaticMesh(Mesh);
         ShadyportFleetMeshes::ShowPanes(*Body,Broken);
         for (auto& Part:Fallback)
             if (Part.IsValid()) Part->SetVisibility(false);
-        return;
+        return true;
     }
 
     // Some cooked meshes release their CPU buffers. Use a short crease on each
@@ -542,4 +598,5 @@ void FShadyportDents::Apply(UStaticMeshComponent* Body,uint32 Packed,uint8 /*Int
         Part->SetRelativeScale3D(FVector(.045,.15+.48*Scale,.035+.09*Scale));
         Part->SetVisibility(true);
     }
+    return true;
 }

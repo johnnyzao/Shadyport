@@ -141,6 +141,7 @@ private:
     UFUNCTION(NetMulticast,Unreliable) void WreckBurst();
     TSharedPtr<struct FShadyportDents> Dents;
     uint8 VisiblePanes=0;
+    float DentCooldown=0.f;
     uint32 VisibleDents=0;
     uint64 VisibleSideFolds=0;
     uint8 VisibleIntegrity=100;

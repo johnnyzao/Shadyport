@@ -17,7 +17,7 @@ struct FShadyportDents
     void Prepare(UStaticMeshComponent* Body,UStaticMeshComponent* Lenses);
     // Packed stores front, rear, left and right. SideFolds stores rear, centre
     // and front for the left side, then the same three for the right side.
-    void Apply(UStaticMeshComponent* Body, uint32 Packed, uint8 Integrity, uint64 SideFolds=0,uint8 Broken=0);
+    bool Apply(UStaticMeshComponent* Body, uint32 Packed, uint8 Integrity, uint64 SideFolds=0,uint8 Broken=0);
 
 private:
     static constexpr uint32 FallbackZoneCount=10;
