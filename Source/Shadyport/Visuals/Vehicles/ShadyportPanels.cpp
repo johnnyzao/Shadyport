@@ -411,6 +411,9 @@ void AShadyportCar::GlassBurst_Implementation(uint64 Anchor)
     const FVector Origin=Barycentre(Points,Source.Faces[Face],Anchor,N);
     auto* FX=NewObject<UShadyportGlassBurst>(this);
     FX->Start(*Piece,Source.PaneBits,Source.Faces,Points,Bit,Origin);
+    // The pane rains down as loose splinters that outlive the breaking wave.
+    const FTransform& Pose=Piece->GetComponentTransform();
+    ShadyportContact::ShatterGlass(GetWorld(),Pose.TransformPosition(Origin),Pose.TransformVectorNoScale(N),1.f,GetVelocity());
 }
 
 void AShadyportCar::RegisterPulse(uint64 Anchor,bool CountDamage)

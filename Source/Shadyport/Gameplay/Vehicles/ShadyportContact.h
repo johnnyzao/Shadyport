@@ -24,6 +24,8 @@ namespace ShadyportContact
     // Refine only the cosmetic endpoint of an existing solid hit. No change to game rules.
     void Dress(UWorld* World,FHitResult& Hit,uint8& Kind,bool AudioDetail=false);
     void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,bool Fixed);
+    // Splinters of glass that fly, fall and glint on the ground. Strength 0..1.
+    void ShatterGlass(UWorld* World,const FVector& Point,const FVector& Normal,float Strength,const FVector& Carry=FVector::ZeroVector);
 }
 
 // One local pool per game world. No debris actors, replicated particles or physics bodies.
@@ -39,6 +41,7 @@ public:
     void PlayContact(FVector Point,FVector Normal,uint8 Kind,bool Fixed,float CarStrength=-1.f);
     void PlayBurst(const FVector& Hub,const FVector& Side,const FVector& Velocity,float Radius);
     void PlayDrag(const FVector& Ground,const FVector& Side,const FVector& Velocity);
+    void PlayShatter(const FVector& Point,const FVector& Normal,float Strength,const FVector& Carry=FVector::ZeroVector);
 #if !UE_BUILD_SHIPPING
     int32 MarkCount() const;
     int32 ChipCount() const;
@@ -63,6 +66,8 @@ private:
     // Tyres keep their own pieces, so sparks never steal the chips of an impact.
     UPROPERTY() TArray<TObjectPtr<class UMaterialInterface>> TyrePaint;
     void PrepareTyres();
+    // Glass keeps a third pool, so a shattered pane never steals tyre or impact pieces.
+    bool PrepareGlass();
     void Fling(int32 Colour,const FChip& Piece);
     class UStaticMeshComponent* MakePiece(class UStaticMesh* Mesh);
     int32 NextTyre=0;
