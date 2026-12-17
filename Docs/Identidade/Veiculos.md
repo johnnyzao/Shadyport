@@ -49,7 +49,8 @@ O carro anda sempre, mesmo com as rodas todas em jante. Valores do Maré GT, com
 - **Trovão.** As duas rodas de trás de cada lado dividem o efeito.
 - **Som.** O tiro num pneu inteiro dá só a pancada na borracha. O ar sai apenas no estouro. Depois disso, os tiros na jante soam a chapa. A jante nua ouve-se do lado que furou. Na gravação da saída do jogo, esse lado ficou 5 a 6,5 dB acima do outro entre 1 e 9 kHz. Com as quatro em jante, os lados diferem 0,1 dB. A [origem do som](../../Assets/Veiculos/Audio/Rim/README.md) está junto do ficheiro. O chiar dos pneus baixa com cada roda perdida. O estouro sai da posição da roda e alterna entre quatro variantes.
 - **Blindagem.** Pertence ao carro. Monta-se e retira-se em **K → Veículos → Pneus blindados**, no carro mais próximo. Mudar de jogo de pneus repõe os quatro. Nenhum carro vem blindado de origem.
-- **Reparação.** O kit de reparação, o regresso à garagem e a troca de modelo repõem os pneus. Os dois primeiros conservam a blindagem.
+- **Reparação.** Atribui o kit Estiva (Dockhand) ao slot 3 ou 4 da barra rápida. Com o inventário fechado, prime a tecla do slot enquanto estás parado e com os pés no chão. Se te moveres, a reparação é cancelada e conservas o kit. A reparação demora 6 segundos e pode ser iniciada de qualquer lado do carro parado, até 1,8 m dos limites da carroçaria. O capô abre automaticamente durante a reparação e regressa à posição anterior quando esta termina ou é interrompida. O kit repõe a integridade a 100% e repara vidros, pneus, carroçaria, motor e depósito, mantendo a blindagem. Funciona mesmo com integridade a zero, desde que o carro não tenha explodido. O regresso à garagem e a troca de modelo também repõem os pneus. O regresso à garagem conserva a blindagem.
+- **Reparação em rede.** Os outros jogadores veem o capô abrir, a ferramenta na mão e o gesto de reparação. Em 17/12/2026, `Tests/DamageNet.ps1 -Repair` passou no Pátio da Foz com um Bica, servidor dedicado local e dois clientes, também com `-LagMs 80`. O observador confirmou o fecho do capô e o fim do gesto tanto ao cancelar por movimento como ao concluir. O servidor só consumiu o kit na conclusão.
 
 **O que vem do GTA V.** Cada pneu tem a sua vida. Conta como furado abaixo de 1000 e como rebentado a 0 ([ScriptHookVDotNet](https://github.com/scripthookvdotnet/scripthookvdotnet/blob/main/source/scripting_v3/GTA/Entities/Vehicles/VehicleWheel.cs)). O jogo distingue o pneu furado da roda em jante ([SET_VEHICLE_TYRE_BURST](https://github.com/citizenfx/natives/blob/master/VEHICLE/SetVehicleTyreBurst.md), [IS_VEHICLE_TYRE_BURST](https://github.com/citizenfx/natives/blob/master/VEHICLE/IsVehicleTyreBurst.md)). Os pneus à prova de bala são uma opção do veículo ([SET_VEHICLE_TYRES_CAN_BURST](https://github.com/citizenfx/natives/blob/master/VEHICLE/SetVehicleTyresCanBurst.md)). Há servidores de FiveM que usam [um script à parte](https://forum.cfx.re/t/free-release-tyre-damage-force-vehicle-to-stop-when-tyres-have-popped/4818319) para parar os carros furados. Daí concluímos que, por defeito, continuam a andar. No Shadyport não existe o estado intermédio, por decisão do jogador.
 
@@ -74,8 +75,24 @@ A Regente e o Vértice ultrapassam as referências de propósito. O jogador mede
 
 Os valores estão em [ShadyportFleetHeight.h](../../Source/Shadyport/Gameplay/Vehicles/ShadyportFleetHeight.h). A mesma função sobe a chapa, os vidros, as colisões, as amolgadelas e a cabeça dos ocupantes. As rodas, as embaladeiras e os para-choques baixos mantêm a posição. Os ficheiros `.fvc` conservam as medidas originais.
 
+## Tidal GT · Maré GT
+
+A garagem da base e a Baía usam o identificador 6 para o Tidal GT aprovado. O Bica mantém o identificador 1 e continua a ser o carro inicial. O modelo original do estúdio conserva o índice 0. No menu de administrador, escolhe a entrada da garagem para usar a versão nova.
+
+O Tidal usa a classe de condução `Supercar`, com 2,92 m entre eixos. As vias dianteira e traseira medem 1,74 m e 1,86 m. O perfil de altura mantém a escala original. Os vidros do habitáculo dividem-se em quatro painéis independentes.
+
+Para gerar `mare.fvc` e `mareBay.fvc`, executa `node Tools/exportar_tidal.mjs` na raiz. O exportador lê `mare.glb` e `motor.json` de `Assets/Veiculos/Modelos/Mare/`. Um argumento opcional indica uma pasta de destino para comparar os ficheiros sem substituir os da frota.
+
+Com `UE_ROOT` definido e o editor Development compilado, `python Tests/frota_rede.py --development --tidal` testa a entrada do Tidal e do Bica no mesmo servidor local.
+
 ## Regente
 
 A Regente mede 3,164 m entre eixos. A garagem e a Baía usam o identificador 5. O Bica continua a ser o carro inicial.
 
 Consulta a [garagem e os controlos](../BaiaAberta.md#garagem-da-base), os [perfis de condução](../../Source/Shadyport/Gameplay/Vehicles/ShadyportDriving.h) e o [catálogo da frota](../../Source/Shadyport/Gameplay/Vehicles/ShadyportPlayableFleet.cpp).
+
+## Bagageiras no jogo
+
+No lugar do condutor, a tecla E abre e fecha a mala. O Bica, o Vértice e o Regente abrem a 40° e o Tidal GT a 35°. O Cais abre as duas portas laterais da traseira e o Trovão baixa a portinhola da caixa.
+
+Para regenerar os painéis dos cinco modelos além do Tidal, corre `node Tools/export_fleet_panels.mjs`. O Tidal mantém o exportador próprio. Para testar os seis modelos na Baía, cria `output/fleet-boots` e arranca o jogo com `-ShadyportWalkthrough -ShadyportPerspectiveTest -FleetBootCheck`. Verifica as seis linhas `FLEET_BOOT PASS` e as capturas fechada, a meio e aberta.

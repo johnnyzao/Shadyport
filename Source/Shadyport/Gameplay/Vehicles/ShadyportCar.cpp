@@ -24,6 +24,8 @@
 #include "Net/UnrealNetwork.h"
 #include "Sound/SoundWave.h"
 
+void PlayHoodAudio(AActor* Car,bool bOpening);
+
 namespace
 {
     const double LidHeight=ShadyportFleetHeight::Raise(0,82.+ShadyportFleetHeight::GTBase)-ShadyportFleetHeight::GTBase;
@@ -86,8 +88,14 @@ void AShadyportCar::BeginPlay()
         Dents->Prepare(Body,Lenses);
     }
     for (int32 Slot=0;Slot<Body->GetNumMaterials();++Slot)
-        if (Body->GetMaterial(Slot) && Body->GetMaterial(Slot)->GetName().Contains(TEXT("Body")))
+        if (Body->GetMaterial(Slot) && Body->GetMaterial(Slot)->GetName().Contains(TEXT("Body")) &&
+            Slot!=Body->GetStaticMesh()->GetMaterialIndex(TEXT("GTBonnet")))
             Paint=Body->CreateDynamicMaterialInstance(Slot);
+    if (Paint && Body->GetStaticMesh())
+    {
+        const int32 HoodSlot=Body->GetStaticMesh()->GetMaterialIndex(TEXT("GTBonnet"));
+        if (HoodSlot!=INDEX_NONE) Body->SetMaterial(HoodSlot,Paint);
+    }
     Lid=Part(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube")),FVector(-175,0,LidHeight));
     Lid->SetRelativeScale3D(FVector(.53,1.28,.045));
     Lid->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Palette/M_rubber")));
@@ -129,6 +137,7 @@ void AShadyportCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
     DOREPLIFETIME(AShadyportCar,Crumple);
     DOREPLIFETIME(AShadyportCar,SideFolds);
     DOREPLIFETIME(AShadyportCar,BrokenPanes);
+    DOREPLIFETIME(AShadyportCar,bRepairHood);
     DOREPLIFETIME(AShadyportCar,TyreHits);
     DOREPLIFETIME(AShadyportCar,bArmouredTyres);
     DOREPLIFETIME(AShadyportCar,Pits);
@@ -473,7 +482,15 @@ void AShadyportCar::Tick(float Dt)
         Wheels[I]->SetRelativeLocationAndRotation(Centre,FRotator(I%2 ? -Spin : Spin,Yaw,Buckled*10.));
     }
     // Recover progress from the physical angle so reversing mid-stroke stays continuous.
-    if (HasAuthority() && (bOpen ? OpenAngle<68.f : OpenAngle>0.f))
+    const bool FleetBoot=FleetVariant!=0;
+    if (FleetBoot && HasAuthority() && (bOpen ? OpenAngle<68.f : OpenAngle>0.f))
+    {
+        // Invert smoothstep before stepping so a reversal preserves the current angle.
+        const float U=.5f-FMath::Sin(FMath::Asin(FMath::Clamp(1.f-2.f*OpenAngle/68.f,-1.f,1.f))/3.f);
+        const float T=FMath::Clamp(U+(bOpen ? Dt/.95f : -Dt/.72f),0.f,1.f);
+        OpenAngle=68.f*T*T*(3.f-2.f*T);
+    }
+    else if (HasAuthority() && (bOpen ? OpenAngle<68.f : OpenAngle>0.f))
     {
         const float Travel=FleetDoors.IsEmpty() ? 1.f : 1.16f;
         const float Remaining=FMath::Sqrt(FMath::Clamp(1.f-OpenAngle/68.f,0.f,1.f));
@@ -492,7 +509,8 @@ void AShadyportCar::Tick(float Dt)
         {
             const FVector Point=Boot();
             const float Gain=FMath::Clamp(1.f-FVector::Distance(Listener->PlayerCameraManager->GetCameraLocation(),Point)/1800.f,0.f,1.f);
-            if (Gain>0.f)
+            if (Gain>0.f && FleetBoot) PlayHoodAudio(this,bRelease);
+            else if (Gain>0.f)
             {
                 const float Pitch=FleetDoors.IsEmpty() ? 1.f : .86f;
                 if (auto* Click=ShadyportSfx::Load(TEXT("Latch")))
@@ -504,6 +522,7 @@ void AShadyportCar::Tick(float Dt)
         }
     }
     MoveFleetParts(Dt);
+    UpdateHood(Dt);
     const double Tail=((Crumple>>8)&255u)*.01;
     const FRotator Tilt(-OpenAngle+10.*Tail,0,3.*Tail);
     Lid->SetRelativeLocationAndRotation(FVector(-149+18.*Tail,0,LidHeight+6.*Tail)+Tilt.RotateVector(FVector(-26,0,0)),Tilt);
@@ -662,7 +681,7 @@ void AShadyportCharacter::ServerUseCar_Implementation(FRotator ExitView)
 }
 void AShadyportCharacter::ServerHatch_Implementation()
 {
-    AShadyportCar* Car=Ride ? Ride.Get() : AShadyportCar::Near(this,true);
+    AShadyportCar* Car=Ride ? Ride.Get() : AShadyportPlayerController::FieldNearbyBoot(*this);
     if (!Out() && Car && Car->Running() && (!Ride || Car->Driver==this) && GetWorld()->GetGameState<AShadyportGameState>()->Cargo!=Car)
     { Car->bOpen=!Car->bOpen; Car->ForceNetUpdate(); }
 }

@@ -27,9 +27,10 @@ namespace ShadyportTrade
     constexpr bool Wear(int Id) { return Id>=Bica && Id<=Ribeira; }
     constexpr bool Valid(int Id) { return Id>=Bica && Id<Count; }
     constexpr bool Walk(int Id) { return Id==Vigia || Id==Ribeira; }
-    constexpr bool MobileUse(int Id) { return Valid(Id) && !Wear(Id); }
+    constexpr bool MobileUse(int Id) { return Valid(Id) && !Wear(Id) && Id!=Estiva; }
     constexpr bool CanContinueUse(int Id,bool Grounded,double Speed)
     {
+        if (Id==Estiva) return Grounded && Speed<.1;
         return MobileUse(Id) || (Wear(Id) && Grounded && Speed<=(Walk(Id) ? 565. : 5.));
     }
     constexpr int Amount(uint64_t Stock,int Id)

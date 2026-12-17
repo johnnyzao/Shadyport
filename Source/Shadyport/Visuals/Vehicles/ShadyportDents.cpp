@@ -434,6 +434,31 @@ namespace
 #endif
         }
 
+        // Keep the GT bonnet in the same deformation cache as the surrounding panels.
+        if (&Source==&Body)
+        {
+            const auto Positions=Attr.GetVertexPositions();
+            FPolygonGroupID Hood(INDEX_NONE);
+            for (const auto T:Description.Triangles().GetElementIDs())
+            {
+                const auto V=Description.GetTriangleVertices(T);
+                const FVector3f P=(Positions[V[0]]+Positions[V[1]]+Positions[V[2]])/3.f;
+                if (P.X<92 || P.X>207 || FMath::Abs(P.Y)>56 || P.Z<45) continue;
+                const auto Polygon=Description.GetTrianglePolygon(T);
+                const int32 Slot=Mesh->GetMaterialIndex(GroupNames[Description.GetPolygonPolygonGroup(Polygon)]);
+                const auto* Material=Slot==INDEX_NONE ? nullptr : Mesh->GetMaterial(Slot);
+                if (!Material || !Material->GetName().Contains(TEXT("Body"))) continue;
+                if (Hood==FPolygonGroupID(INDEX_NONE))
+                {
+                    Hood=Description.CreatePolygonGroup();
+                    GroupNames[Hood]=TEXT("GTBonnet");
+                    FStaticMaterial Panel=Mesh->GetStaticMaterials()[Slot];
+                    Panel.MaterialSlotName=TEXT("GTBonnet");
+                    Mesh->GetStaticMaterials().Add(Panel);
+                }
+                Description.SetPolygonPolygonGroup(Polygon,Hood);
+            }
+        }
         if (!(Damage==FDamageSignature{})) Deform(Description,Bounds,Damage);
         UStaticMesh::FBuildMeshDescriptionsParams Params;
         Params.bMarkPackageDirty=false;

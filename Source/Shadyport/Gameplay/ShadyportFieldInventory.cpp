@@ -127,7 +127,7 @@ void AShadyportPlayerController::ResetPatioInventory(AShadyportCharacter& Runner
     CloseFieldInventory();
     FieldPack.Reset();
     FieldEquipment.Reset();
-    FieldShortcuts.Init(0,6);
+    FieldShortcuts.Init(0,HotbarSize(Wallet.Pack));
     if (ShadyportAlpha::Equips(GetWorld()))
     {
         bFieldReady=false;
@@ -194,7 +194,7 @@ bool AShadyportPlayerController::EquipPatioItem(AShadyportCharacter& Runner,int3
         FieldPack=MoveTemp(Pack);
         if (!FieldShortcuts.Contains(Next.Id))
         {
-            const int32 Free=FieldShortcuts[Next.Cell] ? FieldShortcuts.IndexOfByKey(0) : Next.Cell;
+            const int32 Free=FieldShortcuts[Next.Cell] ? FreeShortcut(FieldShortcuts,WeaponBase) : Next.Cell;
             if (Free!=INDEX_NONE) FieldShortcuts[Free]=Next.Id;
         }
     }
@@ -209,7 +209,7 @@ void AShadyportPlayerController::BeginField(AShadyportCharacter& Runner)
     auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
     const auto* Identity=Runner.GetPlayerState<AShadyportPlayerState>();
     if (!Game || !Identity) return;
-    FieldShortcuts.Init(0,6);
+    FieldShortcuts.Init(0,HotbarSize(Wallet.Pack));
     for (uint8 K=UtilityBase;IsUtility(K);++K)
         Insert(FieldPack,NewItem(*GetWorld()->GetAuthGameMode<AShadyportGameMode>(),K,true));
     if (Identity->Profile!=ShadyportCity::Civil)
@@ -253,6 +253,7 @@ void AShadyportPlayerController::SyncFieldPack(AShadyportCharacter& Runner)
 {
     auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
     if (!Game) return;
+    FieldShortcuts.SetNumZeroed(HotbarSize(Wallet.Pack));
     const auto Sync=[&](uint8 Kind,int32 Count)
     {
         int32 Present=0;
@@ -344,6 +345,28 @@ void AShadyportPlayerController::FieldTick(AShadyportCharacter& Runner)
 void AShadyportPlayerController::ServerFieldAccess_Implementation(int32 Request,uint8 Wanted,AActor* Target)
 {
     FieldAuthorityRequest=Request;
+    if (FieldAuthorityMode==Mode(EMode::Vehicle))
+    {
+        if (auto* Car=Cast<AShadyportCar>(FieldTarget.Get()); Car && Car->bOpen)
+        {
+            bool OtherViewer=false;
+            for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+            {
+                const auto* Other=Cast<AShadyportPlayerController>(It->Get());
+                if (Other && Other!=this && Other->FieldTarget.Get()==Car &&
+                    Other->FieldAuthorityMode==Mode(EMode::Vehicle))
+                {
+                    OtherViewer=true;
+                    break;
+                }
+            }
+            if (!OtherViewer)
+            {
+                Car->bOpen=false;
+                Car->ForceNetUpdate();
+            }
+        }
+    }
     FieldAuthorityMode=0;
     FieldTarget.Reset();
     FieldExternal.Reset();
@@ -511,19 +534,9 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         }
         else
         {
-            if (!FieldShortcuts.IsValidIndex(Cell)) return;
+            if (!CanBindShortcut(FieldShortcuts,FieldPack,FieldEquipment,Item,Cell)) return;
             if (Previous!=INDEX_NONE) Swap(FieldShortcuts[Previous],FieldShortcuts[Cell]);
-            else
-            {
-                if (IsUtility(Item.Kind))
-                {
-                    int32 Left=UtilitySlots;
-                    for (int32 Key:FieldShortcuts)
-                        if (const auto* Bound=Find(FieldPack,Key); Key!=FieldShortcuts[Cell] && Bound && IsUtility(Bound->Kind)) --Left;
-                    if (Left<=0) { CityNotice(TEXT("All four utility shortcuts are in use")); return; }
-                }
-                FieldShortcuts[Cell]=ItemId;
-            }
+            else FieldShortcuts[Cell]=ItemId;
         }
         ForceNetUpdate();
         return;
@@ -619,7 +632,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             }
             else if (!FieldShortcuts.Contains(Item.Id))
             {
-                const int32 Free=FieldShortcuts.IsValidIndex(Cell) && !FieldShortcuts[Cell] ? Cell : FieldShortcuts.IndexOfByKey(0);
+                const int32 Free=FieldShortcuts.IsValidIndex(Cell) && !FieldShortcuts[Cell] ? Cell : FreeShortcut(FieldShortcuts,WeaponBase);
                 if (Free!=INDEX_NONE) FieldShortcuts[Free]=Item.Id;
             }
         }
@@ -683,7 +696,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         Remove(*Source,Item.Id);
         Item.Cell=uint8(Cell);
         Destination->Add(Item);
-        if (Destination==External)
+        if (Destination==External || (Source==&FieldEquipment && IsWeapon(Item.Kind)))
             for (int32& Key : FieldShortcuts) if (Key==Item.Id) Key=0;
         if (Source==External && (Item.Kind==Silk || Item.Kind==Watch))
             if (auto* Identity=Runner->GetPlayerState<AShadyportPlayerState>(); Identity && Identity->Profile==ShadyportCity::Thief)
@@ -731,10 +744,10 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
         return;
     }
     if (!Supplies(Item->Kind) || Applying) return;
+    if (Item->Kind==ShadyportTrade::Estiva && (FieldAuthorityMode || !FieldShortcuts.Contains(ItemId))) return;
     if (Item->bPersonal && !GetWorld()->GetGameState<AShadyportGameState>()->Block)
     {
-        ServerTrade(Item->Kind,false,true);
-        if (Applying==Item->Kind) FieldApplying=Item->Id;
+        ProcessTrade(Item->Kind,false,true,ItemId);
         return;
     }
     // The test yard uses a temporary wallet, independent of the city account.

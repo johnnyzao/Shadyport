@@ -13,7 +13,7 @@ namespace
     using ShadyportHUDCanvas::FClay;
     using ShadyportHUDCanvas::Paint;
 
-    constexpr int32 Columns=6, Rows=5, KeyCount=6;
+    constexpr int32 Columns=6, Rows=5, MaxKeys=6;
     constexpr float Gap=5.f, Padding=12.f, Header=46.f;
     const auto White=Paint(0xfffdf8), Gold=Paint(0xffc01a), Teal=Paint(0xfffdf8), Pale=Paint(0xa8bdd0);
     const auto Deep=Paint(0x0c1726,.94f);
@@ -73,7 +73,7 @@ namespace
 
     struct FLayout
     {
-        FArea Pack,External,Equipment,Quick,Mounts[3],Keys[KeyCount],Detail,Actions[2];
+        FArea Pack,External,Equipment,Quick,Mounts[3],Keys[MaxKeys],Detail,Actions[2];
         FString Labels[2];
 
         FLayout(const FView& V,float Width,float Height)
@@ -85,7 +85,7 @@ namespace
                 // Convert Bruma's outer margins to this canvas.
                 const float Unit=FMath::Min(Width/1600.f,Height/900.f);
                 float Right=Width-32*Unit;
-                for (int32 I=KeyCount-1;I>=0;--I)
+                for (int32 I=V.SlotCount-1;I>=0;--I)
                 {
                     const float Span=I<2 ? 108.f : 58.f;
                     Keys[I]={Right-Span,Height-24*Unit-58,Span,58};
@@ -140,14 +140,14 @@ namespace
             }
             if (Belt.W>0)
             {
-                const float Step=(Belt.W+Gap)/KeyCount;
-                for (int32 I=0;I<KeyCount;++I) Keys[I]={Belt.X+I*Step,Belt.Y,Step-Gap,Belt.H};
+                const float Step=(Belt.W+Gap)/V.SlotCount;
+                for (int32 I=0;I<V.SlotCount;++I) Keys[I]={Belt.X+I*Step,Belt.Y,Step-Gap,Belt.H};
             }
         }
 
         FHit Locate(const FView& V,FVector2D Point) const
         {
-            for (int32 I=0;I<KeyCount;++I)
+            for (int32 I=0;I<V.SlotCount;++I)
                 if (Keys[I].Contains(Point))
                 {
                     const auto* P=AtSlot(V.Hotbar,I);
@@ -427,8 +427,8 @@ namespace
             if (V.UsedCells>0) B.Panel(X-17,Y+20,34.f*V.UsedCells/(Columns*Rows),3,
                 V.UsedCells>=Columns*Rows ? Paint(0xff6b3d) : Signal,1);
         }
-        else Heading(B,L.Quick,EZone::Hotbar,TEXT("Hotbar"),FString::Printf(TEXT("Utilities %d/%d"),V.UtilityCount,V.UtilityCapacity),Occupied(V.Hotbar),KeyCount);
-        for (int32 N=Closed && V.Unbound.Id ? -1 : 0;N<KeyCount;++N)
+        else Heading(B,L.Quick,EZone::Hotbar,TEXT("Hotbar"),FString::Printf(TEXT("Utilities %d/%d"),V.UtilityCount,V.UtilityCapacity),Occupied(V.Hotbar),V.SlotCount);
+        for (int32 N=Closed && V.Unbound.Id ? -1 : 0;N<V.SlotCount;++N)
         {
             const FArea A=N<0 ? FArea{L.Keys[0].X-108-Gap,L.Keys[0].Y,108,58} : L.Keys[N];
             const auto* I=N<0 ? &V.Unbound : AtSlot(V.Hotbar,N);
@@ -474,6 +474,7 @@ namespace
                 else B.Label(I->Name,A.CX(),A.Y+A.H-14,15,White,A.W-7,true);
                 if (I->Wait>0) Cooldown(B,A,I->Wait);
             }
+            else if (N>=4) B.Label(N==4 ? TEXT("Grenades") : TEXT("Healing"),A.CX(),A.CY(),14,White,A.W-8,true);
             else Plus(B,A,Hover);
             Badge(B,A.X+A.W-24,A.Y+5,N,Active);
         }
@@ -565,7 +566,7 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
     if (!View.Notice.IsEmpty())
     {
         const bool Closed=View.Mode==EMode::Closed;
-        const float X=Closed ? Layout.Keys[KeyCount/2].CX() : Width*.5f;
+        const float X=Closed ? Layout.Keys[View.SlotCount/2].CX() : Width*.5f;
         const float Y=(Closed ? Layout.Keys[0].Y : Layout.Pack.Y)-41;
         Frame(Board,{X-182,Y,364,34},Paint(0xffc01a,.75f),Deep,1,6);
         Board.Note(View.Notice,X,Y+17,16,White,344,true);

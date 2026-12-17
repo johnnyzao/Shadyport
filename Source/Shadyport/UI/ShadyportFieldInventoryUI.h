@@ -32,7 +32,7 @@ namespace ShadyportFieldInventoryUI
         TArray<FItem> Pack, External, Equipment, Hotbar;
         FString SourceName, SourceDetail, Notice;
         FItem Unbound;
-        int32 UsedCells=0, UtilityCount=0, UtilityCapacity=0;
+        int32 SlotCount=2, UsedCells=0, UtilityCount=0, UtilityCapacity=0;
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;
         FIntPoint GrabOffset=FIntPoint::ZeroValue;
         FVector2D Cursor=FVector2D::ZeroVector;

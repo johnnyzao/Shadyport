@@ -142,7 +142,7 @@ FString FShadyportAlphaNet::Fault(const AShadyportPlayerController& PC,const ASh
             else ++Count.FindOrAdd(Item.Kind);
     int32 Keys=0;
     for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
-    if (Weapons==Estaleiro::Count && Count.FindRef(ShadyportTrade::Plate)==Plates && Keys==5 &&
+    if (Weapons==Estaleiro::Count && Count.FindRef(ShadyportTrade::Plate)==Plates && Keys==2 && PC.FieldShortcuts.Num()==2 &&
         Count.FindRef(ShadyportTrade::Dobra)==ShadyportAlpha::Bandages && Count.FindRef(ShadyportTrade::Posto)==ShadyportAlpha::Kits &&
         Count.FindRef(ShadyportTrade::Seringa)==ShadyportAlpha::Syringes && Count.FindRef(ShadyportTrade::Cocaine)==ShadyportAlpha::Cocaines && Count.FindRef(ShadyportTrade::Vigia)==1 && Runner.PlateVest==ShadyportTrade::Vigia && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
     return FString::Printf(TEXT("kit weapons=%d plates=%d bandages=%d kits=%d syringes=%d cocaine=%d vest=%d keys=%d"),Weapons,
@@ -289,7 +289,9 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
         if (Runner.Armor>=100 || Runner.Armor<=0 || !Waited(1.)) return;
         if (PC.FieldPack.FilterByPredicate([](const FShadyportFieldItem& Item){ return Item.Kind==ShadyportTrade::Plate; }).Num()<ShadyportAlpha::Plates)
         { Advance(Stage,TEXT("plate-used")); return; }
-        if (!PC.Applying) PC.ServerFieldUse(PC.FieldShortcuts[2]);
+        if (!PC.Applying)
+            if (const auto* Plate=PC.FieldPack.FindByPredicate([](const FShadyportFieldItem& Item){ return Item.Kind==ShadyportTrade::Plate; }))
+                PC.ServerFieldUse(Plate->Id);
         break;
     case 2:
         if (Runner.Out()) Advance(Stage,TEXT("out"));

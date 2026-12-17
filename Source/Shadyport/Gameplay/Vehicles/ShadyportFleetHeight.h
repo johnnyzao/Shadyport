@@ -15,6 +15,7 @@ namespace ShadyportFleetHeight
         {62.3,270.5,300.0}, // Thunder, 6x6 off-roader
         {43.6,175.2,198.0}, // Apex, sport SUV
         {38.2,164.6,188.0}, // Regent, sport saloon
+        {75.0,156.0,156.0}, // Tidal GT, approved mesh at its authored height
     };
     // Height of the GT mesh origin above the road.
     inline constexpr double GTBase=14.;

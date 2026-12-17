@@ -1,4 +1,5 @@
 #include "ShadyportCar.h"
+#include "ShadyportRepair.h"
 #include "ShadyportDents.h"
 #include "ShadyportContact.h"
 #include "ShadyportGame.h"
@@ -50,7 +51,7 @@ namespace
 
 bool AShadyportCar::RepairInPlace()
 {
-    if (!HasAuthority() || !Integrity || (Integrity>=100 && Pits.IsEmpty() && !BrokenPanes && !TyreHits) || bBurnt || FMath::Abs(Speed)>5) return false;
+    if (!HasAuthority() || !ShadyportRepair::CanRepair(*this)) return false;
     ResetDamage();
     ForceNetUpdate();
     return true;

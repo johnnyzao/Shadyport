@@ -41,7 +41,7 @@ namespace
             {TEXT("Use"),TEXT("Interact"),EKeys::E},
             {TEXT("Inventory"),TEXT("Personal inventory"),EKeys::B},
             {TEXT("Car"),TEXT("Enter or exit car"),EKeys::F},
-            {TEXT("Hatch"),TEXT("Open or close trunk"),EKeys::X},
+            {TEXT("LookBack"),TEXT("Look back in vehicle"),EKeys::X},
             {TEXT("Drop"),TEXT("Drop the bag"),EKeys::G},
             {TEXT("Pass"),TEXT("Throw the bag"),EKeys::V},
             {TEXT("Caldeira"),TEXT("Caldera"),EKeys::U},
@@ -357,7 +357,6 @@ void ShadyportKeys::FEditor::Move(const FKey& Key,int32 Extras)
         else if (Step) Row=Step>0 ? (Row==Count ? 0 : Rows) : (Row==Count ? 3*Rows-1 : int32(EShadyportAction::FastMove)-1);
         return;
     }
-    // The fourth column ends one row early, at Last.
     const int32 Special=int32(EShadyportAction::FastMove),Last=Special-1;
     const bool Right=Row==Special || (Row/Rows)%2==1;
     if (Side)

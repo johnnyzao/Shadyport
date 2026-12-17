@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$KeepLogs)
+param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$Repair,[switch]$KeepLogs)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
@@ -16,6 +16,7 @@ function Start-DamagePeer([string]$role,[string]$travel) {
     $options='-ShadyportDamageNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($KillFeed) { $options+=" -ShadyportKillNet" }
+    if ($Repair) { $options=$options.Replace('-ShadyportDamageNet','-ShadyportRepairNet') }
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
     $arguments='"'+$project+'" '+$travel+' '+$options
     $jobs[$role]=Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList $arguments -WindowStyle Hidden -PassThru
@@ -25,7 +26,8 @@ try {
     if (!$held) { throw 'Unreal queue timeout' }
     if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "Port $Port busy" }
     $dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/damage-net-'+[guid]::NewGuid().ToString('N')))).FullName
-    Start-DamagePeer server "/Game/Shadyport/Maps/Patio?Admin?Parque -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
+    $room=if ($Repair) {'?Alpha'} else {'?Admin?Parque'}
+    Start-DamagePeer server "/Game/Shadyport/Maps/Patio$room -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
     $end=(Get-Date).AddSeconds(180)
     do {
         Start-Sleep -Seconds 1
@@ -34,6 +36,18 @@ try {
     foreach ($role in 'first','second') {
         $profile=if ($role -eq 'second') {1} else {0}
         Start-DamagePeer $role ('127.0.0.1:'+$Port+'?Profile='+$profile+' -game -RenderOffscreen -windowed -ResX=960 -ResY=540 -ExecCmds="t.MaxFPS 45"')
+    }
+    if ($Repair) {
+        $end=(Get-Date).AddSeconds(180)
+        do {
+            Start-Sleep -Seconds 1
+            foreach ($role in $jobs.Keys) { if ($jobs[$role].HasExited) { throw "$role exited" } }
+            $events=@(Get-ChildItem -LiteralPath $dir -Filter '*.log' | Select-String 'REPAIR_NET (PASS|FAIL)')
+            if ($events -match 'REPAIR_NET FAIL') { throw 'Repair network check failed' }
+            if ((Get-Date) -gt $end) { throw 'Repair network check timed out' }
+        } until (($events -match 'PASS server').Count -eq 2 -and ($events -match 'PASS observer').Count -eq 2 -and ($events -match 'PASS owner').Count -eq 1)
+        $events.Line
+        return
     }
     if ($KillFeed) {
         $end=(Get-Date).AddSeconds(170)
@@ -98,7 +112,7 @@ try {
 } catch {
     $KeepLogs=$true
     foreach ($role in $jobs.Keys) {
-        Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'SHADYPORT_FOLD|SHADYPORT_NET|Error:|Fatal|Failure|Join succeeded|Join request' -ErrorAction SilentlyContinue |
+        Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'REPAIR_NET|SHADYPORT_FOLD|SHADYPORT_NET|Error:|Fatal|Failure|Join succeeded|Join request' -ErrorAction SilentlyContinue |
             Select-Object -Last 6 -ExpandProperty Line
     }
     throw
