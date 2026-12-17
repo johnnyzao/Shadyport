@@ -29,6 +29,10 @@ class AShadyportCar;
 struct FShadyportKill
 {
     FString Killer,Victim,Assist;
+    // Guild tag (sigla) of each name, as on the nametag, or empty without a guild.
+    FString KillerTag,VictimTag,AssistTag;
+    // Packed guild emblem of each name (ShadyportGuildEmblem::PackLook), or -1 without a guild.
+    int32 KillerLook=-1,VictimLook=-1,AssistLook=-1;
     int32 KillerJob=0,VictimJob=0,AssistJob=0;
     bool Head=false,Smoke=false,Blind=false,FlashAssist=false;
     uint8 WeaponId=255;
@@ -101,8 +105,10 @@ public:
     void CaseSound(uint8 Cue,FVector_NetQuantize At);
     TArray<FShadyportKill> Kills;
     UFUNCTION(NetMulticast,Reliable)
-    void AnnounceKill(const FString& KillerName,uint8 KillerRole,const FString& VictimName,uint8 VictimRole,
-                      const FString& AssistName,uint8 AssistRole,bool bHead,bool bSmoke,bool bBlind,uint8 WeaponId);
+    void AnnounceKill(const FString& KillerName,const FString& KillerTag,int32 KillerLook,uint8 KillerRole,
+                      const FString& VictimName,const FString& VictimTag,int32 VictimLook,uint8 VictimRole,
+                      const FString& AssistName,const FString& AssistTag,int32 AssistLook,uint8 AssistRole,
+                      bool bHead,bool bSmoke,bool bBlind,uint8 WeaponId);
     double LastBounceAudio=-1.0;
     virtual void Tick(float Dt) override;
     AShadyportGameState();

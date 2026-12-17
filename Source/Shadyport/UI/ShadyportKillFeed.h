@@ -6,6 +6,7 @@
 #include "ShadyportKillIcons.h"
 #include "ShadyportCaldeira.h"
 #include "ShadyportEstaleiro.h"
+#include "ShadyportGuildEmblem.h"
 
 namespace ShadyportHUDCanvas
 {
@@ -36,9 +37,16 @@ namespace ShadyportHUDCanvas
             {
                 return Paint(Job==ShadyportCity::Thief ? 0xff5252 : Job==ShadyportCity::Police ? 0x9ccbfd : 0xffffff,Alpha);
             };
-            const FString Helper=K.Assist.IsEmpty()?FString():FString(TEXT("+ "))+K.Assist;
-            const float A=WidthOf(K.Killer,20), H=Helper.IsEmpty()?0:WidthOf(Helper,18)+5;
-            const float V=FMath::Max(47.f,WidthOf(K.Victim,20));
+            // The guild emblem and sigla lead each name, as on the nametag stamp.
+            constexpr float Mark=20, MarkGap=4;
+            const auto MarkW=[&](int32 Look){ return Look>=0 ? Mark+MarkGap : 0.f; };
+            const FString HelperName=(K.AssistTag.IsEmpty()?FString():K.AssistTag+TEXT(" "))+K.Assist;
+            const float KT=K.KillerTag.IsEmpty()?0:WidthOf(K.KillerTag,16)+5, VT=K.VictimTag.IsEmpty()?0:WidthOf(K.VictimTag,16)+5;
+            const float KN=WidthOf(K.Killer,20), VN=WidthOf(K.Victim,20);
+            const float KE=MarkW(K.KillerLook), VE=MarkW(K.VictimLook), AE=K.Assist.IsEmpty()?0:MarkW(K.AssistLook);
+            const float Plus=K.Assist.IsEmpty()?0:WidthOf(TEXT("+"),18)+5;
+            const float A=KE+KT+KN, H=K.Assist.IsEmpty()?0:Plus+AE+WidthOf(HelperName,18)+5;
+            const float V=FMath::Max(47.f,VE+VT+VN);
             const int32 Count=int32(K.Head)+K.Smoke+K.Blind+K.FlashAssist;
             const float W=46+A+H+27+55+FMath::Max(0,23*Count-5)+V+16;
             const float Left=Right-W;
@@ -47,9 +55,30 @@ namespace ShadyportHUDCanvas
             B.Box(Right-3,Y,3,35,Role(K.VictimJob));
             const auto Shadow=Paint(0x000000,Alpha*.85f);
             float X=Left+46;
-            B.DrawLabel(K.Killer,X,Y+17.5f,20,Role(K.KillerJob),132,0,Face,0,Shadow);
-            if (H>0) B.DrawLabel(Helper,X+A+5,Y+17.5f,18,Role(K.AssistJob),132,0,Face,0,Shadow);
+            const auto TagInk=[&](int32 Job){ return Role(Job).CopyWithNewOpacity(.75f*Alpha); };
+            // One colour with a dark offset, the same mono stamp the nametag draws.
+            const auto Emblem=[&](int32 Look,const FString& Tag,int32 Job,float CX)
+            {
+                if (Look<0) return;
+                ShadyportGuildEmblem::FDesign D;
+                ShadyportGuildEmblem::UnpackLook(uint32(Look),D);
+                D.Tag=Tag;
+                ShadyportGuildEmblem::Draw(B,D,CX+1,Y+18.5f,Mark,Shadow,Shadow,true);
+                ShadyportGuildEmblem::Draw(B,D,CX,Y+17.5f,Mark,Role(Job),Role(Job),true);
+            };
+            Emblem(K.KillerLook,K.KillerTag,K.KillerJob,X+Mark*.5f);
+            if (KT>0) B.DrawLabel(K.KillerTag,X+KE,Y+17.5f,16,TagInk(K.KillerJob),132,0,Face,0,Shadow);
+            B.DrawLabel(K.Killer,X+KE+KT,Y+17.5f,20,Role(K.KillerJob),132,0,Face,0,Shadow);
+            if (H>0)
+            {
+                const float HX=X+A+5;
+                B.DrawLabel(TEXT("+"),HX,Y+17.5f,18,Role(K.AssistJob),132,0,Face,0,Shadow);
+                Emblem(K.AssistLook,K.AssistTag,K.AssistJob,HX+Plus+Mark*.5f);
+                B.DrawLabel(HelperName,HX+Plus+AE,Y+17.5f,18,Role(K.AssistJob),132,0,Face,0,Shadow);
+            }
             B.DrawLabel(K.Victim,Right-16,Y+17.5f,20,Role(K.VictimJob),132,2,Face,0,Shadow);
+            if (VT>0) B.DrawLabel(K.VictimTag,Right-16-VN-5,Y+17.5f,16,TagInk(K.VictimJob),132,2,Face,0,Shadow);
+            Emblem(K.VictimLook,K.VictimTag,K.VictimJob,Right-16-VN-VT-MarkGap-Mark*.5f);
             X+=A+H+9;
             const auto White=Paint(0xffffff,Alpha);
             static_assert(Estaleiro::Count==7,"Add a kill icon for each new weapon");
