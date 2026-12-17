@@ -137,6 +137,7 @@ private:
     float RotatePush(float Step);
     FVector ResolvePair(AShadyportCar& Other,const FHitResult& Hit,const FShadyportCarShape& Shape,
                         const FRotator& Facing,FVector Velocity,FVector Normal);
+    UFUNCTION(NetMulticast,Unreliable) void GlassBurst(uint64 Anchor);
     UFUNCTION(NetMulticast,Unreliable) void WreckBurst();
     TSharedPtr<struct FShadyportDents> Dents;
     uint8 VisiblePanes=0;
