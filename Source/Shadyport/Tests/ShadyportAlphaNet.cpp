@@ -142,7 +142,7 @@ FString FShadyportAlphaNet::Fault(const AShadyportPlayerController& PC,const ASh
             else ++Count.FindOrAdd(Item.Kind);
     int32 Keys=0;
     for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
-    if (Weapons==Estaleiro::Count && Count.FindRef(ShadyportTrade::Plate)==Plates && Keys==2 && PC.FieldShortcuts.Num()==2 &&
+    if (Weapons==Estaleiro::Count && Count.FindRef(ShadyportTrade::Plate)==Plates && Keys==5 && PC.FieldShortcuts.Num()==6 &&
         Count.FindRef(ShadyportTrade::Dobra)==ShadyportAlpha::Bandages && Count.FindRef(ShadyportTrade::Posto)==ShadyportAlpha::Kits &&
         Count.FindRef(ShadyportTrade::Seringa)==ShadyportAlpha::Syringes && Count.FindRef(ShadyportTrade::Cocaine)==ShadyportAlpha::Cocaines && Count.FindRef(ShadyportTrade::Vigia)==1 && Runner.PlateVest==ShadyportTrade::Vigia && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
     return FString::Printf(TEXT("kit weapons=%d plates=%d bandages=%d kits=%d syringes=%d cocaine=%d vest=%d keys=%d"),Weapons,
