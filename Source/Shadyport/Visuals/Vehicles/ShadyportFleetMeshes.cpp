@@ -26,7 +26,7 @@ namespace
             return TEXT("steel");
         if (Slot==TEXT("ply") || Slot==TEXT("wood") || Slot==TEXT("saddle")) return TEXT("timber");
         if (Slot==TEXT("liner") || Slot==TEXT("thread")) return TEXT("foam");
-        if (Slot==TEXT("CabinRoof") || Slot==TEXT("rubber") || Slot==TEXT("void") || Slot==TEXT("gasket") || Slot==TEXT("onyx")) return TEXT("rubber");
+        if (Slot==TEXT("CabinSeal") || Slot==TEXT("CabinRoof") || Slot==TEXT("rubber") || Slot==TEXT("void") || Slot==TEXT("gasket") || Slot==TEXT("onyx")) return TEXT("rubber");
         return TEXT("slate");
     }
 
@@ -264,6 +264,31 @@ namespace
                 Geometry.Sections.Add({FName(TEXT("CabinLining")),Geometry.Points.Num()});
             }
         }
+        // Bridge the upper side seals to the headliner along the window contour.
+        if (Geometry.BodyModel=="regente")
+        {
+            const int32 End=Geometry.Points.Num();
+            for (int32 I=0;I<End;I+=3)
+            {
+                if (!(Geometry.Pane(I/3)&0x3c)) continue;
+                for (int32 J=0;J<3;++J)
+                {
+                    FVector3f A=Geometry.Points[I+J], B=Geometry.Points[I+(J+1)%3];
+                    if (FMath::Min(A.Z,B.Z)<138.f || FMath::Abs(A.X-B.X)<.01f) continue;
+                    const float Side=A.Y>0.f ? 1.f : -1.f;
+                    if ((B.X-A.X)*Side<0.f) Swap(A,B);
+                    const FVector3f Rise(0,-6.f*Side,5.f);
+                    const FVector3f N=FVector3f::CrossProduct(B-A,Rise).GetSafeNormal();
+                    const FVector3f Normals[]={N,N,N};
+                    const FVector3f Lower[]={A,A+Rise,B};
+                    const FVector3f Upper[]={B,A+Rise,B+Rise};
+                    if (!AppendFace(Geometry,Lower,Normals,false,0) ||
+                        !AppendFace(Geometry,Upper,Normals,false,0)) return false;
+                }
+            }
+            if (Geometry.Points.Num()>End)
+                Geometry.Sections.Add({FName(TEXT("CabinSeal")),Geometry.Points.Num()});
+        }
         return !Reader.IsError() && !Geometry.Faces.IsEmpty();
     }
 }
@@ -384,6 +409,52 @@ UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<
             Description.CreateTriangle(Group,Corners);
         }
     }
+    // Keep the liner out of the panel index and share positions for dents.
+    const bool Sedan=Geometry.BodyModel=="regente";
+    const bool Compact=Geometry.BodyModel=="bica";
+    const bool Van=Geometry.BodyModel=="cais";
+    const bool Truck=Geometry.BodyModel=="trovao";
+    if (Sedan || Compact || Van || Truck)
+    {
+        const FName Name(TEXT("CabinRoof"));
+        const auto Inner=Description.CreatePolygonGroup();
+        Fields.GetPolygonGroupMaterialSlotNames()[Inner]=Name;
+        auto* Rubber=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Palette/M_rubber.M_rubber"));
+        Materials.Emplace_GetRef(Rubber,Name).UVChannelData=FMeshUVChannelInfo(100.f);
+        // Raised body coordinates in cm. Keep the liner inside the cabin
+        // and exclude window panes, mirrors, cargo and wheel assemblies.
+        const FVector3f Min=Compact ? FVector3f(-171,-76,75) :
+                            Van ? FVector3f(-18,-92,95) :
+                            Truck ? FVector3f(-85,-117,170) : FVector3f(-200,-104,55);
+        const FVector3f Max=Compact ? FVector3f(64,76,160) :
+                            Van ? FVector3f(143,92,230) :
+                            Truck ? FVector3f(191,117,302) : FVector3f(110,104,190);
+        int32 SectionIndex=0;
+        for (int32 I=0;I<Geometry.Points.Num();I+=3)
+        {
+            while (I>=Geometry.Sections[SectionIndex].End) ++SectionIndex;
+            const FName Slot=Geometry.Sections[SectionIndex].Slot;
+            const bool Trim=Slot=="gasket" || (Sedan ? Slot=="glass" || Slot=="mark" : Slot=="armor");
+            if (!Trim && Slot!="paint") continue;
+            const auto* P=Geometry.Points.GetData()+I;
+            const auto Mid=(P[0]+P[1]+P[2])/3.f;
+            if (Sedan && Trim && Mid.Z<145.f) continue;
+            if (Mid.X<Min.X || Mid.X>Max.X || Mid.Y<Min.Y || Mid.Y>Max.Y || Mid.Z<Min.Z || Mid.Z>Max.Z) continue;
+            FVertexInstanceID Back[3];
+            for (int32 J=0;J<3;++J)
+            {
+                const FVertexInstanceID Front(I+J);
+                const auto B=Description.CreateVertexInstance(FVertexID(I+J));
+                Back[2-J]=B;
+                Fields.GetVertexInstanceNormals()[B]=-Fields.GetVertexInstanceNormals()[Front];
+                Fields.GetVertexInstanceTangents()[B]=Fields.GetVertexInstanceTangents()[Front];
+                Fields.GetVertexInstanceBinormalSigns()[B]=-1.f;
+                Fields.GetVertexInstanceColors()[B]=FVector4f(1,1,1,1);
+                Fields.GetVertexInstanceUVs().Set(B,0,Fields.GetVertexInstanceUVs().Get(Front,0));
+            }
+            Description.CreateTriangle(Inner,Back);
+        }
+    }
     auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
     Mesh->GetStaticMaterials()=MoveTemp(Materials);
     // Dents rewrite this car's vertex positions in place, also in cooked builds.
@@ -429,6 +500,7 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
         Part.Offset=FVector(Offset);
         Part.Geometry=MakeShared<FGeometry>();
         Part.Geometry->Paint=FName(Paint);
+        if (I==0) Part.Geometry->BodyModel=FName(Slug);
         if (!ReadGeometry(FName(Slug),Reader,*Part.Geometry)) return false;
         Loaded.Add(Part);
     }

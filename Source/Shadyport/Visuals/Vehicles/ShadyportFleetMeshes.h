@@ -28,6 +28,7 @@ namespace ShadyportFleetMeshes
     {
 
         FName Paint;
+        FName BodyModel;
         TArray<FVector3f> Normals;
     };
 
