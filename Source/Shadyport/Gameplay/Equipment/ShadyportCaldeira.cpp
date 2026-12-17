@@ -397,13 +397,18 @@ bool AShadyportCloud::Dense(FVector Point,double Now) const
     if (Kind!=Caldeira::Mist || ActiveAt<0) return false;
     const double T=Now-ActiveAt;
     if (T<=0 || T>=Lifetime[Kind]) return false;
-    const double Size=(1.-.92*FMath::Exp(-3.3*T))*(1.-Rise(T,Lifetime[Kind]-Fade,Lifetime[Kind]));
+    // Match the emitter in caldeira_world.hlsl. The flash clears old smoke,
+    // then a fresh column rises from the canister before spreading sideways.
+    const double S=Now-ShotAt,B=BlastAt<0 ? -1. : Now-BlastAt;
+    const double E=B>=.13 ? FMath::Max(0.,B-.32) : T;
+    const double Tail=1.-Rise(T,Lifetime[Kind]-Fade,Lifetime[Kind]);
+    const double Width=Rise(E,.32,2.88), Height=Rise(E,0.,2.1);
+    if (Width<=0. || Height<=0. || Tail<=0.) return false;
     const FVector P=Point-Origin;
-    const FVector Q=P-FVector(Drift(T),6*FMath::Sin(T),104*Size);
-    if (P.Z<0 || (Q*FVector(.0049/Spread,.0048/Spread,.0067)).Size()>Size*.94) return false;
-    const double S=Now-ShotAt,B=Now-BlastAt;
+    const FVector Q=P-FVector(Drift(T)*Width,6*FMath::Sin(T)*Width,104*Height*Tail);
+    if (P.Z<0 || (Q*FVector(.0049/(Spread*Width),.0048/(Spread*Width),.0067/Height)).Size()>Tail*.94) return false;
     if (S>=0 && S<.55 && FVector::CrossProduct(Point-CutPoint,CutDir).Size()<16.8*Rise(S,0,.04)*(1-Rise(S,.12,.55))) return false;
-    if (B>=0 && B<3.2 && (P-FVector(0,0,82)).Size()<310*Rise(B,0,.13)*(1-Rise(B,1.376,3.2))) return false;
+    if (B>=0 && B<.13 && (P-FVector(0,0,82)).Size()<310*Rise(B,0,.13)) return false;
     return true;
 }
 bool Caldeira::Obscured(UWorld* World,FVector From,FVector To)

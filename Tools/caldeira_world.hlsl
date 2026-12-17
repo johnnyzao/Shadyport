@@ -55,6 +55,19 @@ float size=(.08+.92*(1.-exp(-3.3*t)))*fade;
 float drift=gas?.12*sin(t*.4):.34*sin(t*.32);
 float jitter=m.hash3(floor(surface*250));
 float3 wind=float3(drift,.06*sin(t),0);
+// The old volume is swept away once. Only the canister feeds the new plume.
+bool clearing=Blast>=0. && Blast<.13;
+float emission=Blast>=0.?max(0.,Blast-.32):t;
+float widthFactor=smoothstep(.32,2.88,emission);
+float heightFactor=smoothstep(0.,2.1,emission);
+float sweep=smoothstep(0.,.13,Blast);
+float jetTop=1.65*(1.-exp(-2.6*emission));
+float jetWeight=(1.-smoothstep(1.25,2.88,emission))*fade;
+if(!gas){
+  if(clearing){widthFactor=1.;heightFactor=1.;}
+  size=fade;
+  wind*=widthFactor;
+}
 float3 soot=float3(.07,.085,.12);
 if (smoke || he || fire || flare) {
  [loop] for (int i=0;i<74;++i) {
@@ -67,23 +80,43 @@ if (smoke || he || fire || flare) {
    float d=0;
    if(smoke && size>.001){
      float3 q=p-wind;
-     q.z-=size*(gas?.49:1.04);
-     float radial=length(q*float3(.49/Spread,.48/Spread,gas?1.26:.67));
-     if(radial>size*1.36)continue;
+     q.z-=size*(gas?.49:1.04*heightFactor);
+     float3 metric=float3(.49/Spread,.48/Spread,gas?1.26:.67);
+     float radial=length(q*metric/max(float3(widthFactor,widthFactor,heightFactor),.001));
+     if(gas)radial=length(q*metric);
+     // A rising jet connects the nozzle to a rolling, widening cap.
+     float jet=0.;
+     float z=p.z-.17;
+     [branch] if(!gas && jetWeight>0. && z>=0. && z<jetTop && dot(p.xy,p.xy)<1.44){
+       float u=z/max(.001,jetTop);
+       float phase=z*6.8-emission*8.6;
+       float2 axis=float2(sin(phase),cos(phase*.83))*(.09*z);
+       float cap=smoothstep(.44,.88,u)*smoothstep(.0,.68,emission);
+       float radius=.085+.12*z+cap*(.12+.22*jetTop);
+       float3 jetCoord=float3((p.xy-axis)*4.,z*3.8-emission*5.2);
+       float curl=m.n(jetCoord+float3(cos(phase),sin(phase),0)*.48);
+       float r=length(p.xy-axis)/radius;
+       jet=jetWeight*(1.-smoothstep(.73,1.,u))*
+           (1.-smoothstep(.38,1.18,r+.72*(.5-curl)))*(.48+.48*curl);
+     }
+     if(radial>size*1.36 && jet<=0.)continue;
      float3 v=q*1.39-float3(t*.08,0,t*.34);
+     if(!gas)v.z-=1.85*emission*jetWeight;
      float n=m.clouds(v+float3(sin(v.y+t*.5),0,cos(v.x))*.32);
-     float depth=(size*(.52+n*.91)-radial);
+     float depth=size*(.52+n*.91)-radial;
      d=smoothstep(-.08,.24,depth)*(gas?.32:.75);
-     // Keep the playable core opaque even at a local minimum in the noise.
-     // Apply openings afterwards so a clear path is visible from either side.
-     if(!gas) d=max(d,smoothstep(-.04,.10,size*1.04-radial));
-     // Measure the distance to the shot line in world space.
-     float3 shotDir = CutDir.xyz * rsqrt(max(dot(CutDir.xyz,CutDir.xyz),.001));
-     float3 delta = p-(CutPoint.xyz-GroundOrigin.xyz)*.01;
-     float aperture = length(delta-shotDir*dot(delta,shotDir));
-     d *= lerp(1.,smoothstep(cutAmount*.192-.028,cutAmount*.192+.04,aperture+.036*n),saturate(cutAmount*5.));
-     d*=smoothstep(blow*3.34-.12,blow*3.34+.18,length(p-float3(0,0,.82))+.29*n+.12);
-     float light=saturate(.17+.22*p.z-.13*q.y+.64*(n-.46)-.42*depth);
+     if(!gas){
+       d=max(d,smoothstep(-.04,.10,size*1.04-radial))*smoothstep(0.,.018,widthFactor);
+       d=max(d,jet);
+       if(clearing)d*=smoothstep(-.12,.18,length(p-float3(0,0,.82))+.29*n+.12-sweep*5.2)*(1.-sweep);
+     }else{
+       d*=smoothstep(-.12,.18,length(p-float3(0,0,.82))+.29*n+.12-blow*3.34);
+     }
+     float3 shotDir=CutDir.xyz*rsqrt(max(dot(CutDir.xyz,CutDir.xyz),.001));
+     float3 delta=p-(CutPoint.xyz-GroundOrigin.xyz)*.01;
+     float aperture=length(delta-shotDir*dot(delta,shotDir));
+     d*=lerp(1.,smoothstep(cutAmount*.192-.028,cutAmount*.192+.04,aperture+.036*n),saturate(cutAmount*5.));
+     float light=saturate(.17+.22*p.z-.13*q.y+.64*(n-.46)-.42*(gas?depth:max(depth,-.32))+.28*jet);
      float shade=m.n(v*2.+float3(0,-.32,.36));
      light=saturate(light+.34*(n-shade));
      rgb=gas?lerp(float3(.083,.16,.035),float3(.73,.97,.22),light):
@@ -96,7 +129,7 @@ if (smoke || he || fire || flare) {
      if(r<2.5){
        float n=m.clouds(q*2.1-float3(0,0,pop*2.));
        float edge=(1.-exp(-12.*pop))*(.2+1.92*n)-r;
-       float density=smoothstep(-.05,.29,edge)*(he?.54:.27)*(1.-smoothstep(.24,he?2.08:.56,pop));
+       float density=smoothstep(-.05,.29,edge)*(he?.54:.27)*(1.-smoothstep(gas?.24:.075,gas?.56:(he?.21:.28),pop));
        float hot=saturate(1.74-3.1*pop-.37*r+1.95*(n-.5));
        float3 ember=lerp(soot*(.55+n+p.z*.48),float3(4.,.39,.025),hot*hot)+float3(7,6,2)*pow(hot,9.);
        rgb=lerp(rgb,ember,saturate(density*4.));
@@ -129,7 +162,8 @@ if (smoke || he || fire || flare) {
 }
 
 if(smoke && floorVisible){
- float shade=.47*(1.-smoothstep(.56,2.34*Spread*max(size,.25),length(ground.xy-wind.xy)))*size*(1.-blow);
+ float shadowScale=gas?1.:widthFactor;
+ float shade=.47*(1.-smoothstep(.56,2.34*Spread*max(size,.25),length(ground.xy-wind.xy)/max(.001,shadowScale)))*size*shadowScale*(gas?1.-blow:(clearing?1.-sweep:1.));
  result+=soot*shade*(1.-alpha); alpha+=shade*(1.-alpha);
 }
 float3 glow=0;
