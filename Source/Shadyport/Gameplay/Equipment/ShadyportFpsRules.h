@@ -75,9 +75,11 @@ namespace ShadyportFps
         return View.RotateVector(FVector(1,X+XY[0]*Offset,Y+XY[1]*Offset).GetSafeNormal());
     }
 
-    // After a shot the body keeps the sight heading and pose briefly, so firing and turning away has a cost.
-    // Leaving the sight without firing stays instant.
-    inline constexpr double ShotHold=.2;
+    // After a shot the body keeps the sight heading and pose briefly.
+    inline constexpr double ShotHold=.45;
+    // Releasing the sight within this time of a shot takes effect only once it has passed, so the
+    // sight cannot be flicked in and out while firing to strafe. Without firing it leaves at once.
+    inline constexpr double ShotAimLock=.25;
 
     inline constexpr float Pace(uint8 Mode)
     {

@@ -475,6 +475,8 @@ private:
     int32 BurstLeft = 0, ServerBurstLeft = 0;
     double ServerBurstUntil = 0;
     bool bAiming = false;
+    // The sight was released right after a shot and leaves once ShotAimLock has passed.
+    bool bAimReleasePending = false;
     // The local camera keeps its predicted state. Other clients only need the pose.
     UPROPERTY(Replicated) bool bAimPose = false;
     // The owner's camera is over the left shoulder: other clients mirror the body into a left-handed hold.

@@ -426,14 +426,28 @@ void AShadyportCharacter::StartAim()
     if (const auto* PC=Cast<AShadyportPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FShadyportBlockShop::EmptyHands(*this)) return;
     if (Utility) { StopFire(); ServerUtility(0); return; }
-    bAiming=OnFootNow() && !HasCase() && (!PerspectiveOptions.bAimToggle || !bAiming);
+    if (PerspectiveOptions.bAimToggle && bAiming)
+    {
+        // Toggle: a second press leaves the sight, held after a shot like a released button.
+        if (Clock()-LastShotAt<ShadyportFps::ShotAimLock) bAimReleasePending=!bAimReleasePending;
+        else EndAim();
+        return;
+    }
+    bAimReleasePending=false;
+    bAiming=OnFootNow() && !HasCase();
     UpdatePace();
 }
 void AShadyportCharacter::ReleaseAim()
 {
-    if (!PerspectiveOptions.bAimToggle) EndAim();
+    if (PerspectiveOptions.bAimToggle) return;
+    if (bAiming && Clock()-LastShotAt<ShadyportFps::ShotAimLock) bAimReleasePending=true;
+    else EndAim();
 }
-void AShadyportCharacter::EndAim(){ if (bAiming) { bAiming=false; UpdatePace(); } }
+void AShadyportCharacter::EndAim()
+{
+    bAimReleasePending=false;
+    if (bAiming) { bAiming=false; UpdatePace(); }
+}
 void AShadyportCharacter::ToggleGuide(){ bShowGuide=!bShowGuide; }
 void AShadyportCharacter::ToggleSound(){ AdjustMatchSetting(EShadyportSetting::Confirmation,1); }
 void AShadyportCharacter::SuspendMatchInput()
@@ -628,6 +642,8 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         EndAim();
     }
     if (bHolstered && !Utility) EndAim();
+    // Firing keeps the released sight up; it leaves once the shots stop for ShotAimLock.
+    if (bAimReleasePending && Now-LastShotAt>=ShadyportFps::ShotAimLock) EndAim();
     const bool bSightActive=bCanLook && bAiming;
     if (bCanLook && ShadyportKeys::Pressed(PC,EShadyportAction::Perspective))
         PerspectiveOptions.ToggleView(bSightActive);
