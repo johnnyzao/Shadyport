@@ -124,6 +124,9 @@ namespace ShadyportWalkthrough
             Box->SetWorldLocation(Centre);
             return Box;
         };
+        static int32 BootModel=1;
+        static TWeakObjectPtr<ACameraActor> RearLens;
+        const bool AllBoots=FParse::Param(FCommandLine::Get(),TEXT("FleetBootCheck"));
         static double StandingZ=0.;
         switch (Step)
         {
@@ -134,7 +137,7 @@ namespace ShadyportWalkthrough
             PlaceBox(Start-FVector(0,0,118),FVector(30000,900,20));
             Runner.StartLife(Start,FRotator::ZeroRotator);
             PC.SetControlRotation(FRotator::ZeroRotator);
-            if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCarCamera")) ||
+            if (AllBoots || FParse::Param(FCommandLine::Get(),TEXT("ShadyportCarCamera")) ||
                 FParse::Param(FCommandLine::Get(),TEXT("ShadyportLookBack")))
             {
                 Step=107;
@@ -305,6 +308,22 @@ namespace ShadyportWalkthrough
             Car=World->SpawnActor<AShadyportCar>(Runner.GetActorLocation()+FVector(0,220,-32),FRotator::ZeroRotator);
             if (!Car) return Finish(false);
             Car->bEast=Runner.East();
+            if (AllBoots)
+            {
+                if (!Car->SelectFleetCar(BootModel)) return Finish(false);
+                Car->Driver=&Runner;
+                Runner.Ride=Car;
+                Runner.RideSeat=0;
+                if (!RearLens.IsValid()) RearLens=World->SpawnActor<ACameraActor>();
+                if (!RearLens.IsValid()) return Finish(false);
+                RearLens->GetCameraComponent()->bConstrainAspectRatio=false;
+                RearLens->GetCameraComponent()->SetFieldOfView(54);
+                PC.SetViewTarget(RearLens.Get());
+                if (auto* HUD=PC.GetHUD()) HUD->bShowHUD=false;
+                Step=310;
+                Changed=Now;
+                return;
+            }
             if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportLookBack")))
             {
                 Car->Driver=&Runner;
@@ -318,6 +337,46 @@ namespace ShadyportWalkthrough
             Step=8;
             Changed=Now;
             return;
+        case 310:
+        case 311:
+        case 312:
+        case 313:
+        case 314:
+        {
+            if (Runner.Ride!=Car || !RearLens.IsValid()) return Finish(false);
+            const FVector Aim=Car->Boot()+FVector(0,0,BootModel==3 ? 50 : BootModel==2 ? 18 : -10);
+            const double Scale=BootModel==3 ? 1.48 : BootModel==2 ? 1.45 : 1.;
+            const FVector EyeRear=Aim+FVector(-356,144,82)*Scale;
+            RearLens->SetActorLocationAndRotation(EyeRear,(Aim-EyeRear).Rotation());
+            if (PC.GetViewTarget()!=RearLens.Get()) PC.SetViewTarget(RearLens.Get());
+            if (Age<(Step==310 ? .65 : Step==311 ? .47 : Step==312 ? .82 : Step==313 ? .22 : .88)) return;
+            if (Step<=312)
+            {
+                const FString File=FString::Printf(TEXT("rear%d-%d.png"),BootModel,Step-310);
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectDir()/TEXT("output/fleet-boots")/File,false,false);
+            }
+            if (Step==310 || Step==312)
+            {
+                if (Step==312 && (!Car->bOpen || Car->OpenAngle<67.99f)) return Finish(false);
+                Key(ShadyportKeys::Get(EShadyportAction::Use),true);
+                return Next();
+            }
+            if (Step==311 || Step==313)
+            {
+                Key(ShadyportKeys::Get(EShadyportAction::Use),false);
+                if (Car->bOpen!=(Step==311)) return Finish(false);
+                return Next();
+            }
+            if (Car->bOpen || Car->OpenAngle>.01f) return Finish(false);
+            UE_LOG(LogTemp,Display,TEXT("FLEET_BOOT PASS %s"),Car->FleetName());
+            if (++BootModel>AShadyportCar::LastGarageCar) return Finish(true);
+            Runner.Ride=nullptr;
+            Car->Driver=nullptr;
+            Car->Destroy();
+            Step=107;
+            Changed=Now;
+            return;
+        }
         case 300:
             // Seating resets the orbit on the next character tick.
             if (Age<.25) return;

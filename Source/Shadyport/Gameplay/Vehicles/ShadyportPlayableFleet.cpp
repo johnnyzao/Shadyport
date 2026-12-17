@@ -172,7 +172,7 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         Sources.Add(Part.Geometry);
     }
     TArray<ShadyportFleetMeshes::FPart> Bay;
-    if (bRender && Variant && (!ShadyportFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay) || Bay.Num()!=5)) return false;
+    if (bRender && Variant && (!ShadyportFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay) || (Bay.Num()!=5 && Bay.Num()!=6 && Bay.Num()!=9))) return false;
     for (auto& Piece:MotorParts) Piece->DestroyComponent();
     MotorParts.Reset();
     ReleaseGTBonnet();
@@ -249,8 +249,17 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         Piece->SetupAttachment(Body);
         Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Piece->SetStaticMesh(ShadyportFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points));
-        HoodAnchors[MotorParts.Num()]=Part.Offset+FVector(0,0,-14);
-        Piece->SetRelativeLocation(HoodAnchors[MotorParts.Num()]);
+        const int32 Index=MotorParts.Num();
+        const FVector Origin=Part.Offset+FVector(0,0,-14);
+        if (Index<5) HoodAnchors[Index]=Origin;
+        if (Part.Name=="Boot") FleetDoors.Add(Piece);
+        // Keep the upper strut mount in the moving hatch frame, the lower one in body space.
+        if (Index>=5 && Part.Name.ToString().StartsWith(TEXT("shaft")) && FleetDoors.Num()==1)
+        {
+            Piece->SetupAttachment(FleetDoors[0]);
+            Piece->SetRelativeLocation(Origin-FleetDoors[0]->GetRelativeLocation());
+        }
+        else Piece->SetRelativeLocation(Origin);
         Piece->RegisterComponent();
         MotorParts.Add(Piece);
     }
@@ -287,12 +296,27 @@ void AShadyportCar::MoveFleetParts(float Dt)
     }
     for (const auto& Door:FleetDoors)
     {
-        if (FleetVariant==6)
+        const double Travel=OpenAngle/68.;
+        if (FleetVariant==2)
         {
-            Door->SetRelativeRotation(FRotator(-35.*OpenAngle/68.,0,0));
+            const double Side=Door->GetRelativeLocation().Y>0 ? 1. : -1.;
+            Door->SetRelativeRotation(FRotator(0,-Side*112.*Travel,0));
             continue;
         }
-        const float Side=Door->GetRelativeLocation().Y>0 ? 1.f : -1.f;
-        Door->SetRelativeRotation(FRotator(0,-Side*OpenAngle*(112.f/68.f),0));
+        // OpenAngle stays in the replicated 0..68 range used for receiving bags.
+        const double Pitch=FleetVariant==3 ? FMath::RadiansToDegrees(1.56) : FleetVariant==6 ? -35. : -40.;
+        const FQuat Swing=FRotator(Pitch*Travel,0,0).Quaternion();
+        Door->SetRelativeRotation(Swing);
+        if (MotorParts.Num()!=9) continue;
+        for (int32 I=5;I<9;I+=2)
+        {
+            auto* Sleeve=MotorParts[I].Get();
+            auto* Rod=MotorParts[I+1].Get();
+            const FVector Offset=Door->GetRelativeLocation()-Sleeve->GetRelativeLocation();
+            const FVector Tip=Rod->GetRelativeLocation();
+            const FQuat Align=FQuat::FindBetweenNormals((Offset+Tip).GetSafeNormal(),(Offset+Swing.RotateVector(Tip)).GetSafeNormal());
+            Sleeve->SetRelativeRotation(Align);
+            Rod->SetRelativeRotation(Swing.Inverse()*Align);
+        }
     }
 }

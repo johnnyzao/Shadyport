@@ -258,7 +258,8 @@ namespace
                     LiningNormals.Append(Normal,3);
                     continue;
                 }
-                const uint8 Pane=Glass ? FleetPane(Model,Slot,(Position[0]+Position[1]+Position[2])/3.f) : 0;
+                const uint8 Pane=Model=="Hatch" && Glass ? 2 :
+                    Glass ? FleetPane(Model,Slot,(Position[0]+Position[1]+Position[2])/3.f) : 0;
                 if (Model=="regente" && (Pane==4 || Pane==8))
                 {
                     if (!SplitRegenteSide(Geometry,Position,Normal,Pane)) return false;
@@ -506,7 +507,7 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     Reader.Seek(4);
     uint32 Count=0;
     Reader << Count;
-    if (Count<5 || Count>8) return false;
+    if (Count<5 || Count>(FString(Slug).EndsWith(TEXT("Bay")) ? 9u : 8u)) return false;
     TArray<FPart> Loaded;
     for (uint32 I=0;I<Count;++I)
     {
@@ -519,7 +520,7 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
         Part.Geometry=MakeShared<FGeometry>();
         Part.Geometry->Paint=FName(Paint);
         if (I==0) Part.Geometry->BodyModel=FName(Slug);
-        if (!ReadGeometry(FName(Slug),Reader,*Part.Geometry)) return false;
+        if (!ReadGeometry(Part.Name=="Boot" ? FName(TEXT("Hatch")) : FName(Slug),Reader,*Part.Geometry)) return false;
         Loaded.Add(Part);
     }
     if (Reader.Tell()!=Reader.TotalSize() || Loaded[0].Name!=TEXT("Body")) return false;

@@ -28,9 +28,9 @@ out = Path(tempfile.mkdtemp(prefix="frota-rede-", dir=output_root))
 processes = {}
 speeds = {5: round(132 / .036), 6: 5500}  # SportSedan and Supercar, cm/s
 models = {
-    1: ("bica", "Bica", 4, 0), 2: ("cais", "Wharf", 4, 2),
-    3: ("trovao", "Thunder", 6, 0), 4: ("vertice", "Apex", 4, 0),
-    5: ("regente", "Regent", 4, 0), 6: ("mare", "Tidal GT", 4, 1),
+    1: ("bica", "Bica", 4, 1), 2: ("cais", "Wharf", 4, 2),
+    3: ("trovao", "Thunder", 6, 1), 4: ("vertice", "Apex", 4, 1),
+    5: ("regente", "Regent", 4, 1), 6: ("mare", "Tidal GT", 4, 1),
 }
 
 
