@@ -46,6 +46,11 @@ namespace
         Section(-221,219,104,17,100), Section(214,281,91,16,88), Section(-281,-216,94,17,104),
         Section(-183,105,87,98,134), Section(-140,47,75,129,156)
     };
+    // The studio GT remains at index 0. Garage IDs are stable across travel.
+    const FShadyportCarShape Tidal[]={
+        Section(-189,190,110,14,87), Section(185,235,96,14,72), Section(-233,-186,100,14,86),
+        Section(-137,80,74,85,119), Section(-81,29,60,117,143)
+    };
     const FVariant Variants[]={
         {TEXT("mare"),TEXT("Tidal GT"),TEXT("sea"),ShadyportDriving::VehicleClass::Supercar,183.,Mare},
         {TEXT("bica"),TEXT("Bica"),TEXT("foam"),ShadyportDriving::VehicleClass::Compact,162.70,Bica},
@@ -53,6 +58,7 @@ namespace
         {TEXT("trovao"),TEXT("Thunder"),TEXT("slate"),ShadyportDriving::VehicleClass::OffRoad,357.35,Trovao},
         {TEXT("vertice"),TEXT("Apex"),TEXT("amber"),ShadyportDriving::VehicleClass::SportSUV,236.312,Vertice},
         {TEXT("regente"),TEXT("Regent"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSedan,256.,Regente},
+        {TEXT("mare"),TEXT("Tidal GT"),TEXT("sea"),ShadyportDriving::VehicleClass::Supercar,218.,Tidal},
     };
     static_assert(UE_ARRAY_COUNT(Variants)==AShadyportCar::LastGarageCar+1);
     static_assert(UE_ARRAY_COUNT(ShadyportFleetHeight::Profiles)==UE_ARRAY_COUNT(Variants));
@@ -225,6 +231,7 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
             FleetWheels.Add(Component);
             FleetHubs.Add(Component->GetRelativeLocation());
         }
+        if (Name=="Boot") FleetDoors.Add(Component);
         if (Name.StartsWith(TEXT("Porta_"))) FleetDoors.Add(Component);
     }
     if (FParse::Param(FCommandLine::Get(),TEXT("FleetBalance")))
@@ -260,6 +267,11 @@ void AShadyportCar::MoveFleetParts(float Dt)
     }
     for (const auto& Door:FleetDoors)
     {
+        if (FleetVariant==6)
+        {
+            Door->SetRelativeRotation(FRotator(-35.*OpenAngle/68.,0,0));
+            continue;
+        }
         const float Side=Door->GetRelativeLocation().Y>0 ? 1.f : -1.f;
         Door->SetRelativeRotation(FRotator(0,-Side*OpenAngle*(112.f/68.f),0));
     }

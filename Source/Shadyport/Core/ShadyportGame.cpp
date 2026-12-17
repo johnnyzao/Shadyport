@@ -468,7 +468,8 @@ void AShadyportGameMode::BeginPlay()
             if (Player && !Run->Mounted)
             {
                 Player->UseCar();
-                Run->Mounted=Player->Ride && FString(Player->Ride->FleetName())==AShadyportCar::FleetName(GarageTest);
+                Run->Mounted=Player->Ride && Player->Ride->FleetIndex()==GarageTest &&
+                    FString(Player->Ride->FleetName())==AShadyportCar::FleetName(GarageTest);
                 if (Run->Mounted)
                 {
                     Run->Start=Player->Ride->GetActorLocation();

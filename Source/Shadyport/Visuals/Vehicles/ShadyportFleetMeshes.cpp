@@ -57,6 +57,15 @@ namespace
     {
         const bool SUV=Model=="vertice";
         if (SUV ? (Slot!="glass" || P.Z<110.f) : Slot!="window") return 0;
+        if (Model=="mare")
+        {
+            // The Tidal's side windows taper inwards towards the roof.
+            // Follow the sloping seals in the unraised, floor-relative FVC.
+            if (P.X < -90.f) return 2;
+            // The body origin is 13.25 cm above the road, stored in the FVC part offset.
+            if (FMath::Abs(P.Y)+.5f*(P.Z+13.25f) < 116.4f) return 1;
+            return P.Y<0.f ? 4 : 8;
+        }
         const float Edge=Model=="bica" ? 60.f : Model=="cais" ? 69.f :
                          Model=="trovao" ? 87.f : SUV ? 73.5f : 74.f;
         if (FMath::Abs(P.Y)<Edge) return P.X>0.f ? 1 : 2;
@@ -387,6 +396,15 @@ UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<
                 const TCHAR* Colour=Finish(Slot,*Paint);
                 const FString Path=FString::Printf(TEXT("/Game/Shadyport/Art/Palette/M_%s.M_%s"),Colour,Colour);
                 auto* Surface=Pane ? WindowMaterial() : LoadObject<UMaterialInterface>(nullptr,*Path);
+                if (Slot.ToString().StartsWith(TEXT("Bay")) && Slot.ToString().Len()==9)
+                {
+                    if (auto* BaseMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+                    {
+                        auto* Tinted=UMaterialInstanceDynamic::Create(BaseMat,GetTransientPackage());
+                        Tinted->SetVectorParameterValue(TEXT("Color"),FLinearColor::FromSRGBColor(FColor::FromHex(Slot.ToString().Right(6))));
+                        Surface=Tinted;
+                    }
+                }
                 if (!Surface && Pane) return nullptr;
                 Materials.Emplace_GetRef(Surface,Name).UVChannelData=FMeshUVChannelInfo(100.f);
             }

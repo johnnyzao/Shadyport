@@ -74,6 +74,16 @@ A Regente e o Vértice ultrapassam as referências de propósito. O jogador mede
 
 Os valores estão em [ShadyportFleetHeight.h](../../Source/Shadyport/Gameplay/Vehicles/ShadyportFleetHeight.h). A mesma função sobe a chapa, os vidros, as colisões, as amolgadelas e a cabeça dos ocupantes. As rodas, as embaladeiras e os para-choques baixos mantêm a posição. Os ficheiros `.fvc` conservam as medidas originais.
 
+## Tidal GT · Maré GT
+
+A garagem da base e a Baía usam o identificador 6 para o Tidal GT aprovado. O Bica mantém o identificador 1 e continua a ser o carro inicial. O modelo original do estúdio conserva o índice 0. No menu de administrador, escolhe a entrada da garagem para usar a versão nova.
+
+O Tidal usa a classe de condução `Supercar`, com 2,92 m entre eixos. As vias dianteira e traseira medem 1,74 m e 1,86 m. O perfil de altura mantém a escala original. Os vidros do habitáculo dividem-se em quatro painéis independentes.
+
+Para gerar `mare.fvc` e `mareBay.fvc`, executa `node Tools/exportar_tidal.mjs` na raiz. O exportador lê `mare.glb` e `motor.json` de `Assets/Veiculos/Modelos/Mare/`. Um argumento opcional indica uma pasta de destino para comparar os ficheiros sem substituir os da frota.
+
+Com `UE_ROOT` definido e o editor Development compilado, `python Tests/frota_rede.py --development --tidal` testa a entrada do Tidal e do Bica no mesmo servidor local.
+
 ## Regente
 
 A Regente mede 3,164 m entre eixos. A garagem e a Baía usam o identificador 5. O Bica continua a ser o carro inicial.
