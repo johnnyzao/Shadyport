@@ -103,7 +103,7 @@ namespace ShadyportRules
         {{150,95,73,62},50,150,1.},  // Falesia · precision rifle
         {{35,28,24,21},100,200,.83},    // Duna · burst rifle
         {{22,15,13,11},10,150,5./15.,0,NorteCurve,sizeof(NorteCurve)/sizeof(DamagePoint)},    // Norte · compact automatic
-        {{24,18,15,13},18,40,.35,90}     // Basalto · three pellets
+        {{10,9,8,7},18,40,.35,70}        // Basalto · single shot, seven pellets in a cone: 63 torso, 70 head up close
     };
 
     constexpr int AfterHit(int hp, bool friendly, bool protectedNow, int damage)

@@ -178,6 +178,8 @@ namespace
 void AShadyportCar::ReceivePush(FVector Velocity,const FVector& Arm,const FVector& Impulse)
 {
     const FVector Heading=FRotator(0,GetActorRotation().Yaw+Slip,0).Vector();
+    // Whatever this push adds is lent: it moves the car but never runs anyone over.
+    Lent+=Velocity-(Heading*Speed+ContactVelocity);
     Speed=Velocity.Dot(Heading);
     ContactVelocity=Velocity-Heading*Speed;
     if (FMath::Abs(Speed)<1.f) Speed=0;

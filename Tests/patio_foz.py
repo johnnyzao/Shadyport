@@ -29,7 +29,7 @@ def roaming():
 
 def run():
     b.start("thief", "/Game/Shadyport/Maps/Menu", "-multiprocess", "-ShadyportBlockTest", "-DockShopTest", render=True)
-    b.wait("thief", "SHADYPORT_PATIO bots=12 cars=0", 120)
+    b.wait("thief", "SHADYPORT_PATIO bots=12 cars=2 rig=2", 120)
     state("view=0 .*slots=0 .*pos=-5120,0", 30)
     # Opened from the menu, the test zone starts with the Alpha-Tester equipment.
     b.wait("thief", KIT)

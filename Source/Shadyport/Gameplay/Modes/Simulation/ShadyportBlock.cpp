@@ -1,4 +1,5 @@
 #include "ShadyportBlock.h"
+#include "ShadyportNametags.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportKeys.h"
 #include "ShadyportCaldeira.h"
@@ -43,6 +44,7 @@ FVector FShadyportBlock::Spawn(int32 Id) const
         };
         static_assert(UE_ARRAY_COUNT(Posts)==LabLast-LabFirst+1);
         if (Id>=LabFirst && Id<=LabLast) return Origin+FVector(Posts[Id-LabFirst],100);
+        if (Id>=RigFirst && Id<=RigLast) return Origin+RigPost(Id)+FVector(0,0,100);
         return Origin+FVector(-5120,0,100);
     }
     static const FVector Starts[]={
@@ -74,6 +76,7 @@ void FShadyportBlock::Begin(AShadyportGameMode& GM)
         PS->SetPlayerId(10000+I);
         PS->SetIsABot(true);
         PS->Profile=Shop.bLab ? ShadyportCity::Thief : I==3 ? ShadyportCity::Civil : I==2 || I==5 || I>=6 ? ShadyportCity::Police : ShadyportCity::Thief;
+        if (Shop.bLab) ShadyportNametags::DressBot(*PS);
         Bot->BotNumber=I;
         Bot->bBotEast=PS->bEast=PS->Profile==ShadyportCity::Police;
         Bot->SetPlayerState(PS);
@@ -87,7 +90,10 @@ void FShadyportBlock::Begin(AShadyportGameMode& GM)
     }
     if (Shop.bLab)
     {
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PATIO bots=%d cars=0"),GM.GetGameState<AShadyportGameState>()->BotCount);
+        // The run-over rig stays apart from the targets: its two rivals are not counted as bots.
+        BuildRig(GM);
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PATIO bots=%d cars=%d rig=%d"),GM.GetGameState<AShadyportGameState>()->BotCount,
+            int32(RigCars[0].IsValid())+int32(RigCars[1].IsValid()),int32(RigBots[0].IsValid())+int32(RigBots[1].IsValid()));
         return;
     }
     for (int32 I=0;I<3;++I)
@@ -131,6 +137,7 @@ void FShadyportBlock::Reset(AShadyportGameMode& GM,bool Cycle)
         GM.ResetRunner(P);
         PC->ResetPatioInventory(*P);
         for (auto& Agent:Agents) if (Agent.Pawn.IsValid()) GM.ResetRunner(Agent.Pawn.Get());
+        ResetRig(GM);
         Falls=0;
         bReady=true;
         Announce(World,TEXT("Rivermouth Yard   /   Free practice"));
@@ -235,6 +242,7 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
                 PC->FieldTick(*P);
             }
         }
+        TendRig(*World);
         return;
     }
     if (Shop.Open())
@@ -332,7 +340,7 @@ void FShadyportBlock::Walk(AShadyportCharacter& Bot)
 
 void FShadyportBlock::Roam(AShadyportCharacter& Bot)
 {
-    if (!bReady || bPaused || Bot.Out()) return;
+    if (!bReady || bPaused || Bot.Out() || HoldRig(Bot)) return;
     const double Now=Bot.GetWorld()->GetTimeSeconds();
     auto& A=Agents[Bot.BotNumber];
     // The deadline also covers a blocked path, so a bot never pushes against a parked car for long.
@@ -355,9 +363,18 @@ bool FShadyportBlock::Input(AShadyportPlayerController& PC,const FKey& Key)
     auto* World=PC.GetWorld();
     if (ShadyportAlpha::Active(World))
     {
-        // Every player leaves alone. The yard's reset, cars and shop belong to the solo rehearsal.
-        if (!ShadyportKeys::Is(EShadyportAction::Leave,Key)) return false;
-        UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Shadyport/Maps/Menu"),true,TEXT("Alpha"));
+        // Every player leaves alone. The cars, shop and flight of the admin run on the server.
+        // The yard reset, bots and clearing stay with the solo rehearsal: they would change the room for everyone.
+        if (ShadyportKeys::Is(EShadyportAction::Leave,Key))
+        {
+            UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Shadyport/Maps/Menu"),true,TEXT("Alpha"));
+            return true;
+        }
+        if (Shop.Input(PC,Key)) return true;
+        if (!PC.AdminMode() || !ShadyportKeys::Is(EShadyportAction::Flight,Key)) return false;
+        auto* P=Cast<AShadyportCharacter>(PC.GetPawn());
+        if (P && !P->Ride && !P->Out())
+            Announce(World,PC.ToggleAdminFlight(*P) ? TEXT("Flight · Point the camera and move forward") : TEXT("Flight off"));
         return true;
     }
     auto* GM=World->GetAuthGameMode<AShadyportGameMode>();
@@ -367,14 +384,7 @@ bool FShadyportBlock::Input(AShadyportPlayerController& PC,const FKey& Key)
     {
         auto* P=Visitor(World);
         if (!P || P->Ride || P->Out()) return true;
-        auto* Move=P->GetCharacterMovement();
-        Move->StopMovementImmediately();
-        if (!Move->IsFlying()) WalkAcceleration=Move->MaxAcceleration;
-        Move->MaxFlySpeed=Shop.bLab ? 5400.f : 1800.f;
-        Move->MaxAcceleration=Shop.bLab && !Move->IsFlying() ? 20000.f : WalkAcceleration;
-        Move->BrakingDecelerationFlying=Shop.bLab ? 24000.f : 5000.f;
-        Move->SetMovementMode(Move->IsFlying() ? MOVE_Falling : MOVE_Flying);
-        Announce(World,Move->IsFlying() ? TEXT("Flight · Point the camera and move forward") : TEXT("Flight off"));
+        Announce(World,PC.ToggleAdminFlight(*P) ? TEXT("Flight · Point the camera and move forward") : TEXT("Flight off"));
     }
     else if (ShadyportKeys::Is(EShadyportAction::Leave,Key))
         UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Shadyport/Maps/Menu"));

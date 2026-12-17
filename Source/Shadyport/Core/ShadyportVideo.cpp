@@ -44,7 +44,7 @@ namespace ShadyportVideo
             {TEXT("Dof"),TEXT("Depth of field"),1,1},
             {TEXT("Anisotropy"),TEXT("Anisotropic filtering"),4,4},
         };
-        static_assert(UE_ARRAY_COUNT(Options)==int32(E::Count)-int32(E::VSync));
+        static_assert(UE_ARRAY_COUNT(Options)==int32(E::Anisotropy)+1-int32(E::VSync));
         FOption& Option(E Id) { return Options[int32(Id)-int32(E::VSync)]; }
         int32 Value(E Id) { return Option(Id).Value; }
         bool Ready=false;

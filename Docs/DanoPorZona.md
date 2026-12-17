@@ -12,9 +12,9 @@ Os valores abaixo são decisões de equilíbrio do Shadyport para personagens co
 | Falésia | Sniper convencional | 150 | 95 | 73 | 62 | 1 |
 | Duna | Carabina de rajada | 35 | 28 | 24 | 21 | 1 por evento da série |
 | Norte | SMG convencional | 22 | 15 | 13 | 11 | 1 |
-| Basalto | Pulso triplo | 24 | 18 | 15 | 13 | até 3 |
+| Basalto | Shotgun de tiro único | 10 | 9 | 8 | 7 | até 7 |
 
-Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Sete contactos da Salina no tronco somam 84. Na Basalto, cabeça, tronco e pernas somam 55. Basta um contacto na cabeça para a confirmação indicar cabeça. A perda comunicada nunca excede a vida restante.
+Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Sete contactos da Salina no tronco somam 84. Na Basalto, sete contactos somam 63 no tronco e chegam ao teto de 70 na cabeça. Basta um contacto na cabeça para a confirmação indicar cabeça. A perda comunicada nunca excede a vida restante.
 
 O servidor preserva as restrições de equipa, proteção inicial e imunidade dos civis na cidade. Os efeitos de área, veículos e alvos de pontuação seguem regras próprias. Esta tabela exprime dano direto sem modificadores de distância ou equipamento de proteção.
 
@@ -51,7 +51,7 @@ A simulação de [DamageBalance.cpp](../Tests/DamageBalance.cpp) registou empate
 
 A interpolação é linear entre pontos. Braços e pernas seguem a proporção do tronco. O servidor arredonda uma vez por evento e alvo.
 
-A Duna mantém o dano até 100 m e conserva 83% aos 200 m. A Brasa e a Basalto mantêm o dano até 18 m e descem até 50% aos 45 m e 35% aos 40 m, respetivamente. A Salina desce de 100% aos 6 m para 20% aos 20 m. A Salina e a Basalto conservam o teto de 90 por evento e alvo. A Falésia mantém o dano a todas as distâncias.
+A Duna mantém o dano até 100 m e conserva 83% aos 200 m. A Brasa e a Basalto mantêm o dano até 18 m e descem até 50% aos 45 m e 35% aos 40 m, respetivamente. A Salina desce de 100% aos 6 m para 20% aos 20 m. A Salina conserva o teto de 90 por evento e alvo. A Basalto tem teto de 70. As duas lançam sete bagos em cone, um ao centro e seis num anel de 0,065 rad, e a Basalto dá entre 60 e 70 à queima-roupa (17 de dezembro de 2026). A Falésia mantém o dano a todas as distâncias.
 
 ## Referências anteriores à V2 para futuros modelos
 
@@ -111,3 +111,18 @@ Com a compilação DebugGame, executar em PowerShell a partir da raiz do projeto
 - `./Tests/GlassNet.ps1 -DebugGame -AllPanes` compara 45 estados por cliente, incluindo cada quebra e a reparação dos seis modelos. O servidor usa um segmento curto sobre cada painel para verificar a colisão. Os ficheiros sincronizam as etapas e cada cliente lê o seu próprio carro replicado.
 - `./Tests/GlassNet.ps1 -DebugGame` e `./Tests/GlassNet.ps1 -DebugGame -Windshield` exercitam o disparo na janela do condutor e no para-brisas, respetivamente.
 - Se o motor estiver fora do registo do Windows, indicar a pasta de instalação com `-EngineRoot`. As capturas e os registos ficam em `output/glass-net-*`.
+
+## Atropelamento · 17 de dezembro de 2026
+
+Um carro nunca mata. O dano máximo é 60, mesmo a 200 km/h, e deixa sempre pelo menos 1 de vida. O colete absorve primeiro e só depois desconta na vida. Uma pessoa a pé nunca trava um carro como se fosse parede. O servidor só conta a velocidade que o próprio carro produziu. A velocidade emprestada por um empurrão de outro carro fica registada à parte e nunca causa dano. Um carro empurrado contra alguém apenas o afasta para o lado livre, com um empurrão rente ao chão. É a regra anti-PIT.
+
+| Velocidade própria | Reação | Dano |
+| --- | --- | ---: |
+| menos de 15 km/h, ou só emprestada | empurrão para o lado, sem queda | 0 |
+| 15 a 40 km/h | projeção curta e queda | 8 a 24 |
+| 40 a 72 km/h | projeção alta | 25 a 59 |
+| 72 km/h ou mais | projeção alta e longa, sem KO | 60 |
+
+O dano conta para quem conduz ou para o último condutor até 4 s depois de sair. Não há dano entre colegas de equipa, envolvendo civis na cidade, durante a proteção inicial nem ao próprio condutor. Nesses casos a projeção mantém-se. Em cada contacto, o carro afasta a pessoa do volume que vai varrer nesse mesmo passo, para ela nunca ficar dentro da carroçaria. Se estiver encostada a uma parede, segura o carro como um obstáculo. O mesmo carro só volta a magoar a mesma pessoa 0,6 s depois. A projeção vertical fica abaixo do limiar de dano da queda. Corpos caídos e ocupantes não travam o carro.
+
+Regras em `ShadyportImpact::RunOver` ([ShadyportImpactRules.h](../Source/Shadyport/Gameplay/ShadyportImpactRules.h)), aplicação em `AShadyportCar::RunOver` e `AShadyportCar::ClearPath`. Teste no Pátio: `Shadyport.TestRunOver`. Cenário fixo na Zona de Testes, à direita da entrada: um carro teu, um carro parado com um alvo sem colete à frente, e um alvo com colete na faixa ao lado.

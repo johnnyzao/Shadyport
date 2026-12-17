@@ -386,6 +386,8 @@ UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<
     }
     auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
     Mesh->GetStaticMaterials()=MoveTemp(Materials);
+    // Dents rewrite this car's vertex positions in place, also in cooked builds.
+    Mesh->bAllowCPUAccess=true;
     UStaticMesh::FBuildMeshDescriptionsParams Params;
     Params.bMarkPackageDirty=false;
     Params.bCommitMeshDescription=false;

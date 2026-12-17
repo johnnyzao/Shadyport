@@ -41,6 +41,8 @@ struct FShadyportAdminMenu
     TArray<FEntry> Items;
     TArray<int32> Visible;
     TArray<TWeakObjectPtr<AActor>> Spawned;
+    // Items a client spawned through the server, as the server reports them.
+    int32 RemoteSpawned = 0;
 
     bool bObjectsReady = false;
     void LoadObjects();
@@ -49,7 +51,10 @@ struct FShadyportAdminMenu
     void SetOpen(AShadyportPlayerController& PC, bool bEnable);
     bool Input(AShadyportPlayerController& PC, const FKey& Key);
     void Page(ShadyportStore::FPage& Out) const;
-    void ClearSpawned();
+    void ClearSpawned(AShadyportPlayerController& PC);
+    int32 SpawnedCount() const;
+    // Runs on the authority: the listen host directly, a client through ServerAdminItem.
+    void Apply(AShadyportPlayerController& PC, AShadyportCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn);
 
     // Key of the photograph of an item, for the tests.
     static FString PhotoKey(const FEntry& Entry);

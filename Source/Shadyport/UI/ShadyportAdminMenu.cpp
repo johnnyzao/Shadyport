@@ -1,4 +1,6 @@
 #include "ShadyportAdminMenu.h"
+#include "ShadyportAdminProp.h"
+#include "ShadyportAlpha.h"
 #include "ShadyportCaldeira.h"
 #include "ShadyportCar.h"
 #include "ShadyportConnection.h"
@@ -77,15 +79,6 @@ namespace
         return Origin;
     }
 
-    AActor* MakeAnchor(UWorld* World, const FVector& At, const FRotator& Rot)
-    {
-        auto* Actor = World->SpawnActor<AActor>(At, Rot);
-        auto* Root = NewObject<USceneComponent>(Actor);
-        Actor->SetRootComponent(Root);
-        Root->RegisterComponent();
-        Actor->SetActorLocationAndRotation(At, Rot);
-        return Actor;
-    }
 }
 
 void FShadyportAdminMenu::RefreshCatalog()
@@ -192,8 +185,20 @@ void FShadyportAdminMenu::SetOpen(AShadyportPlayerController& PC, bool bEnable)
         PC.SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
 }
 
-void FShadyportAdminMenu::ClearSpawned()
+int32 FShadyportAdminMenu::SpawnedCount() const
 {
+    int32 Count = RemoteSpawned;
+    for (const auto& Ref : Spawned) Count += Ref.IsValid();
+    return Count;
+}
+
+void FShadyportAdminMenu::ClearSpawned(AShadyportPlayerController& PC)
+{
+    if (!PC.HasAuthority())
+    {
+        PC.ServerAdminClear();
+        return;
+    }
     int32 Removed = 0;
     for (auto& Ref : Spawned)
     {
@@ -209,47 +214,33 @@ void FShadyportAdminMenu::ClearSpawned()
 
 AActor* FShadyportAdminMenu::SpawnMeshInFront(AShadyportPlayerController& PC, AShadyportCharacter& Runner, const FString& Path, const FString& Label)
 {
-    UObject* Asset = LoadObject<UObject>(nullptr, *Path);
-    if (!Asset)
+    if (!LoadObject<UObject>(nullptr, *Path))
     {
         Status = FString::Printf(TEXT("Mesh unavailable: %s"), *Label);
         return nullptr;
     }
     const FVector At = SpawnPointInFront(Runner, 220.f, 0.f);
     const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 180.f, 0.f);
-    AActor* Actor = MakeAnchor(PC.GetWorld(), At, Facing);
-    UMeshComponent* Mesh = nullptr;
-    if (auto* Static = Cast<UStaticMesh>(Asset))
-    {
-        auto* Comp = NewObject<UStaticMeshComponent>(Actor);
-        Comp->SetupAttachment(Actor->GetRootComponent());
-        Comp->SetStaticMesh(Static);
-        Comp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-        Comp->SetCollisionResponseToAllChannels(ECR_Block);
-        Comp->RegisterComponent();
-        Mesh = Comp;
-    }
-    else if (auto* Skel = Cast<USkeletalMesh>(Asset))
-    {
-        auto* Comp = NewObject<USkeletalMeshComponent>(Actor);
-        Comp->SetupAttachment(Actor->GetRootComponent());
-        Comp->SetSkeletalMesh(Skel);
-        Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Comp->RegisterComponent();
-        Mesh = Comp;
-    }
-    if (Mesh)
-    {
-        const FBox Box = Mesh->Bounds.GetBox();
-        if (Box.IsValid)
-            Mesh->AddWorldOffset(FVector(0.f, 0.f, At.Z - Box.Min.Z));
-    }
+    auto* Actor = AShadyportAdminProp::Create(*PC.GetWorld(), At, Facing, Path, AShadyportAdminProp::Asset);
+    if (!Actor) return nullptr;
     Spawned.Add(Actor);
     Status = FString::Printf(TEXT("Spawned: %s"), *Label);
     return Actor;
 }
 
 void FShadyportAdminMenu::Execute(AShadyportPlayerController& PC, AShadyportCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn)
+{
+    if (PC.HasAuthority()) Apply(PC, Runner, Entry, bForceWorldSpawn);
+    else
+    {
+        PC.ServerAdminItem(uint8(Entry.Kind), Entry.Index, Entry.AssetPath, Entry.Name, bForceWorldSpawn);
+        Status.Reset();
+    }
+    ShadyportStore::Fire();
+    ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Fire);
+}
+
+void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn)
 {
     UWorld* World = PC.GetWorld();
     if (!World) return;
@@ -260,6 +251,12 @@ void FShadyportAdminMenu::Execute(AShadyportPlayerController& PC, AShadyportChar
         if (bForceWorldSpawn)
         {
             SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
+        }
+        else if (ShadyportAlpha::Active(World))
+        {
+            // The room's weapons live in the field inventory, the same path as the yard shop.
+            Status = PC.EquipPatioItem(Runner, Entry.Index) ? FString::Printf(TEXT("Equipped: %s"), *Entry.Name) :
+                FString(TEXT("No space in backpack"));
         }
         else
         {
@@ -313,7 +310,7 @@ void FShadyportAdminMenu::Execute(AShadyportPlayerController& PC, AShadyportChar
             const int32 Need = ShadyportTrade::Size[Entry.Index - ShadyportTrade::Escuta];
             if (Have >= MaxStack)
                 Status = FString::Printf(TEXT("You already have the maximum of %s."), *Entry.Name);
-            else if (Kit.Used() + Need > Kit.Capacity())
+            else if (ShadyportAlpha::Active(World) ? !PC.FieldFitsTradeItem(uint8(Entry.Index)) : Kit.Used() + Need > Kit.Capacity())
                 Status = FString::Printf(TEXT("No space in backpack (%d/%d). Equip a larger backpack."), Kit.Used(), Kit.Capacity());
             else
             {
@@ -370,12 +367,12 @@ void FShadyportAdminMenu::Execute(AShadyportPlayerController& PC, AShadyportChar
         }
         else
         {
-            AActor* Actor = MakeAnchor(World, At, Facing);
-            auto* Shape = Entry.Index == 0 ? ShadyportShapes::BagModel(Actor, At + FVector(0, 0, 23.5f)) :
-                ShadyportShapes::SafeModel(Actor, At + FVector(0, 0, 63.f));
-            if (Shape) Shape->AttachToComponent(Actor->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
-            Spawned.Add(Actor);
-            Status = FString::Printf(TEXT("Spawned: %s"), *Entry.Name);
+            if (auto* Actor = AShadyportAdminProp::Create(*World, At, Facing, FString(),
+                Entry.Index == 0 ? AShadyportAdminProp::Bag : AShadyportAdminProp::Safe))
+            {
+                Spawned.Add(Actor);
+                Status = FString::Printf(TEXT("Spawned: %s"), *Entry.Name);
+            }
         }
         break;
     }
@@ -384,9 +381,6 @@ void FShadyportAdminMenu::Execute(AShadyportPlayerController& PC, AShadyportChar
         SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
         break;
     }
-
-    ShadyportStore::Fire();
-    ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Fire);
 }
 
 void FShadyportAdminMenu::Choose(const AShadyportPlayerController& PC, int32 NextTab)
@@ -455,7 +449,7 @@ bool FShadyportAdminMenu::Input(AShadyportPlayerController& PC, const FKey& Key)
     if (Key == EKeys::F) { bTyping = true; return true; }
     if (Key == EKeys::BackSpace)
     {
-        ClearSpawned();
+        ClearSpawned(PC);
         ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Latch);
         return true;
     }
@@ -480,7 +474,7 @@ bool FShadyportAdminMenu::Input(AShadyportPlayerController& PC, const FKey& Key)
         case ShadyportStore::EZone::Tab: Choose(PC, Hit.Index); break;
         case ShadyportStore::EZone::Card: Row = Hit.Index; Execute(PC, *Runner, Items[Visible[Row]], false); break;
         case ShadyportStore::EZone::Action: Execute(PC, *Runner, Items[Visible[Row]], false); break;
-        case ShadyportStore::EZone::Second: ClearSpawned(); ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Latch); break;
+        case ShadyportStore::EZone::Second: ClearSpawned(PC); ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Latch); break;
         default: break;
         }
     }
@@ -490,7 +484,7 @@ bool FShadyportAdminMenu::Input(AShadyportPlayerController& PC, const FKey& Key)
 void FShadyportAdminMenu::Page(ShadyportStore::FPage& Out) const
 {
     Out.Title = TEXT("Item inventory");
-    Out.Corner = FString::Printf(TEXT("%d items   ·   %d spawned"), Items.Num(), Spawned.Num());
+    Out.Corner = FString::Printf(TEXT("%d items   ·   %d spawned"), Items.Num(), SpawnedCount());
     for (const TCHAR* Label : CategoryLabels) Out.Tabs.Add(Label);
     Out.Tab = Tab;
     Out.Row = Row;
@@ -503,7 +497,7 @@ void FShadyportAdminMenu::Page(ShadyportStore::FPage& Out) const
         Out.Cards.Add({Subject(Items[I]), Items[I].Name, Items[I].Detail});
     Out.Action = [this](int32 I) { return Visible.IsValidIndex(I) ? FString(Verb(Items[Visible[I]])) : FString(); };
     Out.Second = TEXT("Clear spawned  (Backspace)");
-    Out.bSecondLive = !Spawned.IsEmpty();
+    Out.bSecondLive = SpawnedCount() > 0;
     if (Visible.IsValidIndex(Row))
     {
         const auto& Entry = Items[Visible[Row]];

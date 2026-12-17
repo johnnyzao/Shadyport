@@ -11,12 +11,14 @@ param(
     [switch]$RemoteMotion,
     [switch]$ClientLocomotion,
     [switch]$Accessories,
-    [ValidateSet('Range','Duel','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest')][string]$Scenario='Range',
+    [ValidateSet('Range','Duel','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','FleetLamps','HandlingTest','PerspectiveTest','LocomotionTest','CameraStudy')][string]$Scenario='Range',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Executable,
     [int]$Port=17847,
     [ValidateRange(0,200)][int]$LagMs=0,
-    [ValidateSet(30,60,120)][int]$Fps=60
+    [ValidateSet(30,60,120)][int]$Fps=60,
+    # Window size as WIDTHxHEIGHT, e.g. 1280x960 to check 4:3 stretched play.
+    [ValidatePattern('^\d{3,4}x\d{3,4}$')][string]$Resolution
 )
 $ErrorActionPreference='Stop'
 # The full shoulder check needs the mirrored pose update, which Unreal skips with NullRHI.
@@ -27,8 +29,8 @@ if ($Scenario -eq 'PerspectiveTest' -and !$CarCamera -and !$Render) {
 if ($RemoteMotion -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest' -or !$CaptureDirectory)) {
     throw 'RemoteMotion requires ViewTest -Pair -Render -CaptureDirectory.'
 }
-if ($Scenario -in 'FleetNet','FleetChain' -and (!$Pair -or !$Render)) { throw 'Fleet tests require -Pair -Render for body mesh comparison.' }
-if ($Scenario -in 'HandlingTest','PerspectiveTest' -and $Pair) { throw "$Scenario uses a standalone runner." }
+if ($Scenario -in 'FleetNet','FleetChain','FleetLamps' -and (!$Pair -or !$Render)) { throw 'Fleet tests require -Pair -Render for body mesh comparison.' }
+if ($Scenario -in 'HandlingTest','PerspectiveTest','CameraStudy' -and $Pair) { throw "$Scenario uses a standalone runner." }
 if ($ClientLocomotion -and (!$Pair -or $Scenario -ne 'LocomotionTest')) { throw 'ClientLocomotion requires LocomotionTest -Pair.' }
 if ($Accessories -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest')) { throw 'Accessories requires ViewTest -Pair -Render.' }
 $root=Split-Path -Parent $PSScriptRoot
@@ -69,7 +71,7 @@ function Start-ShadyportTest([string]$Role,[string]$Travel) {
         $flags+=' -ShadyportCarCamera'
     }
     $flags+=" -Shadyport$Scenario"
-    if ($Scenario -eq 'FleetChain') { $flags+=' -ShadyportFleetNet' }
+    if ($Scenario -in 'FleetChain','FleetLamps') { $flags+=' -ShadyportFleetNet' }
     if ($Scenario -eq 'DriftExit') { $flags+=" -ShadyportDrift" }
     if ($Scenario -eq 'Settings') { $flags+=' -ShadyportKeys' }
     if ($Scenario -eq 'PerspectiveTest' -or ($Scenario -eq 'LocomotionTest' -and !$Pair)) { $flags+=" -UseFixedTimeStep -FPS=$Fps" }
@@ -94,9 +96,11 @@ function Start-ShadyportTest([string]$Role,[string]$Travel) {
     }
     if ($Scenario -eq 'Contacts' -and !$Render) { throw 'Contacts needs -Render for its local effects checks.' }
     if ($Scenario -eq 'Art') { $flags=$flags.Replace('-ResX=960 -ResY=600','-ResX=1280 -ResY=800') }
+    if ($Scenario -eq 'CameraStudy') { $flags=$flags.Replace('-ResX=960 -ResY=600','-ResX=1600 -ResY=900') }
+    if ($Resolution) { $w,$h=$Resolution.Split('x'); $flags=$flags -replace '-ResX=\d+ -ResY=\d+',"-ResX=$w -ResY=$h" }
     if ($LagMs) { $flags+=" -PktLag=$LagMs" }
     # Contacts needs both effect pools to compare the four material marks.
-    if ($Render -and ($Role -ne 'host' -or $Scenario -in 'Contacts','FleetNet','FleetChain')) {
+    if ($Render -and ($Role -ne 'host' -or $Scenario -in 'Contacts','FleetNet','FleetChain','FleetLamps')) {
         $flags+=' -RenderOffscreen'
         if (!$NoCapture -and $Role -ne 'host') { $flags+=' -ShadyportCapture' }
     } else { $flags+=' -nullrhi' }
@@ -117,14 +121,14 @@ function Read-ShadyportResult([string]$Role) {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'SHADYPORT_TEST|SHADYPORT_VIEW|Set new viewmode|missing usage flag|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
-    if ($Scenario -in 'Duel','Varanda','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest') {
-        return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'SHADYPORT_TEST|SHADYPORT_FLEET_NET|SHADYPORT_CHECK|SHADYPORT_TRIAL|SHADYPORT_CONTACT|SHADYPORT_HANDLING|SHADYPORT_PERSPECTIVE|SHADYPORT_LOCOMOTION|Fatal error|Assertion failed|Error:' |
+    if ($Scenario -in 'Duel','Varanda','Coast','Contacts','FleetNet','FleetChain','FleetLamps','HandlingTest','PerspectiveTest','LocomotionTest') {
+        return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'SHADYPORT_TEST|SHADYPORT_FLEET_NET|SHADYPORT_FLEET_LAMPS|SHADYPORT_CHECK|SHADYPORT_TRIAL|SHADYPORT_CONTACT|SHADYPORT_HANDLING|SHADYPORT_PERSPECTIVE|SHADYPORT_LOCOMOTION|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
     return (Get-Content -LiteralPath $log -Tail 160 -Encoding utf8) -join "`n"
 }
 try {
-    $patio=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit' -or ($Scenario -eq 'ViewTest' -and !$Pair)
+    $patio=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit','CameraStudy' -or ($Scenario -eq 'ViewTest' -and !$Pair)
     $map=if ($patio) {'/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=0'} else {'/Game/Shadyport/Maps/Baia'}
     if ($Scenario -eq 'Duel' -and !$Pair) { throw 'Duel requires a second process (-Pair).' }
     if ($Scenario -in 'Pass','Range' -and $Pair) { throw "$Scenario uses a standalone runner." }
@@ -184,6 +188,16 @@ try {
             Write-Output $rows.host[$i]
         }
         Write-Output "$Scenario matched $count cases, all body meshes and damage fields."
+    }
+    if ($Scenario -eq 'FleetLamps') {
+        # Every model, on both peers: frontal and side blow, then moved and turned.
+        foreach ($role in 'host','client') {
+            $rows=@(Select-String -LiteralPath (Join-Path $run.FullName "$role.log") -Pattern 'SHADYPORT_FLEET_LAMPS trial=.*' |
+                ForEach-Object { $_.Matches[0].Value })
+            $rows | ForEach-Object { Write-Output "$role $_" }
+            if ($rows.Count -ne 6 -or @($rows | Where-Object { $_ -notmatch ' ok=1 ' }).Count) { throw "Parts left the deformed body on $role" }
+        }
+        Write-Output 'FleetLamps: every part follows the deformed body on host and client.'
     }
     if ($Pair -and $Scenario -eq 'Contacts') {
         # Compare actual material marks and both GT damage states between processes.

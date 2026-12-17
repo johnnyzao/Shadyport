@@ -10,6 +10,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/Texture2D.h"
 
 namespace ShadyportContact
 {
@@ -141,6 +143,10 @@ namespace ShadyportContact
     {
         if (auto* Fx=Pool(World)) Fx->PlayContact(Point,Normal,Kind,Fixed);
     }
+    void ShatterGlass(UWorld* World,const FVector& Point,const FVector& Normal,float Strength,const FVector& Carry)
+    {
+        if (auto* Fx=Pool(World)) Fx->PlayShatter(Point,Normal,FMath::Clamp(Strength,0.f,1.f),Carry);
+    }
 }
 
 namespace
@@ -156,7 +162,7 @@ namespace
         float Life;
         int32 Count;
     };
-    constexpr int32 MaxMarks=24,MaxChips=64,MaxTyrePieces=96;
+    constexpr int32 MaxMarks=24,MaxChips=64,MaxTyrePieces=96,MaxGlassPieces=160;
     const FFinishStyle Finishes[]={
         {TEXT("biscuit"),TEXT("sand"),TEXT("shale"),{5.8,4.1,3.8},{13,11},216,.36f,10},
         {TEXT("light"),TEXT("sky"),TEXT("ink"),{16,1.3,1.3},{16,5.3},510,.24f,13},
@@ -270,6 +276,76 @@ void AShadyportContactFX::PlayDrag(const FVector& Ground,const FVector& Side,con
             FVector(Dice.FRandRange(10.f,24.f),1.5,1.5),0,float(Dice.FRandRange(.22f,.48f)),0,true,float(Ground.Z)});
 }
 
+namespace
+{
+    // Shared by every world; the pieces that wear them keep the materials alive.
+    TWeakObjectPtr<UMaterialInterface> GlassPaint[3];
+    int32 NextGlass=0;
+}
+
+bool AShadyportContactFX::PrepareGlass()
+{
+    PrepareTyres();
+    if (Flight.Num()<MaxChips+MaxTyrePieces+MaxGlassPieces)
+    {
+        for (int32 I=0;I<MaxGlassPieces;++I) Chips.Add(MakePiece(Chips[0]->GetStaticMesh()));
+        Flight.SetNum(MaxChips+MaxTyrePieces+MaxGlassPieces);
+    }
+    if (GlassPaint[0].IsValid() && GlassPaint[1].IsValid() && GlassPaint[2].IsValid()) return true;
+    auto* Pass=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineMaterials/Widget3DPassThrough_Translucent"));
+    auto* White=LoadObject<UTexture2D>(nullptr,TEXT("/Engine/EngineResources/WhiteSquareTexture"));
+    if (!Pass || !White) return false;
+    // Pale pane, bright glint, and the matte sky clay of the impact chips.
+    const FLinearColor Tints[]={FLinearColor(.55f,.74f,.84f,.5f),FLinearColor(.88f,.96f,1.f,.86f)};
+    for (int32 I=0;I<2;++I)
+    {
+        auto* Shard=UMaterialInstanceDynamic::Create(Pass,GetTransientPackage());
+        Shard->SetTextureParameterValue(TEXT("SlateUI"),White);
+        Shard->SetVectorParameterValue(TEXT("BackColor"),FLinearColor::Transparent);
+        Shard->SetVectorParameterValue(TEXT("TintColorAndOpacity"),Tints[I]);
+        GlassPaint[I]=Shard;
+    }
+    GlassPaint[2]=Paint.IsValidIndex(ShadyportContact::Glass*3) ? Paint[ShadyportContact::Glass*3].Get() : GlassPaint[0].Get();
+    return true;
+}
+
+void AShadyportContactFX::PlayShatter(const FVector& Point,const FVector& Normal,float Strength,const FVector& Carry)
+{
+    if (Chips.IsEmpty() || !PrepareGlass()) return;
+    const FVector Face=Normal.GetSafeNormal();
+    if (Face.IsZero()) return;
+    FRandomStream Dice(int32(Point.X)*7+int32(Point.Y)*31+int32(Point.Z)*127+NextGlass);
+    // Splinters settle on the scenery below, never on a car that may drive away.
+    float Floor=float(Point.Z)-260.f;
+    FHitResult Ground;
+    if (GetWorld()->LineTraceSingleByObjectType(Ground,Point,Point-FVector(0,0,900),
+            FCollisionObjectQueryParams(ECC_WorldStatic)))
+        Floor=float(Ground.ImpactPoint.Z)+.4f;
+    const int32 Pieces=FMath::RoundToInt(12.f+44.f*Strength);
+    for (int32 N=0;N<Pieces;++N)
+    {
+        const int32 Slot=MaxChips+MaxTyrePieces+NextGlass;
+        NextGlass=(NextGlass+1)%MaxGlassPieces;
+        const FVector Tangent=FVector::VectorPlaneProject(Dice.VRand(),Face).GetSafeNormal();
+        // Most leave towards the blow, some fall through the pane.
+        const double Through=Dice.FRand()<.3f ? -Dice.FRandRange(.2f,.7f) : Dice.FRandRange(.25f,1.1f);
+        const FVector Out=(Face*Through+Tangent*Dice.FRandRange(.25f,1.f)+FVector(0,0,Dice.FRandRange(.05f,.55f))).GetSafeNormal();
+        const float Speed=Dice.FRandRange(90.f,330.f)*(.65f+.75f*Strength);
+        const float Grain=Dice.FRand()<.22f ? Dice.FRandRange(1.f,1.6f) : Dice.FRandRange(.45f,1.f);
+        FChip Piece;
+        Piece.Origin=Point+Face*1.5+Tangent*Dice.FRandRange(0.f,6.f+10.f*Strength);
+        Piece.Velocity=Out*Speed+Carry*Dice.FRandRange(.4f,.85f);
+        Piece.Size=FVector(Dice.FRandRange(2.4f,5.2f),Dice.FRandRange(1.2f,3.1f),.32)*Grain;
+        Piece.Life=Dice.FRandRange(.75f,1.45f);
+        Piece.Spin=Dice.FRandRange(-760.f,760.f);
+        Piece.Floor=Floor;
+        Flight[Slot]=Piece;
+        const float Pick=Dice.FRand();
+        Chips[Slot]->SetMaterial(0,GlassPaint[Pick<.55f ? 0 : Pick<.82f ? 1 : 2].Get());
+    }
+    SetActorTickEnabled(true);
+}
+
 void AShadyportContactFX::ResetPool()
 {
     for (auto& State:Flight) State.Life=0;
@@ -342,6 +418,8 @@ void AShadyportContactFX::PlayContact(FVector Point,FVector Normal,uint8 Kind,bo
             0,Life,float(Dice.FRandRange(-380.f,380.f)),Kind==ShadyportContact::Metal};
         Chips[Slot]->SetMaterial(0,Paint[Kind*3+(Car ? N%3 : (N%3==2 ? 1 : 0))]);
     }
+    // Every blow on glass throws splinters, not only the one that breaks the pane.
+    if (Kind==ShadyportContact::Glass) PlayShatter(Point,Normal,Car ? CarStrength : .35f);
     SetActorTickEnabled(true);
 }
 

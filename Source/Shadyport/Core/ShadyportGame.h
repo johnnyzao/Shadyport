@@ -55,6 +55,11 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UPROPERTY(Replicated) int32 Knockouts = 0;
     UPROPERTY(Replicated) bool bReturning = false;
+    // Guild shown on the nametag (UI/ShadyportNametags.cpp): exactly three letters A to Z and the
+    // packed emblem of ShadyportGuildEmblem, or an empty tag and -1 without a guild.
+    UPROPERTY(Replicated) FString GuildTag;
+    UPROPERTY(Replicated) int32 GuildLook = -1;
+    UFUNCTION(Server,Reliable) void ServerGuild(const FString& Tag,int32 Look);
 };
 
 UCLASS()
@@ -142,6 +147,8 @@ class AShadyportGameMode : public AGameModeBase
 public:
     AShadyportGameMode();
     virtual void InitGameState() override;
+    // Every rename (login, setname) keeps the 3 to 10 character rule of the nametags.
+    virtual void ChangeName(AController* Controller,const FString& NewName,bool bNameChange) override;
     void CityAction(AShadyportCharacter* Player, int32 Choice);
     void CityTick(float Dt);
     bool TradeAction(AShadyportCharacter* Player,bool Drop);
@@ -322,6 +329,12 @@ public:
     void Dismount(bool bForce,FRotator ExitView=FRotator::ZeroRotator);
     void UpdateState(float Dt);
     void UseCar();
+    // Entering is instant; leaving a car needs the key held for CarHoldSeconds (local only).
+    void PressCar();
+    void ReleaseCar();
+    void CarHoldTick();
+    float CarHoldFraction() const;
+    static constexpr double CarHoldSeconds = .55;
     void Pass();
     void ReleaseUse();
     UFUNCTION(Server,Reliable) void ServerUseCar(FRotator ExitView);
@@ -334,6 +347,11 @@ public:
     double RemoteAt=-10;
     UFUNCTION(Client,Reliable) void ConfirmOpponent(bool bDown,bool bHead,int32 Damage,bool bArmorHit,bool bArmorBreak);
     UFUNCTION(Client,Reliable) void ResetView(FVector Place);
+    // Struck by a car: the server launches the body, the owning client predicts the same launch.
+    void Strike(const FVector& Launch);
+    UFUNCTION(Client,Reliable) void ClientStrike(FVector_NetQuantize10 Launch);
+    // Car damage: the vest first, never a knockout (ShadyportImpact::RunOver).
+    void CarHit(int32 Amount,AShadyportCharacter* Source,const FVector& Direction);
     void Hatch(){ServerHatch();}
 private:
     void LoadMatchSettings();

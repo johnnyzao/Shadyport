@@ -8,13 +8,17 @@ enum class EShadyportSetting : uint8
     Fov, Sensitivity, Confirmation, Volume, Perspective, AimBehavior, Shoulder, AutoReload,
     Resolution, Borderless, Language,
     Environment, Weapons, Impacts, Eliminations, Effects, Interface,
-    VSync, FrameCap, RenderScale, HudScale, Preset, Texture, Shadow, ViewDistance, Reflection, Shading, VisualEffect, Foliage, PostProcessing, AntiAliasing, Method, Sharpness, Blur, Bloom, Dof, Anisotropy, Count
+    VSync, FrameCap, RenderScale, HudScale, Preset, Texture, Shadow, ViewDistance, Reflection, Shading, VisualEffect, Foliage, PostProcessing, AntiAliasing, Method, Sharpness, Blur, Bloom, Dof, Anisotropy,
+    // Nametags and the guild emblem (UI/ShadyportNametags.cpp), General page.
+    NametagNames, ColorVision, FriendColor, EnemyColor, Guild, GuildShape, GuildSymbol, GuildAccent, GuildColor, Count
 };
 
 namespace ShadyportSettings
 {
     inline constexpr TCHAR Section[]=TEXT("Shadyport.MatchSettings");
     inline constexpr TCHAR Fov[]=TEXT("FieldOfView");
+    // Everyone plays at the same field of view (17 Dec 2026); the old saved value is ignored.
+    inline constexpr float FixedFov=94.f;
     inline constexpr TCHAR Sensitivity[]=TEXT("MouseSensitivity");
     inline constexpr TCHAR Confirmation[]=TEXT("ConfirmationSound");
     inline constexpr TCHAR Volume[]=TEXT("MasterVolume");

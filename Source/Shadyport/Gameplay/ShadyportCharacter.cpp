@@ -219,7 +219,7 @@ void AShadyportCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Fire,&AShadyportCharacter::StartFire,&AShadyportCharacter::ReleaseFire,false,&AShadyportCharacter::StopFire);
     Bind(A::Aim,&AShadyportCharacter::StartAim,&AShadyportCharacter::ReleaseAim,false,&AShadyportCharacter::EndAim);
     Bind(A::Use,&AShadyportCharacter::TryPickup,&AShadyportCharacter::ReleaseUse);
-    Bind(A::Car,&AShadyportCharacter::UseCar);
+    Bind(A::Car,&AShadyportCharacter::PressCar,&AShadyportCharacter::ReleaseCar);
     Bind(A::Hatch,&AShadyportCharacter::Hatch);
     Bind(A::Pass,&AShadyportCharacter::Pass);
     Bind(A::Drop,&AShadyportCharacter::LeaveCase);
@@ -479,6 +479,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         ServerAccessorySet(ShadyportAccessories::Load());
     }
     UtilityTick();
+    CarHoldTick();
     auto* PC=Cast<AShadyportPlayerController>(Controller);
     if (PC && IsLocallyControlled() && PC->Trading() && (!OnFootNow() ||
         (PC->bShop && !ShadyportCity::AtCounter(GetActorLocation(),ShadyportCity::Market))))
@@ -550,7 +551,6 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         float X=0,Y=0;
         if (ShadyportKeys::Pressed(PC,EShadyportAction::SensitivityDown)) AdjustMatchSetting(EShadyportSetting::Sensitivity,-1);
         if (ShadyportKeys::Pressed(PC,EShadyportAction::SensitivityUp)) AdjustMatchSetting(EShadyportSetting::Sensitivity,1);
-        if (ShadyportKeys::Pressed(PC,EShadyportAction::FieldOfView)) AdjustMatchSetting(EShadyportSetting::Fov,BaseFov>=110 ? -7 : 1);
         UtilityInput();
         if (!Shop && !PC->FieldReady())
         {

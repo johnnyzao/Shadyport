@@ -135,6 +135,18 @@ private:
     void UpdateBodyDamage(float Dt);
     void ReceivePush(FVector Velocity,const FVector& Arm,const FVector& Impulse);
     float RotatePush(float Step);
+    // Velocity lent by other cars' pushes. It never counts towards running someone over.
+    FVector Lent=FVector::ZeroVector;
+    void DecayLent(const FVector& Velocity,float Step);
+    // Moves someone on foot out of the car's next sweep. False when they are pinned and hold the car.
+    bool ClearPath(AShadyportCharacter& Runner,const FHitResult& Hit,const FVector& Travel);
+    // People on foot this car has just struck, and the time left before it can hurt them again.
+    TMap<TWeakObjectPtr<AShadyportCharacter>,float> Struck;
+    TWeakObjectPtr<AShadyportCharacter> LastDriver;
+    double LastDriverAt=-10;
+    AShadyportCharacter* Culprit() const;
+    void RunOver(AShadyportCharacter& Runner,const FHitResult& Hit,const FVector& Velocity);
+    friend struct FShadyportRunOverTest;
     FVector ResolvePair(AShadyportCar& Other,const FHitResult& Hit,const FShadyportCarShape& Shape,
                         const FRotator& Facing,FVector Velocity,FVector Normal);
     UFUNCTION(NetMulticast,Unreliable) void GlassBurst(uint64 Anchor);
@@ -169,7 +181,10 @@ public:
     // The visible body already reflects the current damage or repair.
     bool BodyMatchesDamage() const;
     bool HasDentMesh() const;
+    bool FleetBodyDented() const;
     const UStaticMesh* PanelMesh() const;
+    // Vertices of the drawn parts (wheels aside) more than 1 cm off the deformed body.
+    float PartDrift(FString& Worst);
     const class UAudioComponent* RimVoice(bool bRight) const { return RimAudio[bRight]; }
     bool HasSmoke() const;
     bool HasBurst() const { return BurstAge<2.f; }
@@ -209,6 +224,7 @@ private:
     bool bTyresShown=false,bShownArmour=false;
     void PrepareFleetPanels(const TArray<TSharedPtr<struct FShadyportPanelSource>>& Sources);
     void UpdateFleetDamage();
+    void DentFleetPart(int32 Part,TFunctionRef<bool(TArray<FVector3f>&,const TArray<FVector3f>&)> Fold);
     UPROPERTY() TObjectPtr<class UStaticMesh> FleetOriginal;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetParts;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetWheels;

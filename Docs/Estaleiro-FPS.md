@@ -15,7 +15,7 @@ Escolhe **Campo de treino** no menu. Escolhe **2** para a Brasa e carrega em **F
 Para repetir sem nome e sem som, usa **H** e **B**, depois **1, F7** e **3, F7**. As posições iniciais e o tempo comandado são iguais. Na Vaga a placa central volta a subir enquanto a ação se repete. Na Salina, na posição de partida, três trajetórias encontram placas. Cada uma pode falhar de forma independente. Só conta um acerto por ação, mesmo com três placas. H também esconde o nome no painel da pausa. Uma pessoa pode escolher o modelo para outra o reconhecer.
 
 - **WASD**, **Shift** e rato controlam o movimento, a corrida e a vista. Usa **Ctrl esquerdo** para agachar ou, durante a corrida, deslizar. Mantém Ctrl para acabar agachado. O botão esquerdo ativa o modelo. Mantém o direito para aproximar a vista.
-- **R** inicia a recarga. **Esc → Reiniciar série** limpa os resultados e repõe as placas. **M** altera o movimento dos alvos. O campo de visão está em **F4**.
+- **R** inicia a recarga. **Esc → Reiniciar série** limpa os resultados e repõe as placas. **M** altera o movimento dos alvos. O campo de visão é fixo em 94° para todos os jogadores.
 - **Tab** abre a pausa. **1 a 7** selecionam os sete modelos. A **roda** percorre os modelos. **K** abre os acessórios do modelo ativo. **J** alterna entre nenhum pendente, Farol e Maré.
 - **F6** prepara os sete modelos com carga parcial, vazios, sem reserva ou cheios, por esta ordem a partir do arranque. Repõe a posição e a pontuação. É uma preparação explícita de treino.
 - **F8** alterna a referência sintetizada e as duas misturas de estudo em Vaga e Salina. **L** reproduz uma ação isolada. **F9** muda o tratamento acústico. **F10** muda a perspetiva de audição local para uma fonte afastada simulada. **F7** repete o exercício com a escolha atual. B volta a ligar o som se estiver desligado.
@@ -28,7 +28,7 @@ As únicas categorias que a implementação anterior distinguia na partida eram 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 01 Vaga | Rifle contínua | Um evento, mantém para repetir | 146 ms, placa volta em 420 ms | 170 ms | 12 + 36 | 1,15 s ou 1,43 s | 62°, anel aberto | Ataque definido e corpo médio, A/B |
 | 02 Brasa | Compacta semiautomática | Um evento, requer largar | 270 ms, placa volta em 720 ms | 150 ms | 8 + 24 | 0,92 s ou 1,15 s | 67°, anel aberto | Estalido seco, síntese |
-| 03 Salina | Shotgun de leque | Uma ação imediata com sete trajetórias em leque | 720 ms, placas voltam em 1,25 s | 190 ms, arco mais largo | 4 + 12 | 0,55 s por unidade, mais 0,15 s na primeira em vazio | 60°, anel aberto | Corpo oco na referência, A/B |
+| 03 Salina | Shotgun de leque | Uma ação imediata com sete trajetórias em cone, uma ao centro e seis num anel de 0,065 rad | 720 ms, placas voltam em 1,25 s | 190 ms, arco mais largo | 4 + 12 | 0,55 s por unidade, mais 0,15 s na primeira em vazio | 60°, anel aberto | Corpo oco na referência, A/B |
 | 04 Falésia | Rifle de precisão | Uma ação por pressão | 820 ms, placa volta em 1,55 s | 270 ms | 5 + 15 | 1,49 s ou 1,80 s | 45°, círculo largo | Ataque grave com ressalto, síntese |
 | 05 Duna | Carabina de rajada | Série de até três eventos por pressão, mesmo ao largar | 103 ms entre eventos, recuperação de 580 ms após o último | 210 ms por impulso | 9 + 27 | 1,33 s ou 1,56 s | 63°, anel aberto | Corpo denso e cauda texturada, síntese |
 | 06 Norte | Automática ligeira | Um evento, mantém para repetir | 88 ms, placa volta em 320 ms | 130 ms | 16 + 48 | 0,81 s ou 1,00 s | 65°, anel aberto | Vibração curta, síntese |

@@ -3,6 +3,7 @@
 #include "ShadyportText.h"
 #include "ShadyportSfx.h"
 #include "ShadyportTambor.h"
+#include "ShadyportNametags.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
@@ -35,18 +36,36 @@ namespace ShadyportSettingsPanel
             Sections[int32(EPage::Graphics)],
             {TEXT("Quality"),{19,20,21,22,23,24,25,26}},
             {TEXT("Image"),{29,28,34,30,27,31,32,33}},
-            {TEXT("HUD and camera"),{18,2,4,12,-1,-1,-1,-1}}
+            {TEXT("HUD and camera"),{18,4,12,-1,-1,-1,-1,-1}}
         };
+        // Definições → General also holds the nametags and the guild emblem.
+        constexpr FSection Match[]={
+            Sections[int32(EPage::General)],
+            {TEXT("Nametags"),{37,38,39,40,-1,-1,-1,-1}},
+            {TEXT("Guild emblem"),{41,42,43,44,45,-1,-1,-1}}
+        };
+        TConstArrayView<FSection> Groups(EPage Page)
+        {
+            if (Page==EPage::Graphics) return Video;
+            if (Page==EPage::General) return Match;
+            return {};
+        }
+        const TCHAR* GroupName(EPage Page,int32 I)
+        {
+            return I ? Groups(Page)[I].Name : Page==EPage::Graphics ? TEXT("Display") : TEXT("General");
+        }
         constexpr float GroupWidth=220;
         EPage LastPage=EPage::General;
         uint8 LastVideoGroup=0;
         const FSection& Current(const FPanel& Panel)
         {
-            return Panel.Page==EPage::Graphics ? Video[Panel.VideoGroup] : Sections[int32(Panel.Page)];
+            const auto List=Groups(Panel.Page);
+            return Panel.VideoGroup<List.Num() ? List[Panel.VideoGroup] : Sections[int32(Panel.Page)];
         }
         static_assert(UE_ARRAY_COUNT(Sections)==int32(EPage::Count));
         static_assert(General[12]==EShadyportSetting::Shoulder && General[13]==EShadyportSetting::Resolution && General[14]==EShadyportSetting::Borderless);
         static_assert(General[35]==EShadyportSetting::AutoReload && General[36]==EShadyportSetting::Language);
+        static_assert(General[37]==EShadyportSetting::NametagNames && General[41]==EShadyportSetting::Guild && General[45]==EShadyportSetting::GuildColor);
         // Rows drawn as choice buttons: Perspetiva (3) and Ombro (2).
         bool IsPerspective(int32 Row)
         {
@@ -77,7 +96,8 @@ namespace ShadyportSettingsPanel
         const EShadyportSetting Setting=General[Row];
         return Setting==EShadyportSetting::Confirmation || Setting==EShadyportSetting::AimBehavior ||
             Setting==EShadyportSetting::AutoReload || Setting==EShadyportSetting::Borderless ||
-            Setting==EShadyportSetting::VSync || Setting==EShadyportSetting::Bloom || Setting==EShadyportSetting::Dof;
+            Setting==EShadyportSetting::VSync || Setting==EShadyportSetting::Bloom || Setting==EShadyportSetting::Dof ||
+            Setting==EShadyportSetting::NametagNames;
     }
 
     bool IsSlider(int32 Row)
@@ -118,7 +138,7 @@ namespace ShadyportSettingsPanel
         Crosshair.Dismiss();
         Context=InContext;
         Page=LastPage;
-        VideoGroup=Page==EPage::Graphics ? LastVideoGroup : 0;
+        VideoGroup=LastVideoGroup<Groups(Page).Num() ? LastVideoGroup : 0;
         Row=0;
         Scroll=0;
         bResetPrompt=false;
@@ -149,9 +169,9 @@ namespace ShadyportSettingsPanel
         if (bRepeat && !bArrow) return EResult::None;
         const bool bConfirm=Key==EKeys::Enter || Key==EKeys::SpaceBar;
         if (Key==EKeys::Escape) return OnCrosshair() && Crosshair.Dismiss() ? EResult::Moved : EResult::Back;
-        if (Page==EPage::Graphics && (Key==EKeys::PageUp || Key==EKeys::PageDown))
+        if (Groups(Page).Num()>1 && (Key==EKeys::PageUp || Key==EKeys::PageDown))
         {
-            constexpr int32 N=UE_ARRAY_COUNT(Video);
+            const int32 N=Groups(Page).Num();
             VideoGroup=(VideoGroup+N+(Key==EKeys::PageDown ? 1 : -1))%N;
             LastVideoGroup=VideoGroup;
             Row=0;
@@ -204,6 +224,9 @@ namespace ShadyportSettingsPanel
         if (ExitSelected()) return bConfirm ? EResult::ExitToMenu : EResult::None;
         const int32 Id=Current(*this).Rows[Row];
         const bool bToggle=IsToggle(Id);
+        // Enter on Guild pastes a CLA1 code shared by another player.
+        if (bConfirm && Id>=0 && Id<SettingCount && General[Id]==EShadyportSetting::Guild)
+            return Step(Id,0) ? EResult::Changed : EResult::None;
         int32 Direction=0;
         if (Key==EKeys::Left) Direction=-1;
         else if (Key==EKeys::Right || (bConfirm && (bToggle || IsPerspective(Id)))) Direction=1;
@@ -235,8 +258,8 @@ namespace ShadyportSettingsPanel
         if (Keys.bCapture) return EResult::None;
         if (bClick)
         {
-            if (Page==EPage::Graphics)
-                for (int32 I=0;I<UE_ARRAY_COUNT(Video);++I)
+            if (Groups(Page).Num()>1)
+                for (int32 I=0;I<Groups(Page).Num();++I)
                     if (Hit(GeneralLeft+GroupWidth*I,174,GroupWidth-8,40))
                     {
                         VideoGroup=I;
@@ -328,6 +351,95 @@ namespace ShadyportSettingsPanel
         const int32 Id=!Panel.OnKeys() && !Panel.OnCrosshair() && Panel.Row<Panel.Count() ? Current(Panel).Rows[Panel.Row] : INDEX_NONE;
         ShadyportSfx::Menu(Owner,bTab ? EMenu::Tab : Result==EResult::Moved ? EMenu::Move :
             Result==EResult::Slid || IsSlider(Id) ? EMenu::Value : EMenu::Latch);
+    }
+
+    namespace
+    {
+        // Samples beside the Nametags and Guild emblem rows: the dot, the stamped tag and the emblem at 16, 24 and 32 px.
+        int32 PaintNametags(bool bEmblem,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer,float S,FVector2f Origin)
+        {
+            using namespace ShadyportGuildEmblem;
+            const auto& Own=ShadyportNametags::Prefs();
+            const FLinearColor White=FLinearColor::White,Fog=FLinearColor::FromSRGBColor(FColor(168,189,208));
+            const FLinearColor Ink=FLinearColor::FromSRGBColor(FColor(6,13,24)),Dark=FLinearColor::FromSRGBColor(FColor(12,23,38)).CopyWithNewOpacity(.92f);
+            const auto Geo=[&](float X,float Y,float W,float H)
+            {
+                return G.ToPaintGeometry(FVector2f(W,H),FSlateLayoutTransform(S,Origin+FVector2f(X,Y)*S));
+            };
+            const auto Round=[&](float X,float Y,float W,float H,float Radius,FLinearColor Fill,FLinearColor Outline=FLinearColor::Transparent,float Border=0.f)
+            {
+                const FSlateRoundedBoxBrush Brush(FLinearColor::White,Radius,Outline,Border);
+                FSlateDrawElement::MakeBox(Out,++Layer,Geo(X,Y,W,H),&Brush,ESlateDrawEffect::None,Fill);
+            };
+            const auto Text=[&](float X,float Y,float Size,const FString& Source,FLinearColor Tint,const FName Typeface=FName("Bold"),float Align=0.f)
+            {
+                const FString Label=ShadyportText::Show(Source);
+                const auto Face=ShadyportType::Face(Typeface);
+                const auto Font=ShadyportType::Font(Face,Size);
+                if (Align>0.f) X-=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Label,Font).X*Align;
+                Y-=ShadyportType::Lift(Face,Size);
+                FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,680,165),Label,Font,ESlateDrawEffect::None,Tint);
+                return FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Label,Font).X;
+            };
+            const auto Lines=[&](TArray<FVector2f> Points,FLinearColor Tint,float Width)
+            {
+                FSlateDrawElement::MakeLines(Out,++Layer,Geo(0,0,1280,720),MoveTemp(Points),ESlateDrawEffect::None,Tint,true,Width);
+            };
+            const auto Emblem=[&](const FDesign& D,float CX,float CY,float Size,FLinearColor Line,FLinearColor Accent)
+            {
+                Layer=ShadyportGuildEmblem::Paint(Out,Layer,G,S,Origin,D,CX,CY,Size,Line,Accent);
+            };
+            const float PX=640,PY=330;
+            if (bEmblem)
+            {
+                Round(PX-96,PY-96,192,192,12,Dark,FLinearColor::White.CopyWithNewOpacity(.12f),1.f);
+                if (!Own.bGuild) { Text(PX,PY-8,14,TEXT("No guild"),Fog,FName("Bold"),.5f); return Layer; }
+                Emblem(Own.Guild,PX,PY,150,White,AccentColor(Own.Guild.Color));
+                const float Sizes[]={16,24,32};
+                for (int32 I=0;I<3;++I)
+                {
+                    const float CX=PX-64+I*64;
+                    Emblem(Own.Guild,CX,PY+136,Sizes[I],White,AccentColor(Own.Guild.Color));
+                    Text(CX,PY+160,10,FString::Printf(TEXT("%d px"),int32(Sizes[I])),Fog,FName("Bold"),.5f);
+                }
+                Text(PX,PY+186,11,TEXT("Enter on Guild pastes a CLA1 code."),Fog,FName("Regular"),.5f);
+                return Layer;
+            }
+            const bool bShapes=Own.Vision!=ShadyportNametags::Normal;
+            for (int32 I=0;I<2;++I)
+            {
+                const bool bFriend=I==0;
+                const FLinearColor C(bFriend ? Own.Friend : Own.Enemy);
+                const float Y=PY-40+I*110;
+                Round(PX-170,Y-40,340,92,10,Dark,FLinearColor::White.CopyWithNewOpacity(.12f),1.f);
+                // The dot, as the player sees it without aim.
+                const float DX=PX-130,DY=Y+6;
+                if (bShapes && !bFriend)
+                    for (int32 Row=0;Row<12;++Row)
+                    {
+                        const float T=Row/11.f,Half=11*(1-T);
+                        Lines({FVector2f(DX-Half,DY-8+T*16),FVector2f(DX+Half,DY-8+T*16)},C,1.6f*S);
+                    }
+                else
+                {
+                    Round(DX-12,DY-12,24,24,12,Ink.CopyWithNewOpacity(.67f));
+                    Round(DX-9,DY-9,18,18,9,C);
+                    if (bShapes) Round(DX-4,DY-4,8,8,4,Ink);
+                }
+                // The stamp under the crosshair.
+                float X=PX-92;
+                if (Own.bGuild)
+                {
+                    Emblem(Own.Guild,X+14,DY,28,C,C);
+                    X+=36;
+                    X+=Text(X,DY-9,15,Own.Guild.Tag,C)+8;
+                }
+                if (Own.bNames) Text(X,DY-13,22,bFriend ? TEXT("FRIEND") : TEXT("ENEMY"),C,FName("Black"));
+                else Text(X,DY-9,13,TEXT("Name hidden"),Fog);
+            }
+            Text(PX,PY+186,11,TEXT("Colour vision also turns the enemy dot into a triangle."),Fog,FName("Regular"),.5f);
+            return Layer;
+        }
     }
 
     int32 Paint(const FView& View,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer)
@@ -428,14 +540,14 @@ namespace ShadyportSettingsPanel
         else if (!Panel.OnKeys())
         {
             const auto& Section=Current(Panel);
-            if (Panel.Page==EPage::Graphics)
+            if (Groups(Panel.Page).Num()>1)
             {
-                for (int32 I=0;I<UE_ARRAY_COUNT(Video);++I)
+                for (int32 I=0;I<Groups(Panel.Page).Num();++I)
                 {
                     const float Left=X+GroupWidth*I;
                     const bool Active=Panel.VideoGroup==I;
                     Round(Left,174,GroupWidth-8,40,4,Active ? FLinearColor(Gold.R,Gold.G,Gold.B,.14f) : Dark,Active ? Gold : Line,Active ? 1.5f : 1.f);
-                    Text(Left+16,182,15,I ? Video[I].Name : TEXT("Display"),Active ? Gold : White,Bold);
+                    Text(Left+16,182,15,GroupName(Panel.Page,I),Active ? Gold : White,Bold);
                 }
                 Text(X+906,185,12,TEXT("PgUp / PgDn"),Fog,Bold);
             }
@@ -504,11 +616,14 @@ namespace ShadyportSettingsPanel
                     const auto Tint=bLimit ? Ink.CopyWithNewOpacity(.3f) : Ink;
                     Text(X+Left+11,Y+2,22,Sign,Tint,FName("Bold"));
                 };
+                if (Setting==EShadyportSetting::FriendColor || Setting==EShadyportSetting::EnemyColor)
+                    Round(X+StepperCentre-92,Y+9,24,24,12,ShadyportNametags::Swatch(Setting),Fog,1.f);
                 const FString Value=Prefs.Text(Setting);
                 Stepper(StepperLeft-10,TEXT("‹"),Prefs.AtLimit(Setting,-1));
                 Text(X+StepperCentre,Y+11,14,Value,White,FName("Bold"),.5f);
                 Stepper(StepperRight-StepperButton+6,TEXT("›"),Prefs.AtLimit(Setting,1));
             }
+            if (Panel.Page==EPage::General && Panel.VideoGroup>0) Layer=PaintNametags(Panel.VideoGroup==2,G,Out,Layer,S,Origin);
             if (bMatch)
             {
                 const bool Focus=Panel.ExitSelected();

@@ -9,7 +9,7 @@ int main()
     using namespace ShadyportRules;
     constexpr int expected[][4]={
         {35,30,25,22},{27,20,17,15},{13,12,10,8},{150,95,73,62},
-        {35,28,24,21},{22,15,13,11},{24,18,15,13}};
+        {35,28,24,21},{22,15,13,11},{10,9,8,7}};
     static_assert(sizeof(Designs)/sizeof(Designs[0])==7);
     constexpr int armorLevels[]={0,25,33,50,67,75,100};
     int cases=0;
@@ -65,19 +65,22 @@ int main()
     DamageEvent fan;
     for(int i=0;i<7;++i) fan.Add(Designs[2],HitZone::Torso,25.);
     assert(fan.Resolve({100,0},false,false).Applied==17);
+    DamageEvent close;
+    for(int i=0;i<7;++i) close.Add(Designs[6],HitZone::Torso,5.);
+    assert(close.Resolve({100,0},false,false).Applied==63);
     DamageEvent mixed;
     mixed.Add(Designs[6],HitZone::Torso,5.);
     mixed.Add(Designs[6],HitZone::Head,5.);
     mixed.Add(Designs[6],HitZone::Legs,5.);
-    assert(mixed.Head && mixed.Resolve({7,25},false,false).Applied==32);
-    assert(mixed.Resolve({100,25},false,false).Remaining.HP==70);
+    assert(mixed.Head && mixed.Resolve({7,25},false,false).Applied==26);
+    assert(mixed.Resolve({100,25},false,false).Remaining.HP==99);
     for (int model : {2,6})
     {
         DamageEvent shot;
-        for (int n=0;n<(model==2 ? 7 : 3);++n) shot.Add(Designs[model],HitZone::Head,0.);
-        assert(shot.Resolve({100,0},false,false).Applied==(model==2 ? 90 : 72));
+        for (int n=0;n<7;++n) shot.Add(Designs[model],HitZone::Head,0.);
+        assert(shot.Resolve({100,0},false,false).Applied==(model==2 ? 90 : 70));
         for (int n=0;n<10;++n) shot.Add(Designs[model],HitZone::Head,0.);
-        assert(shot.Resolve({100,0},false,false).Applied==90);
+        assert(shot.Resolve({100,0},false,false).Applied==(model==2 ? 90 : 70));
     }
     for (double distance : {0.,100.,150.,500.})
     {

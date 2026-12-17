@@ -42,7 +42,7 @@ O bloqueio é imediato e termina na primeira avaliação livre além da margem, 
 
 ## Origem do tiro em terceira pessoa
 
-A câmara de ombro fica a 181 cm do chão de pé e a 160 cm agachada, sempre acima dos olhos. A mira escolhe o ponto visado e o servidor verifica a cobertura a partir do corpo, à altura do raio da mira, de pé ou agachado. Um carro ou um muro baixo que fique por baixo da mira não recebe o tiro. Os veículos só recebem o tiro quando estão debaixo da mira: com a bolinha livre no vão de uma janela, o pilar ao lado não o desvia. No cenário, o desvio lateral do ombro continua a contar, por isso uma esquina que tape o corpo também tapa o tiro. Com um teto logo acima da cabeça, a verificação parte dos olhos. Para repetir o ensaio, abrir o Pátio e executar `Shadyport.TestLowShot`. Esperar SHADYPORT_LOWSHOT PASS.
+A câmara de ombro fica a 172 cm do chão de pé e a 151 cm agachada, sempre acima dos olhos. A mira escolhe o ponto visado e o servidor verifica a cobertura a partir do corpo, à altura do raio da mira, de pé ou agachado. Um carro ou um muro baixo que fique por baixo da mira não recebe o tiro. Os veículos só recebem o tiro quando estão debaixo da mira: com a bolinha livre no vão de uma janela, o pilar ao lado não o desvia. No cenário, o desvio lateral do ombro continua a contar, por isso uma esquina que tape o corpo também tapa o tiro. Com um teto logo acima da cabeça, a verificação parte dos olhos. Para repetir o ensaio, abrir o Pátio e executar `Shadyport.TestLowShot`. Esperar SHADYPORT_LOWSHOT PASS.
 
 ## Dano efetivo integrado
 

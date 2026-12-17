@@ -121,8 +121,19 @@ public:
     UFUNCTION(Server,Reliable) void ServerCityAction(int32 Choice);
     bool SettingsOpen() const { return bSettingsOpen; }
     bool MapOpen() const { return bMapOpen; }
-    bool AdminMode() const { return bAdminMode; }
+    // Solo development, or every player of an Alpha-Tester room. Admin is the inventory and flight, never immunity.
+    bool AdminMode() const;
     TSharedPtr<struct FShadyportAdminMenu> Admin;
+    struct FShadyportAdminMenu& AdminMenu();
+    // Flight of the admin. The server applies the same state, otherwise it corrects the client back to the ground.
+    bool ToggleAdminFlight(AShadyportCharacter& Runner);
+    UFUNCTION(Server,Reliable) void ServerAdminFlight(bool bFly);
+    UFUNCTION(Server,Reliable) void ServerAdminItem(uint8 Kind,int32 Index,const FString& Path,const FString& Name,bool bGround);
+    UFUNCTION(Server,Reliable) void ServerAdminClear();
+    UFUNCTION(Client,Reliable) void ClientAdminStatus(const FString& Status,int32 Spawned);
+    // Purchases at the yard desks of a shared room run on the server.
+    UFUNCTION(Server,Reliable) void ServerYardEquip(int32 Design);
+    UFUNCTION(Server,Reliable) void ServerYardCar(int32 Model);
     bool ControlsOpen() const { return SettingsPanel.OnKeys(); }
     bool CapturingKey() const { return SettingsPanel.Keys.bCapture; }
     const ShadyportKeys::FEditor& Keys() const { return SettingsPanel.Keys; }
@@ -166,6 +177,8 @@ private:
     void FieldButton(int32 Action);
     void FieldDefaultWeapon(AShadyportCharacter& Runner);
     bool bAdminMode=false;
+    float FlightWalkAcceleration=0.f;
+    void ApplyAdminFlight(AShadyportCharacter& Runner,bool bFly);
     void SetSettingsOpen(bool bOpen);
     void SetMapOpen(bool bOpen);
     bool bMapOpen=false;

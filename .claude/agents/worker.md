@@ -15,7 +15,7 @@ Implementas apenas a tarefa delegada no Shadyport, um jogo em Unreal Engine com 
 - Em `Source/Shadyport/`, os nomes das pastas ficam em inglês.
 - Um item jogável novo tem de aparecer no Menu de Administrador (`K`), através do registo canónico da sua família.
 - Mantém a autoridade do servidor e a compatibilidade dos perfis guardados. Preserva as identidades aprovadas da câmara e da mira.
-- Previews, direção artística e som estão reservados ao Astra 6.3. Devolve essa parte ao agente principal.
+- Previews, direção artística e som ficam com o agente principal. Devolve-lhe essa parte.
 - Não faças commits nem push, e não empacotes. Compila ou reinicia o Unreal só se o pedido o autorizar, e preserva as sessões abertas do utilizador.
 
 ## Validação

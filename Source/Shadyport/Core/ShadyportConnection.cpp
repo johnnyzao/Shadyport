@@ -1,7 +1,10 @@
 #include "ShadyportConnection.h"
 #include "ShadyportText.h"
 #include "ShadyportAdminMenu.h"
+#include "ShadyportAlpha.h"
 #include "ShadyportAlphaNet.h"
+#include "ShadyportBlock.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "ShadyportFonts.h"
 #include "ShadyportSettings.h"
 #include "Misc/ConfigCacheIni.h"
@@ -82,6 +85,94 @@ void AShadyportPlayerController::PawnLeavingGame()
     Super::PawnLeavingGame();
 }
 
+bool AShadyportPlayerController::AdminMode() const
+{
+    return bAdminMode || ShadyportAlpha::Active(GetWorld());
+}
+
+FShadyportAdminMenu& AShadyportPlayerController::AdminMenu()
+{
+    if (!Admin) Admin=MakeShared<FShadyportAdminMenu>();
+    return *Admin;
+}
+
+void AShadyportPlayerController::ApplyAdminFlight(AShadyportCharacter& Runner,bool bFly)
+{
+    auto* Move=Runner.GetCharacterMovement();
+    if (!Move || bFly==Move->IsFlying()) return;
+    const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
+    const bool bLab=State && State->Block && State->Block->Shop.bLab;
+    Move->StopMovementImmediately();
+    if (bFly) FlightWalkAcceleration=Move->MaxAcceleration;
+    Move->MaxFlySpeed=bLab ? 5400.f : 1800.f;
+    Move->BrakingDecelerationFlying=bLab ? 24000.f : 5000.f;
+    if (bLab && bFly) Move->MaxAcceleration=20000.f;
+    else if (!bFly && FlightWalkAcceleration>0.f) Move->MaxAcceleration=FlightWalkAcceleration;
+    Move->SetMovementMode(bFly ? MOVE_Flying : MOVE_Falling);
+    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_ADMIN flight=%d server=%d"),int32(bFly),int32(HasAuthority()));
+}
+
+bool AShadyportPlayerController::ToggleAdminFlight(AShadyportCharacter& Runner)
+{
+    const bool bFly=!Runner.GetCharacterMovement()->IsFlying();
+    ApplyAdminFlight(Runner,bFly);
+    if (!HasAuthority()) ServerAdminFlight(bFly);
+    return bFly;
+}
+
+void AShadyportPlayerController::ServerAdminFlight_Implementation(bool bFly)
+{
+    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    if (!AdminMode() || !Runner || Runner->Ride || Runner->Out()) return;
+    ApplyAdminFlight(*Runner,bFly);
+}
+
+void AShadyportPlayerController::ServerAdminItem_Implementation(uint8 Kind,int32 Index,const FString& Path,const FString& Name,bool bGround)
+{
+    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    // Only the project's own assets, the same ones the catalogue lists.
+    if (!AdminMode() || !Runner || Kind>FShadyportAdminMenu::AssetMesh ||
+        (!Path.IsEmpty() && !Path.StartsWith(TEXT("/Game/Shadyport/")))) return;
+    FShadyportAdminMenu::FEntry Entry;
+    Entry.Kind=FShadyportAdminMenu::EKind(Kind);
+    Entry.Index=Index;
+    Entry.AssetPath=Path;
+    Entry.Name=Name.Left(80);
+    auto& Menu=AdminMenu();
+    Menu.Apply(*this,*Runner,Entry,bGround);
+    ClientAdminStatus(Menu.Status,Menu.SpawnedCount());
+}
+
+void AShadyportPlayerController::ServerAdminClear_Implementation()
+{
+    if (!AdminMode()) return;
+    auto& Menu=AdminMenu();
+    Menu.ClearSpawned(*this);
+    ClientAdminStatus(Menu.Status,0);
+}
+
+void AShadyportPlayerController::ClientAdminStatus_Implementation(const FString& Status,int32 Spawned)
+{
+    auto& Menu=AdminMenu();
+    Menu.Status=Status;
+    Menu.RemoteSpawned=Spawned;
+}
+
+void AShadyportPlayerController::ServerYardEquip_Implementation(int32 Design)
+{
+    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    if (!Runner || !FShadyportBlockShop::Available(*Runner)) return;
+    if (!EquipPatioItem(*Runner,Design)) CityNotice(TEXT("No space in backpack"));
+}
+
+void AShadyportPlayerController::ServerYardCar_Implementation(int32 Model)
+{
+    auto* State=GetWorld()->GetGameState<AShadyportGameState>();
+    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    if (!AdminMode() || !State || !State->Block || !Runner || !FShadyportBlockShop::Available(*Runner)) return;
+    State->Block->Shop.DeliverCar(*this,Model);
+}
+
 void AShadyportPlayerController::BeginPlay()
 {
     Super::BeginPlay();
@@ -93,7 +184,7 @@ void AShadyportPlayerController::BeginPlay()
 #else
     bAdminMode=GetNetMode()==NM_Standalone && GetWorld() && GetWorld()->URL.HasOption(TEXT("Admin"));
 #endif
-    if (bAdminMode) Admin=MakeShared<FShadyportAdminMenu>();
+    if (AdminMode()) AdminMenu();
     if (GetNetMode()!=NM_Standalone)
         GetGameInstance()->GetSubsystem<UShadyportConnection>()->Notice.Reset();
 #if !UE_BUILD_SHIPPING

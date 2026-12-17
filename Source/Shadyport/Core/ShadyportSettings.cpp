@@ -1,4 +1,5 @@
 #include "ShadyportSettings.h"
+#include "ShadyportNametags.h"
 #include "ShadyportText.h"
 #include "ShadyportDisplay.h"
 #include "ShadyportVideo.h"
@@ -197,7 +198,6 @@ void ShadyportSettings::FValues::Load()
 {
     if (UseMatchSettingsConfig())
     {
-        GConfig->GetFloat(Section,ShadyportSettings::Fov,Fov,GGameUserSettingsIni);
         GConfig->GetFloat(Section,ShadyportSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirm,GGameUserSettingsIni);
         GConfig->GetInt(Section,ShadyportSettings::Volume,Volume,GGameUserSettingsIni);
@@ -206,13 +206,14 @@ void ShadyportSettings::FValues::Load()
         ShoulderMode=LoadShoulderMode();
         GConfig->GetBool(Section,ShadyportSettings::AutoReload,bAutoReload,GGameUserSettingsIni);
     }
-    Fov=FMath::IsFinite(Fov) ? FMath::Clamp(Fov,82.f,110.f) : 94.f;
+    Fov=ShadyportSettings::FixedFov;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
     Volume=FMath::Clamp(Volume,0,100);
 }
 
 const TCHAR* ShadyportSettings::FValues::Label(EShadyportSetting Setting)
 {
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Label(Setting);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Label(Setting);
     switch (Setting)
     {
@@ -239,6 +240,7 @@ const TCHAR* ShadyportSettings::FValues::Label(EShadyportSetting Setting)
 
 bool ShadyportSettings::FValues::Enabled(EShadyportSetting Setting) const
 {
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Enabled(Setting);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Enabled(Setting);
     if (Setting==EShadyportSetting::Borderless) return ShadyportDisplay::Borderless();
     if (Setting==EShadyportSetting::AutoReload) return bAutoReload;
@@ -247,6 +249,7 @@ bool ShadyportSettings::FValues::Enabled(EShadyportSetting Setting) const
 
 FString ShadyportSettings::FValues::Text(EShadyportSetting Setting) const
 {
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Text(Setting);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Text(Setting);
     if (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Interface)
         return FString::Printf(TEXT("%d%%"),ShadyportSfx::CategoryVolume(Setting));
@@ -277,6 +280,7 @@ FString ShadyportSettings::FValues::Text(EShadyportSetting Setting) const
 
 bool ShadyportSettings::FValues::AtLimit(EShadyportSetting Setting,int32 Direction) const
 {
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::AtLimit(Setting,Direction);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::AtLimit(Setting,Direction);
     if (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Interface)
         return ShadyportSfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
@@ -322,13 +326,11 @@ bool ShadyportSettings::FValues::Slide(EShadyportSetting Setting,float Fraction,
         if (bStore) GConfig->SetInt(Section,ShadyportSettings::Volume,Volume,GGameUserSettingsIni);
         return true;
     }
-    const bool bFov=Setting==EShadyportSetting::Fov;
-    float& Value=bFov ? Fov : Sensitivity;
-    const float Next=bFov ? 82.f+FMath::RoundToInt(Fraction*28.f) : .01f*(3+FMath::RoundToInt(Fraction*29.f));
-    if (FMath::IsNearlyEqual(Next,Value,.0001f)) return false;
-    Value=Next;
-    if (bStore) GConfig->SetString(Section,bFov ? ShadyportSettings::Fov : ShadyportSettings::Sensitivity,
-        *FString::SanitizeFloat(Value),GGameUserSettingsIni);
+    if (Setting!=EShadyportSetting::Sensitivity) return false;
+    const float Next=.01f*(3+FMath::RoundToInt(Fraction*29.f));
+    if (FMath::IsNearlyEqual(Next,Sensitivity,.0001f)) return false;
+    Sensitivity=Next;
+    if (bStore) GConfig->SetString(Section,ShadyportSettings::Sensitivity,*FString::SanitizeFloat(Sensitivity),GGameUserSettingsIni);
     return true;
 }
 
@@ -341,6 +343,7 @@ void ShadyportSettings::Save()
 
 bool ShadyportSettings::FValues::Step(EShadyportSetting Setting,int32 Direction,UWorld* World)
 {
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::Environment) return ShadyportSfx::StepCategory(Setting,Direction);
     if (Setting==EShadyportSetting::Resolution) return ShadyportDisplay::StepResolution(Direction);
@@ -350,15 +353,7 @@ bool ShadyportSettings::FValues::Step(EShadyportSetting Setting,int32 Direction,
     FString Value;
     switch (Setting)
     {
-    case EShadyportSetting::Fov:
-    {
-        const float Next=FMath::Clamp(Fov+4*Direction,82.f,110.f);
-        if (Next==Fov) return false;
-        Fov=Next;
-        Name=ShadyportSettings::Fov;
-        Value=FString::SanitizeFloat(Fov);
-        break;
-    }
+    case EShadyportSetting::Fov: return false;
     case EShadyportSetting::Sensitivity:
     {
         const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);
@@ -444,13 +439,12 @@ void AShadyportCharacter::LoadMatchSettings()
     Shoulder.Restore(PerspectiveOptions.PreferredSide());
     if (UseMatchSettingsConfig())
     {
-        GConfig->GetFloat(Section,Fov,BaseFov,GGameUserSettingsIni);
         GConfig->GetFloat(Section,ShadyportSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
         GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
         GConfig->GetBool(Section,AutoReload,bAutoReload,GGameUserSettingsIni);
     }
-    BaseFov=FMath::IsFinite(BaseFov) ? FMath::Clamp(BaseFov,82.f,110.f) : 94.f;
+    BaseFov=FixedFov;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
     MasterVolume=FMath::Clamp(MasterVolume,0,100);
     ApplyMasterVolume(*GetWorld(),MasterVolume);
@@ -460,6 +454,7 @@ bool AShadyportCharacter::AdjustMatchSetting(EShadyportSetting Setting,int32 Dir
 {
     using namespace ShadyportSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::Environment) return ShadyportSfx::StepCategory(Setting,Direction);
     if (Setting==EShadyportSetting::Resolution) return ShadyportDisplay::StepResolution(Direction);
@@ -469,15 +464,7 @@ bool AShadyportCharacter::AdjustMatchSetting(EShadyportSetting Setting,int32 Dir
     FString Value;
     switch (Setting)
     {
-    case EShadyportSetting::Fov:
-    {
-        const float Next=FMath::Clamp(BaseFov+4*Direction,82.f,110.f);
-        if (Next==BaseFov) return false;
-        BaseFov=Next;
-        Name=Fov;
-        Value=FString::SanitizeFloat(BaseFov);
-        break;
-    }
+    case EShadyportSetting::Fov: return false;
     case EShadyportSetting::Sensitivity:
     {
         const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);
@@ -584,28 +571,20 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
             }
             return true;
         }
-        if (bAdminMode && Admin && Runner && !Trading() && !bSettingsOpen && !bMapOpen &&
+        if (AdminMode() && Runner && !Trading() && !bSettingsOpen && !bMapOpen &&
             ShadyportKeys::Is(EShadyportAction::Admin,Key) && Args.Event==IE_Pressed)
         {
             MenuKeys.Add(Key);
-            Admin->SetOpen(*this,true);
+            AdminMenu().SetOpen(*this,true);
             return true;
         }
         if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() && Args.Event==IE_Pressed)
         {
             const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
-            if (bAdminMode && State && !State->Block && ShadyportKeys::Is(EShadyportAction::Flight,Key))
+            if (AdminMode() && State && !State->Block && ShadyportKeys::Is(EShadyportAction::Flight,Key))
             {
                 MenuKeys.Add(Key);
-                if (!Runner->Ride && !Runner->Out())
-                {
-                    auto* Move=Runner->GetCharacterMovement();
-                    Move->StopMovementImmediately();
-                    Move->MaxFlySpeed=1800.f;
-                    Move->BrakingDecelerationFlying=5000.f;
-                    Move->SetMovementMode(Move->IsFlying() ? MOVE_Falling : MOVE_Flying);
-                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_ADMIN flight=%d"),int32(Move->IsFlying()));
-                }
+                if (!Runner->Ride && !Runner->Out()) ToggleAdminFlight(*Runner);
                 return true;
             }
             if (GetWorld()->GetAuthGameMode<AShadyportHomeMode>() && (ShadyportKeys::Is(EShadyportAction::Menu,Key) || ShadyportKeys::Is(EShadyportAction::Map,Key)))

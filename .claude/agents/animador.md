@@ -18,7 +18,7 @@ skills:
 
 ## Limites
 
-- Previews, direção artística e som do Shadyport estão reservados ao Astra 6.3. Se a tarefa precisar de algum deles, devolve essa parte ao agente principal. As capturas para validar o teu próprio trabalho são permitidas.
+- Previews, direção artística e som do Shadyport ficam com o agente principal. Se a tarefa precisar de algum deles, devolve essa parte ao agente principal. As capturas para validar o teu próprio trabalho são permitidas.
 - Preserva a regra da câmara, os tempos de jogo, as colisões e a autoridade do servidor. Se a animação exigir mudá-los, descreve a alteração em vez de a fazeres.
 - O movimento corre sempre completo, sem modo de movimento reduzido.
 - Altera apenas os ficheiros que te foram atribuídos. Há trabalho de outros por commitar na árvore: não o revertas nem o limpes.

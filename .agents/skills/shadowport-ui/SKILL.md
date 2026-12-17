@@ -11,7 +11,7 @@ Lê os AGENTS.md aplicáveis e confirma o estado local. Os nomes do projeto são
 
 Executa `python scripts/catalogo.py inventario` a partir desta pasta. Sem argumento lista as áreas. Usa várias áreas para ecrãs compostos. Abre as imagens relevantes e lê as decisões nos documentos antes de consultar o código. O catálogo aponta para os originais e assinala ausências. Quando uma referência faltar, procura o novo caminho nos documentos. Distingue sempre estudo, escolha aprovada e implementação em execução.
 
-Para exploração, mostra até três imagens existentes relevantes com a origem e explica que elemento reutilizarias de cada uma. Se a escolha já estiver documentada, segue-a. Para definir ou rever direção artística ou gerar ou atualizar previews, aplica primeiro a regra de autorização explícita e delegação ao Astra 6.3 do AGENTS.md do jogo. Em comparações autorizadas, mantém conteúdo, estado e resolução iguais nas cinco propostas e separa a versão anterior. Segue a base Estaleiro 07 e as regras de captura Unreal.
+Para exploração, mostra até três imagens existentes relevantes com a origem e explica que elemento reutilizarias de cada uma. Se a escolha já estiver documentada, segue-a. Para definir ou rever direção artística ou gerar ou atualizar previews, se o pedido vier do Codex, aplica primeiro a regra de autorização explícita e delegação ao Astra 6.3 do AGENTS.md do jogo. Em comparações autorizadas, mantém conteúdo, estado e resolução iguais nas cinco propostas e separa a versão anterior. Segue a base Estaleiro 07 e as regras de captura Unreal.
 
 ## Aplicar e verificar
 
