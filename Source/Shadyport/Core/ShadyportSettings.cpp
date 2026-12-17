@@ -1,4 +1,5 @@
 #include "ShadyportSettings.h"
+#include "ShadyportNametags.h"
 #include "ShadyportText.h"
 #include "ShadyportDisplay.h"
 #include "ShadyportVideo.h"
@@ -213,6 +214,7 @@ void ShadyportSettings::FValues::Load()
 
 const TCHAR* ShadyportSettings::FValues::Label(EShadyportSetting Setting)
 {
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Label(Setting);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Label(Setting);
     switch (Setting)
     {
@@ -239,6 +241,7 @@ const TCHAR* ShadyportSettings::FValues::Label(EShadyportSetting Setting)
 
 bool ShadyportSettings::FValues::Enabled(EShadyportSetting Setting) const
 {
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Enabled(Setting);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Enabled(Setting);
     if (Setting==EShadyportSetting::Borderless) return ShadyportDisplay::Borderless();
     if (Setting==EShadyportSetting::AutoReload) return bAutoReload;
@@ -247,6 +250,7 @@ bool ShadyportSettings::FValues::Enabled(EShadyportSetting Setting) const
 
 FString ShadyportSettings::FValues::Text(EShadyportSetting Setting) const
 {
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Text(Setting);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Text(Setting);
     if (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Interface)
         return FString::Printf(TEXT("%d%%"),ShadyportSfx::CategoryVolume(Setting));
@@ -277,6 +281,7 @@ FString ShadyportSettings::FValues::Text(EShadyportSetting Setting) const
 
 bool ShadyportSettings::FValues::AtLimit(EShadyportSetting Setting,int32 Direction) const
 {
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::AtLimit(Setting,Direction);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::AtLimit(Setting,Direction);
     if (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Interface)
         return ShadyportSfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
@@ -341,6 +346,7 @@ void ShadyportSettings::Save()
 
 bool ShadyportSettings::FValues::Step(EShadyportSetting Setting,int32 Direction,UWorld* World)
 {
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::Environment) return ShadyportSfx::StepCategory(Setting,Direction);
     if (Setting==EShadyportSetting::Resolution) return ShadyportDisplay::StepResolution(Direction);
@@ -460,6 +466,7 @@ bool AShadyportCharacter::AdjustMatchSetting(EShadyportSetting Setting,int32 Dir
 {
     using namespace ShadyportSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::Environment) return ShadyportSfx::StepCategory(Setting,Direction);
     if (Setting==EShadyportSetting::Resolution) return ShadyportDisplay::StepResolution(Direction);

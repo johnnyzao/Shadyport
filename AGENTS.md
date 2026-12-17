@@ -26,7 +26,8 @@ O ponto de contacto do Shadyport é a conversa do líder no BitBuddies. Consulta
 
 ## Previews e direção artística
 
-- Para previews e direção artística do Shadyport, usa o Astra 6.3 com esforço `low`. Ao delegar, escolhe um agente `default` com `model="gpt-6.3-astra"` e `reasoning_effort="low"`. O papel `architect` tem esforço fixo em `high` e fica reservado às revisões técnicas previstas nas regras gerais.
+- **O Astra 6.3 só é obrigatório no Codex.** As regras do Astra 6.3 (`gpt-6.3-astra`) nesta secção, incluindo a autorização prévia e a delegação, aplicam-se apenas quando o pedido é feito no Codex. No Claude Code e nas outras ferramentas, a sessão faz diretamente as previews, a direção artística e o som com a sua própria equipa de agentes, sem pedir autorização para o Astra. As restantes regras de previews, identidade e som continuam a valer em todas as ferramentas.
+- No Codex, para previews e direção artística do Shadyport, usa o Astra 6.3 com esforço `low`. Ao delegar, escolhe um agente `default` com `model="gpt-6.3-astra"` e `reasoning_effort="low"`. O papel `architect` tem esforço fixo em `high` e fica reservado às revisões técnicas previstas nas regras gerais.
 
 - **Previews só para PC.** Cria e valida as previews no Chrome de desktop, com rato e teclado. Dispensa layouts, modos, emulação e testes para telemóvel. Testa o som quando fizer parte da preview.
 - Antes de gerar ou atualizar uma preview, ou de definir ou rever uma direção artística para o Shadyport, pede ao utilizador autorização explícita para avançar com o Astra 6.3 (`gpt-6.3-astra`). Aguarda a autorização antes de iniciar esse trabalho e usa obrigatoriamente esse modelo. Se a sessão usar outro modelo, delega o trabalho abrangido ao Astra 6.3 após a autorização. Se o modelo estiver indisponível, comunica o bloqueio e deixa o trabalho pendente.

@@ -1,4 +1,5 @@
 #include "ShadyportBlock.h"
+#include "ShadyportNametags.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportKeys.h"
 #include "ShadyportCaldeira.h"
@@ -75,6 +76,7 @@ void FShadyportBlock::Begin(AShadyportGameMode& GM)
         PS->SetPlayerId(10000+I);
         PS->SetIsABot(true);
         PS->Profile=Shop.bLab ? ShadyportCity::Thief : I==3 ? ShadyportCity::Civil : I==2 || I==5 || I>=6 ? ShadyportCity::Police : ShadyportCity::Thief;
+        if (Shop.bLab) ShadyportNametags::DressBot(*PS);
         Bot->BotNumber=I;
         Bot->bBotEast=PS->bEast=PS->Profile==ShadyportCity::Police;
         Bot->SetPlayerState(PS);

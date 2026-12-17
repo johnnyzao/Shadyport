@@ -23,6 +23,7 @@
 #include "ShadyportShot.h"
 #include "ShadyportStore.h"
 #include "ShadyportTamborCanvas.h"
+#include "ShadyportNametags.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -207,6 +208,8 @@ void AShadyportHUD::DrawHUD()
     if (!Menu) return;
     const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
     const bool bMap=Menu->MapOpen();
+    // Under the rest of the HUD: friend and enemy dots, and the stamped name under the crosshair.
+    if (!bMap) ShadyportNametags::Draw(Bruma,*PC,*P);
 
     const auto Offer=[&](const FString& What)
     {

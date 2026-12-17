@@ -1,4 +1,5 @@
 #include "ShadyportBlock.h"
+#include "ShadyportNametags.h"
 #include "ShadyportCar.h"
 #include "ShadyportCity.h"
 #include "ShadyportGame.h"
@@ -30,6 +31,7 @@ void FShadyportBlock::BuildRig(AShadyportGameMode& GM)
         PS->Profile=ShadyportCity::Thief;
         Bot->BotNumber=Id;
         Bot->bBotEast=PS->bEast=false;
+        ShadyportNametags::DressBot(*PS);
         Bot->SetPlayerState(PS);
         auto* Movement=Bot->GetCharacterMovement();
         Movement->bRunPhysicsWithNoController=true;

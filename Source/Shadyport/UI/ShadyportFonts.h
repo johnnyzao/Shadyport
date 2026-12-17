@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Fonts/CompositeFont.h"
+#include "Fonts/SlateFontInfo.h"
 #include "Misc/Paths.h"
 
 // Project face from Content/Slate/Fonts. Barlow and Archivo lack ∞ (series caption from ×8),

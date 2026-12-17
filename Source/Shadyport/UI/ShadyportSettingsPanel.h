@@ -42,7 +42,16 @@ namespace ShadyportSettingsPanel
         EShadyportSetting::Dof,
         EShadyportSetting::Anisotropy,
         EShadyportSetting::AutoReload,
-        EShadyportSetting::Language
+        EShadyportSetting::Language,
+        EShadyportSetting::NametagNames,
+        EShadyportSetting::ColorVision,
+        EShadyportSetting::FriendColor,
+        EShadyportSetting::EnemyColor,
+        EShadyportSetting::Guild,
+        EShadyportSetting::GuildShape,
+        EShadyportSetting::GuildSymbol,
+        EShadyportSetting::GuildAccent,
+        EShadyportSetting::GuildColor
     };
     inline constexpr int32 KeyExtras=2;
 

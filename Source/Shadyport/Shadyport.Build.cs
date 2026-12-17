@@ -25,7 +25,7 @@ public class Shadyport : ModuleRules
             System.IO.Path.Combine(ModuleDirectory, "Audio"),
             System.IO.Path.Combine(ModuleDirectory, "Tests"),
         });
-        PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI", "GeometryCore", "GeometryFramework" });
+        PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI", "GeometryCore", "GeometryFramework", "Json" });
         PublicDependencyModuleNames.AddRange(new[] {
             "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "NetCore", "Niagara",
             "AssetRegistry", "UMG", "Slate", "SlateCore", "MeshDescription", "StaticMeshDescription",
