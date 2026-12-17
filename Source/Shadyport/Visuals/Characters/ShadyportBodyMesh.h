@@ -66,7 +66,13 @@ public:
     float DownEye(const class AShadyportCharacter& Runner,float Standing) const;
     float ReviveKneelWeight() const { return ReviveWeight*ReviveKneel; }
     float ReviveBlend() const { return ReviveWeight; }
-    bool IsRising(double Now) const { return Now-RiseStart<RiseSecondsVisual; }
+    // Standing back up from the knock, or helping a revived squad mate up.
+    bool IsRising(double Now) const;
+    // Where the eyes sit over the floor while a Caído clip owns the body: the head's offset from the
+    // capsule in the actor's frame (Z left at 0). Zero otherwise.
+    FVector DownEyeAhead() const;
+    // True while a Caído clip owns the body: the owner sees it in first person instead of the camera arms.
+    bool ShowsOwnBody() const;
     // The weapon is stowed for the knock or a revive; the rig redraws it when this clears.
     bool bStowed=false;
     virtual void TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* TickFunction) override;

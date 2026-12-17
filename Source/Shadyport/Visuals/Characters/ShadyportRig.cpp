@@ -525,7 +525,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
         const float Floor=CastChecked<UShadyportBodyMesh>(GetMesh())->DownEye(*this,Upright);
         if (Floor>=0.f) EyeZ=Floor-GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
     }
-    Eyes->SetRelativeLocation(FVector(0,0,EyeZ));
+    // Lying, kneeling or standing back up, the head is off the capsule's axis: the eyes go with it.
+    const FVector Ahead=CastChecked<UShadyportBodyMesh>(GetMesh())->DownEyeAhead();
+    Eyes->SetRelativeLocation(FVector(Ahead.X,Ahead.Y,EyeZ));
     const FVector Velocity=GetActorTransform().InverseTransformVectorNoScale(GetVelocity());
     const float Free=1.f-Aim;
     Lean=FMath::FInterpTo(Lean,float(Velocity.Y/560.)*Free,Dt,10);

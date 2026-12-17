@@ -469,6 +469,12 @@ namespace
 void AShadyportCharacter::SetPerspectiveVisibility(bool bFirstPerson)
 {
     bShowingFirstPerson=bFirstPerson;
-    SetOwnerHidden(*GetMesh(),bFirstPerson);
-    SetOwnerHidden(*Eyes,!bFirstPerson);
+    // Knocked, standing back up or reviving in first person: the player sees their own body play the
+    // Caído clips, with the head folded away (UShadyportBodyMesh), and the camera arms stay hidden.
+    const bool bBody=bFirstPerson && CastChecked<UShadyportBodyMesh>(GetMesh())->ShowsOwnBody();
+    SetOwnerHidden(*GetMesh(),bFirstPerson && !bBody);
+    // Hair and face parts ride the head socket rigidly and do not fold with the head: hide them.
+    for (USceneComponent* Child : GetMesh()->GetAttachChildren())
+        if (Child && Child->GetAttachSocketName()==TEXT("head")) SetOwnerHidden(*Child,bFirstPerson);
+    SetOwnerHidden(*Eyes,!bFirstPerson || bBody);
 }

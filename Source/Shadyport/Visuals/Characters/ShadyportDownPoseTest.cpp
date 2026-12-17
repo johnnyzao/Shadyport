@@ -1,6 +1,6 @@
 #if !UE_BUILD_SHIPPING
 // Knockdown pose review: -ShadyportDownPoseTest -DownShots=<folder> [-DownExit], standalone.
-// Knocks the local runner, crawls, is revived by a spawned squad mate, injects the syringe, then repeats
+// Knocks the local runner, crawls, is revived by a spawned squad mate, injects the syringe and stands alone, then repeats
 // the knock in first person and revives the mate. Writes captures and SHADYPORT_TEST lines to the log.
 #include "ShadyportGame.h"
 #include "ShadyportBodyMesh.h"
@@ -92,22 +92,22 @@ namespace ShadyportDownPoseTest
             {8.3,4,Front34,TEXT("stop")},
             {9.,5,Wide,TEXT("revive")},
             {10.,0,Wide,TEXT("16_revive_wide")},{10.8,0,Front34,TEXT("17_revive_34")},{11.6,0,Profile,TEXT("18_revive_profile")},
-            {12.4,0,Hands,TEXT("19_revive_hands")},{13.2,0,Back,TEXT("20_revive_back")},
-            {14.08,0,Wide,TEXT("21_rise_008")},{14.3,0,Wide,TEXT("22_rise_030")},{14.55,0,Wide,TEXT("23_rise_055")},{15.,0,Wide,TEXT("24_rise_done")},
+            {12.4,0,Hands,TEXT("19_revive_hands")},{13.2,0,Back,TEXT("20_revive_back")},{13.75,0,Hands,TEXT("20b_revive_grip")},
+            {14.08,0,Wide,TEXT("21_rise_008")},{14.3,0,Wide,TEXT("22_rise_030")},{14.55,0,Wide,TEXT("23_rise_055")},{15.,0,Wide,TEXT("24_rise_100")},{15.6,0,Wide,TEXT("24b_rise_done")},
             {16.,1,Front34,TEXT("knock")},
             {17.,6,Hands,TEXT("syringe")},
             {17.5,0,Hands,TEXT("25_syringe_draw")},{17.85,0,Hands,TEXT("26_syringe_show")},{18.2,0,Front34,TEXT("27_syringe_windup")},
             {18.42,0,Hands,TEXT("28_syringe_stab")},{19.,0,Profile,TEXT("29_syringe_press")},{19.9,0,Hands,TEXT("30_syringe_out")},
             {20.55,0,Front34,TEXT("31_syringe_toss")},{20.85,0,Front34,TEXT("32_syringe_floor")},
-            {21.,10,Front34,TEXT("stand")},{21.3,0,Front34,TEXT("33_syringe_rise")},
-            {23.,7,First,TEXT("first")},{23.5,0,First,TEXT("34_first_standing")},
-            {24.,1,First,TEXT("knock")},{24.2,0,First,TEXT("35_first_fall")},{25.2,0,First,TEXT("36_first_rest")},
-            {25.5,2,First,TEXT("crawl")},{26.3,0,First,TEXT("37_first_crawl")},{26.6,4,First,TEXT("stop")},
-            {27.,6,First,TEXT("syringe")},{27.8,0,First,TEXT("38_first_syringe_show")},{28.45,0,First,TEXT("39_first_syringe_stab")},
-            {30.5,0,First,TEXT("40_first_syringe_toss")},{31.,10,First,TEXT("stand")},{31.4,0,First,TEXT("41_first_rise")},
-            {33.,8,First,TEXT("revive_mate")},{34.5,0,First,TEXT("42_first_reviver")},{34.7,12,Front34,TEXT("third")},
-            {35.,0,Front34,TEXT("43_reviver_34")},{35.6,0,Profile,TEXT("44_reviver_profile")},{36.2,0,Hands,TEXT("45_reviver_hands")},
-            {41.,9,Front34,TEXT("end")}};
+            {21.,10,Front34,TEXT("stand")},{21.3,0,Front34,TEXT("33_syringe_rise")},{22.4,0,Profile,TEXT("33b_alone_rise_mid")},{23.8,0,Front34,TEXT("33c_alone_rise_done")},
+            {25.,7,First,TEXT("first")},{25.5,0,First,TEXT("34_first_standing")},
+            {26.,1,First,TEXT("knock")},{26.2,0,First,TEXT("35_first_fall")},{27.2,0,First,TEXT("36_first_rest")},
+            {27.5,2,First,TEXT("crawl")},{28.3,0,First,TEXT("37_first_crawl")},{28.6,4,First,TEXT("stop")},
+            {29.,6,First,TEXT("syringe")},{29.8,0,First,TEXT("38_first_syringe_show")},{30.45,0,First,TEXT("39_first_syringe_stab")},
+            {32.5,0,First,TEXT("40_first_syringe_toss")},{33.,10,First,TEXT("stand")},{33.4,0,First,TEXT("41_first_rise")},
+            {37.,8,First,TEXT("revive_mate")},{38.5,0,First,TEXT("42_first_reviver")},{38.7,12,Front34,TEXT("third")},
+            {39.,0,Front34,TEXT("43_reviver_34")},{39.6,0,Profile,TEXT("44_reviver_profile")},{40.2,0,Hands,TEXT("45_reviver_hands")},{41.6,0,Hands,TEXT("46_reviver_grip")},
+            {45.,9,Front34,TEXT("end")}};
         static int32 Move=0;
         if (Move==1) R.AddMovementInput(Fwd,1.f);
         if (Move==2) R.AddMovementInput(-Right,1.f);

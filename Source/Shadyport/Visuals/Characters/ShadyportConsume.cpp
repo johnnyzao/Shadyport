@@ -332,7 +332,8 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
 
 bool SyringeHeld(float Phase)
 {
-    return Phase>=.10f && Phase<.88f;
+    // The Caído study: drawn from the pocket at 0.75 s of 4, tossed aside at 3.25 s.
+    return Phase>=.75f/4.f && Phase<3.25f/4.f;
 }
 
 void AimSyringe(UStaticMeshComponent* Holder,const USkeletalMeshComponent& Hand)
