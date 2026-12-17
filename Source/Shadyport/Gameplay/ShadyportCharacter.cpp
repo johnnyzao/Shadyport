@@ -536,6 +536,27 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         KeptThird=-1;
         bPressPending=false;
         BurstLeft=ServerBurstLeft=0;
+        if (Downed())
+        {
+            // Knocked: the mouse orbits the camera freely around the body. The body turns only
+            // towards the crawl (the four Caído crawl clips cover what is left), never with the view.
+            if (!IsBot() && (HasAuthority() || IsLocallyControlled()))
+            {
+                auto* Move=GetCharacterMovement();
+                bUseControllerRotationYaw=false;
+                Move->bUseControllerDesiredRotation=false;
+                Move->bOrientRotationToMovement=true;
+            }
+            if (PC && IsLocallyControlled() && !IsBot() && !PC->SettingsOpen() && !PC->Trading() &&
+                !PC->MapOpen() && !PC->FieldOpen())
+            {
+                float X=0,Y=0;
+                PC->GetInputMouseDelta(X,Y);
+                PC->SetControlRotation(FRotator(
+                    FMath::ClampAngle(PC->GetControlRotation().Pitch + Y*Sensitivity,-84.f,84.f),
+                    PC->GetControlRotation().Yaw + X*Sensitivity,0));
+            }
+        }
         // Knocked: the rig still runs the fall, the crawl, the low eyes and the syringe.
         if (Downed() || Tumbling()) UpdateRig(DeltaSeconds);
         return;
