@@ -1,7 +1,10 @@
 #include "ShadyportAlphaNet.h"
 
 #if !UE_BUILD_SHIPPING
+#include "ShadyportAdminMenu.h"
+#include "ShadyportAdminProp.h"
 #include "ShadyportAlpha.h"
+#include "ShadyportCar.h"
 #include "ShadyportBlock.h"
 #include "ShadyportConnection.h"
 #include "ShadyportEstaleiro.h"
@@ -12,6 +15,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
@@ -140,7 +144,7 @@ FString FShadyportAlphaNet::Fault(const AShadyportPlayerController& PC,const ASh
     for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
     if (Weapons==Estaleiro::Count && Count.FindRef(ShadyportTrade::Plate)==Plates && Keys==5 &&
         Count.FindRef(ShadyportTrade::Dobra)==ShadyportAlpha::Bandages && Count.FindRef(ShadyportTrade::Posto)==ShadyportAlpha::Kits &&
-        Count.FindRef(ShadyportTrade::Lota)==1 && Runner.PlateVest==ShadyportTrade::Lota && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
+        Count.FindRef(ShadyportTrade::Vigia)==1 && Runner.PlateVest==ShadyportTrade::Vigia && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
     return FString::Printf(TEXT("kit weapons=%d plates=%d bandages=%d kits=%d vest=%d keys=%d"),Weapons,
         Count.FindRef(ShadyportTrade::Plate),Count.FindRef(ShadyportTrade::Dobra),Count.FindRef(ShadyportTrade::Posto),Runner.PlateVest,Keys);
 }
@@ -180,7 +184,8 @@ void FShadyportAlphaNet::Host(UWorld& World)
     case 0:
         if (!Waited(5.)) return;
         if (!PC->FieldReady()) { Finish(TEXT("host without kit")); return; }
-        if (World.GetGameState<AShadyportGameState>()->BotCount || PC->AdminMode()) { Finish(TEXT("bots or admin in the room")); return; }
+        if (World.GetGameState<AShadyportGameState>()->BotCount) { Finish(TEXT("bots in the room")); return; }
+        if (!PC->AdminMode()) { Finish(TEXT("host without admin")); return; }
         Shot(TEXT("room-waiting.png"));
         UE_LOG(LogTemp,Display,TEXT("ALPHA_NET room port=%d"),World.URL.Port);
         Advance(Stage,TEXT("waiting"));
@@ -188,6 +193,8 @@ void FShadyportAlphaNet::Host(UWorld& World)
     case 1:
     {
         if (!Rival || !Remote->FieldReady() || !Rival->OnFootNow()) return;
+        // Every tester gets the admin inventory and flight, also on the server's copy of the guest.
+        if (!Remote->AdminMode()) { Finish(TEXT("guest without admin")); return; }
         // Give the guest time to see its full kit before the first hit.
         static double Arrived=0;
         if (!Arrived)
@@ -251,6 +258,29 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
     case 0:
         if (!Waited(2.) || Runner.Armor!=100) return;
         if (const FString Error=Fault(PC,Runner,ShadyportAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
+        if (!Visits)
+        {
+            // The admin of a tester: a car from the yard desk, a bag from the inventory and flight, all through the server.
+            static double Asked=0;
+            const FVector Bay=FShadyportBlock::Origin+FVector(-2300,-1320+660*2,73);
+            int32 Cars=0,Props=0;
+            for (TActorIterator<AShadyportCar> It(PC.GetWorld());It;++It) Cars+=FVector::Dist2D(It->GetActorLocation(),Bay)<400;
+            for (TActorIterator<AShadyportAdminProp> It(PC.GetWorld());It;++It) ++Props;
+            if (!Asked)
+            {
+                if (!PC.AdminMode()) { Finish(TEXT("guest without admin")); return; }
+                Asked=Runner.Clock();
+                PC.ServerYardCar(0);
+                PC.ServerAdminItem(FShadyportAdminMenu::BuiltInProp,0,FString(),TEXT("Bag"),false);
+                if (!PC.ToggleAdminFlight(Runner)) { Finish(TEXT("flight did not start")); return; }
+                return;
+            }
+            if ((!Cars || !Props) && Runner.Clock()<Asked+6.) return;
+            if (!Cars || !Props) { Finish(FString::Printf(TEXT("admin requests cars=%d props=%d"),Cars,Props)); return; }
+            if (!Runner.GetCharacterMovement()->IsFlying()) { Finish(TEXT("server corrected the flight")); return; }
+            PC.ToggleAdminFlight(Runner);
+            UE_LOG(LogTemp,Display,TEXT("ALPHA_NET admin cars=%d props=%d flight=1"),Cars,Props);
+        }
         ++Visits;
         Shot(TEXT("room-guest.png"));
         Advance(Stage,TEXT("kit"));

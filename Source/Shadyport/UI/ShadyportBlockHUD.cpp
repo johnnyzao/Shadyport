@@ -36,10 +36,11 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
     {
         const FBruma UI{{{B.HUD,B.Canvas,B.Scale},nullptr,B.BrumaAtlas}};
         const FTambor Strip{UI};
-        UI.Fade(0,20,470,72,.78f,0,true);
+        UI.Fade(0,20,GS.bAlpha ? 760 : 470,72,.78f,0,true);
         Strip.Round(24,33,27,12);
         UI.Say(GS.bAlpha ? TEXT("ALPHA-TESTER     /     RIVERMOUTH YARD") : TEXT("RIVERMOUTH YARD     /     ADMIN"),59,39,16,Paper);
-        const TPair<EShadyportAction,const TCHAR*> Alpha[]={{EShadyportAction::Inventory,TEXT("Inventory")},{EShadyportAction::Caldeira,TEXT("Utilities")},{EShadyportAction::Leave,TEXT("Leave")}};
+        const TPair<EShadyportAction,const TCHAR*> Alpha[]={{EShadyportAction::Inventory,TEXT("Inventory")},{EShadyportAction::Caldeira,TEXT("Utilities")},
+            {EShadyportAction::YardCars,TEXT("Cars")},{EShadyportAction::YardShop,TEXT("Shop")},{EShadyportAction::Flight,TEXT("Flight")},{EShadyportAction::Leave,TEXT("Leave")}};
         const TPair<EShadyportAction,const TCHAR*> Admin[]={{EShadyportAction::YardCars,TEXT("Cars")},{EShadyportAction::YardShop,TEXT("Shop")},{EShadyportAction::Trial3,TEXT("Bots")},{EShadyportAction::Flight,TEXT("Flight")}};
         float Next=26;
         for (const auto& H:GS.bAlpha ? MakeArrayView(Alpha) : MakeArrayView(Admin)) Next=Strip.Key(Next,69,ShadyportKeys::Name(H.Key),H.Value,14);
@@ -57,7 +58,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
                     FString::Printf(TEXT("%s:%d"),*Addresses[0],World->URL.Port),40,138,18,Sand,289);
             }
         }
-        if (!GS.bAlpha && Shop.Available(P) && (Shop.Near(P) || Shop.AtCars(P)))
+        if (Shop.Available(P) && (Shop.Near(P) || Shop.AtCars(P)))
         {
             const FString Use=ShadyportKeys::Name(EShadyportAction::Use),What=Shop.AtCars(P) ? TEXT("Buy car") : TEXT("Buy equipment");
             Strip.Band(Mid,H*.5f+60,380,40);

@@ -4,6 +4,7 @@
 #include "Engine/Texture2D.h"
 #include "ShadyportCar.h"
 #include "ShadyportBlock.h"
+#include "ShadyportAlpha.h"
 #include "ShadyportBrumaCanvas.h"
 #include "ShadyportCity.h"
 #include "ShadyportConnection.h"
@@ -66,7 +67,10 @@ FShadyportBlockShop* FShadyportBlockShop::For(const AShadyportCharacter& P)
 
 bool FShadyportBlockShop::Near(const AShadyportCharacter& P)
 {
-    if (const auto* Shop=For(P); Shop && Shop->bLab)
+    // The yard desks also serve the players of an Alpha-Tester room, which For leaves out.
+    const auto* GS=P.GetWorld() ? P.GetWorld()->GetGameState<AShadyportGameState>() : nullptr;
+    const auto* Shop=GS && GS->Block && !P.IsBot() ? &GS->Block->Shop : nullptr;
+    if (Shop && Shop->bLab)
         return FVector::Dist(P.GetActorLocation(),FShadyportBlock::Origin+EquipmentDesk+FVector(0,0,95))<340;
     const FVector Local=P.GetActorLocation()-FShadyportBlock::Origin-Counter;
     return Local.X<=0 && Local.X>=-288 && FMath::Abs(Local.Y)<164 && FMath::Abs(Local.Z-95)<105;
@@ -86,34 +90,57 @@ void FShadyportBlockShop::ClearFleet()
 void FShadyportBlockShop::BuyCar(AShadyportPlayerController& PC)
 {
     if (!PC.AdminMode() || !bLab || Row<0 || Row>AShadyportCar::LastGarageCar) return;
+    const int32 Model=Row;
+    SetView(PC,EView::Closed);
+    if (PC.HasAuthority()) DeliverCar(PC,Model);
+    else PC.ServerYardCar(Model);
+}
+
+void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model)
+{
     auto* World=PC.GetWorld();
+    if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || Model<0 || Model>AShadyportCar::LastGarageCar) return;
     auto& Lab=*World->GetGameState<AShadyportGameState>()->Block;
-    FCollisionQueryParams Query(SCENE_QUERY_STAT(PatioDelivery),false);
-    for (int32 I : {2,1,3,0,4})
+    // The host reads the yard banner. A guest receives the same line in their own HUD.
+    const auto Say=[&](const FString& Text)
     {
-        const FVector Spot=FShadyportBlock::Origin+FVector(-2300,-1320+660*I,73);
-        if (AShadyportCar::IsParkingBlocked(*World,Row,Spot,Query)) continue;
-        auto* Car=World->SpawnActor<AShadyportCar>(Spot,FRotator::ZeroRotator);
-        if (!Car) continue;
-        if (!Car->SelectFleetCar(Row))
+        if (PC.IsLocalController()) Lab.Announce(World,Text);
+        else PC.CityNotice(Text);
+    };
+    const bool bShared=ShadyportAlpha::Active(World);
+    Fleet.RemoveAll([](const TWeakObjectPtr<AShadyportCar>& Car){ return !Car.IsValid(); });
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(PatioDelivery),false);
+    // A shared room has no clearing key: the oldest empty car makes room for the new one.
+    for (int32 Attempt=0;Attempt<(bShared ? 2 : 1);++Attempt)
+    {
+        for (int32 I : {2,1,3,0,4})
         {
-            Car->Destroy();
-            SetView(PC,EView::Closed);
-            Lab.Announce(World,TEXT("Model unavailable"));
+            const FVector Spot=FShadyportBlock::Origin+FVector(-2300,-1320+660*I,73);
+            if (AShadyportCar::IsParkingBlocked(*World,Model,Spot,Query)) continue;
+            auto* Car=World->SpawnActor<AShadyportCar>(Spot,FRotator::ZeroRotator);
+            if (!Car) continue;
+            if (!Car->SelectFleetCar(Model))
+            {
+                Car->Destroy();
+                Say(TEXT("Model unavailable"));
+                return;
+            }
+            Car->SetGarageHome(Spot);
+            Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
+            Car->ResetMotion();
+            Fleet.Add(Car);
+            if (PC.IsLocalController()) ShadyportSfx::PurchaseCue(&PC);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PATIO car=%d bay=%d"),Model,I+1);
+            Say(FString::Printf(TEXT("%s   /   Spot 0%d"),Car->FleetName(),I+1));
             return;
         }
-        Car->SetGarageHome(Spot);
-        Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
-        Car->ResetMotion();
-        Fleet.Add(Car);
-        ShadyportSfx::PurchaseCue(&PC);
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PATIO car=%d bay=%d"),Row,I+1);
-        SetView(PC,EView::Closed);
-        Lab.Announce(World,FString::Printf(TEXT("%s   /   Spot 0%d"),Car->FleetName(),I+1));
-        return;
+        const int32 Oldest=Fleet.IndexOfByPredicate([](const TWeakObjectPtr<AShadyportCar>& Car){ return !Car->Driver; });
+        if (!bShared || Oldest==INDEX_NONE) break;
+        Fleet[Oldest]->Destroy();
+        Fleet.RemoveAt(Oldest);
     }
-    SetView(PC,EView::Closed);
-    Lab.Announce(World,TEXT("Spots occupied   /   ")+ShadyportKeys::Name(EShadyportAction::Trial2)+TEXT(" to clear"));
+    Say(bShared ? FString(TEXT("Spots occupied")) :
+        TEXT("Spots occupied   /   ")+ShadyportKeys::Name(EShadyportAction::Trial2)+TEXT(" to clear"));
 }
 
 bool FShadyportBlockShop::Available(const AShadyportCharacter& P)

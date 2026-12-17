@@ -132,6 +132,13 @@ void AShadyportPlayerController::ResetPatioInventory(AShadyportCharacter& Runner
 bool AShadyportPlayerController::EquipPatioItem(AShadyportCharacter& Runner,int32 Design)
 {
     if (!GetWorld()->GetGameState<AShadyportGameState>()->Block || !IsWeapon(WeaponBase+Design)) return false;
+    if (!HasAuthority())
+    {
+        // The pack belongs to the server. It answers with a notice when the pack is full.
+        if (!AdminMode() || !bFieldReady) return false;
+        ServerYardEquip(Design);
+        return true;
+    }
     bool Allowed=AdminMode();
 #if !UE_BUILD_SHIPPING
     if (HasAuthority() && GetPawn()==&Runner && FParse::Param(FCommandLine::Get(),TEXT("ShadyportWalkthrough")) &&

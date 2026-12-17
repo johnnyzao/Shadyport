@@ -584,28 +584,20 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
             }
             return true;
         }
-        if (bAdminMode && Admin && Runner && !Trading() && !bSettingsOpen && !bMapOpen &&
+        if (AdminMode() && Runner && !Trading() && !bSettingsOpen && !bMapOpen &&
             ShadyportKeys::Is(EShadyportAction::Admin,Key) && Args.Event==IE_Pressed)
         {
             MenuKeys.Add(Key);
-            Admin->SetOpen(*this,true);
+            AdminMenu().SetOpen(*this,true);
             return true;
         }
         if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() && Args.Event==IE_Pressed)
         {
             const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
-            if (bAdminMode && State && !State->Block && ShadyportKeys::Is(EShadyportAction::Flight,Key))
+            if (AdminMode() && State && !State->Block && ShadyportKeys::Is(EShadyportAction::Flight,Key))
             {
                 MenuKeys.Add(Key);
-                if (!Runner->Ride && !Runner->Out())
-                {
-                    auto* Move=Runner->GetCharacterMovement();
-                    Move->StopMovementImmediately();
-                    Move->MaxFlySpeed=1800.f;
-                    Move->BrakingDecelerationFlying=5000.f;
-                    Move->SetMovementMode(Move->IsFlying() ? MOVE_Falling : MOVE_Flying);
-                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_ADMIN flight=%d"),int32(Move->IsFlying()));
-                }
+                if (!Runner->Ride && !Runner->Out()) ToggleAdminFlight(*Runner);
                 return true;
             }
             if (GetWorld()->GetAuthGameMode<AShadyportHomeMode>() && (ShadyportKeys::Is(EShadyportAction::Menu,Key) || ShadyportKeys::Is(EShadyportAction::Map,Key)))
