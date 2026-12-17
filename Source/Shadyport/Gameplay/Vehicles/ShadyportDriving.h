@@ -156,9 +156,10 @@ namespace ShadyportDriving
         float YawInertia=1.6f;
         constexpr float Kilograms() const { return Mass*1500.f; }
         // m/s². The gearbox is continuous, from a 3.33 first gear to a .9 top gear.
+        float Launch=0.f, Falloff=0.f, GearSpeed=0.f;
         constexpr float DriveForce(float v) const
         {
-            const float ratio=v>0 ? .9f*.01f*ForwardSpeed/v : 3.33f;
+            const float ratio=v>0 ? .9f*.01f*(GearSpeed>0 ? GearSpeed : ForwardSpeed)/v : 3.33f;
             return Drive*Gravity*Cap(ratio,.9f,3.33f);
         }
         constexpr float BrakeForce() const { return Gravity*Cap(2.2f*Brake,0.f,Grip*.9f); }
@@ -185,7 +186,23 @@ namespace ShadyportDriving
             {5550.f,1500.f,316.4f,1.40f,.30f,0.f,7.25f,  .95f,40.f, 2.55f,2.25f,20.5f,1.8f}   // Schafter V12
         };
         static_assert(sizeof(profiles)/sizeof(Tune)==int(VehicleClass::Count));
-        return profiles[int(type)];
+        // Forward limits in km/h and net straight-line acceleration in m/s².
+        struct Pace { float Kmh, Launch, Falloff; };
+        constexpr Pace pace[]={
+            {}, {75,5.53f,.127f}, {85,4.31f,.108f}, {100,6.65f,.175f},
+            {125,9.08f,.2044f}, {132,7.80f,.156f}
+        };
+        static_assert(sizeof(pace)/sizeof(Pace)==int(VehicleClass::Count));
+        Tune car=profiles[int(type)];
+        const auto target=pace[int(type)];
+        if (target.Kmh>0)
+        {
+            car.GearSpeed=car.ForwardSpeed; // Preserve the reverse gear curve.
+            car.ForwardSpeed=target.Kmh/.036f;
+            car.Launch=target.Launch;
+            car.Falloff=target.Falloff;
+        }
+        return car;
     }
 
     inline void CoastSideways(float dt,float& speed,float& rack,float& slip)
@@ -278,7 +295,10 @@ namespace ShadyportDriving
             {
                 // Damage lowers the throttle, and with it both the pull and the top speed.
                 const float pedal=Abs(throttle), top=.01f*pedal*limp*(throttle>0 ? tune.ForwardSpeed : tune.ReverseSpeed);
-                const float drive=(throttle>0 ? 1.f : -1.f)*(.6f+.4f*pedal)*tune.DriveForce(v)*Cap((top-v)*.8f,0.f,1.f);
+                // Include aerodynamic drag in the requested force. Limit the final step to the remaining speed.
+                const float drive=throttle>0 && tune.Launch>0 && v<=top
+                    ? Cap((.6f+.4f*pedal)*(tune.Launch-tune.Falloff*v),0.f,(top-v)/h)+tune.Drag*.0001f*v*v
+                    : (throttle>0 ? 1.f : -1.f)*(.6f+.4f*pedal)*tune.DriveForce(v)*Cap((top-v)*.8f,0.f,1.f);
                 frontForce=drive*tune.FrontDrive;
                 rearForce=drive-frontForce;
             }

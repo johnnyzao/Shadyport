@@ -26,11 +26,24 @@ extern "C" int RunTests()
             for (int i=0;i<int(seconds*hz+.5f);++i)
                 heading+=Advance(dt,throttle,steering,handbrake,speed,rack,slip,tune,motion);
         };
-        // Quick launch, then a long pull to a top speed between 145 and 205 km/h.
-        Run(3,1,0,false);
-        CHECK(speed>1500 && !slip && !heading);
-        Run(37,1,0,false);
-        CHECK(speed>tune.ForwardSpeed*.93f && speed<=tune.ForwardSpeed && speed*.036f>145 && speed*.036f<205);
+        // Every garage model has a distinct launch and speed ceiling.
+        constexpr float tops[]={0,75,85,100,125,132}, to60[]={0,3.8f,5.f,3.3f,2.3f,2.6f};
+        constexpr float to100[]={0,0,0,7.5f,4.8f,5.2f};
+        static_assert(sizeof(tops)/sizeof(float)==int(VehicleClass::Count));
+        float first60=0,first100=0;
+        for (int n=1;n<=40*hz;++n)
+        {
+            Run(dt,1,0,false);
+            if (!first60 && speed*.036f>=60) first60=n*dt;
+            if (!first100 && speed*.036f>=99.999f) first100=n*dt;
+        }
+        CHECK(!slip && !heading);
+        if (model==0) CHECK(speed>tune.ForwardSpeed*.93f && speed<=tune.ForwardSpeed);
+        else
+        {
+            CHECK(Abs(speed*.036f-tops[model])<.02f);
+            CHECK(Abs(first60-to60[model])<.05f && Abs(first100-to100[model])<.05f);
+        }
         // Holding reverse brakes to a stop and then backs up without another key press.
         Reset(100/.036f);
         Run(2.7f,-1,0,false);
@@ -124,6 +137,8 @@ extern "C" int RunTests()
             for (int i=0;i<int(seconds*hz+.5f);++i)
                 heading+=Advance(dt,throttle,steering,handbrake,speed,rack,slip,tune,motion,flats);
         };
+        Run(0,3,1,0,false,{});
+        const float cleanLaunch=speed;
         Run(0,40,1,0,false,{});
         const float top=speed;
         Run(60,1,1,1,false,{});
@@ -163,7 +178,7 @@ extern "C" int RunTests()
         {
             const bool all=flats.Lean()==0 && flats.Front()>0;
             Run(0,3,1,0,false,flats);
-            CHECK(speed>1400);
+            CHECK(speed>cleanLaunch*.75f && speed<cleanLaunch);
             Run(-1,37,1,0,false,flats);
             CHECK(speed<top*.97f && speed>top*.5f && speed<=previous+60);
             if (all) CHECK(speed<top*.78f);
