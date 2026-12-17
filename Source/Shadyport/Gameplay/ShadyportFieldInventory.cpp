@@ -220,7 +220,8 @@ void AShadyportPlayerController::BeginField(AShadyportCharacter& Runner)
         FieldEquipment={Primary,Secondary};
         FieldShortcuts[0]=Primary.Id;
         FieldShortcuts[1]=Secondary.Id;
-        for (uint8 Design=2; Design<Estaleiro::Count; ++Design)
+        const int32 Designs=ShadyportAlpha::Equips(GetWorld()) ? 2+ShadyportAlpha::ReserveWeapons : Estaleiro::Count;
+        for (uint8 Design=2; Design<Designs; ++Design)
             Insert(FieldPack,NewItem(*Game,WeaponBase+Design,true));
     }
     if (Wallet.Vest)

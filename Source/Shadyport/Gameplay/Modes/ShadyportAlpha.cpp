@@ -89,7 +89,7 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
         Identity->ForceNetUpdate();
     }
     Wallet.Carry=Unit(Plate)*ShadyportAlpha::Plates+Unit(Dobra)*ShadyportAlpha::Bandages+Unit(Posto)*ShadyportAlpha::Kits+
-        Unit(Seringa)*ShadyportAlpha::Syringes+Unit(Cocaine)*ShadyportAlpha::Cocaines;
+        Unit(Seringa)*ShadyportAlpha::Syringes+Unit(Cocaine)*ShadyportAlpha::Cocaines+Unit(Estiva)*ShadyportAlpha::RepairKits;
     // Weapons and shortcuts chosen by the player survive a knockout.
     if (!bFieldReady) BeginField(Runner);
     UpdateMarketVest(Runner,Vigia,true);

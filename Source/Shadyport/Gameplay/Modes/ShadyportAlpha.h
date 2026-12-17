@@ -10,8 +10,10 @@ namespace ShadyportAlpha
 {
     inline constexpr TCHAR Room[]=TEXT("listen?Alpha?MaxPlayers=4");
     inline constexpr TCHAR WrongRoom[]=TEXT("There is no Alpha-Tester room at this address.");
-    // Four spare plates, two bandages, one kit, two syringes and two cocaine bags on every life.
-    inline constexpr int32 Plates=4, Bandages=2, Kits=1, Syringes=2, Cocaines=2;
+    // Four spare plates, two bandages, one medkit, two syringes, two cocaine bags and three repair kits on every life.
+    inline constexpr int32 Plates=4, Bandages=2, Kits=1, Syringes=2, Cocaines=2, RepairKits=3;
+    // Two spare weapons travel in the backpack, so the repair kits fit in the field grid.
+    inline constexpr int32 ReserveWeapons=2;
     inline constexpr int32 EntryCount=6;
 
     bool Active(const UWorld* World);
