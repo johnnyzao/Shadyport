@@ -3,6 +3,9 @@
 #include "UnrealClient.h"
 #include "ShadyportCity.h"
 #include "ShadyportTamborCanvas.h"
+#include "ShadyportKillIcons.h"
+#include "ShadyportCaldeira.h"
+#include "ShadyportEstaleiro.h"
 
 namespace ShadyportHUDCanvas
 {
@@ -49,23 +52,50 @@ namespace ShadyportHUDCanvas
             B.DrawLabel(K.Victim,Right-16,Y+17.5f,20,Role(K.VictimJob),132,2,Face,0,Shadow);
             X+=A+H+9;
             const auto White=Paint(0xffffff,Alpha);
-            const auto Part=[&](std::initializer_list<FVector2D> Points)
+            static_assert(Estaleiro::Count==7,"Add a kill icon for each new weapon");
+            for (const auto& R:ShadyportKillIcons::Weapon(K.WeaponId))
+                B.Box(X+R.X,Y+6.5f+R.Y,R.W,R.H,White);
+            // Utility damage can arrive long after the thrower changed weapons.
+            if (K.WeaponId>=0x80)
             {
-                TArray<FVector2D> Edge;
-                for (auto P:Points) Edge.Add(FVector2D(X,Y+7)+P*(55./58.));
-                FTambor{B}.Fan(Edge,White,White);
-            };
-            Part({{1,7},{12,7},{10,12},{1,16}});
-            Part({{10,12},{12,7},{14,5},{43,5},{43,10},{41,10},{40,12}});
-            Part({{20,2},{29,2},{29,5},{20,5}});
-            Part({{43,7},{53,7},{58,8},{58,10},{43,10}});
-            Part({{51,4},{53,4},{53,7},{51,7}});
-            Part({{15,12},{21,12},{18,19},{13,19}});
-            Part({{26,12},{32,12},{36,19},{30,21}});
+                // Approved 22 px silhouettes: segmented grenade, flame and respirator.
+                using FSpan=ShadyportKillIcons::FSpan;
+                TConstArrayView<FSpan> Glyph;
+                static constexpr FSpan Grenade[]={
+                    {4,0,1,1},{2,1,4,1},{1,2,2,3},{5,2,10,1},{5,3,11,1},{5,4,12,1},
+                    {1,5,12,1},{15,5,3,1},{3,6,3,1},{16,6,3,1},{6,7,3,2},{11,7,3,1},
+                    {17,7,3,1},{11,8,4,2},{18,8,2,7},{5,9,4,1},{4,10,5,1},{11,10,5,1},
+                    {3,12,6,4},{11,12,6,4},{4,17,5,2},{11,17,5,2},{5,19,4,1},{11,19,4,1},
+                    {6,20,3,1},{11,20,3,1}
+                };
+                static constexpr FSpan Flame[]={
+                    {10,1,1,1},{10,2,2,1},{10,3,3,1},{10,4,4,1},{9,5,5,1},{8,6,7,1},
+                    {16,6,1,2},{7,7,8,2},{16,8,2,2},{6,9,9,1},{5,10,14,1},{4,11,15,2},
+                    {4,13,6,1},{11,13,8,1},{4,14,5,2},{12,14,7,1},{13,15,5,1},{4,16,4,1},
+                    {14,16,4,2},{5,17,3,2},{14,18,3,1},{6,19,3,1},{14,19,2,1},{8,20,1,1},
+                    {13,20,1,1}
+                };
+                static constexpr FSpan Respirator[]={
+                    {7,1,8,1},{6,2,10,1},{5,3,12,1},{4,4,14,2},{4,6,1,4},{16,6,2,5},
+                    {4,10,2,1},{4,11,4,1},{14,11,4,1},{1,12,2,1},{4,12,14,1},{19,12,2,1},
+                    {1,13,3,1},{5,13,12,1},{18,13,3,1},{1,14,4,3},{7,14,8,1},{17,14,4,2},
+                    {7,15,2,2},{13,15,2,2},{16,16,5,1},{2,17,3,2},{7,17,8,1},{16,17,4,2},
+                    {8,18,6,1},{9,19,4,1},{10,20,2,1}
+                };
+                switch (K.WeaponId & 0x7f)
+                {
+                case Caldeira::Shock: Glyph=MakeArrayView(Grenade); break;
+                case Caldeira::Fire: Glyph=MakeArrayView(Flame); break;
+                case Caldeira::Gas: Glyph=MakeArrayView(Respirator); break;
+                default: B.Box(X+21,Y+17,12,2,White); break;
+                }
+                for (const auto& R:Glyph)
+                    B.Box(X+16+R.X,Y+6.5f+R.Y,R.W,R.H,White);
+            }
             X+=64;
             const auto Stroke=[&](std::initializer_list<FVector2D> Points)
             {
-                FVector2D Prev;
+                FVector2D Prev=FVector2D::ZeroVector;
                 bool First=true;
                 for (auto P:Points)
                 {
@@ -99,13 +129,13 @@ namespace ShadyportHUDCanvas
                 Stroke({{12,1},{12,7}}); Stroke({{1,11},{7,11}}); Stroke({{17,11},{23,11}}); Stroke({{12,10},{12,12}});
             }
 #if !UE_BUILD_SHIPPING
-            if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportDamageNet")) && Age>=.3f && Age<.8f)
+            if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportKillNet")) && Age>=.3f && Age<.8f)
             {
                 static double LastCapture=-1;
                 if (LastCapture!=K.At)
                 {
                     LastCapture=K.At;
-                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_KILLFEED drawn roles=%d/%d head=%d rows=%d"),K.KillerJob,K.VictimJob,int32(K.Head),Rows.Num());
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_KILLFEED drawn roles=%d/%d head=%d smoke=%d blind=%d rows=%d weapon=%d"),K.KillerJob,K.VictimJob,int32(K.Head),int32(K.Smoke),int32(K.Blind),Rows.Num(),int32(K.WeaponId));
                     FScreenshotRequest::RequestScreenshot(false);
                 }
             }

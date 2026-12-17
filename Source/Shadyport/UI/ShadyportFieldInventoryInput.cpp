@@ -47,7 +47,7 @@ namespace
     FItem Card(const FShadyportFieldItem& Item)
     {
         const auto Def=Describe(Item.Kind);
-        FItem Result{Item.Id,Def.Name,Def.Detail,Def.Value,Def.Rarity,Def.Width,Def.Height,Item.Cell,Icon(Item.Kind),Item.Kind==Case || IsPouch(Item.Kind)};
+        FItem Result{Item.Id,Def.Name,Def.Detail,Def.Value,Def.Rarity,Def.Width,Def.Height,Item.Cell,Icon(Item.Kind),Item.Kind==Case};
         if (IsUtility(Item.Kind)) Result.UtilityIndex=Item.Kind-UtilityBase;
         return Result;
     }
@@ -80,7 +80,7 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     if (!bFieldReady) return V;
     if (GetWorld()->GetTimeSeconds()<MessageUntil && FieldOpen()) V.Notice=CityMessage;
     const auto* Runner=Cast<AShadyportCharacter>(GetPawn());
-    V.UtilityCapacity=PouchCapacity(FieldEquipment);
+    V.UtilityCapacity=UtilitySlots;
     const int32 Active=Runner ? Runner->DesignIndex() : INDEX_NONE;
     for (int32 I=0;I<FieldShortcuts.Num();++I)
     {
@@ -89,6 +89,7 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         if (!Item) continue;
         auto Shortcut=Card(*Item);
         Shortcut.Cell=I;
+        if (Item->Id==HeldFieldId) V.ActiveSlot=I;
         if (IsUtility(Item->Kind))
         {
             ++V.UtilityCount;
@@ -96,7 +97,7 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         }
         else if (Runner && IsWeapon(Item->Kind)) Shortcut.Ammo=FShadyportAmmoCard::For(*Runner,int32(Item->Kind)-WeaponBase);
         V.Hotbar.Add(MoveTemp(Shortcut));
-        if (Runner && !Runner->Utility && Active>=0 && Item->Kind==WeaponBase+Active &&
+        if (!HeldSupply() && Runner && !Runner->Utility && Active>=0 && Item->Kind==WeaponBase+Active &&
             !Runner->Ride && !Runner->HasCase()) V.ActiveSlot=I;
     }
     if (!FieldOpen())
@@ -136,7 +137,7 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     if (Selected)
     {
         V.Selected=Selected->Id;
-        V.bSelectedEquippable=IsWeapon(Selected->Kind) || IsVest(Selected->Kind) || IsPouch(Selected->Kind);
+        V.bSelectedEquippable=IsWeapon(Selected->Kind) || IsVest(Selected->Kind);
         V.bSelectedBound=FieldShortcuts.Contains(Selected->Id);
         if (V.Mode==EMode::Loot) V.PrimaryAction=InPack ? TEXT("Return") : TEXT("Take");
         else if (V.Mode==EMode::Vehicle) V.PrimaryAction=InPack ? TEXT("Load") : TEXT("Remove");
@@ -144,7 +145,7 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
         else if (IsUtility(Selected->Kind)) V.PrimaryAction=TEXT("Use");
         else if (Selected->Kind>=ShadyportTrade::Escuta && Selected->Kind<ShadyportTrade::Count) V.PrimaryAction=TEXT("Use");
-        if (V.Mode==EMode::Player && Selected->Kind!=Case && !IsPouch(Selected->Kind) &&
+        if (V.Mode==EMode::Player && Selected->Kind!=Case &&
             (!IsUtility(Selected->Kind) || V.bSelectedBound || V.UtilityCount<V.UtilityCapacity))
             V.SecondaryAction=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
     }
@@ -167,9 +168,9 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
                 V.bCanDrop=Cell>=0 && CanPlace(Dest,*Item,Cell,Item->Id);
             }
             else if (Target.Zone==EZone::Equipment)
-                V.bCanDrop=Target.Cell==3 ? IsPouch(Item->Kind) : Target.Cell==2 ? IsVest(Item->Kind) : IsWeapon(Item->Kind);
+                V.bCanDrop=Target.Cell==2 ? IsVest(Item->Kind) : IsWeapon(Item->Kind);
             else if (Target.Zone==EZone::Hotbar)
-                V.bCanDrop=Item->Kind!=Case && !IsPouch(Item->Kind) &&
+                V.bCanDrop=Item->Kind!=Case &&
                     (!IsUtility(Item->Kind) || V.UtilityCount<V.UtilityCapacity || FieldShortcuts.Contains(Item->Id) ||
                         V.Hotbar.ContainsByPredicate([&](const FItem& Entry){ return Entry.Cell==Target.Cell && Entry.UtilityIndex!=INDEX_NONE; })) &&
                     (Find(FieldPack,Item->Id) || Find(FieldEquipment,Item->Id));
@@ -229,14 +230,33 @@ void AShadyportPlayerController::FieldButton(int32 Action)
         ServerFieldMove(FieldRequest,FieldSelected,Zone(InPack ? EZone::External : EZone::Pack),INDEX_NONE);
     else if (!InPack)
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Pack),INDEX_NONE);
-    else if (IsWeapon(Item->Kind) || IsVest(Item->Kind) || IsPouch(Item->Kind))
+    else if (IsWeapon(Item->Kind) || IsVest(Item->Kind))
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Equipment),INDEX_NONE);
     else
     {
         const bool Throw=IsUtility(Item->Kind);
-        ServerFieldUse(FieldSelected);
+        SelectFieldItem(FieldSelected);
         if (Throw) CloseFieldInventory();
     }
+}
+
+uint8 AShadyportPlayerController::HeldSupply() const
+{
+    const auto* Item=HeldFieldId && bFieldReady ? Find(FieldPack,HeldFieldId) : nullptr;
+    return Item && Item->Kind>=ShadyportTrade::Estiva && Item->Kind<ShadyportTrade::Count ? Item->Kind : 0;
+}
+
+void AShadyportPlayerController::SelectFieldItem(int32 Id)
+{
+    HeldFieldId=HeldFieldId==Id ? 0 : Id;
+    if (!HeldFieldId) return;
+    if (HeldSupply())
+    {
+        if (FieldOpen()) CloseFieldInventory();
+        return;
+    }
+    HeldFieldId=0;
+    ServerFieldUse(Id);
 }
 
 bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShadyportCharacter& Runner)
@@ -246,6 +266,12 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         return false;
     const FKey& Key=Args.Key;
     const bool Press=Args.Event==IE_Pressed || Args.Event==IE_DoubleClick;
+    if (Runner.Out() || Runner.HasCase() || !HeldSupply()) HeldFieldId=0;
+    if (!FieldOpen() && HeldFieldId && Key==EKeys::LeftMouseButton)
+    {
+        if (Press && !Applying) ServerFieldUse(HeldFieldId);
+        if (Args.Event!=IE_Released) return true;
+    }
     if (FieldSelected && !Find(FieldPack,FieldSelected) && !Find(FieldEquipment,FieldSelected) &&
         !Find(FieldExternal,FieldSelected)) FieldSelected=0;
     const bool DirectMove=FieldLocalMode>Mode(EMode::Player) &&
@@ -283,7 +309,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         {
             const auto* Supply=FieldPack.FindByPredicate([](const FShadyportFieldItem& Item)
                 { return Item.Kind>=ShadyportTrade::Escuta && Item.Kind<ShadyportTrade::Count; });
-            if (Supply) { FieldSelected=Supply->Id; ServerFieldUse(Supply->Id); }
+            if (Supply) { FieldSelected=Supply->Id; SelectFieldItem(Supply->Id); }
         }
         return true;
     }
@@ -291,7 +317,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
     {
         if (Press && FieldShortcuts.IsValidIndex(I))
         {
-            if (!FieldOpen() && FieldShortcuts[I]) ServerFieldUse(FieldShortcuts[I]);
+            if (!FieldOpen() && FieldShortcuts[I]) SelectFieldItem(FieldShortcuts[I]);
             else if (FieldLocalMode==Mode(EMode::Player) && FieldSelected)
                 ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Hotbar),I);
         }

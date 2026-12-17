@@ -3,6 +3,7 @@
 ## Git e entregas
 
 - Trabalha sempre na `main`. Faz os commits autorizados diretamente na `main` e envia-os para `origin/main`. Não cries nem publiques branches paralelas.
+- Todos os agentes e subagentes devem trabalhar sem stashes em todo o repositório. Não uses `git stash` nem operações que criem stashes automaticamente. Usa `--no-autostash` nas operações que o suportem. Preserva as alterações locais no diretório de trabalho e, se necessário, guarda uma cópia de segurança em `output/` antes de integrar alterações.
 - Antes de enviar, atualiza as referências remotas e integra na `main` o trabalho entretanto publicado pelos colegas. Preserva as alterações locais e confirma no remoto que a `main` contém os commits entregues. Nunca forces a escrita na `main`.
 
 O ponto de contacto do Shadyport é a conversa do líder no BitBuddies. Consulta a conversa e a documentação da área para recuperar decisões, entregas e dependências. Confirma o estado atual antes de retomar trabalho e dá precedência às instruções mais recentes do utilizador.

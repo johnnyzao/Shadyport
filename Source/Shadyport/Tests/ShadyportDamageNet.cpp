@@ -1,4 +1,7 @@
 #include "ShadyportDamageNet.h"
+#include "ShadyportBlock.h"
+#include "ShadyportConnection.h"
+#include "ShadyportCaldeira.h"
 #include "ShadyportGame.h"
 
 #if !UE_BUILD_SHIPPING
@@ -100,13 +103,83 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
 {
     if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportTyreNet"))) return TickTyres(Runner);
     UWorld* World=Runner.GetWorld();
-    const bool Server=World->GetNetMode()==NM_DedicatedServer;
+    const bool Server=World->GetNetMode()==NM_DedicatedServer || (World->GetNetMode()==NM_ListenServer && FParse::Param(FCommandLine::Get(),TEXT("ShadyportKillNet")));
     if (!Server && (World->GetNetMode()!=NM_Client || !Runner.IsLocallyControlled())) return;
     const auto* PS=Runner.GetPlayerState<AShadyportPlayerState>();
     const auto* GS=World->GetGameState<AShadyportGameState>();
     if (!PS || !GS || GS->Elapsed()<0 || !Runner.GetController()) return;
+    if (Server && GS->Block && !GS->Block->bReady) return;
     const bool Victim=PS->bEast;
     if (Server && Victim) return;
+    if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportKillNet")))
+    {
+        if (!Server) return;
+        static bool Fired=false;
+        static double ReadyAt=0;
+        if (Fired) return;
+        for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+        {
+            auto* Other=*It;
+            if (Other==&Runner || !Other->GetController() || Other->IsBot() || !Other->East() || Other->Out()) continue;
+            if (!ReadyAt) ReadyAt=World->GetTimeSeconds()+5;
+            if (World->GetTimeSeconds()<ReadyAt) return;
+            static bool Prepared=false;
+            const FVector Base(-12000,-11500,5000);
+            if (!Prepared)
+            {
+                Prepared=true;
+                for (auto* Player:{&Runner,Other})
+                {
+                    Player->GetCharacterMovement()->DisableMovement();
+                    Player->SetActorLocation(Base+FVector(Player==Other?1700:0,0,0),false,nullptr,ETeleportType::TeleportPhysics);
+                    Player->ShieldUntil=0;
+                }
+                FActorSpawnParameters Params;
+                Params.Instigator=&Runner;
+                int32 Type=0;
+                if (FParse::Value(FCommandLine::Get(),TEXT("TestUtility="),Type) &&
+                    (Type==Caldeira::Shock || Type==Caldeira::Fire || Type==Caldeira::Gas))
+                {
+                    Fired=true;
+                    Other->Armor=0;
+                    Other->HP=Type==Caldeira::Shock ? 100 : Type==Caldeira::Fire ? 18 : 8;
+                    Other->HealAt=Other->Clock()+15;
+                    Other->ForceNetUpdate();
+                    auto* Grenade=World->SpawnActor<AShadyportCloud>(Base+FVector(1590,0,-30),FRotator::ZeroRotator,Params);
+                    Grenade->Launch(Runner,uint8(Type),FVector(0,0,-World->GetGravityZ()*.78));
+                    UE_LOG(LogTemp,Display,TEXT("UTILITY_LAUNCH type=%d hp=%d"),Type,Other->HP);
+                    return;
+                }
+                auto* Mist=World->SpawnActor<AShadyportCloud>(Base+FVector(850,0,-40),FRotator::ZeroRotator,Params);
+                Mist->Launch(Runner,Caldeira::Mist,FVector::ZeroVector);
+                Mist->Origin=Mist->GetActorLocation();
+                Mist->ActiveAt=Mist->Clock();
+                auto* Flash=World->SpawnActor<AShadyportCloud>(Base+FVector(130,0,40),FRotator::ZeroRotator,Params);
+                Flash->Launch(Runner,Caldeira::Light,FVector(0,0,-World->GetGravityZ()*.78));
+                ReadyAt=World->GetTimeSeconds()+2.1;
+                return;
+            }
+            Fired=true;
+            Other->HP=1;
+            Other->Armor=0;
+            Other->ShieldUntil=0;
+            const FVector Points[]={Other->GetActorLocation()+FVector(0,0,70)};
+            int32 TestWeapon=0;
+            FParse::Value(FCommandLine::Get(),TEXT("KillWeapon="),TestWeapon);
+            TestWeapon=FMath::Clamp(TestWeapon,0,6);
+            const auto OldPrimary=Runner.PrimaryDesign;
+            const bool OldCompact=Runner.bCompact;
+            Runner.PrimaryDesign=TestWeapon==1 ? 0 : TestWeapon;
+            Runner.bCompact=TestWeapon==1;
+            Runner.HitRunner(Other,MakeArrayView(Points),1);
+            // A swap after the hit must not change the icon already sent to clients.
+            Runner.PrimaryDesign=OldPrimary;
+            Runner.bCompact=OldCompact;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_KILLNET hp=%d"),int32(Other->HP));
+            return;
+        }
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportGlassNet")))
     {
         static const bool AllPanes=FParse::Param(FCommandLine::Get(),TEXT("ShadyportAllPanes"));
@@ -337,6 +410,13 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                 P->ShieldUntil=0;
                 P->ForceNetUpdate();
             }
+            auto* Controller=Cast<AShadyportPlayerController>(Runner.GetController());
+            if (!Controller || !Controller->EquipPatioItem(Runner,C.Model))
+            {
+                UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET FAIL inventory case=%d"),Index);
+                return;
+            }
+            Target->Armor=0;
             Runner.bCompact=C.Model==1;
             Runner.PrimaryDesign=Runner.bCompact ? 0 : C.Model;
             Runner.Charge=Runner.SpareCharge=10;

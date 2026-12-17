@@ -326,6 +326,17 @@ void AShadyportCharacter::UpdateFacing()
     if (IsBot() || (!HasAuthority() && !IsLocallyControlled())) return;
     auto* Move=GetCharacterMovement();
     const double Now=Clock();
+    // Throwing follows the view even when running away from the target.
+    if (Controller && OnFootNow() && (PreparingThrow() || (Now>=ThrowAt && Now-ThrowAt<.36)))
+    {
+        Move->bOrientRotationToMovement=false;
+        Move->bUseControllerDesiredRotation=false;
+        bUseControllerRotationYaw=true;
+        const double Heading=GetBaseAimRotation().Yaw;
+        if (FMath::Abs(FRotator::NormalizeAxis(GetActorRotation().Yaw-Heading))>.01)
+            SetActorRotation(FRotator(0.,Heading,0.));
+        return;
+    }
     const bool bFiringNow=IsLocallyControlled() ? (bFiring || bPressPending || BurstLeft>0) : (ServerBurstLeft>0);
     const bool bAimingNow=IsLocallyControlled() ? bAiming : bAimPose;
     const bool bLockFacing=!Sprinting() && (bFiringNow || bAimingNow || Now-LastShotAt<.45);
@@ -383,6 +394,7 @@ void AShadyportCharacter::StartFire()
             (!UtilityReady.IsValidIndex(Utility-1) || Now>=UtilityReady[Utility-1]))
         {
             PreparedUtility=Utility;
+            UpdateFacing();
             if (!HasAuthority()) ServerPrepareThrow(Utility);
         }
         return;
@@ -396,6 +408,7 @@ void AShadyportCharacter::StartFire()
 void AShadyportCharacter::ReleaseFire()
 {
     const uint8 Slot=PreparedUtility;
+    if (PreparingThrow()) UpdateFacing();
     StopFire();
     if (Slot && Slot==Utility) ServerCast(Slot);
 }
@@ -569,6 +582,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         PC->SetControlRotation(FRotator(
             FMath::ClampAngle(PC->GetControlRotation().Pitch + Y*Sensitivity,-84.f,84.f),
             PC->GetControlRotation().Yaw + X*Sensitivity,0));
+        if (PreparingThrow()) UpdateFacing();
     }
     else Sway=FMath::FInterpTo(Sway,0.f,DeltaSeconds,12);
     const auto* Identity=GetPlayerState<AShadyportPlayerState>();

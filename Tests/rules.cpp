@@ -12,6 +12,123 @@ extern "C" { int _fltused=0; }
 
 extern "C" int RunTests()
 {
+    // Same 75 km/h entry: compare yaw build-up and sustained pace across the fleet.
+    {
+        using namespace ShadyportDriving;
+        float pace[int(VehicleClass::Count)]={},entry[int(VehicleClass::Count)]={};
+        for (int model=0;model<int(VehicleClass::Count);++model)
+        {
+            const auto tune=Profile(VehicleClass(model));
+            Motion motion;
+            float speed=75.f/.036f,rack=0,slip=0;
+            for (int step=1;step<=480;++step)
+            {
+                Advance(1.f/120,1,1,true,speed,rack,slip,tune,motion);
+                if (step==36) entry[model]=Abs(slip);
+            }
+            pace[model]=speed*.036f;
+        }
+        constexpr int van=int(VehicleClass::Van), truck=int(VehicleClass::OffRoad);
+        constexpr int compact=int(VehicleClass::Compact), suv=int(VehicleClass::SportSUV);
+        CHECK(entry[truck]<entry[van] && entry[van]<entry[compact]);
+        CHECK(pace[truck]<pace[van] && pace[van]<pace[compact]);
+        CHECK(pace[compact]<pace[suv] && pace[suv]<pace[int(VehicleClass::SportSedan)]);
+    }
+    // Fleet trial: softer onset and reversal, with each model's original speed envelope.
+    for (int model=0;model<int(ShadyportDriving::VehicleClass::Count);++model)
+    for (int direction=-1;direction<=1;direction+=2)
+    for (int hz=30;hz<=240;hz*=2)
+    {
+        using namespace ShadyportDriving;
+        const auto tune=PreviewProfile(VehicleClass(model));
+        auto reference=tune;
+        reference.SmoothDrift=false;
+        Motion motion,prior;
+        float speed=75/.036f,rack=0,slip=0,yaw=0,oldSpeed=speed,oldRack=0,oldSlip=0;
+        for (int i=1;i<=4*hz;++i)
+        {
+            yaw+=Advance(1.f/hz,1,float(direction),true,speed,rack,slip,tune,motion);
+            Advance(1.f/hz,1,float(direction),true,oldSpeed,oldRack,oldSlip,reference,prior);
+            CHECK(Abs(speed-oldSpeed)*.036f<.6f);
+            if (i==hz/5) CHECK(yaw*direction>1 && yaw*direction<7);
+            if (i>=hz) CHECK(Abs(slip)>30 && Abs(slip)<37);
+            if (i==hz*3/2)
+            {
+                auto copy=motion;
+                float v=speed,r=rack,s=slip;
+                for (int j=0;j<hz;++j)
+                {
+                    Advance(1.f/hz,1,float(-direction),true,v,r,s,tune,copy);
+                    CHECK(Abs(copy.Spin)<=tune.DriftYawLimit+.01f && tune.DriftYawLimit<2.4f);
+                }
+                CHECK(s*direction>18);
+            }
+        }
+    }
+    // Releasing the handbrake: no steering snap, even at high speed.
+    for (int model=0;model<int(ShadyportDriving::VehicleClass::Count);++model)
+    for (int hz=30;hz<=240;hz*=2)
+    for (int sign=-1;sign<=1;sign+=2)
+    for (int kmh=75;kmh<=150;kmh+=75)
+    for (int input=-1;input<=1;++input)
+    {
+        using namespace ShadyportDriving;
+        const auto tune=PreviewProfile(VehicleClass(model));
+        Motion motion;
+        float speed=kmh/.036f,rack=0,slip=0,yaw=0;
+        for (int i=0;i<2*hz;++i)
+            Advance(1.f/hz,1,float(sign),true,speed,rack,slip,tune,motion);
+        CHECK(slip*sign<-30.f);
+        for (int i=0;i<2*hz;++i)
+        {
+            yaw+=Advance(1.f/hz,1,float(input),false,speed,rack,slip,tune,motion);
+            if (!input) CHECK(Abs(yaw)<10.f && yaw*sign>-2.f);
+            if (input && i>=hz/2) CHECK(yaw*input>0.f);
+            if (!input && i>=3*hz/2) CHECK(Abs(slip)<5.f);
+        }
+    }
+    // S must pass through rest before reversing. Test both pedal-only and
+    // overlapping handbrake input, including a change of steering direction.
+    for (int model=0;model<int(ShadyportDriving::VehicleClass::Count);++model)
+    for (int hz=30;hz<=240;hz*=2)
+    for (int hand=0;hand<=1;++hand)
+    {
+        using namespace ShadyportDriving;
+        const auto tune=PreviewProfile(VehicleClass(model));
+        Motion motion;
+        float speed=65/.036f,rack=0,slip=0;
+        bool rested=false;
+        for (int i=0;i<4*hz;++i)
+        {
+            const float before=speed;
+            Advance(1.f/hz,-1,i<hz ? 1.f : -1.f,hand!=0,speed,rack,slip,tune,motion);
+            CHECK(Abs(slip)<1 && !motion.Lean);
+            if (!rested) CHECK(speed>=0 && speed<=before+.01f);
+            rested=rested || speed==0;
+        }
+        CHECK(rested && (hand ? speed==0 : speed<0));
+        motion={}; speed=65/.036f; rack=slip=0;
+        float heading=0;
+        for (int i=0;i<hz;++i)
+        {
+            heading+=Advance(1.f/hz,1,1,true,speed,rack,slip,tune,motion);
+            if (i<hz/5) CHECK(heading<13);
+        }
+        CHECK(slip<-25);
+        for (int i=0;i<hz;++i)
+        {
+            Advance(1.f/hz,1,-1,true,speed,rack,slip,tune,motion);
+            CHECK(Abs(motion.Spin)<3.f); // Below 172 deg/s throughout the reversal at this entry speed.
+        }
+        CHECK(slip>20);
+        for (int i=0;i<hz/2;++i)
+        {
+            const float before=Abs(slip);
+            Advance(1.f/hz,-1,1,false,speed,rack,slip,tune,motion);
+            CHECK(Abs(slip)<=before+.01f);
+        }
+        CHECK(Abs(slip)<2);
+    }
     // Arcade driving, every model at the frame rates the server can run.
     for (int model=0;model<int(ShadyportDriving::VehicleClass::Count);++model)
     for (int hz=30;hz<=240;hz*=2)
@@ -74,19 +191,36 @@ extern "C" int RunTests()
             Run(dt,1,1,false);
             CHECK(speed>0 && Abs(slip)<27);
         }
-        // Throttle, steering and handbrake hold a wide slide. Sliding is not braking.
+        // A short slide stays controllable, but holding the handbrake eventually stops the car.
         for (int side=-1;side<=1;side+=2)
         for (int kmh=40;kmh<=100;kmh+=20)
         {
             Reset(kmh/.036f);
             Run(.7f,1,float(side),true);
             CHECK(slip*side<-24 && slip*side>-46 && speed>(kmh-5)/.036f);
-            Run(9.3f,1,float(side),true);
-            CHECK(slip*side<-38 && slip*side>-46 && speed>44/.036f && speed<65/.036f && heading*side>360);
+            const float entrySpeed=speed;
+            Run(1.3f,1,float(side),true);
+            CHECK(slip*side<-38 && slip*side>-46 && speed>25/.036f && speed<entrySpeed && heading*side>90);
+            for (int i=0;i<8*hz;++i)
+            {
+                const float before=speed;
+                Run(dt,1,float(side),true);
+                CHECK(speed>=0 && speed<=before+.01f);
+            }
+            CHECK(!speed && !slip && !rack);
+            Run(1,1,0,false);
+            CHECK(speed>0 && motion.Scrub==0);
             // Opposite lock swings the car over to the other side.
-            Run(1.2f,1,float(-side),true);
+            Reset(kmh/.036f);
+            Run(.8f,1,float(side),true);
+            const float carried=motion.Scrub;
+            Run(kmh==40 ? 1.4f : 1.2f,1,float(-side),true);
+            CHECK(motion.Scrub>carried);
             CHECK(slip*side>25);
-            Run(1.5f,1,0,false);
+            Run(1.f,1,0,false);
+            const float alignedSpeed=speed;
+            Run(.5f,1,0,false);
+            CHECK(motion.Scrub==0 && speed>alignedSpeed);
             CHECK(Abs(slip)<2 && speed>1200);
         }
         // Without throttle the locked rear axle turns the car and stops it.
@@ -170,7 +304,7 @@ extern "C" int RunTests()
         }
         // The six wheeled car understeers here either way.
         CHECK((tail>0 || widest>Abs(tail)+.2f) && widest<60);
-        Run(60,10,1,1,true,{0,0,loss,loss});
+        Run(60,2,1,1,true,{0,0,loss,loss});
         CHECK(slip<-42.5f);
         const Flats sets[]={one[1],one[3],{0,loss,0,loss},{0,0,loss,loss},{loss,loss,loss,loss}};
         float previous=top;
@@ -190,8 +324,8 @@ extern "C" int RunTests()
                 Run(-1,1.5f,1,0,false,flats);
                 CHECK(Abs(slip)<(all ? 15 : 5));
                 // The approved slide keeps its angle.
-                Run(60,10,1,float(side),true,flats);
-                CHECK(slip*side<-38 && slip*side>-46 && speed>34/.036f && speed<65/.036f && heading*side>360);
+                Run(60,2,1,float(side),true,flats);
+                CHECK(slip*side<-38 && slip*side>-46 && speed>34/.036f && speed<60/.036f && heading*side>90);
             }
             Run(60,6,-1,0,false,flats);
             CHECK(speed<0);

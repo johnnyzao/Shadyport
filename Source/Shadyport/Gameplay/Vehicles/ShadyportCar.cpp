@@ -411,7 +411,7 @@ void AShadyportCar::Tick(float Dt)
         if (TrialSpeed>0) { Gas=TrialSpeed/DriveTune().ForwardSpeed; Brake=false; }
 #endif
         if (!Running()) { Gas=Turn=0; Brake=true; }
-        bRearLocked=Brake && Gas<=0 && !bSlidingExit && Speed!=0;
+        bRearLocked=Brake && Gas==0 && !bSlidingExit && Speed!=0;
         const auto Flats=TyreFlats();
         float Left=FMath::Min(Dt,.15f);
         while (Left>0 && (Gas!=0 || Speed!=0 || YawKick!=0 || !ContactVelocity.IsZero()))
@@ -464,7 +464,37 @@ void AShadyportCar::Tick(float Dt)
         const double Yaw=(I%2 ? 0 : 180)+(I<2 ? Rack*24 : 0)+Side*(Buckled*(I%2 ? 13. : 20.)+SideDamage*(I<2 ? 14. : -14.));
         Wheels[I]->SetRelativeLocationAndRotation(Centre,FRotator(I%2 ? -Spin : Spin,Yaw,Buckled*10.));
     }
-    if (HasAuthority()) OpenAngle=FMath::FInterpTo(OpenAngle,bOpen ? 68.f : 0.f,Dt,9);
+    // Recover progress from the physical angle so reversing mid-stroke stays continuous.
+    if (HasAuthority() && (bOpen ? OpenAngle<68.f : OpenAngle>0.f))
+    {
+        const float Travel=FleetDoors.IsEmpty() ? 1.f : 1.16f;
+        const float Remaining=FMath::Sqrt(FMath::Clamp(1.f-OpenAngle/68.f,0.f,1.f));
+        const float Step=Dt/(Travel*(bOpen ? .54f : .34f));
+        const float Phase=FMath::Clamp(Remaining+(bOpen ? -Step : Step),0.f,1.f);
+        OpenAngle=68.f*(1.f-Phase*Phase);
+    }
+    // Observe replicated motion locally, including automatic closure after catching a bag.
+    const bool bRelease=LastBootAngle==0.f && OpenAngle>0.f;
+    const bool bShut=LastBootAngle>0.f && OpenAngle==0.f;
+    LastBootAngle=OpenAngle;
+    if ((bRelease || bShut) && GetNetMode()!=NM_DedicatedServer && ShadyportSfx::CanPlay(GetWorld()))
+    {
+        const auto* Listener=GetWorld()->GetFirstPlayerController();
+        if (Listener && Listener->PlayerCameraManager)
+        {
+            const FVector Point=Boot();
+            const float Gain=FMath::Clamp(1.f-FVector::Distance(Listener->PlayerCameraManager->GetCameraLocation(),Point)/1800.f,0.f,1.f);
+            if (Gain>0.f)
+            {
+                const float Pitch=FleetDoors.IsEmpty() ? 1.f : .86f;
+                if (auto* Click=ShadyportSfx::Load(TEXT("Latch")))
+                    UGameplayStatics::PlaySoundAtLocation(this,Click,Point,Gain*(bRelease ? .38f : .21f),Pitch*(bRelease ? 1.12f : .92f));
+                if (bShut)
+                    if (auto* Thump=ShadyportSfx::Load(TEXT("GT_Metal")))
+                        UGameplayStatics::PlaySoundAtLocation(this,Thump,Point,Gain*.34f,Pitch*.81f);
+            }
+        }
+    }
     MoveFleetParts(Dt);
     const double Tail=((Crumple>>8)&255u)*.01;
     const FRotator Tilt(-OpenAngle+10.*Tail,0,3.*Tail);

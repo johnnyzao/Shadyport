@@ -48,17 +48,17 @@ bool AShadyportCharacter::East() const
 }
 void AShadyportGameState::AnnounceKill_Implementation(const FString& KillerName,uint8 KillerRole,
     const FString& VictimName,uint8 VictimRole,const FString& AssistName,uint8 AssistRole,
-    bool bHead,bool bSmoke,bool bBlind)
+    bool bHead,bool bSmoke,bool bBlind,uint8 WeaponId)
 {
     if (GetNetMode()==NM_DedicatedServer) return;
     const double Now=GetWorld()->GetTimeSeconds();
     Kills.RemoveAll([Now](const FShadyportKill& Row){return Now-Row.At>=3.89;});
     if (Kills.Num()>=32) Kills.RemoveAt(0);
     Kills.Add(FShadyportKill{KillerName,VictimName,AssistName,KillerRole,VictimRole,AssistRole,
-        bHead,bSmoke,bBlind,!AssistName.IsEmpty(),Now});
+        bHead,bSmoke,bBlind,!AssistName.IsEmpty(),WeaponId,Now});
 }
 
-void AShadyportCharacter::RecordKill(AShadyportCharacter& Victim,bool bHead,bool bSmoke)
+void AShadyportCharacter::RecordKill(AShadyportCharacter& Victim,bool bHead,bool bSmoke,uint8 WeaponId)
 {
     auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
     if (!HasAuthority() || !GS) return;
@@ -77,7 +77,7 @@ void AShadyportCharacter::RecordKill(AShadyportCharacter& Victim,bool bHead,bool
     const auto* Helper=Victim.FlashSource.Get();
     const bool Assisted=Helper && Helper!=this && Helper!=&Victim && Helper->East()==East() && Victim.BlindUntil>Now;
     GS->AnnounceKill(NameOf(*this),RoleOf(*this),NameOf(Victim),RoleOf(Victim),
-        Assisted ? NameOf(*Helper) : FString(),Assisted ? RoleOf(*Helper) : 0,bHead,bSmoke,BlindUntil>Now);
+        Assisted ? NameOf(*Helper) : FString(),Assisted ? RoleOf(*Helper) : 0,bHead,bSmoke,BlindUntil>Now,WeaponId);
 }
 
 void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask)
@@ -122,7 +122,7 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
     if (!After.HP)
     {
-        RecordKill(*Other,Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point));
+        RecordKill(*Other,Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
         ++KOs;
         GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(Other);
     }
@@ -307,8 +307,11 @@ void AShadyportCharacter::UpdateState(float Dt)
             if (auto* PC=Cast<AShadyportPlayerController>(Controller); PC && !PC->SettingsOpen())
             {
                 const auto Down=[PC](EShadyportAction Action){ return ShadyportKeys::Down(PC,Action); };
-                ServerDrive(int(Down(EShadyportAction::Forward))-int(Down(EShadyportAction::Backward)),
-                    int(Down(EShadyportAction::Right))-int(Down(EShadyportAction::Left)),Down(EShadyportAction::Jump));
+                // Overlapping pedals brake to rest, without requesting a rear lock or reversing.
+                const bool bAccelerate=Down(EShadyportAction::Forward);
+                const bool bReverse=Down(EShadyportAction::Backward);
+                ServerDrive(bReverse ? -1 : int(bAccelerate),
+                    int(Down(EShadyportAction::Right))-int(Down(EShadyportAction::Left)),Down(EShadyportAction::Jump) || (bAccelerate && bReverse));
             }
         }
     }

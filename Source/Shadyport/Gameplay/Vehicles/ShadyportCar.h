@@ -91,6 +91,7 @@ public:
     FVector PreviousLocation=FVector::ZeroVector;
     double PreviousYaw=0;
     float PreviousAngle=0;
+    float LastBootAngle=-1.f;
     UPROPERTY(Replicated) float OpenAngle=0;
     void ResetMotion();
     bool RepairInPlace();

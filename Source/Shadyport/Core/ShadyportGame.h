@@ -31,6 +31,7 @@ struct FShadyportKill
     FString Killer,Victim,Assist;
     int32 KillerJob=0,VictimJob=0,AssistJob=0;
     bool Head=false,Smoke=false,Blind=false,FlashAssist=false;
+    uint8 WeaponId=255;
     double At=0;
 };
 
@@ -93,7 +94,7 @@ public:
     TArray<FShadyportKill> Kills;
     UFUNCTION(NetMulticast,Reliable)
     void AnnounceKill(const FString& KillerName,uint8 KillerRole,const FString& VictimName,uint8 VictimRole,
-                      const FString& AssistName,uint8 AssistRole,bool bHead,bool bSmoke,bool bBlind);
+                      const FString& AssistName,uint8 AssistRole,bool bHead,bool bSmoke,bool bBlind,uint8 WeaponId);
     double LastBounceAudio=-1.0;
     virtual void Tick(float Dt) override;
     AShadyportGameState();
@@ -272,6 +273,7 @@ public:
     UPROPERTY(Replicated) double ShieldUntil = 0;
     UPROPERTY(Replicated) double UseStart = 0;
     // Timed supply in use (ShadyportTrade id), mirrored from the controller so every client animates it.
+    uint8 SupplyInHand() const;
     bool ShowConsumeGesture() const;
     UPROPERTY(Replicated) uint8 Consuming = 0;
     UPROPERTY(Replicated) double ConsumeStart = 0;
@@ -305,7 +307,7 @@ public:
     // Caldeira. Slot zero leaves the previous loadout in the player's hands.
     UPROPERTY(Replicated) uint8 Utility = 0;
     TWeakObjectPtr<AShadyportCharacter> FlashSource;
-    void RecordKill(AShadyportCharacter& Victim,bool bHead,bool bSmoke);
+    void RecordKill(AShadyportCharacter& Victim,bool bHead,bool bSmoke,uint8 WeaponId);
     UPROPERTY(Replicated) double BlindUntil = 0;
     UPROPERTY(Replicated) double GasUntil = 0;
     UPROPERTY(Replicated) double BurnUntil = 0;
@@ -316,7 +318,7 @@ public:
     void UtilityInput();
     void UtilityTick();
     void ResetUtilities();
-    void UtilityDamage(int32 Amount, AShadyportCharacter* Source, FVector Origin);
+    void UtilityDamage(int32 Amount, AShadyportCharacter* Source, FVector Origin,uint8 Kind=255);
     bool PreparingThrow() const { return PreparedUtility!=0 && PreparedUtility==Utility; }
     float ThrowPull=0, ThrowSwing=0;
     uint8 LastUtility = 1;

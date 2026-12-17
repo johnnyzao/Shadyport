@@ -191,6 +191,7 @@ namespace
 void AShadyportCharacter::ServerPrepareThrow_Implementation(uint8 Slot)
 {
     PreparedUtility=(Slot && Slot==Utility && Eligible(*this)) ? Slot : 0;
+    if (PreparedUtility) UpdateFacing();
     ForceNetUpdate();
 }
 
@@ -204,7 +205,11 @@ void AShadyportCharacter::ServerCast_Implementation(uint8 Slot)
     Args.Instigator=this;
     Args.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     const FVector Eye=CastOrigin(*this);
-    const FVector AimDir=GetBaseAimRotation().Vector();
+    // A quick tap can arrive before the next movement update.
+    const FRotator ThrowAim=GetBaseAimRotation();
+    SetActorRotation(FRotator(0.,ThrowAim.Yaw,0.));
+    if (FMath::Abs(FRotator::NormalizeAxis(GetActorRotation().Yaw-ThrowAim.Yaw))>1.) return;
+    const FVector AimDir=ThrowAim.Vector();
     AShadyportCloud* Cloud=GetWorld()->SpawnActor<AShadyportCloud>(Eye,AimDir.Rotation(),Args);
     if (!Cloud) return;
     Cloud->Launch(*this,Slot-1,CastVelocity(*this,AimDir));
@@ -233,7 +238,7 @@ void AShadyportCharacter::ResetUtilities()
     LastBurnTick=LastGasTick=ThrowAt=UtilitySwitch=LuredUntil=-10;
     // Keep recharge times across a manual reset.
 }
-void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source,FVector Origin)
+void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source,FVector Origin,uint8 Kind)
 {
     if (!HasAuthority() || Amount<=0 || !OnFootNow() || ShieldUntil>Clock() || Civilian(*this)) return;
     const ShadyportRules::Protection Before{HP,Armor};
@@ -245,7 +250,7 @@ void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source
     React((GetActorLocation()-Origin).GetSafeNormal());
     if (!HP)
     {
-        if (Source && Source!=this) Source->RecordKill(*this,false,false);
+        if (Source && Source!=this) Source->RecordKill(*this,false,false,uint8(0x80 | Kind));
         if (Source && Source!=this) ++Source->KOs;
         GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(this);
     }
@@ -379,16 +384,16 @@ void AShadyportCloud::Affect()
             }
         }
         if (Kind==Shock)
-            P.UtilityDamage(FMath::RoundToInt(125.*FMath::Clamp((Radius[Shock]-D)/(Radius[Shock]-85.),0.,1.)),Source,Center);
+            P.UtilityDamage(FMath::RoundToInt(125.*FMath::Clamp((Radius[Shock]-D)/(Radius[Shock]-85.),0.,1.)),Source,Center,Kind);
         if (Kind==Fire && Now-P.LastBurnTick>=.24)
         {
             P.BurnUntil=Now+.45; P.LastBurnTick=Now;
-            P.UtilityDamage(9,Source,Center);
+            P.UtilityDamage(9,Source,Center,Kind);
         }
         if (Kind==Gas && Now-P.LastGasTick>=.49)
         {
             P.GasUntil=Now+.8; P.LastGasTick=Now;
-            P.UtilityDamage(4,Source,Center);
+            P.UtilityDamage(4,Source,Center,Kind);
         }
     }
 }

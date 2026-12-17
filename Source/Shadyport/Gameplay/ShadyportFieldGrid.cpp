@@ -45,7 +45,6 @@ namespace
     {
         using namespace ShadyportFieldGrid;
         if (IsUtility(Kind)) return {TEXT("Utility"),2,1,1};
-        if (IsPouch(Kind)) return {TEXT("Utility pouch"),uint8(Kind==PouchBase ? 1 : Kind==PouchBase+1 ? 3 : 4),1,1};
         if (ShadyportTrade::Valid(Kind)) return TradeTraits[Kind];
         if (IsWeapon(Kind))
         {
@@ -97,11 +96,6 @@ ShadyportFieldGrid::FDefinition ShadyportFieldGrid::Describe(uint8 Kind)
     if (!Shape.Width) return {};
 
     if (IsUtility(Kind)) return {Caldeira::Label(Kind-UtilityBase),Shape.Detail,0,Shape.Rarity};
-    if (IsPouch(Kind))
-    {
-        static const TCHAR* Names[]={TEXT("Green pouch"),TEXT("Purple pouch"),TEXT("Legendary pouch")};
-        return {Names[Kind-PouchBase],FString::Printf(TEXT("%d utility shortcuts"),2+Kind-PouchBase),0,Shape.Rarity};
-    }
     const TCHAR* Name=TEXT("");
     int32 Value=0;
     if (ShadyportTrade::Valid(Kind))

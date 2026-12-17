@@ -770,6 +770,40 @@ namespace ShadyportWalkthrough
         const auto* GS = World->GetGameState<AShadyportGameState>();
         const auto* PS = Runner.GetPlayerState<AShadyportPlayerState>();
         if (!GS || !PC || !PS || !World->GetGameViewport()) return;
+        if (World->GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportBootPreview")))
+        {
+            static TWeakObjectPtr<AShadyportCar> Demo;
+            static TWeakObjectPtr<ACameraActor> Lens;
+            static double NextToggle=0;
+            static bool AutoCycle=true;
+            const double Clock=World->GetTimeSeconds();
+            if (Clock<2.5) return;
+            if (!Demo.IsValid() || !Lens.IsValid())
+            {
+                Demo=PutTestCar(*World,PatioRoad+FVector(2321,0,73));
+                Lens=World->SpawnActor<ACameraActor>();
+                if (!Demo.IsValid() || !Lens.IsValid()) return;
+                Lens->GetCameraComponent()->bConstrainAspectRatio=false;
+                Lens->GetCameraComponent()->SetFieldOfView(53.f);
+                NextToggle=Clock+1.5;
+                UE_LOG(LogTemp,Display,TEXT("BOOT_PREVIEW ready"));
+            }
+            const FVector Aim=Demo->GetActorLocation()+FVector(-130,0,38);
+            const FVector Eye=Aim+FVector(-310,215,104);
+            Lens->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
+            if (PC->GetViewTarget()!=Lens.Get()) PC->SetViewTarget(Lens.Get());
+            if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
+            if (PC->WasInputKeyJustPressed(EKeys::P)) AutoCycle=!AutoCycle;
+            const bool Manual=PC->WasInputKeyJustPressed(EKeys::B);
+            if (Manual || (AutoCycle && Clock>=NextToggle))
+            {
+                if (Manual) AutoCycle=false;
+                Demo->bOpen=!Demo->bOpen;
+                NextToggle=Clock+2.35;
+                UE_LOG(LogTemp,Display,TEXT("BOOT_PREVIEW open=%d angle=%.1f"),int32(Demo->bOpen),Demo->OpenAngle);
+            }
+            return;
+        }
         if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportPerspectiveTest")))
             return TickPerspective(Runner,*PC,*GS);
         if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportFleetNet"))) return TickFleetNet(Runner);

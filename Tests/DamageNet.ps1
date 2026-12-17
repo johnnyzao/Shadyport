@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0)
+param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$KeepLogs)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
@@ -15,6 +15,7 @@ function Start-DamagePeer([string]$role,[string]$travel) {
     $log=Join-Path $dir "$role.log"
     $options='-ShadyportDamageNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
+    if ($KillFeed) { $options+=" -ShadyportKillNet" }
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
     $arguments='"'+$project+'" '+$travel+' '+$options
     $jobs[$role]=Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList $arguments -WindowStyle Hidden -PassThru
@@ -33,6 +34,28 @@ try {
     foreach ($role in 'first','second') {
         $profile=if ($role -eq 'second') {1} else {0}
         Start-DamagePeer $role ('127.0.0.1:'+$Port+'?Profile='+$profile+' -game -RenderOffscreen -windowed -ResX=960 -ResY=540 -ExecCmds="t.MaxFPS 45"')
+    }
+    if ($KillFeed) {
+        $end=(Get-Date).AddSeconds(170)
+        do {
+            Start-Sleep -Seconds 1
+            $done=0
+            foreach ($role in $jobs.Keys) {
+                if ($jobs[$role].HasExited) { throw "$role exited" }
+                $log=Join-Path $dir "$role.log"
+                if (!(Test-Path -LiteralPath $log)) { continue }
+                $expected=if ($role -eq 'server') {'SHADYPORT_KILLNET hp=0'} else {'SHADYPORT_KILLFEED drawn roles=0/1 head=1 smoke=1 blind=1 rows=1'}
+                $events=Select-String -LiteralPath $log -Pattern 'SHADYPORT_KILLNET|SHADYPORT_KILLFEED|Fatal error|Assertion failed|Ensure condition failed'
+                if ($events) {
+                    if ($events.Count -ne 1 -or $events[0].Line -notmatch $expected) { throw "$role unexpected event $events" }
+                    ++$done
+                }
+            }
+            if ((Get-Date) -gt $end) { throw 'Kill feed timeout' }
+        } until ($done -eq 3)
+        Start-Sleep -Seconds 2
+        Write-Output "PASS fatal headshot through smoke while blinded on both clients"
+        return
     }
     $end=(Get-Date).AddSeconds(170)
     do {
@@ -73,6 +96,7 @@ try {
     Write-Output "PASS 66/66 server = HUD = victim, requested lag $LagMs ms"
     Write-Output ((0..65 | ForEach-Object { $matrix["server-$_"] }) -join ',')
 } catch {
+    $KeepLogs=$true
     foreach ($role in $jobs.Keys) {
         Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'SHADYPORT_FOLD|SHADYPORT_NET|Error:|Fatal|Failure|Join succeeded|Join request' -ErrorAction SilentlyContinue |
             Select-Object -Last 6 -ExpandProperty Line
@@ -80,7 +104,8 @@ try {
     throw
 } finally {
     foreach ($p in $jobs.Values) { if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() } }
-    if ($dir -and (Split-Path -Parent $dir) -eq (Join-Path $root 'output') -and (Split-Path -Leaf $dir) -match '^damage-net-[a-f0-9]{32}$') {
+    if ($KeepLogs) { Write-Output "Logs $dir" }
+    if (!$KeepLogs -and $dir -and (Split-Path -Parent $dir) -eq (Join-Path $root 'output') -and (Split-Path -Leaf $dir) -match '^damage-net-[a-f0-9]{32}$') {
         Remove-Item -LiteralPath $dir -Recurse -Force
     }
     if ($held) { $mutex.ReleaseMutex() }

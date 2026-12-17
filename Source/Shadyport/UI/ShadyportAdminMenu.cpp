@@ -1,4 +1,5 @@
 #include "ShadyportAdminMenu.h"
+#include "ShadyportBlockShop.h"
 #include "ShadyportAdminProp.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportCaldeira.h"
@@ -96,12 +97,6 @@ void FShadyportAdminMenu::RefreshCatalog()
     for (int32 I = 0; I < Caldeira::Count; ++I)
     {
         Items.Add({Caldeira::Label(I), TEXT("Caldera · Equip with no cooldown"), {}, Utilities, CaldeiraUtility, I});
-    }
-
-    for (int32 K=ShadyportFieldGrid::PouchBase; K<ShadyportFieldGrid::PouchBase+3; ++K)
-    {
-        const auto Def=ShadyportFieldGrid::Describe(K);
-        Items.Add({Def.Name, Def.Detail, {}, Utilities, CaldeiraUtility, K});
     }
 
     // 3. Gear & Shop items (ShadyportTrade) — automatically reflects every registered pack, vest, utility and consumable.
@@ -260,10 +255,32 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         }
         else
         {
-            if (Runner.Utility) Runner.ServerUtility(0);
-            Runner.bHolstered = false;
-            Runner.bCompact = Entry.Index == 1;
-            if (Entry.Index != 1) Runner.PrimaryDesign = uint8(Entry.Index);
+            auto* Shop = FShadyportBlockShop::For(Runner);
+            if (Shop && Shop->bLab)
+            {
+                if (!Runner.OnFootNow() || Runner.HasCase())
+                {
+                    Status = TEXT("Equip on foot without the case");
+                    return;
+                }
+                if (!PC.EquipPatioItem(Runner, Entry.Index) || Runner.DesignIndex() != Entry.Index || Runner.bHolstered)
+                {
+                    Status = TEXT("Could not equip weapon. Check backpack space.");
+                    return;
+                }
+            }
+            else
+            {
+                if (Runner.Utility) Runner.ServerUtility(0);
+                Runner.bHolstered = false;
+                Runner.bCompact = Entry.Index == 1;
+                if (Entry.Index != 1) Runner.PrimaryDesign = uint8(Entry.Index);
+            }
+            if (Shop)
+            {
+                Shop->Slots.AddUnique(Entry.Index);
+                Shop->Selected = Entry.Index;
+            }
             Runner.Charge = Runner.Capacity();
             Runner.SpareCharge = 10;
             Runner.ReloadUntil = 0;
@@ -273,11 +290,6 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         break;
 
     case CaldeiraUtility:
-        if (ShadyportFieldGrid::IsPouch(Entry.Index))
-        {
-            Status=PC.AdminPouch(Entry.Index) ? Entry.Name : TEXT("Pouch unavailable");
-            break;
-        }
         if (Runner.UtilityReady.IsValidIndex(Entry.Index)) Runner.UtilityReady[Entry.Index] = 0.0;
         Runner.ServerUtility(uint8(Entry.Index + 1));
         Status = FString::Printf(TEXT("Utility ready: %s"), *Entry.Name);

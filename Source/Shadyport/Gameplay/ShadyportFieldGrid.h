@@ -27,15 +27,9 @@ namespace ShadyportFieldGrid
     inline constexpr uint8 WeaponBase=32, Silk=64, Watch=65, Case=66;
     inline constexpr int32 Columns=6, Rows=5, Capacity=Columns*Rows;
 
-    inline constexpr uint8 UtilityBase=70, PouchBase=80;
+    inline constexpr uint8 UtilityBase=70;
+    inline constexpr int32 UtilitySlots=4;
     inline bool IsUtility(uint8 K) { return K>=UtilityBase && K<UtilityBase+7; }
-    inline bool IsPouch(uint8 K) { return K>=PouchBase && K<PouchBase+3; }
-    inline int32 PouchCapacity(const TArray<FShadyportFieldItem>& Equipment)
-    {
-        for (const auto& Item:Equipment)
-            if (Item.Cell==3 && IsPouch(Item.Kind)) return 2+Item.Kind-PouchBase;
-        return 0;
-    }
 
     struct FDefinition
     {

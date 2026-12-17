@@ -72,7 +72,7 @@ namespace
 
     struct FLayout
     {
-        FArea Pack,External,Equipment,Quick,Mounts[4],Keys[KeyCount],Detail,Actions[2];
+        FArea Pack,External,Equipment,Quick,Mounts[3],Keys[KeyCount],Detail,Actions[2];
         FString Labels[2];
 
         FLayout(const FView& V,float Width,float Height)
@@ -106,8 +106,7 @@ namespace
                     const float ArmW=(A.W-Gap)*2/3,ArmH=(A.H-Gap)*.5f;
                     Mounts[0]={A.X,A.Y,ArmW,ArmH};
                     Mounts[1]={A.X,A.Y+ArmH+Gap,ArmW,ArmH};
-                    Mounts[2]={A.X+ArmW+Gap,A.Y,A.W-Gap-ArmW,ArmH};
-                    Mounts[3]={A.X+ArmW+Gap,A.Y+ArmH+Gap,A.W-Gap-ArmW,ArmH};
+                    Mounts[2]={A.X+ArmW+Gap,A.Y,A.W-Gap-ArmW,A.H};
                 }
                 else External={X,Y,RightW,H};
 
@@ -158,7 +157,7 @@ namespace
                 if (Actions[I].Contains(Point)) return {EZone::Action,I,V.Selected};
             if (V.Mode==EMode::Player)
             {
-                for (int32 I=0;I<4;++I)
+                for (int32 I=0;I<3;++I)
                     if (Mounts[I].Contains(Point))
                     {
                         const auto* P=AtSlot(V.Equipment,I);
@@ -389,9 +388,9 @@ namespace
 
     void DrawEquipment(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
     {
-        Heading(B,L.Equipment,EZone::Equipment,TEXT("Equipment"),TEXT("Weapons and vest"),Occupied(V.Equipment),4);
-        static const TCHAR* const MountNames[]={TEXT("PRIMARY"),TEXT("SECONDARY##weapon"),TEXT("VEST"),TEXT("POUCH")};
-        for (int32 N=0;N<4;++N)
+        Heading(B,L.Equipment,EZone::Equipment,TEXT("Equipment"),TEXT("Weapons and vest"),Occupied(V.Equipment),3);
+        static const TCHAR* const MountNames[]={TEXT("PRIMARY"),TEXT("SECONDARY##weapon"),TEXT("VEST")};
+        for (int32 N=0;N<3;++N)
         {
             const auto& A=L.Mounts[N];
             const bool Hover=!V.Dragged && Over.Zone==EZone::Equipment && Over.Cell==N;
@@ -419,8 +418,7 @@ namespace
             if (V.UsedCells>0) B.Panel(X-17,Y+20,34.f*V.UsedCells/(Columns*Rows),3,
                 V.UsedCells>=Columns*Rows ? Paint(0xff6b3d) : Signal,1);
         }
-        else Heading(B,L.Quick,EZone::Hotbar,TEXT("Hotbar"),V.UtilityCapacity ?
-            FString::Printf(TEXT("Utilities %d/%d"),V.UtilityCount,V.UtilityCapacity) : FString(TEXT("No pouch")),Occupied(V.Hotbar),KeyCount);
+        else Heading(B,L.Quick,EZone::Hotbar,TEXT("Hotbar"),FString::Printf(TEXT("Utilities %d/%d"),V.UtilityCount,V.UtilityCapacity),Occupied(V.Hotbar),KeyCount);
         for (int32 N=Closed && V.Unbound.Id ? -1 : 0;N<KeyCount;++N)
         {
             const FArea A=N<0 ? FArea{L.Keys[0].X-108-Gap,L.Keys[0].Y,108,58} : L.Keys[N];

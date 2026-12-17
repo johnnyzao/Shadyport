@@ -88,11 +88,11 @@ void AShadyportGameMode::SpawnFieldCaches()
 {
     using namespace ShadyportTrade;
     using namespace ShadyportFieldGrid;
-    const TArray<uint8> House={PouchBase,Conserva,Fonte,Cafe,Dobra,Silk,Conserva,Calafate,Silk,Posto,Fonte,
+    const TArray<uint8> House={Conserva,Fonte,Cafe,Dobra,Silk,Conserva,Calafate,Silk,Posto,Fonte,
         Norteiro,Escuta,Bica,Dobra,Fonte,Conserva};
-    const TArray<uint8> Locker={PouchBase+1,Lota,Dobra,Fonte,Calafate,Dobra,Conserva,Silk,Fonte,Cafe,Escuta,
+    const TArray<uint8> Locker={Lota,Dobra,Fonte,Calafate,Dobra,Conserva,Silk,Fonte,Cafe,Escuta,
         Posto,Dobra,Conserva,Norteiro,Fonte,Conserva};
-    const TArray<uint8> Crate={PouchBase+2,Conserva,Bica,Fonte,Dobra,Vazante,Silk,Cafe,Fonte,Dobra,Watch,
+    const TArray<uint8> Crate={Conserva,Bica,Fonte,Dobra,Vazante,Silk,Cafe,Fonte,Dobra,Watch,
         Escuta,Conserva,Silk,Fonte,Dobra,Conserva};
     for (const auto& Entry:ShadyportBahia::LootSites)
     {
@@ -119,24 +119,6 @@ bool AShadyportPlayerController::CanSelectUtility(uint8 Slot) const
         if (Item.Kind==UtilityBase+Slot-1)
             return FieldAuthorityMode==Mode(EMode::Player) || FieldShortcuts.Contains(Item.Id);
     return false;
-}
-
-void AShadyportPlayerController::TrimUtilityKeys()
-{
-    int32 Left=PouchCapacity(FieldEquipment);
-    for (int32& Key:FieldShortcuts)
-        if (const auto* Item=Find(FieldPack,Key); Item && IsUtility(Item->Kind) && --Left<0) Key=0;
-}
-
-bool AShadyportPlayerController::AdminPouch(uint8 Kind)
-{
-    auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
-    if (!Game || !AdminMode() || !IsPouch(Kind)) return false;
-    FieldEquipment.RemoveAll([](const FShadyportFieldItem& Item){return IsPouch(Item.Kind);});
-    FieldEquipment.Add({Game->AllocateFieldItem(),Kind,3,true});
-    TrimUtilityKeys();
-    ForceNetUpdate();
-    return true;
 }
 
 void AShadyportPlayerController::ResetPatioInventory(AShadyportCharacter& Runner)
@@ -170,6 +152,12 @@ bool AShadyportPlayerController::EquipPatioItem(AShadyportCharacter& Runner,int3
     }
     bool Allowed=AdminMode();
 #if !UE_BUILD_SHIPPING
+    if (HasAuthority() && GetPawn()==&Runner && GetNetMode()==NM_DedicatedServer &&
+        FParse::Param(FCommandLine::Get(),TEXT("ShadyportDamageNet")))
+    {
+        if (!bFieldReady) BeginField(Runner);
+        Allowed=true;
+    }
     if (HasAuthority() && GetPawn()==&Runner && FParse::Param(FCommandLine::Get(),TEXT("ShadyportWalkthrough")) &&
         FParse::Param(FCommandLine::Get(),TEXT("ShadyportDuel")))
     {
@@ -189,10 +177,16 @@ bool AShadyportPlayerController::EquipPatioItem(AShadyportCharacter& Runner,int3
         if (Existing) Remove(Pack,Next.Id);
         Next.Cell=Design==1 ? 1 : 0;
         auto* Old=FieldEquipment.FindByPredicate([&](const FShadyportFieldItem& Item){return Item.Cell==Next.Cell;});
-        if (Old && !Insert(Pack,*Old)) return false;
+        if (Old && !Insert(Pack,*Old))
+        {
+            // Change only a personal admin model in place, never overwrite loot.
+            if (!AdminMode() || Same(*Old) || !Old->bPersonal || !IsWeapon(Old->Kind) || Find(FieldPack,Next.Id)) return false;
+            Next=*Old;
+            Next.Kind=Kind;
+        }
         if (Old)
         {
-            const bool AlreadyBound=FieldShortcuts.Contains(Next.Id);
+            const bool AlreadyBound=Old->Id!=Next.Id && FieldShortcuts.Contains(Next.Id);
             for (auto& Slot:FieldShortcuts) if (Slot==Old->Id) Slot=AlreadyBound ? 0 : Next.Id;
             *Old=Next;
         }
@@ -460,7 +454,6 @@ void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool
         { return !Item.bPersonal && IsVest(Item.Kind); }))
         Runner->SetPlateVest(0,true);
     FieldEquipment.RemoveAll([](const FShadyportFieldItem& Item){ return !Item.bPersonal; });
-    TrimUtilityKeys();
     FieldApplying=0;
     if (Runner) FieldDefaultWeapon(*Runner);
     ForceNetUpdate();
@@ -507,7 +500,6 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     if (Zone==EZone::Hotbar)
     {
         if (FieldAuthorityMode!=Mode(EMode::Player) || Source==External || Item.Kind==Case) return;
-        if (IsPouch(Item.Kind)) return;
         const int32 Previous=FieldShortcuts.IndexOfByKey(ItemId);
         if (Cell==INDEX_NONE)
         {
@@ -521,10 +513,10 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             {
                 if (IsUtility(Item.Kind))
                 {
-                    int32 Left=PouchCapacity(FieldEquipment);
+                    int32 Left=UtilitySlots;
                     for (int32 Key:FieldShortcuts)
                         if (const auto* Bound=Find(FieldPack,Key); Key!=FieldShortcuts[Cell] && Bound && IsUtility(Bound->Kind)) --Left;
-                    if (Left<=0) { CityNotice(TEXT("Equip a larger pouch")); return; }
+                    if (Left<=0) { CityNotice(TEXT("All four utility shortcuts are in use")); return; }
                 }
                 FieldShortcuts[Cell]=ItemId;
             }
@@ -560,11 +552,10 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     {
         if (Cell==INDEX_NONE)
         {
-            if (IsPouch(Item.Kind)) Cell=3;
-            else if (IsVest(Item.Kind)) Cell=2;
+            if (IsVest(Item.Kind)) Cell=2;
             else Cell=FieldEquipment.ContainsByPredicate([](const FShadyportFieldItem& P){return P.Cell==0;}) ? 1 : 0;
         }
-        if ((Cell!=3 || !IsPouch(Item.Kind)) && (Cell!=2 || !IsVest(Item.Kind)) && ((Cell!=0 && Cell!=1) || !IsWeapon(Item.Kind)))
+        if ((Cell!=2 || !IsVest(Item.Kind)) && ((Cell!=0 && Cell!=1) || !IsWeapon(Item.Kind)))
         {
             CityNotice(TEXT("Incompatible equipment slot"));
             return;
@@ -628,7 +619,6 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
                 if (Free!=INDEX_NONE) FieldShortcuts[Free]=Item.Id;
             }
         }
-        TrimUtilityKeys();
         if (IsWeapon(Item.Kind)) Runner->SelectDesign(Item.Kind-WeaponBase);
         ForceNetUpdate();
         return;
@@ -706,7 +696,6 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         ClientStatement(Wallet.Encode(),-2,0);
     }
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
-    TrimUtilityKeys();
     FieldDefaultWeapon(*Runner);
     CityNotice(FString::Printf(TEXT("%s · %s"),*Describe(Item.Kind).Name,
         Destination==&FieldPack ? TEXT("Backpack") : *FieldTitle));
@@ -716,10 +705,13 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
 void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
 {
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
-    if (!bFieldReady || !Bay(GetWorld()) || !Runner || !Runner->OnFootNow() || Runner->HasCase()) return;
+    if (!bFieldReady || !Bay(GetWorld()) || !Runner || Runner->Out() || Runner->HasCase()) return;
     const FShadyportFieldItem* Item=Find(FieldEquipment,ItemId);
     if (!Item) Item=Find(FieldPack,ItemId);
-    if (!Item || (!FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player))) return;
+    if (!Item) return;
+    const bool Portable=Item->Kind>=ShadyportTrade::Fonte && Item->Kind<ShadyportTrade::Count;
+    if (Runner->Ride && !Portable) return;
+    if (Item->Kind<ShadyportTrade::Estiva && !FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player)) return;
     if (IsUtility(Item->Kind))
     {
         const uint8 Slot=Item->Kind-UtilityBase+1;

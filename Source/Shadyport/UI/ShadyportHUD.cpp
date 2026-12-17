@@ -236,15 +236,16 @@ void AShadyportHUD::DrawHUD()
     DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
     if (bOccluded && !bMenu && Menu && Menu->FieldOpen())
         ShadyportFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
-    if (bOccluded || bMenu) return;
-    const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr;
-    const bool bTransport=bDriving && GS->Cargo==P->Ride;
-    if (!Menu) return;
+    if (bMenu || !Menu) return;
     const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
     const bool bMap=Menu->MapOpen();
     // Under the rest of the HUD: friend and enemy dots, and the stamped name under the crosshair.
-    if (!bMap) ShadyportNametags::Draw(Bruma,*PC,*P);
-    if (!bMap && !Menu->Trading()) DrawKillFeed(Bruma,GS->Kills,World->GetTimeSeconds());
+    if (!bOccluded && !bMap) ShadyportNametags::Draw(Bruma,*PC,*P);
+    // A flash can outlast the entire feed entry. Only the feed sits above the occlusion layer.
+    if (!bMap && !Menu->Trading() && !Menu->FieldOpen()) DrawKillFeed(Bruma,GS->Kills,World->GetTimeSeconds());
+    if (bOccluded) return;
+    const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr;
+    const bool bTransport=bDriving && GS->Cargo==P->Ride;
 
     const auto Offer=[&](const FString& What)
     {

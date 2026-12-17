@@ -22,6 +22,7 @@ namespace
 
     bool PaceAllowed(const AShadyportCharacter& P,int32 Id)
     {
+        if (P.Ride && !P.Out() && Id>=ShadyportTrade::Fonte && Id<ShadyportTrade::Count) return true;
         return P.OnFootNow() && ShadyportTrade::CanContinueUse(Id,
             P.GetCharacterMovement()->IsMovingOnGround(),P.GetVelocity().Size2D());
     }
@@ -56,7 +57,8 @@ void AShadyportPlayerController::ServerTrade_Implementation(int32 Id,bool Store,
     const auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
     auto* P=Cast<AShadyportCharacter>(GetPawn());
     const double Now=GetWorld()->GetTimeSeconds();
-    if (!GS || !GS->bCity || GS->Block || !bHasBase || !P || !P->OnFootNow() ||
+    if (!GS || !GS->bCity || GS->Block || !bHasBase || !P || P->Out() ||
+        (P->Ride && (!Use || Store || Id<Fonte || Id>=Count)) ||
         !Valid(Id) || Applying || Now<NextTrade) return;
     NextTrade=Now+.15;
     if (Use)

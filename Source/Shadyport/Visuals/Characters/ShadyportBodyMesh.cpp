@@ -274,6 +274,11 @@ void UShadyportBodyMesh::UpdateFacing(float ActorYaw,float Dt)
     LastActorYaw=ActorYaw;
     // Aim and fire keep the body locked to the view. A jump this large is a spawn or a teleport.
     bStrafing=ShootTarget>0.f || (Runner && Runner->bUseControllerRotationYaw && Runner->IsLocallyControlled());
+    if (Runner && (Runner->PreparingThrow() || (Runner->Clock()>=Runner->ThrowAt && Runner->Clock()-Runner->ThrowAt<.36)))
+    {
+        bStrafing=true;
+        Facing=FacingSpeed=0.;
+    }
     if (!bFacingReady || IsSimulatingPhysics() || Dt>.1f || FMath::Abs(Turn)>100.)
     {
         bFacingReady=true;
