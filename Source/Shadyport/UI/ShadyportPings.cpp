@@ -16,6 +16,8 @@ namespace
     bool IsAlly(const AShadyportGameState& State, const AShadyportPlayerState& A, const AShadyportPlayerState& B)
     {
         if (&A == &B || A.bReturning || B.bReturning) return false;
+        // A squad is always on one side: its members are allies, thieves included.
+        if (A.Squad && A.Squad == B.Squad) return true;
         return State.bCity && A.Profile==ShadyportCity::Police && B.Profile==ShadyportCity::Police;
     }
 
@@ -73,8 +75,10 @@ bool ShadyportPings::AreAllies(const AShadyportCharacter& Observer, const AShady
     const auto* State = Observer.GetWorld()->GetGameState<AShadyportGameState>();
     const auto* A = Observer.GetPlayerState<AShadyportPlayerState>();
     const auto* B = Other.GetPlayerState<AShadyportPlayerState>();
-    return Observer.GetWorld() == Other.GetWorld() && IsValid(State) && IsValid(A) && IsValid(B) &&
-        !Observer.IsBot() && !Other.IsBot() && IsAlly(*State, *A, *B);
+    if (Observer.GetWorld() != Other.GetWorld() || !IsValid(State) || !IsValid(A) || !IsValid(B)) return false;
+    // Bots are never allies, except a bot lent to the squad from the admin menu.
+    if (Observer.IsBot() || Other.IsBot()) return A->Squad && A->Squad == B->Squad && !A->bReturning && !B->bReturning;
+    return IsAlly(*State, *A, *B);
 }
 
 TArray<ShadyportPings::FMarker> ShadyportPings::Active(const AShadyportCharacter& Player)

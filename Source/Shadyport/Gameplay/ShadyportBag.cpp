@@ -10,7 +10,7 @@ void AShadyportCharacter::Pass()
     if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>()) ServerPass(GS->Revision);
 }
 void AShadyportCharacter::ReleaseUse(){ ServerRelease(); }
-void AShadyportCharacter::ServerRelease_Implementation(){ UseStart=0; }
+void AShadyportCharacter::ServerRelease_Implementation(){ UseStart=0; if (Patient) StopRescue(true); }
 void AShadyportCharacter::ServerPass_Implementation(int32 ExpectedRevision)
 {
     if (auto* GM=GetWorld()->GetAuthGameMode<AShadyportGameMode>()) GM->Throw(this,ExpectedRevision);

@@ -5,6 +5,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "ShadyportCity.h"
+#include "ShadyportGuildPage.h"
 #include "ShadyportKeys.h"
 #include "ShadyportSettings.h"
 #include "ShadyportSettingsPanel.h"
@@ -70,6 +71,13 @@ private:
     void OpenAlpha();
     void AlphaAction(FKey Key);
     void TypeAddress(const FString& Typed);
+    // Guild page: guild, squad and the squad's visit to the Bay. See ShadyportGuildPage.cpp.
+    ShadyportGuildPage::FPage GuildPage;
+    void OpenGuild();
+    void GuildAction(FKey Key);
+    void GuildType(const FString& Typed);
+    void GuildTick(float Dt);
+    void GuildGo();
     // Mapa do mundo: substitui «Jogar Bahia» e «A minha base» no menu.
     bool bMap=false;
     ShadyportWorldMap::FMap WorldMap;

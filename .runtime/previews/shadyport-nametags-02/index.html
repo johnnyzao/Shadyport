@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadyport · Nametags 02</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Archivo;src:url(archivo-black.woff2)}
+@font-face{font-family:Barlow;src:url(barlow.woff2)}
+@font-face{font-family:BarlowC;src:url(barlow-condensed-bold.ttf)}
+:root{--ink:#1a2224;--dull:#50605e;--line:#16222132;--hot:#ef522b;--pad:clamp(18px,2.4vw,52px);--paper:#f8f8f3;--night:#0C1726;--deep:#060D18}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif}
+button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;transition:background .18s,color .18s,box-shadow .18s}
+button:hover,a:hover{color:#b63610}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #006f78;outline-offset:3px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,a,.row,header,nav,.tools,.group,.brand{display:flex;align-items:center;justify-content:center;gap:9px}
+[hidden]{display:none!important}
+.app{min-height:660px;height:100dvh;display:flex;flex-direction:column}
+header{height:72px;flex:none;padding:0 var(--pad);justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.logo{font:30px/1 Archivo;letter-spacing:-.06em;display:flex;align-items:center}
+.logo:before{content:'';width:.16em;height:.7em;border-left:.16em solid var(--hot);border-right:.16em solid var(--hot);margin-right:.2em;transform:skewX(-11deg)}
+small,.mono{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand small{border-left:1px solid var(--line);padding:4px 0 4px 18px;margin-left:12px}
+header nav{position:absolute;left:50%;transform:translateX(-50%);gap:28px;height:100%}
+nav button{height:100%;position:relative;font-size:15px;font-weight:600;color:var(--dull);white-space:nowrap}
+nav button.on{color:var(--ink)}
+nav button.on:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--hot)}
+header a{font-size:14px;font-weight:bold;border:1px solid var(--line);padding:10px 16px;border-radius:7px}
+.work{flex:1;display:flex;min-height:0}
+main{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#f3f4ef 0,#e1e5df 60%,#d1d7d1);isolation:isolate}
+main:before{content:'';position:absolute;inset:0;background:radial-gradient(#25332e28 .82px,transparent 1px) center/21px 21px;mask-image:linear-gradient(90deg,black,transparent 34%,transparent 66%,black);pointer-events:none}
+.info,.status{position:absolute;z-index:2;top:20px;left:var(--pad);pointer-events:none}
+.info small{display:flex;align-items:center;gap:9px;color:#425150}
+.info small:before{content:'';height:8px;width:8px;border-radius:50%;background:var(--hot)}
+h1,h2{font:normal clamp(28px,3.1vw,54px)/1 Archivo;letter-spacing:-.06em;text-transform:uppercase;margin:6px 0 4px;transform:skewX(-9deg);transform-origin:left bottom}
+#finish{font-size:15px;color:var(--dull);max-width:88ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{left:auto;right:var(--pad);text-align:right;color:var(--dull);display:flex;align-items:center;gap:10px}
+#stage{position:absolute;left:var(--pad);right:var(--pad);top:130px;bottom:72px;overflow:hidden;border-radius:10px;cursor:none;user-select:none;touch-action:none;background:#0c1726}
+#stage.pan{cursor:grab}
+#shot{position:absolute;transform-origin:0 0}
+#shot img{display:block;width:100%;height:100%;pointer-events:none}
+#layer{position:absolute;inset:0;pointer-events:none}
+.side{position:absolute;top:50%;transform:translateY(-50%);border:1px solid #21352d45;border-radius:50%;width:44px;height:44px;background:#fafbf6d0;z-index:3}
+.side:hover,.group button:hover{background:#fff;color:var(--ink)}
+#prev{left:calc(var(--pad) - 22px)}#next{right:calc(var(--pad) - 22px)}
+.tools{position:absolute;bottom:17px;left:var(--pad);right:var(--pad);justify-content:space-between;pointer-events:none}
+.tools>*{pointer-events:all}
+.tools .row{color:var(--dull);font-size:14px;gap:11px}
+.group{gap:2px;background:#fafaf5ea;border:1px solid #111d1d25;border-radius:10px;padding:4px;box-shadow:0 3px 8px #2b3c3207}
+.group button{border-radius:6px;min-width:36px;height:35px;font-size:14px;font-weight:600}
+#views{position:absolute;left:50%;transform:translateX(-50%)}
+#views button{padding:0 14px}
+.on.v,#play.on,.seg .on,#loop.on{background:var(--ink);color:white}
+#views #play{padding:0 9px;margin-left:3px}
+.group i{height:19px;width:1px;background:var(--line);margin:0 3px}
+#scale{font:13px Consolas,monospace;min-width:47px}
+/* mira Bruma: a bolinha */
+.cross{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #060d1899,inset 0 0 0 1px #060d1899;pointer-events:none;z-index:2}
+/* painel */
+aside{width:392px;flex:none;border-left:1px solid var(--line);overflow:auto;padding:18px 22px 26px;display:flex;flex-direction:column;gap:20px;background:#fbfbf7}
+aside section{border-bottom:1px solid var(--line);padding-bottom:18px}
+aside section:last-child{border:0}
+aside h3{margin:0 0 10px;font:600 12px Consolas,monospace;text-transform:uppercase;letter-spacing:.085em;color:#425150;display:flex;justify-content:space-between;align-items:center}
+aside h3 kbd{font:11px Consolas,monospace;color:var(--dull);text-transform:none;letter-spacing:0}
+.acts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.acts button{border:1px solid var(--line);border-radius:7px;height:46px;flex-direction:column;gap:2px;font-size:13px;font-weight:600;background:#fff}
+.acts button small{font-size:10px;color:var(--dull);letter-spacing:.03em}
+.acts button.now{box-shadow:inset 0 0 0 2px var(--hot);background:#f4efe6}
+.transport{display:flex;gap:6px;margin-top:8px;align-items:center}
+.transport select,.field select{height:35px;border:1px solid var(--line);border-radius:7px;font:600 13px Barlow;padding:0 6px;background:#fff}
+#seq{padding:0 12px}
+.timeline{position:relative;margin-top:22px;height:46px}
+.timeline .marks{position:absolute;left:0;right:0;top:0;height:22px;display:flex;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.timeline .marks span{font:600 10px Consolas;display:flex;align-items:center;justify-content:center;color:#3c4a48;border-right:1px solid var(--line);background:#eef0ea;white-space:nowrap;overflow:hidden}
+.timeline .marks span.now{background:#f4dcd2;color:#8a2b0c}
+#time{position:absolute;left:0;right:0;top:25px;width:100%;margin:0;accent-color:var(--hot)}
+#clock{position:absolute;right:0;top:-18px;font:12px Consolas;color:var(--dull)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+.field>label,.lbl{font-size:13px;font-weight:600;color:#3c4a48;display:flex;justify-content:space-between;align-items:center}
+.field>label span,.lbl span{font:12px Consolas;color:var(--dull);font-weight:400}
+.two{display:grid;grid-template-columns:1fr 96px;gap:8px}
+input[type=text]{height:38px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font:600 15px Barlow;background:#fff;color:var(--ink);width:100%}
+input.bad{border-color:#c8341a;background:#fff4f0}
+.sw{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sw button{width:30px;height:30px;border-radius:50%;border:1px solid #0c172633;background:var(--c)}
+.sw button.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.sw input[type=color]{width:34px;height:32px;border:1px solid var(--line);border-radius:7px;padding:2px;background:#fff;cursor:pointer}
+.pick{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.pick button{aspect-ratio:1;border-radius:7px;background:var(--night);color:#fff;border:2px solid transparent;padding:4px}
+.pick button svg{width:100%;height:100%}
+.pick button.on{border-color:var(--hot)}
+.pick button.none{background:#eef0ea;color:var(--dull);font-size:12px}
+.clans{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.clans button{flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:5px 2px 4px;font:600 10px Consolas;letter-spacing:.04em}
+.clans button svg{width:34px;height:34px;background:var(--night);border-radius:6px;padding:3px}
+.clans button.on{box-shadow:inset 0 0 0 2px var(--hot)}
+.studio{display:flex;gap:12px;align-items:flex-end;background:var(--night);border-radius:10px;padding:12px;margin-bottom:12px;color:#a8bdd0}
+.studio #big{width:96px;height:96px}
+.studio .sizes{display:flex;gap:12px;align-items:flex-end}
+.studio .sizes div{display:flex;flex-direction:column;align-items:center;gap:4px;font:10px Consolas}
+.studio .who{margin-left:auto;text-align:right;font:600 12px Consolas;letter-spacing:.06em;color:#fff;text-transform:uppercase;align-self:flex-start}
+.studio .who b{display:block;font:20px Archivo;letter-spacing:-.02em;margin-bottom:2px}
+.seg{display:flex;gap:2px;border:1px solid var(--line);border-radius:8px;padding:3px;background:#fff}
+.seg button{flex:1;height:30px;border-radius:5px;font-size:12.5px;font-weight:600}
+.code{display:flex;gap:6px}
+.code input{font:12.5px Consolas}
+.code button,.btn{border:1px solid var(--line);border-radius:7px;padding:0 12px;height:38px;font-size:13px;font-weight:600;background:#fff;white-space:nowrap}
+.note{font-size:13px;color:var(--dull);line-height:1.45;margin:0}
+.note b{color:var(--ink)}
+.msg{min-height:16px;font-size:12px;color:#0b6d56;margin-top:5px}
+.msg.err{color:#b4321a}
+/* faixa */
+#rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 18px minmax(0,.8fr);gap:12px;padding:12px var(--pad) 16px;border-top:1px solid var(--line);flex:none;align-items:stretch}
+#rail>i{width:1px;background:var(--line);justify-self:center}
+.item{position:relative;background:#e9ece6;border:1px solid #1c292519;border-radius:9px;overflow:hidden;flex-flow:column;justify-content:space-between;gap:0}
+.item:hover{background:#dde2dc;color:inherit}
+.item.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#f4efe6}
+.item.on:before{content:'';position:absolute;right:10px;top:10px;width:8px;height:8px;background:var(--hot);border-radius:50%;z-index:2}
+.item.prev{background:#eeefea;border-style:dashed}
+.thumb{position:relative;width:calc(100% - 12px);margin:6px 6px 0;height:clamp(60px,8.5vh,98px);border-radius:6px;background:#0c1726 url(cenas/perto.jpg) no-repeat 37% 66%/auto 330%;overflow:hidden}
+.item>span{width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:7px 12px 8px;font:600 16px Barlow;gap:6px}
+.item>span small{font-weight:400;color:#5a645f}
+#collection{padding:30px var(--pad);flex:1;overflow:auto}
+#collection h2{font-size:clamp(28px,3vw,50px);margin:0 0 8px}
+#collection>p{margin:0 0 20px;color:var(--dull)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:16px}
+.card{background:#e9ece6;border:1px solid #1c292519;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;text-align:left;align-items:stretch;justify-content:flex-start}
+.card.on{box-shadow:inset 0 0 0 2px var(--hot)}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px}
+.strip>div{position:relative;height:150px;border-radius:6px;background:#0c1726 url(cenas/perto.jpg) no-repeat 34% 46%/auto 280%;overflow:hidden}
+.strip em{position:absolute;left:6px;bottom:5px;font:600 10px Consolas;text-transform:uppercase;letter-spacing:.06em;color:#fff;background:#0c1726b0;padding:2px 5px;border-radius:3px;font-style:normal}
+.card>span{display:flex;justify-content:space-between;align-items:baseline;padding:10px 16px 4px;font:600 21px Barlow}
+.card>p{margin:0;padding:0 16px 14px;font-size:14px;color:var(--dull)}
+.full header,.full #rail,.full aside{display:none}
+.full #stage{top:112px}
+
+/* ---------- NAMETAG · STENCIL ---------- */
+/* .tg é um ponto na cabeça do jogador; --u é o tamanho de referência (22px numa janela de 1920) */
+.tg{--c:#B8F25A;--u:22px;position:absolute;width:0;height:0;font-size:var(--u);pointer-events:none}
+.dot{position:absolute;left:-.3em;top:-.75em;width:.6em;height:.6em;border-radius:50%;background:var(--c);box-shadow:0 0 0 .1em #060D18aa;filter:url(#spray)}
+.cb .rel-enemy .dot{border-radius:0;clip-path:polygon(0 0,100% 0,50% 100%);box-shadow:none;width:.72em;height:.62em;left:-.36em;
+ background:linear-gradient(var(--c),var(--c)) padding-box}
+.cb .rel-friend .dot{border-radius:50%}
+.cb .rel-friend .dot:after{content:'';position:absolute;inset:.17em;border-radius:50%;background:#060D18}
+.nm{position:absolute;left:0;bottom:.25em;display:flex;align-items:center;gap:.28em;white-space:nowrap;color:var(--c);font-family:Archivo;font-size:.92em;letter-spacing:-.02em;text-transform:uppercase;padding:.22em .5em .42em;transform-origin:50% 100%;
+ background:radial-gradient(ellipse 62% 58% at 50% 46%,#0C1726c0 0,#0C172670 55%,transparent 72%)}
+.nm .e{width:1.15em;height:1.15em;flex:none;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(.05em .05em 0 #060D18)}
+.nm .e .w,.nm .e .a{stroke:var(--c)}.nm .e .wf,.nm .e .af{fill:var(--c)}.nm .e text{fill:var(--c)}
+.nm .sg{font-family:BarlowC;font-size:.82em;letter-spacing:.04em;opacity:.9;filter:url(#spray);text-shadow:.06em .06em 0 #060D18}
+.nm .n{display:inline-block;transform:skewX(-9deg) rotate(-2deg);filter:url(#spray);text-shadow:.06em .06em 0 #060D18}
+.nm .n i{font-style:normal}
+.nm:after{content:'';position:absolute;left:30%;right:20%;top:74%;height:calc(.5em * var(--dr,1));pointer-events:none;opacity:.8;filter:url(#spray);
+ background:linear-gradient(var(--c),var(--c)) 6% 0/.07em 70% no-repeat,linear-gradient(var(--c),var(--c)) 38% 0/.06em 45% no-repeat,linear-gradient(var(--c),var(--c)) 71% 0/.08em 85% no-repeat,linear-gradient(var(--c),var(--c)) 93% 0/.05em 35% no-repeat}
+/* emblemas do criador */
+.emb .w{stroke:#fff}.emb .wf{fill:#fff}.emb .a{stroke:var(--acc)}.emb .af{fill:var(--acc)}.emb text{fill:#fff}
+</style>
+<body><div class="app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<filter id="spray" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="1.3"/></filter>
+<filter id="v-protan"><feColorMatrix values=".567 .433 0 0 0 .558 .442 0 0 0 0 .242 .758 0 0 0 0 0 1 0"/></filter>
+<filter id="v-deutan"><feColorMatrix values=".625 .375 0 0 0 .7 .3 0 0 0 0 .3 .7 0 0 0 0 0 1 0"/></filter>
+<filter id="v-tritan"><feColorMatrix values=".95 .05 0 0 0 0 .433 .567 0 0 0 .475 .525 0 0 0 0 0 1 0"/></filter>
+</svg>
+<header>
+<div class="brand"><div class="logo">Shadyport</div><small>Nametags · Estudo 02</small></div>
+<nav><button class="on" id="one" data-icon="box">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
+<a id="download" href="#" download="cla.svg" data-icon="down"><span>Emblema do clã · SVG</span></a>
+</header>
+<div class="work">
+<main id="viewer">
+<div class="info" aria-live="polite"><small id="number"></small><h1 id="name"></h1><div id="finish"></div></div>
+<small class="status" id="status" data-icon="aperture">Captura Unreal</small>
+<div id="stage" tabindex="0" role="group" aria-label="Passa o rato para apontar. Usa a roda para ampliar."><div id="shot"><img id="hero" alt="" draggable="false"><div id="layer"></div></div></div>
+<button class="side" id="prev" title="Proposta anterior" aria-label="Proposta anterior" data-icon="left"></button>
+<button class="side" id="next" title="Proposta seguinte" aria-label="Proposta seguinte" data-icon="right"></button>
+<div class="tools">
+<div class="row" data-icon="aim" id="hint"><span>Passa o rato pelo visor para apontar</span></div>
+<div class="group" id="views">
+<button id="sc-perto" class="v">Perto</button><button id="sc-rua" class="v">Rua</button><button id="sc-mira" class="v">Mira</button><i></i><button id="play" data-icon="play" title="Reproduzir (Espaço)" aria-label="Reproduzir"></button>
+</div>
+<div class="group"><button id="minus" data-icon="minus" title="Reduzir" aria-label="Reduzir"></button><button id="scale" title="Repor zoom">100%</button><button id="plus" data-icon="plus" title="Ampliar" aria-label="Ampliar"></button><i></i><button id="full" title="Expandir vista" aria-label="Expandir vista" data-icon="full"></button></div>
+</div>
+</main>
+<aside id="panel">
+<section>
+<h3>Ações · mira <kbd>1–5 · Espaço · R</kbd></h3>
+<div class="acts" id="acts"></div>
+<div class="transport">
+<div class="group"><button id="seq" title="Reproduzir a sequência">Sequência</button><button id="pause" data-icon="pause" title="Pausar" aria-label="Pausar"></button><button id="loop" data-icon="repeat" title="Repetir (R)" aria-label="Repetir"></button></div>
+<select id="speed" aria-label="Velocidade"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div>
+<div class="timeline"><span id="clock">0,0 s</span><div class="marks" id="marks"></div><input type="range" id="time" min="0" max="5" step=".01" value="2" aria-label="Linha de tempo"></div>
+<div class="field" style="margin-top:6px"><span class="lbl">Como te veem</span><div class="seg" id="rel"><button data-v="friend">Amigo</button><button data-v="enemy">Inimigo</button></div></div>
+</section>
+<section>
+<h3>Clã</h3>
+<div class="studio"><svg id="big" class="emb" viewBox="0 0 96 96" fill="none" stroke-linecap="round" stroke-linejoin="round"></svg>
+<div class="sizes"><div><svg id="s32" class="emb" width="32" height="32" viewBox="0 0 96 96" fill="none" stroke-linecap="round" stroke-linejoin="round"></svg>32</div><div><svg id="s24" class="emb" width="24" height="24" viewBox="0 0 96 96" fill="none" stroke-linecap="round" stroke-linejoin="round"></svg>24</div><div><svg id="s16" class="emb" width="16" height="16" viewBox="0 0 96 96" fill="none" stroke-linecap="round" stroke-linejoin="round"></svg>16</div></div>
+<div class="who"><b id="clanTitle"></b><span id="clanTag"></span></div></div>
+<div class="field"><span class="lbl">Predefinidos</span><div class="clans" id="clans"></div></div>
+<div class="field"><span class="lbl">Forma</span><div class="pick" id="shapes"></div></div>
+<div class="field"><span class="lbl">Símbolo</span><div class="pick" id="symbols"></div></div>
+<div class="field"><span class="lbl">Acento</span><div class="pick" id="accents"></div></div>
+<div class="field"><span class="lbl">Cor do acento <span>só no menu do clã</span></span><div class="sw" id="accColors"></div></div>
+<div class="field two"><div class="field" style="margin:0"><label for="clanName">Nome do clã</label><input type="text" id="clanName" maxlength="20" spellcheck="false" autocomplete="off"></div><div class="field" style="margin:0"><label for="clanSg">Sigla</label><input type="text" id="clanSg" maxlength="3" spellcheck="false" autocomplete="off"></div></div>
+<div class="field"><label for="clanCode">Código do clã</label><div class="code"><input type="text" id="clanCode" spellcheck="false"><button id="clanCopy">Copiar</button><button id="clanApply">Aplicar</button></div><div class="msg" id="clanMsg" aria-live="polite"></div></div>
+</section>
+<section>
+<h3>Definições · Nomes</h3>
+<div class="field"><label for="nick">O teu nome <span id="count"></span></label><input type="text" id="nick" maxlength="16" spellcheck="false" autocomplete="off"><div class="msg" id="nickMsg" aria-live="polite"></div></div>
+<div class="field"><span class="lbl">Daltonismo</span><div class="seg" id="cbMode"><button data-v="off">Desligado</button><button data-v="protan">Protanopia</button><button data-v="deutan">Deuteranopia</button><button data-v="tritan">Tritanopia</button></div></div>
+<div class="field"><span class="lbl">Amigo</span><div class="sw" id="friendColors"></div></div>
+<div class="field"><span class="lbl">Inimigo</span><div class="sw" id="enemyColors"></div></div>
+<div class="field"><span class="lbl">Ver o visor como</span><div class="seg" id="vision"><button data-v="">Normal</button><button data-v="protan">Protan.</button><button data-v="deutan">Deuteran.</button><button data-v="tritan">Tritan.</button></div></div>
+<button class="btn" id="reset">Repor cores</button>
+</section>
+<section>
+<h3>Regras comuns</h3>
+<p class="note">Sem a mira em cima, cada jogador visível mostra só o ponto: <b>verde para amigos</b> e <b>vermelho para qualquer inimigo</b>, também na Baía. Com a mira em cima, aparecem o emblema e a sigla do clã e o nome. O nome fica mais 0,3 s depois de a mira sair. Com o daltonismo ligado, o inimigo também muda de forma e passa a triângulo.</p>
+</section>
+</aside>
+</div>
+<div id="rail"></div>
+<section id="collection" hidden><h2>Coleção</h2><p>As cinco revelações com o mesmo clã, o mesmo nome e o mesmo inimigo, em quatro momentos da entrada da mira.</p><div id="grid"></div></section>
+</div>
+<script src="nametags.js"></script>
+</body></html>

@@ -431,6 +431,8 @@ namespace ShadyportStudio
     {
         using namespace ShadyportTrade;
         if (Id==Plate) return Mesh(TEXT("/Game/Shadyport/Equipamento/Carvao/SM_Carvao.SM_Carvao"));
+        if (Id==Seringa) return Mesh(TEXT("/Game/Shadyport/Equipamento/Seringa/SM_Seringa.SM_Seringa"));
+        if (Id==Cocaine) return Mesh(TEXT("/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine.SM_Cocaine"));
         // In the order of the shop. The originals are the approved pieces of Assets/Equipamento.
         constexpr const TCHAR* Models[]={TEXT(""),TEXT("Bica"),TEXT("Vazante"),TEXT("Giro"),TEXT("Mareta"),TEXT("Calafate"),
             TEXT("Lota"),TEXT("Barra"),TEXT("Turno"),TEXT("Cabrestante"),TEXT("Azulejo"),

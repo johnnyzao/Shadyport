@@ -22,11 +22,12 @@ namespace
         TEXT("Legendary · full protection with one plate"),
         TEXT("Group signal not available yet"),TEXT("Group voice not available yet"),
         TEXT("Shows the way to the dock outside the map"),TEXT("Repairs a stopped car in 6 s"),
-        TEXT("Cuts the wait between coffees by 15 s"),TEXT("Restores 15 health in 2 s"),
+        TEXT("Cuts the wait between doses by 15 s"),TEXT("Restores 15 health in 2 s"),
         TEXT("Restores 30 health over 12 s"),TEXT("Restores full health in 5 s"),
-        TEXT("8% faster sprint for 15 s"),TEXT("One plate for any vest")
+        TEXT("15% faster sprint for 10 s"),TEXT("One plate for any vest"),
+        TEXT("Stand up on your own while knocked, in 4 s")
     };
-    constexpr int32 Rarity[]={0,0,1,2,3,4,0,0,2,3,4,2,4,3,0,0,1,2,3,0};
+    constexpr int32 Rarity[]={0,0,1,2,3,4,0,0,2,3,4,2,4,3,0,0,1,2,3,0,4};
     const TCHAR* const Levels[]={TEXT("Common"),TEXT("Uncommon"),TEXT("Rare"),TEXT("Epic"),TEXT("Legendary")};
     TArray<int32,TInlineAllocator<8>> Rows(const AShadyportPlayerController& User)
     {
@@ -60,7 +61,7 @@ const TCHAR* ShadyportTrade::ItemName(int Id)
         TEXT("Pockets"),TEXT("Drybag"),TEXT("Courier"),TEXT("Expedition"),TEXT("Saddle"),TEXT("Carry-On"),
         TEXT("Fishmarket"),TEXT("Harbor"),TEXT("Shift##vest"),TEXT("Lookout"),TEXT("Riverside"),
         TEXT("Comms"),TEXT("Pathfinder"),TEXT("Dockhand"),TEXT("Spring"),TEXT("Wrap"),
-        TEXT("Tin"),TEXT("Station 9"),TEXT("Midnight"),TEXT("Armor plate")
+        TEXT("Tin"),TEXT("Station 9"),TEXT("Cocaine"),TEXT("Armor plate"),TEXT("Syringe")
     };
     return Names[Valid(Id) ? Id : 0];
 }

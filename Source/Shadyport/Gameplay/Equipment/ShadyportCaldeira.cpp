@@ -1,4 +1,5 @@
 #include "ShadyportCaldeira.h"
+#include "ShadyportDownRules.h"
 #include "ShadyportKeys.h"
 #include "ShadyportGame.h"
 #include "ShadyportCity.h"
@@ -240,7 +241,21 @@ void AShadyportCharacter::ResetUtilities()
 }
 void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source,FVector Origin,uint8 Kind)
 {
-    if (!HasAuthority() || Amount<=0 || !OnFootNow() || ShieldUntil>Clock() || Civilian(*this)) return;
+    if (!HasAuthority() || Amount<=0 || !Present() || ShieldUntil>Clock() || Civilian(*this)) return;
+    if (Downed())
+    {
+        const int32 Before=DownHP;
+        DownHP=ShadyportDown::AfterHit(DownHP,Amount);
+        React((GetActorLocation()-Origin).GetSafeNormal());
+        if (!DownHP)
+        {
+            if (Source && Source!=this) ++Source->KOs;
+            GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(this);
+        }
+        if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!DownHP,false,Before-DownHP,false,false);
+        ForceNetUpdate();
+        return;
+    }
     const ShadyportRules::Protection Before{HP,Armor};
     const ShadyportRules::Protection After=ShadyportRules::ApplyDamage(Before,false,false,Amount);
     HP=After.HP;
@@ -250,11 +265,14 @@ void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source
     React((GetActorLocation()-Origin).GetSafeNormal());
     if (!HP)
     {
-        if (Source && Source!=this) Source->RecordKill(*this,false,false,uint8(0x80 | Kind));
-        if (Source && Source!=this) ++Source->KOs;
-        GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(this);
+        GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Fall(this);
+        if (Source && Source!=this && Out())
+        {
+            Source->RecordKill(*this,false,false,uint8(0x80 | Kind));
+            ++Source->KOs;
+        }
     }
-    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!HP,false,Before.HP+Before.Armor-HP-Armor,Before.Armor>After.Armor,Before.Armor>0 && After.Armor==0);
+    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(Out(),false,Before.HP+Before.Armor-HP-Armor,Before.Armor>After.Armor,Before.Armor>0 && After.Armor==0);
     ForceNetUpdate();
 }
 
@@ -360,7 +378,7 @@ void AShadyportCloud::Affect()
     for(TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
     {
         AShadyportCharacter& P=**It;
-        if (!P.OnFootNow() || P.ShieldUntil>Now || Civilian(P) || (&P!=Source && P.East()==bSourceEast)) continue;
+        if (!P.Present() || P.ShieldUntil>Now || Civilian(P) || (&P!=Source && P.East()==bSourceEast)) continue;
         const FVector Pos=P.GetActorLocation();
         const FVector Center=Origin+FVector(0,0,32);
         const double D=FVector::Distance(Pos,Center);

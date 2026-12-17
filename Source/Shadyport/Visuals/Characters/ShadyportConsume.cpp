@@ -2,6 +2,7 @@
 #include "ShadyportPlateMotion.h"
 #include "ShadyportTradeRules.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 
@@ -46,10 +47,12 @@ EGesture For(int32 Item)
     {
     case Plate: return EGesture::Plate;
     case Dobra: return EGesture::Wrap;
-    case Cafe: case Fonte: return EGesture::Drink;
+    case Cocaine: return EGesture::Snort;
+    case Fonte: return EGesture::Drink;
     case Conserva: return EGesture::Eat;
     case Posto: return EGesture::Kit;
     case Estiva: return EGesture::Repair;
+    case Seringa: return EGesture::Inject;
     default: return Wear(Item) ? EGesture::Vest : EGesture::None;
     }
 }
@@ -152,6 +155,30 @@ FBody Body(EGesture Gesture,float Phase,double Age)
         Out.RightFingers=FVector(0,.3f,1);
         break;
     }
+    case EGesture::Inject:
+    {
+        // Standing fallback; the knocked body has its own keys in ShadyportDownPose.inl.
+        const float Stab=Ease(.29f,.34f,Phase)*(1.f-Ease(.76f,.82f,Phase));
+        Out.Left=FVector(21.f,6.f,-52.f);
+        Out.Right=FMath::Lerp(FVector(-10.f,24.f,-20.f),FVector(-22.f,8.f,-62.f),Stab);
+        Out.Bow=10.f*Stab;
+        Out.HeadPitch=-20.f*Stab;
+        Out.RightGrip=1.f;
+        Out.RightFingers=FVector(.3f,1,0);
+        break;
+    }
+    case EGesture::Snort:
+    {
+        // Fallback hand targets of "Costas da mão"; the recorded clip (ShadyportSnortClip) takes over the body.
+        const float Tap=Ease(.16f,.3f,Phase)*(1.f-Ease(.4f,.46f,Phase));
+        const float Nose=Ease(.36f,.42f,Phase)*(1.f-Ease(.5f,.62f,Phase));
+        Out.Left=FMath::Lerp(FVector(8.f,24.f,-30.f),FVector(4.f,14.f,12.f),Nose);
+        Out.Right=FMath::Lerp(FVector(-10.f,28.f,-22.f),Out.Left+FVector(-4.f,4.f,8.f),Tap);
+        Out.HeadPitch=-8.f*Nose;
+        Out.RightGrip=1.f;
+        Out.LeftFingers=FVector(-.6f,.6f,-.2f);
+        break;
+    }
     default: break;
     }
     return Out;
@@ -204,6 +231,31 @@ FView View(EGesture Gesture,float Phase,double Age)
         Out.Turn=FRotator(-24.f+12.f*Strike,0,0);
         break;
     }
+    case EGesture::Inject:
+    {
+        // Into the frame to show the syringe, out of it at the bottom for the stab, flicked away to the right.
+        const float Show=Ease(.08f,.2f,Phase)*(1.f-Ease(.28f,.33f,Phase));
+        const float Stab=Ease(.29f,.34f,Phase)*(1.f-Ease(.76f,.82f,Phase));
+        const float Toss=Ease(.82f,.88f,Phase)*(1.f-Ease(.9f,.97f,Phase));
+        const float Hidden=1.f-Ease(.04f,.14f,Phase)*(1.f-Ease(.9f,.98f,Phase));
+        const float Shiver=Ease(.33f,.36f,Phase)*(1.f-Ease(.42f,.5f,Phase))*float(FMath::Sin(Age*2.*PI*9.));
+        Out.Offset=FVector(5.f*Show-3.f*Stab,-4.f*Show+12.f*Toss,7.f*Show-17.f*Stab+3.f*Toss-28.f*Hidden+.8f*Shiver);
+        Out.Turn=FRotator(16.f*Show-30.f*Stab,6.f*Toss,-18.f*Show+34.f*Toss);
+        break;
+    }
+    case EGesture::Snort:
+    {
+        // "Costas da mão" over 3.2 s: the bag comes up into the lower frame (0.6-1.3 s), the left fist
+        // rises to the nose under the camera (1.16-1.5 s), the head jerks (1.54 s) and the right hand
+        // rubs the nose (1.78-1.92 s). The hands stay in the lower half so the road ahead stays visible.
+        const float Show=Ease(.14f,.22f,Phase)*(1.f-Ease(.34f,.4f,Phase));
+        const float Nose=Ease(.34f,.39f,Phase)*(1.f-Ease(.47f,.53f,Phase));
+        const float Jerk=Ease(.47f,.49f,Phase)*(1.f-Ease(.5f,.57f,Phase));
+        const float Rub=Ease(.53f,.56f,Phase)*(1.f-Ease(.6f,.67f,Phase));
+        Out.Offset=FVector(3.f*Show-6.f*Nose-3.f*Rub,-2.f*Show-7.f*Nose-2.f*Rub,1.f*Show+6.f*Nose+3.f*Rub-4.f*Jerk);
+        Out.Turn=FRotator(14.f*Show+22.f*Nose+9.f*Rub+5.f*Jerk,0,-12.f*Show+10.f*Nose-5.f*Rub);
+        break;
+    }
     case EGesture::Vest:
         Out.Offset=FVector(-3.f,-5.f,9.f-10.f*Ease(.1f,.5f,Phase)*(1.f-Ease(.85f,1.f,Phase)));
         break;
@@ -239,11 +291,33 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
         return true;
     }
     case Dobra:    Look={Round,TEXT("M_foam"),FVector(.06,.06,.08),FVector(2,0,3),FRotator(0,0,90)}; break;
-    case Cafe:     Look={Round,TEXT("M_amber"),FVector(.075,.075,.10),FVector(3,0,4),FRotator(0,0,0)}; break;
+    case Cocaine:
+        // The approved "Do bolso" bag (4 x 5 cm, zip on +Z), pinched by its top corner. On the body
+        // UpdateConsume moves it each frame to the hand_r place recorded from the study (Cheirar.bin).
+        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine.SM_Cocaine")))
+        {
+            Holder->SetStaticMesh(Mesh);
+            Holder->EmptyOverrideMaterials();
+            Holder->SetRelativeScale3D(FVector(1));
+            Holder->SetRelativeLocationAndRotation(FVector(2,0,2.2),FRotator(0,0,0));
+            return true;
+        }
+        Look={Cube,TEXT("M_foam"),FVector(.04,.006,.05),FVector(2,0,2.2),FRotator(0,0,0)}; break;
     case Fonte:    Look={Round,TEXT("M_sea"),FVector(.085,.085,.19),FVector(3,0,6),FRotator(0,0,0)}; break;
     case Conserva: Look={Round,TEXT("M_steel"),FVector(.075,.075,.10),FVector(3,0,4),FRotator(0,0,0)}; break;
     case Posto:    Look={Cube,TEXT("M_red"),FVector(.20,.07,.14),FVector(3,-2,6),FRotator(0,0,0)}; break;
     case Estiva:   Look={Cube,TEXT("M_steel"),FVector(.035,.035,.24),FVector(2,0,10),FRotator(0,0,0)}; break;
+    // Placed each frame by AimSyringe.
+    case Seringa:
+        // The modelled syringe (length along X, needle at +X); the amber cylinder stays as fallback.
+        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Seringa/SM_Seringa.SM_Seringa")))
+        {
+            Holder->SetStaticMesh(Mesh);
+            Holder->EmptyOverrideMaterials();
+            Holder->SetRelativeScale3D(FVector(1));
+            return true;
+        }
+        Look={Round,TEXT("M_amber"),FVector(.022,.022,.13),FVector(0,0,0),FRotator(0,0,0)}; break;
     default:
         Holder->SetStaticMesh(nullptr);
         return false;
@@ -254,5 +328,29 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
     Holder->SetRelativeLocationAndRotation(Look.Place,Look.Turn);
     Holder->SetRelativeScale3D(Look.Scale);
     return true;
+}
+
+bool SyringeHeld(float Phase)
+{
+    return Phase>=.10f && Phase<.88f;
+}
+
+void AimSyringe(UStaticMeshComponent* Holder,const USkeletalMeshComponent& Hand)
+{
+    if (!Holder || !Holder->GetStaticMesh() || Hand.GetBoneIndex(TEXT("pinky_01_r"))==INDEX_NONE) return;
+    const FTransform Socket=Hand.GetSocketTransform(TEXT("HandGrip_R"));
+    const FVector Wrist=Hand.GetBoneLocation(TEXT("hand_r")), Middle=Hand.GetBoneLocation(TEXT("middle_01_r"));
+    const FVector Index=Hand.GetBoneLocation(TEXT("index_01_r")), Pinky=Hand.GetBoneLocation(TEXT("pinky_01_r"));
+    const FVector Across=(Pinky-Index).GetSafeNormal(), Along=(Middle-Wrist).GetSafeNormal();
+    if (Across.IsNearlyZero() || Along.IsNearlyZero()) return;
+    const FVector Palm=FVector::CrossProduct(Along,Across).GetSafeNormal();
+    // The fist closes a little beyond the knuckles, on the palm side.
+    const FVector Fist=Middle+Along*1.5+Palm*3.5;
+    constexpr double Length=13.;
+    const FVector Centre=Fist+Across*(Length*.5-4.);
+    const FVector Axis=Socket.InverseTransformVectorNoScale(Across);
+    // SM_Seringa lies along X with the needle on the pinky side; the fallback cylinder stands along Z.
+    const bool Modelled=Holder->GetStaticMesh()->GetName()==TEXT("SM_Seringa");
+    Holder->SetRelativeLocationAndRotation(Socket.InverseTransformPositionNoScale(Centre),FQuat::FindBetweenNormals(Modelled ? FVector::ForwardVector : FVector::UpVector,Axis));
 }
 }

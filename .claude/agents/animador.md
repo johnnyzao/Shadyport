@@ -28,6 +28,7 @@ skills:
 ## Validação
 
 - Confirma em imagem o contacto das mãos, a frente a 3/4, o perfil e a terceira pessoa. Verifica também a primeira pessoa quando a ação lá for visível.
+- Aplica a secção «Anatomia obrigatória das animações» do `AGENTS.md`: amplitudes articulares humanas e nenhuma penetração no próprio corpo, noutra personagem ou no chão, verificadas fotograma a fotograma.
 - Procura penetrações, pés a deslizar, cotovelos invertidos, saltos nas transições e ciclos que não fecham.
 - Guarda os ficheiros de teste em `output/<execução>/`, na raiz do Shadyport, e as fontes em `Assets/`, na família certa. No fim, apaga só os teus temporários.
 

@@ -9,12 +9,16 @@ namespace ShadyportTrade
     {
         Empty, Bica, Vazante, Giro, Mareta, Calafate,
         Lota, Barra, Turno, Vigia, Ribeira, Escuta, Norteiro,
-        Estiva, Fonte, Dobra, Conserva, Posto, Cafe, Plate, Count
+        Estiva, Fonte, Dobra, Conserva, Posto, Cocaine, Plate, Seringa, Count
     };
     constexpr int Price[Count]={0,1200,5000,9000,15000,40000,4000,7500,10000,15000,40000,
-                                2700,12000,750,50,75,125,350,180,180};
+                                2700,12000,750,50,75,125,350,180,180,25000};
     constexpr int Cells[]={2,4,5,6,8,5};
-    constexpr int Size[]={1,1,3,1,1,1,3,2,1};
+    constexpr int Size[]={1,1,3,1,1,1,3,1,1,1};
+    // Cocaine: the approved "Costas da mão" gesture lasts 3.2 s while running; the sprint boost lasts 10 s.
+    constexpr double CocaineSeconds=3.2;
+    constexpr double CocaineBoost=10.;
+    constexpr double CocaineWait=60.;
     constexpr int Limit=2000000000;
     constexpr int MaxLoad=9;
     // Four bits per supply. Plate is the first slot above the old 32-bit stock.

@@ -63,6 +63,26 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 
 - Preserva a [mira original](Docs/Identidade/Mira.md) como predefinição: a bolinha sem apontar e o ponto mais pequeno ao apontar pela mira da arma. O jogador pode trocá-la em **Definições → Mira**. Ao alterar o HUD, a câmara ou as armas, não mudes a predefinição nem a escolha guardada, e mantém válidos os códigos `FUGA…` já partilhados.
 
+## Anatomia obrigatória das animações
+
+- Nenhuma pose, chave ou fotograma intermédio pode ultrapassar a amplitude articular humana. Medem-se os ângulos a partir da pose de referência:
+
+  | Articulação | Amplitude |
+  | --- | --- |
+  | Anca | flexão de -20° a 120°, abdução de -25° a 45°, rotação de ±40° |
+  | Joelho | 0° a 150° |
+  | Tornozelo | flexão de -20° a 50°, inclinação lateral de ±20° |
+  | Ombro | extensão até 60°. A clavícula acompanha a elevação e a protração do braço (ritmo escapuloumeral) |
+  | Cotovelo | 0° a 145° |
+  | Punho | flexão de -70° a 75°, desvio de ±25°, prono-supinação de ±95° |
+  | Pescoço | inclinação de -60° a 50°, rotação de ±75°, inclinação lateral de ±40° |
+  | Coluna | inclinação de -35° a 70°, rotação de ±40°, inclinação lateral de ±35° |
+
+- A torção do braço e da coxa reparte-se pelos ossos de torção. O antebraço e a canela nunca rodam sobre si próprios para lá do limite. Os pés e os dedos dos pés não torcem para compensar a perna.
+- Nenhuma parte do corpo entra noutra parte do mesmo corpo, noutra personagem ou no chão. Valida as colisões na malha visível, com as proporções desse corpo e não só com as do esqueleto condutor, incluindo as mãos, os dedos, os pés e as pegas entre duas personagens. A tolerância é de 1,2 cm, que corresponde ao contacto de pele.
+- Num contacto entre duas personagens, só uma persegue a outra. A outra mantém um alvo próprio, para os membros não se puxarem em círculo.
+- Verifica todas as ações, fotograma a fotograma, antes de mostrar uma preview ou de integrar no Unreal. A referência é o verificador do estudo de knockdown (`anatomia.js` em `output/knock-anim-1217/preview/`, também no `Caido-Estudo01.zip`).
+
 ## Inventário de Administrador e nomes de pastas
 
 - **Regra obrigatória de itens:** sempre que for criado um novo item, arma, utilitário, peça de equipamento/loja, veículo ou objeto jogável no Shadyport, tem de ficar automaticamente visível e gerável/equipável no **Menu de Administrador** dentro de **A minha base** (`K`, implementado em `Source/Shadyport/UI/ShadyportAdminMenu.cpp`). Regista o novo item na respetiva tabela canónica (`Estaleiro::Designs`, `Caldeira`, `ShadyportTrade`, `ShadyportFleet::Catalog`) ou como asset sob `/Game/Shadyport/` — se introduzires uma nova família de itens que não passe por esses registos, liga-a também a `FShadyportAdminMenu::RefreshCatalog()` e `FShadyportAdminMenu::Execute()` no mesmo trabalho, sem o utilizador ter de pedir.

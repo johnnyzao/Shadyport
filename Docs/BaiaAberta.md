@@ -79,6 +79,16 @@ O banco mantém o trabalho civil. O limite configurado de 24 ligações é provi
 
 **Regressão.** `Tests/check.ps1` verifica as regras puras. `python -B Tests/baia_aberta.py` usa três instâncias DebugGame do Unreal com perfis isolados. A prova coloca os jogadores em pontos de encontro, injeta input e observa estado replicado e os depósitos. Para ver a cifra, a entrada no cais e o regresso à base, usa `--capture` com uma pasta temporária existente. A prova humana deve incluir encontrar o banco desde a garagem, escolher o caminho com o mercado a bloquear a reta do cais e decidir se vale a pena denunciar.
 
+## Knockdown, esquadras e seringa
+
+**Pedido de 17 de dezembro de 2026.** Quando a vida chega a zero por dano, o jogador cai em knock se tiver um colega de esquadra de pé. Caído, tem mais **100 de vida** para o finalizarem, que se esvaem em cerca de **30 s**. Rasteja devagar e não dispara, não aponta, não conduz nem interage. As placas deixam de proteger. Quem o finaliza fica com a eliminação.
+
+- **Último de pé:** sem colega de pé, morre logo. Quando o último de pé cai, os caídos da esquadra morrem também, a não ser que um deles tenha a seringa.
+- **Reviver:** junto de um colega caído, mantém **Interagir** (**E**) durante **5 s**. Os dois podem mexer-se desde que fiquem ao alcance. Largar a tecla, afastar-se ou deixar de estar de pé interrompe. O revivido volta com **75 de vida**. O sangramento para durante o reviver.
+- **Seringa (lendária):** só se usa caído, pela Hotbar ou pela mochila. Demora **4 s**, pode tomar-se a rastejar, interrompe-se com dano e levanta o jogador com **100 de vida**. Um jogador sem esquadra que tenha a seringa cai em knock em vez de morrer, para poder usá-la, a não ser que o finalizem. Por agora só se obtém no Menu de Administrador (**K**). A loja e o saque ficam por decidir.
+- **Esquadras na sala:** até 3 jogadores do mesmo lado. Vira-te para um colega a menos de 2,5 m e carrega em **Interagir** para o convidar. Quem recebe o convite faz o mesmo, em 20 s, para aceitar. Quem sai da sala sai também da esquadra. As guildas vão formar estas esquadras pelo menu, num trabalho à parte.
+- **Regras:** `Source/Shadyport/Gameplay/ShadyportDownRules.h`, testadas em `Tests/DownRules.cpp` pela `Tests/check.ps1`. Lógica no servidor em `Gameplay/ShadyportSquad.cpp`.
+
 ## Caldeira
 
 O atalho [Shadyport - Caldeira na Baia](Organizacao-FUGA.md#atalhos-técnicos) abre a Doca 09 como ladrão no projeto principal. A [sala Caldeira](Organizacao-FUGA.md#atalhos-técnicos) preserva o estudo original para comparar os modelos e os efeitos.

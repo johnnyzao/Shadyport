@@ -57,6 +57,16 @@ public:
     // The model's own transform relative to the HandGrip_R socket.
     FTransform HeldGrip=FTransform::Identity;
     bool bWasTuckedProxy=false;
+    // Knockdown, crawl, revive and syringe (ShadyportDownPose.inl). Integrated on the game thread.
+    // Velocity is in the body frame: +Y front, +X the runner's left.
+    void UpdateDown(const class AShadyportCharacter& Runner,const FVector& Velocity,float Dt);
+    // Eye height above the floor while knocked, standing up or kneeling to revive; negative otherwise.
+    float DownEye(const class AShadyportCharacter& Runner,float Standing) const;
+    float ReviveKneelWeight() const { return ReviveWeight*ReviveKneel; }
+    float ReviveBlend() const { return ReviveWeight; }
+    bool IsRising(double Now) const { return Now-RiseStart<RiseSecondsVisual; }
+    // The weapon is stowed for the knock or a revive; the rig redraws it when this clears.
+    bool bStowed=false;
     virtual void TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* TickFunction) override;
     virtual void FinalizeBoneTransform() override;
 
@@ -66,6 +76,15 @@ private:
     void BuildMirror(const FReferenceSkeleton& Ref);
     void ApplyMirror(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
     void PlaceHeldModel(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref);
+    void BuildDown(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const class AShadyportCharacter& Runner,double Turned);
+    void FinishDown(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const class AShadyportCharacter& Runner,double Turned);
+    static constexpr double RiseSecondsVisual=.75;
+    TArray<FTransform> LastFinal, DownSnap;
+    double FallStart=-100, RiseStart=-100;
+    bool bDownSeen=false, bSnapFall=false, bSnapRise=false;
+    float CrawlMove=0, CrawlCycle=0;
+    FVector CrawlTravel=FVector(0,1,0);
+    float ReviveWeight=0, ReviveKneel=1, HelpWeight=0;
     float MirrorLinear=0;
     float MirrorWeight=0;
     TWeakObjectPtr<const class USkeletalMesh> MirrorMesh;
@@ -109,6 +128,9 @@ private:
     bool bFrontSlide=false;
     float BlendAge=0;
     float CrouchWeight=0;
+    // The crouch as the arms and torso layers see it: eased over .3 s so the hold does not jump to the
+    // crouched grip in one frame (CrouchWeight follows the legs at a 60 ms time constant).
+    float CrouchUpper=0, CrouchUpperRaw=0;
     float SlideWeight=0;
     FVector StepDirection=FVector::ZeroVector;
     float Cycle=0;

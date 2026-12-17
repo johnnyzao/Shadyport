@@ -131,7 +131,7 @@ void AShadyportPlayerController::ServerAdminItem_Implementation(uint8 Kind,int32
 {
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     // Only the project's own assets, the same ones the catalogue lists.
-    if (!AdminMode() || !Runner || Kind>FShadyportAdminMenu::AssetMesh ||
+    if (!AdminMode() || !Runner || Kind>FShadyportAdminMenu::TestAction ||
         (!Path.IsEmpty() && !Path.StartsWith(TEXT("/Game/Shadyport/")))) return;
     FShadyportAdminMenu::FEntry Entry;
     Entry.Kind=FShadyportAdminMenu::EKind(Kind);

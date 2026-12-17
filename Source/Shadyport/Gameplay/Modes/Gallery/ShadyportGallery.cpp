@@ -320,6 +320,7 @@ void AShadyportGallery::Action(FKey K)
     if (View==EGalleryView::Menu)
     {
         if (bAlphaPage) { AlphaAction(K); return; }
+        if (GuildPage.bOpen) { GuildAction(K); return; }
         if (bBase)
         {
             const int32 Row=BaseRow,Car=GarageFocus;
@@ -351,6 +352,7 @@ void AShadyportGallery::Action(FKey K)
                 });
             }
             else if (MenuRow==ShadyportMenu::Alpha) OpenAlpha();
+            else if (MenuRow==ShadyportMenu::Guild) OpenGuild();
             else if (MenuRow==ShadyportMenu::Map) OpenMap();
             else LeaveMenu([](AShadyportGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });
         }
@@ -445,6 +447,7 @@ void AShadyportGallery::PlayerTick(float Dt)
     UpdateCamera(Dt);
     ShadyportSfx::Menu(this,WorldMap.TakeCue(),true);
     if (bMap && !bBase && View==EGalleryView::Menu) MapResult(ShadyportWorldMap::Tick(WorldMap,Dt));
+    GuildTick(Dt);
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);
 #if !UE_BUILD_SHIPPING

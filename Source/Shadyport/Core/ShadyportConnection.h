@@ -72,8 +72,10 @@ public:
     UPROPERTY(Replicated) double SaleStart=-1;
     UPROPERTY(Replicated) int32 Applying=0;
     UPROPERTY(Replicated) double ApplyEnd=0;
-    UPROPERTY(Replicated) double CoffeeUntil=0;
-    double CoffeeReady=0, NextTrade=0, NextHeal=0;
+    UPROPERTY(Replicated) double CocaineUntil=0;
+    // Server world time of the next allowed dose. Replicated so the hotbar can count it down.
+    UPROPERTY(Replicated) double CocaineReady=0;
+    double NextTrade=0, NextHeal=0;
     int32 Bandages=0, Meals=0, HealthAtUse=0,ArmorAtUse=0;
     bool bWaterUsed=false;
     TWeakObjectPtr<class AShadyportCar> RepairTarget;
@@ -99,6 +101,8 @@ public:
     bool FieldOwnsDesign(uint8 Design) const;
     bool FieldFitsCase() const;
     bool FieldFitsTradeItem(uint8 Kind) const;
+    // Any carried field item of this kind (ShadyportSquad.cpp).
+    bool FieldCarries(uint8 Kind) const;
     bool ConsumeFieldSupply(int32 Kind);
     UFUNCTION(Server,Reliable) void ServerFieldAccess(int32 Request,uint8 Mode,AActor* Target);
     UFUNCTION(Server,Reliable) void ServerFieldMove(int32 Request,int32 Item,uint8 Zone,int32 Cell);

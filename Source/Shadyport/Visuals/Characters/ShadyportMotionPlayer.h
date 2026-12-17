@@ -34,6 +34,8 @@ struct FShadyportMotionPlayer
     bool bStudy=false;
     double BackwardLow=0.;
     int32 Clip() const { return Current; }
+    double ClipTime() const { return Time; }
+    double BlendAge() const { return Blend; }
     double Seconds() const { return Time; }
 private:
     TWeakObjectPtr<const USkeletalMesh> Skeleton;

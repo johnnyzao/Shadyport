@@ -41,3 +41,13 @@ Com o caminho do UnrealEditor-Cmd.exe em `$editorCmd`, executa o [importador](..
 ```
 
 A opção `-BrumaIcons` importa apenas `/Game/Shadyport/Art/Barro/HUD/BrumaIcons.BrumaIcons`. A textura usa o grupo UI, compressão de ícones, sRGB, sem mipmaps e com streaming desativado.
+
+## Ícones de itens como fotografias das armas
+
+No inventário de campo, os itens mostram-se como as armas: o modelo 3D deitado, de perfil a três quartos, facetado e em barro mate, sem fundo, halo ou contorno. A **Seringa** (`ShadyportTrade::Seringa`) é a primeira peça refeita desta forma (17 de dezembro de 2026). Substitui a proposta 2D «Âmbar», que o jogador considerou diferente das armas.
+
+- **Modelo:** [Assets/Equipamento/Seringa/modelar.py](../../Assets/Equipamento/Seringa/modelar.py) (Blender 4.5) gera `SM_Seringa.fbx`, `paleta.json` e o ícone [T_Field_20.png](../../Assets/Interface/Inventario/T_Field_20.png). A seringa fica deitada em X, com a agulha do lado do cano das armas. O lendário lê-se no dourado `DCA03A` das asas e anéis e no líquido âmbar `F7921E`.
+- **Importar:** `SHADYPORT_EQUIPAMENTO=Seringa` com [Tools/import_equipamento.py](../../Tools/import_equipamento.py), corrido pelo UnrealEditor-Cmd com `-ExecutePythonScript`. Importa `/Game/Shadyport/Equipamento/Seringa/SM_Seringa` com os `MI_Equip_*` sobre `M_Clay` e o ícone `T_Field_20`.
+- **Onde aparece:** o inventário, o hotbar e a carta de ação carregam `T_Field_20`. O Menu de Administrador e as lojas fotografam o `SM_Seringa` com `ShadyportStudio::Gear`, como o resto do equipamento.
+- **Cocaína** (`ShadyportTrade::Cocaine`, 17 de dezembro de 2026) substitui o café no mesmo índice. O saquinho aprovado é o **Do bolso**: zip de 4 × 5 cm, arqueado e vincado, com fecho Cobalto `285990`. [Assets/Equipamento/Cocaine/modelar.py](../../Assets/Equipamento/Cocaine/modelar.py) gera `SM_Cocaine.fbx`, `SM_Cocaine.glb`, `paleta.json` e [T_Field_18.png](../../Assets/Interface/Inventario/T_Field_18.png). Importa-se com `SHADYPORT_EQUIPAMENTO=Cocaine`. O glifo Bruma [cocaina.svg](../../Assets/Interface/HUD/BrumaIcons/Cobalto/cocaina.svg), em Cobalto e Sal, serve o HUD, a carta e os menus. O estudo das cinco propostas fica em `output/coca-item-1217/preview`.
+- Ao refazer outro item, segue o mesmo enquadramento e verifica-o na célula, no hotbar e no Admin.

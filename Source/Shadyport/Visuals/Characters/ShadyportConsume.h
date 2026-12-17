@@ -8,7 +8,7 @@ class UStaticMeshComponent;
 // The same gesture drives the camera arms and the body seen by the shoulder view and other players.
 namespace ShadyportConsume
 {
-    enum class EGesture : uint8 { None, Plate, Wrap, Drink, Eat, Kit, Repair, Vest };
+    enum class EGesture : uint8 { None, Plate, Wrap, Drink, Eat, Kit, Repair, Vest, Inject, Snort };
 
     EGesture For(int32 Item);
 
@@ -45,6 +45,11 @@ namespace ShadyportConsume
         FRotator Turn=FRotator::ZeroRotator;
     };
     FView View(EGesture Gesture,float Phase,double Age);
+
+    // The syringe is in the hand between the draw and the toss.
+    bool SyringeHeld(float Phase);
+    // Lays the syringe across the closed fist, needle out of the little finger side.
+    void AimSyringe(UStaticMeshComponent* Holder,const class USkeletalMeshComponent& Hand);
 
     // Puts the article in the hand socket. Returns false when the gesture has no prop.
     bool Dress(UStaticMeshComponent* Holder,int32 Item);

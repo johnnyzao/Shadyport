@@ -3,6 +3,7 @@
 #include "ShadyportKeys.h"
 #include "ShadyportTamborCanvas.h"
 #include "ShadyportCaldeira.h"
+#include "ShadyportTradeRules.h"
 
 namespace ShadyportFieldInventoryUI
 {
@@ -404,6 +405,14 @@ namespace
         }
     }
 
+    // A dose still waiting: the slot darkens from the top as the wait runs out and shows the seconds left.
+    void Cooldown(const FClay& B,const FArea& A,float Wait)
+    {
+        const float Share=FMath::Clamp(Wait/float(ShadyportTrade::CocaineWait),0.f,1.f);
+        B.Panel(A.X+2,A.Y+2,A.W-4,(A.H-4)*Share,Paint(0x0c1726,.70f),3);
+        B.Label(FString::Printf(TEXT("%d s"),FMath::CeilToInt32(Wait)),A.CX(),A.CY()-4,17,ShadyportHUDCanvas::Sand,A.W-6,true);
+    }
+
     void DrawHotbar(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
     {
         const bool Closed=V.Mode==EMode::Closed;
@@ -444,6 +453,7 @@ namespace
                     }
                     else if (I->Ammo.Capacity) I->Ammo.Draw(B,I->Name,A.X,A.Y+A.H,A.W,Active);
                     else B.Label(I->Name,A.CX(),A.Y+A.H-11,13,White,A.W-8,true);
+                    if (I->Wait>0) Cooldown(B,A,I->Wait);
                 }
                 else B.Panel(A.CX()-6,A.CY()-1,12,2,Tint,1);
                 if (N>=0)
@@ -462,6 +472,7 @@ namespace
                 Art(B,*I,{A.X+5,A.Y+6,A.W-10,A.H-30});
                 if (I->Ammo.Capacity) I->Ammo.Draw(B,I->Name,A.X,A.Y+A.H,A.W,Active);
                 else B.Label(I->Name,A.CX(),A.Y+A.H-14,15,White,A.W-7,true);
+                if (I->Wait>0) Cooldown(B,A,I->Wait);
             }
             else Plus(B,A,Hover);
             Badge(B,A.X+A.W-24,A.Y+5,N,Active);

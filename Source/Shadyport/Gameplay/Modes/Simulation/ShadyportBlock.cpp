@@ -76,9 +76,9 @@ void FShadyportBlock::Begin(AShadyportGameMode& GM)
         PS->SetPlayerId(10000+I);
         PS->SetIsABot(true);
         PS->Profile=Shop.bLab ? ShadyportCity::Thief : I==3 ? ShadyportCity::Civil : I==2 || I==5 || I>=6 ? ShadyportCity::Police : ShadyportCity::Thief;
-        if (Shop.bLab) ShadyportNametags::DressBot(*PS);
         Bot->BotNumber=I;
         Bot->bBotEast=PS->bEast=PS->Profile==ShadyportCity::Police;
+        if (Shop.bLab) ShadyportNametags::DressBot(*PS);
         Bot->SetPlayerState(PS);
         auto* Movement=Bot->GetCharacterMovement();
         Movement->bRunPhysicsWithNoController=true;
@@ -338,9 +338,39 @@ void FShadyportBlock::Walk(AShadyportCharacter& Bot)
     }
 }
 
+// A target bot lent to the player's squad from the admin menu: it follows and revives its mates.
+bool FShadyportBlock::SquadFollow(AShadyportCharacter& Bot)
+{
+    auto* World=Bot.GetWorld();
+    auto* GM=World->GetAuthGameMode<AShadyportGameMode>();
+    if (!GM || !Bot.OnFootNow()) return Bot.Downed();
+    if (Bot.Patient) return true;
+    AShadyportCharacter* Lead=nullptr;
+    AShadyportCharacter* Hurt=nullptr;
+    for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+    {
+        if (*It==&Bot || It->Out() || !Bot.SquadMate(**It)) continue;
+        if (It->Downed()) { if (!It->Rescuer) Hurt=*It; }
+        else if (!It->IsBot()) Lead=*It;
+    }
+    auto* Goal=Hurt ? Hurt : Lead;
+    if (!Goal) return false;
+    const FVector Way=Goal->GetActorLocation()-Bot.GetActorLocation();
+    const FRotator Facing(0,Way.Rotation().Yaw,0);
+    Bot.SetActorRotation(FMath::RInterpConstantTo(Bot.GetActorRotation(),Facing,World->GetDeltaSeconds(),540));
+    if (Way.Size2D()<=(Hurt ? 120. : 260.))
+    {
+        if (Hurt) GM->SquadInteract(&Bot);
+        return true;
+    }
+    Bot.AddMovementInput(Way.GetSafeNormal2D(),1.f,true);
+    return true;
+}
+
 void FShadyportBlock::Roam(AShadyportCharacter& Bot)
 {
     if (!bReady || bPaused || Bot.Out() || HoldRig(Bot)) return;
+    if (Bot.SquadId() && SquadFollow(Bot)) return;
     const double Now=Bot.GetWorld()->GetTimeSeconds();
     auto& A=Agents[Bot.BotNumber];
     // The deadline also covers a blocked path, so a bot never pushes against a parked car for long.

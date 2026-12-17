@@ -19,7 +19,8 @@ void AShadyportPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProp
     DOREPLIFETIME(AShadyportPlayerController,SaleStart);
     DOREPLIFETIME(AShadyportPlayerController,Applying);
     DOREPLIFETIME(AShadyportPlayerController,ApplyEnd);
-    DOREPLIFETIME(AShadyportPlayerController,CoffeeUntil);
+    DOREPLIFETIME(AShadyportPlayerController,CocaineUntil);
+    DOREPLIFETIME(AShadyportPlayerController,CocaineReady);
     DOREPLIFETIME(AShadyportPlayerController,bCard);
     DOREPLIFETIME(AShadyportPlayerController,Cipher);
     DOREPLIFETIME(AShadyportPlayerController,Decoded);

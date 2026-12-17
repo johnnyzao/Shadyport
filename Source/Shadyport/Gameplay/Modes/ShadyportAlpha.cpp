@@ -80,7 +80,8 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
     // Lookout: the two-plate vest, so a plate change happens early in every duel.
     Wallet.Vest=Vigia;
     Wallet.Owned=1<<Vigia;
-    Wallet.Carry=Unit(Plate)*ShadyportAlpha::Plates+Unit(Dobra)*ShadyportAlpha::Bandages+Unit(Posto)*ShadyportAlpha::Kits;
+    Wallet.Carry=Unit(Plate)*ShadyportAlpha::Plates+Unit(Dobra)*ShadyportAlpha::Bandages+Unit(Posto)*ShadyportAlpha::Kits+
+        Unit(Seringa)*ShadyportAlpha::Syringes+Unit(Cocaine)*ShadyportAlpha::Cocaines;
     // Weapons and shortcuts chosen by the player survive a knockout.
     if (!bFieldReady) BeginField(Runner);
     UpdateMarketVest(Runner,Vigia,true);

@@ -1,0 +1,11 @@
+{
+  "name": "shadyport-guilds",
+  "private": true,
+  "type": "module",
+  "description": "Shadyport guild service. Runs locally on Node 24 with no dependencies, or as a Cloudflare Worker with D1.",
+  "scripts": {
+    "start": "node local/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=24" }
+}

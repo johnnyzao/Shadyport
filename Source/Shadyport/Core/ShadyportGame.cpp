@@ -1,5 +1,11 @@
 #include "ShadyportGame.h"
 #include "ShadyportNametags.h"
+#if !UE_BUILD_SHIPPING
+#include "ShadyportDownTest.h"
+#endif
+#include "ShadyportGuildTicket.h"
+#include "ShadyportGuildEmblem.h"
+#include "ShadyportDownRules.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportHomeMode.h"
 #include "ShadyportCity.h"
@@ -61,6 +67,8 @@ void AShadyportPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
     DOREPLIFETIME(AShadyportPlayerState,Street);
     DOREPLIFETIME(AShadyportPlayerState,bWanted);
     DOREPLIFETIME(AShadyportPlayerState,bEast);
+    DOREPLIFETIME(AShadyportPlayerState,Squad);
+    DOREPLIFETIME(AShadyportPlayerState,SquadInviteFrom);
     DOREPLIFETIME(AShadyportPlayerState,Knockouts);
     DOREPLIFETIME(AShadyportPlayerState,bReturning);
     DOREPLIFETIME(AShadyportPlayerState,GuildTag);
@@ -617,6 +625,7 @@ FString AShadyportGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNet
     // PreLogin is not a reservation. Claim on the game thread before Super selects a start.
     auto* PS=PC->GetPlayerState<AShadyportPlayerState>();
     const auto* GS=GetGameState<AShadyportGameState>();
+    ShadyportGuildTicket::FSquad TicketSquad;
     if (!PS || !GS || UGameplayStatics::GetIntOption(Options,TEXT("SpectatorOnly"),0))
         return TEXT("This match only accepts players.");
     if (UGameplayStatics::HasOption(Options,TEXT("Alpha")) && !GS->bAlpha) return ShadyportAlpha::WrongRoom;
@@ -628,6 +637,13 @@ FString AShadyportGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNet
         PS->Profile=uint8(Job);
         PS->bEast=Job==ShadyportCity::Police;
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CITY profile=%d"),Job);
+        // Guild squad ticket: checked offline before anything is reserved for this player.
+        if (const FString Ticket=UGameplayStatics::ParseOption(Options,TEXT("Squad")); !Ticket.IsEmpty() && !GS->Block)
+        {
+            const FString Refusal=ShadyportGuildTicket::Verify(Ticket,UGameplayStatics::ParseOption(Options,TEXT("Player")),
+                Job,ShadyportGuildTicket::TrustedKey(),FDateTime::UtcNow().ToUnixTimestamp(),TicketSquad);
+            if (!Refusal.IsEmpty()) return Refusal;
+        }
         if (!GS->Block)
         {
             const FString Garage=UGameplayStatics::ParseOption(Options,TEXT("Garagem"));
@@ -652,6 +668,7 @@ FString AShadyportGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNet
     }
     // 3 to 10 characters, or a unique PlayerNNNN: nobody joins without a name.
     ChangeName(PC,ShadyportNametags::CleanName(UGameplayStatics::ParseOption(Options,TEXT("ShadyportName")),PS->GetPlayerId()),false);
+    if (!TicketSquad.Squad.IsEmpty()) JoinGuildSquad(*PS,TicketSquad.Squad,TicketSquad.Tag,TicketSquad.Emblem);
     PS->ForceNetUpdate();
     return FString();
 }
@@ -660,6 +677,27 @@ void AShadyportGameMode::ChangeName(AController* Controller,const FString& NewNa
 {
     const auto* PS=Controller ? Controller->GetPlayerState<APlayerState>() : nullptr;
     Super::ChangeName(Controller,ShadyportNametags::CleanName(NewName,PS ? PS->GetPlayerId() : 0),bNameChange);
+}
+
+void AShadyportGameMode::JoinGuildSquad(AShadyportPlayerState& PS,const FString& GuildSquad,const FString& Tag,const FString& Emblem)
+{
+    // The nametag shows what the service signed, not what the client claims.
+    ShadyportGuildEmblem::FDesign Design;
+    if (ShadyportGuildEmblem::ValidTag(Tag) && ShadyportGuildEmblem::Decode(Emblem,Design))
+    {
+        PS.GuildTag=Tag;
+        PS.GuildLook=int32(ShadyportGuildEmblem::PackLook(Design));
+        PS.bGuildSigned=true;
+    }
+    // The service id maps to one room squad id; the room still enforces three per squad.
+    int32& Squad=GuildSquads.FindOrAdd(GuildSquad);
+    if (!Squad) Squad=NextSquad++;
+    int32 Members=0;
+    for (const APlayerState* Other : GetGameState<AShadyportGameState>()->PlayerArray)
+        if (const auto* Mine=Cast<AShadyportPlayerState>(Other); Mine && Mine!=&PS && Mine->Squad==Squad) ++Members;
+    if (Members>=ShadyportDown::SquadSize) return;
+    PS.Squad=Squad;
+    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SQUAD guild=%s room=%d members=%d"),*GuildSquad,Squad,Members+1);
 }
 
 AActor* AShadyportGameMode::ChoosePlayerStart_Implementation(AController* Player)
@@ -781,6 +819,7 @@ void AShadyportGameMode::DropCase(bool bRecover)
 void AShadyportGameMode::Interact(AShadyportCharacter* Player,int32 ExpectedRevision,bool bDrop)
 {
     auto* GS = GetGameState<AShadyportGameState>();
+    if (!bDrop && GS->Elapsed()>=0 && SquadInteract(Player)) return;
     if (!Player || !Player->OnFootNow() || ExpectedRevision != Rules.Revision ||
         GS->Elapsed()<0) return;
     if (GS->bCity)
@@ -874,6 +913,8 @@ void AShadyportGameMode::LeavePlay(AController* Exiting)
 {
     if (auto* P=Cast<AShadyportCharacter>(Exiting->GetPawn()); P && P->Ride) P->Dismount(true);
     if (Holder.IsValid() && Holder->GetController()==Exiting) DropCase(false);
+    // Leaving the room leaves the squad; a knocked runner without a syringe is eliminated.
+    LeaveSquad(Exiting->GetPlayerState<AShadyportPlayerState>());
 }
 
 void AShadyportGameMode::Logout(AController* Exiting)
@@ -887,6 +928,9 @@ void AShadyportGameMode::Logout(AController* Exiting)
 void AShadyportGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+#if !UE_BUILD_SHIPPING
+    if (FShadyportDownTest::Enabled()) FShadyportDownTest::Tick(*this);
+#endif
     auto* GS = GetGameState<AShadyportGameState>();
     if (!GS || GS->StartSeconds<0) return;
     if (GS->Block)

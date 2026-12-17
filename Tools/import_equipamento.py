@@ -1,6 +1,8 @@
 """Import the approved equipment of the Tide House.
 
 SHADYPORT_EQUIPAMENTO=Carvao imports only the approved plate and its icon.
+SHADYPORT_EQUIPAMENTO=Seringa imports only the legendary syringe and its icon.
+SHADYPORT_EQUIPAMENTO=Cocaine imports only the approved bag (Do bolso) and its icon.
 SHADYPORT_EQUIPAMENTO=Faltam imports only the pieces without a model and leaves the others untouched.
 """
 
@@ -49,13 +51,17 @@ assert clay, "M_Clay"
 
 choice = os.environ.get("SHADYPORT_EQUIPAMENTO")
 plate = choice == "Carvao"
+syringe = choice == "Seringa"
+# Single pieces with their own folder in Assets/Equipamento and their field inventory icon.
+icons = {"Carvao": "T_Field_19", "Seringa": "T_Field_20", "Cocaine": "T_Field_18"}
+single = choice in icons
 missing = choice == "Faltam"
 if missing:
     packs = {k: v for k, v in packs.items() if not assets.does_asset_exist(f"{destination}/SM_{v}")}
-if plate:
-    staging = project / "Assets/Equipamento/Carvao"
+if single:
+    staging = project / "Assets/Equipamento" / choice
     colors = json.loads((staging / "paleta.json").read_text())
-    destination += "/Carvao"
+    destination += "/" + choice
 else:
     with zipfile.ZipFile(kit) as source:
         colors = json.loads(source.read("malhas/paleta.json"))
@@ -149,10 +155,10 @@ def import_pack(name):
     u.log(f"SHADYPORT_EQUIPAMENTO {asset_name} bounds={bounds.min}..{bounds.max} materials={len(slots)} triangles={counts}")
 
 
-if plate:
-    import_pack("Carvao")
+if single:
+    import_pack(choice)
     import runpy
-    runpy.run_path(str(project / "Tools/import_field_icons.py"), init_globals={"only_icon": "T_Field_19"})
+    runpy.run_path(str(project / "Tools/import_field_icons.py"), init_globals={"only_icon": icons[choice]})
 else:
     for pack in packs.values():
         import_pack(pack)

@@ -56,11 +56,19 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UPROPERTY(Replicated) int32 Knockouts = 0;
     UPROPERTY(Replicated) bool bReturning = false;
+    // Squad of up to three on the same side, inside this room (ShadyportSquad.cpp). Zero is solo.
+    // Guilds will later fill this id when the squad joins the room together.
+    UPROPERTY(Replicated) int32 Squad = 0;
+    // Pending invitation: the player id that invited this player, or zero.
+    UPROPERTY(Replicated) int32 SquadInviteFrom = 0;
+    double SquadInviteUntil = 0;
     // Guild shown on the nametag (UI/ShadyportNametags.cpp): exactly three letters A to Z and the
     // packed emblem of ShadyportGuildEmblem, or an empty tag and -1 without a guild.
     UPROPERTY(Replicated) FString GuildTag;
     UPROPERTY(Replicated) int32 GuildLook = -1;
     UFUNCTION(Server,Reliable) void ServerGuild(const FString& Tag,int32 Look);
+    // Server only: tag and emblem came signed in the guild squad ticket. ServerGuild must not replace them.
+    bool bGuildSigned = false;
 };
 
 UCLASS()
@@ -173,6 +181,16 @@ public:
     void Interact(AShadyportCharacter* Player, int32 ExpectedRevision, bool bDrop);
     void ResetRunner(AShadyportCharacter* Player);
     void Eliminate(AShadyportCharacter* Victim);
+    // Health reached zero from damage: knocked when a squad mate stands or the runner carries a syringe.
+    void Fall(AShadyportCharacter* Victim);
+    // Knocked squad mates die when nobody in the squad stands any more.
+    void CheckSquadWipe(int32 Squad);
+    bool SquadInteract(AShadyportCharacter* Player);
+    void LeaveSquad(class AShadyportPlayerState* PS);
+    int32 NextSquad=1;
+    // Guild squads (ShadyportGuildTicket) by service id, mapped to room squad ids.
+    TMap<FString,int32> GuildSquads;
+    void JoinGuildSquad(class AShadyportPlayerState& PS,const FString& GuildSquad,const FString& Tag,const FString& Emblem);
     void Throw(AShadyportCharacter* Player,int32 ExpectedRevision);
 #if !UE_BUILD_SHIPPING
     bool bVaranda=false;
@@ -284,7 +302,35 @@ public:
     static constexpr double SeatMeshHeight=172.;
     bool East() const;
     bool Out() const { return ReturnAt>0; }
-    bool OnFootNow() const { return !Out() && !Ride; }
+    // Knockdown (ShadyportSquad.cpp). A knocked runner crawls, cannot fight, drive or interact,
+    // and keeps DownHP for an opponent to finish. Visuals read Downed(), Rescuer/Patient and Consuming.
+    UPROPERTY(Replicated) bool bKnocked = false;
+    UPROPERTY(Replicated) int32 DownHP = 0;
+    UPROPERTY(Replicated) double DownAt = 0;
+    // On the patient: the squad mate reviving it and the revive window (server clock).
+    UPROPERTY(Replicated) TObjectPtr<AShadyportCharacter> Rescuer;
+    UPROPERTY(Replicated) double RescueStart = 0;
+    UPROPERTY(Replicated) double RescueEnd = 0;
+    // On the reviver: the knocked squad mate it is reviving.
+    UPROPERTY(Replicated) TObjectPtr<AShadyportCharacter> Patient;
+    bool Downed() const { return bKnocked && !Out(); }
+    // Standing or knocked: still in the fight and can be hit.
+    bool Present() const { return !Out() && !Ride; }
+    bool OnFootNow() const { return !Out() && !Ride && !bKnocked && !Tumbling(); }
+    // Knocked over by a car (ShadyportRunOver.cpp): out of action for 2 s, then back on foot.
+    double TumbleAt = -10;
+    FVector TumbleDirection = FVector::ZeroVector;
+    bool Tumbling() const;
+    void TumbleTick();
+    int32 SquadId() const;
+    bool SquadMate(const AShadyportCharacter& Other) const;
+    bool CarriesSyringe() const;
+    void DownTick(float Dt);
+    void StopRescue(bool bNotice);
+    void Knock();
+    void StandUp(int32 Health);
+    float BleedCarry = 0;
+    bool bWasDown = false;
     bool IsBot() const {return BotNumber!=0;}
     int32 Plates() const { return ShadyportRules::PlateCount(Armor,PlateVest); }
     void SetPlateVest(uint8 Vest,bool bResetArmor);
@@ -352,8 +398,9 @@ public:
     // Struck by a car: the server launches the body, the owning client predicts the same launch.
     void Strike(const FVector& Launch);
     UFUNCTION(Client,Reliable) void ClientStrike(FVector_NetQuantize10 Launch);
-    // Car damage: the vest first, never a knockout (ShadyportImpact::RunOver).
-    void CarHit(int32 Amount,AShadyportCharacter* Source,const FVector& Direction);
+    // Knocked over by a car, never hurt (ShadyportImpact::RunOver). Every machine starts the 2 s fall.
+    void KnockOver(const FVector& Direction);
+    UFUNCTION(NetMulticast,Reliable) void Tumble(FVector_NetQuantizeNormal Direction);
     void Hatch(){ServerHatch();}
 private:
     void LoadMatchSettings();

@@ -20,11 +20,14 @@
 #include "ShadyportCrosshair.h"
 #include "ShadyportFpsRules.h"
 #include "ShadyportPings.h"
+#include "ShadyportNametags.h"
 #include "ShadyportShot.h"
 #include "ShadyportStore.h"
 #include "ShadyportTamborCanvas.h"
 #include "ShadyportNametags.h"
 #include "ShadyportKillFeed.h"
+#include "ShadyportDownRules.h"
+#include "ShadyportKeys.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -276,6 +279,55 @@ void AShadyportHUD::DrawHUD()
         return;
     }
     if (bDriving && !bMap) DrawHoldRing(*Canvas,P->CarHoldFraction());
+    if (!bMap)
+    {
+        const FString UseKey=ShadyportKeys::Name(EShadyportAction::Use);
+        const auto Progress=[&](float Top,const FString& Label,double Start,double End,FLinearColor Tint)
+        {
+            const float Fraction=End>Start ? FMath::Clamp(float((Now-Start)/(End-Start)),0.f,1.f) : 0.f;
+            FTambor{{Board}}.Band(CX,Top,420,58,.82f);
+            Board.Label(Label,CX,Top+18,17,Ivory,380,true);
+            Board.Bar(CX-170,Top+36,340,6,Fraction,Tint);
+        };
+        if (P->Downed())
+        {
+            // Knock health, then how to get up.
+            const bool bInjecting=P->Consuming==ShadyportTrade::Seringa;
+            FTambor{{Board}}.Band(CX,CY+60,560,96,.82f);
+            Board.Title(TEXT("Knocked"),CX,CY+82,30,Coral,240,true);
+            Board.Bar(CX-200,CY+104,400,8,FMath::Clamp(P->DownHP*.01f,0.f,1.f),Coral);
+            Board.Text(P->Rescuer ? TEXT("A squad mate is reviving you") : bInjecting ? TEXT("Keep clear of fire until the syringe is in") :
+                P->CarriesSyringe() ? TEXT("Use the syringe from the hotbar or backpack") : TEXT("Crawl to cover and wait for your squad"),
+                CX,CY+116,Ivory,.94f,520,true);
+            if (P->Rescuer) Progress(CY+170,TEXT("Being revived"),P->RescueStart,P->RescueEnd,Ivory);
+            else if (bInjecting) Progress(CY+170,TEXT("Injecting"),P->ConsumeStart,P->ConsumeEnd,Ivory);
+        }
+        else if (const auto* Down=P->Patient.Get())
+        {
+            Progress(CY+60,FString::Printf(TEXT("Reviving %s"),Down->GetPlayerState() ? *Down->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
+                Down->RescueStart,Down->RescueEnd,Ivory);
+        }
+        else if (P->OnFootNow() && P->SquadId())
+        {
+            // Prompt over the nearest knocked squad mate in reach.
+            for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
+            {
+                if (!P->SquadMate(**It) || !It->Downed() || It->Rescuer ||
+                    FVector::Dist(It->GetActorLocation(),P->GetActorLocation())>ShadyportDown::ReviveReach) continue;
+                FTambor{{Board}}.Band(CX,CY+46,400,36);
+                Board.Label(FString::Printf(TEXT("Hold %s to revive"),*UseKey),CX,CY+64,17,Ivory,360,true);
+                break;
+            }
+        }
+        if (const auto* Mine=P->GetPlayerState<AShadyportPlayerState>(); Mine && Mine->SquadInviteFrom && !P->Downed())
+            for (const APlayerState* Other : GetWorld()->GetGameState()->PlayerArray)
+                if (Other && Other->GetPlayerId()==Mine->SquadInviteFrom)
+                {
+                    Board.Label(FString::Printf(TEXT("%s invites you to their squad   /   Face them and press %s"),*Other->GetPlayerName(),*UseKey),
+                        CX,Height-210,16,Ivory,620,true);
+                    break;
+                }
+    }
 
     if (P->Utility && P->Utility<=Caldeira::Count && !bDriving && !bOwn && !bMap && !Menu->FieldOpen())
     {

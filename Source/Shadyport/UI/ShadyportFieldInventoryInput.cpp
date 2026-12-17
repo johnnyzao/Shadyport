@@ -8,6 +8,7 @@
 #include "ShadyportEstaleiro.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "GameFramework/GameStateBase.h"
 #include "InputKeyEventArgs.h"
 
 namespace
@@ -89,6 +90,9 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         if (!Item) continue;
         auto Shortcut=Card(*Item);
         Shortcut.Cell=I;
+        if (Item->Kind==ShadyportTrade::Cocaine)
+            if (const auto* State=GetWorld()->GetGameState())
+                Shortcut.Wait=FMath::Max(0.f,float(CocaineReady-State->GetServerWorldTimeSeconds()));
         if (Item->Id==HeldFieldId) V.ActiveSlot=I;
         if (IsUtility(Item->Kind))
         {
@@ -243,11 +247,13 @@ void AShadyportPlayerController::FieldButton(int32 Action)
 uint8 AShadyportPlayerController::HeldSupply() const
 {
     const auto* Item=HeldFieldId && bFieldReady ? Find(FieldPack,HeldFieldId) : nullptr;
-    return Item && Item->Kind>=ShadyportTrade::Estiva && Item->Kind<ShadyportTrade::Count ? Item->Kind : 0;
+    // Cocaine is never held: its hotbar key starts the use straight away.
+    return Item && Item->Kind>=ShadyportTrade::Estiva && Item->Kind<ShadyportTrade::Count && Item->Kind!=ShadyportTrade::Cocaine ? Item->Kind : 0;
 }
 
 void AShadyportPlayerController::SelectFieldItem(int32 Id)
 {
+    const int32 Previous=HeldFieldId;
     HeldFieldId=HeldFieldId==Id ? 0 : Id;
     if (!HeldFieldId) return;
     if (HeldSupply())
@@ -255,7 +261,11 @@ void AShadyportPlayerController::SelectFieldItem(int32 Id)
         if (FieldOpen()) CloseFieldInventory();
         return;
     }
-    HeldFieldId=0;
+    // Cocaine is used at once: whatever was selected before, a weapon or a held item, stays selected and comes back after the use.
+    const auto* Item=Find(FieldPack,Id);
+    const bool bCocaine=Item && Item->Kind==ShadyportTrade::Cocaine;
+    HeldFieldId=bCocaine ? Previous : 0;
+    if (bCocaine && FieldOpen()) CloseFieldInventory();
     ServerFieldUse(Id);
 }
 

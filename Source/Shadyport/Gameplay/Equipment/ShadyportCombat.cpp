@@ -1,4 +1,5 @@
 #include "ShadyportGame.h"
+#include "ShadyportDownRules.h"
 #include "Animation/AnimSequence.h"
 #include "ShadyportCaldeira.h"
 #include "ShadyportCity.h"
@@ -82,7 +83,7 @@ void AShadyportCharacter::RecordKill(AShadyportCharacter& Victim,bool bHead,bool
 
 void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask)
 {
-    if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty()) return;
+    if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty() || Downed()) return;
     if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>(); GS && GS->bCity)
     {
         const auto* A=GetPlayerState<AShadyportPlayerState>();
@@ -109,6 +110,25 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
             Event.Add(Profile,Zone,FVector::Dist(GetActorLocation(),Contact)*.01);
         }
     }
+    if (Other->Downed())
+    {
+        // Knock health takes the shot directly. Finishing the runner counts as the elimination.
+        const int32 Damage=East()==Other->East() || Other->ShieldUntil>Clock() ? 0 : ShadyportRules::DamageProfile::Round(Event.Total);
+        if (Damage<=0) return;
+        const int32 Left=ShadyportDown::AfterHit(Other->DownHP,Damage);
+        RunnerImpact(FVector_NetQuantize10(Point),Event.Head,uint8(FMath::RandRange(0,1)));
+        const int32 Applied=Other->DownHP-Left;
+        Other->DownHP=Left;
+        Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
+        if (!Left)
+        {
+            ++KOs;
+            GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(Other);
+        }
+        Other->ForceNetUpdate();
+        if (!IsBot()) ConfirmOpponent(Left==0,Event.Head,Applied,false,false);
+        return;
+    }
     const ShadyportRules::Protection Before{Other->HP,Other->Armor};
     const auto Result=Event.Resolve(Before,East()==Other->East(),Other->ShieldUntil>Clock());
     if (!Result.Applied) return;
@@ -122,12 +142,15 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
     if (!After.HP)
     {
-        RecordKill(*Other,Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
-        ++KOs;
-        GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(Other);
+        GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Fall(Other);
+        if (Other->Out())
+        {
+            RecordKill(*Other,Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
+            ++KOs;
+        }
     }
     Other->ForceNetUpdate();
-    if (!IsBot()) ConfirmOpponent(After.HP==0,Head,Result.Applied,Before.Armor>After.Armor,Before.Armor>0 && After.Armor==0);
+    if (!IsBot()) ConfirmOpponent(Other->Out(),Head,Result.Applied,Before.Armor>After.Armor,Before.Armor>0 && After.Armor==0);
 }
 void AShadyportCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 {
@@ -158,8 +181,10 @@ void AShadyportGameMode::Eliminate(AShadyportCharacter* Victim)
     Victim->ReloadUntil=Victim->EquipUntil=Victim->UseStart=0;
     const auto& Block=GetGameState<AShadyportGameState>()->Block;
     if (Block) ++Block->Falls;
+    Victim->StopRescue(false);
     Victim->ReturnAt=Victim->Clock()+(Block ? 3.5 : ShadyportRules::Respawn*.001);
     Victim->ForceNetUpdate();
+    CheckSquadWipe(Victim->SquadId());
 }
 void AShadyportCharacter::ResetView_Implementation(FVector Place)
 {
@@ -177,6 +202,11 @@ void AShadyportCharacter::StartLife(FVector Where,FRotator Facing)
     ResetUtilities();
     GetCharacterMovement()->StopMovementImmediately();
     UseStart=ReturnAt=0;
+    bKnocked=false;
+    DownHP=0;
+    BleedCarry=0;
+    Rescuer=Patient=nullptr;
+    RescueStart=RescueEnd=0;
     HP=100;
     Armor=0;
     // Every target in Pátio da Foz returns with a full vest.

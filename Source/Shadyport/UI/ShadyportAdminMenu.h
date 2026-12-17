@@ -10,7 +10,7 @@ namespace ShadyportStore { struct FPage; }
 
 struct FShadyportAdminMenu
 {
-    enum ECategory : int32 { Weapons, Utilities, Gear, Vehicles, Objects, CategoryCount };
+    enum ECategory : int32 { Weapons, Utilities, Gear, Vehicles, Objects, Testing, CategoryCount };
     enum EKind : uint8
     {
         WeaponDesign,
@@ -19,8 +19,12 @@ struct FShadyportAdminMenu
         DrivableCar,
         CarOption,
         BuiltInProp,
-        AssetMesh
+        AssetMesh,
+        TestAction
     };
+
+    static FString SquadBot(class AShadyportCharacter& Runner);
+    static FString TakeHit(class AShadyportCharacter& Runner);
 
     struct FEntry
     {

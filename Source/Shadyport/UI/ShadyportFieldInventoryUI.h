@@ -22,6 +22,8 @@ namespace ShadyportFieldInventoryUI
         bool bMissionCase=false;
         FShadyportAmmoCard Ammo{};
         int32 UtilityIndex=INDEX_NONE;
+        // Seconds until this item can be used again (cocaine doses). Zero hides the countdown.
+        float Wait=0;
     };
 
     struct FView

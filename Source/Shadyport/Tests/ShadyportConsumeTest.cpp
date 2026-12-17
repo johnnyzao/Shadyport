@@ -1,4 +1,5 @@
 #if !UE_BUILD_SHIPPING
+#include "Algo/Count.h"
 #include "ShadyportGame.h"
 #include "ShadyportTradeRules.h"
 #include "ShadyportCity.h"
@@ -45,7 +46,7 @@ struct FShadyportConsumeTest
         static const bool bWatch=FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateWatch"));
         if (bWatch) { Watch(R); return; }
         using namespace ShadyportTrade;
-        static constexpr int Items[]={Plate,Dobra,Cafe,Fonte,Conserva,Posto,Estiva,Lota,Bica};
+        static constexpr int Items[]={Plate,Dobra,Cocaine,Fonte,Conserva,Posto,Estiva,Lota,Bica};
         constexpr int N=UE_ARRAY_COUNT(Items);
         static int Seen=0, Last=-1, Switched=0, Released=0;
         static bool RemoteSeated=false;
@@ -56,7 +57,7 @@ struct FShadyportConsumeTest
         {
             struct FUse { int Id; double Duration, Active; };
             static constexpr FUse Uses[]={
-                {Cafe,1.,1.},{Fonte,1.,1.},{Conserva,2.,2.},{Dobra,1.5,1.5},
+                {Cocaine,3.2,3.2},{Fonte,1.,1.},{Conserva,2.,2.},{Dobra,1.5,1.5},
                 {Posto,5.,2.2},{Estiva,6.,6.},{Plate,2.,2.},{Lota,2.,2.},
                 {Dobra,2.5,2.5},{Posto,5.,5.},{Fonte,1.,1.},{Fonte,1.,1.}
             };
@@ -73,7 +74,8 @@ struct FShadyportConsumeTest
                     R.ConsumeEnd=At+Use.Duration;
                     if (R.Clock()>At+.25 && Last!=Use.Id)
                     {
-                        const bool Ok=R.ConsumeBank.Num()==45 && !R.ConsumeBank.Contains(nullptr) &&
+                        // 14 clips with three slots each; cocaine has two takes, so its third slot stays empty.
+                        const bool Ok=R.ConsumeBank.Num()==42 && Algo::CountIf(R.ConsumeBank,[](const auto& W){ return !W.Get(); })==1 &&
                             R.AudioUseStart==At && R.ConsumeVoice.IsValid();
                         Passed&=Ok;
                         ++Checked;

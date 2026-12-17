@@ -88,11 +88,11 @@ void AShadyportGameMode::SpawnFieldCaches()
 {
     using namespace ShadyportTrade;
     using namespace ShadyportFieldGrid;
-    const TArray<uint8> House={Conserva,Fonte,Cafe,Dobra,Silk,Conserva,Calafate,Silk,Posto,Fonte,
+    const TArray<uint8> House={Conserva,Fonte,Cocaine,Dobra,Silk,Conserva,Calafate,Silk,Posto,Fonte,
         Norteiro,Escuta,Bica,Dobra,Fonte,Conserva};
-    const TArray<uint8> Locker={Lota,Dobra,Fonte,Calafate,Dobra,Conserva,Silk,Fonte,Cafe,Escuta,
+    const TArray<uint8> Locker={Lota,Dobra,Fonte,Calafate,Dobra,Conserva,Silk,Fonte,Cocaine,Escuta,
         Posto,Dobra,Conserva,Norteiro,Fonte,Conserva};
-    const TArray<uint8> Crate={Conserva,Bica,Fonte,Dobra,Vazante,Silk,Cafe,Fonte,Dobra,Watch,
+    const TArray<uint8> Crate={Conserva,Bica,Fonte,Dobra,Vazante,Silk,Cocaine,Fonte,Dobra,Watch,
         Escuta,Conserva,Silk,Fonte,Dobra,Conserva};
     for (const auto& Entry:ShadyportBahia::LootSites)
     {
@@ -407,7 +407,11 @@ bool AShadyportPlayerController::ConsumeFieldSupply(int32 Kind)
 {
     const auto* P=Find(FieldPack,FieldApplying);
     if (!P || P->Kind!=Kind || P->bPersonal) return false;
-    for (int32& Key : FieldShortcuts) if (Key==FieldApplying) Key=0;
+    // Cocaine keeps its hotbar slot while another bag is in the pack, so the slot can count down to the next dose.
+    const FShadyportFieldItem* Next=Kind==ShadyportTrade::Cocaine ? FieldPack.FindByPredicate([&](const FShadyportFieldItem& Item)
+        { return Item.Kind==Kind && Item.Id!=FieldApplying && !Item.bPersonal && !FieldShortcuts.Contains(Item.Id); }) : nullptr;
+    const int32 NextId=Next ? Next->Id : 0;
+    for (int32& Key : FieldShortcuts) if (Key==FieldApplying) Key=NextId;
     Remove(FieldPack,FieldApplying);
     FieldApplying=0;
     ForceNetUpdate();
@@ -709,6 +713,8 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
     const FShadyportFieldItem* Item=Find(FieldEquipment,ItemId);
     if (!Item) Item=Find(FieldPack,ItemId);
     if (!Item) return;
+    // Knocked: only the syringe.
+    if (Runner->Downed() && Item->Kind!=ShadyportTrade::Seringa) return;
     const bool Portable=Item->Kind>=ShadyportTrade::Fonte && Item->Kind<ShadyportTrade::Count;
     if (Runner->Ride && !Portable) return;
     if (Item->Kind<ShadyportTrade::Estiva && !FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player)) return;

@@ -215,7 +215,11 @@ struct FShadyportPoseMotionTest
         const bool Left=!Flip && Step/UE_ARRAY_COUNT(Cases)>=2;
         R.PerspectiveOptions.ShoulderMode=Left ? ShadyportSettings::EShoulderMode::Left : ShadyportSettings::EShoulderMode::Right;
         const FCase& Case=Flip ? Flips[Step-Poses] : Cases[Step%UE_ARRAY_COUNT(Cases)];
-        const double Age=Now-At;
+        // -PoseJumps: each case starts still and settles for Lead seconds after the teleport, so a jump
+        // logged at t>=0 is a real transition of the game (idle into aim, crouch walk, weapon swap).
+        static const bool bLead=FParse::Param(FCommandLine::Get(),TEXT("PoseJumps"));
+        const double Lead=bLead ? .6 : 0.;
+        const double Age=Now-At-Lead;
         // -PoseDraw: standing still, put the weapon away at 1 s and draw it again at 2 s, and log the body
         // every frame, to catch any jump when the draw hands over to the idle.
         static const bool bDraw=FParse::Param(FCommandLine::Get(),TEXT("PoseDraw"));
@@ -226,7 +230,7 @@ struct FShadyportPoseMotionTest
         // -PoseJumps: the body every frame, relative to the pelvis, for Tests/saltos.py to find any pose that
         // snaps from one frame to the next, in every case and every transition.
         static const bool bJumps=FParse::Param(FCommandLine::Get(),TEXT("PoseJumps"));
-        if ((bJumps || bDrawing) && Age>.05)
+        if ((bJumps || bDrawing) && Now-At>(Lead>0. ? .35 : .05))
         {
             const FQuat Frame(FVector::UpVector,FMath::DegreesToRadians(-Body->FacingOffset()));
             const FVector Hip=Body->GetBoneLocation(TEXT("pelvis"),EBoneSpaces::ComponentSpace);
@@ -238,13 +242,18 @@ struct FShadyportPoseMotionTest
                 const FVector P=Frame.RotateVector(Body->GetBoneLocation(Bone,EBoneSpaces::ComponentSpace)-Hip);
                 Line+=FString::Printf(TEXT(" %s=%.2f,%.2f,%.2f"),Bone,P.X,P.Y,P.Z);
             }
-            UE_LOG(LogTemp,Display,TEXT("POSE_JUMP %s%s d%d%s t=%.3f holstered=%d gesto=%d%s"),Case.Name,bDrawing ? TEXT("_draw") : TEXT(""),Design,
-                Left ? TEXT("_left") : TEXT(""),Age,int32(R.bHolstered),Body->Gesto.Model,*Line);
+            UE_LOG(LogTemp,Display,TEXT("POSE_JUMP %s%s d%d%s t=%.3f holstered=%d gesto=%d clip=%d ct=%.3f bl=%.3f%s"),Case.Name,bDrawing ? TEXT("_draw") : TEXT(""),Design,
+                Left ? TEXT("_left") : TEXT(""),Age,int32(R.bHolstered),Body->Gesto.Model,Body->Motion.Clip(),Body->Motion.ClipTime(),Body->Motion.BlendAge(),*Line);
             // -PoseFilm=<case>: one picture a frame of that case (design 0, right shoulder), to look at a jump.
             static FString Film;
             static const bool bFilm=FParse::Value(FCommandLine::Get(),TEXT("PoseFilm="),Film);
             if (bFilm && !Folder.IsEmpty() && !Left && Design==0 && Film==FString(Case.Name)+(bDrawing ? TEXT("_draw") : TEXT("")))
                 FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("film_%s_%04d.png"),*Film,int32(Age*1000.)),false,false);
+        }
+        if (Age<0.)
+        {
+            Drive(R,0);
+            return;
         }
         if (bDrawing && Age>1.)
         {

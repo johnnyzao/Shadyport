@@ -267,9 +267,9 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
         }
         return Blocked;
     };
-    // People on foot never stop a car like a wall, unless they are pinned. The first touch
-    // hurts and launches them, every touch clears them out of the car's path at once, so
-    // nobody ends up inside the body. Riders and knocked-out bodies are ignored.
+    // A car moving into someone on foot flattens them on the spot and rolls on over them.
+    // Nobody is ever pushed. Someone a crawling car meets holds it like a wall.
+    // Riders, knocked and flattened bodies are ignored.
     auto Sweep=[&](FHitResult& Hit,const FVector& Start,const FVector& End)
     {
         for (int32 Passed=0;SweepShapes(Hit,Start,End);++Passed)
@@ -279,7 +279,7 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
             if (Runner->OnFootNow())
             {
                 if (!Struck.Contains(Runner)) RunOver(*Runner,Hit,Velocity);
-                if (!ClearPath(*Runner,Hit,(End-Start)*(1.f-Hit.Time))) return true;
+                if (Runner->OnFootNow()) return true;
             }
             Query.AddIgnoredActor(Runner);
         }
@@ -429,7 +429,15 @@ void AShadyportCar::Tick(float Dt)
             // The pedestrian crossing limit belongs to the old arena. Bahia has roads beyond it.
             FHitResult Ground;
             FCollisionQueryParams Query(SCENE_QUERY_STAT(Drive),false,this);
-            if (!GetWorld()->LineTraceSingleByChannel(Ground,To+FVector(0,0,30),To-FVector(0,0,155),ECC_WorldStatic,Query)
+            // People are never road: the car rolls on over someone lying flat.
+            bool bGround=false;
+            for (int32 Pass=0;Pass<4;++Pass)
+            {
+                bGround=GetWorld()->LineTraceSingleByChannel(Ground,To+FVector(0,0,30),To-FVector(0,0,155),ECC_WorldStatic,Query);
+                if (!bGround || !Cast<AShadyportCharacter>(Ground.GetActor())) break;
+                Query.AddIgnoredActor(Ground.GetActor());
+            }
+            if (!bGround || Cast<AShadyportCharacter>(Ground.GetActor())
                 || Ground.ImpactPoint.Z<-1 || Ground.ImpactPoint.Z>From.Z-42 || ((!GS || !GS->bCity) && To.X>15600))
             {
                 Speed=Slip=Rack=0;
@@ -607,7 +615,7 @@ float AShadyportCharacter::CarHoldFraction() const
 void AShadyportCharacter::CarHoldTick()
 {
     if (GCarHold.Who!=this || !GCarHold.Start) return;
-    if (!Ride || !IsLocallyControlled() || Out()) { GCarHold={}; return; }
+    if (!Ride || !IsLocallyControlled() || Out() || bKnocked) { GCarHold={}; return; }
     if (GetWorld()->GetTimeSeconds()-GCarHold.Start<CarHoldSeconds) return;
     // One exit per hold: release and press again to retry if the car is still too fast.
     GCarHold={};
@@ -615,7 +623,7 @@ void AShadyportCharacter::CarHoldTick()
 }
 void AShadyportCharacter::ServerUseCar_Implementation(FRotator ExitView)
 {
-    if (Out()) return;
+    if (Out() || bKnocked) return;
     if (Ride) { Dismount(false,ExitView); return; }
     if (HasCase()) return;
     auto* Car=AShadyportCar::Near(this);

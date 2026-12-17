@@ -24,8 +24,11 @@ public class Shadyport : ModuleRules
             System.IO.Path.Combine(ModuleDirectory, "UI"),
             System.IO.Path.Combine(ModuleDirectory, "Audio"),
             System.IO.Path.Combine(ModuleDirectory, "Tests"),
+            System.IO.Path.Combine(ModuleDirectory, "Online"),
         });
-        PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI", "GeometryCore", "GeometryFramework", "Json" });
+        PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI", "GeometryCore", "GeometryFramework", "HTTP", "Json" });
+        // Ed25519 check of the guild squad tickets (Online/ShadyportGuildTicket.cpp).
+        AddEngineThirdPartyPrivateStaticDependencies(Target, "OpenSSL");
         PublicDependencyModuleNames.AddRange(new[] {
             "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "NetCore", "Niagara",
             "AssetRegistry", "UMG", "Slate", "SlateCore", "MeshDescription", "StaticMeshDescription",

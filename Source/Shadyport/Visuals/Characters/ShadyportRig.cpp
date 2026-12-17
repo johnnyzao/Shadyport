@@ -18,6 +18,7 @@ void ShadyportStreetRunTick(class AShadyportCharacter& Runner);
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -35,6 +36,7 @@ void ShadyportStreetRunTick(class AShadyportCharacter& Runner);
 namespace ShadyportGestoTest { void Network(AShadyportCharacter&,const FShadyportGesto10&,bool,bool); void Tick(AShadyportCharacter&,const FShadyportGesto10&,UStaticMeshComponent&,UStaticMesh*); }
 namespace ShadyportConsumeTest { void Tick(AShadyportCharacter&); }
 namespace ShadyportPoseMotionTest { void Tick(AShadyportCharacter&); }
+namespace ShadyportDownPoseTest { void Tick(AShadyportCharacter&); }
 namespace ShadyportAimPoseTest
 {
     void Tick(AShadyportCharacter&);
@@ -89,6 +91,13 @@ void AShadyportCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME(AShadyportCharacter,PlateVest);
     DOREPLIFETIME(AShadyportCharacter,KOs);
     DOREPLIFETIME(AShadyportCharacter,ReturnAt);
+    DOREPLIFETIME(AShadyportCharacter,bKnocked);
+    DOREPLIFETIME(AShadyportCharacter,DownHP);
+    DOREPLIFETIME(AShadyportCharacter,DownAt);
+    DOREPLIFETIME(AShadyportCharacter,Rescuer);
+    DOREPLIFETIME(AShadyportCharacter,RescueStart);
+    DOREPLIFETIME(AShadyportCharacter,RescueEnd);
+    DOREPLIFETIME(AShadyportCharacter,Patient);
     DOREPLIFETIME(AShadyportCharacter,ShieldUntil);
     DOREPLIFETIME(AShadyportCharacter,UseStart);
     DOREPLIFETIME(AShadyportCharacter,Consuming);
@@ -237,6 +246,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (bTestAim && Local && GetNetMode()==NM_Standalone) ShadyportAimPoseTest::Tick(*this);
     static const bool bTestMotion=FParse::Param(FCommandLine::Get(),TEXT("ShadyportPoseMotionTest"));
     if (bTestMotion && Local && GetNetMode()==NM_Standalone) ShadyportPoseMotionTest::Tick(*this);
+    static const bool bTestDown=FParse::Param(FCommandLine::Get(),TEXT("ShadyportDownPoseTest"));
+    if (bTestDown && Local && GetNetMode()==NM_Standalone) ShadyportDownPoseTest::Tick(*this);
     if (Local && GetNetMode()==NM_Standalone) ShadyportStreetRunTick(*this);
 #endif
     const bool bStreet=ShadyportStreet::Available();
@@ -269,7 +280,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
     ThrowPull=FMath::FInterpConstantTo(ThrowPull,WindUp ? 1.f : 0.f,Dt,Releasing ? 11.f : 4.5f);
     ThrowSwing=Releasing ? float(FMath::SmoothStep(.055,.155,Age)*(1.-FMath::SmoothStep(.17,.36,Age))) : 0.f;
     // A supply in use stows the weapon and takes the free-hand pose of the compact clip.
-    const bool bConsuming=ShowConsumeGesture();
+    // Reviving a squad mate also stows the weapon and frees both hands.
+    const bool bReviving=OnFootNow() && Patient!=nullptr;
+    const bool bConsuming=ShowConsumeGesture() || bReviving;
     const int32 Model=Utility || Releasing || bConsuming || bCompact ? 1 : 0;
     const int32 Action=Releasing ? 0 : ReloadUntil>Now ? 2 : EquipUntil>Now ? 3 : Running ? 1 : 0;
     const int32 BasePose=Model*4;
@@ -330,9 +343,10 @@ void AShadyportCharacter::UpdateRig(float Dt)
         const int32 PreviousPose=LastPose;
         AnimStart=Now;
         LastPose=Pose;
-        // The reload clip ends in one frame. Ease the body from it into the carry.
-        if (PreviousPose>=0 && PreviousPose<8 && PreviousPose%4==2 && Pose!=PreviousPose)
-            CastChecked<UShadyportBodyMesh>(GetMesh())->BeginPoseBlend(.22);
+        // A new weapon clip (reload, equip, the other weapon model) starts in one frame. Ease the upper body
+        // into it; the empty-handed carry clips are eased by the motion player.
+        if (PreviousPose>=0 && (PreviousPose<8 || Pose<8))
+            CastChecked<UShadyportBodyMesh>(GetMesh())->BeginPoseBlend(PreviousPose%4==2 && PreviousPose<8 ? .22 : .16);
         Arms->SetVisibility(Local && !Carry,true);
         OuterProp->SetVisibility(!Carry,true);
         if (Local && bGun && Action==2)
@@ -421,13 +435,35 @@ void AShadyportCharacter::UpdateRig(float Dt)
         // Shooting on the move: the torso holds the sight pose over the stepping legs.
         // The simulated proxy must also raise and lower the pose without a shot.
         const double ShotAt=Local ? LastShotAt : RemoteAt;
-        const bool bShooting=bReady && !Sprinting() && (Now-ShotAt<.45 || (Local ? (bFiring || bAiming) : bAimPose));
+        const bool bShooting=bReady && !Sprinting() && (Now-ShotAt<ShadyportFps::ShotHold || (Local ? (bFiring || bAiming) : bAimPose));
         // Short visible kick for the shoulder view and other players, scaled by the model's recoil.
         const float Recoil=bReady ? Style.Motion*FMath::Square(FMath::Clamp(1.f-float(Now-ShotAt)/.13f,0.f,1.f)) : 0.f;
         Body->SetShootPose(Motions[Model*4].Get(),bShooting ? 1.f : 0.f,Recoil,Dt);
     }
+    // The weapon comes back once the runner is up again, not while still on one knee.
+    const bool bStow=Downed() || Tumbling() || bReviving || CastChecked<UShadyportBodyMesh>(GetMesh())->IsRising(Clock()+.15);
+    // Knocked: no weapon in either view, the camera arms appear only for the syringe.
+    if (Downed() && Local)
+    {
+        const bool bInject=ShowConsumeGesture();
+        if (Arms->IsVisible()!=bInject) Arms->SetVisibility(bInject,true);
+    }
     UpdateConsume(Carry);
-    if (bWorldGesture && OuterProp->IsVisible()!=Gesture.Visible())
+    if (GetNetMode()!=NM_DedicatedServer)
+    {
+        auto* Stowing=CastChecked<UShadyportBodyMesh>(GetMesh());
+        if (bStow)
+        {
+            if (OuterProp->IsVisible()) OuterProp->SetVisibility(false,true);
+            if (Prop->IsVisible()) Prop->SetVisibility(false,true);
+            if (BodySupply && !ShowConsumeGesture() && BodySupply->IsVisible()) BodySupply->SetVisibility(false);
+        }
+        // Back on the feet or done reviving: the next update redraws the weapon and the camera arms.
+        else if (Stowing->bStowed) LastPose=INDEX_NONE;
+        Stowing->bStowed=bStow;
+    }
+    // Knocked, reviving or rising: the draw gesture must not bring the weapon back early.
+    if (bWorldGesture && !bStow && OuterProp->IsVisible()!=Gesture.Visible())
         OuterProp->SetVisibility(Gesture.Visible(),true);
 #if !UE_BUILD_SHIPPING
     static const bool bNetTest=FParse::Param(FCommandLine::Get(),TEXT("ShadyportGestoNet"));
@@ -439,7 +475,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (bGestoTest && GetNetMode()==NM_Standalone)
         ShadyportGestoTest::Tick(*this,Gesture,*OuterProp,Models[WorldDesign]);
 #endif
-    if (!bSeated && OnFootNow() && !Carry && !Arms->IsVisible()) Arms->SetVisibility(true,true);
+    if (!bSeated && OnFootNow() && !Carry && !bStow && !Arms->IsVisible()) Arms->SetVisibility(true,true);
     // The third-person leg cycle remains active while walking with the sight raised.
     const bool Zoom=bAiming && (Action==0 || Action==1) && !Carry && !bSliding && !bConsuming;
     Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(-19.f*Dt));
@@ -480,8 +516,16 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const float Run=bGun ? Sprint*(1.f-FMath::Clamp(Kick*1.6f,0.f,1.f)) : 0.f;
     Eyes->SetFieldOfView(FMath::FInterpTo(Eyes->FieldOfView,BaseFov-(Style.Zoom+ShadyportAccessories::Zoom(Kit))*Aim+
         5.f*SlideBlend+4.f*(bGun ? Run : float(Running)),Dt,17));
-    Eyes->SetRelativeLocation(FVector(0,0,FMath::FInterpTo(float(Eyes->GetRelativeLocation().Z),
-        LowEyeHeight()+(MovementSpread()>0 ? Lift*.7f+Kick*.7f : 0.f),Dt,20)));
+    float EyeZ=FMath::FInterpTo(float(Eyes->GetRelativeLocation().Z),
+        LowEyeHeight()+(MovementSpread()>0 ? Lift*.7f+Kick*.7f : 0.f),Dt,20);
+    {
+        // Knocked, standing up or kneeling to revive: the eyes follow the body, measured from the floor.
+        const auto* Standing=GetClass()->GetDefaultObject<ACharacter>();
+        const float Upright=Standing->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()+68.f;
+        const float Floor=CastChecked<UShadyportBodyMesh>(GetMesh())->DownEye(*this,Upright);
+        if (Floor>=0.f) EyeZ=Floor-GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
+    }
+    Eyes->SetRelativeLocation(FVector(0,0,EyeZ));
     const FVector Velocity=GetActorTransform().InverseTransformVectorNoScale(GetVelocity());
     const float Free=1.f-Aim;
     Lean=FMath::FInterpTo(Lean,float(Velocity.Y/560.)*Free,Dt,10);

@@ -12,6 +12,7 @@
 #include "ShadyportEstaleiro.h"
 #include "ShadyportCaldeira.h"
 #include "ShadyportPings.h"
+#include "ShadyportTradeRules.h"
 
 FShadyportAmmoCard FShadyportAmmoCard::For(const AShadyportCharacter& Player,int32 Design)
 {
@@ -157,15 +158,18 @@ namespace ShadyportHUDCanvas
                 const auto* Other=R->GetPlayerState();
                 const float Y=Bottom-56-38*(Team.Num()-1-I);
                 const auto Color=I%2 ? Paint(0xf4b6db) : Sea;
-                const float Frac=R->Out() ? 0.f : FMath::Clamp(R->HP*.01f,0.f,1.f);
+                const float Frac=R->Out() ? 0.f : FMath::Clamp((R->Downed() ? R->DownHP : R->HP)*.01f,0.f,1.f);
                 if (!R->Out()) ++Active;
                 B.Fade(32,Y-15,356,33,.52f,.18f,true);
                 B.Shape(44,Y-1,4,false,Color);
-                B.Say(R->IsBot() ? FString::Printf(TEXT("Bot %02d"),R->BotNumber) :
-                    Other ? Other->GetPlayerName() : TEXT("Teammate"),57,Y,18,Paper,234);
-                B.Say(R->Out() ? TEXT("Respawning") : FString::FromInt(R->HP),380,Y,17,Paper,74,2);
+                // A squad bot from the admin menu carries a name and a guild like a player.
+                const auto* Mate=R->GetPlayerState<AShadyportPlayerState>();
+                const FString Tag=Mate && !Mate->GuildTag.IsEmpty() ? FString::Printf(TEXT("[%s] "),*Mate->GuildTag) : FString();
+                B.Say(R->IsBot() && !R->SquadId() ? FString::Printf(TEXT("Bot %02d"),R->BotNumber) :
+                    Other ? Tag+Other->GetPlayerName() : TEXT("Teammate"),57,Y,18,Paper,234);
+                B.Say(R->Out() ? TEXT("Respawning") : R->Downed() ? TEXT("Knocked") : FString::FromInt(R->HP),380,Y,17,Paper,74,2);
                 B.Box(32,Y+14,356,3,Paper.CopyWithNewOpacity(.28f));
-                B.Box(32,Y+14,356*Frac,3,Frac<.35f ? Alarm : Color);
+                B.Box(32,Y+14,356*Frac,3,Frac<.35f || R->Downed() ? Alarm : Color);
             }
             B.Fade(0,Bottom-40,520,76,.72f,0,true);
             B.Shape(53,Bottom,24,false,Steel);
@@ -202,17 +206,25 @@ namespace ShadyportHUDCanvas
                 B.Say(ShadyportKeys::Name(EShadyportAction::Report),X,Bottom,17,Sea,20,1);
                 B.Say(FString::Printf(TEXT("%d cr"),PC.Wallet.Credits),X+27,Bottom,18,Paper,85);
                 X+=124;
-                const double Coffee=PC.CoffeeUntil-GS.GetServerWorldTimeSeconds();
-                if (Coffee>0)
+            }
+            // Cocaine: the bag with the seconds left of the sprint boost, in every mode.
+            const double Boost=PC.CocaineUntil-GS.GetServerWorldTimeSeconds();
+            if (Boost>0)
+            {
+                B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
+                B.Panel(X-7,Bottom-9,14,18,Paper,3);
+                B.Line(X-7,Bottom-4,X+7,Bottom-4,Sea,2);
+                B.Panel(X-4,Bottom+2,8,4,Sea,2);
+                // The arc empties clockwise as the boost runs out.
+                const float Share=FMath::Clamp(float(Boost/ShadyportTrade::CocaineBoost),0.f,1.f);
+                const int32 Steps=FMath::Max(1,FMath::CeilToInt32(24*Share));
+                for (int32 I=0;I<Steps;++I)
                 {
-                    B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
-                    B.Ring(X+8,Bottom,4,Paper,2,10);
-                    B.Panel(X-9,Bottom-5,16,13,Paper,3);
-                    B.Line(X-5,Bottom-8,X-4,Bottom-13,Sea,2);
-                    B.Line(X,Bottom-8,X+1,Bottom-13,Sea,2);
-                    B.Say(FString::Printf(TEXT("+8%% · %.0f s"),Coffee),X,Bottom-35,15,Sea,83,1);
-                    X+=49;
+                    const float A0=-UE_HALF_PI+2*UE_PI*Share*I/Steps,A1=-UE_HALF_PI+2*UE_PI*Share*(I+1)/Steps;
+                    B.Line(X+24*FMath::Cos(A0),Bottom+24*FMath::Sin(A0),X+24*FMath::Cos(A1),Bottom+24*FMath::Sin(A1),Sea,2);
                 }
+                B.Say(FString::Printf(TEXT("+15%% · %.0f s"),FMath::CeilToDouble(Boost)),X,Bottom-35,15,Sea,83,1);
+                X+=49;
             }
             if (P.ShieldUntil>P.Clock())
             {

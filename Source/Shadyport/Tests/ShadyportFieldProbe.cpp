@@ -167,7 +167,7 @@ namespace
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d dobra=%d dobra_cell=%d ")
             TEXT("hp=%d armor=%d applying=%d gesture=%d meshes=%d first=%d zoom=%d stock=%d supply=%d cell=%d ")
-            TEXT("coffee=%d water=%d meals=%d integrity=%d"),
+            TEXT("cocaine=%d water=%d meals=%d integrity=%d"),
             Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
             int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
             FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.Sliding()),int32(Runner.bIsCrouched),
@@ -181,7 +181,7 @@ namespace
             int32(Runner.HP),int32(Runner.Armor),PC.Applying,int32(Runner.Consuming),Props,
             int32(Runner.ShowsFirstPerson()),FMath::RoundToInt(Runner.Aim*100.f),
             ShadyportTrade::Amount(PC.Wallet.Carry,SupplyKind),Id(Supply),At(Supply),
-            int32(PC.CoffeeUntil>Runner.Clock()),int32(PC.bWaterUsed),PC.Meals,TestCar.IsValid() ? int32(TestCar->Integrity) : -1);
+            int32(PC.CocaineUntil>Runner.Clock()),int32(PC.bWaterUsed),PC.Meals,TestCar.IsValid() ? int32(TestCar->Integrity) : -1);
     }
 }
 

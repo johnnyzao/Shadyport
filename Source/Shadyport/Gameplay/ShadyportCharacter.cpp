@@ -1,5 +1,6 @@
 #include "ShadyportGame.h"
 #include "ShadyportImpactRules.h"
+#include "ShadyportDownRules.h"
 #include "ShadyportSfx.h"
 #include "ShadyportTradeRules.h"
 
@@ -19,7 +20,7 @@ void AShadyportCharacter::ApplyImpactLoss(int32 Loss)
     HealAt = Clock() + 4;
     UseStart = 0;
     React(FVector::UpVector);
-    if (!HP) Mode->Eliminate(this);
+    if (!HP) Mode->Fall(this);
     ForceNetUpdate();
 }
 
@@ -272,13 +273,13 @@ float AShadyportCharacter::SprintSpeed() const
 {
     const auto* User=Cast<AShadyportPlayerController>(Controller);
     const auto* State=GetWorld()->GetGameState();
-    return ShadyportFps::Pace(1)*(User && State && User->CoffeeUntil>State->GetServerWorldTimeSeconds() ? 1.08f : 1.f);
+    return ShadyportFps::Pace(1)*(User && State && User->CocaineUntil>State->GetServerWorldTimeSeconds() ? 1.15f : 1.f);
 }
 float AShadyportCharacter::ApplyPaceLimit(uint8 Mode)
 {
     const float Scale=ReloadUntil>Clock() ? .7f : 1.f;
     auto* Move=GetCharacterMovement();
-    Move->MaxWalkSpeedCrouched=ShadyportLocomotion::CrouchSpeed*Scale;
+    Move->MaxWalkSpeedCrouched=bKnocked ? ShadyportDown::CrawlSpeed : ShadyportLocomotion::CrouchSpeed*Scale;
     Move->MaxWalkSpeed=(Mode==1 ? SprintSpeed() : ShadyportFps::Pace(Mode))*Scale;
     return Move->MaxWalkSpeed;
 }
@@ -339,7 +340,7 @@ void AShadyportCharacter::UpdateFacing()
     }
     const bool bFiringNow=IsLocallyControlled() ? (bFiring || bPressPending || BurstLeft>0) : (ServerBurstLeft>0);
     const bool bAimingNow=IsLocallyControlled() ? bAiming : bAimPose;
-    const bool bLockFacing=!Sprinting() && (bFiringNow || bAimingNow || Now-LastShotAt<.45);
+    const bool bLockFacing=!Sprinting() && (bFiringNow || bAimingNow || Now-LastShotAt<ShadyportFps::ShotHold);
     if (!bLockFacing)
     {
         bUseControllerRotationYaw=false;
@@ -485,6 +486,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     if (HasAuthority() && GetActorLocation().Z < -180 && !Out())
         if (auto* GM=GetWorld()->GetAuthGameMode<AShadyportGameMode>()) GM->ResetRunner(this);
     UpdateState(DeltaSeconds);
+    DownTick(DeltaSeconds);
     UpdateConsumeAudio();
     if (!bKitSent && IsLocallyControlled() && !IsBot() && GetController())
     {
@@ -514,6 +516,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("ShadyportReloadStrideTest")))
         ShadyportReloadStrideTest::Tick(*this);
 #endif
+    TumbleTick();
     if (!OnFootNow())
     {
         if (HasAuthority() || IsLocallyControlled()) bTucked=false;
@@ -524,6 +527,8 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         KeptThird=-1;
         bPressPending=false;
         BurstLeft=ServerBurstLeft=0;
+        // Knocked: the rig still runs the fall, the crawl, the low eyes and the syringe.
+        if (Downed() || Tumbling()) UpdateRig(DeltaSeconds);
         return;
     }
     const double Now=Clock();
@@ -677,7 +682,7 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
     if (Utility || FShadyportBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
-    if (!OnFootNow() || !GS || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
+    if (!OnFootNow() || Patient || !GS || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
         (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
     UpdateClearance(View);
     if (bTucked) return;

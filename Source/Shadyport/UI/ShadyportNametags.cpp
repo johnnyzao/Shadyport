@@ -4,6 +4,7 @@
 #include "ShadyportPings.h"
 #include "ShadyportShot.h"
 #include "ShadyportText.h"
+#include "ShadyportGuild.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "Misc/ConfigCacheIni.h"
@@ -92,10 +93,20 @@ namespace
         static double NextSend=0;
         auto* PS=Self.GetPlayerState<AShadyportPlayerState>();
         if (!PS || (Now<NextSend && Now>NextSend-5)) return;
-        // The guild chosen in Definições shows on the nametag.
+        // The guild of the service wins; its emblem falls back to the local design when it has none.
+        // Without one, the guild chosen in Definições shows (tests and solo play).
         const FPrefs& Own=Prefs();
         ShadyportGuildEmblem::FDesign Design=Own.Guild;
         bool bOn=Own.bGuild;
+        const UGameInstance* Game=Self.GetGameInstance();
+        const UShadyportGuild* Service=Game ? Game->GetSubsystem<UShadyportGuild>() : nullptr;
+        if (Service && Service->State.bGuild && ShadyportGuildEmblem::ValidTag(Service->State.GuildTag))
+        {
+            ShadyportGuildEmblem::FDesign Signed;
+            if (ShadyportGuildEmblem::Decode(Service->State.GuildEmblem,Signed)) Design=Signed;
+            Design.Tag=Service->State.GuildTag;
+            bOn=true;
+        }
         bOn=bOn && ShadyportGuildEmblem::ValidTag(Design.Tag);
         const FString Tag=bOn ? Design.Tag : FString();
         const int32 Look=bOn ? int32(ShadyportGuildEmblem::PackLook(Design)) : -1;
@@ -146,6 +157,7 @@ void DressBot(AShadyportPlayerState& Bot)
     }
     Bot.GuildTag=D.Tag;
     Bot.GuildLook=int32(ShadyportGuildEmblem::PackLook(D));
+    Bot.bGuildSigned=true;
     Bot.ForceNetUpdate();
 }
 
@@ -549,6 +561,8 @@ void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCh
 
 void AShadyportPlayerState::ServerGuild_Implementation(const FString& Tag,int32 Look)
 {
+    // A guild signed by the squad ticket (JoinGuildSquad) is never replaced by the client.
+    if (bGuildSigned) return;
     // Only three letters and the packed emblem cross the network; anything else clears the tag.
     if (Tag.IsEmpty() || Look<0)
     {

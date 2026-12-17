@@ -2,6 +2,7 @@
 #include "../Source/Shadyport/Core/ShadyportPlayTimeCounter.h"
 #include "../Source/Shadyport/Gameplay/ShadyportRules.h"
 #include "../Source/Shadyport/Gameplay/ShadyportTradeRules.h"
+#include "DownRules.cpp"
 
 #include "../Source/Shadyport/Gameplay/ShadyportCatch.h"
 #ifdef SHADYPORT_NO_CRT

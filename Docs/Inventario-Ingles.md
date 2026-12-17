@@ -120,8 +120,9 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Dobra | Wrap | Ligadura | Bandage |
 | Conserva | Tin | Sardinhas | Sardines |
 | Posto 9 | Station 9 | Kit médico | Medkit |
-| Meia-noite | Midnight | Termo de café | Coffee thermos |
+| Cocaína | Cocaine | Cocaína | Cocaine |
 | Placa balística | Armor plate | Placa balística | Armor plate |
+| Seringa | Syringe | Seringa lendária | Syringe |
 
 ### 2.6 Locais
 
@@ -666,11 +667,11 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | Voz de grupo ainda indisponível | Group voice not available yet |
 | Indica o rumo ao cais fora do mapa | Shows the way to the dock outside the map |
 | Repara um carro parado em 6 s | Repairs a stopped car in 6 s |
-| Reduz a espera entre cafés em 15 s | Cuts the wait between coffees by 15 s |
+| Reduz a espera entre doses em 15 s | Cuts the wait between doses by 15 s |
 | Recupera 15 de vida em 2 s | Restores 15 health in 2 s |
 | Recupera 30 de vida ao longo de 12 s | Restores 30 health over 12 s |
 | Recupera a vida toda em 5 s | Restores full health in 5 s |
-| Mais 8% de velocidade a correr durante 15 s | 8% faster sprint for 15 s |
+| Mais 15% de velocidade a correr durante 10 s | 15% faster sprint for 10 s |
 | Uma placa para qualquer colete | One plate for any vest |
 | Fechar | Close |
 | Consultar | View |
@@ -730,8 +731,8 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | Rumo ao cais ativo | Dock heading active |
 | Vida completa | Health full |
 | Recuperação em curso | Recovery in progress |
-| Novo café em %d s | Next coffee in %d s |
-| Usa o cantil uma vez entre cafés | Use the canteen once between coffees |
+| Nova dose em %d s | Next dose in %d s |
+| Usa o cantil uma vez entre doses | Use the canteen once between doses |
 | Veste primeiro um colete | Put on a vest first |
 | Proteção completa | Protection full |
 | Aproxima-te de um carro danificado e parado | Move close to a damaged, stopped car |

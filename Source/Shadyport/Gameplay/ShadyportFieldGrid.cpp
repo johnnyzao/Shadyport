@@ -34,8 +34,9 @@ namespace
         {TEXT("Bandage"),0,1,1},
         {TEXT("Sardines"),1,1,1},
         {TEXT("Medkit"),2,2,1},
-        {TEXT("Coffee thermos"),3,1,2},
-        {TEXT("Armor plate"),0,1,1}
+        {TEXT("Cocaine"),3,1,1},
+        {TEXT("Armor plate"),0,1,1},
+        {TEXT("Self-revive while knocked"),4,1,1}
     };
     static_assert(UE_ARRAY_COUNT(TradeTraits)==ShadyportTrade::Count);
     static_assert(ShadyportTrade::Count<=ShadyportFieldGrid::WeaponBase);

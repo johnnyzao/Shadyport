@@ -318,7 +318,7 @@ def exercise_consumables(probe):
     assert refused["stock"] == 1 and not refused["applying"], refused
     probe.tap("Escape")
     select(18)
-    assert finish(18, probe.click("action", 0))["coffee"]
+    assert finish(18, probe.click("action", 0))["cocaine"]
     select(14)
     assert finish(14, probe.tap("Enter"))["water"]
     select(16)

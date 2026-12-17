@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadyport · Nametags 01</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Archivo;src:url(archivo-black.woff2)}
+@font-face{font-family:Barlow;src:url(barlow.woff2)}
+@font-face{font-family:BarlowC;src:url(barlow-condensed-bold.ttf)}
+:root{--ink:#1a2224;--dull:#50605e;--line:#16222132;--hot:#ef522b;--pad:clamp(18px,2.6vw,56px);--paper:#f8f8f3;
+ --night:#0C1726;--deep:#060D18;--sal:#FFFFFF;--ciano:#4AD8E8;--lima:#B8F25A;--alerta:#FF6B3D;--nevoa:#A8BDD0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif}
+button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;transition:background .18s,color .18s,box-shadow .18s}
+button:hover,a:hover{color:#b63610}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #006f78;outline-offset:3px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,a,.row,header,nav,.tools,.group,.brand{display:flex;align-items:center;justify-content:center;gap:9px}
+[hidden]{display:none!important}
+.app{min-height:640px;height:100dvh;display:flex;flex-direction:column}
+header{height:76px;flex:none;padding:0 var(--pad);justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.logo{font:30px/1 Archivo;letter-spacing:-.06em;display:flex;align-items:center}
+.logo:before{content:'';width:.16em;height:.7em;border-left:.16em solid var(--hot);border-right:.16em solid var(--hot);margin-right:.2em;transform:skewX(-11deg)}
+small,.mono{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand small{border-left:1px solid var(--line);padding:4px 0 4px 18px;margin-left:12px}
+header nav{position:absolute;left:50%;transform:translateX(-50%);gap:28px;height:100%}
+nav button{height:100%;position:relative;font-size:15px;font-weight:600;color:var(--dull);white-space:nowrap}
+nav button.on{color:var(--ink)}
+nav button.on:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--hot)}
+header a{font-size:14px;font-weight:bold;border:1px solid var(--line);padding:10px 16px;border-radius:7px}
+.work{flex:1;display:flex;min-height:0}
+main{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#f3f4ef 0,#e1e5df 60%,#d1d7d1);isolation:isolate}
+main:before{content:'';position:absolute;inset:0;background:radial-gradient(#25332e28 .82px,transparent 1px) center/21px 21px;mask-image:linear-gradient(90deg,black,transparent 34%,transparent 66%,black);pointer-events:none}
+.info,.status{position:absolute;z-index:2;top:22px;left:var(--pad);pointer-events:none}
+.info small{display:flex;align-items:center;gap:9px;color:#425150}
+.info small:before{content:'';height:8px;width:8px;border-radius:50%;background:var(--hot)}
+h1,h2{font:normal clamp(30px,3.4vw,58px)/1 Archivo;letter-spacing:-.06em;text-transform:uppercase;margin:6px 0 4px;transform:skewX(-9deg);transform-origin:left bottom}
+#finish{font-size:15px;color:var(--dull)}
+.status{left:auto;right:var(--pad);text-align:right;color:var(--dull);display:flex;align-items:center;gap:10px}
+#stage{position:absolute;left:var(--pad);right:var(--pad);top:118px;bottom:74px;overflow:hidden;border-radius:10px;cursor:ew-resize;user-select:none;touch-action:none;background:#0c1726}
+#stage.pan{cursor:grab}#stage.pan:active{cursor:grabbing}
+#shot{position:absolute;transform-origin:0 0}
+#shot img{display:block;width:100%;height:100%;pointer-events:none}
+#layer{position:absolute;inset:0;pointer-events:none}
+.side{position:absolute;top:50%;transform:translateY(-50%);border:1px solid #21352d45;border-radius:50%;width:44px;height:44px;background:#fafbf6d0;z-index:3}
+.side:hover,.group button:hover{background:#fff;color:var(--ink)}
+#prev{left:calc(var(--pad) - 22px)}#next{right:calc(var(--pad) - 22px)}
+.tools{position:absolute;bottom:18px;left:var(--pad);right:var(--pad);justify-content:space-between;pointer-events:none}
+.tools>*{pointer-events:all}
+.tools .row{color:var(--dull);font-size:14px;gap:11px}
+.group{gap:2px;background:#fafaf5ea;border:1px solid #111d1d25;border-radius:10px;padding:4px;box-shadow:0 3px 8px #2b3c3207}
+.group button{border-radius:6px;min-width:36px;height:35px;font-size:14px;font-weight:600}
+#views{position:absolute;left:50%;transform:translateX(-50%)}
+#views button{padding:0 14px}
+.on.v,#play.on,.seg .on{background:var(--ink);color:white}
+#views #play{padding:0 9px;margin-left:3px}
+.group i{height:19px;width:1px;background:var(--line);margin:0 3px}
+#scale{font:13px Consolas,monospace;min-width:47px}
+/* painel de ações */
+aside{width:360px;flex:none;border-left:1px solid var(--line);overflow:auto;padding:20px 22px 26px;display:flex;flex-direction:column;gap:22px;background:#fbfbf7}
+aside h3{margin:0 0 10px;font:600 12px Consolas,monospace;text-transform:uppercase;letter-spacing:.085em;color:#425150;display:flex;justify-content:space-between;align-items:center}
+aside h3 kbd{font:11px Consolas,monospace;color:var(--dull);text-transform:none;letter-spacing:0}
+.acts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.acts button,.chip{border:1px solid var(--line);border-radius:7px;height:46px;flex-direction:column;gap:2px;font-size:13px;font-weight:600;background:#fff}
+.acts button small{font-size:10px;color:var(--dull);letter-spacing:.04em}
+.acts button.now{box-shadow:inset 0 0 0 2px var(--hot);background:#f4efe6}
+.transport{display:flex;gap:6px;margin-top:8px;align-items:center}
+.transport .group{flex:none}
+.transport select{height:35px;border:1px solid var(--line);border-radius:7px;font:600 13px Barlow;padding:0 6px;background:#fff}
+#seq{padding:0 12px}
+.timeline{position:relative;margin-top:12px;height:46px}
+.timeline .marks{position:absolute;left:0;right:0;top:0;height:22px;display:flex;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.timeline .marks span{font:600 10px Consolas;display:flex;align-items:center;justify-content:center;color:#3c4a48;border-right:1px solid var(--line);background:#eef0ea}
+.timeline .marks span.now{background:#f4dcd2;color:#8a2b0c}
+#time{position:absolute;left:0;right:0;top:25px;width:100%;margin:0;accent-color:var(--hot)}
+#clock{position:absolute;right:0;top:-18px;font:12px Consolas;color:var(--dull)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:13px;font-weight:600;color:#3c4a48;display:flex;justify-content:space-between}
+.field label span{font:12px Consolas;color:var(--dull);font-weight:400}
+input[type=text]{height:38px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font:600 15px Barlow;background:#fff;color:var(--ink);width:100%}
+input.bad{border-color:#c8341a;background:#fff4f0}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw button{width:34px;height:34px;border-radius:50%;border:1px solid #0c172633;background:var(--c)}
+.sw button.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.em{display:flex;gap:5px;flex-wrap:wrap}
+.em button{width:44px;height:44px;border-radius:8px;background:var(--night);color:#fff;border:2px solid transparent}
+.em button svg{width:28px;height:28px}
+.em button.on{border-color:var(--hot)}
+.em button.none{background:#eef0ea;color:var(--dull);font-size:12px}
+.seg{display:flex;gap:2px;border:1px solid var(--line);border-radius:8px;padding:3px;background:#fff}
+.seg button{flex:1;height:32px;border-radius:5px;font-size:13px;font-weight:600}
+.toggles{display:flex;gap:6px;flex-wrap:wrap}
+.toggles button{border:1px solid var(--line);border-radius:7px;padding:7px 11px;font-size:13px;font-weight:600;background:#fff}
+.toggles button.on{background:var(--ink);color:#fff}
+.code{display:flex;gap:6px}
+.code input{font:13px Consolas;letter-spacing:.02em}
+.code button{border:1px solid var(--line);border-radius:7px;padding:0 12px;font-size:13px;font-weight:600;background:#fff;white-space:nowrap}
+.note{font-size:13px;color:var(--dull);line-height:1.45;margin:0}
+#msg{min-height:18px;font-size:12px;color:#0b6d56;margin-top:5px}
+#msg.err{color:#b4321a}
+/* faixa */
+#rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;padding:14px var(--pad) 18px;border-top:1px solid var(--line);flex:none}
+.item{position:relative;background:#e9ece6;border:1px solid #1c292519;border-radius:9px;overflow:hidden;flex-flow:column;justify-content:space-between;gap:0}
+.item:hover{background:#dde2dc;color:inherit}
+.item.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#f4efe6}
+.item.on:before{content:'';position:absolute;right:10px;top:10px;width:8px;height:8px;background:var(--hot);border-radius:50%;z-index:2}
+.thumb{position:relative;width:calc(100% - 12px);margin:6px 6px 0;height:clamp(64px,9vh,104px);border-radius:6px;background:url(cenas/perto.jpg) 36% 52%/260% auto;overflow:hidden}
+.thumb .tag{--k:1}
+.item>span{width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:8px 12px 9px;font:600 17px Barlow}
+.item>span small{font-weight:400;color:#5a645f}
+#collection{padding:34px var(--pad);flex:1;overflow:auto}
+#collection h2{font-size:clamp(28px,3vw,52px);margin:0 0 8px}
+#collection p{margin:0 0 22px;color:var(--dull)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:16px}
+.card{background:#e9ece6;border:1px solid #1c292519;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;text-align:left}
+.card.on{box-shadow:inset 0 0 0 2px var(--hot)}
+.card{align-items:stretch;justify-content:flex-start}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px}
+.trio>div{position:relative;height:170px;border-radius:6px;background:#0c1726 url(cenas/rua.jpg) no-repeat 63% 30%/auto 420%;overflow:hidden}
+.trio>div:nth-child(1){background:#0c1726 url(cenas/perto.jpg) no-repeat 37% 64%/auto 260%}
+.trio>div:nth-child(3){background:#0c1726 url(cenas/mira.png) no-repeat 100% 45%/auto 220%}
+.trio em{position:absolute;left:6px;bottom:5px;font:600 10px Consolas;text-transform:uppercase;letter-spacing:.06em;color:#fff;background:#0c1726b0;padding:2px 5px;border-radius:3px;font-style:normal}
+.card>span{display:flex;justify-content:space-between;align-items:baseline;padding:10px 16px 4px;font:600 21px Barlow}
+.card>p{margin:0!important;padding:0 16px 14px;font-size:14px}
+.full header,.full #rail,.full aside{display:none}
+.full #stage{top:100px}
+
+/* ---------- NAMETAGS ---------- */
+/* --u: tamanho de referência em px (22px numa janela de 1920), --k: escala por distância */
+.tag{--c:#4AD8E8;--u:22px;--k:1;position:absolute;left:0;top:0;transform:translate(-50%,-100%) scale(var(--k));transform-origin:50% 100%;white-space:nowrap;display:flex;align-items:center;gap:.32em;font-size:var(--u);line-height:1;pointer-events:none;will-change:transform,opacity}
+.tag .e{width:1.05em;height:1.05em;flex:none;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.tag .e .w{stroke:var(--sw,#fff)}.tag .e .a{stroke:var(--sa,var(--c))}.tag .e .af{fill:var(--sa,var(--c))}.tag .e .wf{fill:var(--sw,#fff)}
+.tag .talk{width:.95em;height:.95em;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-left:.05em}
+.tag .talk .wave{animation:talk .7s ease-in-out infinite alternate}
+.tag .talk .wave+.wave{animation-delay:.18s}
+@keyframes talk{from{opacity:.15}to{opacity:1}}
+.tag .mate{display:none}
+.tag.is-mate .mate{display:block}
+.tag.ghost{filter:saturate(.35) brightness(.9)}
+.tag.ghost:after{content:'';position:absolute;inset:-.18em;border:.07em dashed #B8F25A;border-radius:.4em;opacity:.9}
+
+/* 01 · Bruma */
+.t-bruma{background:#0C1726d9;color:#fff;padding:.2em .62em .24em .36em;border-radius:99px;font-family:BarlowC;letter-spacing:.045em;text-transform:uppercase;box-shadow:0 .08em .4em #060d1855}
+.t-bruma:before{content:'';position:absolute;left:.9em;right:.9em;bottom:0;height:.09em;border-radius:1em;background:var(--c)}
+.t-bruma .n{padding-top:.04em}
+.t-bruma.is-mate{box-shadow:inset 0 0 0 .09em #B8F25A,0 .08em .4em #060d1855}
+.t-bruma.is-mate .mate{width:.32em;height:.32em;background:#B8F25A;transform:rotate(45deg);margin:0 .05em 0 .12em;border-radius:.05em}
+.t-bruma.lod{padding:0;width:.62em;height:.62em;border-radius:.12em;transform:translate(-50%,-100%) scale(var(--k)) rotate(45deg);background:var(--c);box-shadow:0 0 0 .1em #0C1726d0}
+.t-bruma.lod.is-mate{background:#B8F25A}
+
+/* 02 · Placa de cais */
+.t-cais{--sw:#0C1726;--sa:#0C1726;background:var(--c);color:#0C1726;padding:.26em .7em .24em .5em;border:.11em solid #0C1726;border-radius:.16em;font-family:Archivo;font-size:calc(var(--u)*.86);letter-spacing:-.01em;text-transform:uppercase;text-shadow:0 .05em 0 #ffffff70;
+ background-image:radial-gradient(circle at .38em .38em,#0C1726 .09em,transparent .11em),radial-gradient(circle at calc(100% - .38em) .38em,#0C1726 .09em,transparent .11em),radial-gradient(circle at .38em calc(100% - .38em),#0C1726 .09em,transparent .11em),radial-gradient(circle at calc(100% - .38em) calc(100% - .38em),#0C1726 .09em,transparent .11em),linear-gradient(#ffffff38,#0000 45%,#0c172622);box-shadow:0 .12em 0 #0C172688}
+.t-cais .n{padding:0 .25em}
+.t-cais.is-mate{border-top:.3em solid #B8F25A}
+.t-cais.lod{padding:0;width:.8em;height:.5em;border-width:.1em;background-image:none}
+.t-cais.lod.is-mate{border-top-width:.22em}
+
+/* 03 · Etiqueta de bagagem */
+.t-bagagem{--sw:#1a2224;--ink2:color-mix(in srgb,var(--c) 62%,#0C1726);background:#F4EEDF;color:#1a2224;padding:.26em .7em .26em 1.15em;font-family:Barlow;font-weight:600;clip-path:polygon(.55em 0,100% 0,100% 100%,.55em 100%,0 70%,0 30%);
+ background-image:radial-gradient(circle at .58em 50%,#0c1726 .1em,#c9bfa6 .12em,#c9bfa6 .2em,transparent .21em),linear-gradient(90deg,transparent calc(100% - .35em),#e5dcc6 0);transform:translate(-50%,-100%) scale(var(--k)) rotate(-3deg);filter:drop-shadow(0 .1em .12em #0c172660)}
+.t-bagagem .e{--sa:var(--ink2);--sw:var(--ink2);border:.08em solid var(--ink2);border-radius:50%;padding:.08em;width:1.25em;height:1.25em;transform:rotate(-12deg);margin-right:.1em}
+.t-bagagem .n{letter-spacing:.01em}
+.t-bagagem.is-mate{background-image:radial-gradient(circle at .58em 50%,#0c1726 .1em,#c9bfa6 .12em,#c9bfa6 .2em,transparent .21em),linear-gradient(90deg,transparent calc(100% - .35em),#B8F25A 0)}
+.t-bagagem.lod{padding:0;width:.85em;height:.5em;clip-path:polygon(.25em 0,100% 0,100% 100%,.25em 100%,0 50%)}
+.t-bagagem.lod.is-mate{background:#B8F25A}
+
+/* 04 · Néon */
+.t-neon{color:#fff;padding:.18em .6em .22em .42em;border:.085em solid var(--c);border-radius:.7em;font-family:BarlowC;letter-spacing:.07em;background:#060d1866;
+ text-shadow:0 0 .08em #fff,0 0 .25em var(--c),0 0 .6em var(--c);box-shadow:0 0 .35em var(--c),inset 0 0 .3em color-mix(in srgb,var(--c) 70%,transparent)}
+.t-neon .e{filter:drop-shadow(0 0 .12em var(--c))}
+.t-neon.speaking{box-shadow:0 0 .7em var(--c),0 0 1.4em color-mix(in srgb,var(--c) 50%,transparent),inset 0 0 .35em var(--c)}
+.t-neon.is-mate{outline:.06em solid #B8F25A;outline-offset:.16em}
+.t-neon.lod{padding:0;width:.45em;height:.45em;border-radius:50%;background:var(--c);border:0;box-shadow:0 0 .3em var(--c),0 0 .7em var(--c)}
+.t-neon.lod.is-mate{outline-offset:.1em}
+
+/* 05 · Stencil de rua */
+.t-stencil{color:var(--c);padding:.25em .55em .45em;font-family:Archivo;font-size:calc(var(--u)*.92);letter-spacing:-.02em;text-transform:uppercase;
+ background:radial-gradient(ellipse 62% 58% at 50% 46%,#0C1726c0 0,#0C172670 55%,transparent 72%)}
+.t-stencil .n{display:inline-block;transform:skewX(-9deg) rotate(-2deg);filter:url(#spray);text-shadow:.06em .06em 0 #060D18}
+.t-stencil .e{--sw:var(--c);filter:drop-shadow(.05em .05em 0 #060D18)}
+.t-stencil:after{content:'';position:absolute;left:28%;right:22%;top:72%;height:.5em;pointer-events:none;
+ background:linear-gradient(var(--c),var(--c)) 6% 0/.07em 70% no-repeat,linear-gradient(var(--c),var(--c)) 38% 0/.06em 45% no-repeat,linear-gradient(var(--c),var(--c)) 71% 0/.08em 85% no-repeat,linear-gradient(var(--c),var(--c)) 93% 0/.05em 35% no-repeat;opacity:.8;filter:url(#spray)}
+.t-stencil.is-mate .n{text-decoration:underline .09em #B8F25A;text-underline-offset:.12em}
+.t-stencil.lod{padding:0;width:.7em;height:.7em;border-radius:50%;background:var(--c);filter:url(#spray)}
+.t-stencil.lod:after{display:none}
+.t-stencil.lod.is-mate{box-shadow:0 0 0 .1em #B8F25A}
+</style>
+<body><div class="app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="spray" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="1.3"/></filter></svg>
+<header>
+<div class="brand"><div class="logo">Shadyport</div><small>Nametags · Estudo 01</small></div>
+<nav><button class="on" id="one" data-icon="box">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
+<a id="download" href="emblemas/farol.svg" download data-icon="down"><span>Emblema SVG</span></a>
+</header>
+<div class="work">
+<main id="viewer">
+<div class="info" aria-live="polite"><small id="number"></small><h1 id="name"></h1><div id="finish"></div></div>
+<small class="status" id="status" data-icon="aperture">Captura Unreal</small>
+<div id="stage" tabindex="0" role="group" aria-label="Arrasta para percorrer a ação. Usa a roda para ampliar."><div id="shot"><img id="hero" alt="" draggable="false"><div id="layer"></div></div></div>
+<button class="side" id="prev" title="Proposta anterior" aria-label="Proposta anterior" data-icon="left"></button>
+<button class="side" id="next" title="Proposta seguinte" aria-label="Proposta seguinte" data-icon="right"></button>
+<div class="tools">
+<div class="row" data-icon="drag" id="hint"><span>Arrasta para percorrer a ação</span></div>
+<div class="group" id="views">
+<button id="sc-perto" class="v">Perto</button><button id="sc-rua" class="v">Rua</button><button id="sc-mira" class="v">Mira</button><i></i><button id="play" data-icon="play" title="Reproduzir (Espaço)" aria-label="Reproduzir"></button>
+</div>
+<div class="group"><button id="minus" data-icon="minus" title="Reduzir" aria-label="Reduzir"></button><button id="scale" title="Repor zoom">100%</button><button id="plus" data-icon="plus" title="Ampliar" aria-label="Ampliar"></button><i></i><button id="full" title="Expandir vista" aria-label="Expandir vista" data-icon="full"></button></div>
+</div>
+</main>
+<aside id="panel">
+<section>
+<h3>Ações <kbd>1–5 · Espaço · R</kbd></h3>
+<div class="acts" id="acts"></div>
+<div class="transport">
+<div class="group"><button id="seq" title="Reproduzir a sequência">Sequência</button><button id="pause" data-icon="pause" title="Pausar" aria-label="Pausar"></button><button id="loop" data-icon="repeat" title="Repetir (R)" aria-label="Repetir"></button></div>
+<select id="speed" aria-label="Velocidade"><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select>
+</div>
+<div class="timeline"><span id="clock">0,0 s</span><div class="marks" id="marks"></div><input type="range" id="time" min="0" max="6" step=".01" value="2.8" aria-label="Linha de tempo"></div>
+</section>
+<section>
+<h3>Personalizar</h3>
+<div class="field"><label for="nick">Nome <span id="count"></span></label><input type="text" id="nick" maxlength="16" spellcheck="false" autocomplete="off"></div>
+<div class="field"><label>Cor</label><div class="sw" id="colors"></div></div>
+<div class="field"><label>Emblema</label><div class="em" id="emblems"></div></div>
+<div class="field"><label>Quem vê</label><div class="seg" id="rel"><button data-v="0">Desconhecido</button><button data-v="1">Colega de equipa</button></div></div>
+</section>
+<section>
+<h3>Código</h3>
+<div class="code"><input type="text" id="code" spellcheck="false" aria-label="Código da nametag"><button id="copy">Copiar</button><button id="apply">Aplicar</button></div>
+<div id="msg" aria-live="polite"></div>
+</section>
+<section>
+<h3>Regras comuns</h3>
+<p class="note">A tag nunca mostra o papel (ladrão, polícia ou civil). Até 25 m aparece completa e até 50 m reduz-se a uma marca. Atrás de paredes esconde-se. Os colegas de equipa veem-se sempre, com o acento lima.</p>
+</section>
+</aside>
+</div>
+<div id="rail"></div>
+<section id="collection" hidden><h2>Coleção</h2><p>As cinco propostas com a mesma personalização, de perto, a meia distância e na mira.</p><div id="grid"></div></section>
+</div>
+<script src="nametags.js"></script>
+</body></html>

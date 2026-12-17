@@ -59,6 +59,7 @@ struct FShadyportBlock
     void Step(AShadyportGameMode& GM);
     void Walk(AShadyportCharacter& Bot);
     void Roam(AShadyportCharacter& Bot);
+    bool SquadFollow(AShadyportCharacter& Bot);
     void Announce(UWorld* World,const FString& Line);
     void Reward(AShadyportGameMode& GM,uint8 Profile);
     void ReportCrime(UWorld* World);
