@@ -26,6 +26,8 @@ public:
     // Visible yaw relative to the actor. The actor turns at a constant rate; the body eases into and out of it.
     void UpdateFacing(float ActorYaw,float Dt);
     double FacingOffset() const { return Facing; }
+    // The turn the last finished pose was given in component space (Turned in FinalizeBoneTransform).
+    double ShownTurn() const { return LastTurned; }
     double VisibleYaw() const { return LastActorYaw+Facing; }
     bool IsStrafing() const { return bStrafing; }
     void UpdateLocomotion(EShadyportLowMove Move,bool bCrouched,double Elapsed,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt);
@@ -108,6 +110,7 @@ private:
     double CarryStanceYaw=0.;
     // Share of the empty-handed idle in the one-handed carry, eased.
     double CarryStill=0.;
+    double LastTurned=0.;
     // Cross-fade from the last pose shown when a clip changes in one frame (see BeginPoseBlend).
     TArray<FTransform> PoseBlendFrom, PoseBlendLast;
     double PoseBlendAge=1.e9, PoseBlendTime=.2;
@@ -124,6 +127,9 @@ private:
         bool bValid=false;
     };
     FBendMemory Knees[2];
+    // The carrying elbow turns at most 260 cm/s around the arm, so fading the carry in or out (crouching,
+    // aiming) no longer swings it out 25 cm and back in two frames.
+    FBendMemory CarryElbow;
     float PoseDelta=0;
     bool bFrontSlide=false;
     float BlendAge=0;

@@ -113,7 +113,9 @@ struct FShadyportAimPoseTest
                     MaxFree=FMath::Max(MaxFree,Free.Y);
                     MinCarry=FMath::Min(MinCarry,Carry.Y);
                     MaxCarry=FMath::Max(MaxCarry,Carry.Y);
-                    Passed&=Carry.Z<5. && Runner.OuterProp->GetForwardVector().Z<-.9;
+                    // The lowered weapon swings with the arm (approved 17 Dec 2026): the hand peaks about 21 cm above
+                    // the pelvis in the sprint. The barrel still points down.
+                    Passed&=Carry.Z<25. && Runner.OuterProp->GetForwardVector().Z<-.9;
                     ++Strides;
                 }
                 if (Sample<5 && Now-SprintStart>.32+.1*Sample && Runner.GetVelocity().Size2D()>620.)

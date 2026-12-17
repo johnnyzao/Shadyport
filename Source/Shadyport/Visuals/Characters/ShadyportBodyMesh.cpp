@@ -1221,6 +1221,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                 (1.f-Runner->TuckBlend)*(1.f-SlideWeight)*(1.f-CrouchUpper);
         }
         const float Swing=HoldWeight*(1.f-ShootWeight);
+        if (Swing<=.001f || ShootRecoil!=0.f) CarryElbow.bValid=false;
         if (Swing>.001f && ShootRecoil==0.f)
         {
             auto& Pose=GetEditableComponentSpaceTransforms();
@@ -1290,9 +1291,8 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                     if (Arm.Side>0) continue;
                     const FVector Goal=Base+Stance.RotateVector(Carry.Hand);
                     const FQuat Before=Pose[Wrist].GetRotation();
-                    FBendMemory Memory;
                     Reach(Pose,Ref,Arm,FMath::Lerp(Pose[Wrist].GetLocation(),Goal,double(Swing)),
-                        Stance.RotateVector(Carry.Bend),Swing,0.,0.,Memory,0.,true);
+                        Stance.RotateVector(Carry.Bend),Swing,0.,0.,CarryElbow,260.*PoseDelta,true);
                     {
                         const FQuat Socket=GetSocketTransform(TEXT("HandGrip_R"),RTS_ParentBoneSpace).GetRotation();
                         const FQuat Down=Stance*Carry.Weapon.Quaternion()*(Socket*AimGrip).Inverse();
@@ -1475,6 +1475,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     }
     // The actor may have turned since the last update. Hold the eased heading, not the offset.
     const double Turned=Runner && bFacingReady && !bStrafing ? FRotator::NormalizeAxis(VisibleYaw()-Runner->GetActorRotation().Yaw) : Facing;
+    if (bNeedToFlipSpaceBaseBuffers) LastTurned=0.;
     const bool bDownPose=bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->Downed() && !IsSimulatingPhysics();
     if (bDownPose) BuildDown(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner,Turned);
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && CarFloored(*Runner) && !IsSimulatingPhysics())
@@ -1492,6 +1493,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     {
         // Every layer above works in the body's own frame. Turn the finished pose as one piece.
         const FQuat Turn(FVector::UpVector,FMath::DegreesToRadians(Turned));
+        LastTurned=Turned;
         for (FTransform& Bone:GetEditableComponentSpaceTransforms())
         {
             Bone.SetLocation(Turn.RotateVector(Bone.GetLocation()));

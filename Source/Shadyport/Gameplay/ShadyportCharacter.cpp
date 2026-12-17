@@ -150,6 +150,9 @@ AShadyportCharacter::AShadyportCharacter(const FObjectInitializer& ObjectInitial
 void AShadyportCharacter::BeginPlay()
 {
     Super::BeginPlay();
+    // The actor tick picks the clip and its time (UpdateLowPose). Without an order the body sometimes
+    // evaluated before it and sometimes after, so a frame of the stride was skipped and the next one held.
+    if (GetMesh()) GetMesh()->PrimaryComponentTick.AddPrerequisite(this,PrimaryActorTick);
 #if !UE_BUILD_SHIPPING
     // Deferred patio bots enter the map before their first StartLife.
     if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateTest")))

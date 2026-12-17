@@ -234,12 +234,22 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     {
         // Carry the normalized stride across gaits, as the approved gallery does.
         if (IsGait(Current) && IsGait(Next) && !Restart) Start=Stride()*Data.Clips[Next].Duration;
+        // A settled gait fades out still playing. Anything else (a fade already under way, a one-shot)
+        // keeps the last pose, as before.
+        const bool bLive=IsGait(Current) && IsGait(Next) && !Restart && Blend>=.16 && !Local.IsEmpty();
+        Leaving=bLive ? Current : INDEX_NONE;
+        LeavingTime=Age;
         Previous=Local;
         Blend=Continuous || Local.IsEmpty() ? .16 : 0.;
         Current=Next;
         Time=Start;
     }
-    else Time=Age;
+    else
+    {
+        Time=Age;
+        LeavingTime+=Dt;
+    }
+    if (Leaving!=INDEX_NONE) LeavingTime=FMath::Fmod(LeavingTime,double(Data.Clips[Leaving].Duration));
     bFalling=Air;
     if (Slide) Time=Start;
     // The apex and touchdown must follow the actual vertical velocity, even on a ledge.
@@ -327,6 +337,11 @@ bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh)
         const float* P=Clip.Data.GetData()+Data.Width*J;
         const double Alpha=FMath::Clamp((Time-P[0])/FMath::Max(1.e-8,double(P[Data.Width]-P[0])),0.,1.);
         Local[Pelvis].AddToTranslation(FVector(0,0,FMath::Lerp(double(P[4]),double(P[Data.Width+4]),Alpha)));
+    }
+    if (Blend<.16 && Leaving!=INDEX_NONE && Previous.Num()==Local.Num())
+    {
+        Previous=Ref.GetRefBonePose();
+        Data.Sample(Leaving,LeavingTime,Indices,Pelvis,Previous,Leaving!=Idle ? 1. : .35);
     }
     if (Blend<.16 && Previous.Num()==Local.Num())
     {

@@ -42,6 +42,9 @@ private:
     TArray<int32> Indices;
     TArray<FTransform> Previous, Local;
     int32 Current=INDEX_NONE, Pelvis=INDEX_NONE, Spine=INDEX_NONE;
+    // The gait being left keeps running under the cross-fade, so the feet never stop for a frame.
+    int32 Leaving=INDEX_NONE;
+    double LeavingTime=0.;
     int32 Wanted=INDEX_NONE;
     double Held=0.;
     double Time=0., Blend=0., LastYaw=0., LastSlide=-1., SlideHeading=0., Heading=0.;

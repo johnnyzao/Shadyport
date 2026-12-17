@@ -232,7 +232,8 @@ struct FShadyportPoseMotionTest
         static const bool bJumps=FParse::Param(FCommandLine::Get(),TEXT("PoseJumps"));
         if ((bJumps || bDrawing) && Now-At>(Lead>0. ? .35 : .05))
         {
-            const FQuat Frame(FVector::UpVector,FMath::DegreesToRadians(-Body->FacingOffset()));
+            // Undo the turn the shown pose was given, not the facing offset: they differ while the runner turns.
+            const FQuat Frame(FVector::UpVector,FMath::DegreesToRadians(-Body->ShownTurn()));
             const FVector Hip=Body->GetBoneLocation(TEXT("pelvis"),EBoneSpaces::ComponentSpace);
             const FVector Root=Frame.RotateVector(Hip-Body->GetComponentTransform().InverseTransformPosition(R.GetActorLocation()));
             FString Line=FString::Printf(TEXT(" pelvis=%.2f,%.2f,%.2f"),Root.X,Root.Y,Root.Z);
