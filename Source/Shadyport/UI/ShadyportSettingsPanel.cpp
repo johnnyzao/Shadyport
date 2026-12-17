@@ -36,7 +36,7 @@ namespace ShadyportSettingsPanel
             Sections[int32(EPage::Graphics)],
             {TEXT("Quality"),{19,20,21,22,23,24,25,26}},
             {TEXT("Image"),{29,28,34,30,27,31,32,33}},
-            {TEXT("HUD and camera"),{18,2,4,12,-1,-1,-1,-1}}
+            {TEXT("HUD and camera"),{18,4,12,-1,-1,-1,-1,-1}}
         };
         // Definições → General also holds the nametags and the guild emblem.
         constexpr FSection Match[]={

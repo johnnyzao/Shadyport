@@ -5,8 +5,9 @@ namespace
 {
     FVector BoomOffset(float ShoulderAim,float Side)
     {
-        return FVector(-FMath::Lerp(257.,132.,double(ShoulderAim)),
-            FMath::Lerp(82.,54.,double(ShoulderAim))*Side,FMath::Lerp(21.,7.,double(ShoulderAim)));
+        // Approved 17 Dec 2026 (study 2b): open-street framing, the head stays left of the reticle while aiming.
+        return FVector(-FMath::Lerp(195.,90.,double(ShoulderAim)),
+            FMath::Lerp(62.,64.,double(ShoulderAim))*Side,FMath::Lerp(12.,4.,double(ShoulderAim)));
     }
 }
 

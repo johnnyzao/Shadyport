@@ -71,6 +71,8 @@ namespace ShadyportWalkthrough
         if (!Eyes) return Finish(false);
         const FVector Eye=Eyes->GetComponentLocation();
         const double Distance=FVector::Dist(View.Location,Eye);
+        // The hip boom is about 205 cm from the eye (2b, 17 Dec 2026): near is clearly third person, full is the settled lens.
+        constexpr double ThirdNear=180.,ThirdFull=202.;
         // Positive over the right shoulder, negative over the left.
         const double Lateral=FVector::DotProduct(View.Location-Eye,FRotationMatrix(View.Rotation).GetUnitAxis(EAxis::Y));
         const double Age=Now-Changed;
@@ -143,7 +145,7 @@ namespace ShadyportWalkthrough
         }
         case 1:
             if (Age<.20) return;
-            if (Distance<235 || Runner.GetMesh()->bOwnerNoSee) return Finish(false);
+            if (Distance<ThirdNear || Runner.GetMesh()->bOwnerNoSee) return Finish(false);
             StandingZ=View.Location.Z;
             Runner.Crouch();
             Step=201;
@@ -187,7 +189,7 @@ namespace ShadyportWalkthrough
         }
         case 3:
             Key(EKeys::Z,false);
-            if (Distance<267) return;
+            if (Distance<ThirdFull) return;
             if (Age<.07 || Age>.16) return Finish(false);
             if (!KeepsPoint(TEXT("third-keeps-point"))) return Finish(false);
             Report(TEXT("manual-third"));
@@ -209,7 +211,7 @@ namespace ShadyportWalkthrough
             if (Age<.25) return;
             // Aim and release with a wall just ahead: releasing must not swing the view onto it.
             Panel->SetWorldLocation(Eye+FVector(120,0,0));
-            if (Runner.Ammo()>=AmmoBefore || Distance<235 || Runner.Aim>.01f ||
+            if (Runner.Ammo()>=AmmoBefore || Distance<ThirdNear || Runner.Aim>.01f ||
                 !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
             Report(TEXT("fire-third-no-zoom"));
             Key(EKeys::LeftMouseButton,false);
@@ -226,7 +228,7 @@ namespace ShadyportWalkthrough
         case 7:
         {
             if (Age<.4) return;
-            if (Distance<235 || Runner.Aim>.01f || !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
+            if (Distance<ThirdNear || Runner.Aim>.01f || !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
             const double Swing=FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(
                 FVector::DotProduct(Firing.Vector(),PC.GetControlRotation().Vector()),-1.,1.)));
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE near-wall-release swing_deg=%.2f"),Swing);
@@ -307,7 +309,7 @@ namespace ShadyportWalkthrough
             Changed=Now;
             return;
         case 8:
-            if (Distance>240 || Distance<1) return;
+            if (Distance>ThirdNear || Distance<1) return;
             Key(EKeys::F,true);
             return Next();
         case 9:
@@ -374,9 +376,13 @@ namespace ShadyportWalkthrough
             Key(EKeys::F,true);
             return Next();
         case 11:
+            // Leaving a car takes a held key (CarHoldSeconds); keep the view the rider had on the last riding frame.
+            if (Runner.Ride && Age<AShadyportCharacter::CarHoldSeconds+.4) { BeforeExit=View.Rotation; return; }
             Key(EKeys::F,false);
             Key(EKeys::W,false);
-            if (Runner.Ride || Distance<170) return Finish(false);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE moving-exit ride=%d offset=%.1f view=%s yaw=%.2f"),
+                Runner.Ride!=nullptr,Distance,*View.Rotation.ToString(),Runner.GetActorRotation().Yaw);
+            if (Runner.Ride || Distance<ThirdNear-50) return Finish(false);
             if (!View.Rotation.Equals(BeforeExit,.1) ||
                 FMath::Abs(FRotator::NormalizeAxis(Runner.GetActorRotation().Yaw-BeforeExit.Yaw))>.1) return Finish(false);
             Report(TEXT("moving-exit-third"));
@@ -413,6 +419,8 @@ namespace ShadyportWalkthrough
             Key(EKeys::F,true);
             return Next();
         case 15:
+            // Leaving a car takes a held key (CarHoldSeconds); keep the view the rider had on the last riding frame.
+            if (Runner.Ride && Age<AShadyportCharacter::CarHoldSeconds+.4) { BeforeExit=View.Rotation; return; }
             Key(EKeys::F,false);
             if (Runner.Ride || Distance>.5 || !Runner.ShowsFirstPerson()) return Finish(false);
             if (!View.Rotation.Equals(BeforeExit,.1)) return Finish(false);
@@ -423,7 +431,7 @@ namespace ShadyportWalkthrough
         case 16:
             Key(EKeys::Z,false);
             if (Age<.15) return;
-            if (Distance<235) return Finish(false);
+            if (Distance<ThirdNear) return Finish(false);
             Runner.PerspectiveOptions.Mode=ShadyportSettings::EPerspectiveMode::Automatic;
             Key(EKeys::RightMouseButton,true);
             return Next();
@@ -441,7 +449,7 @@ namespace ShadyportWalkthrough
         case 19:
             Key(EKeys::RightMouseButton,false);
             if (Age<.4) return;
-            if (Distance<235 || Runner.Aim>.01f || !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
+            if (Distance<ThirdNear || Runner.Aim>.01f || !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
             Report(TEXT("toggle-second-press-third"));
             return Finish(true);
         }
@@ -655,6 +663,106 @@ namespace ShadyportWalkthrough
         auto* Controller=Cast<AShadyportPlayerController>(Runner.GetController());
         return Controller && Controller->EquipPatioItem(Runner,Design);
     }
+
+    // Study only: photographs the live third-person framing next to candidate shoulder rigs, firing from the hip
+    // and while aiming with the right button. The game camera itself is never changed.
+    static void TickCameraStudy(AShadyportCharacter& Runner,APlayerController& PC,const AShadyportGameState& GS)
+    {
+        struct FRig { const TCHAR* Name; FVector Hip, Aimed; float HipFov, AimFov; };
+        // Back, side and height of the lens in cm, from the eye with the shoulder height already applied.
+        static const FRig Rigs[]={
+            {TEXT("0-Atual"),{195,62,12},{90,64,4},0,0},
+            {TEXT("1-Perto"),{165,62,10},{85,52,4},92,82},
+            {TEXT("2-Praca"),{195,62,12},{90,56,4},92,86},
+            {TEXT("3-Lateral"),{195,74,12},{95,70,4},92,86},
+            {TEXT("4-Rua"),{210,66,18},{110,60,8},94,88},
+            {TEXT("5-Alto"),{200,64,26},{100,58,14},92,86},
+        };
+        constexpr int32 RigCount=UE_ARRAY_COUNT(Rigs);
+        UWorld* World=Runner.GetWorld();
+        static int32 Step=-1;
+        static double Changed=0;
+        static bool bDone=false;
+        static TWeakObjectPtr<ACameraActor> Lens;
+        if (bDone || GS.Elapsed()<500) return;
+        const double Now=World->GetTimeSeconds();
+        const auto Key=[&](FKey K,bool bDown)
+        {
+            if (PC.IsInputKeyDown(K)==bDown) return;
+            PC.InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                K,bDown ? IE_Pressed : IE_Released,bDown ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+        };
+        const auto Finish=[&](bool bPass)
+        {
+            bDone=true;
+            Key(EKeys::LeftMouseButton,false);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s camera_study step=%d"),bPass ? TEXT("PASS") : TEXT("FAIL"),Step);
+        };
+        if (Step<0)
+        {
+            // Let the arrival banner clear before the first photo.
+            if (Now<9. || !EquipPatioWeapon(Runner,0)) return;
+            const FRotator Ahead(0,Runner.GetActorRotation().Yaw,0);
+            PutTestCar(*World,Runner.GetActorLocation()+Ahead.Vector()*1400+Ahead.RotateVector(FVector(0,-150,-60)));
+            PC.SetControlRotation(FRotator(-2,Ahead.Yaw,0));
+            Lens=World->SpawnActor<ACameraActor>();
+            if (!Lens.IsValid()) return Finish(false);
+            Lens->GetCameraComponent()->bConstrainAspectRatio=false;
+            PC.SetViewTarget(Lens.Get());
+            Step=0;
+            Changed=Now;
+            return;
+        }
+        if (Now-Changed>12.) return Finish(false);
+        if (Step==2*RigCount) return Finish(true);
+        const bool bAim=Step>=RigCount;
+        const FRig& Rig=Rigs[Step%RigCount];
+        Key(EKeys::RightMouseButton,bAim);
+
+        // Follow the live lens: the rig only swaps the boom and the lens angle.
+        FMinimalViewInfo View;
+        Runner.CalcCamera(0,View);
+        static const FName EyeName(TEXT("Eyes"));
+        const auto* Eyes=FindObjectFast<UCameraComponent>(&Runner,EyeName);
+        if (!Eyes) return Finish(false);
+        const FVector Eye=Eyes->GetComponentLocation();
+        const FRotator Look=PC.GetControlRotation();
+        const float A=Runner.Aim;
+        const auto Boom=[&](const FRig& R){ const FVector B=FMath::Lerp(R.Hip,R.Aimed,A); return FVector(-B.X,B.Y,B.Z); };
+        const FVector Height=View.Location-Eye-Look.RotateVector(Boom(Rigs[0]));
+        FVector Location=View.Location;
+        float Fov=View.FOV;
+        if (Step%RigCount)
+        {
+            const FVector Wanted=Eye+Look.RotateVector(Boom(Rig))+FVector(0,0,Height.Z);
+            FHitResult Hit;
+            Location=World->SweepSingleByChannel(Hit,Eye,Wanted,FQuat::Identity,ECC_Camera,FCollisionShape::MakeSphere(12.f),
+                FCollisionQueryParams(SCENE_QUERY_STAT(CameraStudy),false,&Runner)) ? Hit.Location : Wanted;
+            Fov=FMath::Lerp(Rig.HipFov,Rig.AimFov,A);
+        }
+        Lens->SetActorLocationAndRotation(Location,Look);
+        Lens->GetCameraComponent()->SetFieldOfView(Fov);
+
+        const double Age=Now-Changed;
+        if (Runner.Ammo()<8)
+        {
+            // Reload between photos and wait for a full magazine, so every frame shows a live shot.
+            Key(EKeys::LeftMouseButton,false);
+            if (Age>0) { Key(EKeys::R,true); Key(EKeys::R,false); Changed=Now+3.; }
+            return;
+        }
+        if (Age>.45) Key(EKeys::LeftMouseButton,true);
+        if (Age>.9)
+        {
+            const FString Name=FString::Printf(TEXT("%s-%s.png"),Rig.Name,bAim ? TEXT("Mira") : TEXT("Anca"));
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,true,false);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CAMERA_STUDY %s aim=%.2f fov=%.1f boom=%s"),*Name,A,Fov,*(Location-Eye).ToCompactString());
+            Key(EKeys::LeftMouseButton,false);
+            ++Step;
+            Changed=Now;
+        }
+    }
+
     void Tick(AShadyportCharacter& Runner)
     {
         UWorld* World = Runner.GetWorld();
@@ -667,6 +775,8 @@ namespace ShadyportWalkthrough
         if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportFleetNet"))) return TickFleetNet(Runner);
         const bool bSettingsTest=FParse::Param(FCommandLine::Get(),TEXT("ShadyportSettings"));
         if (!bSettingsTest) Runner.PerspectiveOptions.Mode=ShadyportSettings::EPerspectiveMode::Third;
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCameraStudy")))
+            return TickCameraStudy(Runner,*PC,*GS);
         if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportLocomotionTest")))
             return TickLocomotion(Runner,*PC,*GS);
         if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportHandlingTest")))
@@ -739,8 +849,7 @@ namespace ShadyportWalkthrough
                 Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
-                Tap(EKeys::Tab); Tap(EKeys::PageUp); // Vídeo > HUD e câmara
-                Tap(EKeys::Down); Tap(EKeys::Right);
+                Tap(EKeys::Tab); Tap(EKeys::PageUp); // Vídeo > HUD e câmara (no field of view row: everyone plays at 94°)
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First) return Finish(false);
                 Tap(EKeys::Right);
@@ -758,7 +867,7 @@ namespace ShadyportWalkthrough
                     FVector::Dist2D(Centre,P),Runner.Ammo()-Ammo,Runner.Aim,Runner.BaseFov,Runner.Sensitivity,
                     int32(Runner.bConfirmSound),Runner.MasterVolume,GS->Elapsed()-Elapsed,int32(PC->IsInputKeyDown(EKeys::W)),int32(PC->IsInputKeyDown(EKeys::LeftMouseButton)));
                 if (FVector::Dist2D(Centre,P)>10 || Runner.Ammo()!=Ammo || Runner.Aim>.05f ||
-                    Runner.BaseFov!=98 || !FMath::IsNearlyEqual(Runner.Sensitivity,.13f,.00001f) ||
+                    Runner.BaseFov!=FixedFov || !FMath::IsNearlyEqual(Runner.Sensitivity,.13f,.00001f) ||
                     Runner.bConfirmSound || Runner.bAutoReload || Runner.MasterVolume!=80 || Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First ||
                     !Runner.PerspectiveOptions.bAimToggle || GS->Elapsed()<Elapsed+500 ||
                     PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::LeftMouseButton))
@@ -769,10 +878,9 @@ namespace ShadyportWalkthrough
                 const FString Filename=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
                 Saved.Read(Filename);
                 bool bConfirmation=true,bToggle=false,bAutoReloadSaved=true;
-                float SavedFov=0,SavedSensitivity=0;
+                float SavedSensitivity=0;
                 int32 SavedVolume=0,SavedMode=INDEX_NONE;
-                if (!Saved.GetFloat(Section,Fov,SavedFov) || SavedFov!=98 ||
-                    !Saved.GetFloat(Section,Sensitivity,SavedSensitivity) || !FMath::IsNearlyEqual(SavedSensitivity,.13f,.00001f) ||
+                if (!Saved.GetFloat(Section,Sensitivity,SavedSensitivity) || !FMath::IsNearlyEqual(SavedSensitivity,.13f,.00001f) ||
                     !Saved.GetBool(Section,Confirmation,bConfirmation) || bConfirmation ||
                     !Saved.GetInt(Section,Volume,SavedVolume) || SavedVolume!=80 ||
                     !Saved.GetInt(Section,PerspectiveKey,SavedMode) || SavedMode!=int32(EPerspectiveMode::First) ||

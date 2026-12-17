@@ -11,12 +11,14 @@ param(
     [switch]$RemoteMotion,
     [switch]$ClientLocomotion,
     [switch]$Accessories,
-    [ValidateSet('Range','Duel','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','FleetLamps','HandlingTest','PerspectiveTest','LocomotionTest')][string]$Scenario='Range',
+    [ValidateSet('Range','Duel','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','FleetLamps','HandlingTest','PerspectiveTest','LocomotionTest','CameraStudy')][string]$Scenario='Range',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Executable,
     [int]$Port=17847,
     [ValidateRange(0,200)][int]$LagMs=0,
-    [ValidateSet(30,60,120)][int]$Fps=60
+    [ValidateSet(30,60,120)][int]$Fps=60,
+    # Window size as WIDTHxHEIGHT, e.g. 1280x960 to check 4:3 stretched play.
+    [ValidatePattern('^\d{3,4}x\d{3,4}$')][string]$Resolution
 )
 $ErrorActionPreference='Stop'
 # The full shoulder check needs the mirrored pose update, which Unreal skips with NullRHI.
@@ -28,7 +30,7 @@ if ($RemoteMotion -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest' -or !$C
     throw 'RemoteMotion requires ViewTest -Pair -Render -CaptureDirectory.'
 }
 if ($Scenario -in 'FleetNet','FleetChain','FleetLamps' -and (!$Pair -or !$Render)) { throw 'Fleet tests require -Pair -Render for body mesh comparison.' }
-if ($Scenario -in 'HandlingTest','PerspectiveTest' -and $Pair) { throw "$Scenario uses a standalone runner." }
+if ($Scenario -in 'HandlingTest','PerspectiveTest','CameraStudy' -and $Pair) { throw "$Scenario uses a standalone runner." }
 if ($ClientLocomotion -and (!$Pair -or $Scenario -ne 'LocomotionTest')) { throw 'ClientLocomotion requires LocomotionTest -Pair.' }
 if ($Accessories -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest')) { throw 'Accessories requires ViewTest -Pair -Render.' }
 $root=Split-Path -Parent $PSScriptRoot
@@ -94,6 +96,8 @@ function Start-ShadyportTest([string]$Role,[string]$Travel) {
     }
     if ($Scenario -eq 'Contacts' -and !$Render) { throw 'Contacts needs -Render for its local effects checks.' }
     if ($Scenario -eq 'Art') { $flags=$flags.Replace('-ResX=960 -ResY=600','-ResX=1280 -ResY=800') }
+    if ($Scenario -eq 'CameraStudy') { $flags=$flags.Replace('-ResX=960 -ResY=600','-ResX=1600 -ResY=900') }
+    if ($Resolution) { $w,$h=$Resolution.Split('x'); $flags=$flags -replace '-ResX=\d+ -ResY=\d+',"-ResX=$w -ResY=$h" }
     if ($LagMs) { $flags+=" -PktLag=$LagMs" }
     # Contacts needs both effect pools to compare the four material marks.
     if ($Render -and ($Role -ne 'host' -or $Scenario -in 'Contacts','FleetNet','FleetChain','FleetLamps')) {
@@ -124,7 +128,7 @@ function Read-ShadyportResult([string]$Role) {
     return (Get-Content -LiteralPath $log -Tail 160 -Encoding utf8) -join "`n"
 }
 try {
-    $patio=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit' -or ($Scenario -eq 'ViewTest' -and !$Pair)
+    $patio=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit','CameraStudy' -or ($Scenario -eq 'ViewTest' -and !$Pair)
     $map=if ($patio) {'/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=0'} else {'/Game/Shadyport/Maps/Baia'}
     if ($Scenario -eq 'Duel' -and !$Pair) { throw 'Duel requires a second process (-Pair).' }
     if ($Scenario -in 'Pass','Range' -and $Pair) { throw "$Scenario uses a standalone runner." }

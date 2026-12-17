@@ -530,7 +530,6 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         float X=0,Y=0;
         if (ShadyportKeys::Pressed(PC,EShadyportAction::SensitivityDown)) AdjustMatchSetting(EShadyportSetting::Sensitivity,-1);
         if (ShadyportKeys::Pressed(PC,EShadyportAction::SensitivityUp)) AdjustMatchSetting(EShadyportSetting::Sensitivity,1);
-        if (ShadyportKeys::Pressed(PC,EShadyportAction::FieldOfView)) AdjustMatchSetting(EShadyportSetting::Fov,BaseFov>=110 ? -7 : 1);
         UtilityInput();
         if (!Shop && !PC->FieldReady())
         {

@@ -198,7 +198,6 @@ void ShadyportSettings::FValues::Load()
 {
     if (UseMatchSettingsConfig())
     {
-        GConfig->GetFloat(Section,ShadyportSettings::Fov,Fov,GGameUserSettingsIni);
         GConfig->GetFloat(Section,ShadyportSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirm,GGameUserSettingsIni);
         GConfig->GetInt(Section,ShadyportSettings::Volume,Volume,GGameUserSettingsIni);
@@ -207,7 +206,7 @@ void ShadyportSettings::FValues::Load()
         ShoulderMode=LoadShoulderMode();
         GConfig->GetBool(Section,ShadyportSettings::AutoReload,bAutoReload,GGameUserSettingsIni);
     }
-    Fov=FMath::IsFinite(Fov) ? FMath::Clamp(Fov,82.f,110.f) : 94.f;
+    Fov=ShadyportSettings::FixedFov;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
     Volume=FMath::Clamp(Volume,0,100);
 }
@@ -327,13 +326,11 @@ bool ShadyportSettings::FValues::Slide(EShadyportSetting Setting,float Fraction,
         if (bStore) GConfig->SetInt(Section,ShadyportSettings::Volume,Volume,GGameUserSettingsIni);
         return true;
     }
-    const bool bFov=Setting==EShadyportSetting::Fov;
-    float& Value=bFov ? Fov : Sensitivity;
-    const float Next=bFov ? 82.f+FMath::RoundToInt(Fraction*28.f) : .01f*(3+FMath::RoundToInt(Fraction*29.f));
-    if (FMath::IsNearlyEqual(Next,Value,.0001f)) return false;
-    Value=Next;
-    if (bStore) GConfig->SetString(Section,bFov ? ShadyportSettings::Fov : ShadyportSettings::Sensitivity,
-        *FString::SanitizeFloat(Value),GGameUserSettingsIni);
+    if (Setting!=EShadyportSetting::Sensitivity) return false;
+    const float Next=.01f*(3+FMath::RoundToInt(Fraction*29.f));
+    if (FMath::IsNearlyEqual(Next,Sensitivity,.0001f)) return false;
+    Sensitivity=Next;
+    if (bStore) GConfig->SetString(Section,ShadyportSettings::Sensitivity,*FString::SanitizeFloat(Sensitivity),GGameUserSettingsIni);
     return true;
 }
 
@@ -356,15 +353,7 @@ bool ShadyportSettings::FValues::Step(EShadyportSetting Setting,int32 Direction,
     FString Value;
     switch (Setting)
     {
-    case EShadyportSetting::Fov:
-    {
-        const float Next=FMath::Clamp(Fov+4*Direction,82.f,110.f);
-        if (Next==Fov) return false;
-        Fov=Next;
-        Name=ShadyportSettings::Fov;
-        Value=FString::SanitizeFloat(Fov);
-        break;
-    }
+    case EShadyportSetting::Fov: return false;
     case EShadyportSetting::Sensitivity:
     {
         const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);
@@ -450,13 +439,12 @@ void AShadyportCharacter::LoadMatchSettings()
     Shoulder.Restore(PerspectiveOptions.PreferredSide());
     if (UseMatchSettingsConfig())
     {
-        GConfig->GetFloat(Section,Fov,BaseFov,GGameUserSettingsIni);
         GConfig->GetFloat(Section,ShadyportSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
         GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
         GConfig->GetBool(Section,AutoReload,bAutoReload,GGameUserSettingsIni);
     }
-    BaseFov=FMath::IsFinite(BaseFov) ? FMath::Clamp(BaseFov,82.f,110.f) : 94.f;
+    BaseFov=FixedFov;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
     MasterVolume=FMath::Clamp(MasterVolume,0,100);
     ApplyMasterVolume(*GetWorld(),MasterVolume);
@@ -476,15 +464,7 @@ bool AShadyportCharacter::AdjustMatchSetting(EShadyportSetting Setting,int32 Dir
     FString Value;
     switch (Setting)
     {
-    case EShadyportSetting::Fov:
-    {
-        const float Next=FMath::Clamp(BaseFov+4*Direction,82.f,110.f);
-        if (Next==BaseFov) return false;
-        BaseFov=Next;
-        Name=Fov;
-        Value=FString::SanitizeFloat(BaseFov);
-        break;
-    }
+    case EShadyportSetting::Fov: return false;
     case EShadyportSetting::Sensitivity:
     {
         const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);

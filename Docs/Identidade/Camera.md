@@ -33,7 +33,9 @@ Em terceira pessoa, a personagem segura a arma do lado da câmara. Sobre o ombro
 
 No carro, o condutor e os passageiros usam a vista exterior. Entrar cancela a mira, mesmo a meio da transição, e sair recupera a perspetiva escolhida a pé.
 
-**Desde 16 de dezembro de 2026.** Ao agachar em terceira pessoa, a câmara desce de 181 para 160 cm do chão, com uma transição de cerca de 150 ms. A apontar sobre o ombro, desce de 167 para 146 cm. São os mesmos 21 cm que a arma desce, para a vista manter a altura sobre ela. Assim, quem se abriga atrás de um carro vê e dispara menos por cima dele. O tiro acompanha a altura da câmara.
+**Desde 17 de dezembro de 2026**, a câmara oficial de terceira pessoa segue o enquadramento de rua aberta escolhido no estudo 2b e aprovado pelo jogador. Sem mira, fica 195 cm atrás dos olhos, 62 cm para o lado do ombro e 12 cm acima, e o boneco aparece da cabeça às canelas no terço do lado da câmara. A apontar sobre o ombro, aproxima-se para 90 cm atrás, 64 cm para o lado e 4 cm acima, com a cabeça afastada do retículo. Junto a paredes, a câmara continua a encurtar como antes. O campo de visão é oficial e igual para todos: 94° sem mira e 85° a apontar sobre o ombro. Não há opção nas Definições nem tecla para o mudar, e o valor guardado por versões antigas é ignorado. As capturas do estudo estão em `output/` (local, 17 December 2026, version 3) e repetem-se com `Tests/Walkthrough.ps1 -Scenario CameraStudy -DebugGame -Render -CaptureDirectory <pasta>`.
+
+**Desde 16 de dezembro de 2026.** Ao agachar em terceira pessoa, a câmara desce de 172 para 151 cm do chão, com uma transição de cerca de 150 ms. A apontar sobre o ombro, desce de 164 para 143 cm. São os mesmos 21 cm que a arma desce, para a vista manter a altura sobre ela. Assim, quem se abriga atrás de um carro vê e dispara menos por cima dele. O tiro acompanha a altura da câmara.
 
 ## Controlos no Unreal
 

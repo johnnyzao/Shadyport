@@ -73,7 +73,6 @@ namespace
             {TEXT("Sound"),TEXT("Confirmation sound"),EKeys::Equals},
             {TEXT("SensitivityDown"),TEXT("Lower sensitivity"),EKeys::F2},
             {TEXT("SensitivityUp"),TEXT("Raise sensitivity"),EKeys::F3},
-            {TEXT("FieldOfView"),TEXT("Field of view"),EKeys::F4},
             {TEXT("Practice"),TEXT("Practice · pause bots"),EKeys::P},
             {TEXT("Garage"),TEXT("Return to garage"),EKeys::T},
             {TEXT("Flight"),TEXT("Admin flight"),EKeys::L},
@@ -355,23 +354,24 @@ void ShadyportKeys::FEditor::Move(const FKey& Key,int32 Extras)
     if (Row>=Count)
     {
         if (Side && Extras) Row=Count+(Row-Count+Side+Extras)%Extras;
-        else if (Step) Row=(Row==Count ? 0 : Rows)+(Step>0 ? 0 : 3*Rows-1);
+        else if (Step) Row=Step>0 ? (Row==Count ? 0 : Rows) : (Row==Count ? 3*Rows-1 : int32(EShadyportAction::FastMove)-1);
         return;
     }
-    const int32 Special=int32(EShadyportAction::FastMove);
+    // The fourth column ends one row early, at Last.
+    const int32 Special=int32(EShadyportAction::FastMove),Last=Special-1;
     const bool Right=Row==Special || (Row/Rows)%2==1;
     if (Side)
     {
-        if (bAlt==(Side>0)) Row=Row==Special ? Rows-1 : Row+(Right ? -Rows : Rows);
+        if (bAlt==(Side>0)) Row=Row==Special ? Rows-1 : FMath::Min(Row+(Right ? -Rows : Rows),Last);
         bAlt=!bAlt;
     }
     else if (Step)
     {
         if (Row==Special) Row=Step>0 ? 3*Rows : 2*Rows-1;
-        else if (Step>0 && Row%Rows==Rows-1)
+        else if (Step>0 && (Row%Rows==Rows-1 || Row==Last))
             Row=Row<Rows ? 2*Rows : Row<2*Rows ? Special : Extras ? Count+int32(Right) : Right ? Rows : 0;
         else if (Step<0 && Row%Rows==0)
-            Row=Row==3*Rows ? Special : Row==2*Rows ? Rows-1 : Extras ? Count+int32(Right) : (Right ? 4 : 3)*Rows-1;
+            Row=Row==3*Rows ? Special : Row==2*Rows ? Rows-1 : Extras ? Count+int32(Right) : Right ? Last : 3*Rows-1;
         else Row+=Step;
     }
 }
