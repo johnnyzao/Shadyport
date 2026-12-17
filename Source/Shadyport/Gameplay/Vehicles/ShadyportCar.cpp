@@ -691,8 +691,9 @@ bool AShadyportCar::BodyMatchesDamage() const
 }
 bool AShadyportCar::HasDentMesh() const
 {
-    const auto* Original=FleetVariant ? FleetOriginal.Get() : OriginalBody.Get();
+    // Fleet cars fold their own mesh in place, so the pointer does not change.
+    if (FleetVariant) return (Crumple || SideFolds) && BodyMatchesDamage() && FleetBodyDented();
     // The intact GT already uses a built mesh, so the pointer alone is not enough.
-    return (Crumple || SideFolds) && BodyMatchesDamage() && Original && PanelMesh()!=Original;
+    return (Crumple || SideFolds) && BodyMatchesDamage() && OriginalBody && PanelMesh()!=OriginalBody;
 }
 #endif

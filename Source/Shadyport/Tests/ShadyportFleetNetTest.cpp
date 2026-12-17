@@ -10,6 +10,11 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Misc/Crc.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/PlayerController.h"
+#include "UnrealClient.h"
 
 namespace ShadyportWalkthrough
 {
@@ -179,8 +184,162 @@ namespace ShadyportWalkthrough
         Since=Now;
     }
 
+    // Each model takes a frontal blow and a side blow, then both cars move and
+    // turn. Every peer checks that all parts still sit on the deformed body.
+    static void TickFleetLamps(AShadyportCharacter& Runner)
+    {
+        auto* World=Runner.GetWorld();
+        auto* PC=Cast<APlayerController>(Runner.GetController());
+        const bool Client=World->GetNetMode()==NM_Client;
+        const double Now=World->GetTimeSeconds();
+        static int32 Trial=0,Phase=0,Shot=0;
+        static double Since=Now,QuietSince=0,ShotAt=0;
+        static FVector Previous[2];
+        static bool AllOk=true;
+        static TWeakObjectPtr<ACameraActor> Camera;
+        constexpr int32 Count=AShadyportCar::LastGarageCar+1;
+        constexpr float Turned[2]={240.f,-25.f};
+        if (Phase<0 || !PC) return;
+        AShadyportCar* Cars[2]={};
+        const bool Staged=World->GetGameState<AShadyportGameState>() && StageFleet(*World,Cars);
+        auto *A=Cars[0],*B=Cars[1];
+        auto Finish=[&](bool Ok)
+        {
+            if (!Ok && A && B)
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FLEET_LAMPS failed %s hp=%d/%d dents=%x/%x folds=%llx/%llx speed=%.1f/%.1f"),
+                    A->FleetName(),A->Integrity,B->Integrity,A->Crumple,B->Crumple,A->SideFolds,B->SideFolds,A->Speed,B->Speed);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s lamps trial=%d phase=%d"),Ok ? TEXT("PASS") : TEXT("FAIL"),Trial,Phase);
+            Phase=-1;
+        };
+        if (Now-Since>(Trial==0 && Phase<2 ? 120. : 40.)) return Finish(false);
+        if (!FApp::CanEverRender() || (!Client && World->GetNetMode()!=NM_ListenServer)) return Finish(false);
+        const auto* GS=World->GetGameState<AShadyportGameState>();
+        if (!Staged || GS->PlayerArray.Num()<2 || GS->Elapsed()<200) return;
+        FString Log;
+        if (!FParse::Value(FCommandLine::Get(),TEXT("abslog="),Log)) return Finish(false);
+        FPaths::NormalizeFilename(Log);
+        const FString Dir=FPaths::GetPath(Log);
+        if (!FPaths::GetCleanFilename(Dir).StartsWith(TEXT("play-"))) return Finish(false);
+        auto Signal=[&](const TCHAR* Name,bool Write)
+        {
+            const FString Path=Dir/FString::Printf(TEXT("lamps-%d-%s.ready"),Trial,Name);
+            return Write ? FFileHelper::SaveStringToFile(TEXT("ok"),*Path) : FPaths::FileExists(Path);
+        };
+        auto Advance=[&](int32 Next) { Phase=Next; Since=Now; QuietSince=Now; };
+        // Both cars at rest, after any rebound or coasting.
+        auto Quiet=[&]()
+        {
+            for (int32 K=0;K<2;++K)
+            {
+                if (FMath::Abs(Cars[K]->Speed)>1.f) QuietSince=Now;
+                if (!Cars[K]->GetActorLocation().Equals(Previous[K],.5))
+                {
+                    QuietSince=Now;
+                    Previous[K]=Cars[K]->GetActorLocation();
+                }
+            }
+            return Now-QuietSince>=1.;
+        };
+        const FVector Target=FleetStage;
+        if (Phase==0)
+        {
+            if (!Client)
+            {
+                for (auto* Car:{A,B})
+                {
+                    Car->SetActorTickEnabled(true);
+                    Car->Park();
+                    if (!Car->SelectFleetCar(Trial)) return Finish(false);
+                }
+                const double Gap=A->CollisionExtent().X+B->CollisionExtent().Y+15.;
+                A->SetActorLocationAndRotation(Target+FVector(Gap,55,0),FRotator(0,180,0));
+                B->SetActorLocationAndRotation(Target,FRotator(0,90,0));
+                for (auto* Car:{A,B}) { Car->ResetMotion(); Car->ForceNetUpdate(); }
+            }
+            return Advance(1);
+        }
+        if (FString(A->FleetName())!=AShadyportCar::FleetName(Trial) || FString(B->FleetName())!=AShadyportCar::FleetName(Trial)) return;
+        if (Phase==1)
+        {
+            if (A->Integrity!=100 || B->Integrity!=100 || A->Crumple || A->SideFolds || B->Crumple || B->SideFolds ||
+                !A->BodyMatchesDamage() || !B->BodyMatchesDamage() || !B->GetActorLocation().Equals(Target,2.)) return;
+            if (!Signal(TEXT("start"),Client)) return;
+            if (!Client)
+            {
+                A->Speed=1800.f;
+                A->ReleaseDriver(true);
+            }
+            return Advance(2);
+        }
+        if (Phase==2)
+        {
+            if (A->Integrity==100 || B->Integrity==100 || !A->HasDentMesh() || !B->HasDentMesh() || !Quiet()) return;
+            if (!(A->Crumple&255u) || !B->SideFolds) return Finish(false);
+            if (!Client)
+            {
+                // Turn both cars away from the crash and set them rolling.
+                A->SetActorLocationAndRotation(Target+FVector(-1500,-1500,0),FRotator(0,Turned[0],0));
+                B->SetActorLocationAndRotation(Target+FVector(1500,-1500,0),FRotator(0,Turned[1],0));
+                for (auto* Car:{A,B}) { Car->ResetMotion(); Car->ForceNetUpdate(); }
+                A->Speed=900.f;
+                B->Speed=600.f;
+                A->ReleaseDriver(true);
+                B->ReleaseDriver(true);
+                Signal(TEXT("moved"),true);
+            }
+            return Advance(3);
+        }
+        if (Phase==3)
+        {
+            if (!Signal(TEXT("moved"),false)) return;
+            // The client must see both new headings before it measures.
+            for (int32 K=0;K<2;++K)
+                if (FMath::Abs(FRotator::NormalizeAxis(Cars[K]->GetActorRotation().Yaw-Turned[K]))>5.f) { QuietSince=Now; return; }
+            if (!Quiet() || !A->BodyMatchesDamage() || !B->BodyMatchesDamage()) return;
+            if (!Camera.IsValid())
+            {
+                Camera=World->SpawnActor<ACameraActor>();
+                if (!Camera.IsValid()) return Finish(false);
+                Camera->GetCameraComponent()->bConstrainAspectRatio=false;
+                Camera->GetCameraComponent()->SetFieldOfView(50.f);
+            }
+            PC->SetViewTarget(Camera.Get());
+            if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
+            // Front quarter of the car that hit, then the struck flank.
+            const bool Left=(B->SideFolds&0xffffffull)!=0;
+            const AShadyportCar* Subject=Shot==0 ? A : B;
+            const FVector At=Subject->GetActorLocation(),Ahead=Subject->GetActorForwardVector(),Side=Subject->GetActorRightVector();
+            const FVector Eye=Shot==0 ? At+Ahead*620.+Side*(-360.)+FVector(0,0,190.)
+                                      : At+Side*(Left ? -640. : 640.)+Ahead*170.+FVector(0,0,170.);
+            const FVector Look=Shot==0 ? At+Ahead*170.+FVector(0,0,40.) : At+FVector(0,0,40.);
+            Camera->SetActorLocationAndRotation(Eye,(Look-Eye).Rotation());
+            if (ShotAt==0) ShotAt=Now;
+            if (Now-ShotAt<1.2) return;
+            const FString Name=FString::Printf(TEXT("Farois-%d-%s-%s-%s.png"),Trial,A->FleetName(),Shot==0 ? TEXT("frente") : TEXT("lado"),
+                Client ? TEXT("cliente") : TEXT("anfitriao"));
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,false,false);
+            ShotAt=0;
+            if (++Shot<2) return;
+            Shot=0;
+            FString WorstA,WorstB;
+            const float Front=A->PartDrift(WorstA),Flank=B->PartDrift(WorstB);
+            const bool Ok=Front==0.f && Flank==0.f;
+            AllOk&=Ok;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FLEET_LAMPS trial=%d model=%s ok=%d front=%.0f %s side=%.0f %s dents=%08x/%08x folds=%012llx/%012llx yaw=%.0f/%.0f"),
+                Trial,A->FleetName(),int(Ok),Front,*WorstA,Flank,*WorstB,A->Crumple,B->Crumple,A->SideFolds,B->SideFolds,
+                A->GetActorRotation().Yaw,B->GetActorRotation().Yaw);
+            if (Client) Signal(TEXT("measured"),true);
+            return Advance(4);
+        }
+        if (!Client && !Signal(TEXT("measured"),false)) return;
+        PC->SetViewTarget(&Runner);
+        if (++Trial==Count) return Finish(AllOk);
+        Advance(0);
+    }
+
     void TickFleetNet(AShadyportCharacter& Runner)
     {
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportFleetLamps"))) return TickFleetLamps(Runner);
         if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportFleetChain"))) return TickFleetChain(Runner);
         auto* World=Runner.GetWorld();
         const bool Client=World->GetNetMode()==NM_Client;

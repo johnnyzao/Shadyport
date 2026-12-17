@@ -2,6 +2,7 @@
 #include "ShadyportFleetMeshes.h"
 #include "ShadyportFleetHeight.h"
 #include "MeshElementRemappings.h"
+#include "Async/ParallelFor.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -449,7 +450,14 @@ void FShadyportDents::Bend(TArray<FVector3f>& Points,const UStaticMesh& Body,uin
 void FShadyportDents::Bend(TArray<FVector3f>& Points,const FBox& Bounds,uint32 Packed,uint64 SideFolds)
 {
     const FDeformation Shape{Bounds.GetCenter(),Bounds.GetExtent().ComponentMax(FVector(1.)),{Packed,SideFolds}};
-    for (auto& P:Points) P=FVector3f(Shape.Evaluate(FVector(P)));
+    // The Regent's body and trim hold over half a million vertices. Fold them
+    // across the worker threads so a crash does not stall the frame.
+    constexpr int32 Batch=8192;
+    ParallelFor((Points.Num()+Batch-1)/Batch,[&](int32 Chunk)
+    {
+        for (int32 I=Chunk*Batch,End=FMath::Min(I+Batch,Points.Num());I<End;++I)
+            Points[I]=FVector3f(Shape.Evaluate(FVector(Points[I])));
+    });
 }
 
 void FShadyportDents::Prepare(UStaticMeshComponent* Body,UStaticMeshComponent* Lenses)

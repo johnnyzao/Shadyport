@@ -9,6 +9,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "StaticMeshResources.h"
+#include "RenderingThread.h"
+#include "RHICommandList.h"
 #include "MeshDescription.h"
 #include "StaticMeshAttributes.h"
 
@@ -116,13 +119,16 @@ struct FShadyportPanelGeometry
     {
         return (!Fleet && Part==WindowPart) || Source(Part).Glazing[Face];
     }
-    TArray<FVector3f> Bent[2];
+    TArray<FVector3f> Bent[UE_ARRAY_COUNT(Shapes)];
+    // Intact render positions of this car's fleet meshes, in buffer order.
+    TArray<FVector3f> Rest[UE_ARRAY_COUNT(Shapes)];
+    bool Dented[UE_ARRAY_COUNT(Shapes)]={};
     uint32 Damage=0;
     uint64 Folds=0;
 
     const TArray<FVector3f>& Vertices(int32 Part) const
     {
-        if (Part<2 && !Bent[Part].IsEmpty()) return Bent[Part];
+        if (!Bent[Part].IsEmpty()) return Bent[Part];
         return Source(Part).Points;
     }
 
@@ -193,22 +199,74 @@ void AShadyportCar::UpdateFleetDamage()
     if (Panels->Damage==Crumple && Panels->Folds==SideFolds) return;
     Panels->Damage=Crumple;
     Panels->Folds=SideFolds;
-    auto& Points=Panels->Bent[0];
-    Points.Reset();
-    UStaticMesh* Mesh=FleetOriginal;
-    if (Crumple || SideFolds)
+    // Trim, lamps and doors are separate parts on some models. They share the
+    // body's fold, measured in the body's frame, so nothing is left behind.
+    const auto& Shell=Panels->Source(0);
+    const FVector Origin=FleetParts[0]->GetRelativeLocation();
+#if !UE_BUILD_SHIPPING
+    const double Started=FPlatformTime::Seconds();
+#endif
+    const int32 Count=FMath::Min(FleetParts.Num(),int32(UE_ARRAY_COUNT(Panels->Shapes)));
+    for (int32 Part=0;Part<Count;++Part)
     {
-        const auto& Source=static_cast<const ShadyportFleetMeshes::FGeometry&>(Panels->Source(0));
-        Points=Source.Points;
-        FShadyportDents::Bend(Points,Source.Bounds,Crumple,SideFolds);
-        if (FleetOriginal)
-            Mesh=ShadyportFleetMeshes::Build(Source,Points);
+        auto* Piece=FleetParts[Part].Get();
+        if (!Panels->Shapes[Part] || FleetWheels.Contains(Piece)) continue;
+        const FVector3f Shift(Piece->GetRelativeLocation()-Origin);
+        const auto Fold=[&](TArray<FVector3f>& Points,const TArray<FVector3f>& Rest)
+        {
+            Points.Reset(Rest.Num());
+            for (const auto& P:Rest) Points.Add(P+Shift);
+            FShadyportDents::Bend(Points,Shell.Bounds,Crumple,SideFolds);
+            bool Moved=false;
+            for (int32 I=0;I<Points.Num();++I)
+            {
+                Points[I]-=Shift;
+                Moved|=!Points[I].Equals(Rest[I],.01f);
+            }
+            return Moved;
+        };
+        // Contact queries read the folded panel geometry.
+        auto& Points=Panels->Bent[Part];
+        if (!(Crumple || SideFolds) || !Fold(Points,Panels->Source(Part).Points)) Points.Reset();
+        DentFleetPart(Part,Fold);
     }
-    if (Mesh)
+#if !UE_BUILD_SHIPPING
+    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FLEET_DENT %s dents=%08x folds=%012llx ms=%.2f"),FleetName(),Crumple,
+        static_cast<unsigned long long>(SideFolds),1000.*(FPlatformTime::Seconds()-Started));
+#endif
+}
+
+void AShadyportCar::DentFleetPart(int32 Part,TFunctionRef<bool(TArray<FVector3f>&,const TArray<FVector3f>&)> Fold)
+{
+    // ApplyFleetVariant builds every part's mesh for this car alone. A blow
+    // only moves vertices, so their positions are rewritten in place: a full
+    // rebuild of the Regent cost hundreds of milliseconds mid-crash.
+    auto* Mesh=FleetParts[Part]->GetStaticMesh().Get();
+    auto* Render=Mesh ? Mesh->GetRenderData() : nullptr;
+    if (!Render || Render->LODResources.IsEmpty()) return;
+    auto& Buffer=Render->LODResources[0].VertexBuffers.PositionVertexBuffer;
+    const uint32 Count=Buffer.GetNumVertices();
+    if (!Count || !Buffer.GetAllowCPUAccess() || Buffer.GetStride()!=sizeof(FVector3f)) return;
+    auto& Rest=Panels->Rest[Part];
+    if (Rest.Num()!=int32(Count))
     {
-        FleetParts[0]->SetStaticMesh(Mesh);
-        ShadyportFleetMeshes::ShowPanes(*FleetParts[0],BrokenPanes);
+        // Still the intact mesh: the first fold of this car's part.
+        Rest.SetNumUninitialized(Count);
+        FMemory::Memcpy(Rest.GetData(),&Buffer.VertexPosition(0),Count*sizeof(FVector3f));
     }
+    TArray<FVector3f> Points;
+    const bool Moved=(Crumple || SideFolds) && Fold(Points,Rest);
+    if (!Moved && !Panels->Dented[Part]) return;
+    Panels->Dented[Part]=Moved;
+    const TArray<FVector3f>& Shown=Moved ? Points : Rest;
+    FMemory::Memcpy(&Buffer.VertexPosition(0),Shown.GetData(),Count*sizeof(FVector3f));
+    ENQUEUE_RENDER_COMMAND(ShadyportDentFleet)([Target=&Buffer,Data=Shown](FRHICommandListImmediate& RHICmdList)
+    {
+        if (!Target->VertexBufferRHI || Target->GetNumVertices()!=uint32(Data.Num())) return;
+        void* Mapped=RHICmdList.LockBuffer(Target->VertexBufferRHI,0,Data.NumBytes(),RLM_WriteOnly);
+        FMemory::Memcpy(Mapped,Data.GetData(),Data.NumBytes());
+        RHICmdList.UnlockBuffer(Target->VertexBufferRHI);
+    });
 }
 
 void AShadyportCar::PreparePanels()
@@ -254,6 +312,87 @@ bool AShadyportCar::TestPaneAnchor(uint8 Bit,uint64& Anchor)
             PitPart(Anchor)==Part && Source.Pane(PitFace(Anchor))==Bit;
     }
     return false;
+}
+
+bool AShadyportCar::FleetBodyDented() const
+{
+    return Panels && Panels->Fleet && Panels->Dented[0];
+}
+
+float AShadyportCar::PartDrift(FString& Worst)
+{
+    // Every vertex a part draws must sit, in the frame of the body, within a
+    // centimetre of a rest vertex carried by the body's fold, and the other way
+    // round. Wheels turn and steer on their own and are left out.
+    PreparePanels();
+    Worst.Reset();
+    UStaticMeshComponent* Root=FleetVariant ? (FleetParts.IsEmpty() ? nullptr : FleetParts[0].Get()) : Body.Get();
+    if (!Panels || !Root) { Worst=TEXT("no panels"); return FLT_MAX; }
+    const FTransform Frame=Root->GetComponentTransform();
+    constexpr double Reach=1.;
+    const auto Cell=[](const FVector& P){ return FIntVector(FMath::FloorToInt(P.X/Reach),FMath::FloorToInt(P.Y/Reach),FMath::FloorToInt(P.Z/Reach)); };
+    const auto Near=[&](const TMap<FIntVector,TArray<FVector>>& Grid,const FVector& P)
+    {
+        const FIntVector C=Cell(P);
+        for (int32 X=-1;X<=1;++X) for (int32 Y=-1;Y<=1;++Y) for (int32 Z=-1;Z<=1;++Z)
+            if (const auto* Bucket=Grid.Find(C+FIntVector(X,Y,Z)))
+                for (const FVector& Q:*Bucket) if (FVector::DistSquared(P,Q)<=Reach*Reach) return true;
+        return false;
+    };
+    float Stray=0.f;
+    int32 WorstCount=0;
+    const int32 Count=FleetVariant ? FleetParts.Num() : WindowPart+1;
+    for (int32 Part=0;Part<Count;++Part)
+    {
+        auto* Piece=ContactPart(Part);
+        if (!Piece || (FleetVariant && FleetWheels.Contains(Piece))) continue;
+        const UStaticMesh* Mesh=Piece->GetStaticMesh();
+        const auto* Render=Mesh ? Mesh->GetRenderData() : nullptr;
+        if (!Render || Render->LODResources.IsEmpty()) { Worst=TEXT("no render data"); return FLT_MAX; }
+        const auto& Buffer=Render->LODResources[0].VertexBuffers.PositionVertexBuffer;
+        if (!Buffer.GetAllowCPUAccess()) { Worst=TEXT("no vertex access"); return FLT_MAX; }
+        const FTransform Pose=Piece->GetComponentTransform();
+        TMap<FIntVector,TArray<FVector>> Drawn,Expected;
+        for (uint32 V=0;V<Buffer.GetNumVertices();++V)
+        {
+            const FVector P=Frame.InverseTransformPosition(Pose.TransformPosition(FVector(Buffer.VertexPosition(V))));
+            Drawn.FindOrAdd(Cell(P)).Add(P);
+        }
+        const auto& Shape=Panels->Source(Part);
+        TArray<FVector3f> Points;
+        if (FleetVariant)
+        {
+            // The fold is defined in the body's space, from its bounds.
+            const FVector3f Shift(Piece->GetRelativeLocation()-Root->GetRelativeLocation());
+            Points.Reserve(Shape.Points.Num());
+            for (const auto& P:Shape.Points) Points.Add(P+Shift);
+            if (Crumple || SideFolds) FShadyportDents::Bend(Points,Panels->Source(0).Bounds,Crumple,SideFolds);
+        }
+        else Points=Panels->Vertices(Part);
+        for (const auto& P:Points) Expected.FindOrAdd(Cell(FVector(P))).Add(FVector(P));
+        // Name the material of the first stray rest vertex, for the report.
+        TMap<FName,int32> Missing;
+        int32 Face=0;
+        for (const auto& Section:Shape.Sections)
+            for (;Face<Section.End/3 && Face<Shape.Faces.Num();++Face)
+            {
+                const auto F=Shape.Faces[Face];
+                for (const int32 I:{F.X,F.Y,F.Z})
+                    if (!Near(Drawn,FVector(Points[I]))) ++Missing.FindOrAdd(Section.Slot);
+            }
+        if (Shape.Sections.IsEmpty())
+            for (const auto& P:Points) if (!Near(Drawn,FVector(P))) ++Missing.FindOrAdd(NAME_None);
+        for (const auto& Bucket:Drawn)
+            for (const FVector& P:Bucket.Value) if (!Near(Expected,P)) ++Missing.FindOrAdd(TEXT("drawn"));
+        for (const auto& [Slot,Lost]:Missing)
+        {
+            Stray+=Lost;
+            if (Lost<=WorstCount) continue;
+            WorstCount=Lost;
+            Worst=FString::Printf(TEXT("part%d/%s:%d"),Part,*Slot.ToString(),Lost);
+        }
+    }
+    return Stray;
 }
 #endif
 
@@ -303,7 +442,7 @@ bool AShadyportCar::PanelContact(const FVector& Start,const FVector& End,FHitRes
         if (Shape.Faces.IsEmpty()) continue;
         const FVector Local=Pose.InverseTransformPosition(Start),Delta=Pose.InverseTransformVector(Ray);
         const auto Tyre=PanelTyre(Part);
-        const auto Bounds=Shape.Bounds.ExpandBy(Part<2 && (Crumple || SideFolds) ? 120. : .05);
+        const auto Bounds=Shape.Bounds.ExpandBy(Panels->Bent[Part].IsEmpty() ? .05 : 120.);
         if (!FMath::LineBoxIntersection(Bounds,Local,Local+Delta*Best,Delta*Best)) continue;
         const auto& Points=Panels->Vertices(Part);
         const FVector3f D(Delta),O(Local);
