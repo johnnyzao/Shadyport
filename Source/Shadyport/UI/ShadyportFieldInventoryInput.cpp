@@ -292,7 +292,11 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
     }
     if (!DirectMove && Press && ShadyportKeys::Is(EShadyportAction::Use,Key))
     {
-        if (FieldLocalMode>Mode(EMode::Player)) return true;
+        if (FieldLocalMode>Mode(EMode::Player))
+        {
+            if (FieldLocalMode==Mode(EMode::Vehicle)) RequestField(0);
+            return true;
+        }
         if (auto* Box=AShadyportFieldCache::Nearby(Runner))
         {
             RequestField(Mode(EMode::Loot),Box);

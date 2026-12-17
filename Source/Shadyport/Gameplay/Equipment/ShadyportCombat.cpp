@@ -329,7 +329,8 @@ void AShadyportCharacter::UpdateState(float Dt)
         {
             float DX=0,DY=0;
             LocalPC->GetInputMouseDelta(DX,DY);
-            CarLook.Update(DX,DY,Sensitivity);
+            if (!ShadyportKeys::Down(LocalPC,EShadyportAction::LookBack))
+                CarLook.Update(DX,DY,Sensitivity);
         }
         if (IsLocallyControlled() && Ride->Driver==this && Now>=SendAt)
         {
@@ -419,7 +420,16 @@ void AShadyportCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
     if (Ride)
     {
         bShowingFirstPerson=false;
-        Ride->Follow(Dt,CarLook,View);
+        const auto* PC=Cast<AShadyportPlayerController>(Controller);
+        if (PC && IsLocallyControlled() && !PC->SettingsOpen() && !PC->MapOpen() &&
+            !PC->FieldOpen() && !PC->Trading() && ShadyportKeys::Down(PC,EShadyportAction::LookBack))
+        {
+            // BeginView adds the vehicle heading. Keep the normal orbit intact for release and exit.
+            FShadyportCarLook Rear;
+            Rear.Yaw=180.f;
+            Ride->Follow(0.f,Rear,View);
+        }
+        else Ride->Follow(Dt,CarLook,View);
         return;
     }
     if (!Out())

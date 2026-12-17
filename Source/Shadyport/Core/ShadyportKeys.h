@@ -13,7 +13,7 @@ class APlayerController;
 enum class EShadyportAction : uint8
 {
     Forward, Backward, Left, Right, Jump, Run, Crouch, Slide, Slow, Fire, Aim, Reload, Swap, Perspective, Shoulder,
-    Use, Inventory, Car, Hatch, Drop, Pass, Caldeira, Pendant, Ping, PingSecond, Map, Scores, Report, Guide, Menu,
+    Use, Inventory, Car, LookBack, Drop, Pass, Caldeira, Pendant, Ping, PingSecond, Map, Scores, Report, Guide, Menu,
     Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10, NextItem, PreviousItem, CipherLeft, CipherUp, CipherRight,
     Sound, SensitivityDown, SensitivityUp, Practice, Garage, Flight, Admin, YardCars, YardShop, Trial1, Trial2, Trial3, Trial4, Leave, FastMove,
     Count
@@ -23,7 +23,7 @@ namespace ShadyportKeys
 {
     inline constexpr int32 Count=int32(EShadyportAction::Count);
     inline constexpr int32 Rows=15,Columns=4;
-    // The last column holds one action fewer; FastMove sits apart in the right column.
+    // FastMove sits apart beneath the first group on the right.
     static_assert(Count==Rows*Columns);
     inline constexpr int32 SlotCount=10;
     inline EShadyportAction Slot(int32 Index) { return EShadyportAction(int32(EShadyportAction::Slot1)+Index); }

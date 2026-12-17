@@ -662,7 +662,7 @@ void AShadyportCharacter::ServerUseCar_Implementation(FRotator ExitView)
 }
 void AShadyportCharacter::ServerHatch_Implementation()
 {
-    AShadyportCar* Car=Ride ? Ride.Get() : AShadyportCar::Near(this,true);
+    AShadyportCar* Car=Ride ? Ride.Get() : AShadyportPlayerController::FieldNearbyBoot(*this);
     if (!Out() && Car && Car->Running() && (!Ride || Car->Driver==this) && GetWorld()->GetGameState<AShadyportGameState>()->Cargo!=Car)
     { Car->bOpen=!Car->bOpen; Car->ForceNetUpdate(); }
 }

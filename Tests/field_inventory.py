@@ -191,8 +191,12 @@ def exercise(probe, capture):
     probe.run("carfront")
     assert probe.tap("E")["view"] == 0
     assert not probe.run("car")["boot_open"]
-    assert probe.tap("X")["view"] == 0
-    assert not probe.tap("X")["boot_open"]
+    state = probe.tap("X")
+    assert state["view"] == 0 and not state["boot_open"], state
+    state = probe.tap("E")
+    assert state["view"] == 3 and state["boot_open"], state
+    state = probe.tap("E")
+    assert state["view"] == 0 and not state["boot_open"], state
     state = probe.tap("E")
     assert state["view"] == 3 and state["boot_open"] and not state["ride"], state
     state = probe.tap("F")

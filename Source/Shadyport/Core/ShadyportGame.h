@@ -401,7 +401,6 @@ public:
     // Knocked over by a car, never hurt (ShadyportImpact::RunOver). Every machine starts the 2 s fall.
     void KnockOver(const FVector& Direction);
     UFUNCTION(NetMulticast,Reliable) void Tumble(FVector_NetQuantizeNormal Direction);
-    void Hatch(){ServerHatch();}
 private:
     void LoadMatchSettings();
     ShadyportPerspective::FState Perspective;

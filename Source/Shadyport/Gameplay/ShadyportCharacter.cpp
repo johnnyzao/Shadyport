@@ -221,7 +221,6 @@ void AShadyportCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Aim,&AShadyportCharacter::StartAim,&AShadyportCharacter::ReleaseAim,false,&AShadyportCharacter::EndAim);
     Bind(A::Use,&AShadyportCharacter::TryPickup,&AShadyportCharacter::ReleaseUse);
     Bind(A::Car,&AShadyportCharacter::PressCar,&AShadyportCharacter::ReleaseCar);
-    Bind(A::Hatch,&AShadyportCharacter::Hatch);
     Bind(A::Pass,&AShadyportCharacter::Pass);
     Bind(A::Drop,&AShadyportCharacter::LeaveCase);
     Bind(A::Reload,&AShadyportCharacter::Reload);
@@ -457,8 +456,15 @@ void AShadyportCharacter::SuspendFieldPointer()
 }
 void AShadyportCharacter::TryPickup()
 {
+    if (Ride) return ServerHatch();
     if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>())
+    {
+        const auto* PC=Cast<AShadyportPlayerController>(Controller);
+        if ((!PC || !PC->FieldReady()) && !HasCase())
+            if (auto* Car=AShadyportPlayerController::FieldNearbyBoot(*this); Car && GS->Cargo!=Car)
+                return ServerHatch();
         ServerInteract(GS->Revision,false);
+    }
 }
 void AShadyportCharacter::LeaveCase()
 {
