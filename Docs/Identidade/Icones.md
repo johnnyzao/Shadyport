@@ -44,7 +44,14 @@ A opção `-BrumaIcons` importa apenas `/Game/Shadyport/Art/Barro/HUD/BrumaIcons
 
 ## Ícones de itens como fotografias das armas
 
-No inventário de campo, os itens mostram-se como as armas: o modelo 3D deitado, de perfil a três quartos, facetado e em barro mate, sem fundo, halo ou contorno. A **Seringa** (`ShadyportTrade::Seringa`) é a primeira peça refeita desta forma (17 de dezembro de 2026). Substitui a proposta 2D «Âmbar», que o jogador considerou diferente das armas.
+> **17 de dezembro de 2026 · aprovado, por implementar.** O barro mate foi abandonado. Os ícones de inventário passam a ser **cartas de saque com renders 3D realistas**, no estilo da referência do jogador ([estudo das armas](../../output/armas-render-1217/preview/index.html), copiada em `referencia.png`). O texto abaixo regista apenas o que ainda está no jogo.
+>
+> - **Acabamento aprovado: «Desgaste».** Arestas gastas até ao metal ou à tinta clara, rugosidade irregular, verniz baço e lentes apagadas. Render em Cycles, de perfil e sobre fundo transparente, com key suave, rim light por trás e reflexo da cor da tira por baixo.
+> - **Fundo por raridade.** A tira ou carta tem gradiente, vinheta e divisória inclinada, como na referência, mas a cor vem da raridade do item (`Rarity` 0–4): **Comum** cinzento-aço, **Pouco comum** verde, **Raro** vermelho, **Épico** roxo e **Lendário** dourado, com halo e moldura brilhante. O estudo mostra tudo em vermelho e tem de ser corrigido quando for implementado.
+> - A contagem fica no canto inferior direito, em branco e negrito, com o ícone das balas.
+> - **Ainda não entra no jogo.** As armas vão ser refeitas noutro tom antes de se gerarem os ícones finais. O gerador reutilizável é [modelar_icones.py](../../Assets/Equipamento/Armas/modelar_icones.py) (Blender 4.5, `--props desgaste`). Os restantes itens seguem a mesma regra quando forem refeitos.
+
+No inventário de campo, os itens mostravam-se como as armas: o modelo 3D deitado, de perfil a três quartos, facetado, sem fundo, halo ou contorno. A **Seringa** (`ShadyportTrade::Seringa`) é a primeira peça refeita desta forma (17 de dezembro de 2026). Substitui a proposta 2D «Âmbar», que o jogador considerou diferente das armas.
 
 - **Modelo:** [Assets/Equipamento/Seringa/modelar.py](../../Assets/Equipamento/Seringa/modelar.py) (Blender 4.5) gera `SM_Seringa.fbx`, `paleta.json` e o ícone [T_Field_20.png](../../Assets/Interface/Inventario/T_Field_20.png). A seringa fica deitada em X, com a agulha do lado do cano das armas. O lendário lê-se no dourado `DCA03A` das asas e anéis e no líquido âmbar `F7921E`.
 - **Importar:** `SHADYPORT_EQUIPAMENTO=Seringa` com [Tools/import_equipamento.py](../../Tools/import_equipamento.py), corrido pelo UnrealEditor-Cmd com `-ExecutePythonScript`. Importa `/Game/Shadyport/Equipamento/Seringa/SM_Seringa` com os `MI_Equip_*` sobre `M_Clay` e o ícone `T_Field_20`.

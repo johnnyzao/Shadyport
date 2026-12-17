@@ -98,7 +98,7 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 - Não empacotes por cada ajuste. O pacote Windows fica para entregas conjuntas, distribuição ou testes que precisem dele.
 
 - Trabalha na raiz de Shadyport. Usa os relatórios e a documentação das áreas integradas no projeto.
-- Segue o [guia visual C2 · Barro mate](Docs/Identidade/Baia-em-jogo.md), a [paleta oficial Sal & Cobalto](Docs/Identidade/Paleta-Sal-Cobalto.md) e, para o HUD, a [referência aprovada 05 · Bruma](Docs/Identidade/HUD.md). Testa alterações em desenvolvimento com `Tools/Shadyport.ps1 Play -FromSource` ou o modo relevante.
+- Segue a [paleta oficial Sal & Cobalto](Docs/Identidade/Paleta-Sal-Cobalto.md) e, para o HUD, a [referência aprovada 05 · Bruma](Docs/Identidade/HUD.md). Testa alterações em desenvolvimento com `Tools/Shadyport.ps1 Play -FromSource` ou o modo relevante.
 - Coordena um único empacotamento com `Tools/Shadyport.ps1 Package` em `Builds/Shadyport/Windows` por entrega conjunta. Valida o pacote comum com `Tools/Shadyport.ps1 Test -Suite All` e regista os resultados e limites na conversa de entrega.
 
 ## Lançar versão alpha tester
@@ -132,7 +132,7 @@ O jogador dirige a visão criativa e aprova os estudos que mudam a identidade do
 | Responsável | Área e limites | Evidência pedida |
 | --- | --- | --- |
 | Design de jogo | Objetivos, regras, economia, modos, ritmo da partida e equilíbrio. | Cenário jogável e critério mensurável para avaliar a alteração. |
-| Direção de arte | Coerência do C2, formas, paleta, luz e proporções. Priorizar a leitura adulta do barro mate e a referência aprovada do Maré GT verde. | Estudos comparáveis com luz e câmara equivalentes no Unreal. Validar mudanças de identidade com o jogador antes de as propagar. |
+| Direção de arte | Coerência visual, formas, paleta, luz e proporções. O barro mate (C2) foi retirado a 17 de dezembro de 2026 e a nova direção está por aprovar. Manter a referência aprovada do Maré GT verde. | Estudos comparáveis com luz e câmara equivalentes no Unreal. Validar mudanças de identidade com o jogador antes de as propagar. |
 | QA | Testes de regressão, rede, orçamento de fotogramas e capturas nativas. Pode rejeitar uma integração com erro reproduzível. | Cenário, ambiente, hash e resultado. Registar o que ficou por testar. |
 | Assets | Catálogo, modelos, materiais, personagens, provador e origem/licença dos recursos. | Entrada acessível no Menu de Administrador (`K`), escala e materiais validados no Unreal. |
 | Veículos | Condução, derrapagem, saída, ocupantes, colisões, mala e replicação. | Testar ocupação, inércia, obstáculos e divergências em rede. Usar o Maré GT de Impacto como referência. |
