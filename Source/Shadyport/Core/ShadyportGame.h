@@ -313,6 +313,12 @@ public:
     void Dismount(bool bForce,FRotator ExitView=FRotator::ZeroRotator);
     void UpdateState(float Dt);
     void UseCar();
+    // Entering is instant; leaving a car needs the key held for CarHoldSeconds (local only).
+    void PressCar();
+    void ReleaseCar();
+    void CarHoldTick();
+    float CarHoldFraction() const;
+    static constexpr double CarHoldSeconds = .55;
     void Pass();
     void ReleaseUse();
     UFUNCTION(Server,Reliable) void ServerUseCar(FRotator ExitView);

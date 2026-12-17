@@ -95,6 +95,39 @@ namespace
         Canvas.DrawItem(Item);
     }
 
+    // Hold-to-exit ring: a faint track that fills clockwise from the top.
+    void DrawHoldRing(UCanvas& Canvas,float Fraction)
+    {
+        if (Fraction<=0.f) return;
+        const float Pixel=FMath::Min(Canvas.SizeX/1920.f,Canvas.SizeY/1080.f);
+        const FVector2D Centre(Canvas.SizeX*.5f,Canvas.SizeY*.5f);
+        const float Outer=19.f*Pixel,Inner=14.5f*Pixel;
+        FCanvasTriangleItem Item(FVector2D::ZeroVector,FVector2D::ZeroVector,FVector2D::ZeroVector,GWhiteTexture);
+        Item.BlendMode=SE_BLEND_Translucent;
+        Item.TriangleList.Reset();
+        const auto Add=[&](FVector2D A,FVector2D B,FVector2D C,FLinearColor Tint)
+        {
+            auto& Tri=Item.TriangleList.AddDefaulted_GetRef();
+            Tri.V0_Pos=A; Tri.V1_Pos=B; Tri.V2_Pos=C;
+            Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+            Tri.V0_Color=Tri.V1_Color=Tri.V2_Color=Tint;
+        };
+        const auto Dir=[](float Turn){ const float A=UE_TWO_PI*Turn-UE_HALF_PI; return FVector2D(FMath::Cos(A),FMath::Sin(A)); };
+        const auto Arc=[&](float From,float To,FLinearColor Tint)
+        {
+            const int32 Steps=FMath::Max(2,FMath::CeilToInt((To-From)*64.f));
+            for (int32 I=0;I<Steps;++I)
+            {
+                const FVector2D A=Dir(FMath::Lerp(From,To,float(I)/Steps)),B=Dir(FMath::Lerp(From,To,float(I+1)/Steps));
+                Add(Centre+A*Inner,Centre+B*Inner,Centre+B*Outer,Tint);
+                Add(Centre+A*Inner,Centre+B*Outer,Centre+A*Outer,Tint);
+            }
+        };
+        Arc(0.f,1.f,FLinearColor(0.f,0.f,0.f,.35f));
+        Arc(0.f,Fraction,Ivory.CopyWithNewOpacity(.95f));
+        Canvas.DrawItem(Item);
+    }
+
     void DrawDamageFeedback(UCanvas& Canvas,float Scale,double Age)
     {
         constexpr float Duration=.65f;
@@ -239,6 +272,7 @@ void AShadyportHUD::DrawHUD()
             CX,CY+108,Ivory,1.06f,260,true);
         return;
     }
+    if (bDriving && !bMap) DrawHoldRing(*Canvas,P->CarHoldFraction());
 
     if (P->Utility && P->Utility<=Caldeira::Count && !bDriving && !bOwn && !bMap)
     {
