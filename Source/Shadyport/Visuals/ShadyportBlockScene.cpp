@@ -37,6 +37,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
     if (!Owner) return;
     Owner->Tags.Add(SceneTag);
     auto* Root=NewObject<USceneComponent>(Owner);
+    Root->SetMobility(EComponentMobility::Static);
     Owner->SetRootComponent(Root);
     Root->SetWorldLocation(Origin);
     Root->RegisterComponent();
@@ -72,6 +73,10 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
     const auto Solid=[&](FVector Position,FVector Size,const TCHAR* Color,FRotator Angle=FRotator::ZeroRotator)
     {
         auto* Mesh=NewObject<UStaticMeshComponent>(Owner);
+        // Static, so a character standing here moves in world space. Runtime pieces
+        // have no network name: a Movable base makes clients send positions relative
+        // to a floor the server cannot resolve, and every move gets corrected.
+        Mesh->SetMobility(EComponentMobility::Static);
         Mesh->SetupAttachment(Root);
         Mesh->SetRelativeLocationAndRotation(Position,Angle);
         Mesh->SetRelativeScale3D(Size/100.);
