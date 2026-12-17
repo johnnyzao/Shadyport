@@ -2,6 +2,7 @@
 
 #if !UE_BUILD_SHIPPING
 #include "ShadyportCar.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "ShadyportConnection.h"
 #include "ShadyportEstaleiro.h"
@@ -224,6 +225,58 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     {
         TestCar=AShadyportCar::Near(Runner);
         if (TestCar.IsValid()) { TestCar->Integrity=45; bOk=true; }
+    }
+    else if (Verb==TEXT("items") && Controller.FieldOpen())
+    {
+        Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);
+        bOk=true;
+        for (uint8 K=ShadyportFieldGrid::PouchBase; K<ShadyportFieldGrid::PouchBase+3; ++K)
+        {
+            bOk&=Controller.AdminPouch(K);
+            const auto View=Controller.FieldView();
+            for (const auto& Card:View.Equipment)
+                if (Card.Cell==3) Controller.ServerFieldMove(0,Card.Id,uint8(EZone::Pack),INDEX_NONE);
+        }
+        bOk&=Controller.FieldView().UtilityCapacity==0;
+    }
+    else if (Verb==TEXT("held"))
+    {
+        const auto* Mesh=Runner->GetMesh();
+        const FVector Delta=Mesh->GetSocketTransform(TEXT("hand_r"),RTS_Component).GetLocation()-
+            Mesh->GetSocketTransform(TEXT("upperarm_r"),RTS_Component).GetLocation();
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_THROW pull=%.2f wrist=%s"),Runner->ThrowPull,*Delta.ToString());
+        bOk=Runner->PreparingThrow() && Runner->ThrowPull>.95f && Delta.Y< -10. && Delta.Z>10.;
+    }
+    else if (Verb==TEXT("idle")) bOk=Runner->Utility!=0 && !Runner->PreparingThrow();
+    else if (Verb==TEXT("thrown")) bOk=!Runner->Utility && !Runner->PreparingThrow() && Runner->UtilityReady.Num()>0;
+    else if (Verb==TEXT("pouches") && Controller.FieldReady())
+    {
+        Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);
+        TArray<int32> Ids;
+        const auto Initial=Controller.FieldView();
+        for (const auto& Card:Initial.Pack)
+            if (Card.UtilityIndex!=INDEX_NONE) Ids.Add(Card.Id);
+        if (Ids.Num()==7)
+        {
+            auto Bind=[&]()
+            {
+                for (int32 I=0;I<4;++I)
+                    Controller.ServerFieldMove(0,Ids[I],uint8(EZone::Hotbar),I+2);
+                return Controller.FieldView().UtilityCount;
+            };
+            bOk=Bind()==0;
+            Controller.ServerFieldUse(Ids[0]);
+            bOk&=Runner->Utility==1;
+            for (int32 Slots:{2,3,4,2})
+            {
+                bOk&=Controller.AdminPouch(ShadyportFieldGrid::PouchBase+Slots-2);
+                bOk&=Bind()==Slots;
+            }
+            const auto View=Controller.FieldView();
+            for (const auto& Card:View.Equipment)
+                if (Card.Cell==3) Controller.ServerFieldMove(0,Card.Id,uint8(EZone::Pack),INDEX_NONE);
+            bOk&=Controller.FieldView().UtilityCount==0 && Controller.FieldView().UtilityCapacity==0;
+        }
     }
     else if (Verb==TEXT("vest") && Parts.Num()==2 && Controller.HasAuthority())
     {

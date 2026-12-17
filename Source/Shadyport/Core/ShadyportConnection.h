@@ -81,6 +81,9 @@ public:
     bool bShop=false, bBagMenu=false;
     bool Trading() const { return bShop || bBagMenu; }
     bool FieldOpen() const { return FieldLocalMode!=0; }
+    void TrimUtilityKeys();
+    bool AdminPouch(uint8 Kind);
+    bool CanSelectUtility(uint8 Slot) const;
     bool FieldReady() const { return bFieldReady; }
     bool FieldInput(const FInputKeyEventArgs& Args,AShadyportCharacter& Runner);
     static class AShadyportCar* FieldNearbyBoot(AShadyportCharacter& Runner);

@@ -105,6 +105,12 @@ void FShadyportAdminMenu::RefreshCatalog()
         Items.Add({Caldeira::Label(I), TEXT("Caldera · Equip with no cooldown"), {}, Utilities, CaldeiraUtility, I});
     }
 
+    for (int32 K=ShadyportFieldGrid::PouchBase; K<ShadyportFieldGrid::PouchBase+3; ++K)
+    {
+        const auto Def=ShadyportFieldGrid::Describe(K);
+        Items.Add({Def.Name, Def.Detail, {}, Utilities, CaldeiraUtility, K});
+    }
+
     // 3. Gear & Shop items (ShadyportTrade) — automatically reflects every registered pack, vest, utility and consumable.
     for (int32 Id = ShadyportTrade::Bica; Id < ShadyportTrade::Count; ++Id)
     {
@@ -264,6 +270,11 @@ void FShadyportAdminMenu::Execute(AShadyportPlayerController& PC, AShadyportChar
         break;
 
     case CaldeiraUtility:
+        if (ShadyportFieldGrid::IsPouch(Entry.Index))
+        {
+            Status=PC.AdminPouch(Entry.Index) ? Entry.Name : TEXT("Pouch unavailable");
+            break;
+        }
         if (Runner.UtilityReady.IsValidIndex(Entry.Index)) Runner.UtilityReady[Entry.Index] = 0.0;
         Runner.ServerUtility(uint8(Entry.Index + 1));
         Status = FString::Printf(TEXT("Utility ready: %s"), *Entry.Name);

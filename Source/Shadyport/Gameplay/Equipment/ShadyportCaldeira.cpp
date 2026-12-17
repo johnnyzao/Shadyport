@@ -6,6 +6,7 @@
 #include "ShadyportConnection.h"
 #include "ShadyportEstaleiro.h"
 #include "Engine/World.h"
+#include "Components/LineBatchComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Components/StaticMeshComponent.h"
@@ -26,7 +27,7 @@ namespace
     constexpr double Radius[]={245.,540.,1250.,260.,0.,270.,1800.};
     static_assert(UE_ARRAY_COUNT(Lifetime)==Caldeira::Count && UE_ARRAY_COUNT(Radius)==Caldeira::Count);
     constexpr double Fade=1.2;
-    constexpr double Spread=1.25;
+    constexpr double Spread=1.35;
     double Drift(double Age) { return 34.*FMath::Sin(Age*.32); }
     FString AssetPath(const FString& Name)
     {
@@ -113,6 +114,7 @@ void AShadyportCharacter::UtilityInput()
     PrepareKit();
     auto* PC=Cast<APlayerController>(Controller);
     if (!PC || !Eligible(*this)) return;
+    if (const auto* Player=Cast<AShadyportPlayerController>(PC); Player && Player->FieldReady()) return;
     if (ShadyportKeys::Pressed(PC,EShadyportAction::Caldeira))
     {
         StopFire(); EndAim();
@@ -132,11 +134,66 @@ void AShadyportCharacter::ServerUtility_Implementation(uint8 Slot)
     if (Slot>Caldeira::Count || Slot==Utility) return;
     const double Now=Clock();
     if (Slot && (!Eligible(*this) || Now<ThrowAt+.48 || (!Utility && EquipUntil>Now) || Now<UtilitySwitch+.075)) return;
+    if (const auto* Player=Cast<AShadyportPlayerController>(Controller); Slot && Player && !Player->CanSelectUtility(Slot)) return;
+    PreparedUtility=0;
     UtilitySwitch=Now;
     Utility=Slot;
     EquipUntil=Now+.24;
     ForceNetUpdate();
 }
+namespace
+{
+    FVector CastOrigin(const AShadyportCharacter& P)
+    {
+        return P.GetActorLocation()+FVector(0,0,P.bIsCrouched ? 29 : 68);
+    }
+    FVector CastVelocity(const AShadyportCharacter& P,FVector Direction)
+    {
+        return Direction*1460+FVector(0,0,180)+P.GetVelocity()*.45;
+    }
+    constexpr double FlightStep=1./90;
+    bool AdvanceFlight(UWorld& World,const FCollisionQueryParams& Params,uint8 Kind,double Step,
+                       double& Age,FVector& Position,FVector& Velocity)
+    {
+        Age+=Step;
+        Velocity.Z+=World.GetGravityZ()*Step;
+        const FVector End=Position+Velocity*Step;
+        FHitResult Hit;
+        if (World.SweepSingleByChannel(Hit,Position,End,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(6.f),Params))
+        {
+            Position=Hit.Location+Hit.Normal*(Hit.PenetrationDepth+1.f);
+            Velocity=Velocity.MirrorByVector(Hit.Normal)*.39;
+            if (Kind==Caldeira::Fire || (Hit.Normal.Z>.53 && (Age>.83 || Velocity.Size()<155))) return true;
+        }
+        else Position=End;
+        return Age>=1.55;
+    }
+    void ShowFlight(AShadyportCharacter& P,uint8 Kind)
+    {
+        UWorld& World=*P.GetWorld();
+        auto* Lines=World.GetLineBatcher(UWorld::ELineBatcherType::World);
+        if (!Lines) return;
+        FCollisionQueryParams Params(SCENE_QUERY_STAT(CaldeiraPreview),false,&P);
+        FVector Position=CastOrigin(P), Velocity=CastVelocity(P,P.GetBaseAimRotation().Vector());
+        const FLinearColor Tint=Caldeira::Color(Kind);
+        double Age=0;
+        for (int32 I=0; ; ++I)
+        {
+            const FVector Start=Position;
+            const bool bEnd=AdvanceFlight(World,Params,Kind,FlightStep,Age,Position,Velocity);
+            if (I>=4 && I%5<3) Lines->DrawLine(Start,Position,Tint,0,2.f);
+            if (bEnd) break;
+        }
+        Lines->DrawCircle(Position,FVector::ForwardVector,FVector::RightVector,Tint,18.f,24,0);
+        Lines->DrawCircle(Position,FVector::ForwardVector,FVector::UpVector,Tint,8.f,16,0);
+    }
+}
+void AShadyportCharacter::ServerPrepareThrow_Implementation(uint8 Slot)
+{
+    PreparedUtility=(Slot && Slot==Utility && Eligible(*this)) ? Slot : 0;
+    ForceNetUpdate();
+}
+
 void AShadyportCharacter::ServerCast_Implementation(uint8 Slot)
 {
     const double Now=Clock();
@@ -146,12 +203,13 @@ void AShadyportCharacter::ServerCast_Implementation(uint8 Slot)
     FActorSpawnParameters Args;
     Args.Instigator=this;
     Args.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    const FVector Eye=GetActorLocation()+FVector(0,0,bIsCrouched ? 29 : 68);
+    const FVector Eye=CastOrigin(*this);
     const FVector AimDir=GetBaseAimRotation().Vector();
     AShadyportCloud* Cloud=GetWorld()->SpawnActor<AShadyportCloud>(Eye,AimDir.Rotation(),Args);
     if (!Cloud) return;
-    Cloud->Launch(*this,Slot-1,AimDir*970+FVector(0,0,180)+GetVelocity()*.45);
+    Cloud->Launch(*this,Slot-1,CastVelocity(*this,AimDir));
     ShieldUntil=0;
+    PreparedUtility=0;
     ThrowAt=Now;
     UtilityReady[Slot-1]=Now+Recharge[Slot-1];
     Utility=0;
@@ -160,12 +218,17 @@ void AShadyportCharacter::ServerCast_Implementation(uint8 Slot)
 }
 void AShadyportCharacter::UtilityTick()
 {
+    if (PreparedUtility && IsLocallyControlled() && (PreparedUtility!=Utility || !Eligible(*this))) StopFire();
+    if (PreparedUtility && Utility<=Caldeira::Count && IsLocallyControlled() && IsPlayerControlled())
+        ShowFlight(*this,Utility-1);
     if (!HasAuthority()) return;
     if (Utility && !Eligible(*this)) {Utility=0;ForceNetUpdate();}
 }
 void AShadyportCharacter::ResetUtilities()
 {
+    PreparedUtility=0;
     Utility=0;
+    FlashSource.Reset();
     BurnUntil=GasUntil=BlindUntil=0;
     LastBurnTick=LastGasTick=ThrowAt=UtilitySwitch=LuredUntil=-10;
     // Keep recharge times across a manual reset.
@@ -182,6 +245,7 @@ void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source
     React((GetActorLocation()-Origin).GetSafeNormal());
     if (!HP)
     {
+        if (Source && Source!=this) Source->RecordKill(*this,false,false);
         if (Source && Source!=this) ++Source->KOs;
         GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(this);
     }
@@ -250,21 +314,12 @@ void AShadyportCloud::Fly(float Dt)
     Params.AddIgnoredActor(GetInstigator());
     for (double Remaining=FMath::Min(Dt,.25f);Remaining>0 && ActiveAt<0;)
     {
-        const double Step=FMath::Min(Remaining,1./90);
+        const double Step=FMath::Min(Remaining,FlightStep);
         Remaining-=Step;
-        Elapsed+=Step;
-        const FVector Start=GetActorLocation();
-        Travel.Z+=GetWorld()->GetGravityZ()*Step;
-        const FVector End=Start+Travel*Step;
-        FHitResult Hit;
-        if (GetWorld()->SweepSingleByChannel(Hit,Start,End,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(6.f),Params))
-        {
-            SetActorLocation(Hit.Location+Hit.Normal*(Hit.PenetrationDepth+1.f));
-            Travel=Travel.MirrorByVector(Hit.Normal)*.39;
-            if (Kind==Caldeira::Fire || (Hit.Normal.Z>.53 && (Elapsed>.83 || Travel.Size()<155))) {Burst();break;}
-        }
-        else SetActorLocation(End);
-        if (Elapsed>=1.55) Burst();
+        FVector Position=GetActorLocation();
+        const bool bEnd=AdvanceFlight(*GetWorld(),Params,Kind,Step,Elapsed,Position,Travel);
+        SetActorLocation(Position);
+        if (bEnd) Burst();
     }
 }
 void AShadyportCloud::Burst()
@@ -318,6 +373,7 @@ void AShadyportCloud::Affect()
             if (Look>.0 || D<310)
             {
                 const double Duration=1.1+4.1*(1.-D/Radius[Light])*(Look>0. ? 1. : .50);
+                if (Now+Duration>P.BlindUntil) P.FlashSource=Source;
                 P.BlindUntil=FMath::Max(P.BlindUntil,Now+Duration);
                 P.ForceNetUpdate();
             }
@@ -346,8 +402,8 @@ bool AShadyportCloud::Dense(FVector Point,double Now) const
     const FVector Q=P-FVector(Drift(T),6*FMath::Sin(T),104*Size);
     if (P.Z<0 || (Q*FVector(.0049/Spread,.0048/Spread,.0067)).Size()>Size*.94) return false;
     const double S=Now-ShotAt,B=Now-BlastAt;
-    if (S>=0 && S<.86 && FVector::CrossProduct(Point-CutPoint,CutDir).Size()<42*Rise(S,0,.04)*(1-Rise(S,.18,.86))) return false;
-    if (B>=0 && B<1.64 && (P-FVector(0,0,82)).Size()<225*Rise(B,0,.13)*(1-Rise(B,.38,1.64))) return false;
+    if (S>=0 && S<.55 && FVector::CrossProduct(Point-CutPoint,CutDir).Size()<16.8*Rise(S,0,.04)*(1-Rise(S,.12,.55))) return false;
+    if (B>=0 && B<3.2 && (P-FVector(0,0,82)).Size()<310*Rise(B,0,.13)*(1-Rise(B,1.376,3.2))) return false;
     return true;
 }
 bool Caldeira::Obscured(UWorld* World,FVector From,FVector To)
@@ -378,7 +434,7 @@ void Caldeira::Cut(UWorld* World,FVector Start,FVector End)
         if (It->Kind!=Mist || It->ActiveAt<0) continue;
         const FVector Core=It->Origin+FVector(0,0,104);
         const FVector Point=FMath::ClosestPointOnSegment(Core,Start,End);
-        if (FVector::Distance(Point,Core)>290 || !Clear(World,Point,Core))continue;
+        if (FVector::Distance(Point,Core)>315 || !Clear(World,Point,Core))continue;
         It->CutPoint=Point;
         It->CutDir=(End-Start).GetSafeNormal();
         It->ShotAt=It->Clock();
@@ -415,7 +471,7 @@ void AShadyportCloud::Present(double Now)
         if (!Material){ Volume->SetVisibility(false);return; }
         Material->SetScalarParameterValue(TEXT("Kind"),Kind);
         Material->SetScalarParameterValue(TEXT("Lifetime"),float(Lifetime[Kind]));
-        Material->SetScalarParameterValue(TEXT("Spread"),float(Spread));
+        Material->SetScalarParameterValue(TEXT("Spread"),Kind==Caldeira::Mist ? float(Spread) : 1.25f);
         Material->SetVectorParameterValue(TEXT("GroundOrigin"),FLinearColor(Origin.X,Origin.Y,Origin.Z));
         Glow->SetWorldLocation(Origin+FVector(0,0,75));
         Glow->SetLightColor(Kind==Decoy ? Color(Kind) : Kind==Light ? FLinearColor(1,.86f,.54f) : FLinearColor(1,Kind==Flare?.035f:.22f,.017f));

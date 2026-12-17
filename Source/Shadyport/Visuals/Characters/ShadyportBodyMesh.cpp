@@ -950,6 +950,34 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
         if (bOutside) EaseCollars<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
     }
+    // Mesh space faces +Y. Solve before mirroring so the prop follows the throwing wrist.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
+        (Runner->ThrowPull>0.f || Runner->ThrowSwing>0.f) && Runner->OnFootNow() &&
+        !Runner->HasCase() && !Runner->ShowConsumeGesture() && !IsSimulatingPhysics())
+    {
+        auto& Bones=GetEditableComponentSpaceTransforms();
+        const auto& Skeleton=Mesh->GetRefSkeleton();
+        const int32 Chest=Skeleton.FindBoneIndex(TEXT("spine_03"));
+        const int32 Shoulder=Skeleton.FindBoneIndex(Arms[1].Upper);
+        const int32 Wrist=Skeleton.FindBoneIndex(Arms[1].End);
+        if (Bones.IsValidIndex(Chest) && Bones.IsValidIndex(Shoulder) && Bones.IsValidIndex(Wrist))
+        {
+            const double Back=FMath::SmoothStep(0.,1.,double(Runner->ThrowPull));
+            const double Forward=Runner->ThrowSwing;
+            const double Weight=FMath::Min(1.,Back+Forward);
+            const FQuat Twist(FVector::UpVector,FMath::DegreesToRadians(19.*Back-13.*Forward));
+            TransformBranch(Bones,Skeleton,Chest,Twist,Bones[Chest].GetLocation());
+            const FVector PivotPoint=Bones[Shoulder].GetLocation();
+            const FVector Rest=Bones[Wrist].GetLocation();
+            const double Sweep=Forward/Weight;
+            FVector Arc=FMath::Lerp(FVector(-9,-32,29),FVector(5,55,5),Sweep);
+            Arc.Z+=21.*4.*Sweep*(1.-Sweep);
+            const FVector Pole(-1.,.28*Back,-.45-.5*Forward);
+            FBendMemory ArmBend;
+            Reach(Bones,Skeleton,Arms[1],FMath::Lerp(Rest,PivotPoint+Arc,Weight),
+                Pole,float(Weight),0.,0.,ArmBend,0.,true);
+        }
+    }
     // Left shoulder: the torso, arms and head take the mirrored hold, after every procedural layer above.
     if (!(bSampled && bMotionFree) && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && MirrorWeight>0.f &&
         Runner->OnFootNow() && !IsSimulatingPhysics())

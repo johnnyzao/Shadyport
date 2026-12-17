@@ -2,6 +2,7 @@
 #include "ShadyportText.h"
 #include "ShadyportKeys.h"
 #include "ShadyportTamborCanvas.h"
+#include "ShadyportCaldeira.h"
 
 namespace ShadyportFieldInventoryUI
 {
@@ -11,7 +12,7 @@ namespace
     using ShadyportHUDCanvas::FClay;
     using ShadyportHUDCanvas::Paint;
 
-    constexpr int32 Columns=6, Rows=4, KeyCount=5;
+    constexpr int32 Columns=6, Rows=5, KeyCount=6;
     constexpr float Gap=5.f, Padding=12.f, Header=46.f;
     const auto White=Paint(0xfffdf8), Gold=Paint(0xffc01a), Teal=Paint(0xfffdf8), Pale=Paint(0xa8bdd0);
     const auto Deep=Paint(0x0c1726,.94f);
@@ -71,7 +72,7 @@ namespace
 
     struct FLayout
     {
-        FArea Pack,External,Equipment,Quick,Mounts[3],Keys[KeyCount],Detail,Actions[2];
+        FArea Pack,External,Equipment,Quick,Mounts[4],Keys[KeyCount],Detail,Actions[2];
         FString Labels[2];
 
         FLayout(const FView& V,float Width,float Height)
@@ -105,7 +106,8 @@ namespace
                     const float ArmW=(A.W-Gap)*2/3,ArmH=(A.H-Gap)*.5f;
                     Mounts[0]={A.X,A.Y,ArmW,ArmH};
                     Mounts[1]={A.X,A.Y+ArmH+Gap,ArmW,ArmH};
-                    Mounts[2]={A.X+ArmW+Gap,A.Y,A.W-Gap-ArmW,A.H};
+                    Mounts[2]={A.X+ArmW+Gap,A.Y,A.W-Gap-ArmW,ArmH};
+                    Mounts[3]={A.X+ArmW+Gap,A.Y+ArmH+Gap,A.W-Gap-ArmW,ArmH};
                 }
                 else External={X,Y,RightW,H};
 
@@ -156,7 +158,7 @@ namespace
                 if (Actions[I].Contains(Point)) return {EZone::Action,I,V.Selected};
             if (V.Mode==EMode::Player)
             {
-                for (int32 I=0;I<3;++I)
+                for (int32 I=0;I<4;++I)
                     if (Mounts[I].Contains(Point))
                     {
                         const auto* P=AtSlot(V.Equipment,I);
@@ -219,6 +221,21 @@ namespace
             const float W=Scale*I.Icon->GetSizeX(),H=Scale*I.Icon->GetSizeY();
             B.HUD.DrawTexture(I.Icon,(A.CX()-W*.5f)*B.Scale,(A.CY()-H*.5f)*B.Scale,
                 W*B.Scale,H*B.Scale,0,0,1,1,FLinearColor::White,BLEND_Translucent);
+            return;
+        }
+
+        if (I.UtilityIndex!=INDEX_NONE)
+        {
+            static const TCHAR* const Tags[]={TEXT("SM"),TEXT("HE"),TEXT("FL"),TEXT("FI"),TEXT("SI"),TEXT("GA"),TEXT("DE")};
+            const float S=FMath::Min(A.W,A.H)/32.f;
+            const float X=A.CX(),Y=A.CY();
+            const auto Tint=Caldeira::Color(I.UtilityIndex);
+            B.Panel(X-5*S,Y-14*S,10*S,6*S,Tint,2*S);
+            B.Line(X,Y-14*S,X+10*S,Y-14*S,Tint,2*S);
+            B.Line(X+10*S,Y-14*S,X+13*S,Y-2*S,Tint,2*S);
+            B.Panel(X-10*S,Y-9*S,20*S,23*S,Tint,7*S);
+            if (I.UtilityIndex<int32(UE_ARRAY_COUNT(Tags)))
+                B.Label(Tags[I.UtilityIndex],X,Y+2*S,10*S,Deep,18*S,true);
             return;
         }
 
@@ -372,9 +389,9 @@ namespace
 
     void DrawEquipment(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
     {
-        Heading(B,L.Equipment,EZone::Equipment,TEXT("Equipment"),TEXT("Weapons and vest"),Occupied(V.Equipment),3);
-        static const TCHAR* const MountNames[]={TEXT("PRIMARY"),TEXT("SECONDARY##weapon"),TEXT("VEST")};
-        for (int32 N=0;N<3;++N)
+        Heading(B,L.Equipment,EZone::Equipment,TEXT("Equipment"),TEXT("Weapons and vest"),Occupied(V.Equipment),4);
+        static const TCHAR* const MountNames[]={TEXT("PRIMARY"),TEXT("SECONDARY##weapon"),TEXT("VEST"),TEXT("POUCH")};
+        for (int32 N=0;N<4;++N)
         {
             const auto& A=L.Mounts[N];
             const bool Hover=!V.Dragged && Over.Zone==EZone::Equipment && Over.Cell==N;
@@ -402,7 +419,8 @@ namespace
             if (V.UsedCells>0) B.Panel(X-17,Y+20,34.f*V.UsedCells/(Columns*Rows),3,
                 V.UsedCells>=Columns*Rows ? Paint(0xff6b3d) : Signal,1);
         }
-        else Heading(B,L.Quick,EZone::Hotbar,TEXT("Hotbar"),TEXT("Quick access"),Occupied(V.Hotbar),KeyCount);
+        else Heading(B,L.Quick,EZone::Hotbar,TEXT("Hotbar"),V.UtilityCapacity ?
+            FString::Printf(TEXT("Utilities %d/%d"),V.UtilityCount,V.UtilityCapacity) : FString(TEXT("No pouch")),Occupied(V.Hotbar),KeyCount);
         for (int32 N=Closed && V.Unbound.Id ? -1 : 0;N<KeyCount;++N)
         {
             const FArea A=N<0 ? FArea{L.Keys[0].X-108-Gap,L.Keys[0].Y,108,58} : L.Keys[N];

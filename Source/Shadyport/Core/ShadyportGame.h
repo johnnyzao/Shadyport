@@ -26,6 +26,14 @@ class USoundBase;
 class UStaticMeshComponent;
 class AShadyportCharacter;
 class AShadyportCar;
+struct FShadyportKill
+{
+    FString Killer,Victim,Assist;
+    int32 KillerJob=0,VictimJob=0,AssistJob=0;
+    bool Head=false,Smoke=false,Blind=false,FlashAssist=false;
+    double At=0;
+};
+
 struct FShadyportLightTrail
 {
     FVector Start, End;
@@ -77,6 +85,10 @@ public:
     void ShowTrail(FVector Start,FVector End,int32 Design);
     UFUNCTION(NetMulticast,Unreliable)
     void CaseSound(uint8 Cue,FVector_NetQuantize At);
+    TArray<FShadyportKill> Kills;
+    UFUNCTION(NetMulticast,Reliable)
+    void AnnounceKill(const FString& KillerName,uint8 KillerRole,const FString& VictimName,uint8 VictimRole,
+                      const FString& AssistName,uint8 AssistRole,bool bHead,bool bSmoke,bool bBlind);
     double LastBounceAudio=-1.0;
     virtual void Tick(float Dt) override;
     AShadyportGameState();
@@ -285,6 +297,8 @@ public:
     friend struct FShadyportConsumeTest;
     // Caldeira. Slot zero leaves the previous loadout in the player's hands.
     UPROPERTY(Replicated) uint8 Utility = 0;
+    TWeakObjectPtr<AShadyportCharacter> FlashSource;
+    void RecordKill(AShadyportCharacter& Victim,bool bHead,bool bSmoke);
     UPROPERTY(Replicated) double BlindUntil = 0;
     UPROPERTY(Replicated) double GasUntil = 0;
     UPROPERTY(Replicated) double BurnUntil = 0;
@@ -296,6 +310,8 @@ public:
     void UtilityTick();
     void ResetUtilities();
     void UtilityDamage(int32 Amount, AShadyportCharacter* Source, FVector Origin);
+    bool PreparingThrow() const { return PreparedUtility!=0 && PreparedUtility==Utility; }
+    float ThrowPull=0, ThrowSwing=0;
     uint8 LastUtility = 1;
     double UtilitySwitch = -10;
     double LastBurnTick = -10;
@@ -480,6 +496,9 @@ private:
     void Stand();
     void StartFire();
     void UpdateClearance(FRotator Look);
+    UPROPERTY(Replicated) uint8 PreparedUtility=0;
+    UFUNCTION(Server,Reliable) void ServerPrepareThrow(uint8 Slot);
+    void ReleaseFire();
     void StopFire();
     void StartAim();
     void ReleaseAim();

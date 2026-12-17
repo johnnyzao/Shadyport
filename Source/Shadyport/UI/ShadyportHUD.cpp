@@ -23,6 +23,7 @@
 #include "ShadyportShot.h"
 #include "ShadyportStore.h"
 #include "ShadyportTamborCanvas.h"
+#include "ShadyportKillFeed.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -207,6 +208,7 @@ void AShadyportHUD::DrawHUD()
     if (!Menu) return;
     const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
     const bool bMap=Menu->MapOpen();
+    if (!bMap && !Menu->Trading()) DrawKillFeed(Bruma,GS->Kills,World->GetTimeSeconds());
 
     const auto Offer=[&](const FString& What)
     {
@@ -237,22 +239,14 @@ void AShadyportHUD::DrawHUD()
         return;
     }
 
-    if (P->Utility && P->Utility<=Caldeira::Count && !bDriving && !bOwn && !bMap)
+    if (P->Utility && P->Utility<=Caldeira::Count && !bDriving && !bOwn && !bMap && !Menu->FieldOpen())
     {
         const int32 Slot=P->Utility-1;
         const float T=Height-193;
         const double Wait=P->UtilityReady.IsValidIndex(Slot)?P->UtilityReady[Slot]-Now:0;
-        FTambor{{Board}}.Band(CX,T,640,80,.8f);
+        FTambor{{Board}}.Band(CX,T,640,46,.8f);
         Board.Label(Caldeira::Label(Slot),CX-181,T+23,20,Caldeira::Color(Slot),224);
         Board.Label(Wait>0 ? FString::Printf(TEXT("%.1f s"),Wait):FString(TEXT("Ready")),CX+137,T+24,15,Ivory,88,true);
-        const TCHAR* UtilityLabels[]={TEXT("Smoke"),TEXT("HE"),TEXT("Flash"),TEXT("Fire##utility"),TEXT("Signal"),TEXT("Gas"),TEXT("Decoy")};
-        for(int32 I=0;I<Caldeira::Count;++I)
-        {
-            const float L=CX-190+I*55;
-            const bool Cooling=P->UtilityReady.IsValidIndex(I) && P->UtilityReady[I]>Now;
-            Board.Panel(L,T+43,51,26,I==Slot ? Sand : Night,2);
-            Board.Label(UtilityLabels[I],L+25,T+56,13,I==Slot?Ink:Cooling?Muted:Caldeira::Color(I),46,true);
-        }
     }
     const auto* LocalProfile=P->GetPlayerState<AShadyportPlayerState>();
     if (!bMap && !Menu->FieldOpen() && !bOwn && !bDriving && !FShadyportBlockShop::EmptyHands(*P) &&

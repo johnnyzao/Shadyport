@@ -73,6 +73,7 @@ void AShadyportCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME(AShadyportCharacter,AccessorySet);
     DOREPLIFETIME(AShadyportCharacter,Utility);
     DOREPLIFETIME(AShadyportCharacter,ThrowAt);
+    DOREPLIFETIME_CONDITION(AShadyportCharacter,PreparedUtility,COND_SkipOwner);
     DOREPLIFETIME(AShadyportCharacter,BlindUntil);
     DOREPLIFETIME(AShadyportCharacter,GasUntil);
     DOREPLIFETIME(AShadyportCharacter,BurnUntil);
@@ -261,7 +262,12 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const bool bLowAction=bSliding;
     const bool bWorldView=!Local || !bShowingFirstPerson;
     const bool Running=!bLowAction && (bWorldView ? Speed>85 : Speed>620 && !bAiming && !bFiring);
-    const bool Releasing=!Utility && !Carry && Now>=ThrowAt && Now-ThrowAt<.19;
+    const double Age=Now-ThrowAt;
+    const bool Releasing=!Utility && !Carry && Age>=0. && Age<.36;
+    // A held throw settles behind the shoulder. A tap still gets a brief wind-up.
+    const bool WindUp=PreparingThrow() || (Releasing && Age<.055);
+    ThrowPull=FMath::FInterpConstantTo(ThrowPull,WindUp ? 1.f : 0.f,Dt,Releasing ? 11.f : 4.5f);
+    ThrowSwing=Releasing ? float(FMath::SmoothStep(.055,.155,Age)*(1.-FMath::SmoothStep(.17,.36,Age))) : 0.f;
     // A supply in use stows the weapon and takes the free-hand pose of the compact clip.
     const bool bConsuming=ShowConsumeGesture();
     const int32 Model=Utility || Releasing || bConsuming || bCompact ? 1 : 0;
@@ -512,11 +518,14 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (Utility || Releasing)
     {
         const float Raise=FMath::Clamp(float(EquipUntil-Now)*4.f,0.f,1.f);
-        const float Travel=Releasing ? float((Now-ThrowAt)/.19) : 0.f;
-        const float Reach=FMath::Sin(PI*Travel);
+        const float Travel=Releasing ? float(Age/.36) : 0.f;
+        const float Reach=ThrowSwing;
+        const float Back=FMath::SmoothStep(0.f,1.f,ThrowPull);
         const float Lower=Releasing ? 18*Travel*Travel : 7*Raise;
-        Arms->SetRelativeLocationAndRotation(FVector(-6-Inertia+Bob+10*Reach,2-Lean-5*Reach,-163+Lift-Dip-Lower+7*Reach),
-            FRotator(2-(Releasing ? 0.f : 7*Raise),-89-Sway*.45f,Tilt-4*Reach));
+        const FQuat Draw=FRotator(19*Back,12*Back,-9*Back).Quaternion();
+        const FVector Origin(-6-Inertia+Bob+14*Reach-13*Back,2-Lean-5*Reach+8*Back,-163+Lift-Dip-Lower+7*Reach+8*Back);
+        Arms->SetRelativeLocationAndRotation(Origin+Pivot-Draw.RotateVector(Pivot),
+            Draw*FRotator(2-(Releasing ? 0.f : 7*Raise),-89-Sway*.45f,Tilt-4*Reach).Quaternion());
     }
     PoseConsumeView();
     if (bGun) Flash->SetWorldLocation(MuzzlePoint(bShowingFirstPerson));
