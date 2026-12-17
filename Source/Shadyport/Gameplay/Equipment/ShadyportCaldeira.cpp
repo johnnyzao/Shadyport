@@ -150,7 +150,8 @@ namespace
     }
     FVector CastVelocity(const AShadyportCharacter& P,FVector Direction)
     {
-        return Direction*1460+FVector(0,0,180)+P.GetVelocity()*.45;
+        // About 26 m on flat ground at the best angle (was 21 m).
+        return Direction*1620+FVector(0,0,180)+P.GetVelocity()*.45;
     }
     constexpr double FlightStep=1./90;
     bool AdvanceFlight(UWorld& World,const FCollisionQueryParams& Params,uint8 Kind,double Step,
@@ -167,7 +168,7 @@ namespace
             if (Kind==Caldeira::Fire || (Hit.Normal.Z>.53 && (Age>.83 || Velocity.Size()<155))) return true;
         }
         else Position=End;
-        return Age>=1.55;
+        return Age>=1.8;
     }
     void ShowFlight(AShadyportCharacter& P,uint8 Kind)
     {

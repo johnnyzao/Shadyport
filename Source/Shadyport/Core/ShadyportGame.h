@@ -573,6 +573,8 @@ private:
     UPROPERTY(Replicated) uint8 PreparedUtility=0;
     UFUNCTION(Server,Reliable) void ServerPrepareThrow(uint8 Slot);
     void ReleaseFire();
+    bool UtilityHandReady() const;
+    void PrepareThrow();
     void StopFire();
     void StartAim();
     void ReleaseAim();
