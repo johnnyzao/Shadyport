@@ -6,10 +6,9 @@
 
 - **Sem mira em cima:** cada jogador visível mostra só um ponto, verde nos amigos e vermelho em qualquer inimigo, também na Baía. Os bots contam como inimigos.
 - **Alcance:** o ponto aparece até 50 m.
-  - Os amigos aparecem sempre. Atrás de uma parede, o ponto fica esbatido.
-  - Os inimigos só aparecem com linha de visão.
+  - Amigos e inimigos só aparecem quando estão visíveis. Uma parede, o fumo da Névoa ou o encandeamento de uma flash escondem logo o ponto e o nome, sem esbatimento (decidido a 17 de dezembro de 2026).
 - **Com a mira em cima:** o ponto dá lugar ao emblema da guilda, à sigla e ao nome.
-  - O alvo é o que o tiro acertaria (`ShadyportShot::Resolve`).
+  - O alvo é o que o tiro acertaria (`ShadyportShot::Resolve`), desde que esteja visível: um tiro através do fumo ou de uma parede fina não revela o nome.
   - Aparece um nome de cada vez. Mirar outro jogador corta logo o anterior.
 - **Carimbo:**
   - Entra em 0,16 s, a cair de 1,4× com um pequeno ressalto.
@@ -85,7 +84,8 @@ A sigla tem **exatamente 3 letras, de A a Z**.
   - Sem apontar aparece só o ponto vermelho. Ao apontar entra o Carimbo `FAR RIVAL` com emblema e escorridos. Ao desviar a mira o nome fica 0,3 s e depois volta ao ponto. O mesmo acontece no cliente com `JOHNNY`.
   - Definições → Geral mostra os grupos Nametags (amostras de amigo e inimigo) e Guild emblem (150 px e 16/24/32 px).
   - O teste encontrou e corrigiu um assert no `Paint` do emblema, causado por um `TArray::Add` de um elemento do próprio array.
-  - **Por testar:** amigos através de paredes, modo daltónico em jogo, mais de dois jogadores e a Baía com bilhete de esquadra.
+  - **Oclusão (17 de dezembro de 2026, Pátio a solo):** com a mira num bot a 8 m, o nome aparece; uma parede entre os dois esconde ponto e nome; o fumo da Névoa também; ao limpar, o nome volta. Resultado `PASS` nos quatro passos, com capturas em `output/nametag-occl-1217/run1/`. **Repetir:** `-ShadyportNametagTest=<pasta em output/> -NametagOcclusion` no mapa `Patio`; cada passo regista `SHADYPORT_NAMETAG_OCCLUSION`.
+  - **Por testar:** modo daltónico em jogo, mais de dois jogadores e a Baía com bilhete de esquadra.
   - **Repetir:** lança o anfitrião e o cliente com `-ShadyportNametagTest=<pasta em output/>`, como em `Tests/ShadyportNametagTest.cpp`. Cada janela grava `aim`, `linger` e `dot`, e o anfitrião grava também `settings-nametags` e `settings-emblem`.
 - **Inclinação do Stencil:** o texto do Canvas não inclina. Fica o traço Archivo em maiúsculas com sombra, halo escuro e escorridos de tinta, sem a inclinação de −9° da preview.
 - **Origem da sigla e do emblema ([Guildas](Guildas.md)):**

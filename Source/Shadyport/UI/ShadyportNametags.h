@@ -40,6 +40,9 @@ namespace ShadyportNametags
     void DressBot(AShadyportPlayerState& Bot);
     // Network check driven by -ShadyportNametagTest (Tests/ShadyportNametagTest.cpp).
     void TestTick(APlayerController& PC,AShadyportCharacter& Self);
+    // What the last frame drew, read by the tests: dots per player and the stamped name.
+    struct FFrame { TMap<const AShadyportCharacter*,float> Dots; const AShadyportCharacter* Named=nullptr; };
+    extern FFrame LastFrame;
 
     // Rows of Definições → General → Nametags and Guild emblem (ShadyportSettingsPanel).
     inline bool Owns(EShadyportSetting S) { return S>=EShadyportSetting::NametagNames && S<EShadyportSetting::Count; }

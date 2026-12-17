@@ -5,6 +5,7 @@
 #include "ShadyportShot.h"
 #include "ShadyportText.h"
 #include "ShadyportGuild.h"
+#include "ShadyportCaldeira.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "Misc/ConfigCacheIni.h"
@@ -14,6 +15,7 @@
 namespace ShadyportNametags
 {
 const FColor FriendSwatches[4]={FColor(0xB8,0xF2,0x5A),FColor(0x4A,0xD8,0xE8),FColor(0x3F,0xA9,0xF5),FColor(0xFF,0xFF,0xFF)};
+FFrame LastFrame;
 const FColor EnemySwatches[4]={FColor(0xFF,0x3D,0x4D),FColor(0xFF,0x6B,0x3D),FColor(0xFF,0xC0,0x1A),FColor(0xFF,0x3D,0x9A)};
 
 namespace
@@ -413,6 +415,7 @@ void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCh
     const float Dt=FMath::Min(World->GetDeltaSeconds(),.1f);
     SyncGuild(Self,Now);
     TestTick(PC,Self);
+    LastFrame=FFrame();
     const FPrefs& Own=Prefs();
 
     FVector Eye;
@@ -429,8 +432,22 @@ void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCh
             FCollisionQueryParams(SCENE_QUERY_STAT(ShadyportNametag),false,&Self),Hit,Kind,Address);
         Aim=Cast<AShadyportCharacter>(Hit.GetActor());
     }
+    // Only a player in sight carries a tag: walls, smoke and a flash blind hide dot and name at once.
+    const bool bBlind=Self.BlindUntil>Self.Clock();
+    const auto Visible=[&](AShadyportCharacter& Other,const FVector& Head)
+    {
+        return !bBlind && PC.LineOfSightTo(&Other,Eye)
+            && !(Caldeira::Obscured(World,Eye,Head) && Caldeira::Obscured(World,Eye,Other.GetActorLocation()));
+    };
+    const auto HeadOf=[](const AShadyportCharacter& Other)
+    {
+        return Other.GetActorLocation()+FVector(0,0,Other.GetSimpleCollisionHalfHeight()+10);
+    };
+
     AShadyportCharacter* Aimed=Aim.Get();
     if (Aimed==&Self || (Aimed && (Aimed->Out() || Aimed->Ride)) || !Own.bNames) Aimed=nullptr;
+    // The shot may cross smoke or a thin wall; the name never does.
+    if (Aimed && !Visible(*Aimed,HeadOf(*Aimed))) Aimed=nullptr;
 
     static TMap<TWeakObjectPtr<AShadyportCharacter>,FTag> Tags;
     for (auto It=Tags.CreateIterator();It;++It) if (!It.Key().IsValid()) It.RemoveCurrent();
@@ -445,6 +462,22 @@ void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCh
         AShadyportCharacter* Other=*It;
         if (Other==&Self || Other->Out() || Other->Ride) continue;
         FTag& T=Tags.FindOrAdd(Other);
+        const FVector Head=HeadOf(*Other);
+        const float Dist=FVector::Dist(Eye,Head);
+        if (Dist>DotRange && T.P<=0 && Other!=Aimed) { T.bSeen=false; continue; }
+
+        // The aimed player was checked this frame, the others every .12 s.
+        if (Other==Aimed) T.bSeen=true;
+        else if (Now>=T.NextSight || Now<T.NextSight-1)
+        {
+            T.NextSight=Now+.12;
+            T.bSeen=Visible(*Other,Head);
+        }
+        if (!T.bSeen)
+        {
+            T.P=T.Hold=0; T.bIn=false;
+            continue;
+        }
 
         // Reveal: in .16 s, held .3 s after the aim leaves, out .2 s. A new aim cuts every other hold.
         if (Other==Aimed)
@@ -458,18 +491,7 @@ void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCh
             if (T.Hold>0) T.Hold-=Dt;
             else { T.bIn=false; T.P=FMath::Max(0.f,T.P-Dt/Out); }
         }
-
-        const FVector Head=Other->GetActorLocation()+FVector(0,0,Other->GetSimpleCollisionHalfHeight()+10);
-        const float Dist=FVector::Dist(Eye,Head);
-        if (Dist>DotRange && T.P<=0) continue;
         const bool bFriend=ShadyportPings::AreAllies(Self,*Other);
-        if (Now>=T.NextSight || Now<T.NextSight-1)
-        {
-            T.NextSight=Now+.12;
-            T.bSeen=PC.LineOfSightTo(Other,Eye);
-        }
-        // Friends stay marked through walls, faded. Enemies only in sight.
-        if (!bFriend && !T.bSeen && Other!=Aimed && T.P<=0) continue;
         FV Screen;
         if (!PC.ProjectWorldLocationToScreen(Head,Screen,true)) continue;
         const FV At=Screen/B.Scale;
@@ -478,9 +500,10 @@ void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCh
         const FLinearColor C=bFriend ? FriendC : EnemyC;
 
         // The dot gives way to the name.
-        const float DotA=(1-FMath::Clamp(T.P*2.5f,0.f,1.f))*(bFriend && !T.bSeen ? .55f : 1.f);
+        const float DotA=1-FMath::Clamp(T.P*2.5f,0.f,1.f);
         if (DotA>0 && Dist<=DotRange)
         {
+            LastFrame.Dots.Add(Other,DotA);
             const FV Mid=At-FV(0,U*.45f);
             if (bShapes && !bFriend)
             {
@@ -506,6 +529,7 @@ void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCh
 
     // Carimbo: the stamp lands from 1.4 times and settles with a small overshoot; it leaves by fading.
     const FShown& N=*Shown;
+    LastFrame.Named=N.Who;
     const float Scale=N.bIn ? 1+.4f*(1-Back(N.P)) : 1.f;
     const float Alpha=N.bIn ? FMath::Min(1.f,N.P*6) : N.P;
     const FLinearColor C=(N.bFriend ? FriendC : EnemyC).CopyWithNewOpacity(Alpha);

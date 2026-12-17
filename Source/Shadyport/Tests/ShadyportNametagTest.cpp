@@ -5,6 +5,10 @@
 #include "ShadyportGame.h"
 #include "ShadyportConnection.h"
 #include "ShadyportBlock.h"
+#include "ShadyportCaldeira.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/StaticMesh.h"
+#include "Components/StaticMeshComponent.h"
 #include "Framework/Commands/InputChord.h"
 #include "EngineUtils.h"
 #include "HAL/PlatformMisc.h"
@@ -31,6 +35,83 @@ void TestTick(APlayerController& PC,AShadyportCharacter& Self)
     const double Now=World->GetTimeSeconds();
     const bool bHost=World->GetNetMode()==NM_ListenServer;
     const TCHAR* Who=bHost ? TEXT("host") : TEXT("client");
+
+    // -NametagOcclusion: alone in the Pátio, aim at a bot 8 m away, then put a wall and then a smoke
+    // cloud between both. The dot and the name must only show while the bot is in sight.
+    if (FParse::Param(FCommandLine::Get(),TEXT("NametagOcclusion")))
+    {
+        static double Begin=0;
+        static int32 Stage=0,Fails=0;
+        static TWeakObjectPtr<AActor> Wall,Mist;
+        static TWeakObjectPtr<AShadyportCharacter> Target;
+        if (!Begin) Begin=Now+5;
+        if (Now<Begin) return;
+        const double T=Now-Begin;
+        if (!Target.IsValid())
+        {
+            if (auto* GS=World->GetGameState<AShadyportGameState>(); GS && GS->Block) GS->Block->bPaused=true;
+            for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+                if (It->IsBot() && !It->Out() && !It->Ride) { Target=*It; break; }
+            if (!Target.IsValid()) { UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NAMETAG_OCCLUSION no bot")); FPlatformMisc::RequestExit(false); return; }
+            for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+                if (*It!=&Self && *It!=Target.Get() && FVector::Dist2D(It->GetActorLocation(),Self.GetActorLocation())<2500)
+                    It->StartLife(Self.GetActorLocation()+FVector(-3000,700*It->BotNumber,0),FRotator::ZeroRotator);
+            Target->StartLife(Self.GetActorLocation()+FVector(800,0,0),FRotator(0,180,0));
+        }
+        AShadyportCharacter* Bot=Target.Get();
+        FVector Eye; FRotator Look;
+        PC.GetPlayerViewPoint(Eye,Look);
+        PC.SetControlRotation((Bot->GetActorLocation()+FVector(0,0,40)-Eye).Rotation());
+        const FVector Mid=(Self.GetActorLocation()+Bot->GetActorLocation())*.5;
+
+        // Each check reads the frame drawn just before, so it waits for the reveal and the hide to settle.
+        const auto Check=[&](const TCHAR* Name,bool bWantShown)
+        {
+            const bool bDot=LastFrame.Dots.Contains(Bot), bName=LastFrame.Named==Bot;
+            const bool bOk=bWantShown ? (bDot || bName) : (!bDot && !bName);
+            Fails+=bOk ? 0 : 1;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_NAMETAG_OCCLUSION %s want=%s dot=%d name=%d %s"),Name,
+                bWantShown ? TEXT("shown") : TEXT("hidden"),int32(bDot),int32(bName),bOk ? TEXT("PASS") : TEXT("FAIL"));
+            FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,FString::Printf(TEXT("occlusion-%s.png"),Name)),true,false);
+        };
+        if (Stage==0 && T>=2) { Check(TEXT("1-open"),true); Stage=1; }
+        if (Stage==1 && T>=2.5)
+        {
+            FActorSpawnParameters Params;
+            Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            auto* Block=World->SpawnActor<AStaticMeshActor>(Mid+FVector(0,0,60),FRotator::ZeroRotator,Params);
+            Block->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+            Block->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));
+            Block->GetStaticMeshComponent()->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+            Block->SetActorScale3D(FVector(.3,6,5));
+            Wall=Block;
+            Stage=2;
+        }
+        if (Stage==2 && T>=4.5) { Check(TEXT("2-wall"),false); Stage=3; }
+        if (Stage==3 && T>=5)
+        {
+            if (Wall.IsValid()) Wall->Destroy();
+            FActorSpawnParameters Params;
+            Params.Owner=&Self; Params.Instigator=&Self;
+            Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            auto* Cloud=World->SpawnActor<AShadyportCloud>(Mid-FVector(0,0,40),FRotator::ZeroRotator,Params);
+            Cloud->Launch(Self,Caldeira::Mist,FVector::ZeroVector);
+            Cloud->Origin=Cloud->GetActorLocation();
+            Cloud->ActiveAt=Cloud->Clock();
+            Mist=Cloud;
+            Stage=4;
+        }
+        if (Stage==4 && T>=9) { Check(TEXT("3-smoke"),false); Stage=5; }
+        if (Stage==5 && T>=9.2) { if (Mist.IsValid()) Mist->Destroy(); Stage=6; }
+        if (Stage==6 && T>=11) { Check(TEXT("4-clear"),true); Stage=7; }
+        if (Stage==7 && T>=11.5)
+        {
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_NAMETAG_OCCLUSION result=%s fails=%d"),Fails ? TEXT("FAIL") : TEXT("PASS"),Fails);
+            FPlatformMisc::RequestExit(false);
+            Stage=8;
+        }
+        return;
+    }
 
     // -NametagBots: alone in the Pátio, list every bot and photograph four of them under the aim.
     if (FParse::Param(FCommandLine::Get(),TEXT("NametagBots")))
