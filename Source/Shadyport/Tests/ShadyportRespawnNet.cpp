@@ -45,6 +45,15 @@ namespace
             int32(Mesh->GetAnimationMode()),int32(Mesh->VisibilityBasedAnimTickOption));
     }
 
+    // The same head in the runner's own frame, with what turns and bends the body on this machine.
+    FString Pose(const AShadyportCharacter& R)
+    {
+        const auto* Mesh=CastChecked<UShadyportBodyMesh>(R.GetMesh());
+        return FString::Printf(TEXT("yaw=%.2f localhead=%s pitch=%.2f clip=%.3f %s"),R.GetActorRotation().Yaw,
+            *R.GetActorTransform().InverseTransformPosition(HeadCentre(R)).ToCompactString(),
+            FRotator::NormalizeAxis(R.GetBaseAimRotation().Pitch),Mesh->GetPosition(),*Mesh->DebugWeights());
+    }
+
     // The centre of the head volume ShadyportShot::Resolve tests, from this machine's pose (same formula).
     FVector HeadCentre(const AShadyportCharacter& R)
     {
@@ -130,6 +139,7 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=server life=%d shot=%d loss=%d %s victim=%s"),Life,Shots,
                     HPBefore-Victim->HP,*State(Runner),*Victim->GetActorLocation().ToCompactString());
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=server life=%d shot=%d victimbody %s"),Life,Shots,*Body(*Victim));
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=server life=%d shot=%d victimpose %s"),Life,Shots,*Pose(*Victim));
                 for (float Third : {0.f,1.f})
                     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=server life=%d shot=%d formula third=%.0f cam=%s"),Life,Shots,Third,
                         *ServerCamera(Runner,Runner.GetBaseAimRotation(),Third,0,1).ToCompactString());
@@ -163,6 +173,17 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
         }
     }
 
+    // The victim's own view of its body, twice a second, to line up with the shots by time.
+    if (World->GetNetMode()!=NM_DedicatedServer && Runner.IsLocallyControlled() && Runner.East())
+    {
+        static double PoseAt=0;
+        if (Now>=PoseAt && Runner.ShieldUntil<0)
+        {
+            PoseAt=Now+.5;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=victim victimbody %s"),*Body(Runner));
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=victim victimpose %s"),*Pose(Runner));
+        }
+    }
     if (World->GetNetMode()==NM_DedicatedServer || !Runner.IsLocallyControlled() || Runner.East()) return;
     auto* PC=Cast<APlayerController>(Runner.GetController());
     AShadyportCharacter* Victim=Other(World,true);
@@ -202,9 +223,9 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
     // After the respawn, look down the sights (first person in Automatic) as players do.
     if (Life==1 && !Runner.bAiming) Runner.StartAim();
     // Aim like a player: put the reticle (the camera centre) on the chest, then on the upper chest.
-    // Not the head: a still runner's idle pose differs by up to ~15 cm between machines, so the head is
-    // left out of this check (the victimbody lines still log both head centres).
-    const FVector Target=At+FVector(0,0,Shots==0 ? 25. : 50.);
+    // -ShadyportRespawnHead (RespawnNet.ps1 -Head) aims the second shot at the head this client draws.
+    static const bool bHead=FParse::Param(FCommandLine::Get(),TEXT("ShadyportRespawnHead"));
+    const FVector Target=Shots==0 ? At+FVector(0,0,25.) : bHead ? HeadCentre(*Victim) : At+FVector(0,0,50.);
     const FVector Camera=PC->PlayerCameraManager->GetCameraLocation();
     const FRotator Look=(Target-Camera).Rotation();
     PC->SetControlRotation(FRotator(Look.Pitch,Look.Yaw,0));
@@ -220,6 +241,8 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
         FVector::Dist(Formula,Camera),*Runner.Eyes->GetRelativeLocation().ToCompactString(),*State(Runner));
     if (const auto* Seen=Other(World,true))
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=client life=%d shot=%d victimbody %s"),Life,Shots+1,*Body(*Seen));
+    if (const auto* Seen=Other(World,true))
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=client life=%d shot=%d victimpose %s"),Life,Shots+1,*Pose(*Seen));
     Runner.bFiring=true;
     Runner.PressModel=Runner.DesignIndex();
     Runner.bPressPending=true;

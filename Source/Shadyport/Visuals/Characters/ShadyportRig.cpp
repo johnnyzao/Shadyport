@@ -419,7 +419,10 @@ void AShadyportCharacter::UpdateRig(float Dt)
     // The standalone pose test samples the local skeleton even under NullRHI.
     bEvaluateBody|=bMotionCheck || (bTestAim && Local && GetNetMode()==NM_Standalone);
 #endif
-    if (GetNetMode()!=NM_DedicatedServer && bEvaluateBody)
+    // The dedicated server judges head shots against this pose (ShadyportShot::HeadVolume), so it holds the
+    // weapon the way every client draws it. Left out, it tested an idle with the weapon down: the head sat
+    // ~15 cm from where the shooter saw it and shots at its edge missed.
+    if (bEvaluateBody || GetNetMode()==NM_DedicatedServer)
     {
         CastChecked<UShadyportBodyMesh>(GetMesh())->bMotionFree=Carry && !HasCase() && !bConsuming && !Gesture.Active();
         // Empty hands and a lowered weapon share the gait's torso. Keeping it through the draw and the holster
