@@ -69,10 +69,14 @@ struct FShadyportGesto10
         {
             Moving=true;
             Release=0;
-            if (Dt<Time) { Time-=Dt; return; }
-            Dt-=Time;
-            Model=INDEX_NONE;
-            Time=0;
+            // Switching weapons turns at the holster: the outgoing weapon goes in and the next one comes out in
+            // one motion, instead of the empty hand travelling back to rest and out to the holster again.
+            const double Turn=Target!=INDEX_NONE ? FMath::Min(Time,Gesture()*.36) : 0.;
+            if (Dt<Time-Turn) { Time-=Dt; return; }
+            Dt-=Time-Turn;
+            const double Phase=Turn/Gesture();
+            Model=Target;
+            Time=Phase*Gesture();
         }
         if (Target==INDEX_NONE)
         {

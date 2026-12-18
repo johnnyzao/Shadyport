@@ -67,7 +67,8 @@ namespace ShadyportGestoTest
                 Photo=true;
             }
             if (Now-Start<1.95) return;
-            if (Step>0 && (!Moving || !Hidden)) ++Errors;
+            // A switch turns at the holster and swaps the model there, so only putting the weapon away must hide it.
+            if (Step>0 && (!Moving || (Target<0 && !Hidden))) ++Errors;
             if (G.Active() || G.Model!=Target || Item.IsVisible()!=(Target>=0)) ++Errors;
             if (Target>=0 && G.Model==Target) Seen|=1<<Target;
             UE_LOG(LogTemp,Display,TEXT("GESTO10 step=%d target=%d model=%d moving=%d hidden=%d errors=%d"),

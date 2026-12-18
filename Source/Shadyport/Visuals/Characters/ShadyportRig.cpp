@@ -425,6 +425,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
         // Short visible kick for the shoulder view and other players, scaled by the model's recoil.
         const float Recoil=bReady ? Style.Motion*FMath::Square(FMath::Clamp(1.f-float(Now-ShotAt)/.13f,0.f,1.f)) : 0.f;
         Body->SetShootPose(Motions[Model*4].Get(),bShooting ? 1.f : 0.f,Recoil,Dt);
+        // Porte 3: the up carry lets go for reloads, slides and the ragdoll. Draws and holsters follow the
+        // world gesture's clock in the body (UShadyportBodyMesh, UpGesture).
+        Body->SetUpCarry(bGun && !bSliding && !bRagdoll && !HasCase() && Action!=2,Dt);
     }
     // The weapon comes back once the runner is up again, not while still on one knee.
     const bool bStow=Downed() || Tumbling() || bReviving || CastChecked<UShadyportBodyMesh>(GetMesh())->IsRising(Clock()+.15);

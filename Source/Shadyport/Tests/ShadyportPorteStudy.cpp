@@ -1,6 +1,6 @@
 // Porte study: draws a weapon slot and jumps on a fixed clock, so the carry can be captured from outside
 // (MCP SceneCapture) without a keyboard. Development only, self-registered, started with -ShadyportPorteStudy.
-//   -PorteSlot=3      hotbar key to draw (3 is the kit pistol, 2 the Breaker)
+//   -PorteSlot=3      hotbar key to draw (3 is the kit pistol); 0 keeps the weapon in hand (the kit spawns with the Breaker)
 //   -PorteJump=4      seconds between jumps (0 = no jumps)
 // Pair it with -Gesto11Clip=2 to keep the run clip playing on the spot.
 #if !UE_BUILD_SHIPPING
@@ -54,8 +54,11 @@ namespace ShadyportPorteStudy
                 const FKey Key=Keys[FMath::Clamp(Slot,1,5)-1];
                 if (!bDrawn && Now-Start>3.)
                 {
-                    Tap(*PC,Key,true);
-                    Tap(*PC,Key,false);
+                    if (Slot>0)
+                    {
+                        Tap(*PC,Key,true);
+                        Tap(*PC,Key,false);
+                    }
                     bDrawn=true;
                     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PORTE drawn slot=%d at=%.2f"),Slot,Now);
                     double Every=4.;
