@@ -87,17 +87,54 @@ def loop(take, t0, t1, width, seam=SEAM):
     return total, rows
 
 
-def floor_fix(clips, rig, names, reach=8):
+def constrain_ankles(clips, rig, names):
+    """Measure foot-to-ball in the reference calf frame, as in Tests/amplitudes.py."""
+    from BakeSaltoGASP import qrot, arc
+
+    def angles(v):
+        x, y, z = v
+        return math.atan2(-z, y), math.atan2(x, math.hypot(y, z))
+
+    for side in ("l", "r"):
+        foot = "foot_" + side
+        k = 5 + 4 * names.index(foot)
+        calf = rig.dst_world["calf_" + side][1]
+        toe = rig.dst["ball_" + side][0]
+        f0, s0 = angles(qrot(rig.dst_world[foot][1], toe))
+        for _, rows in clips.values():
+            for row in rows:
+                q = tuple(row[k:k+4])
+                direction = qrot(qmul(calf, q), toe)
+                flex, tilt = angles(direction)
+                # Leave room for floor IK and for interpolation between neighbouring frames.
+                f = min(f0 + math.radians(47), max(f0 - math.radians(12), flex))
+                s = min(s0 + math.radians(17), max(s0 - math.radians(17), tilt))
+                if (f, s) != (flex, tilt):
+                    target = (math.sin(s), math.cos(s)*math.cos(f), -math.cos(s)*math.sin(f))
+                    correction = qmul(qmul(qinv(calf), arc(direction, target)), calf)
+                    row[k:k+4] = qmul(correction, q)
+
+
+def floor_fix(clips, rig, names, reach=8, clearance=0.0):
     """Raise the pelvis wherever a foot would sink past the skin tolerance, eased, wrapping round the loop."""
     lifted = {}
     for slot, (duration, rows) in clips.items():
         n = len(rows)
-        need = [max(0.0, -(SKIN - .2) - lowest(r, rig, names)[0]) for r in rows]
+        margin = clearance
+        need = [max(0.0, margin - (SKIN - .2) - lowest(r, rig, names)[0]) for r in rows]
         wide = [max(need[(i + k) % n] for k in range(-reach, reach + 1)) for i in range(n)]
         half = reach // 2
         smooth = [sum(wide[(i + k) % n] for k in range(-half, half + 1)) / (2 * half + 1) for i in range(n)]
         for r, a, m in zip(rows, smooth, need):
             r[3] += max(a, m)
+            if clearance and slot == 8:
+                # The boot rolls onto the toe at each terminal stance. Calibrated against
+                # SK_Rua_M in the 55-frame neutral forward stride (left support first).
+                phase = r[0] / duration
+                def support(center, radius):
+                    distance = abs((phase - center + .5) % 1. - .5)
+                    return .5 + .5 * math.cos(math.pi * min(1., distance / radius))
+                r[3] += -0.65 + 2.45 * support(24/55, .136) + .8 * support(50/55, .11)
         lifted[slot] = round(max(need), 2)
     return lifted
 
@@ -135,14 +172,22 @@ def main():
     parser.add_argument("--ladrao", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=TARGET)
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--crouch-only", action="store_true", help="Bake idle and eight crouch directions to a separate file")
     args = parser.parse_args()
+    slots = SLOTS
+    if args.crouch_only:
+        if args.out.resolve() == TARGET.resolve():
+            parser.error("--crouch-only requires a separate --out")
+        slots = {i: SLOTS[i] for i in (7, 8, 9, 10)}
+        for i, direction in enumerate(("B", "FL", "FR", "BL", "BR"), start=28):
+            slots[i] = "M_Neutral_Crouch_Loop_" + direction
     names, width, _ = read_gesto()
     gasp = json.loads(args.gasp.read_text(encoding="utf-8"))
     ladrao = json.loads(args.ladrao.read_text(encoding="utf-8"))
     rig = Retarget(gasp, ladrao, names)
     root = gasp["tracks"].index("root")
     clips, speeds, log = {}, {}, {}
-    for slot, name in SLOTS.items():
+    for slot, name in slots.items():
         src = gasp["clips"][name]
         raw = src["frames"]
         a, b = raw[0][1 + root]["t"], raw[-1][1 + root]["t"]
@@ -165,7 +210,10 @@ def main():
             log[name] = dict(slot=slot, strikes=[round(s, 3) for s in strikes], cycle=[round(t0, 3), round(t1, 3)])
         speeds[slot] = speed
         log[name]["speed"] = round(speed, 1)
-    lifted = floor_fix(clips, rig, names)
+    if args.crouch_only:
+        constrain_ankles(clips, rig, names)
+    # Visible boot extends beyond the retarget skeleton in the low stride.
+    lifted = floor_fix(clips, rig, names, clearance=1.35 if args.crouch_only else 0.0)
     worst, over, floor = check(clips, rig, names, width)
     report = dict(takes=log, pelvis_lift_cm=lifted, joints=worst, over_limit=over, floor_cm=floor,
                   clamped_deg={b: round(v, 1) for b, v in rig.clamped.items()}, scale=rig.scale)

@@ -244,11 +244,17 @@ namespace Gesto11
     // left foot's plant and carrying the speed of its source so the cadence can follow the capsule.
     // Content/Shadyport/Motion/LocomocaoGASP.bin: 'GASL', version 1, the Gesto 11 track names in order,
     // then the clips (id, source speed in cm/s, duration, frames, samples).
+    enum : int32 { LowBack=SlotCount, LowFL, LowFR, LowBL, LowBR, GroundCount };
+    static_assert(LowBack==28, "Keep BakeLocomocaoGASP slots aligned");
+    bool IsLowClip(int32 Id)
+    {
+        return (Id>=Crouch && Id<=LowRight) || (Id>=LowBack && Id<GroundCount);
+    }
     struct FGroundOverlay
     {
-        FClip Clips[SlotCount];
-        float Speed[SlotCount]={};
-        bool Has[SlotCount]={};
+        FClip Clips[GroundCount];
+        float Speed[GroundCount]={};
+        bool Has[GroundCount]={};
         FDateTime Stamp;
 
         static FString Path() { return FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/LocomocaoGASP.bin"); }
@@ -257,16 +263,17 @@ namespace Gesto11
             return (Id>=Idle && Id<=LowRight) || Id==TurnLeft || Id==TurnRight || Id==DiagonalLeft || Id==DiagonalRight || Id==RunBack;
         }
 
-        bool Load(const FLibrary& Base)
+        bool Load(const FLibrary& Base, bool LowOnly=false)
         {
+            const FString File=LowOnly ? FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/CrouchGASP.bin") : Path();
             TArray<uint8> Bytes;
-            if (!Base.Valid || !FFileHelper::LoadFileToArray(Bytes,*Path())) return false;
-            Stamp=IFileManager::Get().GetTimeStamp(*Path());
+            if (!Base.Valid || !FFileHelper::LoadFileToArray(Bytes,*File)) return false;
+            Stamp=IFileManager::Get().GetTimeStamp(*File);
             FMemoryReader Reader(Bytes);
             uint32 Magic=0,Version=0,Bones=0,Num=0;
             float Hz=0;
             Reader << Magic << Version << Bones << Num << Hz;
-            if (Magic!=0x4C534147 || Version!=1 || Bones!=uint32(Base.Names.Num()) || !Num || Num>SlotCount || Hz!=60) return false;
+            if (Magic!=0x4C534147 || Version!=1 || Bones!=uint32(Base.Names.Num()) || !Num || Num>GroundCount || (LowOnly && Num!=9) || Hz!=60) return false;
             for (uint32 I=0;I<Bones;++I)
             {
                 uint16 Length=0;
@@ -281,7 +288,7 @@ namespace Gesto11
                 int32 Id=-1;
                 float From=0;
                 Reader << Id << From;
-                if (!IsClip(Id) || !Allowed(Id) || Has[Id] || !FMath::IsFinite(From) || From<0 || From>2000) return false;
+                if (!(LowOnly ? IsLowClip(Id) : IsClip(Id) && Allowed(Id)) || Has[Id] || !FMath::IsFinite(From) || From<0 || From>2000) return false;
                 if (!ReadClip(Reader,Clips[Id],Base.Width,Bones)) return false;
                 Speed[Id]=From;
                 Has[Id]=true;
@@ -289,6 +296,30 @@ namespace Gesto11
             return !Reader.IsError() && Reader.AtEnd();
         }
     };
+
+    // Keep the gallery and the repair study independent of the crouch-only bank.
+    const FGroundOverlay* LowBank=nullptr;
+    bool UseLow=false;
+    void UpdateLow()
+    {
+#if UE_BUILD_SHIPPING
+        constexpr bool Requested=true;
+#else
+        static TAutoConsoleVariable<int32> Enable(TEXT("Shadyport.CrouchGASP"),1,
+            TEXT("Eight-way crouch. Set to 0 to compare with the previous crouch."));
+        const bool Requested=Enable.GetValueOnGameThread()!=0;
+#endif
+        static bool Was=false;
+        if (Requested && !Was && !LowBank)
+        {
+            static FGroundOverlay Bank;
+            Bank=FGroundOverlay();
+            if (Bank.Load(Library(),true)) LowBank=&Bank;
+            UE_LOG(LogTemp,Display,TEXT("CrouchGASP: %s"),LowBank ? TEXT("loaded 9 clips") : TEXT("missing or invalid"));
+        }
+        Was=Requested;
+        UseLow=Requested && LowBank;
+    }
 
     std::atomic<const FGroundOverlay*> LiveGround{nullptr};
     // Locomocao A/B state for this frame, shared by every body: the toggle is global.
@@ -335,6 +366,8 @@ namespace Gesto11
 
     const FClip& ClipOf(int32 Id,bool bAlt,bool bGround=false)
     {
+        // A departing diagonal still needs its samples when switching back during a stride.
+        if (LowBank && IsLowClip(Id) && (UseLow || Id>=LowBack)) return LowBank->Clips[Id];
         const FGroundOverlay* Ground=bGround ? LiveGround.load() : nullptr;
         if (Ground && Ground->Has[Id]) return Ground->Clips[Id];
         const FOverlay* Overlay=bAlt ? LiveOverlay.load() : nullptr;
@@ -344,6 +377,7 @@ namespace Gesto11
     // Source speed of a ground loop, 0 when the clip keeps the fixed Gesto 11 cadence.
     double SpeedOf(int32 Id,bool bGround)
     {
+        if (LowBank && IsLowClip(Id) && (UseLow || Id>=LowBack)) return LowBank->Speed[Id];
         const FGroundOverlay* Ground=bGround ? LiveGround.load() : nullptr;
         return Ground && Ground->Has[Id] ? Ground->Speed[Id] : 0.;
     }
@@ -365,6 +399,14 @@ namespace Gesto11
             return Idle;
         }
         const bool bLeft=V.Y<0;
+        if (Low && UseLow)
+        {
+            // Eight equal sectors, after the stance and mirror transforms.
+            if (FMath::Abs(V.Y)<.3826834324*Speed) return V.X<0 ? LowBack : LowWalk;
+            if (FMath::Abs(V.X)<.3826834324*Speed) return bLeft ? LowLeft : LowRight;
+            if (V.X<0) return bLeft ? LowBL : LowBR;
+            return bLeft ? LowFL : LowFR;
+        }
         if (Low) return FMath::Abs(V.Y)>FMath::Abs(V.X) ? (bLeft ? LowLeft : LowRight) : LowWalk;
         if (FMath::Abs(V.Y)>.9*Speed) return bLeft ? Left : Right;
         if (V.X<0) return Speed>330. ? RunBack : Back;
@@ -374,8 +416,13 @@ namespace Gesto11
 
     bool IsGait(int32 Id)
     {
-        return (Id>=Walk && Id<=Right) || (Id>=LowWalk && Id<=LowRight) || Id==DiagonalLeft || Id==DiagonalRight || Id==RunBack;
+        return (Id>=Walk && Id<=Right) || (Id!=Crouch && IsLowClip(Id)) || Id==DiagonalLeft || Id==DiagonalRight || Id==RunBack;
     }
+}
+
+bool FShadyportMotionPlayer::CrouchStudy() const
+{
+    return Gesto11::UseLow && !bStudy;
 }
 
 double FShadyportMotionPlayer::Stride() const
@@ -389,6 +436,7 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     const auto& Data=Library();
     if (!Data.Valid || !Actor.OnFootNow()) { *this=FShadyportMotionPlayer(); return; }
     bAlt=Alternate();
+    UpdateLow();
     GGround=GroundAlternate();
     const FAirTiming& Cut=TimingOf(bAlt);
     auto ClipAt=[this](int32 Id)->const FClip& { return ClipOf(Id,bAlt,GGround); };
@@ -419,9 +467,9 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     // but leave a standstill and change height at once.
     Held=Next==Wanted ? Held+Dt : 0.;
     Wanted=Next;
-    const bool bLow=Current==Crouch || (Current>=LowWalk && Current<=LowRight);
+    const bool bLow=IsLowClip(Current);
     if (IsGait(Current) && bLow==Actor.bIsCrouched && Held<.1) Next=Current;
-    BackwardLow=FMath::FInterpConstantTo(BackwardLow,Next==LowWalk && V.X<0 ? 1. : 0.,double(Dt),6.25);
+    BackwardLow=UseLow ? 0. : FMath::FInterpConstantTo(BackwardLow,Next==LowWalk && V.X<0 ? 1. : 0.,double(Dt),6.25);
     double Start=0;
     bool Continuous=false;
     const bool Air=Movement->IsFalling();

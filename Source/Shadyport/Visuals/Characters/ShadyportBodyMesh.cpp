@@ -590,8 +590,6 @@ namespace ShadyportReady
 #if !UE_BUILD_SHIPPING
     TAutoConsoleVariable<float> CVarUp(TEXT("Shadyport.PorteCima"),84.f,TEXT("Degrees the carried weapon points above the horizon, held up in the right hand beside the head."));
 #endif
-    // Kept for callers written against the retired styles: the carry is always up now.
-    constexpr int32 Style() { return 3; }
     double UpDegrees()
     {
 #if UE_BUILD_SHIPPING
@@ -1030,9 +1028,12 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
     }
     bool bSampled=false;
-    // Aim, crouch, slide, wall hold and reload keep the torso of their own clips.
+    // Let the crouched gait drive the free arm until the shooting pose takes over.
+    const bool LowCarry=Motion.CrouchStudy() && ShootClip.Get() && Runner &&
+        !Runner->ShowConsumeGesture() && !Runner->HasCase();
+    const float LowRest=LowCarry ? CrouchUpper*(1.f-ShootWeight) : 0.f;
     const double Upper=!bMotionFree && Runner ? FMath::SmoothStep(0.,1.,double(CarryWeight))*
-        (1.-Runner->TuckBlend)*(1.-FMath::Min(1.f,CrouchUpper+SlideWeight)) : 0.;
+        (1.-Runner->TuckBlend)*(1.-FMath::Min(1.f,CrouchUpper-LowRest+SlideWeight)) : 0.;
     // Reloading keeps the approved Gesto 11 stride: the legs and pelvis walk, the reload clip keeps the torso.
     // The compact jog below is only the fallback when the stride is not sampled.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !IsSimulatingPhysics())
@@ -1227,15 +1228,15 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         const double Legacy=1.-Upper;
         // Porte: the up carry replaces the old one-hand carry, the free left arm and the old collar sway. It is laid
         // over the draw and holster gesture further down, so it rides the gesture's own clock.
-        const bool bPistol=ShootClip.Get() && ShootClip->GetName().Contains(TEXT("Pistol"));
         const double Carried=ShootClip.Get() ? 0. : 1.;
         // Third person only since 2026-12-18: the own body is always seen.
         const float UpHold=ShootClip.Get() && !Runner->ShowConsumeGesture() && !Runner->HasCase()
-            ? float(FMath::SmoothStep(0.,1.,double(UpLinear)))*(1.f-Runner->TuckBlend)*(1.f-SlideWeight)*(1.f-CrouchUpper) : 0.f;
+            ? float(FMath::SmoothStep(0.,1.,double(UpLinear)))*(1.f-Runner->TuckBlend)*(1.f-SlideWeight)*
+                (LowCarry ? 1.f : 1.f-CrouchUpper) : 0.f;
         if (ShootWeight>0.f) ApplyShootPose(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
         // Third person only since 2026-12-18: every body, the owner's included, is seen from outside.
         const bool bOutside=true;
-        // Crouching keeps the sighting hold without aiming, so it shares the same chest.
+        // The shot takes the chest back from the gait as the sights come up.
         if (bOutside && AimWeight>0.f)
             SquareChest<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),AimChest,
                 FMath::Lerp(1.-Upper,1.,double(ShootWeight))*AimWeight);

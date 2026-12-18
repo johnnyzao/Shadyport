@@ -51,10 +51,10 @@ Para reproduzir:
 
 O bake de 18 de dezembro não ultrapassa nenhum limite articular. Travou o joelho esquerdo em 149,5° (vinha a 151,2°) e o tornozelo direito em 49,5° (vinha a 50,4°). A bacia sobe no máximo 1,7 cm no agachado para os pés não atravessarem o chão.
 
-## Agachamento em oito direções · estudo de 18 de dezembro de 2026
+## Agachamento em oito direções · predefinição de 18 de dezembro de 2026
 
-Em revisão, desligado por defeito. No Pátio, usar `Tools/Atelier/Locomocao.ps1 -Agachado 1` para ligar em todas as sessões Live e `-Agachado 0` para voltar. Também aceita `-CrouchGASP` no arranque. Mantém a seleção de locomoção em pé. O ajuste do braço livre e da altura da mão usa o porte de uma mão (Porte 0). A mira recupera a pega da arma.
+Ativo por defeito. Nas sessões Live, usar `Tools/Atelier/Locomocao.ps1 -Agachado 0` para comparar com o anterior e `-Agachado 1` para voltar. Se o ficheiro estiver ausente ou inválido, o jogo usa o agachamento anterior. Mantém a seleção de locomoção em pé. Com arma em descanso, o tronco e o braço livre acompanham a passada desarmada. O braço da arma mantém o porte aprovado ao alto. A mira e o disparo recuperam a pega da arma.
 
 Origem no Game Animation Sample da Epic (Fab, licença do conteúdo Fab), UEFN Mannequin, M_Neutral_Crouch_Idle_Loop e M_Neutral_Crouch_Loop_{F,LL,RR,B,FL,FR,BL,BR}. Exportar como na secção de locomoção e passar `--crouch-only --out Content/Shadyport/Motion/CrouchGASP.bin` ao BakeLocomocaoGASP.py. Os índices 28–32 são exclusivos deste ficheiro. A correção de apoio da passada frontal usa o ciclo de 55 intervalos dessa tomada.
 
-No Pátio, Development a 60 Hz, `-ShadyportPoseMotionTest -CrouchGASP -PoseSkin=<pasta>`, passaram pose_motion e as medições de articulações e colisões da pele em 288 amostras de low e low_walk (designs 0 e 1, dois ombros). A recolha guarda um fotograma em cada dois e não devolveu a malha das armas. Falta validar as pegas e os canos, os restantes sentidos, as transições, a mira em baixo e o corpo desarmado antes de promover a variante. Evidência local em `output/crouch-8way-1218/v6/`.
+No Pátio, Development a 60 Hz, `-ShadyportPoseMotionTest -CrouchGASP -PoseSkin=<pasta>`, passaram pose_motion e as medições de articulações e colisões da pele em 288 amostras de low e low_walk (designs 0 e 1, dois ombros). A recolha guarda um fotograma em cada dois e não devolveu a malha das armas. Falta validar as pegas e os canos, os restantes sentidos, as transições, a mira em baixo e o corpo desarmado. Evidência local em `output/crouch-8way-1218/v6/`.

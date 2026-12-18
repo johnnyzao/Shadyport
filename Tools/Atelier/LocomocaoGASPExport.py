@@ -24,6 +24,7 @@ CLIPS = ["Idle/M_Neutral_Stand_Idle_Loop", "Idle/M_Neutral_Crouch_Idle_Loop",
          "Run/M_Neutral_Run_Loop_LL", "Run/M_Neutral_Run_Loop_LR", "Run/M_Neutral_Run_Loop_RL", "Run/M_Neutral_Run_Loop_RR",
          "Sprint/M_Neutral_Sprint_Loop_F",
          "Crouch/M_Neutral_Crouch_Loop_F", "Crouch/M_Neutral_Crouch_Loop_LL", "Crouch/M_Neutral_Crouch_Loop_RR"]
+CLIPS += ["Crouch/M_Neutral_Crouch_Loop_" + direction for direction in ("B", "FL", "FR", "BL", "BR")]
 
 
 def transform(t):

@@ -29,6 +29,7 @@ struct FShadyportMotionPlayer
     // Torso, neck and arms of the sampled gait, blended over an equipped pose.
     void ApplyUpper(const FReferenceSkeleton& Ref, TArrayView<FTransform> Pose, double Weight) const;
     // Normalized stride, shared with the free arm. Negative outside the gaits.
+    bool CrouchStudy() const;
     double Stride() const;
     bool Sample(const USkeletalMesh& Mesh);
     bool Apply(const USkeletalMesh& Mesh, TArrayView<FTransform> Pose, bool FreeHands, double Floor);
