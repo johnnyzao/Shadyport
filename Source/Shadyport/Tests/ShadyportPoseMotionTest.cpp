@@ -19,6 +19,8 @@
 #include "Rendering/SkinWeightVertexBuffer.h"
 #include "StaticMeshResources.h"
 #include "ShadyportSkinSample.h"
+#include "ShadyportTradeRules.h"
+#include "ShadyportConsume.h"
 
 // -PoseSkin: the visible body's deformed skin (with its body morphs), every other frame, and the props it
 // carries (weapon, backpack), for the collision check of Tests/pele.py: no body part may enter another,
@@ -141,8 +143,101 @@ struct FShadyportPoseMotionTest
         return FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(Rest.GetSafeNormal(),Now.GetSafeNormal()),-1.,1.)));
     }
 
+    // -PoseRepair: the 6 s car repair (agy's Clay Graph clip), forced on the local runner without a car.
+    // Pass 0 films it in profile in third person and records, every frame, the hands relative to the
+    // shoulders (POSE_REPAIR) and, with -PoseSkin=<folder>, the skin for Tests/pele.py and Tests/amplitudes.py.
+    // Pass 1 shows the same use in first person. -PoseShots=<folder> takes the key frames of both passes.
+    static void RepairTick(AShadyportCharacter& R)
+    {
+        static const FVector Start(-14200,-11500,3598);
+        static constexpr double Lead=.4, Use=6.;
+        static int32 Pass=0, Shot=0;
+        static double At=-1;
+        static TWeakObjectPtr<ACameraActor> Lens;
+        static FString Folder, SkinFolder;
+        auto* PC=Cast<APlayerController>(R.GetController());
+        const double Now=R.GetWorld()->GetTimeSeconds();
+        if (!PC || Pass>1 || Now<2.) return;
+        if (At<0)
+        {
+            FParse::Value(FCommandLine::Get(),TEXT("PoseShots="),Folder);
+            FParse::Value(FCommandLine::Get(),TEXT("PoseSkin="),SkinFolder);
+            auto* Floor=R.GetWorld()->SpawnActor<AActor>();
+            auto* Box=NewObject<UBoxComponent>(Floor);
+            Floor->SetRootComponent(Box);
+            Box->SetBoxExtent(FVector(9000,9000,20));
+            Box->SetCollisionProfileName(TEXT("BlockAll"));
+            Box->SetWorldLocation(Start-FVector(0,0,118));
+            Box->SetMobility(EComponentMobility::Static);
+            Box->RegisterComponent();
+            Lens=R.GetWorld()->SpawnActor<ACameraActor>();
+            Lens->GetCameraComponent()->SetFieldOfView(32);
+            Lens->GetCameraComponent()->bConstrainAspectRatio=false;
+        }
+        const auto Begin=[&]()
+        {
+            At=Now; Shot=0;
+            R.SetActorLocationAndRotation(Start,FRotator::ZeroRotator,false,nullptr,ETeleportType::ResetPhysics);
+            R.GetCharacterMovement()->StopMovementImmediately();
+            PC->SetControlRotation(FRotator::ZeroRotator);
+        };
+        if (At<0) Begin();
+        R.Utility=0;
+        R.PerspectiveOptions.Mode=Pass==0 ? ShadyportSettings::EPerspectiveMode::Third : ShadyportSettings::EPerspectiveMode::First;
+        // Profile from the runner's right, framed on the hands and the bent back.
+        if (Pass==0 && Lens.IsValid())
+        {
+            const FVector Look=R.GetActorLocation()+FVector(45,0,10);
+            Lens->SetActorLocationAndRotation(Look+FVector(0,-330,25),(Look-(Look+FVector(0,-330,25))).Rotation());
+            if (PC->GetViewTarget()!=Lens.Get()) PC->SetViewTarget(Lens.Get());
+        }
+        else if (PC->GetViewTarget()!=&R) PC->SetViewTarget(&R);
+        // The trade tick ends a use it did not start, so the use is set again every frame.
+        const double Age=Now-At-Lead;
+        R.ConsumeStart=At+Lead;
+        R.ConsumeEnd=R.ConsumeStart+Use;
+        R.Consuming=Age>=0. && Age<Use ? uint8(ShadyportTrade::Estiva) : 0;
+        if (Age>=0. && Age<Use && Pass==0)
+        {
+            auto* Body=CastChecked<UShadyportBodyMesh>(R.GetMesh());
+            const FQuat Frame(FVector::UpVector,FMath::DegreesToRadians(-Body->ShownTurn()));
+            const auto Near=[&](const TCHAR* Bone,const TCHAR* From)
+            {
+                return Frame.RotateVector(Body->GetBoneLocation(Bone,EBoneSpaces::ComponentSpace)-Body->GetBoneLocation(From,EBoneSpaces::ComponentSpace));
+            };
+            const FVector Hr=Near(TEXT("hand_r"),TEXT("clavicle_r")), Hl=Near(TEXT("hand_l"),TEXT("clavicle_l"));
+            const auto Want=ShadyportConsume::Body(ShadyportConsume::EGesture::Repair,float(Age/Use),Age);
+            // The driving skeleton's arm and the right hand in the frame of ShadyportConsume::FBody
+            // (component space from the midpoint of the upper arms), to check the targets are within reach.
+            const FVector Ua=Body->GetBoneLocation(TEXT("upperarm_r"),EBoneSpaces::ComponentSpace);
+            const FVector Mid=(Ua+Body->GetBoneLocation(TEXT("upperarm_l"),EBoneSpaces::ComponentSpace))*.5;
+            const FVector Hand=Body->GetBoneLocation(TEXT("hand_r"),EBoneSpaces::ComponentSpace);
+            const double Arm=FVector::Dist(Ua,Body->GetBoneLocation(TEXT("lowerarm_r"),EBoneSpaces::ComponentSpace))+
+                FVector::Dist(Body->GetBoneLocation(TEXT("lowerarm_r"),EBoneSpaces::ComponentSpace),Hand);
+            const FVector Rel=Hand-Mid;
+            UE_LOG(LogTemp,Display,TEXT("POSE_REPAIR t=%.4f want_r=%.1f,%.1f,%.1f bow=%.1f hand_r=%.2f,%.2f,%.2f hand_l=%.2f,%.2f,%.2f arm=%.1f reach=%.1f body_r=%.1f,%.1f,%.1f shoulder_r=%.1f,%.1f,%.1f"),
+                Age,Want.Right.X,Want.Right.Y,Want.Right.Z,Want.Bow,Hr.X,Hr.Y,Hr.Z,Hl.X,Hl.Y,Hl.Z,Arm,FVector::Dist(Ua,Hand),Rel.X,Rel.Y,Rel.Z,
+                (Ua-Mid).X,(Ua-Mid).Y,(Ua-Mid).Z);
+            if (!SkinFolder.IsEmpty()) ShadyportPoseSkin::Dump(R,*Body,SkinFolder,TEXT("repair"),0,Age);
+        }
+        // Key frames: the lean in, the five strokes of the clip (deepest point of the right hand) and the way out.
+        static const double Keys[]={.4,.667,1.25,1.75,3.333,4.25,5.167,5.6};
+        if (!Folder.IsEmpty() && Shot<int32(UE_ARRAY_COUNT(Keys)) && Age>=Keys[Shot])
+        {
+            FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("repair_%s_%d_%04d.png"),
+                Pass==0 ? TEXT("third") : TEXT("first"),Shot,int32(Keys[Shot]*1000.)),false,false);
+            ++Shot;
+        }
+        if (Age<Use+.4) return;
+        if (++Pass<=1) { Begin(); return; }
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST PASS repair_pose"));
+        FPlatformMisc::RequestExit(false);
+    }
+
     static void Tick(AShadyportCharacter& R)
     {
+        static const bool bRepair=FParse::Param(FCommandLine::Get(),TEXT("PoseRepair"));
+        if (bRepair) { RepairTick(R); return; }
         // -PosePack=<1..5> wears a backpack for the whole run, as the market does.
         static int32 Pack=-1;
         if (Pack<0 && !FParse::Value(FCommandLine::Get(),TEXT("PosePack="),Pack)) Pack=0;

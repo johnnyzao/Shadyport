@@ -88,8 +88,9 @@ void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
             ++Phase;
             At=Now;
         }
-        if (Phase==2 && Now-At>2.5 && Now-At<2.9) Local->AddMovementInput(FVector::ForwardVector,1.f,true);
-        if (Phase==2 && Now-At>3 && !Local->Consuming && PC->FieldShortcuts.Contains(KitId)) { Phase=3; At=Now+2; }
+        // Step away once the bonnet is fully up, so the observer sees the gesture under the open hood.
+        if (Phase==2 && Now-At>3.6 && Now-At<4.) Local->AddMovementInput(FVector::ForwardVector,1.f,true);
+        if (Phase==2 && Now-At>4.1 && !Local->Consuming && PC->FieldShortcuts.Contains(KitId)) { Phase=3; At=Now+2; }
         if (Phase==4 && !Local->Consuming && !PC->FieldShortcuts.Contains(KitId))
         {
             UE_LOG(LogTemp,Display,TEXT("REPAIR_NET PASS owner"));

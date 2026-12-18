@@ -36,6 +36,33 @@ namespace
     float Ease(float A,float B,float X) { return FMath::SmoothStep(A,B,X); }
     // A rhythmic beat that rests at zero, for strikes, bites and presses.
     float Beat(double Age,double Hertz) { return float(.5-.5*FMath::Cos(2.*PI*Hertz*Age)); }
+
+    #include "ShadyportRepairAnimData.inl"
+
+    // The baked repair clip is 6.0 s; the phase stretches it over the 6.5 s Mareta use as well.
+    FRepairKey SampleRepair(float Phase)
+    {
+        const float Scaled=FMath::Clamp(Phase,0.f,1.f)*float(RepairKeyCount-1);
+        const int32 A=FMath::Min(RepairKeyCount-2,FMath::FloorToInt(Scaled));
+        const float T=Scaled-float(A);
+        const FRepairKey& K0=RepairKeys[A];
+        const FRepairKey& K1=RepairKeys[A+1];
+        const auto Lerp=[T](float X,float Y){ return X+(Y-X)*T; };
+        return {
+            Lerp(K0.Lx,K1.Lx),Lerp(K0.Ly,K1.Ly),Lerp(K0.Lz,K1.Lz),
+            Lerp(K0.Rx,K1.Rx),Lerp(K0.Ry,K1.Ry),Lerp(K0.Rz,K1.Rz),
+            Lerp(K0.Bow,K1.Bow),Lerp(K0.Twist,K1.Twist),
+            Lerp(K0.HeadPitch,K1.HeadPitch),Lerp(K0.HeadYaw,K1.HeadYaw),
+            Lerp(K0.RFx,K1.RFx),Lerp(K0.RFy,K1.RFy),Lerp(K0.RFz,K1.RFz),
+            Lerp(K0.LFx,K1.LFx),Lerp(K0.LFy,K1.LFy),Lerp(K0.LFz,K1.LFz)
+        };
+    }
+    // The stance under the gesture keeps the chest turned off the bonnet and the head back on it;
+    // the clip was authored square to the car, so the chest is squared first and the head brought back.
+    constexpr float RepairSquare=28.f;
+    constexpr float RepairHeadBack=-26.f;
+    // The same stance folds the chin onto the chest under the bow: lift it before the clip looks down.
+    constexpr float RepairChinUp=-40.f;
 }
 
 namespace ShadyportConsume
@@ -135,11 +162,27 @@ FBody Body(EGesture Gesture,float Phase,double Age)
     }
     case EGesture::Repair:
     {
-        const float Strike=FMath::Max(0.f,float(FMath::Sin(2.*PI*2.4*Age)));
-        Out.Left=FVector(11.f,46.f,-57.f);
-        Out.Right=FVector(-8.f,48.f,-52.f+10.f*Strike);
-        Out.Bow=24.f;
-        Out.RightFingers=FVector(0,1,-.3f);
+        // agy's Clay Graph clip (Anim_RepararCarro_ClayGraph.usda): the left hand braces on the front of the
+        // car, the right one works the screwdriver in the engine bay in five strokes while the chest leans in.
+        const FRepairKey K=SampleRepair(Phase);
+        // The bracing hand sits a little wider and further out than on Clay Graph's mannequin, whose hips go back
+        // and down with the lean; here the hips stay put and the left arm would press on the ribs.
+        Out.Left=FVector(K.Lx+9.f,K.Ly+7.f,K.Lz);
+        Out.Right=FVector(K.Rx,K.Ry,K.Rz);
+        // Elbows open to the sides, clear of the ribs.
+        Out.LeftPole=FVector(1.f,-.45f,-.8f);
+        Out.RightPole=FVector(-1.f,-.45f,-.8f);
+        Out.Bow=K.Bow;
+        // The clip's chest turns 20° each way with the strokes; at full size the turn to the right presses
+        // the bracing arm into the ribs, while the turn to the left keeps the working arm off them.
+        Out.Twist=RepairSquare+(K.Twist>0.f ? K.Twist : .6f*K.Twist);
+        Out.HeadPitch=RepairChinUp+K.HeadPitch;
+        Out.HeadYaw=RepairHeadBack+K.HeadYaw;
+        Out.RightGrip=.85f;
+        // The fingers carry on the line of the arm, shoulder to hand: the clip's own finger directions belong to its
+        // higher elbows and would bend the game's wrists sideways past 25°.
+        Out.RightFingers=(Out.Right-FVector(-18.f,-3.f,0.f)).GetSafeNormal();
+        Out.LeftFingers=((Out.Left-FVector(18.f,-3.f,0.f)).GetSafeNormal()+Out.LeftFingers.GetSafeNormal()).GetSafeNormal();
         break;
     }
     case EGesture::Vest:
@@ -226,9 +269,12 @@ FView View(EGesture Gesture,float Phase,double Age)
     }
     case EGesture::Repair:
     {
-        const float Strike=FMath::Max(0.f,float(FMath::Sin(2.*PI*2.4*Age)));
-        Out.Offset=FVector(6.f,-2.f,-7.f+4.f*Strike);
-        Out.Turn=FRotator(-24.f+12.f*Strike,0,0);
+        // The arms follow the clip: down into the bay as the chest leans in, across with each stroke.
+        const FRepairKey K=SampleRepair(Phase);
+        const float Lean=FMath::Clamp((K.Bow-10.f)/28.f,0.f,1.f);
+        const float Stroke=FMath::Clamp((K.Rx+22.f)/22.f,0.f,1.f);
+        Out.Offset=FVector(6.f+2.f*Lean,-2.f+3.f*Stroke,-7.f-3.f*Lean+2.f*Stroke);
+        Out.Turn=FRotator(-24.f-6.f*Lean+5.f*Stroke,0,-8.f*Stroke);
         break;
     }
     case EGesture::Inject:
@@ -306,7 +352,18 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
     case Fonte:    Look={Round,TEXT("M_sea"),FVector(.085,.085,.19),FVector(3,0,6),FRotator(0,0,0)}; break;
     case Conserva: Look={Round,TEXT("M_steel"),FVector(.075,.075,.10),FVector(3,0,4),FRotator(0,0,0)}; break;
     case Posto:    Look={Cube,TEXT("M_red"),FVector(.20,.07,.14),FVector(3,-2,6),FRotator(0,0,0)}; break;
-    case Estiva:   Look={Cube,TEXT("M_steel"),FVector(.035,.035,.24),FVector(2,0,10),FRotator(0,0,0)}; break;
+    case Estiva:
+        // The kit's screwdriver (Assets/Equipamento/Estiva/modelar.py): 24 cm standing in Z, the palm on the
+        // bottom of the handle and the blade above the fist; the steel bar stays as fallback.
+        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Estiva/SM_Estiva.SM_Estiva")))
+        {
+            Holder->SetStaticMesh(Mesh);
+            Holder->EmptyOverrideMaterials();
+            Holder->SetRelativeScale3D(FVector(1));
+            Holder->SetRelativeLocationAndRotation(FVector(2,0,10),FRotator(0,0,0));
+            return true;
+        }
+        Look={Cube,TEXT("M_steel"),FVector(.035,.035,.24),FVector(2,0,10),FRotator(0,0,0)}; break;
     // Placed each frame by AimSyringe.
     case Seringa:
         // The modelled syringe (length along X, needle at +X); the amber cylinder stays as fallback.

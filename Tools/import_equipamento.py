@@ -3,6 +3,7 @@
 SHADYPORT_EQUIPAMENTO=Carvao imports only the approved plate and its icon.
 SHADYPORT_EQUIPAMENTO=Seringa imports only the legendary syringe and its icon.
 SHADYPORT_EQUIPAMENTO=Cocaine imports only the approved bag (Do bolso) and its icon.
+SHADYPORT_EQUIPAMENTO=Estiva imports only the screwdriver of the car repair kit (its icon stays as it is).
 SHADYPORT_EQUIPAMENTO=Faltam imports only the pieces without a model and leaves the others untouched.
 """
 
@@ -53,7 +54,7 @@ choice = os.environ.get("SHADYPORT_EQUIPAMENTO")
 plate = choice == "Carvao"
 syringe = choice == "Seringa"
 # Single pieces with their own folder in Assets/Equipamento and their field inventory icon.
-icons = {"Carvao": "T_Field_19", "Seringa": "T_Field_20", "Cocaine": "T_Field_18"}
+icons = {"Carvao": "T_Field_19", "Seringa": "T_Field_20", "Cocaine": "T_Field_18", "Estiva": None}
 single = choice in icons
 missing = choice == "Faltam"
 if missing:
@@ -158,7 +159,7 @@ def import_pack(name):
 if single:
     import_pack(choice)
     import runpy
-    runpy.run_path(str(project / "Tools/import_field_icons.py"), init_globals={"only_icon": icons[choice]})
+    if icons[choice]: runpy.run_path(str(project / "Tools/import_field_icons.py"), init_globals={"only_icon": icons[choice]})
 else:
     for pack in packs.values():
         import_pack(pack)

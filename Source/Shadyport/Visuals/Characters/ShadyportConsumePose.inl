@@ -14,21 +14,31 @@ namespace
         if (Weight<=0.f) return;
         const auto Hands=ShadyportConsume::Body(Gesture,!Runner.Consuming ? .35f : ShadyportConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now),
             Runner.Consuming ? Now-Runner.ConsumeStart : .5);
-        // Bend forward and twist along the spine. A negative turn about X brings the chest over the hands.
+        // Bend forward, then twist along the spine. A negative turn about the shoulder line brings the chest
+        // over the hands. The bow follows the chest the stance has already turned, and the whole bow goes in
+        // before any twist: a bow about X on a turned chest would roll the shoulders and lift one of them out
+        // of the hand's reach.
         static const FName Chain[]={TEXT("spine_01"),TEXT("spine_03"),TEXT("spine_05")};
         constexpr double Share[]={.3,.35,.35};
         const double Bow=-FMath::DegreesToRadians(double(Hands.Bow*Weight));
         const double Twist=-FMath::DegreesToRadians(double(Hands.Twist*Weight));
-        for (int32 I=0;I<UE_ARRAY_COUNT(Chain);++I)
+        FVector Across=FVector::ForwardVector;
         {
-            const int32 Bone=Ref.FindBoneIndex(Chain[I]);
-            if (Pose.IsValidIndex(Bone))
+            const int32 Ul=Ref.FindBoneIndex(Arms[0].Upper),Ur=Ref.FindBoneIndex(Arms[1].Upper);
+            if (Pose.IsValidIndex(Ul) && Pose.IsValidIndex(Ur))
             {
-                const FQuat Rot=(FQuat(FVector::UpVector,Twist*Share[I])*
-                    FQuat(FVector::ForwardVector,Bow*Share[I])).GetNormalized();
-                TransformBranch(Pose,Ref,Bone,Rot,Pose[Bone].GetLocation());
+                const FVector Line=(Pose[Ul].GetLocation()-Pose[Ur].GetLocation()).GetSafeNormal2D();
+                if (!Line.IsNearlyZero()) Across=Line.X>=0. ? Line : -Line;
             }
         }
+        for (const bool bTurn:{false,true})
+            for (int32 I=0;I<UE_ARRAY_COUNT(Chain);++I)
+            {
+                const int32 Bone=Ref.FindBoneIndex(Chain[I]);
+                if (Pose.IsValidIndex(Bone))
+                    TransformBranch(Pose,Ref,Bone,bTurn ? FQuat(FVector::UpVector,Twist*Share[I]) : FQuat(Across,Bow*Share[I]),
+                        Pose[Bone].GetLocation());
+            }
         // Glance down toward the chest during two-handed plate insertion.
         if (!FMath::IsNearlyZero(Hands.HeadPitch) || !FMath::IsNearlyZero(Hands.HeadYaw))
         {
