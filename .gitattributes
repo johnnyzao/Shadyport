@@ -10,6 +10,7 @@
 *.mp4 binary
 *.ogg binary
 *.png binary
+*.bgra binary
 *.jpg binary
 *.webp binary
 *.woff2 binary

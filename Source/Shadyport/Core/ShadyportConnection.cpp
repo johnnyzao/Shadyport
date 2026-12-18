@@ -176,6 +176,35 @@ void AShadyportPlayerController::ServerYardCar_Implementation(int32 Model)
     State->Block->Shop.DeliverCar(*this,Model);
 }
 
+void AShadyportPlayerController::ServerYardPractice_Implementation(EShadyportYardPractice Action)
+{
+    auto* World=GetWorld();
+    auto* State=World->GetGameState<AShadyportGameState>();
+    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    if (!AdminMode() || !ShadyportAlpha::Active(World) || !State->Block || !Runner) return;
+    auto& Yard=*State->Block;
+    switch (Action)
+    {
+    case EShadyportYardPractice::Restart:
+        if (auto* Game=World->GetAuthGameMode<AShadyportGameMode>())
+        {
+            if (Runner->GetCharacterMovement()->IsFlying()) ApplyAdminFlight(*Runner,false);
+            Game->ResetRunner(Runner);
+            ResetPatioInventory(*Runner);
+            Yard.Shop.ClearDeliveredCars(*this);
+            CityNotice(TEXT("Rivermouth Yard   /   Free practice"));
+        }
+        break;
+    case EShadyportYardPractice::ClearCars:
+        if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the yard"));
+        else CityNotice(Yard.Shop.ClearDeliveredCars(*this) ? TEXT("Your empty cars were cleared") : TEXT("No empty cars of yours to clear"));
+        break;
+    case EShadyportYardPractice::Targets:
+        Yard.GoToTargets(*this);
+        break;
+    }
+}
+
 AShadyportPlayerController::AShadyportPlayerController()
 {
     CreateDefaultSubobject<UShadyportVoiceComponent>(TEXT("SquadVoice"));

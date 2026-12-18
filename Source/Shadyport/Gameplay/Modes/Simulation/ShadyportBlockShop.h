@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 
 class AShadyportCharacter;
+class AShadyportCar;
 class AShadyportPlayerController;
 namespace ShadyportHUDCanvas { struct FBruma; }
 namespace ShadyportStore { struct FPage; }
@@ -14,9 +15,13 @@ struct FShadyportBlockShop
     bool bLab=false;
     inline static const FVector EquipmentDesk{-3850,825,0};
     inline static const FVector CarDesk{-3850,-825,0};
-    TArray<TWeakObjectPtr<class AShadyportCar>> Fleet;
+    TArray<TWeakObjectPtr<AShadyportCar>> Fleet;
+    TMap<TWeakObjectPtr<AShadyportCar>,TWeakObjectPtr<AShadyportPlayerController>> Deliveries;
     bool AtCars(const AShadyportCharacter& P) const;
+    uint64 NextOrder=0;
+    TMap<TWeakObjectPtr<AShadyportPlayerController>,uint64> PendingCars;
     void ClearFleet();
+    int32 ClearDeliveredCars(AShadyportPlayerController& PC);
     void BuyCar(AShadyportPlayerController& PC);
     // Authority only. A shared room delivers the car of every player through the host's yard.
     void DeliverCar(AShadyportPlayerController& PC,int32 Model);

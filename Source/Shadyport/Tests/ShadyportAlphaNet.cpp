@@ -157,6 +157,9 @@ void FShadyportAlphaNet::Host(UWorld& World)
     AShadyportPlayerController* Remote=nullptr;
     for (TActorIterator<AShadyportPlayerController> It(&World);It;++It) if (*It!=PC) Remote=*It;
     auto* Rival=Remote ? Cast<AShadyportCharacter>(Remote->GetPawn()) : nullptr;
+    auto& Yard=*World.GetGameState<AShadyportGameState>()->Block;
+    static FVector HostPracticeStart,GuestPracticeStart;
+    static TWeakObjectPtr<AShadyportCar> HostCar;
     if (!Own) return;
     if (Waited(100.)) { Finish(TEXT("timeout")); return; }
     const auto Duel=[&]()->FString
@@ -185,7 +188,12 @@ void FShadyportAlphaNet::Host(UWorld& World)
     case 0:
         if (!Waited(5.)) return;
         if (!PC->FieldReady()) { Finish(TEXT("host without kit")); return; }
-        if (World.GetGameState<AShadyportGameState>()->BotCount) { Finish(TEXT("bots in the room")); return; }
+        if (World.GetGameState<AShadyportGameState>()->BotCount!=FShadyportBlock::LabLast-FShadyportBlock::LabFirst+1 ||
+            !Yard.RigBots[0].IsValid() || !Yard.RigBots[1].IsValid())
+        {
+            if (Waited(30.)) Finish(TEXT("missing practice bots before guest entry"));
+            return;
+        }
         if (!PC->AdminMode()) { Finish(TEXT("host without admin")); return; }
         Shot(TEXT("room-waiting.png"));
         UE_LOG(LogTemp,Display,TEXT("ALPHA_NET room port=%d"),World.URL.Port);
@@ -238,7 +246,37 @@ void FShadyportAlphaNet::Host(UWorld& World)
     case 5:
         if (!Rival || !Remote->FieldReady()) return;
         if (const FString Error=Duel(); !Error.IsEmpty()) { Finish(Error); return; }
+        HostPracticeStart=Own->GetActorLocation();
+        GuestPracticeStart=Rival->GetActorLocation();
+        PC->ServerYardCar(0);
+        for (const auto& Entry:Yard.Shop.Deliveries)
+            if (Entry.Value.Get()==PC) HostCar=Entry.Key;
+        if (!HostCar.IsValid()) { Finish(TEXT("missing host delivery")); return; }
         Advance(Stage,TEXT("guest-rejoined"));
+        break;
+    case 6:
+    {
+        if (!Rival || FVector::Dist2D(Rival->GetActorLocation(),FShadyportBlock::TargetAccess)>180) return;
+        if (World.GetGameState<AShadyportGameState>()->BotCount!=FShadyportBlock::LabLast-FShadyportBlock::LabFirst+1 ||
+            !Yard.RigBots[0].IsValid() || !Yard.RigBots[1].IsValid() ||
+            !Yard.RigCars[0].IsValid() || !Yard.RigCars[1].IsValid())
+        { Finish(TEXT("incomplete practice targets or rig")); return; }
+        if (FVector::Dist2D(Own->GetActorLocation(),HostPracticeStart)>20) { Finish(TEXT("guest shortcut moved the host")); return; }
+        bool GuestCar=false;
+        for (const auto& Entry:Yard.Shop.Deliveries)
+            GuestCar|=Entry.Key.IsValid() && Entry.Value.Get()==Remote;
+        if (!GuestCar) { Finish(TEXT("missing guest delivery")); return; }
+        Advance(Stage,TEXT("guest-at-targets"));
+        break;
+    }
+    case 7:
+        if (!Rival || FVector::Dist2D(Rival->GetActorLocation(),GuestPracticeStart)>1600) return;
+        if (!HostCar.IsValid() || FVector::Dist2D(Own->GetActorLocation(),HostPracticeStart)>20)
+        { Finish(TEXT("guest practice reset affected the host")); return; }
+        for (const auto& Entry:Yard.Shop.Deliveries)
+            if (Entry.Value.Get()==Remote) { Finish(TEXT("guest car was not cleared")); return; }
+        if (const FString Error=Fault(*Remote,*Rival,ShadyportAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
+        Advance(Stage,TEXT("practice-isolated"));
         break;
     default:
         if (!Waited(6.)) return;
@@ -314,7 +352,15 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
         if (!Waited(2.) || Runner.Armor!=100) return;
         if (const FString Error=Fault(PC,Runner,ShadyportAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
         ++Visits;
+        PC.ServerYardCar(0);
+        PC.GetWorld()->GetGameState<AShadyportGameState>()->Block->Input(PC,ShadyportKeys::Get(EShadyportAction::Trial3));
         Advance(Stage,TEXT("rejoined"));
+        break;
+    case 6:
+        if (!Waited(1.5) || FVector::Dist2D(Runner.GetActorLocation(),FShadyportBlock::TargetAccess)>180) return;
+        PC.GetWorld()->GetGameState<AShadyportGameState>()->Block->Input(PC,ShadyportKeys::Get(EShadyportAction::Trial2));
+        PC.GetWorld()->GetGameState<AShadyportGameState>()->Block->Input(PC,ShadyportKeys::Get(EShadyportAction::Trial1));
+        Advance(Stage,TEXT("practice-reset-requested"));
         break;
     default: break;
     }

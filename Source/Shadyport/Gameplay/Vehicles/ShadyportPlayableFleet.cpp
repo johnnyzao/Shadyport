@@ -136,6 +136,13 @@ void AShadyportCar::ReleaseGarageOwner()
     bRemoveWhenVacant=true;
 }
 
+bool ShadyportFleetMeshes::PrepareGarageCar(int32 Variant)
+{
+    if (Variant<=0 || Variant>=UE_ARRAY_COUNT(Variants) || !FApp::CanEverRender()) return true;
+    const auto& Entry=Variants[Variant];
+    return ShadyportFleetMeshes::Prepare(Variant,Entry.Slug,Entry.Paint);
+}
+
 bool AShadyportCar::SelectFleetCar(int32 Variant)
 {
     if (!HasAuthority() || Driver || FMath::Abs(Speed)>25.f ||

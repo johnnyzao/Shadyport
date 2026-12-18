@@ -5,6 +5,10 @@
 #include "ShadyportGame.h"
 #include "ShadyportShapes.h"
 #include "ShadyportTrade.h"
+#include "Async/Async.h"
+#include "Engine/Texture2D.h"
+#include "Misc/FileHelper.h"
+#include "UObject/StrongObjectPtr.h"
 #include "CanvasItem.h"
 #include "CanvasTypes.h"
 #include "Components/RectLightComponent.h"
@@ -25,6 +29,7 @@
 #include "TextureResource.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
+#include "HAL/IConsoleManager.h"
 #endif
 
 namespace ShadyportStudio
@@ -37,6 +42,58 @@ namespace ShadyportStudio
         constexpr int32 Shelf=72;                       // cards kept, about 40 MB
         constexpr float Size=100.f;                     // every subject is scaled to this radius
         constexpr float Lens=24.f,Rise=13.f,Margin=.86f;
+
+        // A garage portrait is a print of the same studio shot. Avoid spawning a
+        // live car (including its damage panels and engine) for every visible card.
+        // Fall back to the studio for new models or a missing/corrupt print.
+#if WITH_EDITOR
+        bool bPrintingGarage=false;
+#endif
+        struct FGaragePrint
+        {
+            TFuture<TArray<uint8>> Read;
+            TStrongObjectPtr<UTexture2D> Image;
+            bool bFailed=false;
+        };
+
+        EState GaragePhoto(int32 Index,UTexture*& Out)
+        {
+#if WITH_EDITOR
+            if (bPrintingGarage) return EState::Missing;
+#endif
+            static TMap<int32,FGaragePrint> Prints;
+            static bool bClosed=false;
+            if (bClosed || !FApp::CanEverRender() || IsRunningDedicatedServer()) return EState::Missing;
+            if (Prints.IsEmpty())
+                FCoreDelegates::OnEnginePreExit.AddLambda([]{ bClosed=true; Prints.Reset(); });
+            auto& Print=Prints.FindOrAdd(Index);
+            if (Print.bFailed) return EState::Missing;
+            if (!Print.Image.IsValid())
+            {
+                if (!Print.Read.IsValid())
+                {
+                    const FString Path=FPaths::ProjectContentDir()/TEXT("Shadyport/Frota/Studio")/FString::Printf(TEXT("car%d.bgra"),Index);
+                    Print.Read=Async(EAsyncExecution::ThreadPool,[Path]()
+                    {
+                        TArray<uint8> Bytes;
+                        if (!FFileHelper::LoadFileToArray(Bytes,*Path)) Bytes.Reset();
+                        return Bytes;
+                    });
+                }
+                if (!Print.Read.IsReady()) return EState::Waiting;
+                const auto Bytes=Print.Read.Consume();
+                if (Bytes.Num()==PortraitWidth*PortraitHeight*4)
+                    Print.Image.Reset(UTexture2D::CreateTransient(PortraitWidth,PortraitHeight,PF_B8G8R8A8,NAME_None,
+                        TConstArrayView64<uint8>(Bytes.GetData(),Bytes.Num())));
+                if (!Print.Image.IsValid()) { Print.bFailed=true; return EState::Missing; }
+                Print.Image->SRGB=true;
+                Print.Image->Filter=TF_Bilinear;
+                Print.Image->AddressX=Print.Image->AddressY=TA_Clamp;
+                Print.Image->UpdateResource();
+            }
+            Out=Print.Image.Get();
+            return EState::Ready;
+        }
 
         struct FPrint
         {
@@ -444,6 +501,11 @@ namespace ShadyportStudio
     EState Photo(const FSubject& Subject,UTexture*& Out)
     {
         Out=nullptr;
+        if (Subject.Kind==FSubject::Car)
+        {
+            const auto State=GaragePhoto(Subject.Index,Out);
+            if (State!=EState::Missing) return State;
+        }
         auto* S=Subject.Kind==FSubject::None ? nullptr : Open();
         if (!S) return EState::Missing;
         const FString Key=Subject.Key();
@@ -460,12 +522,49 @@ namespace ShadyportStudio
     {
         // The card is a good stand-in until the larger print is ready.
         const EState State=Photo(Subject,Out);
-        if (State==EState::Missing) return State;
+        if (State==EState::Missing || (Subject.Kind==FSubject::Car &&
+            (State==EState::Waiting || Cast<UTexture2D>(Out)))) return State;
         auto* S=Open();
         S->Focus=Subject;
         if (S->PortraitKey==Subject.Key()) { Out=S->PortraitImage; return EState::Ready; }
         return State;
     }
+
+#if WITH_EDITOR
+    // Run in a fresh -game session with -ExecCmds="Shadyport.PrintGarage".
+    // Inspect the output before replacing the packaged prints in Frota/Studio.
+    static FAutoConsoleCommand PrintGarage(TEXT("Shadyport.PrintGarage"),TEXT("Save garage portraits to output"),
+        FConsoleCommandDelegate::CreateLambda([]
+        {
+            if (bPrintingGarage || !FApp::CanEverRender()) return;
+            bPrintingGarage=true;
+            const FString Folder=FPaths::ProjectDir()/TEXT("output")/(TEXT("garage-")+FGuid::NewGuid().ToString());
+            FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Folder,Id=0,Frames=0](float) mutable
+            {
+                UTexture* Image=nullptr;
+                const auto State=Portrait(Car(Id),Image);
+                if (State!=EState::Missing && ++Frames<1200)
+                {
+                    if (State!=EState::Ready || !Image || Image->GetSurfaceWidth()!=PortraitWidth) return true;
+                    auto* Target=CastChecked<UTextureRenderTarget2D>(Image);
+                    TArray<FColor> Pixels;
+                    if (Target->GameThread_GetRenderTargetResource()->ReadPixels(Pixels) &&
+                        FFileHelper::SaveArrayToFile(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Pixels.GetData()),
+                            Pixels.Num()*sizeof(FColor)),*(Folder/FString::Printf(TEXT("car%d.bgra"),Id))))
+                    {
+                        Frames=0;
+                        if (++Id<=AShadyportCar::LastGarageCar+1) return true;
+                        UE_LOG(LogTemp,Display,TEXT("Garage prints saved in %s"),*Folder);
+                        bPrintingGarage=false;
+                        return false;
+                    }
+                }
+                UE_LOG(LogTemp,Error,TEXT("Garage print failed for car %d"),Id);
+                bPrintingGarage=false;
+                return false;
+            }));
+        }));
+#endif
 
     int32 Pending() { return Studio ? Studio->Queue.Num() : 0; }
     int32 Stored()

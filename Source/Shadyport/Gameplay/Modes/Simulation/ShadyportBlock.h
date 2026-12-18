@@ -37,6 +37,7 @@ struct FShadyportBlock
     inline static const FVector RigStart{-9000,-3000,73};
     inline static const FVector RigParked{-5000,-3000,73};
     inline static const FVector RigOpen{0,-4200,0};
+    inline static const FVector TargetAccess=Origin+FVector(6550,0,100);
     TWeakObjectPtr<AShadyportCharacter> RigBots[RigLast-RigFirst+1];
     TWeakObjectPtr<AShadyportCar> RigCars[2];
     double RigIdleAt=0;
@@ -49,11 +50,15 @@ struct FShadyportBlock
     TWeakObjectPtr<AShadyportCar> Cars[3];
     double TrafficAt=0,PatrolAt=0,EnterAt=0,StepAt=0,NoticeUntil=0;
     bool bPaused=false,bCollision=false,bReady=false;
+    bool bPracticeBuilt=false;
     float WalkAcceleration=2048.f;
     int32 Crashes=0,Falls=0,Arrests=0,Hauls=0,Deliveries=0,Reports=0;
     FString Bulletin;
     FVector Spawn(int32 Id) const;
     void Begin(AShadyportGameMode& GM);
+    int32 NextTarget=LabFirst;
+    void BuildBots(AShadyportGameMode& GM,bool bOneTarget=false);
+    void EnsurePractice(AShadyportGameMode& GM);
     void Reset(AShadyportGameMode& GM,bool Cycle);
     void Traffic(AShadyportGameMode& GM,bool Force);
     void Step(AShadyportGameMode& GM);
@@ -63,6 +68,7 @@ struct FShadyportBlock
     void Announce(UWorld* World,const FString& Line);
     void Reward(AShadyportGameMode& GM,uint8 Profile);
     void ReportCrime(UWorld* World);
+    void GoToTargets(AShadyportPlayerController& PC);
     bool Input(AShadyportPlayerController& PC,const FKey& Key);
     void Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPlayerController& PC,const AShadyportCharacter& P,
               const AShadyportGameState& GS,float Width,float Height) const;

@@ -2,6 +2,10 @@
 #include "ShadyportFleetHeight.h"
 #include "ShadyportTyreMeshes.h"
 
+#include "Async/Async.h"
+#include "Containers/Ticker.h"
+#include "UObject/StrongObjectPtr.h"
+#include "Misc/CoreDelegates.h"
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Texture2D.h"
@@ -336,18 +340,163 @@ void ShadyportFleetMeshes::ShowPanes(UStaticMeshComponent& Part,uint8 Broken)
 
 namespace
 {
-    // LoadRaised owns these six immutable body geometries for the life of the game.
-    // Wheels and temporary meshes never enter this table.
+    // Only the immutable geometries owned by LoadRaised have stable addresses.
+    // Share intact parts while in use. Dents always get their own mesh.
     struct FBodyTemplate
     {
         TUniquePtr<FMeshDescription> Layout;
         TWeakObjectPtr<UStaticMesh> Original;
     };
     TMap<const ShadyportFleetMeshes::FGeometry*,FBodyTemplate> BodyTemplates;
+    TMap<const ShadyportFleetMeshes::FGeometry*,TWeakObjectPtr<UStaticMesh>> IntactParts;
+
+    struct FPreparedPart
+    {
+        struct FSlot { FName Name,Slot; uint8 Pane; };
+        TStrongObjectPtr<UStaticMesh> Mesh;
+        FMeshDescription Description;
+        TArray<FSlot> Slots;
+    };
+    using FPreparedFleet=TMap<const ShadyportFleetMeshes::FGeometry*,FPreparedPart>;
+    TFuture<FPreparedFleet> Preparing;
+    FPreparedFleet PreparedFleet;
+    FCriticalSection GeometryLock;
+
+    // Only CPU data crosses threads. Resolve materials and create UObjects in Build.
+    void PrepareLayout(const ShadyportFleetMeshes::FGeometry& Geometry,const TArray<FVector3f>& Points,FPreparedPart& Result)
+    {
+        using namespace ShadyportFleetMeshes;
+        auto& Description=Result.Description;
+        FStaticMeshAttributes Fields(Description);
+        Fields.Register();
+        const int32 Count=Points.Num();
+        Description.ReserveNewVertices(Count);
+        Description.ReserveNewVertexInstances(Count);
+        Description.ReserveNewEdges(Count);
+        Description.ReserveNewTriangles(Count/3);
+        Description.ReserveNewPolygons(Count/3);
+        Description.ReserveNewPolygonGroups(Geometry.Sections.Num());
+        Fields.GetVertexInstanceUVs().SetNumChannels(1);
+        TMap<uint8,FPolygonGroupID> Windows;
+        int32 Index=0;
+        for (const auto& Section:Geometry.Sections)
+        {
+            const FName Slot=Section.Slot;
+            FPolygonGroupID Solid=FPolygonGroupID(INDEX_NONE);
+
+            for (;Index<Section.End;Index+=3)
+            {
+                const uint8 Pane=Geometry.Pane(Index/3);
+                auto& Group=Pane ? Windows.FindOrAdd(Pane,FPolygonGroupID(INDEX_NONE)) : Solid;
+                if (Group==FPolygonGroupID(INDEX_NONE))
+                {
+                    const FName Name=Pane ? PaneSlot(Pane) : Slot;
+                    Group=Description.CreatePolygonGroup();
+                    Fields.GetPolygonGroupMaterialSlotNames()[Group]=Name;
+                    Result.Slots.Add({Name,Slot,Pane});
+                }
+                const auto* Position=Points.GetData()+Index;
+                const auto* Normal=Geometry.Normals.GetData()+Index;
+                FVertexInstanceID Corners[3];
+                for (int32 I=0;I<3;++I)
+                {
+                    const auto Vertex=Description.CreateVertex();
+                    Fields.GetVertexPositions()[Vertex]=Position[I];
+                    Corners[I]=Description.CreateVertexInstance(Vertex);
+                    const auto N=Normal[I].GetSafeNormal();
+                    const auto Axis=FMath::Abs(N.Z)>.9f ? FVector3f(1,0,0) : FVector3f(0,0,1);
+                    Fields.GetVertexInstanceNormals()[Corners[I]]=N;
+                    Fields.GetVertexInstanceTangents()[Corners[I]]=FVector3f::CrossProduct(Axis,N).GetSafeNormal();
+                    Fields.GetVertexInstanceBinormalSigns()[Corners[I]]=1.f;
+                    Fields.GetVertexInstanceColors()[Corners[I]]=FVector4f(1,1,1,1);
+                    Fields.GetVertexInstanceUVs().Set(Corners[I],0,FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
+                }
+                Description.CreateTriangle(Group,Corners);
+            }
+        }
+        // Keep the liner out of the panel index and share positions for dents.
+        const bool Sedan=Geometry.BodyModel=="regente";
+        const bool Compact=Geometry.BodyModel=="bica";
+        const bool Van=Geometry.BodyModel=="cais";
+        const bool Truck=Geometry.BodyModel=="trovao";
+        if (Sedan || Compact || Van || Truck)
+        {
+            const FName Name(TEXT("CabinRoof"));
+            const auto Inner=Description.CreatePolygonGroup();
+            Fields.GetPolygonGroupMaterialSlotNames()[Inner]=Name;
+            Result.Slots.Add({Name,TEXT("rubber"),0});
+            // Raised body coordinates in cm. Keep the liner inside the cabin
+            // and exclude window panes, mirrors, cargo and wheel assemblies.
+            const FVector3f Min=Compact ? FVector3f(-171,-76,75) :
+                                Van ? FVector3f(-18,-92,95) :
+                                Truck ? FVector3f(-85,-117,170) : FVector3f(-200,-104,55);
+            const FVector3f Max=Compact ? FVector3f(64,76,160) :
+                                Van ? FVector3f(143,92,230) :
+                                Truck ? FVector3f(191,117,302) : FVector3f(110,104,190);
+            int32 SectionIndex=0;
+            for (int32 I=0;I<Geometry.Points.Num();I+=3)
+            {
+                while (I>=Geometry.Sections[SectionIndex].End) ++SectionIndex;
+                const FName Slot=Geometry.Sections[SectionIndex].Slot;
+                const bool Trim=Slot=="gasket" || (Sedan ? Slot=="glass" || Slot=="mark" : Slot=="armor");
+                if (!Trim && Slot!="paint") continue;
+                const auto* P=Geometry.Points.GetData()+I;
+                const auto Mid=(P[0]+P[1]+P[2])/3.f;
+                if (Sedan && Trim && Mid.Z<145.f) continue;
+                if (Mid.X<Min.X || Mid.X>Max.X || Mid.Y<Min.Y || Mid.Y>Max.Y || Mid.Z<Min.Z || Mid.Z>Max.Z) continue;
+                FVertexInstanceID Back[3];
+                for (int32 J=0;J<3;++J)
+                {
+                    const FVertexInstanceID Front(I+J);
+                    const auto B=Description.CreateVertexInstance(FVertexID(I+J));
+                    Back[2-J]=B;
+                    Fields.GetVertexInstanceNormals()[B]=-Fields.GetVertexInstanceNormals()[Front];
+                    Fields.GetVertexInstanceTangents()[B]=Fields.GetVertexInstanceTangents()[Front];
+                    Fields.GetVertexInstanceBinormalSigns()[B]=-1.f;
+                    Fields.GetVertexInstanceColors()[B]=FVector4f(1,1,1,1);
+                    Fields.GetVertexInstanceUVs().Set(B,0,Fields.GetVertexInstanceUVs().Get(Front,0));
+                }
+                Description.CreateTriangle(Inner,Back);
+            }
+        }
+    }
+
+    UStaticMesh* MakePart(const ShadyportFleetMeshes::FGeometry& Geometry,const FPreparedPart& Prepared)
+    {
+        using namespace ShadyportFleetMeshes;
+        const FString Paint=Geometry.Paint.ToString();
+        TArray<FStaticMaterial> Materials;
+        for (const auto& Binding:Prepared.Slots)
+        {
+            const auto [Name,Slot,Pane]=Binding;
+            const TCHAR* Colour=Finish(Slot,*Paint);
+            const FString Path=FString::Printf(TEXT("/Game/Shadyport/Art/Palette/M_%s.M_%s"),Colour,Colour);
+            auto* Surface=Pane ? WindowMaterial() : LoadObject<UMaterialInterface>(nullptr,*Path);
+            if (!Surface && Pane) return nullptr;
+            Materials.Emplace_GetRef(Surface,Name).UVChannelData=FMeshUVChannelInfo(100.f);
+        }
+        auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
+        Mesh->GetStaticMaterials()=MoveTemp(Materials);
+        // Dents rewrite this car's vertex positions in place, also in cooked builds.
+        Mesh->bAllowCPUAccess=true;
+        Mesh->CreateBodySetup();
+        return Mesh;
+    }
+
+    bool BuildPart(UStaticMesh* Mesh,const FMeshDescription& Description)
+    {
+        UStaticMesh::FBuildMeshDescriptionsParams Params;
+        Params.bMarkPackageDirty=false;
+        Params.bCommitMeshDescription=false;
+        Params.bFastBuild=true;
+        return Mesh->BuildFromMeshDescriptions({&Description},Params);
+    }
 }
 UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<FVector3f>& Points)
 {
     check(IsInGameThread());
+    auto* Intact=&Points==&Geometry.Points ? IntactParts.Find(&Geometry) : nullptr;
+    if (Intact && Intact->IsValid()) return Intact->Get();
     auto* Cached=BodyTemplates.Find(&Geometry);
     if (Cached && Cached->Layout && Cached->Original.IsValid() && Points.Num()==Geometry.Points.Num())
     {
@@ -372,117 +521,12 @@ UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<
         Fast.bFastBuild=true;
         return Bent->BuildFromMeshDescriptions({&Layout},Fast) ? Bent : nullptr;
     }
-    const FString Paint=Geometry.Paint.ToString();
-    FMeshDescription Description;
-    FStaticMeshAttributes Fields(Description);
-    Fields.Register();
-    Fields.GetVertexInstanceUVs().SetNumChannels(1);
-    TArray<FStaticMaterial> Materials;
-    TMap<uint8,FPolygonGroupID> Windows;
-    int32 Index=0;
-    for (const auto& Section:Geometry.Sections)
-    {
-        const FName Slot=Section.Slot;
-        FPolygonGroupID Solid=FPolygonGroupID(INDEX_NONE);
-
-        for (;Index<Section.End;Index+=3)
-        {
-            const uint8 Pane=Geometry.Pane(Index/3);
-            auto& Group=Pane ? Windows.FindOrAdd(Pane,FPolygonGroupID(INDEX_NONE)) : Solid;
-            if (Group==FPolygonGroupID(INDEX_NONE))
-            {
-                const FName Name=Pane ? PaneSlot(Pane) : Slot;
-                Group=Description.CreatePolygonGroup();
-                Fields.GetPolygonGroupMaterialSlotNames()[Group]=Name;
-                const TCHAR* Colour=Finish(Slot,*Paint);
-                const FString Path=FString::Printf(TEXT("/Game/Shadyport/Art/Palette/M_%s.M_%s"),Colour,Colour);
-                auto* Surface=Pane ? WindowMaterial() : LoadObject<UMaterialInterface>(nullptr,*Path);
-                if (Slot.ToString().StartsWith(TEXT("Bay")) && Slot.ToString().Len()==9)
-                {
-                    if (auto* BaseMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
-                    {
-                        auto* Tinted=UMaterialInstanceDynamic::Create(BaseMat,GetTransientPackage());
-                        Tinted->SetVectorParameterValue(TEXT("Color"),FLinearColor::FromSRGBColor(FColor::FromHex(Slot.ToString().Right(6))));
-                        Surface=Tinted;
-                    }
-                }
-                if (!Surface && Pane) return nullptr;
-                Materials.Emplace_GetRef(Surface,Name).UVChannelData=FMeshUVChannelInfo(100.f);
-            }
-            const auto* Position=Points.GetData()+Index;
-            const auto* Normal=Geometry.Normals.GetData()+Index;
-            FVertexInstanceID Corners[3];
-            for (int32 I=0;I<3;++I)
-            {
-                const auto Vertex=Description.CreateVertex();
-                Fields.GetVertexPositions()[Vertex]=Position[I];
-                Corners[I]=Description.CreateVertexInstance(Vertex);
-                const auto N=Normal[I].GetSafeNormal();
-                const auto Axis=FMath::Abs(N.Z)>.9f ? FVector3f(1,0,0) : FVector3f(0,0,1);
-                Fields.GetVertexInstanceNormals()[Corners[I]]=N;
-                Fields.GetVertexInstanceTangents()[Corners[I]]=FVector3f::CrossProduct(Axis,N).GetSafeNormal();
-                Fields.GetVertexInstanceBinormalSigns()[Corners[I]]=1.f;
-                Fields.GetVertexInstanceColors()[Corners[I]]=FVector4f(1,1,1,1);
-                Fields.GetVertexInstanceUVs().Set(Corners[I],0,FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
-            }
-            Description.CreateTriangle(Group,Corners);
-        }
-    }
-    // Keep the liner out of the panel index and share positions for dents.
-    const bool Sedan=Geometry.BodyModel=="regente";
-    const bool Compact=Geometry.BodyModel=="bica";
-    const bool Van=Geometry.BodyModel=="cais";
-    const bool Truck=Geometry.BodyModel=="trovao";
-    if (Sedan || Compact || Van || Truck)
-    {
-        const FName Name(TEXT("CabinRoof"));
-        const auto Inner=Description.CreatePolygonGroup();
-        Fields.GetPolygonGroupMaterialSlotNames()[Inner]=Name;
-        auto* Rubber=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Palette/M_rubber.M_rubber"));
-        Materials.Emplace_GetRef(Rubber,Name).UVChannelData=FMeshUVChannelInfo(100.f);
-        // Raised body coordinates in cm. Keep the liner inside the cabin
-        // and exclude window panes, mirrors, cargo and wheel assemblies.
-        const FVector3f Min=Compact ? FVector3f(-171,-76,75) :
-                            Van ? FVector3f(-18,-92,95) :
-                            Truck ? FVector3f(-85,-117,170) : FVector3f(-200,-104,55);
-        const FVector3f Max=Compact ? FVector3f(64,76,160) :
-                            Van ? FVector3f(143,92,230) :
-                            Truck ? FVector3f(191,117,302) : FVector3f(110,104,190);
-        int32 SectionIndex=0;
-        for (int32 I=0;I<Geometry.Points.Num();I+=3)
-        {
-            while (I>=Geometry.Sections[SectionIndex].End) ++SectionIndex;
-            const FName Slot=Geometry.Sections[SectionIndex].Slot;
-            const bool Trim=Slot=="gasket" || (Sedan ? Slot=="glass" || Slot=="mark" : Slot=="armor");
-            if (!Trim && Slot!="paint") continue;
-            const auto* P=Geometry.Points.GetData()+I;
-            const auto Mid=(P[0]+P[1]+P[2])/3.f;
-            if (Sedan && Trim && Mid.Z<145.f) continue;
-            if (Mid.X<Min.X || Mid.X>Max.X || Mid.Y<Min.Y || Mid.Y>Max.Y || Mid.Z<Min.Z || Mid.Z>Max.Z) continue;
-            FVertexInstanceID Back[3];
-            for (int32 J=0;J<3;++J)
-            {
-                const FVertexInstanceID Front(I+J);
-                const auto B=Description.CreateVertexInstance(FVertexID(I+J));
-                Back[2-J]=B;
-                Fields.GetVertexInstanceNormals()[B]=-Fields.GetVertexInstanceNormals()[Front];
-                Fields.GetVertexInstanceTangents()[B]=Fields.GetVertexInstanceTangents()[Front];
-                Fields.GetVertexInstanceBinormalSigns()[B]=-1.f;
-                Fields.GetVertexInstanceColors()[B]=FVector4f(1,1,1,1);
-                Fields.GetVertexInstanceUVs().Set(B,0,Fields.GetVertexInstanceUVs().Get(Front,0));
-            }
-            Description.CreateTriangle(Inner,Back);
-        }
-    }
-    auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
-    Mesh->GetStaticMaterials()=MoveTemp(Materials);
-    // Dents rewrite this car's vertex positions in place, also in cooked builds.
-    Mesh->bAllowCPUAccess=true;
-    UStaticMesh::FBuildMeshDescriptionsParams Params;
-    Params.bMarkPackageDirty=false;
-    Params.bCommitMeshDescription=false;
-    Params.bFastBuild=true;
-    if (!Mesh->BuildFromMeshDescriptions({&Description},Params)) return nullptr;
+    FPreparedPart Prepared;
+    PrepareLayout(Geometry,Points,Prepared);
+    auto& Description=Prepared.Description;
+    auto* Mesh=MakePart(Geometry,Prepared);
+    if (!Mesh || !BuildPart(Mesh,Description)) return nullptr;
+    if (Intact) *Intact=Mesh;
     if (Cached && &Points==&Geometry.Points)
     {
         Cached->Original=Mesh;
@@ -493,6 +537,7 @@ UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<
 
 bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts)
 {
+    FScopeLock Guard(&GeometryLock);
     static TMap<FName,TArray<FPart>> Cache;
     if (const auto* Existing=Cache.Find(FName(Slug)))
     {
@@ -552,8 +597,10 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     return true;
 }
 
-bool ShadyportFleetMeshes::LoadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts)
+static bool ReadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray<ShadyportFleetMeshes::FPart>& Parts)
 {
+    using namespace ShadyportFleetMeshes;
+    FScopeLock Guard(&GeometryLock);
     static TMap<FName,TArray<FPart>> Cache;
     if (const auto* Existing=Cache.Find(FName(Slug)))
     {
@@ -569,7 +616,7 @@ bool ShadyportFleetMeshes::LoadRaised(int32 Variant,const TCHAR* Slug,const TCHA
         const double Base=Part.Offset.Z;
         const double Raised=ShadyportFleetHeight::Raise(Variant,Base);
         // Donor cabins still need the original points.
-        auto Geometry=MakeShared<FGeometry>(*Part.Geometry);
+        auto Geometry=MakeShared<ShadyportFleetMeshes::FGeometry>(*Part.Geometry);
         Geometry->Bounds=FBox(ForceInit);
         for (auto& Batch:Geometry->Batches) Batch=FBox(ForceInit);
         for (int32 I=0;I<Geometry->Points.Num();++I)
@@ -585,8 +632,90 @@ bool ShadyportFleetMeshes::LoadRaised(int32 Variant,const TCHAR* Slug,const TCHA
         Part.Offset.Z=Raised;
         Part.Geometry=Geometry;
     }
-    if (!Loaded.IsEmpty()) BodyTemplates.FindOrAdd(Loaded[0].Geometry.Get());
     Cache.Add(FName(Slug),Loaded);
     Parts=MoveTemp(Loaded);
     return true;
+}
+
+bool ShadyportFleetMeshes::LoadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts)
+{
+    check(IsInGameThread());
+    if (!ReadRaised(Variant,Slug,Paint,Parts)) return false;
+    for (const auto& Part:Parts) IntactParts.FindOrAdd(Part.Geometry.Get());
+    if (!Parts.IsEmpty()) BodyTemplates.FindOrAdd(Parts[0].Geometry.Get());
+    return true;
+}
+
+bool ShadyportFleetMeshes::Prepare(int32 Variant,const TCHAR* Slug,const TCHAR* Paint)
+{
+    // One background job at a time. Never expose a mesh to a component until
+    // its render buffers are complete. A failed warm-up uses the normal loader.
+    static TSet<int32> Finished;
+    static TArray<TStrongObjectPtr<UStaticMesh>> Garage;
+    static TFuture<bool> Building;
+    static bool bClosed=false;
+    if (bClosed || Finished.Contains(Variant)) return true;
+    if (Preparing.IsValid() || Building.IsValid()) return false;
+    static const auto ExitHandle=FCoreDelegates::OnEnginePreExit.AddLambda([]
+    {
+        bClosed=true;
+        if (Preparing.IsValid()) Preparing.Wait();
+        if (Building.IsValid()) Building.Wait();
+        PreparedFleet.Reset();
+        Garage.Reset();
+    });
+    Preparing=Async(EAsyncExecution::ThreadPool,[Variant,Model=FString(Slug),Colour=FString(Paint)]()
+    {
+        FPreparedFleet Result;
+        for (const FString& Key:{Model,Model+TEXT("Bay")})
+        {
+            TArray<FPart> Parts;
+            if (!ReadRaised(Variant,*Key,*Colour,Parts)) break;
+            for (const auto& Part:Parts)
+                PrepareLayout(*Part.Geometry,Part.Geometry->Points,Result.FindOrAdd(Part.Geometry.Get()));
+        }
+        return Result;
+    });
+    FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Variant](float)
+    {
+        if (bClosed) return false;
+        if (Preparing.IsValid())
+        {
+            if (!Preparing.IsReady()) return true;
+            PreparedFleet=Preparing.Consume();
+            for (auto& Pair:PreparedFleet)
+            {
+                if (auto* Ready=IntactParts.Find(Pair.Key); Ready && Ready->IsValid()) continue;
+                Pair.Value.Mesh.Reset(MakePart(*Pair.Key,Pair.Value));
+            }
+            Building=Async(EAsyncExecution::ThreadPool,[]
+            {
+                for (auto& Pair:PreparedFleet)
+                    if (Pair.Value.Mesh.IsValid() && !BuildPart(Pair.Value.Mesh.Get(),Pair.Value.Description)) return false;
+                return true;
+            });
+            return true;
+        }
+        if (!Building.IsReady()) return true;
+        if (Building.Consume())
+        {
+            for (auto& Pair:PreparedFleet)
+            {
+                if (!Pair.Value.Mesh.IsValid()) continue;
+                auto* Mesh=Pair.Value.Mesh.Get();
+                IntactParts.FindOrAdd(Pair.Key)=Mesh;
+                if (!Pair.Key->BodyModel.IsNone())
+                {
+                    auto& Template=BodyTemplates.FindOrAdd(Pair.Key);
+                    Template.Original=Mesh;
+                    Template.Layout=MakeUnique<FMeshDescription>(MoveTemp(Pair.Value.Description));
+                }
+                Garage.Add(MoveTemp(Pair.Value.Mesh));
+            }
+        }
+        Finished.Add(Variant);
+        PreparedFleet.Reset();
+        return false;
+    }));
+    return false;
 }

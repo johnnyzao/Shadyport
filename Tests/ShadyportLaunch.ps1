@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Output.ps1')
 $fixture = Resolve-ShadyportTestOutput ('fuga-launch ' + [guid]::NewGuid().ToString('N'))
 $project = Join-Path $fixture 'Shadyport.uproject'
@@ -50,12 +50,14 @@ try {
     Confirm ($link.Arguments -eq ('-NoProfile -ExecutionPolicy Bypass -File "{0}" Live -Menu' -f $launcher)) 'Shortcut should autodetect the engine without an explicit root.'
 
     Confirm (!(Test-Path -LiteralPath "$tools/Atalhos")) 'Technical shortcuts should be optional.'
-    New-FixtureFile 'Tools/Caldeira/Caldeira.ps1'
+    New-FixtureFile 'Content/Shadyport/Maps/Patio.umap'
+    New-FixtureFile 'Binaries/Win64/UnrealEditor-Shadyport-7493.dll' -AgeMinutes 5
+    New-FixtureFile 'Binaries/Win64/UnrealEditor.modules' '{"Modules":{"Shadyport":"UnrealEditor-Shadyport-7493.dll"}}'
     $all = @(& $installer -EngineRoot $engine -Tecnicos)
-    Confirm ($all.Count -eq 8 -and @(Get-ChildItem -LiteralPath "$tools/Atalhos" -Filter '*.lnk').Count -eq 7) 'Wrong shortcut count.'
+    Confirm ($all.Count -eq 4 -and @(Get-ChildItem -LiteralPath "$tools/Atalhos" -Filter '*.lnk').Count -eq 3) 'Wrong shortcut count.'
     Confirm (Test-Path -LiteralPath "$tools/Atalhos/Shadyport Vestuário.lnk") 'Missing wardrobe shortcut.'
-    $bay = $shell.CreateShortcut("$tools/Atalhos/Shadyport - Caldeira na Baia.lnk")
-    Confirm ($bay.Arguments -like '*Live -Simulation -SimulationProfile 0 *') 'Wrong Caldeira profile.'
+    $patioLink = $shell.CreateShortcut("$tools/Atalhos/Shadyport Pátio da Foz.lnk")
+    Confirm ($patioLink.Arguments -like '*Live -Patio -EngineRoot *') 'Wrong Patio shortcut.'
     Confirm (@(Get-ChildItem -LiteralPath $fixture -Filter '*.lnk').Count -eq 1) 'Extra root shortcuts.'
 
     # Stub environment checks and the active local server. No Unreal executable is run.
@@ -65,7 +67,7 @@ try {
         Microsoft.PowerShell.Management\Join-Path -Path $Path -ChildPath $ChildPath
     }
     function Get-ChildItem($LiteralPath, $Path, [switch]$Recurse, [switch]$File, $ErrorAction) {
-        if ($Path -match '\\(?:Windows\.h|mscoree\.h)$') { return 'Fixture SDK' }
+        if ($Path -match '[\\/](?:Windows\.h|mscoree\.h)$') { return 'Fixture SDK' }
         Microsoft.PowerShell.Management\Get-ChildItem -LiteralPath $LiteralPath -Recurse:$Recurse -File:$File
     }
     function Get-CimInstance($ClassName, $Filter) {
@@ -76,17 +78,17 @@ try {
         $runs.Add(@{ FilePath = $FilePath; Arguments = $ArgumentList; WorkingDirectory = $WorkingDirectory })
     }
 
+    New-FixtureFile 'Saved/LiveTestResolution.ini' '1920x1080'
     & $launcher Live -Menu -EngineRoot $engine -WarningVariable menuWarnings -WarningAction SilentlyContinue
     Confirm ($runs.Count -eq 1) 'Expected one Menu launch alongside the server.'
-    Confirm (($menuWarnings -join ' ') -match 'UnrealEditor-Shadyport-selected-Win64-DebugGame\.dll') 'Expected the DebugGame DLL named in the manifest.'
     $launch = $runs[0]
-    Confirm ((Split-Path -Leaf $launch.FilePath) -eq 'UnrealEditor-Win64-DebugGame.exe') 'Expected the DebugGame executable.'
+    Confirm ((Split-Path -Leaf $launch.FilePath) -eq 'UnrealEditor.exe') 'Expected Development.'
     Confirm ($launch.WorkingDirectory -eq $fixture) 'Wrong Unreal working directory.'
-    $expected = '"{0}" /Game/Shadyport/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593 -game -ExecCmds="t.MaxFPS 60"' -f $project
+    $expected = '"{0}" /Game/Shadyport/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593 -game' -f $project
     Confirm ($launch.Arguments -eq $expected) "Unexpected Menu arguments: $($launch.Arguments)"
 
     & $launcher Live -Base -EngineRoot $engine -WarningAction SilentlyContinue
-    Confirm ($runs.Count -eq 2 -and $runs[1].Arguments -match '/Menu\?Base -LiveCoding -ModelContextProtocolPort=18590 -game') 'Base shortcut behaviour changed.'
+    Confirm ($runs.Count -eq 2 -and $runs[1].Arguments -match '/Menu\?game=/Script/Shadyport\.ShadyportHomeMode -LiveCoding -ModelContextProtocolPort=18590 -game') 'Base shortcut behaviour changed.'
 
     foreach ($invalid in @(@{ Action = 'Live'; Base = $true }, @{ Action = 'Live'; CityServer = $true }, @{ Action = 'Play' })) {
         $failure = $null
@@ -96,8 +98,9 @@ try {
     Confirm ($runs.Count -eq 2) 'An incompatible choice launched a process.'
 
     New-FixtureFile 'Source/Shadyport/UI/ShadyportMenu.cpp'
-    & $launcher Live -Menu -EngineRoot $engine -WarningVariable staleWarnings -WarningAction SilentlyContinue
-    Confirm ($runs.Count -eq 2 -and ($staleWarnings -join ' ') -match 'Close it before relaunching') 'A stale menu source inside a subfolder was not detected.'
+    $failure = $null
+    try { & $launcher Live -Menu -EngineRoot $engine } catch { $failure = $_ }
+    Confirm ($runs.Count -eq 2 -and $failure.Exception.Message -match 'needs a rebuild') 'Stale source was not detected.'
 
     New-FixtureFile 'Source/Shadyport/UI/ShadyportMenu.cpp' -AgeMinutes 40
     Remove-Item -LiteralPath (Join-Path $fixture 'Content/Shadyport/Maps/Menu.umap')
@@ -106,10 +109,19 @@ try {
     Confirm ($failure.Exception.Message -match '^Missing Menu\.umap' -and $runs.Count -eq 2) 'Expected the menu map to be required.'
     New-FixtureFile 'Content/Shadyport/Maps/Menu.umap'
     New-FixtureFile 'Source/Shadyport/Audio/ShadyportSfx.cpp' -AgeMinutes 40
-    & $launcher Live -Simulation -SimulationProfile 0 -EngineRoot $engine
-    Confirm ($runs.Count -eq 3 -and $runs[2].Arguments -match 'Simulacao\?Profile=0 .*Port=18748 ') 'Wrong Caldeira launch.'
-    & $launcher Live -Simulation -EngineRoot $engine
-    Confirm ($runs.Count -eq 4 -and $runs[3].Arguments -match 'Simulacao\?Profile=1 .*Port=18592 ') 'Simulation default changed.'
+    & $launcher Live -Patio -EngineRoot $engine
+    Confirm ($runs[2].Arguments -match '/Patio\?Admin\?Parque\?Profile=1\?Kit -LiveCoding -ModelContextProtocolPort=18592 -game -ResX=1920 -ResY=1080$') 'Wrong Patio launch.'
+    & $launcher Live -Wardrobe -EngineRoot $engine
+    Confirm ($runs.Count -eq 4 -and $runs[3].Arguments -match '-ShadyportWardrobe') 'Wrong wardrobe launch.'
+    foreach ($run in $runs) {
+        Confirm ($run.WorkingDirectory -eq $fixture -and $run.Arguments.StartsWith(('"{0}" ' -f $project))) 'Live must use the Play Shadyport project.'
+        Confirm ($run.Arguments -notmatch ' -UserDir| -SaveToUserDir|\?ShadyportName=| -NoShadyportFicha| -ini:| -GameUserSettingsINI=') 'Live must inherit the player profile.'
+        Confirm ((Split-Path -Leaf $run.FilePath) -eq 'UnrealEditor.exe' -and $run.Arguments -notmatch ' -debug') 'Expected only Development launches.'
+    }
+    New-FixtureFile 'Binaries/Win64/UnrealEditor.modules' '{"Modules":{"Shadyport":"UnrealEditor-Shadyport-newer-Win64-DebugGame.dll"}}'
+    $failure = $null
+    try { & $launcher Live -Menu -EngineRoot $engine } catch { $failure = $_ }
+    Confirm ($runs.Count -eq 4 -and $failure.Exception.Message -match 'requires Development') 'DebugGame manifest was not blocked.'
     Write-Output 'Shadyport launcher PASS'
 } finally {
     $resolved = (Resolve-Path -LiteralPath $fixture).ProviderPath

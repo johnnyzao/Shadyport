@@ -20,7 +20,15 @@ Mantém a pasta `Windows` completa. Abre `Shadyport.exe`, escolhe **Jogar** e se
 
 ## Alpha-Tester
 
-Duelo no Pátio da Foz para testar combate. Cada jogador entra com as sete armas, colete cheio, quatro placas, quatro ligaduras e um kit médico, e recebe tudo de novo em cada regresso. Os dois primeiros ficam em lados opostos. A sala aceita até quatro jogadores, sem bots. O cofre e a base não são lidos nem alterados.
+A sala do Pátio da Foz aceita até quatro jogadores. Os dois primeiros ficam em lados opostos. Recebes o mesmo equipamento da Zona de Testes, incluindo duas armas equipadas, duas na mochila, colete cheio, placas, consumíveis e material de reparação. O cofre e a base ficam fora da partida.
+
+**Treino na sala** (teclas predefinidas)
+
+- **F2** abre a loja de carros e **F3** abre a de equipamento. Podes continuar a jogar enquanto o primeiro exemplar de um modelo fica pronto.
+- **F7** leva-te aos doze alvos. Quando a sala abre, os doze bots entram por fases e os dois bots da pista de atropelamento ficam nos seus postos. Não precisas de te aproximar para os ativar. Ambas as equipas podem atingir os bots sem pontuar no duelo.
+- **F6** retira apenas os carros vazios que pediste. **F5** reinicia a tua prática e repõe o teu equipamento. Os restantes jogadores mantêm as suas posições e os seus carros.
+
+**Como entrar**
 
 1. Os dois instalam o jogo com o `Shadyport-Setup.exe` e abrem-no pelo atalho, que o mantém atualizado. As versões têm de ser iguais. O número aparece na página **Alpha-Tester**.
 2. Quem cria a sala escolhe **Alpha-Tester → Criar sala**. O endereço aparece no canto superior esquerdo enquanto estiver sozinho. Na primeira vez, permite o jogo na firewall do Windows, em redes privadas.

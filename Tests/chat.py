@@ -114,7 +114,7 @@ def report(name, tag, expected):
 
 def check_orbits():
     from PIL import Image
-    host = "Johnnyzao"
+    host = "Alexandre"
 
     def capture(label, who=host):
         command(who, "shotui "+label)

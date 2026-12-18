@@ -198,7 +198,22 @@ if ($Action -eq 'Live') {
         $options+='/Game/Shadyport/Maps/Baia -LiveCoding -ModelContextProtocolPort=18487'
     }
     $options+=' -game'
+    # Direct test windows share Play Shadyport's Saved profile. Only override the local test size.
+    $sizeFile=Join-Path $root 'Saved/LiveTestResolution.ini'
+    if (!$Menu -and (Test-Path -LiteralPath $sizeFile -PathType Leaf)) {
+        $size=(Get-Content -LiteralPath $sizeFile -Raw).Trim()
+        if ($size -notmatch '^([1-9][0-9]{2,4})x([1-9][0-9]{2,4})$') { throw 'Expected WIDTHxHEIGHT in Saved/LiveTestResolution.ini.' }
+        $options+=" -ResX=$($Matches[1]) -ResY=$($Matches[2])"
+    }
     if ($LowMem) { $options+=' -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384' }
+    # Verify the final command and manifest after any rebuild, including Live Coding suffixes.
+    $liveModule = if (Test-Path -LiteralPath $devManifest) {
+        (Get-Content -Raw -LiteralPath $devManifest | ConvertFrom-Json).Modules.Shadyport
+    }
+    if ((Split-Path -Leaf $editor) -ne 'UnrealEditor.exe' -or
+        $options -match '(?:^|\s)-debug(?:game)?(?:\s|$)' -or $liveModule -match 'DebugGame') {
+        throw 'Shadyport Live requires Development. DebugGame launch blocked.'
+    }
     Start-Process -FilePath $editor -ArgumentList $options -WorkingDirectory $root -WindowStyle Normal
     return
 }

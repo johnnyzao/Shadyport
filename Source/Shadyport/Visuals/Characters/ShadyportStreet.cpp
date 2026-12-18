@@ -4,6 +4,8 @@
 #include "AnimationRuntime.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/Texture2D.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -206,6 +208,44 @@ bool Available()
     static const bool bFound=FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_Rua_M")) &&
         FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_Rua_F"));
     return bFound;
+}
+
+// The four practice looks reuse the same hair and beard meshes. Let the
+// editor finish compiling them before spawning the distant range targets.
+bool PracticeLooksReady()
+{
+    if (!FApp::CanEverRender() || !Available()) return true;
+    static TSharedPtr<FStreamableHandle> Handle;
+    static bool bReady=false;
+    if (bReady) return true;
+    if (!Handle)
+    {
+        TArray<FSoftObjectPath> Paths;
+        for (int32 I=0;I<Heroes;++I)
+        {
+            const FLook Look=Hero(I);
+            for (int32 Field:{int32(Cut),int32(Beard)})
+            {
+                const FString Label=Id(Look,Field);
+                if (Label.IsEmpty()) continue;
+                const FString Name=(Field==Cut ? TEXT("SK_Corte_") : TEXT("SK_Barba_"))+Label;
+                const FString Package=Root+Name;
+                if (FPackageName::DoesPackageExist(Package)) Paths.AddUnique(FSoftObjectPath(Package+TEXT(".")+Name));
+            }
+        }
+        if (Paths.IsEmpty()) return bReady=true;
+        Handle=UAssetManager::GetStreamableManager().RequestAsyncLoad(Paths);
+        if (!Handle) return bReady=true;
+    }
+    if (!Handle->HasLoadCompleted()) return false;
+#if WITH_EDITOR
+    TArray<UObject*> Assets;
+    Handle->GetLoadedAssets(Assets);
+    for (UObject* Asset:Assets)
+        if (auto* Mesh=Cast<USkeletalMesh>(Asset); Mesh && Mesh->IsCompiling()) return false;
+#endif
+    bReady=true;
+    return true;
 }
 
 TArray<FOption> Options(int32 Field,int32 ForSex)

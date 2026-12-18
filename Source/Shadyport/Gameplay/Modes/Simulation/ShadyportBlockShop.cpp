@@ -1,8 +1,10 @@
 #include "ShadyportBlockShop.h"
+#include "TimerManager.h"
 #include "ShadyportHomeMode.h"
 #include "ShadyportKeys.h"
 #include "Engine/Texture2D.h"
 #include "ShadyportCar.h"
+#include "ShadyportFleetMeshes.h"
 #include "ShadyportBlock.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportBrumaCanvas.h"
@@ -72,7 +74,27 @@ bool FShadyportBlockShop::AtCars(const AShadyportCharacter& P) const
 void FShadyportBlockShop::ClearFleet()
 {
     for (auto& Car:Fleet) if (Car.IsValid()) Car->Destroy();
+    PendingCars.Reset();
     Fleet.Reset();
+    Deliveries.Reset();
+}
+
+int32 FShadyportBlockShop::ClearDeliveredCars(AShadyportPlayerController& PC)
+{
+    if (!PC.HasAuthority()) return 0;
+    PendingCars.Remove(&PC);
+    int32 Cleared=0;
+    for (auto It=Deliveries.CreateIterator();It;++It)
+    {
+        const auto Ref=It.Key();
+        auto* Car=Ref.Get();
+        if (Car && (It.Value().Get()!=&PC || Car->Driver || Car->Seats()!=0)) continue;
+        if (Car && !Car->Destroy()) continue;
+        Fleet.Remove(Ref);
+        It.RemoveCurrent();
+        if (Car) ++Cleared;
+    }
+    return Cleared;
 }
 
 void FShadyportBlockShop::BuyCar(AShadyportPlayerController& PC)
@@ -88,6 +110,23 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model)
 {
     auto* World=PC.GetWorld();
     if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || Model<0 || Model>AShadyportCar::LastGarageCar) return;
+    // A cold order waits for render buffers without blocking play. Revalidate
+    // the controller, world and request on every retry, including after F5/F6.
+    PendingCars.Remove(&PC);
+    if (!ShadyportFleetMeshes::PrepareGarageCar(Model))
+    {
+        const auto Token=++NextOrder;
+        PendingCars.Add(&PC,Token);
+        World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(&PC,[World,&PC,Token,Model]
+        {
+            if (PC.GetWorld()!=World) return;
+            auto* State=World->GetGameState<AShadyportGameState>();
+            if (!State || !State->Block) return;
+            auto& Shop=State->Block->Shop;
+            if (Shop.PendingCars.FindRef(&PC)==Token) Shop.DeliverCar(PC,Model);
+        }));
+        return;
+    }
     auto& Lab=*World->GetGameState<AShadyportGameState>()->Block;
     // The host reads the yard banner. A guest receives the same line in their own HUD.
     const auto Say=[&](const FString& Text)
@@ -97,8 +136,9 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model)
     };
     const bool bShared=ShadyportAlpha::Active(World);
     Fleet.RemoveAll([](const TWeakObjectPtr<AShadyportCar>& Car){ return !Car.IsValid(); });
+    for (auto It=Deliveries.CreateIterator();It;++It) if (!It.Key().IsValid()) It.RemoveCurrent();
     FCollisionQueryParams Query(SCENE_QUERY_STAT(PatioDelivery),false);
-    // A shared room has no clearing key: the oldest empty car makes room for the new one.
+    // Reclaim the requester's empty cars or cars left behind after their tester disconnected.
     for (int32 Attempt=0;Attempt<(bShared ? 2 : 1);++Attempt)
     {
         for (int32 I : {2,1,3,0,4})
@@ -117,14 +157,20 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model)
             Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
             Car->ResetMotion();
             Fleet.Add(Car);
+            if (bShared) Deliveries.Add(TWeakObjectPtr<AShadyportCar>(Car),TWeakObjectPtr<AShadyportPlayerController>(&PC));
             if (PC.IsLocalController()) ShadyportSfx::PurchaseCue(&PC);
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PATIO car=%d bay=%d"),Model,I+1);
             Say(FString::Printf(TEXT("%s   /   Spot 0%d"),Car->FleetName(),I+1));
             return;
         }
-        const int32 Oldest=Fleet.IndexOfByPredicate([](const TWeakObjectPtr<AShadyportCar>& Car){ return !Car->Driver; });
+        const int32 Oldest=Fleet.IndexOfByPredicate([this,&PC](const TWeakObjectPtr<AShadyportCar>& Car)
+        {
+            const auto* Buyer=Deliveries.Find(Car);
+            return Buyer && (!Buyer->IsValid() || Buyer->Get()==&PC) && !Car->Driver && Car->Seats()==0;
+        });
         if (!bShared || Oldest==INDEX_NONE) break;
-        Fleet[Oldest]->Destroy();
+        if (!Fleet[Oldest]->Destroy()) break;
+        Deliveries.Remove(Fleet[Oldest]);
         Fleet.RemoveAt(Oldest);
     }
     Say(bShared ? FString(TEXT("Spots occupied")) :
@@ -312,6 +358,7 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
     Out.Hints.Add({TEXT("Enter"),View==EView::Inventory || (View==EView::Shop && Slots.Contains(Row)) ? TEXT("Equip") : TEXT("Buy")});
     if (View==EView::Cars)
     {
+        ShadyportFleetMeshes::PrepareGarageCar(Row);
         Out.Title=TEXT("Buy car");
         Out.Corner=TEXT("Unlimited balance");
         Out.Note=TEXT("Delivered to the first free spot.");

@@ -316,6 +316,8 @@
 {TEXT("Ferry extraction"),TEXT("Extração no ferry")},
 {TEXT("Flight · Point the camera and move forward"),TEXT("Voo · Orienta a câmara e avança")},
 {TEXT("Flight off"),TEXT("Voo desligado")},
+{TEXT("Your empty cars were cleared"),TEXT("Os teus carros vazios foram retirados")},
+{TEXT("No empty cars of yours to clear"),TEXT("Não tens carros vazios para retirar")},
 {TEXT("Exit the car to go to the targets"),TEXT("Sai do carro para ir aos alvos")},
 {TEXT("Targets   /   %d bots with vests"),TEXT("Alvos   /   %d bots com colete")},
 {TEXT("Target access is occupied"),TEXT("Acesso aos alvos ocupado")},

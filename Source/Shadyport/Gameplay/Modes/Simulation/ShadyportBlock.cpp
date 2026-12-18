@@ -13,6 +13,8 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 
+namespace ShadyportStreet { bool PracticeLooksReady(); }
+
 namespace
 {
     AShadyportCharacter* Visitor(UWorld* World)
@@ -60,12 +62,34 @@ void FShadyportBlock::Begin(AShadyportGameMode& GM)
     UWorld* World=GM.GetWorld();
     if (ShadyportAlpha::Active(World))
     {
-        // Only the players. The room is ready without waiting for the host's pawn.
         bReady=true;
+        BuildRig(GM);
+        ResetRig(GM);
+        ShadyportStreet::PracticeLooksReady();
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_ALPHA room net=%d port=%d"),int32(World->GetNetMode()),World->URL.Port);
         return;
     }
-    for (int32 I=Shop.bLab ? LabFirst : 1;I<=(Shop.bLab ? LabLast : 8);++I)
+    // The driving lane is next to spawn. Build the distant range over successive
+    // frames once the player has control, instead of dressing twelve bots at once.
+    if (Shop.bLab) { BuildRig(GM); ShadyportStreet::PracticeLooksReady(); return; }
+    BuildBots(GM);
+    for (int32 I=0;I<3;++I)
+    {
+        auto* Car=World->SpawnActor<AShadyportCar>(Parking(I),FRotator::ZeroRotator);
+        if (!Car) continue;
+        Cars[I]=Car;
+        Car->bEast=I==1;
+        ReturnCar(*Car,I);
+    }
+    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BLOCK bots=%d cars=%d"),GM.GetGameState<AShadyportGameState>()->BotCount,
+        int32(Cars[0].IsValid())+int32(Cars[1].IsValid())+int32(Cars[2].IsValid()));
+}
+
+void FShadyportBlock::BuildBots(AShadyportGameMode& GM,bool bOneTarget)
+{
+    UWorld* World=GM.GetWorld();
+    const int32 Last=Shop.bLab ? (bOneTarget ? NextTarget : LabLast) : 8;
+    for (int32 I=Shop.bLab ? NextTarget : 1;I<=Last;++I)
     {
         const FTransform T(FRotator::ZeroRotator,Spawn(I));
         auto* Bot=World->SpawnActorDeferred<AShadyportCharacter>(AShadyportCharacter::StaticClass(),T,nullptr,nullptr,
@@ -86,26 +110,23 @@ void FShadyportBlock::Begin(AShadyportGameMode& GM)
         Movement->SetMovementMode(MOVE_Walking);
         Bot->FinishSpawning(T);
         Agents[I].Pawn=Bot;
+        if (Shop.bLab) GM.ResetRunner(Bot);
         ++GM.GetGameState<AShadyportGameState>()->BotCount;
     }
     if (Shop.bLab)
     {
-        // The run-over rig stays apart from the targets: its two rivals are not counted as bots.
-        BuildRig(GM);
+        NextTarget=Last+1;
+        if (NextTarget<=LabLast) return;
+        bPracticeBuilt=true;
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PATIO bots=%d cars=%d rig=%d"),GM.GetGameState<AShadyportGameState>()->BotCount,
             int32(RigCars[0].IsValid())+int32(RigCars[1].IsValid()),int32(RigBots[0].IsValid())+int32(RigBots[1].IsValid()));
-        return;
     }
-    for (int32 I=0;I<3;++I)
-    {
-        auto* Car=World->SpawnActor<AShadyportCar>(Parking(I),FRotator::ZeroRotator);
-        if (!Car) continue;
-        Cars[I]=Car;
-        Car->bEast=I==1;
-        ReturnCar(*Car,I);
-    }
-    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BLOCK bots=%d cars=%d"),GM.GetGameState<AShadyportGameState>()->BotCount,
-        int32(Cars[0].IsValid())+int32(Cars[1].IsValid())+int32(Cars[2].IsValid()));
+}
+
+void FShadyportBlock::EnsurePractice(AShadyportGameMode& GM)
+{
+    if (bPracticeBuilt) return;
+    BuildBots(GM);
 }
 
 void FShadyportBlock::Announce(UWorld* World,const FString& Line)
@@ -229,10 +250,17 @@ void FShadyportBlock::Reward(AShadyportGameMode& GM,uint8 Profile)
 void FShadyportBlock::Step(AShadyportGameMode& GM)
 {
     auto* World=GM.GetWorld();
-    if (ShadyportAlpha::Active(World)) { ShadyportAlpha::Step(GM); return; }
+    if (ShadyportAlpha::Active(World))
+    {
+        ShadyportAlpha::Step(GM);
+        if (!bPracticeBuilt && ShadyportStreet::PracticeLooksReady()) BuildBots(GM,true);
+        TendRig(*World);
+        return;
+    }
     if (!bReady) { Reset(GM,false); return; }
     if (Shop.bLab)
     {
+        if (!bPracticeBuilt && !Shop.Open() && ShadyportStreet::PracticeLooksReady()) BuildBots(GM,true);
         if (auto* P=Visitor(World))
         {
             if (P->GetActorLocation().Z < -500) GM.ResetRunner(P);
@@ -388,20 +416,49 @@ void FShadyportBlock::Roam(AShadyportCharacter& Bot)
     Bot.AddMovementInput(Way.GetSafeNormal2D(),FMath::Clamp(Way.Size2D()/150.,.25,1.),true);
 }
 
+void FShadyportBlock::GoToTargets(AShadyportPlayerController& PC)
+{
+    if (!PC.HasAuthority() || !bReady || !Shop.bLab) return;
+    auto* P=Cast<AShadyportCharacter>(PC.GetPawn());
+    const auto Say=[&](const FString& Line)
+    {
+        if (ShadyportAlpha::Active(PC.GetWorld())) PC.CityNotice(Line);
+        else Announce(PC.GetWorld(),Line);
+    };
+    if (!P || !P->OnFootNow())
+    {
+        Say(TEXT("Exit the car to go to the targets"));
+        return;
+    }
+    P->GetCharacterMovement()->StopMovementImmediately();
+    if (!P->TeleportTo(TargetAccess,FRotator::ZeroRotator))
+    {
+        Say(TEXT("Target access is occupied"));
+        return;
+    }
+    PC.SetControlRotation(FRotator::ZeroRotator);
+    PC.ClientSetRotation(FRotator::ZeroRotator,true);
+    if (auto* Game=PC.GetWorld()->GetAuthGameMode<AShadyportGameMode>()) EnsurePractice(*Game);
+    Say(FString::Printf(TEXT("Targets   /   %d bots with vests"),LabLast-LabFirst+1));
+}
+
 bool FShadyportBlock::Input(AShadyportPlayerController& PC,const FKey& Key)
 {
     auto* World=PC.GetWorld();
     if (ShadyportAlpha::Active(World))
     {
-        // Every player leaves alone. The cars, shop and flight of the admin run on the server.
-        // The yard reset, bots and clearing stay with the solo rehearsal: they would change the room for everyone.
+        // The server scopes practice actions to the requesting tester.
         if (ShadyportKeys::Is(EShadyportAction::Leave,Key))
         {
             UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Shadyport/Maps/Menu"),true,TEXT("Alpha"));
             return true;
         }
         if (Shop.Input(PC,Key)) return true;
-        if (!PC.AdminMode() || !ShadyportKeys::Is(EShadyportAction::Flight,Key)) return false;
+        if (!PC.AdminMode()) return false;
+        if (ShadyportKeys::Is(EShadyportAction::Trial1,Key)) { PC.ServerYardPractice(EShadyportYardPractice::Restart); return true; }
+        if (ShadyportKeys::Is(EShadyportAction::Trial2,Key)) { PC.ServerYardPractice(EShadyportYardPractice::ClearCars); return true; }
+        if (ShadyportKeys::Is(EShadyportAction::Trial3,Key)) { PC.ServerYardPractice(EShadyportYardPractice::Targets); return true; }
+        if (!ShadyportKeys::Is(EShadyportAction::Flight,Key)) return false;
         auto* P=Cast<AShadyportCharacter>(PC.GetPawn());
         if (P && !P->Ride && !P->Out())
             Announce(World,PC.ToggleAdminFlight(*P) ? TEXT("Flight · Point the camera and move forward") : TEXT("Flight off"));
@@ -421,18 +478,7 @@ bool FShadyportBlock::Input(AShadyportPlayerController& PC,const FKey& Key)
     else if (Shop.bLab)
     {
         if (ShadyportKeys::Is(EShadyportAction::Trial1,Key)) Reset(*GM,false);
-        else if (ShadyportKeys::Is(EShadyportAction::Trial3,Key))
-        {
-            auto* P=Visitor(World);
-            if (!P || !P->OnFootNow()) { Announce(World,TEXT("Exit the car to go to the targets")); return true; }
-            P->GetCharacterMovement()->StopMovementImmediately();
-            if (P->TeleportTo(Origin+FVector(6550,0,100),FRotator::ZeroRotator))
-            {
-                PC.SetControlRotation(FRotator::ZeroRotator);
-                Announce(World,FString::Printf(TEXT("Targets   /   %d bots with vests"),LabLast-LabFirst+1));
-            }
-            else Announce(World,TEXT("Target access is occupied"));
-        }
+        else if (ShadyportKeys::Is(EShadyportAction::Trial3,Key)) GoToTargets(PC);
         else if (ShadyportKeys::Is(EShadyportAction::Trial2,Key))
         {
             if (auto* P=Visitor(World); P && !P->Ride)

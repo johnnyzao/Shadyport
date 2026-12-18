@@ -179,7 +179,11 @@ void AShadyportCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         const FKey Primary=ShadyportKeys::Get(Binding),Secondary=ShadyportKeys::Get(Binding,true);
         if (!Primary.IsValid() && !Secondary.IsValid()) return;
         auto* Action = NewObject<UInputAction>(OnFoot);
-        Action->ValueType = EInputActionValueType::Boolean;
+        // UE suppresses held Boolean keys when a pawn installs its mappings.
+        // Movement axes must survive possession, while clicks must still wait for release.
+        const bool bTravel=Binding==EShadyportAction::Forward || Binding==EShadyportAction::Backward ||
+            Binding==EShadyportAction::Left || Binding==EShadyportAction::Right || Binding==EShadyportAction::Run;
+        Action->ValueType=bTravel ? EInputActionValueType::Axis1D : EInputActionValueType::Boolean;
         // Crouch and slide may overlap on just one of the two bindings.
         if (Binding==EShadyportAction::Crouch || Binding==EShadyportAction::Slide) Action->bConsumeInput=false;
         // A shared action keeps a hold active until both keys are up.
@@ -702,6 +706,11 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         else ForceNetUpdate();
     }
     KeepAimPoint();
+    // A held sprint may predate possession or a mapping rebuild. Track both bindings
+    // through release even when Enhanced Input never sent Started for this pawn.
+    const bool bRunDown=bCanLook && ShadyportKeys::Down(PC,EShadyportAction::Run);
+    if (bRunDown && !bShiftHeld) bRecoveredRun=bShiftHeld=true;
+    if (!bRunDown && bRecoveredRun) bRecoveredRun=bShiftHeld=false;
     bSlowHeld=PC && !PC->SettingsOpen() && ShadyportKeys::Down(PC,EShadyportAction::Slow);
     UpdatePace();
     MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);

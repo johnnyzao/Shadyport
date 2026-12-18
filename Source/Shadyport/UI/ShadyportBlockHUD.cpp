@@ -43,8 +43,12 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
             {EShadyportAction::YardCars,TEXT("Cars")},{EShadyportAction::YardShop,TEXT("Shop")},{EShadyportAction::Flight,TEXT("Flight")},{EShadyportAction::Leave,TEXT("Leave")}};
         const TPair<EShadyportAction,const TCHAR*> Admin[]={{EShadyportAction::YardCars,TEXT("Cars")},{EShadyportAction::YardShop,TEXT("Shop")},{EShadyportAction::Trial3,TEXT("Bots")},{EShadyportAction::Flight,TEXT("Flight")}};
         float Next=26;
-        for (const auto& H:GS.bAlpha ? MakeArrayView(Alpha) : MakeArrayView(Admin)) Next=Strip.Key(Next,69,ShadyportKeys::Name(H.Key),H.Value,14);
-        if (GS.bAlpha && GS.PlayerArray.Num()<2)
+        for (const auto& Hint:GS.bAlpha ? MakeArrayView(Alpha) : MakeArrayView(Admin)) Next=Strip.Key(Next,69,ShadyportKeys::Name(Hint.Key),Hint.Value,14);
+        int32 People=0;
+        if (GS.bAlpha)
+            for (const APlayerState* Player:GS.PlayerArray)
+                if (Player && !Player->IsABot() && !Player->IsInactive() && ++People>=2) break;
+        if (GS.bAlpha && People<2)
         {
             const UWorld* World=P.GetWorld();
             UI.Panel(24,95,321,62,Paint(0x0C1726,.88f),8);

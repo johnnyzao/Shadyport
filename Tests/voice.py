@@ -8,7 +8,7 @@ from typing import NamedTuple
 
 import chat
 
-HOST, VASCO, INES = "Johnnyzao", "Vasco", "Ines"
+HOST, VASCO, INES = "Alexandre", "Vasco", "Ines"
 NAMES = (HOST, VASCO, INES)
 REPORT_IDS = count()
 

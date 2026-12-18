@@ -22,6 +22,11 @@ bool ShadyportAlpha::Active(const UWorld* World)
     return State && State->bAlpha;
 }
 
+bool ShadyportAlpha::IsPracticeTarget(const AShadyportCharacter& Runner)
+{
+    return Runner.BotNumber>=FShadyportBlock::LabFirst && Runner.BotNumber<=FShadyportBlock::RigLast && Active(Runner.GetWorld());
+}
+
 bool ShadyportAlpha::Equips(const UWorld* World)
 {
     if (Active(World)) return true;
@@ -35,7 +40,7 @@ void ShadyportAlpha::AssignSide(const UWorld& World,AShadyportPlayerState& Playe
     int32 Balance=0;
     if (const auto* State=World.GetGameState<AShadyportGameState>())
         for (const auto& Other : State->PlayerArray)
-            if (const auto* Rival=Cast<AShadyportPlayerState>(Other.Get()); Rival && Rival!=&Player && !Rival->IsInactive())
+            if (const auto* Rival=Cast<AShadyportPlayerState>(Other.Get()); Rival && Rival!=&Player && !Rival->IsInactive() && !Rival->IsABot())
                 Balance+=Rival->bEast ? -1 : 1;
     Player.bEast=Balance>0;
     Player.Profile=Player.bEast ? ShadyportCity::Police : ShadyportCity::Thief;

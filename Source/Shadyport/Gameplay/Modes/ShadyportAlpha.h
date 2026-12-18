@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 
 class AShadyportGameMode;
+class AShadyportCharacter;
 class AShadyportPlayerState;
 class UWorld;
 
@@ -17,6 +18,7 @@ namespace ShadyportAlpha
     inline constexpr int32 EntryCount=6;
 
     bool Active(const UWorld* World);
+    bool IsPracticeTarget(const AShadyportCharacter& Runner);
     // The room, or a solo test zone opened with the Kit option. Both hand out free equipment.
     bool Equips(const UWorld* World);
     // The smaller side takes the newcomer, so the first two players are always opponents.

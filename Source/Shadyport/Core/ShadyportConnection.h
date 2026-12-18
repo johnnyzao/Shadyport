@@ -12,6 +12,9 @@
 class AShadyportCharacter;
 namespace ShadyportFieldInventoryUI { struct FView; }
 
+UENUM()
+enum class EShadyportYardPractice : uint8 { Restart, ClearCars, Targets };
+
 namespace ShadyportConnection
 {
     inline constexpr TCHAR Full[]=TEXT("Match full.");
@@ -148,6 +151,7 @@ public:
     // Purchases at the yard desks of a shared room run on the server.
     UFUNCTION(Server,Reliable) void ServerYardEquip(int32 Design,int32 Rarity);
     UFUNCTION(Server,Reliable) void ServerYardCar(int32 Model);
+    UFUNCTION(Server,Reliable) void ServerYardPractice(EShadyportYardPractice Action);
     bool ControlsOpen() const { return SettingsPanel.OnKeys(); }
     bool CapturingKey() const { return SettingsPanel.Keys.bCapture; }
     const ShadyportKeys::FEditor& Keys() const { return SettingsPanel.Keys; }

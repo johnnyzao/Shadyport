@@ -24,7 +24,7 @@ $jobs=[ordered]@{}
 $passed=$false
 function Start-AlphaPeer([string]$role) {
     $log=Join-Path $dir "$role.log"
-    $options="-game -ShadyportAlphaNet=$role -ShadyportAlphaPort=$Port -ShadyportAlphaShots=`"$dir`" -RenderOffscreen -windowed -ResX=1280 -ResY=720 -ExecCmds=`"t.MaxFPS 45`""
+    $options="-game -NoShadyportFicha -ShadyportAlphaNet=$role -ShadyportAlphaPort=$Port -ShadyportAlphaShots=`"$dir`" -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -windowed -ResX=1280 -ResY=720 -ExecCmds=`"t.MaxFPS 45`""
     $options+=' -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoAssetRegistryCacheWrite'
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($role -eq 'host') { $options+=" -port=$Port" }
@@ -55,6 +55,13 @@ try {
     $dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/alpha-net-'+[guid]::NewGuid().ToString('N')))).FullName
     Start-AlphaPeer host
     Wait-AlphaLine host "ALPHA_NET room port=$Port" 240
+    if ($Executable) {
+        $configLine = Select-String -LiteralPath (Join-Path $dir 'host.log') -Pattern 'LogInit: Build Configuration:' | Select-Object -First 1
+        if (!$configLine -or $configLine.Line -notmatch 'LogInit: Build Configuration:\s+Development\s*$') {
+            throw "Alpha requires a confirmed Development build. Found: $($configLine.Line)"
+        }
+        Write-Output 'PASS packaged Alpha configuration: Development'
+    }
     if ($ExpectVersion -and !(Select-String -LiteralPath (Join-Path $dir 'host.log') -SimpleMatch "Set ProjectVersion to $ExpectVersion." -Quiet)) {
         throw "The game does not have version $ExpectVersion."
     }

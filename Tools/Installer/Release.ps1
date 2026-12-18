@@ -45,7 +45,10 @@ $runtime=& $vswhere -products '*' -all -property installationPath |
 if (!$runtime) { throw 'The Visual C++ redistributable files are missing from the Build Tools.' }
 Get-ChildItem -LiteralPath $runtime.FullName -Filter *.dll | Copy-Item -Destination $binaries
 
-& $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Tests/AlphaNet.ps1') -Executable (Join-Path $binaries 'Shadyport.exe') -ExpectVersion $Version
+# AlphaNet checks the actual runtime configuration, including on -SkipPackage.
+$gameExe=Join-Path $binaries 'Shadyport.exe'
+$testedHash=(Get-FileHash -LiteralPath $gameExe -Algorithm SHA256).Hash
+& $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Tests/AlphaNet.ps1') -Executable $gameExe -ExpectVersion $Version
 if ($LASTEXITCODE) { throw 'The packaged game failed the Alpha-Tester test. Nothing was published.' }
 
 $out=Join-Path $root "Builds/Release/$Version"
@@ -66,6 +69,15 @@ try {
         $unpacked+=$file.Length
     }
 } finally { $archive.Dispose() }
+$check=[IO.Compression.ZipFile]::OpenRead($zip)
+try {
+    $entry=$check.GetEntry('Shadyport/Shadyport/Binaries/Win64/Shadyport.exe')
+    if (!$entry) { throw 'Missing Alpha game executable in ZIP.' }
+    $stream=$entry.Open()
+    try { $packedHash=(Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+    finally { $stream.Dispose() }
+    if ($packedHash -ne $testedHash) { throw 'Alpha executable differs from the tested Development build.' }
+} finally { $check.Dispose() }
 $hash=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 $feed=[ordered]@{version=$Version;file=$name;sha256=$hash;size=(Get-Item -LiteralPath $zip).Length;unpacked=$unpacked} | ConvertTo-Json
 [IO.File]::WriteAllText((Join-Path $out 'latest.json'),$feed,$utf8)

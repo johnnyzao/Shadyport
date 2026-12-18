@@ -539,7 +539,7 @@ private:
     UFUNCTION(NetMulticast, Unreliable) void RunnerImpact(FVector_NetQuantize10 Point,bool bHead,uint8 Take);
     UFUNCTION(Server, Reliable) void ServerPace(uint8 Mode,bool bWantsAimPose);
     void UpdatePace();
-    bool bShiftHeld=false, bSlowHeld=false;
+    bool bShiftHeld=false, bSlowHeld=false, bRecoveredRun=false;
     // Last pace sent by the owner: 1 is a sprint. Known on the owner and on the server.
     uint8 PaceMode=0;
     // A sprint with movement input: the trigger is released and the body faces its path.
