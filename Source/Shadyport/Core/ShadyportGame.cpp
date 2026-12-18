@@ -4,6 +4,7 @@
 #include "ShadyportDownTest.h"
 #endif
 #include "ShadyportGuildTicket.h"
+#include "ShadyportChatComponent.h"
 #include "ShadyportGuild.h"
 #include "ShadyportGuildEmblem.h"
 #include "ShadyportDownRules.h"
@@ -675,6 +676,8 @@ FString AShadyportGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNet
         if (const auto* Guild=GetGameInstance() ? GetGameInstance()->GetSubsystem<UShadyportGuild>() : nullptr) Wanted=Guild->TravelName();
     ChangeName(PC,ShadyportNametags::CleanName(Wanted,PS->GetPlayerId()),false);
     if (!TicketSquad.Squad.IsEmpty()) JoinGuildSquad(*PS,TicketSquad.Squad,TicketSquad.Tag,TicketSquad.Emblem);
+    if (auto* Chat=PC->FindComponentByClass<UShadyportChatComponent>())
+        Chat->SetVerifiedGuild(TicketSquad.Guild);
     PS->ForceNetUpdate();
     return FString();
 }

@@ -46,6 +46,12 @@ class AShadyportPlayerController : public APlayerController
 {
     GENERATED_BODY()
 public:
+    AShadyportPlayerController();
+    UPROPERTY() TObjectPtr<class UShadyportChatComponent> Chat;
+    TSharedPtr<class SShadyportChat> ChatView;
+    void LayoutChat(float Scale,int32 Allies);
+    bool OpenChat();
+    void RemoveChat();
     virtual void PawnLeavingGame() override;
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;

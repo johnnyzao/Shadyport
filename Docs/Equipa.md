@@ -1,5 +1,17 @@
 # Shadyport · Jogo em rede
 
+## Chat da partida
+
+Usa **Enter** para escrever e enviar, **Tab** para mudar de canal e **Esc** para fechar sem perder o rascunho. Cada canal guarda o seu próprio rascunho. As setas para cima e para baixo e **Page Up / Page Down** percorrem o histórico. Com o chat fechado, **Tab** mantém a função de classificação.
+
+O **Global** chega aos participantes da sala. **[E] Equipa** (em inglês, **[S] Squad**) chega apenas ao mesmo grupo de jogo. **[G] Guilda** chega aos membros da mesma guilda na partida, mesmo em equipas diferentes. O servidor reconhece a guilda pelo identificador do passe assinado apresentado à entrada. Entrar sem passe não dá acesso a esse canal. A sigla visível e o perfil de polícia não concedem acesso a mensagens privadas.
+
+A cor do nome mostra a relação com quem lê no momento do envio. A equipa aparece a verde-lima, a guilda a lilás e os adversários a coral. O próprio jogador e os restantes nomes aparecem a branco. A equipa tem prioridade quando há duas relações. A mensagem mantém-se branca em todos os canais.
+
+O histórico local guarda as últimas 100 mensagens recebidas durante a sessão. O limite é de 180 caracteres por mensagem e o servidor aceita um envio a cada 600 ms.
+
+Para verificar o isolamento, usa `python -B Tests/chat.py --render` com o ShadyportEditor DebugGame compilado. O teste abre três processos no Pátio da Foz e atribui grupos de teste no anfitrião. Verifica o acesso, as entregas, as cores e os rascunhos. A validação criptográfica dos passes pertence aos testes de [guildas](Guildas.md).
+
 ## Baía · Windows 0.4.0
 
 Mantém a pasta `Windows` completa. Abre `Shadyport.exe`, escolhe **Jogar** e seleciona Ladrão, Polícia ou Civil na tua base. Podes entrar a solo ou indicar o endereço e a porta de uma Baía já em execução. Neste PC, o servidor de desenvolvimento recebe ligações em `127.0.0.1:7777`. Este endereço só funciona na máquina do servidor.

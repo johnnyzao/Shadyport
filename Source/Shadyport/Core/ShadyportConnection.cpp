@@ -1,4 +1,5 @@
 #include "ShadyportConnection.h"
+#include "ShadyportChatComponent.h"
 #include "ShadyportText.h"
 #include "ShadyportAdminMenu.h"
 #include "ShadyportAlpha.h"
@@ -172,6 +173,11 @@ void AShadyportPlayerController::ServerYardCar_Implementation(int32 Model)
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     if (!AdminMode() || !State || !State->Block || !Runner || !FShadyportBlockShop::Available(*Runner)) return;
     State->Block->Shop.DeliverCar(*this,Model);
+}
+
+AShadyportPlayerController::AShadyportPlayerController()
+{
+    Chat=CreateDefaultSubobject<UShadyportChatComponent>(TEXT("MatchChat"));
 }
 
 void AShadyportPlayerController::BeginPlay()

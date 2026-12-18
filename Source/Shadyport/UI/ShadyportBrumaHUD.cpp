@@ -409,6 +409,9 @@ namespace ShadyportHUDCanvas
         const auto* PS=P.GetPlayerState<AShadyportPlayerState>();
         const bool ShowGuide=P.bShowGuide || GS.bCity;
         FTeamOverlay Overlay(P,GS,ShowGuide);
+        if (GS.bCity && !PC.Trading() && !(GS.Block && GS.Block->Shop.Open()))
+            if (auto* Local=Cast<AShadyportPlayerController>(P.GetController()); Local==&PC)
+                Local->LayoutChat(B.Scale,Overlay.Allies.Num());
         if (GS.Block && GS.Block->Shop.bLab)
         {
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));

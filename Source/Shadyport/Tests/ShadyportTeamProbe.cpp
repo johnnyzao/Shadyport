@@ -1,6 +1,8 @@
 #include "ShadyportConnection.h"
 
 #if !UE_BUILD_SHIPPING
+#include "ShadyportChatComponent.h"
+#include "Framework/Application/SlateApplication.h"
 #include "ShadyportAdminMenu.h"
 #include "ShadyportGame.h"
 #include "ShadyportCaldeira.h"
@@ -50,6 +52,42 @@ void AShadyportPlayerController::Probe()
         };
         if (GS->bCity)
         {
+            if (GS->Block && FParse::Param(FCommandLine::Get(),TEXT("ChatTest")))
+            {
+                // Only the local host of the test yard can assign the synthetic memberships.
+                if (Verb==TEXT("chatgroups") && HasAuthority() && IsLocalController())
+                {
+                    for (auto It=World->GetPlayerControllerIterator();It;++It)
+                    {
+                        auto* Member=Cast<AShadyportPlayerController>(It->Get());
+                        auto* Identity=Member ? Member->GetPlayerState<AShadyportPlayerState>() : nullptr;
+                        if (!Identity) continue;
+                        const FString Name=Identity->GetPlayerName();
+                        Identity->Squad=Name==TEXT("Bia") ? 0 : 77;
+                        Member->Chat->SetVerifiedGuild(Name==TEXT("Vasco") ? FString() : FString(TEXT("TestGuild")));
+                        Identity->ForceNetUpdate();
+                    }
+                }
+                if (Verb==TEXT("chatsend") && Arg.IsNumeric())
+                    Chat->Send(FCString::Atoi(*Arg),TEXT("Channel test"));
+                if (Verb==TEXT("chatreport"))
+                {
+                    FString Received;
+                    for (const auto& Line:Chat->Lines) Received+=FString::Printf(TEXT("%d%d,"),Line.Channel,Line.Relation);
+                    UE_LOG(LogTemp,Display,TEXT("CHAT_REPORT %s channels=%d%d%d lines=%s"),*Arg,
+                        int32(Chat->CanUse(0)),int32(Chat->CanUse(1)),int32(Chat->CanUse(2)),*Received);
+                }
+                if (Verb==TEXT("chatkey"))
+                {
+                    const FKey Button{FName(*Arg)};
+                    auto& App=FSlateApplication::Get();
+                    const FKeyEvent Event(Button,FModifierKeysState(),0,false,0,0);
+                    App.ProcessKeyDownEvent(Event);
+                    App.ProcessKeyUpEvent(Event);
+                }
+                if (Verb==TEXT("chattype"))
+                    for (TCHAR C:Arg) FSlateApplication::Get().ProcessKeyCharEvent(FCharacterEvent(C,FModifierKeysState(),0,false));
+            }
             if (Verb==TEXT("patio") && Arg==TEXT("reset-bot") && AdminMode() && GS->Block &&
                 GS->Block->Shop.bLab && FParse::Param(FCommandLine::Get(),TEXT("DockShopTest")))
             {

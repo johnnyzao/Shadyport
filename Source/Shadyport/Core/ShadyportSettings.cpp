@@ -509,6 +509,8 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
             }
             return true;
         }
+        if (Key==EKeys::Enter && Args.Event==IE_Pressed && Runner && !Trading() &&
+            !bSettingsOpen && !bMapOpen && !FieldOpen() && OpenChat()) return true;
         if (AdminMode() && Runner && !Trading() && !bSettingsOpen && !bMapOpen &&
             ShadyportKeys::Is(EShadyportAction::Admin,Key) && Args.Event==IE_Pressed)
         {
@@ -731,6 +733,7 @@ void AShadyportPlayerController::SettingsInput(AShadyportCharacter& Runner,const
 
 void AShadyportPlayerController::EndPlay(const EEndPlayReason::Type Reason)
 {
+    RemoveChat();
     if (Admin && Admin->bOpen) Admin->SetOpen(*this,false);
     if (bMapOpen) SetMapOpen(false);
     if (bSettingsOpen) SetSettingsOpen(false);
