@@ -68,6 +68,9 @@ if (!$usePackage) {
     if (-not $EngineRoot) {
         $location=Get-ItemProperty -LiteralPath "HKLM:/SOFTWARE/EpicGames/Unreal Engine/$version" -ErrorAction SilentlyContinue
         $EngineRoot=$location.InstalledDirectory
+        if (!$EngineRoot) {
+            $EngineRoot=Get-ItemPropertyValue -LiteralPath 'HKCU:/Software/Epic Games/Unreal Engine/Builds' -Name $version -ErrorAction SilentlyContinue
+        }
         if (-not $EngineRoot) { $EngineRoot=Join-Path $env:ProgramFiles "Epic Games/UE_$version" }
     }
     $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor.exe'

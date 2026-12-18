@@ -76,21 +76,21 @@ namespace
         return Side;
     }
 
-    // The original Vértice loft closes the entire belt line with a painted
-    // deck. Keep its exact perimeter and fold the inner rows down to the
-    // carpet. The first 107 cross sections on each half each use 14 quads.
-    bool RecessVerticeDeck(uint32 Triangle,FVector3f* P,FVector3f* N)
+    // Fold the painted belt-line deck into the footwell before height scaling.
+    // Use body coordinates (cm) so adjacent faces share the same displacement
+    // even when panel cuts change the triangle order. Leave both pillars intact.
+    bool RecessVerticeDeck(FVector3f* P,FVector3f* N)
     {
-        constexpr uint32 Strip=28, Half=107*Strip;
-        const uint32 Row=(Triangle%Half)/Strip;
-        if (Triangle>=2*Half || Row<52 || Row>104 || Triangle%Strip<16) return false;
+        bool Changed=false;
         for (int32 I=0;I<3;++I)
         {
             auto& V=P[I];
             const float Y=FMath::Abs(V.Y);
-            if (V.X>105.f || V.X<-218.f || Y>80.f) continue;
+            if (V.X>100.f || V.X<-210.f || Y>80.f || V.Z<115.f || V.Z>131.f) continue;
             V.Z=Y>69.f ? 110.f : 59.f;
+            Changed=true;
         }
+        if (!Changed) return false;
         // The FVC winding is corrected before this edit.
         N[0]=N[1]=N[2]=FVector3f::CrossProduct(P[2]-P[0],P[1]-P[0]).GetSafeNormal();
         return true;
@@ -239,7 +239,7 @@ namespace
             if (Count==0 || Count%3 || Count>1000000 || Reader.TotalSize()-Reader.Tell()<int64(Count)*24)
                 return false;
             const bool Glass=Slot==TEXT("window") || Slot==TEXT("glass");
-            const bool Deck=Model=="vertice" && Slot=="paint" && Count==7360*3;
+            const bool Deck=Geometry.BodyModel=="vertice" && Slot=="paint";
             TArray<FVector3f> Lining,LiningNormals;
             for (uint32 Index=0;Index<Count;Index+=3)
             {
@@ -252,7 +252,7 @@ namespace
                     Swap(Position[1],Position[2]);
                     Swap(Normal[1],Normal[2]);
                 }
-                if (Deck && RecessVerticeDeck(Index/3,Position,Normal))
+                if (Deck && RecessVerticeDeck(Position,Normal))
                 {
                     Lining.Append(Position,3);
                     LiningNormals.Append(Normal,3);

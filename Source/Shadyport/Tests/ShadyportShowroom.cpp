@@ -63,12 +63,15 @@ namespace
             if (Now-S.Since<6) return true;
             S.Phase=0;
         }
-        if (S.Variant>AShadyportCar::LastGarageCar) return Stop(true);
+        const bool ApexCabin=FParse::Param(FCommandLine::Get(),TEXT("ApexCabinTest"));
+        const bool FleetCabin=FParse::Param(FCommandLine::Get(),TEXT("FleetCabinTest"));
+        const bool Cabin=ApexCabin || FleetCabin;
+        if (S.Variant>(ApexCabin ? 1 : FleetCabin ? 2*AShadyportCar::LastGarageCar+1 : AShadyportCar::LastGarageCar)) return Stop(true);
+        const int32 Model=ApexCabin ? 4 : FMath::Max(S.Variant,0)/(FleetCabin ? 2 : 1);
         if (S.Phase==0)
         {
             if (S.Car.IsValid()) S.Car->Destroy();
             auto* Car=World->SpawnActor<AShadyportCar>(Stage,FRotator::ZeroRotator);
-            const int32 Model=FMath::Max(S.Variant,0);
             if (!Car || (Model && !Car->SelectFleetCar(Model))) return Stop(false);
             Car->Tick(0.f); // applies the stock paint scheme once
             Car->SetActorTickEnabled(false);
@@ -101,22 +104,31 @@ namespace
         const FVector Eye=Centre+Dir*(Radius/FMath::Sin(VerticalHalf));
         S.Camera->SetActorLocationAndRotation(Eye,(Centre-Eye).Rotation());
         S.Camera->GetCameraComponent()->SetFieldOfView(Fov);
+        // -ApexCabinTest with Shadyport.Showroom checks both the windscreen and side glass.
+        if (Cabin)
+        {
+            const FVector Target=Stage+FVector(Model==3 ? 68 : Model==2 ? 27 : 0,0,Box.Max.Z-Stage.Z-52);
+            const FVector View=Target+(S.Variant%2==1 ? FVector(40,350,55) : FVector(390,55,155));
+            S.Camera->SetActorLocationAndRotation(View,(Target-View).Rotation());
+            S.Camera->GetCameraComponent()->SetFieldOfView(46.f);
+        }
         if (PC->GetViewTarget()!=S.Camera.Get()) PC->SetViewTarget(S.Camera.Get());
 
-        if (S.Phase==1 && Now-S.Since>3)
+        if (S.Phase==1 && Now-S.Since>(FleetCabin ? 1.2 : 3.))
         {
             auto& Config=GetHighResScreenshotConfig();
-            Config.SetResolution(2560,1600);
+            if (Cabin) Config.SetResolution(1280,800);
+            else Config.SetResolution(2560,1600);
             Config.SetFilename(S.Folder/(S.Variant<0 ? FString(TEXT("Warm.png")) : FString::Printf(TEXT("Showroom_%d.png"),S.Variant)));
-            Config.bMaskEnabled=true;
+            Config.bMaskEnabled=!Cabin;
             Config.bDumpBufferVisualizationTargets=false;
             Config.SetHDRCapture(false);
             World->GetGameViewport()->Viewport->TakeHighResScreenShot();
-            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SHOWROOM car=%d %s radius=%.0f"),S.Variant,AShadyportCar::FleetName(FMath::Max(S.Variant,0)),Radius);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SHOWROOM car=%d %s radius=%.0f"),S.Variant,Car->FleetName(),Radius);
             S.Phase=2;
             S.Since=Now;
         }
-        else if (S.Phase==2 && Now-S.Since>2.5)
+        else if (S.Phase==2 && Now-S.Since>(FleetCabin ? 1. : 2.5))
         {
             ++S.Variant;
             S.Phase=0;
