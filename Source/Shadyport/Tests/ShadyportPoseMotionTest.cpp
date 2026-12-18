@@ -335,7 +335,7 @@ struct FShadyportPoseMotionTest
         // -PoseDraw: put the weapon away at 1 s and draw it again at 2.6 s, standing and running, with the
         // rifle and the pistol, on the right shoulder.
         const int32 InCase=Step%UE_ARRAY_COUNT(Cases);
-        const bool bDrawing=bDraw && !Flip && Step<2*int32(UE_ARRAY_COUNT(Cases)) && InCase<=1;
+        const bool bDrawing=bDraw && !Flip && Step<2*int32(UE_ARRAY_COUNT(Cases)) && InCase<=2;
         // -PoseJumps: the body every frame, relative to the pelvis, for Tests/saltos.py to find any pose that
         // snaps from one frame to the next, in every case and every transition.
         static const bool bJumps=FParse::Param(FCommandLine::Get(),TEXT("PoseJumps"));

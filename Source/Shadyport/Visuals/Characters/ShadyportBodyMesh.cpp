@@ -628,7 +628,8 @@ namespace ShadyportReady
         const FVector Target=FMath::Lerp(Pose[Hand].GetLocation(),Goal,Weight);
         const FVector Bend=-FVector::UpVector-Across*.35;
         struct { FVector Point=FVector::ZeroVector; bool bValid=false; } Memory;
-        Reach(Pose,Ref,Arms[1],Target,Bend,1.f,0.,0.,Memory,0.,true);
+        // Fade the elbow pole with the grip so the stride owns the bend at release.
+        Reach(Pose,Ref,Arms[1],Target,Bend,float(Weight),0.,0.,Memory,0.,true);
         const FQuat Turn=FQuat::Slerp(Pose[Hand].GetRotation(),HandGoal,Weight).GetNormalized();
         TransformBranch(Pose,Ref,Hand,Turn*Pose[Hand].GetRotation().Inverse(),Pose[Hand].GetLocation());
     }
