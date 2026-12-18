@@ -3,6 +3,7 @@
 #include "ShadyportViewArms.h"
 #include "ShadyportConnection.h"
 #include "ShadyportBlockShop.h"
+#include "ShadyportTradeRules.h"
 #include "ShadyportAccessories.h"
 #include "ShadyportCaldeira.h"
 #include "ShadyportCity.h"
@@ -285,15 +286,21 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const bool bReviving=OnFootNow() && Patient!=nullptr;
     const bool bConsuming=ShowConsumeGesture() || bReviving;
     const int32 Model=Utility || Releasing || bConsuming || bCompact ? 1 : 0;
-    const int32 Action=Releasing ? 0 : ReloadUntil>Now ? 2 : EquipUntil>Now ? 3 : Running ? 1 : 0;
+    // The cocaine draw starts as the sniff ends, before the server's EquipUntil arrives (ShadyportTradeUse.cpp).
+    const double DrawUntil=!bConsuming && Consuming==ShadyportTrade::Cocaine && Now>=ConsumeEnd ?
+        FMath::Max(EquipUntil,ConsumeEnd+ShadyportTrade::CocaineDraw) : EquipUntil;
+    const int32 Action=Releasing ? 0 : ReloadUntil>Now ? 2 : DrawUntil>Now ? 3 : Running ? 1 : 0;
     const int32 BasePose=Model*4;
-    const int32 Pose=Carry ? (Speed>100 ? 9 : 8) : BasePose+Action;
+    // The sniff's own windows fade out before and after the hand reaches the nose: underneath, the arms take the
+    // empty-handed clips, not the compact hold, which would grip a hidden weapon with both hands.
+    const bool bFreeHands=Carry || (bConsuming && SupplyInHand()==ShadyportTrade::Cocaine);
+    const int32 Pose=bFreeHands ? (Speed>100 ? 9 : 8) : BasePose+Action;
     const int32 Design=DesignIndex();
     const auto& Style=Estaleiro::Designs[Design];
     const bool bGun=!Utility && !Releasing && !Carry && !bConsuming;
     TuckBlend=bGun && Action<2 ? FMath::FInterpConstantTo(TuckBlend,bTucked ? 1.f : 0.f,Dt,12.f) : 0.f;
     const float ActionSeconds=Action==2 ? float(ShadyportFps::MatchSlot(bCompact).ReloadSeconds) : .47f;
-    const double ActionEnd=Action==2 ? ReloadUntil : EquipUntil;
+    const double ActionEnd=Action==2 ? ReloadUntil : DrawUntil;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
     // The support hand closes round the weapon while it is held ready; reloads and draws keep their clip.
     if (auto* View=Cast<UShadyportViewArms>(Arms.Get()))
@@ -310,7 +317,10 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if ((!bWorldGesture && Gesture.Initialized) || LastPose==INDEX_NONE)
     {
         Gesture={};
-        if (!bConsuming) OuterProp->SetVisibility(!Carry,true);
+        // A supply in use leaves the hand empty: afterwards the weapon is drawn again with the same gesture
+        // as a weapon switch, instead of reappearing already held.
+        if (bConsuming) Gesture.Initialized=true;
+        else OuterProp->SetVisibility(!Carry,true);
     }
     if (bWorldGesture) Gesture.Tick(Carry ? INDEX_NONE : Design,Dt);
     // Keep the outgoing world mesh and its attachments until the hand is empty.

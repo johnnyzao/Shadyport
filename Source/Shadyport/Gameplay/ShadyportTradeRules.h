@@ -18,7 +18,9 @@ namespace ShadyportTrade
     // Cocaine: the approved "Costas da mão" gesture lasts 3.2 s while running; the sprint boost lasts 10 s.
     constexpr double CocaineSeconds=3.2;
     constexpr double CocaineBoost=10.;
-    constexpr double CocaineWait=60.;
+    constexpr double CocaineWait=30.;
+    // Drawing the weapon again after the sniff, as long as the equip clip.
+    constexpr double CocaineDraw=.47;
     constexpr int Limit=2000000000;
     constexpr int MaxLoad=9;
     // Four bits per supply. Plate is the first slot above the old 32-bit stock.

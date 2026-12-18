@@ -112,7 +112,7 @@ namespace
         TArray<int32> Indices;
         TArray<ESnortPart> Parts;
         int32 LeftArm[3]={};
-        int32 Head=INDEX_NONE;
+        int32 Head=INDEX_NONE, Neck=INDEX_NONE;
         bool bReady=false;
     };
 }
@@ -134,6 +134,7 @@ bool ShadyportSnortClip::Apply(const USkeletalMesh& Mesh,TArrayView<FTransform> 
         Map.Mesh=&Mesh;
         const int32 Left=Ref.FindBoneIndex(TEXT("clavicle_l")), Right=Ref.FindBoneIndex(TEXT("clavicle_r"));
         Map.Head=Ref.FindBoneIndex(TEXT("head"));
+        Map.Neck=Ref.FindBoneIndex(TEXT("neck_01"));
         static const TCHAR* Arm[3]={TEXT("upperarm_l"),TEXT("lowerarm_l"),TEXT("hand_l")};
         Map.bReady=Left>0 && Right>0 && Map.Head>0;
         for (int32 K=0;K<3;++K) Map.bReady&=(Map.LeftArm[K]=Ref.FindBoneIndex(Arm[K]))>0;
@@ -193,6 +194,29 @@ bool ShadyportSnortClip::Apply(const USkeletalMesh& Mesh,TArrayView<FTransform> 
         FVector Error=Nostril-Powder;
         if (Error.Size()>8.) Error=Error.GetSafeNormal()*8.;
         SnortReach(Pose,Ref,Map.LeftArm,Hand.GetLocation()+Error*Contact);
+    }
+    // Once both hands are down, a quick shake of the head to take the hit, before the weapon is drawn again.
+    // Authored in Clay Graph on SK_Ladrao (Assets/Equipamento/Cocaine/Anim_Sacudir_ClayGraph.usda) and sampled at
+    // 30 Hz: neck turn, head turn on top of the neck, and the head's small tilt back, in degrees. Peak 17°, well
+    // inside the neck's ±75°.
+    static constexpr float Shake[][3]={{0,0,0},{-1.7f,-6.2f,2},{-3.4f,-12.4f,3.9f},{-1,-3.6f,4.3f},{1.5f,5.1f,4.6f},
+        {3.9f,13.9f,4.9f},{1.6f,6,5},{-.7f,-2,5},{-2.9f,-9.9f,4.9f},{-1.4f,-4.5f,4.5f},{.2f,.9f,4},{1.8f,6.3f,3.5f},
+        {.9f,3.2f,3},{.1f,.2f,2.5f},{-.8f,-2.8f,2},{-.6f,-2.2f,1.6f},{-.5f,-1.7f,1.2f},{-.3f,-1.1f,.8f},{-.2f,-.6f,.4f},{0,0,0}};
+    constexpr int32 ShakeFrames=UE_ARRAY_COUNT(Shake);
+    constexpr double ShakeStart=2.4;
+    const double ShakeFrame=(Time-ShakeStart)*30.;
+    if (ShakeFrame>0. && ShakeFrame<ShakeFrames-1)
+    {
+        const int32 Key=FMath::FloorToInt32(ShakeFrame);
+        const float Blend=float(ShakeFrame-Key);
+        const auto Sample=[&](int32 Axis){ return W*FMath::Lerp(Shake[Key][Axis],Shake[Key+1][Axis],Blend); };
+        const FVector Up=FVector::UpVector;
+        if (Map.Neck>0)
+            SnortCarry(Pose,Ref,Map.Neck,FQuat(Up,FMath::DegreesToRadians(Sample(0))),Pose[Map.Neck].GetLocation());
+        // Mesh space faces +Y, so X runs across the shoulders.
+        const FVector Side=FVector::ForwardVector;
+        SnortCarry(Pose,Ref,Map.Head,FQuat(Up,FMath::DegreesToRadians(Sample(1)))*FQuat(Side,FMath::DegreesToRadians(Sample(2))),
+            Pose[Map.Head].GetLocation());
     }
     return true;
 }

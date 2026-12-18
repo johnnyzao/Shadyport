@@ -169,11 +169,15 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
     static const bool bConsumeProbe=FParse::Param(FCommandLine::Get(),TEXT("ShadyportConsumeTest"));
     if (bConsumeProbe && Runner->IsLocallyControlled()) return;
 #endif
-    // Finished, interrupted or reset elsewhere: only changing equipment needs a draw delay.
+    // Finished, interrupted or reset elsewhere: changing equipment and the cocaine need a draw delay.
     const auto FinishGesture=[Runner]()
     {
         if (!Runner->Consuming) return;
+        // Cocaine stows the weapon for the whole sniff: the draw clip brings the hands back onto it.
         if (Wear(Runner->Consuming)) Runner->EquipUntil=FMath::Max(Runner->EquipUntil,Runner->Clock()+.47);
+        // Timed from the end of the sniff, as the clients already draw it (ShadyportRig.cpp).
+        else if (Runner->Consuming==Cocaine)
+            Runner->EquipUntil=FMath::Max(Runner->EquipUntil,FMath::Min(Runner->Clock(),Runner->ConsumeEnd)+CocaineDraw);
         Runner->Consuming=0;
         Runner->ForceNetUpdate();
     };
