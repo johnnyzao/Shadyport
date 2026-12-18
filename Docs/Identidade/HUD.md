@@ -43,6 +43,12 @@ As fotografias vêm de `ShadyportStudio`. O jogo põe o modelo real num cenário
 
 A [mira original](Mira.md) é a bolinha sem apontar e o ponto mais pequeno ao apontar pela mira da arma. Cada jogador pode editar a sua em **Definições → Mira**.
 
+## Voz de proximidade
+
+Mantém **V** premido para falar. **Z** lança a mala. Podes mudar ambas em **Definições → Teclas**. O jogo preserva os atalhos personalizados. O ícone aparece junto ao teu nome ou na órbita do colega quando há áudio acima do limiar de voz. Premir em silêncio mantém o ícone escondido.
+
+O servidor só envia a voz a jogadores a menos de 25 metros, incluindo colegas de equipa. O volume mantém-se até aos 3 metros e diminui linearmente até ao silêncio aos 25 metros. Ao largar a tecla, abrir o chat de texto, perder o foco ou mudar de equipa, o jogo interrompe a captura. O teste `python -B Tests/voice.py --render` usa três jogadores locais no Pátio e áudio sintético, sem depender de microfones ou auscultadores.
+
 ## Barras inferiores · 13 de dezembro de 2026
 
 À esquerda, cada aliado tem nome, ponto de cor, vida e estado de regresso. A cruz identifica a vida do jogador. O grupo indica quantos estão ativos. O escudo surge durante a proteção de regresso e a exclamação indica que o jogador é procurado. Na Baía, a moeda mostra o saldo e o café indica o bónus de movimento enquanto dura.

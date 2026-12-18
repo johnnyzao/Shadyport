@@ -1,4 +1,6 @@
 #include "ShadyportNametags.h"
+#include "ShadyportSpeaker.h"
+#include "ShadyportVoiceComponent.h"
 #include "ShadyportBrumaCanvas.h"
 #include "ShadyportGame.h"
 #include "ShadyportPings.h"
@@ -457,6 +459,7 @@ void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCh
     struct FShown { AShadyportCharacter* Who; FV At; float K,P; bool bIn,bFriend; };
     TOptional<FShown> Shown;
 
+    const auto* Voice=PC.FindComponentByClass<UShadyportVoiceComponent>();
     for (TActorIterator<AShadyportCharacter> It(World);It;++It)
     {
         AShadyportCharacter* Other=*It;
@@ -498,6 +501,10 @@ void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCh
         const float K=FMath::Clamp(1.15f-Dist*.00012f,.6f,1.1f);
         const float U=Unit*K;
         const FLinearColor C=bFriend ? FriendC : EnemyC;
+
+        // Reuse the visible tag only. Never reveal a hidden speaker through cover.
+        if (Voice && Voice->Speaking(Other->GetPlayerState<AShadyportPlayerState>()))
+            ShadyportHUDCanvas::SpeakerIcon(B,At.X-11,At.Y-U*2.6f,C);
 
         // The dot gives way to the name.
         const float DotA=1-FMath::Clamp(T.P*2.5f,0.f,1.f);

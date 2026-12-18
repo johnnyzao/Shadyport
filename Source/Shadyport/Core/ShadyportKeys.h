@@ -15,7 +15,7 @@ enum class EShadyportAction : uint8
     Forward, Backward, Left, Right, Jump, Run, Crouch, Slide, Slow, Fire, Aim, Reload, Swap, Shoulder, Pendant,
     Use, Inventory, Car, LookBack, Drop, Pass, Caldeira, Ping, PingSecond, Map, Scores, Report, Guide, Menu, FastMove,
     Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10, NextItem, PreviousItem, CipherLeft, CipherUp, CipherRight,
-    Sound, SensitivityDown, SensitivityUp, Practice, Garage, Flight, Admin, YardCars, YardShop, Trial1, Trial2, Trial3, Trial4, Leave,
+    Sound, SensitivityDown, SensitivityUp, Practice, Garage, Flight, Admin, YardCars, YardShop, Trial1, Trial2, Trial3, Trial4, Leave, PushToTalk,
     Count
 };
 
@@ -23,8 +23,8 @@ namespace ShadyportKeys
 {
     inline constexpr int32 Count=int32(EShadyportAction::Count);
     inline constexpr int32 Rows=15,Columns=4;
-    // The last column is one action short (the perspective key left on 18 Dec 2026).
-    static_assert(Count==Rows*Columns-1);
+    // Voice occupies the last slot without renumbering existing actions.
+    static_assert(Count==Rows*Columns);
     inline constexpr int32 SlotCount=10;
     inline EShadyportAction Slot(int32 Index) { return EShadyportAction(int32(EShadyportAction::Slot1)+Index); }
 

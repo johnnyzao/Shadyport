@@ -1841,12 +1841,12 @@ namespace ShadyportWalkthrough
             }
             else if (Step==1 && Runner.HasCase() && Now-Changed>.35)
             {
-                Key(EKeys::V,true);
+                Key(ShadyportKeys::Get(EShadyportAction::Pass),true);
                 Advance();
             }
             else if (Step==2 && GS->bFlying)
             {
-                Key(EKeys::V,false);
+                Key(ShadyportKeys::Get(EShadyportAction::Pass),false);
                 Advance();
             }
             else if (Step==3 && GS->Cargo==Car.Get() && !GS->bFlying && GS->Carrier<0 && !Car->bOpen)

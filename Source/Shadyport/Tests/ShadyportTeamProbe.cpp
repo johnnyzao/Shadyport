@@ -2,6 +2,7 @@
 
 #if !UE_BUILD_SHIPPING
 #include "ShadyportChatComponent.h"
+#include "ShadyportVoiceComponent.h"
 #include "Framework/Application/SlateApplication.h"
 #include "ShadyportAdminMenu.h"
 #include "ShadyportGame.h"
@@ -54,6 +55,40 @@ void AShadyportPlayerController::Probe()
         {
             if (GS->Block && FParse::Param(FCommandLine::Get(),TEXT("ChatTest")))
             {
+                if (FParse::Param(FCommandLine::Get(),TEXT("VoiceTest")))
+                {
+                    if (Verb==TEXT("voicerange") && HasAuthority() && IsLocalController())
+                    {
+                        const float Meters=FMath::Clamp(FCString::Atof(*Arg),2.f,60.f);
+                        for (auto It=World->GetPlayerControllerIterator();It;++It)
+                        {
+                            APawn* Target=It->Get()->GetPawn();
+                            if (!Target || !Target->GetPlayerState() ||
+                                Target->GetPlayerState()->GetPlayerName()!=TEXT("Ines")) continue;
+                            Target->SetActorLocation(GetPawn()->GetActorLocation()+FVector(Meters*100,0,0),
+                                false,nullptr,ETeleportType::TeleportPhysics);
+                            Target->ForceNetUpdate();
+                            UE_LOG(LogTemp,Display,TEXT("VOICE_RANGE cm=%.0f"),GetPawn()->GetDistanceTo(Target));
+                        }
+                    }
+                    if (Verb==TEXT("voicegroups") && HasAuthority() && IsLocalController())
+                    {
+                        for (auto It=World->GetPlayerControllerIterator();It;++It)
+                        {
+                            auto* Identity=It->Get()->GetPlayerState<AShadyportPlayerState>();
+                            if (!Identity) continue;
+                            const bool Split=Arg==TEXT("split") && Identity->GetPlayerName()==TEXT("Ines");
+                            Identity->Squad=Arg==TEXT("solo") ? 0 : Split ? 78 : 77;
+                            Identity->ForceNetUpdate();
+                        }
+                    }
+                    if (auto* Voice=FindComponentByClass<UShadyportVoiceComponent>())
+                    {
+                        Voice->ProbeVoice(Verb,Arg);
+                        if (Verb==TEXT("voice"))
+                            Key(ShadyportKeys::Get(EShadyportAction::PushToTalk),Arg!=TEXT("stop"));
+                    }
+                }
                 // Only the local host of the test yard can assign the synthetic memberships.
                 if (Verb==TEXT("chatgroups") && HasAuthority() && IsLocalController())
                 {
@@ -66,6 +101,28 @@ void AShadyportPlayerController::Probe()
                         Identity->Squad=Name==TEXT("Bia") ? 0 : 77;
                         Member->Chat->SetVerifiedGuild(Name==TEXT("Vasco") ? FString() : FString(TEXT("TestGuild")));
                         Identity->ForceNetUpdate();
+                    }
+                }
+                // Local Pátio fixture: observe the replicated squad HUD from a remote player.
+                if (Verb==TEXT("orbit") && HasAuthority() && IsLocalController() && AdminMode())
+                {
+                    auto* Host=Cast<AShadyportCharacter>(GetPawn());
+                    for (auto It=World->GetPlayerControllerIterator();Host && It;++It)
+                    {
+                        auto* Mate=Cast<AShadyportCharacter>(It->Get()->GetPawn());
+                        if (!Mate || !Mate->SquadMate(*Host)) continue;
+                        const bool First=Mate->GetPlayerState()->GetPlayerName()==TEXT("Vasco");
+                        if (Arg==TEXT("vest")) { Mate->SetPlateVest(9,true); Mate->Armor=100; }
+                        if (Arg==TEXT("damage")) { Mate->Armor=First ? 0 : 55; if (First) Mate->HP=40; }
+                        if (Arg==TEXT("critical") && First) Mate->HP=25;
+                        if (Arg==TEXT("down") && First) Mate->Knock();
+                        if (Arg==TEXT("both") && !First) Mate->Knock();
+                        if (Arg==TEXT("rescue") && First && Mate->Downed())
+                        {
+                            Mate->TeleportTo(Host->GetActorLocation()+FVector(0,120,0),Mate->GetActorRotation());
+                            World->GetAuthGameMode<AShadyportGameMode>()->SquadInteract(Host);
+                        }
+                        Mate->ForceNetUpdate();
                     }
                 }
                 if (Verb==TEXT("chatsend") && Arg.IsNumeric())

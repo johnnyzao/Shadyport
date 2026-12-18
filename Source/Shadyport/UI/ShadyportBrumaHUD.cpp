@@ -1,4 +1,7 @@
+#include "ShadyportSpeaker.h"
 #include "ShadyportHUDViews.h"
+#include "ShadyportVoiceComponent.h"
+#include "ShadyportDownRules.h"
 #include "ShadyportTamborCanvas.h"
 #include "ShadyportText.h"
 #include "ShadyportVideo.h"
@@ -72,24 +75,29 @@ namespace ShadyportHUDCanvas
         }
 
         void PlateCapsules(const FBruma& B,const AShadyportCharacter& P,const AShadyportGameState& GS,
-            const AShadyportPlayerController& PC,float X,float Y,float Width)
+            const AShadyportPlayerController& PC,float X,float Y,float Width,bool Compact=false)
         {
             auto& View=P.LocalPlateDisplay;
             const double Now=GS.GetServerWorldTimeSeconds();
-            View.Update(P.PlateVest,P.Armor,Now,PC.Applying==ShadyportTrade::Plate ? PC.ApplyEnd : 0.);
+            const bool Local=PC.GetPawn()==&P;
+            const double Applying=Local ? (PC.Applying==ShadyportTrade::Plate ? PC.ApplyEnd : 0.)
+                : (P.Consuming==ShadyportTrade::Plate ? P.ConsumeEnd : 0.);
+            View.Update(P.PlateVest,P.Armor,Now,Applying);
             const int Slots=ShadyportRules::VestPlates(P.PlateVest);
             if (!Slots || P.Out()) return;
-            const float Segment=(Width-4.f*(Slots-1))/Slots;
+            const float Gap=Compact ? (Local ? 7.f : 5.f) : 4.f, Height=Compact ? 4.f : 7.f;
+            const float Segment=(Width-Gap*(Slots-1))/Slots;
             const float Age=FMath::Clamp(float((Now-View.Broken)/ShadyportRules::FractureSeconds),0.f,1.f);
             for (int I=0;I<Slots;++I)
             {
-                const float Left=X+I*(Segment+4);
+                const float Left=X+I*(Segment+Gap);
                 const float Fill=Segment*ShadyportRules::PlateFill(View.Visible,I,Slots);
                 const float Trail=Segment*ShadyportRules::PlateFill(View.Trail,I,Slots);
-                B.Panel(Left,Y,Segment,7,Paint(0x0c2032),3.5f);
+                if (Compact) B.Panel(Left-1.5f,Y-1.5f,Segment+3,Height+3,Paint(0x081324,.8f),4);
+                B.Panel(Left,Y,Segment,Height,Paint(0x0c2032),3.5f);
                 if (Trail>Fill)
                 {
-                    B.Panel(Left,Y,Trail,7,Paint(0xff3547),3.5f);
+                    B.Panel(Left,Y,Trail,Height,Paint(0xff3547),3.5f);
                     // Keep the fissures inside the lost portion, including on partial hits.
                     const float Span=Trail-Fill-8;
                     if (Span>4)
@@ -99,15 +107,15 @@ namespace ShadyportHUDCanvas
                         {
                             const float At=Left+Fill+4+Span*(J+.35f+.24f*Age)/Cracks;
                             const float D=(J%2 ? -1.f : 1.f)*FMath::Min(2.f,Span*.2f);
-                            B.Line(At,Y+.6f,At-D,Y+3.4f,Night,1.3f);
-                            B.Line(At-D,Y+3.4f,At+D,Y+6.4f,Night,1.3f);
-                            B.Line(At+.9f,Y+1,At-D+.9f,Y+3.4f,Paint(0xffd0ac,1-Age),.9f);
-                            B.Box(At+D*Age,Y+2+Age*(J%2 ? 2 : -1),1.6f,1.4f,Paper.CopyWithNewOpacity(1-Age));
+                            B.Line(At,Y+.6f,At-D,Y+Height*.5f,Night,1.3f);
+                            B.Line(At-D,Y+Height*.5f,At+D,Y+Height-.6f,Night,1.3f);
+                            B.Line(At+.9f,Y+1,At-D+.9f,Y+Height*.5f,Paint(0xffd0ac,1-Age),.9f);
+                            B.Box(At+D*Age,Y+1+Age*(J%2 ? Height-3 : -1),1.6f,1.4f,Paper.CopyWithNewOpacity(1-Age));
                         }
                     }
                 }
-                B.Panel(Left,Y,Fill,7,Shield,3.5f);
-                if (Fill>4) B.Panel(Left+2,Y+2,Fill-4,3,Paint(0xf1ffff),1.5f);
+                B.Panel(Left,Y,Fill,Height,Compact ? Paint(0x83f3ff) : Shield,3.5f);
+                if (!Compact && Fill>4) B.Panel(Left+2,Y+2,Fill-4,3,Paint(0xf1ffff),1.5f);
             }
         }
 
@@ -123,19 +131,107 @@ namespace ShadyportHUDCanvas
             if (Fill>6) B.Box(X+Fill-4,Y,4,Height,Sand);
         }
 
-        // Health just lost stays lit for a moment.
-        float LostHealth(const AShadyportCharacter& P,float HP)
+        // A separate trail per visible slot. Never carry damage across a roster change.
+        struct FHealthTrail
         {
-            static TWeakObjectPtr<const AShadyportCharacter> Who;
-            static ShadyportTambor::FClock Clock;
-            static float Trail=0,Hold=0,Last=0;
-            const float Dt=Clock.Tick();
-            if (Who!=&P || Clock.bFresh || HP>Trail) { Who=&P; Trail=HP; }
-            if (HP<Last) Hold=.45f;
-            Last=HP;
-            Hold-=Dt;
-            if (Hold<=0) Trail=FMath::Max(HP,Trail-90*Dt);
-            return Trail;
+            TWeakObjectPtr<const AShadyportCharacter> Who;
+            ShadyportTambor::FClock Clock;
+            float Trail=0,Hold=0,Last=0;
+
+            float Update(const AShadyportCharacter& P,float HP)
+            {
+                const float Dt=Clock.Tick();
+                if (Who!=&P || Clock.bFresh || HP>Last)
+                {
+                    Who=&P;
+                    Trail=HP;
+                    Hold=0;
+                }
+                else if (HP<Last) Hold=.45f;
+                Last=HP;
+                Hold-=Dt;
+                if (Hold<=0) Trail=FMath::Max(HP,Trail-90*Dt);
+                return Trail;
+            }
+        };
+
+        void DrawSpeaker(const FBruma& B,const FString& Name,float Left,float Y,float Limit,float Size,FLinearColor Ice)
+        {
+            if (!B.Canvas.Canvas) return;
+            const float DPI=B.Canvas.Canvas->GetDPIScale();
+            constexpr auto Face=ShadyportType::EFace::Label;
+            auto Font=ShadyportType::Font(Face,1.f);
+            Font.Size=FMath::Max(10,FMath::RoundToInt(Size*B.Scale*ShadyportType::Fit(Face)))*.75f/DPI;
+            const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+            const float X=Left+10+FMath::Min(Limit,float(Measure->Measure(ShadyportText::Show(Name),Font,DPI).X/B.Scale));
+#if !UE_BUILD_SHIPPING
+            if (FScreenshotRequest::IsScreenshotRequested() && FParse::Param(FCommandLine::Get(),TEXT("VoiceTest")))
+                UE_LOG(LogTemp,Display,TEXT("VOICE_HUD %s x=%.1f y=%.1f"),*Name,X,Y);
+#endif
+            SpeakerIcon(B,X,Y,Ice);
+        }
+
+        void OrbitArc(const FBruma& B,float X,float Y,float Share,FLinearColor Color,float Stroke=4)
+        {
+            constexpr int Sides=48;
+            float U=X,V=Y-22;
+            for (int I=0;I<Sides && I<Share*Sides;++I)
+            {
+                const float Angle=2*UE_PI*FMath::Min(Share,(I+1.f)/Sides);
+                const float A=X+22*FMath::Sin(Angle), D=Y-22*FMath::Cos(Angle);
+                B.Line(U,V,A,D,Color,Stroke);
+                U=A; V=D;
+            }
+        }
+
+        void SquadOrbit(const FBruma& B,const AShadyportCharacter& R,const AShadyportGameState& GS,
+            const AShadyportPlayerController& PC,float Y,FLinearColor Tint,FHealthTrail& Damage)
+        {
+            constexpr float X=56, Left=93, Width=171;
+            const auto* Mate=R.GetPlayerState<AShadyportPlayerState>();
+            const FString Tag=Mate && !Mate->GuildTag.IsEmpty() ? FString::Printf(TEXT("[%s] "),*Mate->GuildTag) : FString();
+            const FString Name=R.IsBot() && !R.SquadId() ? FString::Printf(TEXT("Bot %02d"),R.BotNumber) :
+                Mate ? Tag+Mate->GetPlayerName() : TEXT("Teammate");
+            const bool Out=R.Out(), Down=R.Downed(), Standing=!Down && !Out;
+            const double Now=GS.GetServerWorldTimeSeconds();
+            const bool Injecting=R.Consuming==ShadyportTrade::Seringa;
+            const double Start=Injecting ? R.ConsumeStart : R.RescueStart, End=Injecting ? R.ConsumeEnd : R.RescueEnd;
+            const bool Reviving=Down && End>Start && (Injecting || R.Rescuer);
+            const int HP=Standing ? FMath::Clamp(R.HP,0,100) : 0;
+            const float Trail=Damage.Update(R,HP)*.01f;
+            const float Share=Reviving ? float(FMath::Clamp((Now-Start)/(End-Start),0.,1.)) :
+                Down ? FMath::Clamp(float(R.DownHP)/ShadyportDown::Health,0.f,1.f) : HP*.01f;
+            const bool Critical=Standing && HP<35;
+            const auto Color=Reviving ? Paint(0x77ffd3) : Down || Critical ? Alarm : Out ? Haze : Paper;
+            const FString Status=Out ? TEXT("Respawning") : Reviving ? TEXT("Reviving") : Down ? TEXT("Knocked") : TEXT("");
+            const auto* Voice=PC.FindComponentByClass<UShadyportVoiceComponent>();
+            const bool Speaking=Mate && Voice && Voice->Speaking(Mate);
+            const float Limit=Width-(Standing ? 0.f : 74.f)-(Speaking ? 34.f : 0.f);
+            B.Say(Name,Left,Y-10,19,Tint,Limit);
+            if (Speaking) DrawSpeaker(B,Name,Left,Y-10,Limit,19,Tint);
+            if (!Standing) B.Say(Status,Left+Width,Y-10,15,Color,70,2);
+            if (Standing) PlateCapsules(B,R,GS,PC,Left,Y+6,Width,true);
+            if (Critical)
+            {
+                const auto Glow=Alarm.CopyWithNewOpacity(.22f+.18f*FMath::Sin(float(FMath::Fmod(Now,2.3))*2*UE_PI/2.3f));
+                B.Ring(X,Y,22,Glow,9,48);
+                B.Panel(Left-3,Y+11,Width+6,12,Glow,6);
+            }
+            B.Ring(X,Y,22,Paint(0x081727,.76f),5,48);
+            B.Panel(Left-1.5f,Y+12.5f,Width+3,9,Paint(0x081324,.85f),5);
+            if (Standing && Trail>Share)
+            {
+                OrbitArc(B,X,Y,Trail,Alarm);
+                B.Panel(Left,Y+14,Width*Trail,6,Alarm,3);
+            }
+            OrbitArc(B,X,Y,Share,Standing ? Tint : Color);
+            B.Panel(Left,Y+14,Width*Share,6,Color,3);
+            if (Down)
+            {
+                const double Seconds=Reviving ? FMath::Max(0.,End-Now) : R.DownHP/ShadyportDown::BleedRate;
+                B.Say(FString::Printf(TEXT("%ds"),FMath::CeilToInt32(Seconds)),X,Y,17,Color,37,1);
+            }
+            else B.SayTitle(FString::FromInt(HP),X,Y,15,Color,36,1);
         }
 
         void VitalSigns(const FBruma& B,const AShadyportCharacter& P,const AShadyportGameState& GS,const AShadyportPlayerController& PC,float Bottom,
@@ -151,61 +247,36 @@ namespace ShadyportHUDCanvas
                 const auto* PA=A.GetPlayerState(),*PD=D.GetPlayerState();
                 return (PA ? PA->GetPlayerId() : -1)<(PD ? PD->GetPlayerId() : -1);
             });
-            int Active=P.Out() ? 0 : 1;
+            static TArray<FHealthTrail> Trails;
+            Trails.SetNum(1+Team.Num());
             for (int I=0;I<Team.Num();++I)
             {
-                const auto* R=Team[I];
-                const auto* Other=R->GetPlayerState();
-                const float Y=Bottom-56-38*(Team.Num()-1-I);
-                const auto Color=I%2 ? Paint(0xf4b6db) : Sea;
-                const float Frac=R->Out() ? 0.f : FMath::Clamp((R->Downed() ? R->DownHP : R->HP)*.01f,0.f,1.f);
-                if (!R->Out()) ++Active;
-                B.Fade(32,Y-15,356,33,.52f,.18f,true);
-                B.Shape(44,Y-1,4,false,Color);
-                // A squad bot from the admin menu carries a name and a guild like a player.
-                const auto* Mate=R->GetPlayerState<AShadyportPlayerState>();
-                const FString Tag=Mate && !Mate->GuildTag.IsEmpty() ? FString::Printf(TEXT("[%s] "),*Mate->GuildTag) : FString();
-                B.Say(R->IsBot() && !R->SquadId() ? FString::Printf(TEXT("Bot %02d"),R->BotNumber) :
-                    Other ? Tag+Other->GetPlayerName() : TEXT("Teammate"),57,Y,18,Paper,234);
-                B.Say(R->Out() ? TEXT("Respawning") : R->Downed() ? TEXT("Knocked") : FString::FromInt(R->HP),380,Y,17,Paper,74,2);
-                B.Box(32,Y+14,356,3,Paper.CopyWithNewOpacity(.28f));
-                B.Box(32,Y+14,356*Frac,3,Frac<.35f || R->Downed() ? Alarm : Color);
+                const float Y=Bottom-76-62*(Team.Num()-1-I);
+                SquadOrbit(B,*Team[I],GS,PC,Y,I%2 ? Paint(0xf4b6db) : Sea,Trails[I+1]);
             }
-            B.Fade(0,Bottom-40,520,76,.72f,0,true);
-            B.Shape(53,Bottom,24,false,Steel);
-            B.Shape(53,Bottom,21,false,Night);
-            B.Box(42,Bottom-3.5f,22,7,C); B.Box(49.5f,Bottom-11,7,22,C);
-            B.SayTitle(FString::FromInt(HP),86,Bottom,42,C,98);
+            // Bruma 02: fixed baseline, including when no vest is equipped.
+            constexpr float Meter=32.f, Width=244.f, NameLimit=166.f;
+            const float Top=Bottom-46, Row=Bottom-22, Life=Bottom+8;
             const auto* PS=P.GetPlayerState<AShadyportPlayerState>();
-            constexpr float Meter=200.f;
-            const FString Title=PS ? ShadyportType::Upper(ShadyportCity::Name(PS->Profile)) : FString();
-            const int Slots=ShadyportRules::VestPlates(P.PlateVest);
-            B.Say(Title,Meter,Bottom-(Slots ? 17 : 12),17,Paper,185,0,120);
-            constexpr float Width=210.f;
-            PlateCapsules(B,P,GS,PC,Meter,Bottom-3,Width);
-            StatusBar(B,Meter,Bottom+9,Width,HP,C);
-            if (const float Lost=LostHealth(P,HP); Lost>HP)
-                B.Box(Meter+Width*HP*.01f,Bottom+9,Width*(Lost-HP)*.01f,9,Alarm);
+            const FString Name=PS ? PS->GetPlayerName() : FString();
+            B.Say(Name,Meter,Row,21,Paper,NameLimit);
+            B.SayTitle(FString::FromInt(HP),Meter+Width,Row,18,C,40,2);
+            if (const auto* Voice=PC.FindComponentByClass<UShadyportVoiceComponent>(); Voice && Voice->Speaking(PS))
+                DrawSpeaker(B,Name,Meter,Row,NameLimit,21,Paint(0x83f3ff));
+            PlateCapsules(B,P,GS,PC,Meter,Life-10,Width,true);
+            B.Panel(Meter-1.5f,Life-1.5f,Width+3,11,Paint(0x081324,.8f),6);
+            B.Panel(Meter,Life,Width,8,Paint(0x102031),4);
+            if (const float Lost=Trails[0].Update(P,HP); Lost>HP)
+                B.Panel(Meter,Life,Width*Lost*.01f,8,Alarm,4);
+            B.Panel(Meter,Life,Width*HP*.01f,8,C,4);
 
-            float X=447;
-            if (!Team.IsEmpty())
-            {
-                B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
-                for (float D : {-6.f,6.f})
-                {
-                    B.Shape(X+D,Bottom-5,4,false,Sand);
-                    B.Panel(X+D-5,Bottom+1,10,7,Sand,3);
-                }
-                B.Say(FString::Printf(TEXT("%d/%d"),Active,Team.Num()+1),X+27,Bottom,18,Paper,54);
-                X+=81;
-            }
+            constexpr float X=Meter+Width+18;
             if (GS.bCity && !GS.Block)
             {
-                B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
-                B.Ring(X,Bottom,12,Sea,2);
-                B.Say(ShadyportKeys::Name(EShadyportAction::Report),X,Bottom,17,Sea,20,1);
-                B.Say(FString::Printf(TEXT("%d cr"),PC.Wallet.Credits),X+27,Bottom,18,Paper,85);
-                X+=124;
+                B.Panel(X,Top,104,72,Night.CopyWithNewOpacity(.55f),5);
+                B.Ring(X+52,Top+22,12,Sea,2);
+                B.Say(ShadyportKeys::Name(EShadyportAction::Report),X+52,Top+22,17,Sea,20,1);
+                B.Say(FString::Printf(TEXT("%d cr"),PC.Wallet.Credits),X+52,Top+51,18,Paper,92,1);
             }
         }
 

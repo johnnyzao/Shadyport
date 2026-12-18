@@ -1,5 +1,6 @@
 #include "ShadyportConnection.h"
 #include "ShadyportChatComponent.h"
+#include "ShadyportVoiceComponent.h"
 #include "ShadyportGame.h"
 #include "ShadyportFonts.h"
 #include "ShadyportText.h"
@@ -100,7 +101,7 @@ public:
     {
         Frame=GFrameCounter;
         Units=Scale/FMath::Max(.1f,GetCachedGeometry().GetAccumulatedLayoutTransform().GetScale());
-        Bottom=FMath::Max(160+28*Allies,108+38*Allies);
+        Bottom=FMath::Max(160+28*Allies,116+62*Allies);
         Body->SetVisibility(EVisibility::SelfHitTestInvisible);
     }
 
@@ -122,6 +123,7 @@ public:
         if (bWriting || GFrameCounter>Frame+1 || !PC.IsValid() || !PC->Chat->CanUse(0)) return false;
         if (!PC->Chat->CanUse(Channel)) Channel=0;
         if (auto* Player=Cast<AShadyportCharacter>(PC->GetPawn())) Player->SuspendMatchInput();
+        if (auto* Voice=PC->FindComponentByClass<UShadyportVoiceComponent>()) Voice->StopTalking();
         PC->FlushPressedKeys();
         bWriting=true;
         Refresh();

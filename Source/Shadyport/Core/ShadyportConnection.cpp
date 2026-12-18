@@ -1,5 +1,6 @@
 #include "ShadyportConnection.h"
 #include "ShadyportChatComponent.h"
+#include "ShadyportVoiceComponent.h"
 #include "ShadyportText.h"
 #include "ShadyportAdminMenu.h"
 #include "ShadyportAlpha.h"
@@ -177,6 +178,7 @@ void AShadyportPlayerController::ServerYardCar_Implementation(int32 Model)
 
 AShadyportPlayerController::AShadyportPlayerController()
 {
+    CreateDefaultSubobject<UShadyportVoiceComponent>(TEXT("SquadVoice"));
     Chat=CreateDefaultSubobject<UShadyportChatComponent>(TEXT("MatchChat"));
 }
 

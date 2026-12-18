@@ -1,4 +1,5 @@
 #include "ShadyportSettings.h"
+#include "ShadyportVoiceComponent.h"
 #include "ShadyportNametags.h"
 #include "ShadyportText.h"
 #include "ShadyportDisplay.h"
@@ -489,6 +490,8 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
     if (IsLocalController())
     {
         const FKey& Key=Args.Key;
+        if (Args.Event==IE_Released)
+            if (auto* Voice=FindComponentByClass<UShadyportVoiceComponent>()) Voice->Release(Key);
         if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
         if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>(); GS && GS->Block && GS->Block->Shop.Open())
@@ -508,6 +511,11 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
                 Admin->Input(*this,Key);
             }
             return true;
+        }
+        if (Args.Event==IE_Pressed && Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
+            Key!=EKeys::Enter && ShadyportKeys::Is(EShadyportAction::PushToTalk,Key))
+        {
+            if (auto* Voice=FindComponentByClass<UShadyportVoiceComponent>()) Voice->Press(Key);
         }
         if (Key==EKeys::Enter && Args.Event==IE_Pressed && Runner && !Trading() &&
             !bSettingsOpen && !bMapOpen && !FieldOpen() && OpenChat()) return true;
