@@ -4,6 +4,7 @@
 
 class AShadyportCharacter;
 class USkeletalMesh;
+struct FReferenceSkeleton;
 
 // Sampled in the order of the approved Gesto 11 gallery.
 namespace Gesto11
@@ -49,4 +50,6 @@ private:
     double Held=0.;
     double Time=0., Blend=0., LastYaw=0., LastSlide=-1., SlideHeading=0., Heading=0.;
     bool bFalling=false, bRunningJump=false, bReady=false, bRaw=false;
+    // Salto A/B: the alternative air clips are on, and this fall passed jump speed.
+    bool bAlt=false, bDropped=false;
 };

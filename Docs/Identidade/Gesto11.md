@@ -23,3 +23,14 @@ Na Baía, `-game -ShadyportWalkthrough -ShadyportLocomotionTest -ShadyportMotion
 A referência desta camada é a [interação com itens](../../.runtime/previews/gesto-11/itens/index.html) do commit `b93e534`. Em terceira pessoa, `FShadyportFreeArm` usa as 12 poses de controlo, os ciclos de 1,28 s, 0,60 s e 0,51 s e a resposta de 215 ms da mira. A camada entra nos últimos 35% do gesto de sacar e precede a troca de ombro. A mão direita mantém a trajetória do jogo.
 
 Depois de compilar ShadyportEditor Win64 DebugGame, executar `node Tests/gesto11_arm.cjs` na raiz. Acrescentar `--dx12` para renderizar ou `--30fps` para o ensaio em partida a 30 fps. O teste lê a galeria no Chrome sem alterar os ficheiros. Compara 2 434 amostras da Vaga e da Brasa em cinco ossos, da clavícula ao indicador, com a mesma postura de entrada. Verifica separadamente a pose final em partida com `ShadyportAimPoseTest`. A comparação angular isola a camada do braço e não mede a equivalência visual do corpo inteiro.
+
+## Salto GASP (aprovado a 18 de dezembro de 2026)
+
+O salto, a queda e a aterragem aprovados vêm de `Content/Shadyport/Motion/SaltoGASP.bin`: mocap do Game Animation Sample da Epic (Fab, UE 5.9, licença de conteúdo do Fab) adaptado ao SK_Ladrao nas mesmas 25 pistas do Gesto 11. Substitui as pistas 14, 15, 25 e 27 e traz os seus próprios tempos. O salto parado e o salto em corrida têm descida própria. A queda em loop só entra quando a queda ultrapassa a velocidade do salto, e essa queda termina na aterragem. É a predefinição em todas as versões, incluindo a distribuição. Em desenvolvimento, o salto antigo do Gesto 11 fica disponível só para comparação: `.\Tools\Atelier\Salto.ps1` alterna a sessão Live aberta pela porta MCP, sem consola (`GASP` ou `Gesto11` força um dos lados), e também servem `Shadyport.Salto 1` / `0` na consola.
+
+Para reproduzir:
+1. Correr `Tools/Atelier/SaltoGASPExport.py` no projeto do GASP, com `SHADYPORT_SALTO_OUT` a indicar o JSON de saída.
+2. Correr `Tools/Atelier/Gesto11Ref.py` no Shadyport, com `SHADYPORT_GESTO11_REF` a indicar o JSON de saída.
+3. Executar `python Tools/Atelier/BakeSaltoGASP.py --gasp <gasp.json> --ladrao <ladrao.json> --report <relatório>`.
+
+O bake mantém as rotações dentro dos limites articulares, medidos pelo ângulo total em relação à pose de referência. Sobe a bacia onde um pé desceria mais de 1,2 cm abaixo do chão e devolve erro se algum limite falhar. `--from-gesto11` gera um ficheiro com as pistas aprovadas, para confirmar que a alternativa ligada fica idêntica ao Gesto 11.

@@ -3,7 +3,11 @@
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "Serialization/MemoryReader.h"
+#include <atomic>
 
 namespace Gesto11
 {
@@ -15,6 +19,51 @@ namespace Gesto11
         // Average rotation of each track, the centre the upper body settles around.
         TArray<FQuat> Mean;
     };
+
+    // Where a library's air clips are cut, in seconds of its own clips. The defaults are Gesto 11's.
+    // Jump and RunningJump reach the apex at half their span and touch down at its end.
+    struct FAirTiming
+    {
+        double JumpTakeoff=.355, JumpSpan=.59, FallSpan=.76;
+        double RunTakeoff=.71, RunSpan=.14+6./13., RunLand=.85+6./13., RunEnd=1.8+6./13., RunCommit=1.48;
+        double LandEnd=.68, LandCommit=.13;
+        // A looping fall holds a drop longer than a jump instead of freezing on its last frame,
+        // and its clips are separate takes: they cross-fade instead of continuing each other.
+        bool bFallLoops=false;
+    };
+
+    // One clip after its header: samples at 60 Hz, pelvis translation then local rotations.
+    bool ReadClip(FMemoryReader& Reader,FClip& Clip,int32 Width,uint32 Bones)
+    {
+        Reader << Clip.Duration << Clip.Frames;
+        if (!(Clip.Duration>0 && Clip.Duration<=5) || Clip.Frames<2 || Clip.Frames>302) return false;
+        Clip.Data.SetNumUninitialized(Width*Clip.Frames);
+        Reader.Serialize(Clip.Data.GetData(),Clip.Data.Num()*sizeof(float));
+        if (Reader.IsError()) return false;
+        for (float V:Clip.Data) if (!FMath::IsFinite(V)) return false;
+        for (int32 J=0;J<Clip.Frames;++J)
+        {
+            const float* P=Clip.Data.GetData()+J*Width;
+            if (FMath::Abs(P[0]-FMath::Min(J/60.f,Clip.Duration))>.0001f) return false;
+            for (int32 K=5;K<Width;K+=4)
+                if (!FQuat(P[K],P[K+1],P[K+2],P[K+3]).IsNormalized()) return false;
+        }
+        Clip.Mean.SetNum(Bones);
+        for (uint32 K=0;K<Bones;++K)
+        {
+            const float* F=Clip.Data.GetData()+5+4*K;
+            const FQuat First(F[0],F[1],F[2],F[3]);
+            FVector4 Sum(0,0,0,0);
+            for (int32 J=0;J<Clip.Frames;++J)
+            {
+                const float* Q=F+J*Width;
+                const double Sign=First.X*Q[0]+First.Y*Q[1]+First.Z*Q[2]+First.W*Q[3]<0 ? -1. : 1.;
+                Sum+=FVector4(Q[0],Q[1],Q[2],Q[3])*Sign;
+            }
+            Clip.Mean[K]=FQuat(Sum.X,Sum.Y,Sum.Z,Sum.W).GetNormalized();
+        }
+        return true;
+    }
 
     struct FLibrary
     {
@@ -62,33 +111,8 @@ namespace Gesto11
                 if (!IsClip(I)) continue;
                 FClip& Clip=Clips[I];
                 int32 Id=-1;
-                Reader << Id << Clip.Duration << Clip.Frames;
-                if (Id!=I || !(Clip.Duration>0 && Clip.Duration<=5) || Clip.Frames<2 || Clip.Frames>302) return false;
-                Clip.Data.SetNumUninitialized(Width*Clip.Frames);
-                Reader.Serialize(Clip.Data.GetData(),Clip.Data.Num()*sizeof(float));
-                if (Reader.IsError()) return false;
-                for (float V:Clip.Data) if (!FMath::IsFinite(V)) return false;
-                for (int32 J=0;J<Clip.Frames;++J)
-                {
-                    const float* P=Clip.Data.GetData()+J*Width;
-                    if (FMath::Abs(P[0]-FMath::Min(J/60.f,Clip.Duration))>.0001f) return false;
-                    for (int32 K=5;K<Width;K+=4)
-                        if (!FQuat(P[K],P[K+1],P[K+2],P[K+3]).IsNormalized()) return false;
-                }
-                Clip.Mean.SetNum(Bones);
-                for (uint32 K=0;K<Bones;++K)
-                {
-                    const float* F=Clip.Data.GetData()+5+4*K;
-                    const FQuat First(F[0],F[1],F[2],F[3]);
-                    FVector4 Sum(0,0,0,0);
-                    for (int32 J=0;J<Clip.Frames;++J)
-                    {
-                        const float* Q=F+J*Width;
-                        const double Sign=First.X*Q[0]+First.Y*Q[1]+First.Z*Q[2]+First.W*Q[3]<0 ? -1. : 1.;
-                        Sum+=FVector4(Q[0],Q[1],Q[2],Q[3])*Sign;
-                    }
-                    Clip.Mean[K]=FQuat(Sum.X,Sum.Y,Sum.Z,Sum.W).GetNormalized();
-                }
+                Reader << Id;
+                if (Id!=I || !ReadClip(Reader,Clip,Width,Bones)) return false;
             }
             UE_LOG(LogTemp,Display,TEXT("Gesto11: loaded %d clips, %d tracks at 60 Hz"),Count,Names.Num());
             return Reader.AtEnd();
@@ -96,9 +120,8 @@ namespace Gesto11
 
         // Calm keeps that share of the clip's sway on the upper spine, neck and collars: the head
         // and shoulders stay readable instead of rocking with every breath or stride.
-        void Sample(int32 Id,double Time,const TArray<int32>& Map,int32 Hips,TArray<FTransform>& Pose,double Calm=1.) const
+        void Sample(const FClip& Clip,double Time,const TArray<int32>& Map,int32 Hips,TArray<FTransform>& Pose,double Calm=1.) const
         {
-            const FClip& Clip=Clips[Id];
             const int32 Index=FMath::Clamp(FMath::FloorToInt(Time*60.),0,Clip.Frames-2);
             const float* A=Clip.Data.GetData()+Width*Index;
             const float* B=A+Width;
@@ -120,6 +143,113 @@ namespace Gesto11
     {
         static const FLibrary Data;
         return Data;
+    }
+
+    // Alternative air clips for comparison (Salto A/B): jump, fall, landing and running jump baked
+    // from another source onto the same tracks as Gesto 11, with their own cut points.
+    // Content/Shadyport/Motion/SaltoGASP.bin: 'GASP', version 1, the Gesto 11 track names in order,
+    // ten cut points and the looping flag, then the clips (id, duration, frames, samples).
+    struct FOverlay
+    {
+        FClip Clips[SlotCount];
+        bool Has[SlotCount]={};
+        FAirTiming Air;
+        FDateTime Stamp;
+
+        static FString Path() { return FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/SaltoGASP.bin"); }
+
+        bool Load(const FLibrary& Base)
+        {
+            TArray<uint8> Bytes;
+            if (!Base.Valid || !FFileHelper::LoadFileToArray(Bytes,*Path())) return false;
+            Stamp=IFileManager::Get().GetTimeStamp(*Path());
+            FMemoryReader Reader(Bytes);
+            uint32 Magic=0,Version=0,Bones=0,Num=0;
+            float Hz=0;
+            Reader << Magic << Version << Bones << Num << Hz;
+            if (Magic!=0x50534147 || Version!=1 || Bones!=uint32(Base.Names.Num()) || !Num || Num>4 || Hz!=60) return false;
+            for (uint32 I=0;I<Bones;++I)
+            {
+                uint16 Length=0;
+                Reader << Length;
+                ANSICHAR Name[128]={};
+                if (!Length || Length>=sizeof(Name)) return false;
+                Reader.Serialize(Name,Length);
+                if (Reader.IsError() || FName(ANSI_TO_TCHAR(Name))!=Base.Names[I]) return false;
+            }
+            float Cut[10]={};
+            uint32 Loops=0;
+            for (float& C:Cut) { Reader << C; if (!FMath::IsFinite(C) || C<0 || C>5) return false; }
+            Reader << Loops;
+            Air.JumpTakeoff=Cut[0]; Air.JumpSpan=Cut[1]; Air.FallSpan=Cut[2]; Air.RunTakeoff=Cut[3]; Air.RunSpan=Cut[4];
+            Air.RunLand=Cut[5]; Air.RunEnd=Cut[6]; Air.RunCommit=Cut[7]; Air.LandEnd=Cut[8]; Air.LandCommit=Cut[9];
+            Air.bFallLoops=Loops!=0;
+            for (uint32 I=0;I<Num;++I)
+            {
+                int32 Id=-1;
+                Reader << Id;
+                if ((Id!=Jump && Id!=Fall && Id!=Land && Id!=RunningJump) || Has[Id]) return false;
+                if (!ReadClip(Reader,Clips[Id],Base.Width,Bones)) return false;
+                Has[Id]=true;
+            }
+            return !Reader.IsError() && Reader.AtEnd();
+        }
+    };
+
+    // Loaded overlays are never freed: a pose being sampled keeps its clip while a new file replaces it.
+    std::atomic<const FOverlay*> LiveOverlay{nullptr};
+
+#if !UE_BUILD_SHIPPING
+    TAutoConsoleVariable<int32> CVarSalto(TEXT("Shadyport.Salto"),1,
+        TEXT("Air clips: 1 SaltoGASP.bin (approved 2026-12-18, default), 0 the old Gesto 11 for comparison. Toggling to 1 reloads a changed file."));
+#endif
+
+    // Called once per update on the game thread.
+    bool Alternate()
+    {
+        static bool bWas=false;
+#if UE_BUILD_SHIPPING
+        const bool bOn=true;
+#else
+        static bool bParsed=false;
+        if (!bParsed)
+        {
+            bParsed=true;
+            if (FParse::Param(FCommandLine::Get(),TEXT("SaltoGASP"))) CVarSalto->Set(1,ECVF_SetByCommandline);
+        }
+        const bool bOn=CVarSalto.GetValueOnGameThread()==1;
+#endif
+        if (bOn && !bWas)
+        {
+            const FOverlay* Current=LiveOverlay.load();
+            if (!Current || IFileManager::Get().GetTimeStamp(*FOverlay::Path())!=Current->Stamp)
+            {
+                static TArray<TUniquePtr<FOverlay>> Kept;
+                TUniquePtr<FOverlay> Fresh=MakeUnique<FOverlay>();
+                if (Fresh->Load(Library()))
+                {
+                    LiveOverlay.store(Fresh.Get());
+                    Kept.Add(MoveTemp(Fresh));
+                    UE_LOG(LogTemp,Display,TEXT("Salto A/B: loaded %s"),*FOverlay::Path());
+                }
+                else UE_LOG(LogTemp,Warning,TEXT("Salto A/B: %s missing or invalid, keeping Gesto 11"),*FOverlay::Path());
+            }
+        }
+        bWas=bOn;
+        return bOn && LiveOverlay.load()!=nullptr;
+    }
+
+    const FClip& ClipOf(int32 Id,bool bAlt)
+    {
+        const FOverlay* Overlay=bAlt ? LiveOverlay.load() : nullptr;
+        return Overlay && Overlay->Has[Id] ? Overlay->Clips[Id] : Library().Clips[Id];
+    }
+
+    const FAirTiming& TimingOf(bool bAlt)
+    {
+        static const FAirTiming Approved;
+        const FOverlay* Overlay=bAlt ? LiveOverlay.load() : nullptr;
+        return Overlay ? Overlay->Air : Approved;
     }
 
     int32 Ground(const FVector& V,bool Low,double YawRate)
@@ -155,13 +285,16 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     using namespace Gesto11;
     const auto& Data=Library();
     if (!Data.Valid || !Actor.OnFootNow()) { *this=FShadyportMotionPlayer(); return; }
+    bAlt=Alternate();
+    const FAirTiming& Cut=TimingOf(bAlt);
+    auto ClipAt=[this](int32 Id)->const FClip& { return ClipOf(Id,bAlt); };
 #if !UE_BUILD_SHIPPING
     // Reproduce any gallery action on the actual avatar without a gameplay trigger.
     static int32 Study=[](){ int32 Id=-1; FParse::Value(FCommandLine::Get(),TEXT("Gesto11Clip="),Id); return Id; }();
     if (IsClip(Study) && Actor.IsLocallyControlled() && Actor.GetNetMode()==NM_Standalone)
     {
         Current=Study;
-        Time=FMath::Fmod(Time+Dt,double(Data.Clips[Study].Duration));
+        Time=FMath::Fmod(Time+Dt,double(ClipAt(Study).Duration));
         Blend=.16;
         bStudy=true;
         return;
@@ -195,16 +328,24 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     if (Movement->IsFlying()) Next=Glide;
     else if (Air)
     {
-        if (!bFalling) bRunningJump=Velocity.Z>0 && Velocity.Size2D()>330.;
-        if (bRunningJump)
+        if (!bFalling)
+        {
+            bRunningJump=Velocity.Z>0 && Velocity.Size2D()>330.;
+            bDropped=false;
+        }
+        // Falling past jump speed (a roof, a ledge) holds the fall loop where the library has one,
+        // and that drop lands on the landing clip instead of the running jump's own touchdown.
+        bDropped|=Cut.bFallLoops && Velocity.Z<-1.05*Movement->JumpZVelocity;
+        if (bRunningJump && !bDropped)
         {
             Next=RunningJump;
-            Start=.71;
+            Start=Cut.RunTakeoff;
         }
-        else if (Velocity.Z>0.) { Next=Jump; Start=.355; }
-        else { Next=Fall; Continuous=Current==Jump; }
+        // A library with its own descent keeps the jump down to the floor; only a drop loops the fall.
+        else if (Velocity.Z>0. || (Cut.bFallLoops && !bDropped)) { Next=Jump; Start=Cut.JumpTakeoff; }
+        else { Next=Fall; Continuous=!Cut.bFallLoops && Current==Jump; }
     }
-    else if (Slide || (WasSlide && Age<Data.Clips[Current].Duration && Velocity.Size2D()<330.))
+    else if (Slide || (WasSlide && Age<ClipAt(Current).Duration && Velocity.Size2D()<330.))
     {
         const bool bToLeft=(Move==EShadyportLowMove::SlideLeft)!=Stance.Mirrored;
         Next=Slide ? (Move==EShadyportLowMove::SlideFront ? FrontSlide : bToLeft ? LeftSlide : RightSlide) : Current;
@@ -218,12 +359,13 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     }
     else if (bFalling)
     {
-        Next=bRunningJump ? RunningJump : Land;
-        Start=bRunningJump ? .85+6./13. : 0.;
-        Continuous=true;
+        Next=bRunningJump && !bDropped ? RunningJump : Land;
+        Start=Next==RunningJump ? Cut.RunLand : 0.;
+        // Gesto 11's segments continue each other. Separate takes cross-fade, unless the same clip goes on.
+        Continuous=!Cut.bFallLoops || Next==Current;
     }
-    else if (Current==RunningJump && Age<1.8+6./13. && (Age<1.48 || Next==Run)) Next=RunningJump;
-    else if (Current==Land && Age<.68 && (Age<.13 || Next==Idle)) Next=Land;
+    else if (Current==RunningJump && Age<Cut.RunEnd && (Age<Cut.RunCommit || Next==Run)) Next=RunningJump;
+    else if (Current==Land && Age<Cut.LandEnd && (Age<Cut.LandCommit || Next==Idle)) Next=Land;
     else if (Next==Walk && (Current==Idle || (Current==StartStop && Age<.86))) Next=StartStop;
     else if (Next==Idle && Current==Walk) { Next=StartStop; Start=2.98; }
     else if (Next==Idle && Current==StartStop && Time>=2.98 && Age<3.84) Next=StartStop;
@@ -233,7 +375,7 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     if (Current!=Next || Restart || (bFalling && !Air) || (!bFalling && Air))
     {
         // Carry the normalized stride across gaits, as the approved gallery does.
-        if (IsGait(Current) && IsGait(Next) && !Restart) Start=Stride()*Data.Clips[Next].Duration;
+        if (IsGait(Current) && IsGait(Next) && !Restart) Start=Stride()*ClipAt(Next).Duration;
         // A settled gait fades out still playing. Anything else (a fade already under way, a one-shot)
         // keeps the last pose, as before.
         const bool bLive=IsGait(Current) && IsGait(Next) && !Restart && Blend>=.16 && !Local.IsEmpty();
@@ -249,20 +391,21 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
         Time=Age;
         LeavingTime+=Dt;
     }
-    if (Leaving!=INDEX_NONE) LeavingTime=FMath::Fmod(LeavingTime,double(Data.Clips[Leaving].Duration));
+    if (Leaving!=INDEX_NONE) LeavingTime=FMath::Fmod(LeavingTime,double(ClipAt(Leaving).Duration));
     bFalling=Air;
     if (Slide) Time=Start;
     // The apex and touchdown must follow the actual vertical velocity, even on a ledge.
     if (Air && (Next==RunningJump || Next==Jump || Next==Fall))
     {
         const double Phase=FMath::Clamp(.5-.5*Velocity.Z/FMath::Max(1.,double(Movement->JumpZVelocity)),0.,1.);
-        if (Next==RunningJump) Time=.71+Phase*(.14+6./13.);
-        else if (Next==Jump) Time=.355+Phase*.59;
-        else Time=(Phase-.5)*.76;
+        if (Next==RunningJump) Time=Cut.RunTakeoff+Phase*Cut.RunSpan;
+        else if (Next==Jump) Time=Cut.JumpTakeoff+Phase*Cut.JumpSpan;
+        // A looping fall just plays on.
+        else if (!Cut.bFallLoops) Time=(Phase-.5)*Cut.FallSpan;
     }
 
-    const double Duration=Data.Clips[Next].Duration;
-    const bool OneShot=Slide || WasSlide || Next==Jump || Next==Fall || Next==Land || Next==RunningJump;
+    const double Duration=ClipAt(Next).Duration;
+    const bool OneShot=Slide || WasSlide || Next==Jump || (Next==Fall && !Cut.bFallLoops) || Next==Land || Next==RunningJump;
     Time=OneShot ? FMath::Min(Time,Duration) : FMath::Fmod(Time,Duration);
     Blend=FMath::Min(.16,Blend+Dt);
 }
@@ -329,10 +472,10 @@ bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh)
 #endif
     Local=Ref.GetRefBonePose();
     const double Calm=bRaw || Current!=Idle ? 1. : .35;
-    Data.Sample(Current,Time,Indices,Pelvis,Local,Calm);
+    Data.Sample(ClipOf(Current,bAlt),Time,Indices,Pelvis,Local,Calm);
     if (bStudy)
     {
-        const FClip& Clip=Data.Clips[Current];
+        const FClip& Clip=ClipOf(Current,bAlt);
         const int32 J=FMath::Min(FMath::FloorToInt(Time*60.),Clip.Frames-2);
         const float* P=Clip.Data.GetData()+Data.Width*J;
         const double Alpha=FMath::Clamp((Time-P[0])/FMath::Max(1.e-8,double(P[Data.Width]-P[0])),0.,1.);
@@ -341,7 +484,7 @@ bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh)
     if (Blend<.16 && Leaving!=INDEX_NONE && Previous.Num()==Local.Num())
     {
         Previous=Ref.GetRefBonePose();
-        Data.Sample(Leaving,LeavingTime,Indices,Pelvis,Previous,Leaving!=Idle ? 1. : .35);
+        Data.Sample(ClipOf(Leaving,bAlt),LeavingTime,Indices,Pelvis,Previous,Leaving!=Idle ? 1. : .35);
     }
     if (Blend<.16 && Previous.Num()==Local.Num())
     {
