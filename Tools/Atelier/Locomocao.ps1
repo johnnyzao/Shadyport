@@ -1,13 +1,9 @@
-# Alterna a locomoção A/B (Gesto 11 <-> GASP) e o porte da arma na sessão Live aberta, sem consola.
+# Alterna a locomoção A/B (Gesto 11 <-> GASP) na sessão Live aberta, sem consola. A arma vai sempre para cima.
 # Usa a porta MCP nativa do UE 5.9 que o Tools/Shadyport.ps1 Live já liga.
-#   .\Tools\Atelier\Locomocao.ps1               alterna locomoção e porte juntos
-#   .\Tools\Atelier\Locomocao.ps1 GASP          força o GASP (o porte fica com uma mão)
+#   .\Tools\Atelier\Locomocao.ps1               alterna a locomoção
+#   .\Tools\Atelier\Locomocao.ps1 GASP          força o GASP
 #   .\Tools\Atelier\Locomocao.ps1 Gesto11       volta ao aprovado (Gesto 11)
-#   .\Tools\Atelier\Locomocao.ps1 GASP -Porte 1 estudo de duas mãos; -Porte 0 porte aprovado com uma mão
-#   .\Tools\Atelier\Locomocao.ps1 GASP -Porte 3 todas as armas para cima, de pé na mão direita
-#   .\Tools\Atelier\Locomocao.ps1 GASP -Baixo 30 -Alto 80   ângulos da rifle e da pistola, em graus
-param([ValidateSet('Toggle','GASP','Gesto11')][string]$Mode='Toggle',
-      [ValidateSet(-1,0,1,2,3)][int]$Porte=-1, [double]$Baixo=-1, [double]$Alto=-1)
+param([ValidateSet('Toggle','GASP','Gesto11')][string]$Mode='Toggle')
 $ErrorActionPreference='Stop'
 
 $Sessions=@(Get-CimInstance Win32_Process -Filter "Name='UnrealEditor.exe'" |
@@ -34,16 +30,8 @@ foreach ($S in $Sessions) {
     $Now=Invoke-Console $S.Port 'GetCVarValue' @{ name='Shadyport.Locomocao' }
     if ($null -eq $Now) { Write-Warning "Sessão $($S.Id): esta compilação não tem Shadyport.Locomocao."; continue }
     $On=switch ($Mode) { 'GASP' {$true} 'Gesto11' {$false} default { $Now -ne '1' } }
-    $Style=if ($Porte -ge 0) { $Porte } else { 0 }
     Invoke-Console $S.Port 'SetCVarValue' @{ name='Shadyport.Locomocao'; value=$(if ($On) {'1'} else {'0'}) } | Out-Null
-    Invoke-Console $S.Port 'SetCVarValue' @{ name='Shadyport.Porte'; value="$Style" } | Out-Null
-    if ($Baixo -ge 0) { Invoke-Console $S.Port 'SetCVarValue' @{ name='Shadyport.PorteBaixo'; value="$Baixo" } | Out-Null }
-    if ($Alto -ge 0) { Invoke-Console $S.Port 'SetCVarValue' @{ name='Shadyport.PorteAlto'; value="$Alto" } | Out-Null }
     $Got=Invoke-Console $S.Port 'GetCVarValue' @{ name='Shadyport.Locomocao' }
-    $Hold=Invoke-Console $S.Port 'GetCVarValue' @{ name='Shadyport.Porte' }
-    $Low=Invoke-Console $S.Port 'GetCVarValue' @{ name='Shadyport.PorteBaixo' }
-    $High=Invoke-Console $S.Port 'GetCVarValue' @{ name='Shadyport.PorteAlto' }
     $Label=if ($Got -eq '1') {'GASP'} else {'Gesto 11'}
-    $HoldLabel=switch ($Hold) { '1' {"estudo: rifle com duas mãos ($Low°)"} '2' {"estudo: rifle com duas mãos, pistola em cima ($High°)"} '3' {"estudo: todas as armas para cima, de pé na mão direita"} default {'uma mão (aprovado)'} }
-    Write-Host "Sessão $($S.Id) (porta $($S.Port)): locomoção = $Label, porte = $HoldLabel"
+    Write-Host "Sessão $($S.Id) (porta $($S.Port)): locomoção = $Label"
 }

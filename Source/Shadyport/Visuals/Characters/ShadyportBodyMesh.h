@@ -36,7 +36,7 @@ public:
     // Raises or lowers the torso so the held barrel follows the view pitch.
     // Grip is the model rotation relative to HandGrip_R.
     void SetAim(float Pitch,float Weight,const FQuat& Grip,float Dt,bool bInstant);
-    // Porte 3 (weapon up): eased 0..1 ramp of the up carry, used outside the draw and holster
+    // Porte (weapon up): eased 0..1 ramp of the up carry, used outside the draw and holster
     // gesture (reloads, slides); the gesture's own clock blends the up hold in and out.
     void SetUpCarry(bool bWant,float Dt);
     // Holds the clip's first frame on the torso, from spine_01 up, over the current legs.

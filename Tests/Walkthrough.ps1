@@ -19,7 +19,7 @@ param(
     [ValidateSet(30,60,120)][int]$Fps=60,
     # Window size as WIDTHxHEIGHT, e.g. 1280x960 to check 4:3 stretched play.
     [ValidatePattern('^\d{3,4}x\d{3,4}$')][string]$Resolution,
-    # Extra command-line switches for every process, e.g. '-LocomocaoGASP -PorteGASP' for the A/B studies.
+    # Extra command-line switches for every process, e.g. '-LocomocaoGASP' for the A/B study.
     [ValidatePattern('^(\s*-[A-Za-z][A-Za-z0-9_.=]*)*\s*$')][string]$Extra
 )
 $ErrorActionPreference='Stop'
