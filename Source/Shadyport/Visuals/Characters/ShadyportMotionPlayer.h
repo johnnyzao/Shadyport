@@ -31,6 +31,9 @@ struct FShadyportMotionPlayer
     // Normalized stride, shared with the free arm. Negative outside the gaits.
     bool CrouchStudy() const;
     double Stride() const;
+#if !UE_BUILD_SHIPPING
+    void LayerCarry(const FReferenceSkeleton& Ref,TArrayView<FTransform> Pose,double Weight) const;
+#endif
     bool Sample(const USkeletalMesh& Mesh,bool Equipped=false);
     bool Apply(const USkeletalMesh& Mesh, TArrayView<FTransform> Pose, bool FreeHands, double Floor);
     bool bStudy=false;

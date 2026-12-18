@@ -34,7 +34,11 @@ bind = np.array(bind) @ P
 
 
 def frames():
-    data = open(folder + '/skin.bin', 'rb').read()
+    import mmap
+    with open(folder + '/skin.bin', 'rb') as source:
+        if not source.seek(0, 2):
+            return
+        data = mmap.mmap(source.fileno(), 0, access=mmap.ACCESS_READ)
     o = 0
     while o < len(data):
         case = data[o:o + 16].split(b'\0')[0].decode(); o += 16
@@ -137,7 +141,7 @@ for case, design, age, M in frames():
         lo, hi = span.get(k, (v, v)); span[k] = (min(lo, v), max(hi, v))
         rom = ROM[LIMIT[k.rsplit('_', 1)[0] if k[-2] == '_' else k]]
         if v < rom[0] - SLACK or v > rom[1] + SLACK:
-            key = (case, k)
+            key = (case, design, k)
             if key not in bad or abs(v) > abs(bad[key][0]): bad[key] = (v, age)
 
 print(f'{count} fotogramas')
@@ -145,8 +149,8 @@ for k in sorted(span):
     lo, hi = span[k]
     print(f'  {k:22s} {lo:7.1f} .. {hi:7.1f}')
 if bad:
-    for (case, k), (v, age) in sorted(bad.items()):
-        print(f'FORA {case} {k} = {v:.1f} aos {age:.3f} s')
+    for (case, design, k), (v, age) in sorted(bad.items()):
+        print(f'FORA {case} d{design} {k} = {v:.1f} aos {age:.3f} s')
     print('SHADYPORT_TEST FAIL amplitudes')
     sys.exit(1)
 print('SHADYPORT_TEST PASS amplitudes' if count else 'SHADYPORT_TEST FAIL amplitudes (sem fotogramas)')

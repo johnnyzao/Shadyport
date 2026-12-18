@@ -114,7 +114,11 @@ def trunk_depth(P, M):
 
 
 def frames():
-    data = open(folder + '/skin.bin', 'rb').read()
+    import mmap
+    with open(folder + '/skin.bin', 'rb') as source:
+        if not source.seek(0, 2):
+            return
+        data = mmap.mmap(source.fileno(), 0, access=mmap.ACCESS_READ)
     o = 0
     while o < len(data):
         case = data[o:o + 16].split(b'\0')[0].decode(); o += 16
@@ -132,6 +136,7 @@ def frames():
 
 # Malhas que o corpo leva (arma, mochila), no seu próprio espaço.
 props = {}
+open_meshes = set()
 def prop(name):
     if name not in props:
         try:
@@ -140,6 +145,13 @@ def prop(name):
                 p = line.split()
                 (v if p[0] == 'v' else f).append([float(x) for x in p[1:]] if p[0] == 'v' else [int(x) for x in p[1:]])
             props[name] = (np.array(v), np.array(f))
+            # As costuras UV duplicam posições. Soldar apenas para contar arestas.
+            if f:
+                _, ids = np.unique(np.asarray(v), axis=0, return_inverse=True)
+                faces = ids.reshape(-1)[np.asarray(f)]
+                edges = np.sort(np.stack((faces, np.roll(faces, 1, axis=1)), axis=2).reshape(-1, 2), axis=1)
+                if np.any(np.unique(edges, axis=0, return_counts=True)[1] != 2):
+                    open_meshes.add(name)
         except FileNotFoundError:
             props[name] = None
     return props[name]
@@ -186,6 +198,21 @@ def inside(P, A, B, C):
     return hit.sum(1) % 2 == 1
 
 
+def contact_inside(points, A, B, C, name):
+    # A paridade de um raio isolado depende de onde sai numa malha aberta.
+    # Verificar os dois sentidos em três eixos. Um empate conta como contacto.
+    first = inside(points, A, B, C)
+    if name not in open_meshes:
+        return first
+    votes = first.astype(np.uint8)
+    for axis, sign in ((0, -1), (1, 1), (1, -1), (2, 1), (2, -1)):
+        votes += inside(*(sign * np.roll(x, axis, axis=1) for x in (points, A, B, C)))
+    return votes >= 3
+
+
+accessories = {'SM_' + part for part in (
+    'Boia', 'VigiaFarol', 'Astrolabio', 'DobraCais', 'EstivaDupla', 'PorDoSol',
+    'Concha', 'Rebojo', 'BrumaBaixa', 'TagFarol', 'TagMare')}
 worst = {}
 count = 0
 grips = {}
@@ -222,11 +249,12 @@ for case, design, age, floor, items, P, M in frames():
         A, B, C = V[mesh[1][:, 0]], V[mesh[1][:, 1]], V[mesh[1][:, 2]]
         idx = np.nonzero(near_)[0]
         dist = np.concatenate([tri_distance(P[idx[i:i + 64]], A, B, C) for i in range(0, len(idx), 64)])
-        ins = np.concatenate([inside(P[idx[i:i + 64]], A, B, C) for i in range(0, len(idx), 64)])
+        ins = np.concatenate([contact_inside(P[idx[i:i + 64]], A, B, C, name) for i in range(0, len(idx), 64)])
         depth = np.where(ins, dist, 0)
         for s_ in set(vseg[idx][depth > TOL]): put(s_ + '->' + name, depth[vseg[idx] == s_].max())
-        hand = vseg[idx] == 'mao_r'
-        if 'Mochila' not in name and hand.any():
+        hand = vseg[idx] == ('mao_l' if case.endswith('_l') else 'mao_r')
+        # Attachments participate in collisions but are not the palm contact.
+        if 'Mochila' not in name and name not in accessories and hand.any():
             gap = np.where(ins[hand], 0, dist[hand]).min()
             key = (case, design, name)
             grips[key] = max(grips.get(key, 0), gap)
@@ -236,7 +264,8 @@ for case, design, age, floor, items, P, M in frames():
 
 print(f'{count} fotogramas verificados, tolerância {TOL} cm')
 for (case, design, name), gap in sorted(grips.items()):
-    print(f'PEGA {case} d{design} {name}: folga máxima da mão direita {gap:.1f} cm' + ('  <- a flutuar' if gap > TOL else ''))
+    side = 'esquerda' if case.endswith('_l') else 'direita'
+    print(f'PEGA {case} d{design} {name}: folga máxima da mão {side} {gap:.1f} cm' + ('  <- a flutuar' if gap > TOL else ''))
 if not worst:
     print('SEM COLISOES')
     sys.exit(0)

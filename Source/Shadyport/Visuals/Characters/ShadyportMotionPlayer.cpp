@@ -440,6 +440,10 @@ namespace Gesto11
     }
 }
 
+#if !UE_BUILD_SHIPPING
+#include "ShadyportCarryLayers.h"
+#endif
+
 bool ShadyportConsume::RepairGASP()
 {
 #if UE_BUILD_SHIPPING
@@ -488,6 +492,9 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     using namespace Gesto11;
     const auto& Data=Library();
     if (!Data.Valid || !Actor.OnFootNow()) { *this=FShadyportMotionPlayer(); return; }
+#if !UE_BUILD_SHIPPING
+    ShadyportCarryLayers::Update(Actor,Dt);
+#endif
     bAlt=Alternate();
     UpdateLow();
     GGround=GroundAlternate(ShadyportConsume::RepairGASP());

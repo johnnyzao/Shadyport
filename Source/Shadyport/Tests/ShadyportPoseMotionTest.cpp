@@ -22,6 +22,9 @@
 #include "ShadyportSkinSample.h"
 #include "ShadyportTradeRules.h"
 #include "ShadyportConsume.h"
+#include "ShadyportEstaleiro.h"
+#include "ShadyportConnection.h"
+#include "ShadyportCaldeira.h"
 
 // -PoseSkin: the visible body's deformed skin (with its body morphs), every other frame, and the props it
 // carries (weapon, backpack), for the collision check of Tests/pele.py: no body part may enter another,
@@ -264,7 +267,9 @@ struct FShadyportPoseMotionTest
         static const FCase Flips[]={{TEXT("flip_ad"),A|(D<<8)},{TEXT("flip_ws"),W|(S<<8)},
             {TEXT("flip_wd"),W|(D<<8)},{TEXT("flip_aim_ad"),A|Aim|((D|Aim)<<8)},{TEXT("flip_aim_ws"),W|Aim|((S|Aim)<<8)},
             {TEXT("flip_sprint_ad"),A|Sprint|((D|Sprint)<<8)}};
-        constexpr int32 Poses=UE_ARRAY_COUNT(Cases)*4, Total=Poses+UE_ARRAY_COUNT(Flips);
+        static const bool Catalog=FParse::Param(FCommandLine::Get(),TEXT("PoseCatalog")) && FParse::Param(FCommandLine::Get(),TEXT("PoseLayerAB"));
+        const int32 Profiles=Catalog ? Estaleiro::Count+int32(Caldeira::Count) : 2;
+        const int32 Poses=UE_ARRAY_COUNT(Cases)*2*Profiles, Total=Poses+UE_ARRAY_COUNT(Flips);
         static const FVector Start(-14200,-11500,3598);
         static const TCHAR* const Joints[]={TEXT("pelvis"),TEXT("spine_05"),TEXT("clavicle_l"),TEXT("clavicle_r"),
             TEXT("upperarm_l"),TEXT("upperarm_r"),TEXT("thigh_l"),TEXT("thigh_r"),TEXT("calf_l"),TEXT("calf_r")};
@@ -356,8 +361,28 @@ struct FShadyportPoseMotionTest
             return;
         }
         const bool Flip=Step>=Poses;
-        const int32 Design=Flip ? 0 : (Step/UE_ARRAY_COUNT(Cases))%2;
-        const bool Left=!Flip && Step/UE_ARRAY_COUNT(Cases)>=2;
+        const int32 Profile=Flip ? 0 : (Step/UE_ARRAY_COUNT(Cases))%Profiles;
+        const int32 Design=Profile<Estaleiro::Count ? Profile : 1;
+        if (Catalog)
+        {
+            // Use the yard's real equipment slot. Setting PrimaryDesign alone
+            // would leave the character empty-handed for a stored weapon.
+            auto* Yard=CastChecked<AShadyportPlayerController>(PC);
+            if (R.DesignIndex()!=Design || !Yard->FieldOwnsDesign(Design) || R.bHolstered)
+            {
+                if (!Yard->EquipPatioItem(R,Design))
+                {
+                    UE_LOG(LogTemp,Error,TEXT("SHADYPORT_TEST FAIL pose_motion equip=%d"),Design);
+                    FPlatformMisc::RequestExit(false);
+                    return;
+                }
+            }
+            R.Utility=Profile<Estaleiro::Count ? 0 : Profile-Estaleiro::Count+1;
+            if (auto* Identity=R.GetPlayerState<AShadyportPlayerState>()) Identity->MarketPack=1+Profile%5;
+            R.Pendant=Profile%3;
+            R.AccessorySet=uint64(21*(1+Profile%3))<<(6*Design);
+        }
+        const bool Left=!Flip && int32(Step/UE_ARRAY_COUNT(Cases))>=Profiles;
         R.PerspectiveOptions.ShoulderMode=Left ? ShadyportSettings::EShoulderMode::Left : ShadyportSettings::EShoulderMode::Right;
         const FCase& Case=Flip ? Flips[Step-Poses] : Cases[Step%UE_ARRAY_COUNT(Cases)];
         // -PoseJumps: each case starts still and settles for Lead seconds after the teleport, so a jump
@@ -371,6 +396,27 @@ struct FShadyportPoseMotionTest
         // -PoseDraw: put the weapon away at 1 s and draw it again at 2.6 s, standing and running, with the
         // rifle and the pistol, on the right shoulder.
         const int32 InCase=Step%UE_ARRAY_COUNT(Cases);
+        // Exercise the same key as the standalone Patio comparison, once before the first run.
+        static const bool LayerAB=FParse::Param(FCommandLine::Get(),TEXT("PoseLayerAB"));
+        static const bool Benchmark=FParse::Param(FCommandLine::Get(),TEXT("PoseBenchmark"));
+        static const bool Paired=Benchmark && LayerAB && !Catalog && FParse::Param(FCommandLine::Get(),TEXT("PoseBenchPairs"));
+        static int32 Trial=0;
+        if (Benchmark)
+        {
+            static double LastTime=FPlatformTime::Seconds();
+            const double Sample=FPlatformTime::Seconds();
+            if (Age>=1. && Age<2.2)
+                UE_LOG(LogTemp,Display,TEXT("CARRY_FRAME %d %.5f trial=%d"),Step,(Sample-LastTime)*1000.,Trial);
+            LastTime=Sample;
+        }
+        static int32 KeyStage=0;
+        // Start on A, switch twice per sequence (ABBA) and leave each state
+        // at least 0.7 seconds to settle before timing the same movement.
+        if (LayerAB && (Paired ? (Trial==1 || Trial==3) : Step==0) && Age>.25 && KeyStage<2)
+        {
+            const bool Press=KeyStage++==0;
+            PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Insert,Press ? IE_Pressed : IE_Released,Press ? 1.f : 0.f));
+        }
         const bool bDrawing=bDraw && !Flip && Step<2*int32(UE_ARRAY_COUNT(Cases)) && InCase<=2;
         // -PoseJumps: the body every frame, relative to the pelvis, for Tests/saltos.py to find any pose that
         // snaps from one frame to the next, in every case and every transition.
@@ -471,8 +517,9 @@ struct FShadyportPoseMotionTest
             // -PoseSkin=<folder>: the skin for Tests/pele.py, without the screenshots of -PoseShots.
             static FString SkinFolder;
             static const bool bSkin=FParse::Value(FCommandLine::Get(),TEXT("PoseSkin="),SkinFolder);
-            if (bSkin && GFrameCounter%2==0)
-                ShadyportPoseSkin::Dump(R,*Body,SkinFolder,*(FString(Case.Name)+(Left ? TEXT("_l") : TEXT(""))),Design,Age);
+            static const bool EveryFrame=FParse::Param(FCommandLine::Get(),TEXT("PoseEveryFrame"));
+            if (bSkin && (EveryFrame || GFrameCounter%2==0))
+                ShadyportPoseSkin::Dump(R,*Body,SkinFolder,*(FString(Case.Name)+(Left ? TEXT("_l") : TEXT(""))),Profile,Age);
             LastYaw=Yaw; HasLast=true;
             LastClip=Body->Motion.Clip();
             if (Flip && FParse::Param(FCommandLine::Get(),TEXT("PoseTrace")))
@@ -549,7 +596,18 @@ struct FShadyportPoseMotionTest
         Passed&=Ok;
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_POSE %s design=%d left=%d collar=%.1f/%.1f arm=%.1f/%.1f yaw_rate=%.0f yaw_accel=%.0f travel=%.0f switches=%d snap=%.0f@%s ok=%d"),
             Case.Name,Design,Left,Worst[0],Worst[1],Worst[2],Worst[3],MaxRate,MaxJerk,Travel,Switches,Snap,Joints[SnapBone],Ok);
+        if (Paired)
+        {
+            KeyStage=0;
+            Trial=(Trial+1)%4;
+            if (Trial!=0) { Begin(); return; }
+        }
         ++Step;
+        if (LayerAB && Step%UE_ARRAY_COUNT(Cases)==5)
+        {
+            Step+=UE_ARRAY_COUNT(Cases)-5;
+            if (Step==Poses) Step=Total;
+        }
         // -PoseQuick stops after the rifle held low: idle, run and sprint on the right shoulder.
         if (Step==3 && FParse::Param(FCommandLine::Get(),TEXT("PoseQuick"))) Step=Total;
         Begin();

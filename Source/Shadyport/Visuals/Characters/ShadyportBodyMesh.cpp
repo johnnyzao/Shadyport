@@ -585,6 +585,9 @@ namespace
 // Porte (approved 2026-12-18): every weapon is carried up in the right hand beside the head,
 // over the GASP or Gesto 11 gait. The old one-hand carry at the side and the low and high ready studies were
 // retired the same day.
+#if !UE_BUILD_SHIPPING
+#include "ShadyportCarryStudy.h"
+#endif
 #include "ShadyportCarryLimits.inl"
 namespace ShadyportReady
 {
@@ -1305,6 +1308,11 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             const USkeletalMeshSocket* Socket=Mesh->FindSocket(GripName);
             const int32 Grip=Ref.FindBoneIndex(Socket ? Socket->BoneName : GripName);
             const FQuat Sight=Socket ? Socket->GetSocketLocalTransform().GetRotation()*AimGrip : AimGrip;
+#if !UE_BUILD_SHIPPING
+            if (bSampled && ShadyportCarryLayers::WeightFor(Runner)>.001 &&
+                Runner->GetCharacterMovement()->IsMovingOnGround() && ShootRecoil==0.f)
+                Motion.LayerCarry(Ref,Pose,UpHold*UpGesture*(1.-CrouchUpper)*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight))));
+#endif
             // Raising the sights eases out of the up hold on the same curve the shot pose eases in.
             ShadyportReady::ApplyUp(Pose,Ref,UpHold*UpGesture*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight))),Grip,Sight);
         }
@@ -1695,6 +1703,50 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             ShadyportSupportGrip::Apply(Pose,Ref,HeldGrip*(Socket ? Socket->GetSocketLocalTransform() : FTransform::Identity)*Pose[Grip],
                 0,SupportWeight*(1.f-MirrorWeight));
     }
+#if !UE_BUILD_SHIPPING
+    if (bSampled && Runner && ShootClip.Get() && !Runner->Downed() && !Runner->ShowConsumeGesture() &&
+        !Runner->HasCase() && !CarFloored(*Runner) && Runner->GetCharacterMovement()->IsMovingOnGround())
+    {
+        const double Weight=ShadyportCarryLayers::WeightFor(Runner)*FMath::SmoothStep(0.,1.,double(UpLinear))*
+            (1.-CrouchUpper)*(1.-SlideWeight)*(1.-Runner->TuckBlend);
+        if (Weight>.001)
+        {
+            for (const USceneComponent* Child:GetAttachChildren())
+            {
+                const auto* Worn=Cast<USkeletalMeshComponent>(Child);
+                if (!Worn || !Worn->ComponentHasTag(TEXT("ShadyportStreet")) || !Worn->GetSkeletalMeshAsset()) continue;
+                auto& Bones=GetEditableComponentSpaceTransforms();
+                const double Floor=-FMath::Clamp(double(Runner->GetCharacterMovement()->CurrentFloor.GetDistanceToFloor()),0.,4.);
+                ShadyportCarryLimits::Apply(Bones,Mesh->GetRefSkeleton(),Worn->GetSkeletalMeshAsset()->GetRefSkeleton(),
+                    Weight,ShootWeight,MirrorWeight>.5f,Floor);
+                PlaceHeldModel(Bones,Mesh->GetRefSkeleton());
+                // Grip offsets in model centimetres. The mirrored model turns
+                // about Y, so interpolate the two sockets with the shoulder.
+                if (auto* Held=HeldModel.Get(); Held && Held->GetAttachParent()==this &&
+                    Held->GetAttachSocketName()==NAME_None && (Runner->DesignIndex()==0 || Runner->DesignIndex()==1))
+                {
+                    const double Side=2.*MirrorWeight-1.;
+                    const FVector RestOffset=Runner->DesignIndex()==0
+                        ? FMath::Lerp(FVector(3.19,-1.17,3.36),FVector(3.134,3.735,.623),double(MirrorWeight))
+                        : FVector(.35,2.*Side,0.);
+                    const FVector Sight=Runner->DesignIndex()==0
+                        ? FMath::Lerp(FVector(1.92,-3.28,-3.5),FVector(2.7,2.92,-2.21),double(MirrorWeight))
+                        : FVector(.3,2.1*Side,-.35);
+                    FTransform Relative=Held->GetRelativeTransform();
+                    Relative.AddToTranslation(Relative.GetRotation().RotateVector(FMath::Lerp(RestOffset,Sight,double(ShootWeight))*Weight));
+                    if (Runner->DesignIndex()==0)
+                    {
+                        // Roll the stock clear of the sleeve only in high carry.
+                        const FVector Turn=FMath::Lerp(FVector(-.0025,.047,.024),FVector(.42266,.18354,.2513),double(MirrorWeight));
+                        Relative.SetRotation(Relative.GetRotation()*FQuat(Turn.GetSafeNormal(),Turn.Size()*(1.-ShootWeight)*Weight));
+                    }
+                    Held->SetRelativeTransform(Relative);
+                }
+                break;
+            }
+        }
+    }
+#endif
     Super::FinalizeBoneTransform();
 }
 

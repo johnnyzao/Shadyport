@@ -1,5 +1,6 @@
 #if !UE_BUILD_SHIPPING
 #include "ShadyportGame.h"
+#include "ShadyportCarryStudy.h"
 #include "ShadyportBodyMesh.h"
 #include "ShadyportKeys.h"
 #include "EngineUtils.h"
@@ -70,6 +71,12 @@ namespace ShadyportGestoTest
         static double Start=Now,Last=-1.;
         const double T=Now-Start;
         if (T>25.) return;
+        static bool Reported=false;
+        if (!Reported && ShadyportCarryLayers::WeightFor(&P)>.99 && P.GetVelocity().Size2D()>85.)
+        {
+            UE_LOG(LogTemp,Display,TEXT("CARRY_NET moving role=%s"),P.IsLocallyControlled() ? TEXT("owner") : TEXT("proxy"));
+            Reported=true;
+        }
         if (P.IsLocallyControlled())
         {
             auto* PC=Cast<APlayerController>(P.GetController());

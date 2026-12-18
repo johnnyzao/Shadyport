@@ -1,5 +1,7 @@
 // European Portuguese (pt-PT). Left: the English text used in the source. Right: what the player reads.
 // Keep the same values (%d, %s, %.1f) in the same order. Tests/idiomas.py checks this table.
+{TEXT("A - Current carry"),TEXT("A - Porte atual")},
+{TEXT("B - GASP layers"),TEXT("B - Camadas GASP")},
 {TEXT("Could not join the match."),TEXT("Não foi possível entrar na partida.")},
 {TEXT("Connection to the host lost."),TEXT("Ligação ao anfitrião perdida.")},
 {TEXT("The two games have different versions. Update both and try again."),TEXT("Os dois jogos têm versões diferentes. Atualiza os dois e tenta de novo.")},
