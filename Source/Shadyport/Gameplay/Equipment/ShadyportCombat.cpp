@@ -310,6 +310,7 @@ void AShadyportCharacter::UpdateState(float Dt)
                     BodyMesh->AttachToComponent(GetCapsuleComponent(),FAttachmentTransformRules::KeepRelativeTransform);
                     BodyMesh->SetRelativeLocationAndRotation(FVector(0,0,-92),FRotator(0,-90,0));
                 }
+                CastChecked<UShadyportBodyMesh>(BodyMesh)->ForgetDown();
                 BodyMesh->SetOwnerNoSee(false);
                 ShadyportRunnerAppearance::UpdateOwnerVisibility(*BodyMesh);
                 BodyMesh->SetCollisionProfileName(TEXT("Ragdoll"));

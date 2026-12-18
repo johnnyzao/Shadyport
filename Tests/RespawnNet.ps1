@@ -52,7 +52,13 @@ try {
     if ($shots.Count -ne 4) { throw "Expected 4 shots, got $($shots.Count)" }
     $missed=@($shots | Where-Object { [int]$_.Matches[0].Groups[3].Value -le 0 })
     if ($missed) { throw "Missed: $(($missed | ForEach-Object { 'life='+$_.Matches[0].Groups[1].Value+' shot='+$_.Matches[0].Groups[2].Value }) -join ', ')" }
-    Write-Output 'PASS 4/4 shots land under the reticle before and after the respawn'
+    # The camera the client shot from must be the one the server rebuilds (a knock's stand-up must not ride along).
+    $attacker=Join-Path $dir $(if ($Listen) {'server.log'} else {'attacker.log'})
+    $gaps=@(Select-String -LiteralPath $attacker -Pattern 'role=client life=(\d) shot=(\d) third=.* gap=([\d.]+)')
+    if ($gaps.Count -ne 4) { throw "Expected 4 camera checks, got $($gaps.Count)" }
+    $off=@($gaps | Where-Object { [double]$_.Matches[0].Groups[3].Value -gt 10 })
+    if ($off) { throw "Camera off the server camera: $(($off | ForEach-Object { 'life='+$_.Matches[0].Groups[1].Value+' gap='+$_.Matches[0].Groups[3].Value }) -join ', ')" }
+    Write-Output 'PASS 4/4 shots land under the reticle before and after the respawn, camera within 10 cm of the server camera'
 } catch {
     $KeepLogs=$true
     throw

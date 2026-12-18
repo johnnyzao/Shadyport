@@ -73,6 +73,10 @@ public:
     FVector DownEyeAhead() const;
     // True while a Caído clip owns the body: the owner sees it in first person instead of the camera arms.
     bool ShowsOwnBody() const;
+    // Eliminated while knocked: the next life starts standing. Without this the respawn played the
+    // knock's stand-up at the spawn, and the eyes (the camera) rode its head off the capsule while the
+    // server still fired from the capsule's eyes: shots landed away from the reticle.
+    void ForgetDown() { bDownSeen=bSnapRise=bSnapFall=false; RiseStart=-100; LastFinal.Reset(); }
     // The weapon is stowed for the knock or a revive; the rig redraws it when this clears.
     bool bStowed=false;
     virtual void TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* TickFunction) override;

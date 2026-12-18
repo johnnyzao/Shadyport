@@ -8,6 +8,7 @@
 #include "ShadyportGame.h"
 #include "ShadyportPerspective.h"
 #include "ShadyportBodyMesh.h"
+#include "AnimationRuntime.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
@@ -28,6 +29,8 @@ namespace
         return ShadyportPerspective::Place(*R.GetWorld(),&R,Start,View,Third,Aim,Unused,Offset,Side);
     }
 
+    FVector HeadCentre(const AShadyportCharacter& R);
+
     // Where this machine holds the victim's head: the body asset, the head bone and the pose playing.
     FString Body(const AShadyportCharacter& R)
     {
@@ -35,11 +38,26 @@ namespace
         const auto* Asset=Mesh->GetSkeletalMeshAsset();
         const int32 Head=Mesh->GetBoneIndex(TEXT("head"));
         const FVector At=Head!=INDEX_NONE ? Mesh->GetBoneLocation(TEXT("head")) : FVector::ZeroVector;
-        return FString::Printf(TEXT("asset=%s ext=%.1f head=%s headz=%.1f anim=%s mode=%d tick=%d"),
-            Asset ? *Asset->GetName() : TEXT("none"),Asset ? Asset->GetImportedBounds().BoxExtent.Z : 0.,
+        return FString::Printf(TEXT("asset=%s ext=%.1f centre=%s head=%s headz=%.1f anim=%s mode=%d tick=%d"),
+            Asset ? *Asset->GetName() : TEXT("none"),Asset ? Asset->GetImportedBounds().BoxExtent.Z : 0.,*HeadCentre(R).ToCompactString(),
             *At.ToCompactString(),At.Z-R.GetActorLocation().Z,
             Mesh->GetAnimInstance() ? *Mesh->GetAnimInstance()->GetClass()->GetName() : TEXT("none"),
             int32(Mesh->GetAnimationMode()),int32(Mesh->VisibilityBasedAnimTickOption));
+    }
+
+    // The centre of the head volume ShadyportShot::Resolve tests, from this machine's pose (same formula).
+    FVector HeadCentre(const AShadyportCharacter& R)
+    {
+        const auto& Mesh=*R.GetMesh();
+        const auto* Asset=Mesh.GetSkeletalMeshAsset();
+        const int32 Index=Mesh.GetBoneIndex(TEXT("head"));
+        if (!Asset || !Mesh.GetComponentSpaceTransforms().IsValidIndex(Index)) return R.GetActorLocation()+FVector(0,0,80);
+        const auto Bind=FAnimationRuntime::GetComponentSpaceTransformRefPose(Asset->GetRefSkeleton(),Index);
+        const auto Bounds=Asset->GetImportedBounds();
+        const double Scale=FMath::Clamp(Bounds.BoxExtent.Z/91.,.86,1.15);
+        FVector Face=Bind.GetLocation();
+        Face.Z=Bounds.Origin.Z+Bounds.BoxExtent.Z-11.2*Scale;
+        return Mesh.GetBoneTransform(Index).TransformPosition(Bind.InverseTransformPosition(Face));
     }
 
     FString State(const AShadyportCharacter& R)
@@ -124,8 +142,15 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
         else if (Stage==2 && Now>=StageAt)
         {
             Stage=3;
+            // Knocked first, as an alpha runner with a syringe is, then finished off.
+            if (Life==0 && !Runner.Downed())
+            {
+                Runner.Knock();
+                Stage=2; StageAt=Now+2.5;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=server life=0 knocked=%d"),int32(Runner.Downed()));
+            }
             // Die the way players do: shot by the other runner, ragdoll and impulse included.
-            if (Life==0)
+            else if (Life==0)
             {
                 Runner.ShieldUntil=0;
                 const FVector Chest=Runner.GetActorLocation()+FVector(0,0,25);
@@ -155,6 +180,18 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
         ++Life; Shots=0; StillSince=0; NextShot=0;
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=client life=%d back %s"),Life,*State(Runner));
     }
+    // The eyes after the respawn: a body that still answers to the knock pose would carry them off the capsule.
+    {
+        static double EyesAt=0;
+        const auto* Mesh=CastChecked<UShadyportBodyMesh>(Runner.GetMesh());
+        if (Now>=EyesAt)
+        {
+            EyesAt=Now+.5;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=client life=%d eyes=%s ahead=%s ownbody=%d downed=%d rendered=%d first=%d"),Life,
+                *Runner.Eyes->GetRelativeLocation().ToCompactString(),*Mesh->DownEyeAhead().ToCompactString(),int32(Mesh->ShowsOwnBody()),
+                int32(Runner.Downed()),int32(Mesh->WasRecentlyRendered(.2f)),int32(Runner.ShowsFirstPerson()));
+        }
+    }
     if (Life>1 || Shots>=2 || !Runner.OnFootNow()) return;
     if (Victim->ShieldUntil!=-(Life+1)) return;
     // Wait for the server to put the victim 12 m ahead and for it to settle.
@@ -164,9 +201,10 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
     if (Now-StillSince<1.5 || Now<NextShot) return;
     // After the respawn, look down the sights (first person in Automatic) as players do.
     if (Life==1 && !Runner.bAiming) Runner.StartAim();
-    // Aim like a player: put the reticle (the camera centre) on the chest, then on the head this client draws.
-    const FVector Head=Victim->GetMesh()->GetBoneLocation(TEXT("head"))+FVector(0,0,8);
-    const FVector Target=Shots==0 ? At+FVector(0,0,25.) : Head;
+    // Aim like a player: put the reticle (the camera centre) on the chest, then on the upper chest.
+    // Not the head: a still runner's idle pose differs by up to ~15 cm between machines, so the head is
+    // left out of this check (the victimbody lines still log both head centres).
+    const FVector Target=At+FVector(0,0,Shots==0 ? 25. : 50.);
     const FVector Camera=PC->PlayerCameraManager->GetCameraLocation();
     const FRotator Look=(Target-Camera).Rotation();
     PC->SetControlRotation(FRotator(Look.Pitch,Look.Yaw,0));
@@ -179,7 +217,7 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
         int32(Runner.Sprinting()),Runner.PressModel,Runner.DesignIndex(),*At.ToCompactString(),*Look.ToCompactString());
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=client life=%d shot=%d third=%.2f aim=%.2f side=%.2f camera=%s formula=%s gap=%.1f eyes=%s %s"),
         Life,Shots+1,Third,Runner.Aim,Side,*Camera.ToCompactString(),*Formula.ToCompactString(),
-        FMath::PointDistToLine(Formula,Look.Vector(),Camera),*Runner.Eyes->GetRelativeLocation().ToCompactString(),*State(Runner));
+        FVector::Dist(Formula,Camera),*Runner.Eyes->GetRelativeLocation().ToCompactString(),*State(Runner));
     if (const auto* Seen=Other(World,true))
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=client life=%d shot=%d victimbody %s"),Life,Shots+1,*Body(*Seen));
     Runner.bFiring=true;
