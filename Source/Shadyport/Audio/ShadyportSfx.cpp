@@ -151,7 +151,7 @@ namespace ShadyportSfx
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
             if (Name==TEXT("SFX_Harbour")) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
-            if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("Tambor_")) || Name.StartsWith(TEXT("Ficha_")) || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime")) return E::Interface;
+            if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("Tambor_")) || Name.StartsWith(TEXT("Ficha_")) || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime") || Name==TEXT("InventoryTransfer")) return E::Interface;
             for (const TCHAR* Material : {TEXT("Wall"),TEXT("Stone"),TEXT("Wood"),TEXT("Glass"),TEXT("Metal"),TEXT("Body"),TEXT("Head")})
                 if (Name.StartsWith(Material) || Name.Contains(FString(TEXT("_"))+Material+TEXT("_"))) return E::Impacts;
             if (Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Polpa")) ||

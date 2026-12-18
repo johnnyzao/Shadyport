@@ -33,6 +33,8 @@ void AShadyportPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProp
     DOREPLIFETIME(AShadyportPlayerController,FieldExternal);
     DOREPLIFETIME(AShadyportPlayerController,FieldTitle);
     DOREPLIFETIME(AShadyportPlayerController,FieldSubtitle);
+    DOREPLIFETIME(AShadyportPlayerController,FieldOwnerTag);
+    DOREPLIFETIME(AShadyportPlayerController,FieldOwner);
 }
 
 void AShadyportPlayerController::CityNotice_Implementation(const FString& Message)

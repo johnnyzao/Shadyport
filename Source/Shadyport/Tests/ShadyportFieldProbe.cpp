@@ -152,9 +152,9 @@ namespace
         const FItem* Candidate=Named(View.Pack,Estaleiro::Designs[2].Name);
         const FItem* Primary=View.Equipment.FindByPredicate([](const FItem& Item){return Item.Cell==0;});
         const FItem* Hot3=View.Hotbar.FindByPredicate([](const FItem& Item){return Item.Cell==2;});
-        const FItem* PackWide=Named(View.Pack,TEXT("Cabine"));
-        const FItem* ExternalWide=Named(View.External,TEXT("Cabine"));
-        const FItem* Dobra=Named(View.External,TEXT("Dobra"));
+        const FItem* PackWide=Named(View.Pack,TEXT("Carry-On"));
+        const FItem* ExternalWide=Named(View.External,TEXT("Carry-On"));
+        const FItem* Dobra=Named(View.External,TEXT("Wrap"));
         const auto* Wide=PackWide ? PackWide : ExternalWide;
         const auto* Boot=PC.FieldNearbyBoot(Runner);
         const auto* Supply=SupplyKind ? Named(View.Pack,ShadyportTrade::ItemName(SupplyKind)) : nullptr;

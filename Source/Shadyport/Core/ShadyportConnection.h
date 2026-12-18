@@ -176,6 +176,12 @@ private:
     FString FieldTitle;
     UPROPERTY(Replicated)
     FString FieldSubtitle;
+    // Who owns the open container (a garage car): guild tag and player name. Empty for an unowned source.
+    UPROPERTY(Replicated)
+    FString FieldOwnerTag;
+    UPROPERTY(Replicated)
+    FString FieldOwner;
+    void FieldCarOwner(const class AShadyportCar& Car);
     int32 FieldRequest=0,FieldAuthorityRequest=0;
     uint8 FieldLocalMode=0,FieldAuthorityMode=0;
     TWeakObjectPtr<AActor> FieldTarget;

@@ -15,15 +15,31 @@ namespace
     using ShadyportHUDCanvas::EBrumaIcon;
     using ShadyportHUDCanvas::FClay;
     using ShadyportHUDCanvas::Paint;
+    using ShadyportType::EFace;
 
     constexpr int32 Columns=6, Rows=5, MaxKeys=6;
-    constexpr float Gap=5.f, Padding=12.f, Header=46.f;
-    const auto White=Paint(0xfffdf8), Gold=Paint(0xffc01a), Teal=Paint(0xfffdf8), Pale=Paint(0xa8bdd0);
+    constexpr float Gap=5.f;
+    const auto White=Paint(0xffffff), Gold=Paint(0xffc01a), Pale=Paint(0xa8bdd0), Night=Paint(0x0c1726);
+    const auto Lime=Paint(0xb8f25a), Alert=Paint(0xff6b3d), Cyan=Paint(0x4ad8e8);
     const auto Deep=Paint(0x0c1726,.94f);
-    // ShadyportFieldGrid::ERarity, worst to best: grey, green, blue, purple, red, gold.
+    // ShadyportFieldGrid::ERarity, worst to best: grey, green, blue, purple, red, gold (closed hotbar fallback).
     const FLinearColor Tints[]={Paint(0xbac9cf),Paint(0x85dcac),Paint(0x80c8ff),Paint(0xdcacff),Paint(0xff6b74),Paint(0xffcd62)};
     const TCHAR* const Levels[]={TEXT("Common"),TEXT("Uncommon"),TEXT("Rare"),TEXT("Epic"),TEXT("Covert"),TEXT("Legendary")};
+    // Rarity colours of inventory study 01, in the same order.
+    const uint32 Rarities[]={0xa8bdd0,0xb8f25a,0x4ad8e8,0xa47cff,0xff4f6e,0xffc01a};
     static_assert(UE_ARRAY_COUNT(Tints)==ShadyportFieldGrid::RarityCount && UE_ARRAY_COUNT(Levels)==ShadyportFieldGrid::RarityCount);
+    static_assert(UE_ARRAY_COUNT(Rarities)==ShadyportFieldGrid::RarityCount);
+
+    // Inventory study 01 (.runtime/previews/shadyport-inventario-01), approved on 18 December 2026. Every size is
+    // in pixels of its 1600x900 screen; the inventory is drawn at 82 % of them, against the left edge.
+    namespace Study
+    {
+        constexpr float Zoom=.82f, Left=22, Pad=14, Head=56, TabH=40, TabGap=10, Foot=54, Space=10;
+        constexpr float EquipW=330, GridW=480, Cell=72, CellGap=4, Mount=130, MountGap=8, SubH=45, QuickGap=8;
+        constexpr float TipW=262, Top=53, PanelTop=70, PanelH=794;
+        // Keys 1 and 2 belong to the weapon mounts; the Quick row shows keys 3 to 6.
+        constexpr int32 QuickFirst=2, QuickCount=MaxKeys-QuickFirst;
+    }
 
     struct FArea
     {
@@ -31,7 +47,6 @@ namespace
         float CX() const { return X+.5f*W; }
         float CY() const { return Y+.5f*H; }
         bool Contains(FVector2D P) const { return P.X>=X && P.Y>=Y && P.X<X+W && P.Y<Y+H; }
-        FArea Inside() const { return {X+Padding,Y+Header,W-2*Padding,H-Header-Padding}; }
     };
 
     const FItem* Find(const TArray<FItem>& Items,int32 Id)
@@ -42,8 +57,9 @@ namespace
     const FItem* Visible(const FView& V,int32 Id)
     {
         if (const auto* Item=Find(V.Pack,Id)) return Item;
-        if (V.Mode!=EMode::Player) return Find(V.External,Id);
         if (const auto* Item=Find(V.Equipment,Id)) return Item;
+        if (V.Mode!=EMode::Player)
+            if (const auto* Item=Find(V.External,Id)) return Item;
         return Find(V.Hotbar,Id);
     }
 
@@ -62,32 +78,43 @@ namespace
     }
 
     // Adjacent cells share half the gutter. A large item has no dead seams between cells.
-    int32 CellUnder(const FArea& Area,FVector2D Point)
+    int32 CellUnder(const FArea& Area,FVector2D Point,float G)
     {
         if (!Area.Contains(Point)) return INDEX_NONE;
-        const int32 X=int32((Point.X-Area.X+.5f*Gap)*Columns/(Area.W+Gap));
-        const int32 Y=int32((Point.Y-Area.Y+.5f*Gap)*Rows/(Area.H+Gap));
+        const int32 X=FMath::Clamp(int32((Point.X-Area.X+.5f*G)*Columns/(Area.W+G)),0,Columns-1);
+        const int32 Y=FMath::Clamp(int32((Point.Y-Area.Y+.5f*G)*Rows/(Area.H+G)),0,Rows-1);
         return X+Y*Columns;
     }
 
-    FArea CellArea(const FArea& Area,int32 Index,int32 W=1,int32 H=1)
+    FArea CellArea(const FArea& Area,int32 Index,float G,int32 W=1,int32 H=1)
     {
-        const float DX=(Area.W+Gap)/Columns,DY=(Area.H+Gap)/Rows;
-        return {Area.X+(Index%Columns)*DX,Area.Y+(Index/Columns)*DY,DX*W-Gap,DY*H-Gap};
+        const float DX=(Area.W+G)/Columns,DY=(Area.H+G)/Rows;
+        return {Area.X+(Index%Columns)*DX,Area.Y+(Index/Columns)*DY,DX*W-G,DY*H-G};
     }
 
     // One pixel of the 1600x900 reference screen on this canvas.
     float ClosedUnit(float Width,float Height) { return FMath::Min(Width/1600.f,Height/900.f); }
 
+    FString Caps(const FString& Text) { return ShadyportText::Show(Text).ToUpper(); }
+
+    // Rough width of a Barlow Condensed caption, to place right-aligned key captions.
+    float Measure(const FString& Text,float Pixels) { return ShadyportText::Show(Text).Len()*Pixels*.6f; }
+
+    FString Thousands(int32 Value)
+    {
+        FString Digits=FString::FromInt(FMath::Abs(Value));
+        for (int32 I=Digits.Len()-3;I>0;I-=3) Digits.InsertAt(I,TEXT(','));
+        return Value<0 ? TEXT("-")+Digits : Digits;
+    }
+
     struct FLayout
     {
-        FArea Pack,External,Equipment,Quick,Mounts[3],Keys[MaxKeys],Detail,Actions[2];
-        FString Labels[2];
+        // S: canvas units per study pixel. G: gutter between cells.
+        float S=1, G=Gap, FootY=0, QuickY=0;
+        FArea Pack,External,Equipment,PackGrid,ExternalGrid,Tabs,Mounts[4],Keys[MaxKeys],Actions[2];
 
         FLayout(const FView& V,float Width,float Height)
         {
-            const bool Personal=V.Mode==EMode::Player;
-            FArea Belt;
             if (V.Mode==EMode::Closed)
             {
                 // The approved bar (hotbar study 01), measured on a 1600x900 screen: every slot is drawn,
@@ -100,58 +127,44 @@ namespace
                     Keys[I]={Right-Span,Height-(22+18+6+52)*U,Span,52*U};
                     Right-=Span+6*U;
                 }
+                return;
             }
-            else
-            {
-                const float W=FMath::Min(1450.f,.954f*Width),H=FMath::Min(610.f,.75f*Height);
-                const float X=(Width-W)*.5f,Y=(Height-H)*.5f-.025f*Height;
-                const float RightW=W*(Personal ? .49f : .45f);
-                Pack={X+W-RightW,Y,RightW,H};
-                if (Personal)
-                {
-                    Equipment={X,Y,.4f*W,.65f*H-6};
-                    Quick={X,Y+.65f*H+6,.4f*W,.35f*H-6};
-                    Belt=Quick.Inside();
-                    const auto A=Equipment.Inside();
-                    const float ArmW=(A.W-Gap)*2/3,ArmH=(A.H-Gap)*.5f;
-                    Mounts[0]={A.X,A.Y,ArmW,ArmH};
-                    Mounts[1]={A.X,A.Y+ArmH+Gap,ArmW,ArmH};
-                    Mounts[2]={A.X+ArmW+Gap,A.Y,A.W-Gap-ArmW,A.H};
-                }
-                else External={X,Y,RightW,H};
 
-                if (const auto* Chosen=Visible(V,V.Selected))
-                {
-                    Labels[0]=V.PrimaryAction;
-                    Labels[1]=V.SecondaryAction;
-                    if (Labels[0].IsEmpty() && Labels[1].IsEmpty())
-                    {
-                        const bool InPack=Find(V.Pack,Chosen->Id)!=nullptr;
-                        if (Personal)
-                        {
-                            if (!InPack) Labels[0]=TEXT("Store");
-                            else if (V.bSelectedEquippable) Labels[0]=TEXT("Equip");
-                            Labels[1]=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
-                        }
-                        else if (V.Mode==EMode::Loot) Labels[0]=InPack ? TEXT("Return") : TEXT("Take");
-                        else Labels[0]=InPack ? TEXT("Load") : TEXT("Remove");
-                    }
-                }
-                float Total=338;
-                for (int32 I=0;I<2;++I)
-                {
-                    if (Labels[I].IsEmpty()) continue;
-                    Actions[I]={Total,Y+H+25,I ? 137.f : 113.f,44};
-                    Total+=Actions[I].W+8;
-                }
-                Detail={(Width-Total)*.5f,Y+H+14,Total,66};
-                for (auto& A:Actions) A.X+=Detail.X;
-            }
-            if (Belt.W>0)
+            // Equipment, backpack and the open container, side by side from the left edge. With only the
+            // backpack open there is no container panel, so the street stays in view on the right.
+            using namespace Study;
+            const bool Personal=V.Mode==EMode::Player;
+            const float U=ClosedUnit(Width,Height);
+            S=U*Zoom;
+            G=CellGap*S;
+            const float GridSide=Columns*Cell+(Columns-1)*CellGap, GridTall=Rows*Cell+(Rows-1)*CellGap;
+            const float Inner=EquipW-2*Pad, QuickSide=(Inner-(QuickCount-1)*QuickGap)/QuickCount;
+            // The study's panels run from 70 to 864 px of its screen, under a 53 px shift: nearly the full height.
+            const float H=PanelH*S;
+            const float X=Left*U, Y=(Top+PanelTop*Zoom)*U;
+            FootY=Y+H-Foot*S;
+
+            Equipment={X,Y,EquipW*S,H};
+            Pack={X+(EquipW+Space)*S,Y,GridW*S,H};
+            PackGrid={Pack.X+Pad*S,Y+Head*S,GridSide*S,GridTall*S};
+            if (!Personal)
             {
-                const float Step=(Belt.W+Gap)/V.SlotCount;
-                for (int32 I=0;I<V.SlotCount;++I) Keys[I]={Belt.X+I*Step,Belt.Y,Step-Gap,Belt.H};
+                External={Pack.X+(GridW+Space)*S,Y,GridW*S,H};
+                Tabs={External.X+Pad*S,Y+Head*S,GridSide*S,TabH*S};
+                ExternalGrid={External.X+Pad*S,Tabs.Y+(TabH+TabGap)*S,GridSide*S,GridTall*S};
+                const float Take=(26+9)*S+Measure(Caps(TEXT("Take all")),16*S);
+                Actions[0]={External.X+External.W-Pad*S-Take,FootY,Take,Foot*S};
             }
+            Actions[1]={X+Pad*S,FootY,(26+9)*S+Measure(Caps(TEXT("Close")),16*S),Foot*S};
+
+            const float MX=X+Pad*S, MY=Y+Head*S, Half=(Inner-MountGap)*.5f;
+            Mounts[0]={MX,MY,Inner*S,Mount*S};
+            Mounts[1]={MX,MY+(Mount+MountGap)*S,Inner*S,Mount*S};
+            Mounts[2]={MX,MY+2*(Mount+MountGap)*S,Half*S,Mount*S};
+            Mounts[3]={MX+(Half+MountGap)*S,Mounts[2].Y,Half*S,Mount*S};
+            QuickY=Mounts[2].Y+Mount*S;
+            for (int32 I=QuickFirst;I<MaxKeys;++I)
+                Keys[I]={MX+(I-QuickFirst)*(QuickSide+QuickGap)*S,QuickY+SubH*S,QuickSide*S,QuickSide*S};
         }
 
         FHit Locate(const FView& V,FVector2D Point) const
@@ -164,22 +177,28 @@ namespace
                 }
             if (V.Mode==EMode::Closed) return {};
             for (int32 I=0;I<2;++I)
-                if (Actions[I].Contains(Point)) return {EZone::Action,I,V.Selected};
-            if (V.Mode==EMode::Player)
-            {
-                for (int32 I=0;I<3;++I)
-                    if (Mounts[I].Contains(Point))
-                    {
-                        const auto* P=AtSlot(V.Equipment,I);
-                        return {EZone::Equipment,I,P ? P->Id : 0};
-                    }
-            }
-            const bool InPack=Pack.Contains(Point);
-            if (!InPack && !External.Contains(Point)) return {};
-            const int32 Index=CellUnder((InPack ? Pack : External).Inside(),Point);
+                if (Actions[I].Contains(Point)) return {EZone::Action,I,0};
+            for (int32 I=0;I<3;++I)
+                if (Mounts[I].Contains(Point))
+                {
+                    const auto* P=AtSlot(V.Equipment,I);
+                    return {EZone::Equipment,I,P ? P->Id : 0};
+                }
+            const bool InPack=PackGrid.Contains(Point);
+            if (!InPack && !ExternalGrid.Contains(Point)) return {};
+            const int32 Index=CellUnder(InPack ? PackGrid : ExternalGrid,Point,G);
             if (Index==INDEX_NONE) return {};
             const auto* P=AtCell(InPack ? V.Pack : V.External,Index);
             return {InPack ? EZone::Pack : EZone::External,Index,P ? P->Id : 0};
+        }
+
+        // Where an item is drawn, for its information panel.
+        FArea Place(const FView& V,const FItem& I) const
+        {
+            if (Find(V.Pack,I.Id)) return CellArea(PackGrid,I.Cell,G,I.Width,I.Height);
+            if (V.Mode!=EMode::Player && Find(V.External,I.Id)) return CellArea(ExternalGrid,I.Cell,G,I.Width,I.Height);
+            if (Find(V.Equipment,I.Id)) return Mounts[FMath::Clamp(I.Cell,0,2)];
+            return Keys[FMath::Clamp(I.Cell,0,MaxKeys-1)];
         }
     };
 
@@ -194,241 +213,45 @@ namespace
         B.Panel(A.X+Thickness,A.Y+Thickness,A.W-2*Thickness,A.H-2*Thickness,Face,Radius-Thickness);
     }
 
-    // Stroke only, following the same rounded corners as Panel, so a translucent face stays clean.
+    // Stroke only, following the same rounded corners as Panel, so a translucent face stays clean. Drawn as a band of
+    // triangles: canvas lines ignore the colour's opacity, and the study's edges are faint.
     void Outline(const FClay& B,const FArea& A,FLinearColor C,float Thickness=2,float Radius=7)
     {
-        const float Inset=Thickness*.5f;
-        const float X=A.X+Inset,Y=A.Y+Inset,W=A.W-Thickness,H=A.H-Thickness;
-        if (W<=0 || H<=0) return;
-        const float R=FMath::Min3(FMath::Max(Radius-Inset,0.f),W*.5f,H*.5f);
-        const FVector2D Centers[]={{X+W-R,Y+R},{X+W-R,Y+H-R},{X+R,Y+H-R},{X+R,Y+R}};
-        constexpr int32 Steps=6;
-        TArray<FVector2D,TInlineAllocator<4*(Steps+1)>> Points;
-        for (int32 Corner=0;Corner<4;++Corner)
-            for (int32 Step=0;Step<=Steps;++Step)
-            {
-                const float Angle=(Corner-1+float(Step)/Steps)*(UE_PI*.5f);
-                Points.Add(Centers[Corner]+FVector2D(FMath::Cos(Angle),FMath::Sin(Angle))*R);
-            }
-        for (int32 I=0;I<Points.Num();++I)
+        if (A.W<=Thickness*2 || A.H<=Thickness*2 || Thickness<=0) return;
+        const auto Ring=[&](float Inset)
         {
-            const auto& P=Points[I];
-            const auto& Q=Points[(I+1)%Points.Num()];
-            B.Line(P.X,P.Y,Q.X,Q.Y,C,Thickness);
-        }
-    }
-
-    int32 Rank(const FItem& I) { return FMath::Min(int32(I.Rarity),int32(ShadyportFieldGrid::Legendary)); }
-    FString Size(const FItem& I) { return FString::Printf(TEXT("%d×%d"),int32(I.Width),int32(I.Height)); }
-
-    void Art(const FClay& B,const FItem& I,const FArea& A)
-    {
-        if (I.bMissionCase && B.BrumaIcon(EBrumaIcon::Luggage,A.CX(),A.CY(),FMath::Min(A.W,A.H))) return;
-        if (I.Icon && I.Icon->GetSizeX()>0 && I.Icon->GetSizeY()>0)
-        {
-            const float Scale=FMath::Min(A.W/I.Icon->GetSizeX(),A.H/I.Icon->GetSizeY());
-            const float W=Scale*I.Icon->GetSizeX(),H=Scale*I.Icon->GetSizeY();
-            B.HUD.DrawTexture(I.Icon,(A.CX()-W*.5f)*B.Scale,(A.CY()-H*.5f)*B.Scale,
-                W*B.Scale,H*B.Scale,0,0,1,1,FLinearColor::White,BLEND_Translucent);
-            return;
-        }
-
-        if (I.UtilityIndex!=INDEX_NONE)
-        {
-            static const TCHAR* const Tags[]={TEXT("SM"),TEXT("HE"),TEXT("FL"),TEXT("FI"),TEXT("SI"),TEXT("GA"),TEXT("DE")};
-            const float S=FMath::Min(A.W,A.H)/32.f;
-            const float X=A.CX(),Y=A.CY();
-            const auto Tint=Caldeira::Color(I.UtilityIndex);
-            B.Panel(X-5*S,Y-14*S,10*S,6*S,Tint,2*S);
-            B.Line(X,Y-14*S,X+10*S,Y-14*S,Tint,2*S);
-            B.Line(X+10*S,Y-14*S,X+13*S,Y-2*S,Tint,2*S);
-            B.Panel(X-10*S,Y-9*S,20*S,23*S,Tint,7*S);
-            if (I.UtilityIndex<int32(UE_ARRAY_COUNT(Tags)))
-                B.Label(Tags[I.UtilityIndex],X,Y+2*S,10*S,Deep,18*S,true);
-            return;
-        }
-
-        // Stable fallback for an item whose texture is not available yet.
-        const float R=FMath::Min(A.W,A.H)*.31f;
-        const auto Tint=Tints[Rank(I)];
-        B.Shape(A.CX(),A.CY(),R,true,Tint.CopyWithNewOpacity(.24f));
-        B.Label(I.Name.Left(2).ToUpper(),A.CX(),A.CY(),FMath::Min(25.f,R),Tint,A.W*.8f,true);
-    }
-
-    void Badge(const FClay& B,float X,float Y,int32 Key,bool Active=false)
-    {
-        B.Panel(X,Y,19,18,Active ? White : Gold,4);
-        B.Label(ShadyportKeys::Name(ShadyportKeys::Slot(Key)),X+9.5f,Y+9,13,Deep,17,true);
-    }
-
-    void Plus(const FClay& B,const FArea& A,bool Hover)
-    {
-        const auto Color=Hover ? Gold : Paint(0xa8bdd0,.4f);
-        B.Line(A.CX()-4,A.CY(),A.CX()+4,A.CY(),Color,1.6f);
-        B.Line(A.CX(),A.CY()-4,A.CX(),A.CY()+4,Color,1.6f);
-    }
-
-
-    void HeadingMark(const FClay& B,EZone Zone,float X,float Y,FLinearColor C)
-    {
-        const auto Stroke=[&](float X1,float Y1,float X2,float Y2)
-        {
-            B.Line(X+X1,Y+Y1,X+X2,Y+Y2,C,1.8f);
+            const float X=A.X+Inset,Y=A.Y+Inset,W=A.W-2*Inset,H=A.H-2*Inset;
+            const float R=FMath::Min3(FMath::Max(Radius-Inset,0.f),W*.5f,H*.5f);
+            const FVector2D Centers[]={{X+W-R,Y+R},{X+W-R,Y+H-R},{X+R,Y+H-R},{X+R,Y+R}};
+            constexpr int32 Steps=5;
+            TArray<FVector2D,TInlineAllocator<4*(Steps+1)>> Points;
+            for (int32 Corner=0;Corner<4;++Corner)
+                for (int32 Step=0;Step<=Steps;++Step)
+                {
+                    const float Angle=(Corner-1+float(Step)/Steps)*(UE_PI*.5f);
+                    Points.Add((Centers[Corner]+FVector2D(FMath::Cos(Angle),FMath::Sin(Angle))*R)*B.Scale);
+                }
+            return Points;
         };
-        if (Zone==EZone::Hotbar)
+        const auto Outer=Ring(0), Inner=Ring(Thickness);
+        const int32 N=Outer.Num();
+        FCanvasTriangleItem Band(Outer[0],Outer[1],Inner[0],GWhiteTexture);
+        Band.TriangleList.SetNum(2*N);
+        Band.BlendMode=SE_BLEND_Translucent;
+        for (int32 I=0;I<N;++I)
         {
-            Stroke(2,-10,-7,2); Stroke(-7,2,0,2); Stroke(0,2,-1,10);
-            Stroke(-1,10,8,-2); Stroke(8,-2,1,-2); Stroke(1,-2,2,-10);
-        }
-        else if (Zone==EZone::Equipment)
-        {
-            for (float D : {-1.f,1.f})
+            const int32 J=(I+1)%N;
+            FCanvasUVTri& First=Band.TriangleList[2*I];
+            First.V0_Pos=Outer[I]; First.V1_Pos=Outer[J]; First.V2_Pos=Inner[I];
+            FCanvasUVTri& Second=Band.TriangleList[2*I+1];
+            Second.V0_Pos=Outer[J]; Second.V1_Pos=Inner[J]; Second.V2_Pos=Inner[I];
+            for (FCanvasUVTri* Tri : TArray<FCanvasUVTri*,TInlineAllocator<2>>{&First,&Second})
             {
-                Stroke(0,-5,4*D,-9); Stroke(4*D,-9,8*D,-9); Stroke(8*D,-9,10*D,-3);
-                Stroke(10*D,-3,7*D,-1); Stroke(7*D,-1,7*D,9);
-            }
-            Stroke(-7,9,7,9); Stroke(-4,1,4,1); Stroke(-4,5,4,5);
-        }
-        else
-        {
-            const bool Pack=Zone==EZone::Pack;
-            Frame(B,{X-8,Y-6,16,15},C,Deep,1.6f,Pack ? 5 : 2);
-            if (Pack)
-            {
-                Stroke(-3,-6,-3,-9); Stroke(-3,-9,3,-9); Stroke(3,-9,3,-6);
-                Stroke(-4,2,4,2); Stroke(-3,5,3,5);
-            }
-            else
-            {
-                Stroke(-10,-8,10,-8); Stroke(-8,-4,8,-4); Stroke(-3,0,3,0);
+                Tri->V0_UV=Tri->V1_UV=Tri->V2_UV=FVector2D::ZeroVector;
+                Tri->V0_Color=Tri->V1_Color=Tri->V2_Color=C;
             }
         }
-    }
-
-    void Heading(const FClay& B,const FArea& A,EZone Zone,const FString& Title,
-        const FString& Caption,int32 Used,int32 Capacity,EBrumaIcon Icon=EBrumaIcon::None)
-    {
-        const auto Accent=Zone==EZone::Pack || Zone==EZone::Hotbar ? Gold : Teal;
-        Frame(B,A,Paint(0x4d627c,.55f),Paint(0x0f1c2e,.93f),1,12);
-        const float Y=A.Y+Header*.5f;
-        if (!B.BrumaIcon(Icon,A.X+23,Y,22)) HeadingMark(B,Zone,A.X+23,Y,Accent);
-        const float Room=A.W-137;
-        const float TitleWidth=FMath::Min(Room*.65f,FMath::Max(67.f,ShadyportText::Show(Title).Len()*13.f));
-        B.Title(Title,A.X+42,Y,24,White,TitleWidth);
-        B.Label(Caption,A.X+52+TitleWidth,Y+1,15,Pale,Room-TitleWidth);
-        B.Label(FString::Printf(TEXT("%d / %d"),Used,Capacity),A.X+A.W-44,Y,17,Accent,73,true);
-    }
-
-    void DrawCard(const FClay& B,const FView& V,const FArea& A,const FItem& I,bool Hover,bool Mounted)
-    {
-        const auto Tint=Tints[Rank(I)];
-        const bool Chosen=V.Selected==I.Id;
-        const auto Edge=Chosen ? Gold : Hover ? White : Paint(0xa8bdd0,.20f);
-        const auto Face=Chosen ? Paint(0x24364f) : Hover ? Paint(0x2a3f5c) :
-            Rank(I)==ShadyportFieldGrid::Legendary ? Paint(0x3a3424,.93f) : Paint(0x1b2c44,.88f);
-        Frame(B,A,Edge,Face,Chosen || Hover ? 2 : 1);
-        if (!Chosen)
-            B.Line(A.X+4,A.Y+A.H-1.4f,A.X+A.W-4,A.Y+A.H-1.4f,Tint,2);
-        const float Top=Mounted ? 14.f : 3.f;
-        Art(B,I,{A.X+4,A.Y+Top,A.W-8,A.H-Top-23});
-        const float Mid=Mounted ? A.X+A.W-6 : A.CX();
-        if (Mounted)
-            B.Label(I.Name,Mid-A.W*.35f,A.Y+A.H-15,16,White,A.W*.67f,true);
-        else
-            B.Label(I.Name,Mid,A.Y+A.H-14,15,White,A.W-6,true);
-
-        if (!Mounted && (I.Width>1 || I.Height>1))
-        {
-            B.Panel(A.X+A.W-37,A.Y+5,32,17,Paint(0x060d18,.86f),4);
-            B.Label(Size(I),A.X+A.W-21,A.Y+13.5f,12,Tint,29,true);
-        }
-        if (const auto* Key=Find(V.Hotbar,I.Id))
-            Badge(B,Mounted ? A.X+A.W-24 : A.X+5,A.Y+5,Key->Cell);
-        if (V.Dragged==I.Id) Fill(B,A,Paint(0x060d18,.58f));
-    }
-
-    void DrawGrid(const FClay& B,const FView& V,const FArea& A,EZone Zone,const FHit& Over)
-    {
-        const bool Personal=Zone==EZone::Pack;
-        const auto& Items=Personal ? V.Pack : V.External;
-        int32 Used=0,Count=0;
-        for (const auto& I:Items)
-        {
-            if (!I.Id) continue;
-            Used+=I.Width*I.Height;
-            ++Count;
-        }
-        FString Title=Personal ? TEXT("Backpack") : V.SourceName;
-        if (Title.IsEmpty()) Title=V.Mode==EMode::Vehicle ? TEXT("Trunk") : TEXT("Loot");
-        FString Caption=TEXT("On you");
-        if (!Personal)
-        {
-            Caption=V.SourceDetail;
-            if (!Caption.IsEmpty()) Caption+=TEXT(" · ");
-            Caption+=FString::Printf(TEXT("%d %s"),Count,Count==1 ? TEXT("item") : TEXT("items"));
-        }
-        const auto Icon=!Personal && V.Mode==EMode::Vehicle ? EBrumaIcon::Car : EBrumaIcon::None;
-        Heading(B,A,Zone,Title,Caption,Used,Columns*Rows,Icon);
-        const auto Area=A.Inside();
-        for (int32 N=0;N<Columns*Rows;++N)
-        {
-            const auto* I=AtCell(Items,N);
-            const bool Hover=!V.Dragged && Over.Zone==Zone && Over.Cell==N;
-            if (!I)
-            {
-                const auto R=CellArea(Area,N);
-                Frame(B,R,Hover ? White : Paint(0xa8bdd0,.13f),Paint(0x0a1524,Hover ? .95f : .68f));
-                Plus(B,R,Hover);
-            }
-            else if (N==I->Cell)
-            {
-                const int32 W=FMath::Clamp(int32(I->Width),1,Columns-N%Columns);
-                const int32 H=FMath::Clamp(int32(I->Height),1,Rows-N/Columns);
-                DrawCard(B,V,CellArea(Area,N,W,H),*I,!V.Dragged && Over.Zone==Zone && Over.Id==I->Id,false);
-            }
-        }
-    }
-
-    int32 Occupied(const TArray<FItem>& Items)
-    {
-        int32 Count=0;
-        for (const auto& I:Items) if (I.Id) ++Count;
-        return Count;
-    }
-
-    void DrawEquipment(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
-    {
-        Heading(B,L.Equipment,EZone::Equipment,TEXT("Equipment"),TEXT("Weapons and vest"),Occupied(V.Equipment),3);
-        static const TCHAR* const MountNames[]={TEXT("PRIMARY"),TEXT("SECONDARY##weapon"),TEXT("VEST")};
-        for (int32 N=0;N<3;++N)
-        {
-            const auto& A=L.Mounts[N];
-            const bool Hover=!V.Dragged && Over.Zone==EZone::Equipment && Over.Cell==N;
-            if (const auto* I=AtSlot(V.Equipment,N)) DrawCard(B,V,A,*I,Hover,true);
-            else
-            {
-                Frame(B,A,Hover ? White : Paint(0xa8bdd0,.2f),Paint(0x0a1524,.94f));
-                Plus(B,A,Hover);
-            }
-            B.Label(MountNames[N],A.X+10,A.Y+14,12,Pale,A.W-40);
-        }
-    }
-
-    // A dose still waiting: the slot darkens from the top as the wait runs out and shows the seconds left.
-    void Cooldown(const FClay& B,const FArea& A,float Wait)
-    {
-        const float Share=FMath::Clamp(Wait/float(ShadyportTrade::CocaineWait),0.f,1.f);
-        B.Panel(A.X+2,A.Y+2,A.W-4,(A.H-4)*Share,Paint(0x0c1726,.70f),3);
-        B.Label(FString::Printf(TEXT("%d s"),FMath::CeilToInt32(Wait)),A.CX(),A.CY()-4,17,ShadyportHUDCanvas::Sand,A.W-6,true);
-    }
-
-    // Draws a texture fitted into an area, keeping its proportions.
-    void Fit(const FClay& B,UTexture2D* Texture,const FArea& A,FLinearColor Tint)
-    {
-        if (!Texture || Texture->GetSizeX()<=0 || Texture->GetSizeY()<=0) return;
-        const float Scale=FMath::Min(A.W/Texture->GetSizeX(),A.H/Texture->GetSizeY());
-        const float W=Scale*Texture->GetSizeX(),H=Scale*Texture->GetSizeY();
-        B.HUD.DrawTexture(Texture,(A.CX()-W*.5f)*B.Scale,(A.CY()-H*.5f)*B.Scale,W*B.Scale,H*B.Scale,0,0,1,1,Tint,BLEND_Translucent);
+        B.Canvas.DrawItem(Band);
     }
 
     // Rounded box whose colour runs from Top to Bottom. The fan vertices take the colour of their height, so the
@@ -463,6 +286,106 @@ namespace
         B.Canvas.DrawItem(Fan);
     }
 
+    // Plain polygon (convex, clockwise) in one colour.
+    void Polygon(const FClay& B,TConstArrayView<FVector2D> Points,FLinearColor C)
+    {
+        if (Points.Num()<3) return;
+        FCanvasTriangleItem Fan(Points[0]*B.Scale,Points[1]*B.Scale,Points[2]*B.Scale,GWhiteTexture);
+        Fan.TriangleList.SetNum(Points.Num()-2);
+        Fan.BlendMode=SE_BLEND_Translucent;
+        for (int32 I=0;I<Points.Num()-2;++I)
+        {
+            FCanvasUVTri& Tri=Fan.TriangleList[I];
+            Tri.V0_Pos=Points[0]*B.Scale; Tri.V1_Pos=Points[I+1]*B.Scale; Tri.V2_Pos=Points[I+2]*B.Scale;
+            Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+            Tri.V0_Color=Tri.V1_Color=Tri.V2_Color=C;
+        }
+        B.Canvas.DrawItem(Fan);
+    }
+
+    // Rectangle whose colour runs from Left to Right.
+    void Sweep(const FClay& B,const FArea& A,FLinearColor Left,FLinearColor Right)
+    {
+        const FVector2D P[]={{A.X,A.Y},{A.X+A.W,A.Y},{A.X+A.W,A.Y+A.H},{A.X,A.Y+A.H}};
+        const FLinearColor C[]={Left,Right,Right,Left};
+        FCanvasTriangleItem Quad(P[0]*B.Scale,P[1]*B.Scale,P[2]*B.Scale,GWhiteTexture);
+        Quad.TriangleList.SetNum(2);
+        Quad.BlendMode=SE_BLEND_Translucent;
+        const int32 Order[2][3]={{0,1,2},{0,2,3}};
+        for (int32 T=0;T<2;++T)
+        {
+            FCanvasUVTri& Tri=Quad.TriangleList[T];
+            Tri.V0_Pos=P[Order[T][0]]*B.Scale; Tri.V1_Pos=P[Order[T][1]]*B.Scale; Tri.V2_Pos=P[Order[T][2]]*B.Scale;
+            Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+            Tri.V0_Color=C[Order[T][0]]; Tri.V1_Color=C[Order[T][1]]; Tri.V2_Color=C[Order[T][2]];
+        }
+        B.Canvas.DrawItem(Quad);
+    }
+
+    int32 Rank(const FItem& I) { return FMath::Min(int32(I.Rarity),int32(ShadyportFieldGrid::Legendary)); }
+    FLinearColor Shade(const FItem& I,float Alpha=1) { return Paint(Rarities[Rank(I)],Alpha); }
+
+    // Draws a texture fitted into an area, keeping its proportions.
+    void Fit(const FClay& B,UTexture2D* Texture,const FArea& A,FLinearColor Tint)
+    {
+        if (!Texture || Texture->GetSizeX()<=0 || Texture->GetSizeY()<=0) return;
+        const float Scale=FMath::Min(A.W/Texture->GetSizeX(),A.H/Texture->GetSizeY());
+        const float W=Scale*Texture->GetSizeX(),H=Scale*Texture->GetSizeY();
+        B.HUD.DrawTexture(Texture,(A.CX()-W*.5f)*B.Scale,(A.CY()-H*.5f)*B.Scale,W*B.Scale,H*B.Scale,0,0,1,1,Tint,BLEND_Translucent);
+    }
+
+    // Item picture. The closed hotbar keeps the lettered grenades it was approved with; the open inventory draws
+    // the grenade body only, like the study.
+    void Art(const FClay& B,const FItem& I,const FArea& A,bool bLetters=true)
+    {
+        if (I.bMissionCase && B.BrumaIcon(EBrumaIcon::Luggage,A.CX(),A.CY(),FMath::Min(A.W,A.H))) return;
+        if (I.Icon && I.Icon->GetSizeX()>0 && I.Icon->GetSizeY()>0)
+        {
+            Fit(B,I.Icon,A,FLinearColor::White);
+            return;
+        }
+
+        if (I.UtilityIndex!=INDEX_NONE)
+        {
+            static const TCHAR* const Tags[]={TEXT("SM"),TEXT("HE"),TEXT("FL"),TEXT("FI"),TEXT("SI"),TEXT("GA"),TEXT("DE")};
+            const float S=FMath::Min(A.W,A.H)/32.f;
+            const float X=A.CX(),Y=A.CY();
+            const auto Tint=Caldeira::Color(I.UtilityIndex);
+            B.Panel(X-5*S,Y-14*S,10*S,6*S,Tint,2*S);
+            B.Line(X,Y-14*S,X+10*S,Y-14*S,Tint,2*S);
+            B.Line(X+10*S,Y-14*S,X+13*S,Y-2*S,Tint,2*S);
+            B.Panel(X-10*S,Y-9*S,20*S,23*S,Tint,7*S);
+            if (bLetters && I.UtilityIndex<int32(UE_ARRAY_COUNT(Tags)))
+                B.Label(Tags[I.UtilityIndex],X,Y+2*S,10*S,Deep,18*S,true);
+            return;
+        }
+
+        // Stable fallback for an item whose texture is not available yet.
+        const float R=FMath::Min(A.W,A.H)*.31f;
+        const auto Tint=Tints[Rank(I)];
+        B.Shape(A.CX(),A.CY(),R,true,Tint.CopyWithNewOpacity(.24f));
+        if (bLetters) B.Label(I.Name.Left(2).ToUpper(),A.CX(),A.CY(),FMath::Min(25.f,R),Tint,A.W*.8f,true);
+    }
+
+    void HeadingMark(const FClay& B,EZone Zone,float X,float Y,FLinearColor C)
+    {
+        const auto Stroke=[&](float X1,float Y1,float X2,float Y2)
+        {
+            B.Line(X+X1,Y+Y1,X+X2,Y+Y2,C,1.8f);
+        };
+        Frame(B,{X-8,Y-6,16,15},C,Deep,1.6f,5);
+        Stroke(-3,-6,-3,-9); Stroke(-3,-9,3,-9); Stroke(3,-9,3,-6);
+        Stroke(-4,2,4,2); Stroke(-3,5,3,5);
+    }
+
+    // A dose still waiting: the slot darkens from the top as the wait runs out and shows the seconds left.
+    void Cooldown(const FClay& B,const FArea& A,float Wait)
+    {
+        const float Share=FMath::Clamp(Wait/float(ShadyportTrade::CocaineWait),0.f,1.f);
+        B.Panel(A.X+2,A.Y+2,A.W-4,(A.H-4)*Share,Paint(0x0c1726,.70f),3);
+        B.Label(FString::Printf(TEXT("%d s"),FMath::CeilToInt32(Wait)),A.CX(),A.CY()-4,17,ShadyportHUDCanvas::Sand,A.W-6,true);
+    }
+
     UTexture2D* Ghost(int32 Slot)
     {
         static const TCHAR* const Names[]={TEXT("Rifle"),TEXT("Pistol"),nullptr,nullptr,TEXT("Grenade"),TEXT("Heal")};
@@ -483,7 +406,7 @@ namespace
     void DrawClosedBar(const FClay& B,const FView& V,const FLayout& L)
     {
         const float U=L.Keys[0].H/52.f;
-        const auto Lime=Paint(0xc9e35b);
+        const auto BarAccent=Paint(0xc9e35b);
         const auto Box=[&](const FArea& A,FLinearColor C){ B.Panel(A.X,A.Y,A.W,A.H,C,3*U); };
         const auto Key=[&](float CX,float Top,const FString& Name,FLinearColor C,float Alpha)
         {
@@ -504,7 +427,7 @@ namespace
             const auto Neutral=Active ? Paint(0x7c7a74,Opacity) : Paint(0x3a3438,Opacity);
             if (I) FadePanel(B,A,Neutral,Paint(Shades[Rank(*I)],Opacity),3*U);
             else Box(A,Neutral);
-            if (Active) Outline(B,A,Lime,2*U,3*U);
+            if (Active) Outline(B,A,BarAccent,2*U,3*U);
             if (I)
             {
                 const bool Weapon=I->Ammo.Capacity>0 || N==-1 && I->Cutout;
@@ -518,7 +441,7 @@ namespace
                     const auto& Ammo=I->Ammo;
                     const auto Color=Ammo.Reload>=0 ? Paint(0xa8bdd0) : Ammo.Loaded<=3 ? Paint(0xff6b3d) : White;
                     B.DrawLabel(FString::Printf(TEXT("%d|%d"),Ammo.Loaded,Ammo.Capacity),A.X+A.W-5*U,A.Y+A.H-11*U,13.5f*U,Color,
-                        A.W-10*U,2,ShadyportType::EFace::Label,0,Paint(0x000000,.85f));
+                        A.W-10*U,2,EFace::Label,0,Paint(0x000000,.85f));
                 }
                 if (I->Wait>0) Cooldown(B,A,I->Wait);
             }
@@ -534,7 +457,7 @@ namespace
                 B.Line(A.CX()-5*U,A.CY()-5*U,A.CX()+5*U,A.CY()+5*U,C,1.7f*U);
                 B.Line(A.CX()+5*U,A.CY()-5*U,A.CX()-5*U,A.CY()+5*U,C,1.7f*U);
             }
-            if (N>=0) Key(A.CX(),A.Y+A.H+6*U,ShadyportKeys::Name(ShadyportKeys::Slot(N)),Active ? Lime : White,Open ? 1.f : .45f);
+            if (N>=0) Key(A.CX(),A.Y+A.H+6*U,ShadyportKeys::Name(ShadyportKeys::Slot(N)),Active ? BarAccent : White,Open ? 1.f : .45f);
         };
 
         // A weapon picked up with both weapon slots full waits to the left of the bar.
@@ -553,91 +476,368 @@ namespace
         Key(Bag.CX(),Bag.Y+Bag.H+6*U,ShadyportKeys::Name(EShadyportAction::Inventory),White,1.f);
     }
 
-    void DrawHotbar(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
+    // ---------- Open inventory: inventory study 01 ----------
+
+    // The translucent veil behind each panel (Light), with its fine inner edge.
+    void Veil(const FClay& B,const FLayout& L,const FArea& A)
     {
-        if (V.Mode==EMode::Closed) { DrawClosedBar(B,V,L); return; }
-        Heading(B,L.Quick,EZone::Hotbar,TEXT("Hotbar"),FString::Printf(TEXT("Utilities %d/%d"),V.UtilityCount,V.UtilityCapacity),Occupied(V.Hotbar),V.SlotCount);
-        for (int32 N=0;N<V.SlotCount;++N)
+        FadePanel(B,A,Paint(0x0c1726,.70f),Paint(0x060d18,.80f),5*L.S);
+        Outline(B,A,Paint(0xffffff,.07f),1,5*L.S);
+    }
+
+    // Shade over the street behind the panels, darkest at the left edge.
+    void Backdrop(const FClay& B,float Width,float Height)
+    {
+        const auto Ink=[](float Alpha){ return Paint(0x060d18,Alpha); };
+        Sweep(B,{0,0,Width*.40f,Height},Ink(.45f),Ink(.40f));
+        Sweep(B,{Width*.40f,0,Width*.42f,Height},Ink(.40f),Ink(.20f));
+        Sweep(B,{Width*.82f,0,Width*.18f,Height},Ink(.20f),Ink(0));
+    }
+
+    // Panel heading: the title in capitals and, on the right, the value in credits.
+    void Heading(const FClay& B,const FLayout& L,const FArea& A,const FString& Title,int32 Value,bool bValue,bool bHelp,
+        FVector2D Cursor=FVector2D(-1,-1))
+    {
+        const float S=L.S, MidY=A.Y+28*S;
+        B.DrawLabel(Caps(Title),A.X+Study::Pad*S,MidY,22*S,White,A.W*.62f,0,EFace::Title,0,Paint(0x060d18,.5f));
+        if (!bValue) return;
+        float Right=A.X+A.W-Study::Pad*S;
+        if (bHelp)
         {
-            const FArea A=L.Keys[N];
-            const auto* I=AtSlot(V.Hotbar,N);
-            const bool Active=I && V.ActiveSlot==N;
-            const bool Hover=!V.Dragged && Over.Zone==EZone::Hotbar && Over.Cell==N;
-            const auto Edge=Hover ? White : Paint(0xa8bdd0,.23f);
-            const auto Face=Hover ? Paint(0x2a3f5c) : I ? Paint(0x1b2c44,.90f) : Paint(0x0a1524,.67f);
-            Frame(B,A,Edge,Face,Active || Hover ? 2 : 1);
-            if (I)
+            const FArea Ring{Right-19*S,MidY-9.5f*S,19*S,19*S};
+            const bool bAsk=Ring.Contains(Cursor);
+            Outline(B,Ring,bAsk ? Gold : Paint(0xa8bdd0,.6f),1.2f*S,9.5f*S);
+            B.Label(TEXT("?"),Ring.CX(),Ring.CY(),13*S,bAsk ? Gold : Pale,0,true);
+            if (bAsk)
             {
-                Art(B,*I,{A.X+5,A.Y+6,A.W-10,A.H-30});
-                if (I->Ammo.Capacity) I->Ammo.Draw(B,I->Name,A.X,A.Y+A.H,A.W,Active);
-                else B.Label(I->Name,A.CX(),A.Y+A.H-14,15,White,A.W-7,true);
-                if (I->Wait>0) Cooldown(B,A,I->Wait);
+                // The study's help mark: what this figure means.
+                const FString Text=ShadyportText::Show(TEXT("Value at the dock"));
+                const float W=Measure(Text,14*S)+20*S;
+                const FArea Tip{Ring.X+Ring.W-W,Ring.Y+Ring.H+6*S,W,26*S};
+                B.Panel(Tip.X,Tip.Y,Tip.W,Tip.H,Paint(0x060d18,.92f),4*S);
+                Outline(B,Tip,Paint(0xffffff,.14f),1,4*S);
+                B.DrawLabel(Text,Tip.CX(),Tip.CY(),14*S,White,Tip.W,1,EFace::Label,20);
             }
-            else if (N>=4) B.Label(N==4 ? TEXT("Grenades") : TEXT("Healing"),A.CX(),A.CY(),14,White,A.W-8,true);
-            else Plus(B,A,Hover);
-            Badge(B,A.X+A.W-24,A.Y+5,N,Active);
+            Right-=25*S;
         }
+        B.DrawLabel(TEXT("cr"),Right,MidY,19*S,Pale,0,2,EFace::Label,0);
+        B.DrawLabel(Thousands(Value),Right-25*S,MidY,19*S,White,0,2,EFace::Label,0);
     }
 
-
-    void DrawDetail(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
+    // A key cap and its caption in a panel footer. Returns the caption's right edge.
+    float KeyCap(const FClay& B,const FLayout& L,float X,const FString& Key,const FString& Caption,bool bHover)
     {
-        const auto& A=L.Detail;
-        Frame(B,A,Paint(0x4d627c,.55f),Deep,1,10);
-        const int32 Inspect=V.Dragged ? V.Dragged : Over.Id ? Over.Id : V.Selected;
-        if (const auto* I=Visible(V,Inspect))
-        {
-            Art(B,*I,{A.X+8,A.Y+5,64,A.H-10});
-            const FString Title=I->Detail.IsEmpty() || I->Name==I->Detail ? I->Name : I->Name+TEXT("  ·  ")+I->Detail;
-            B.Label(Title,A.X+80,A.CY()-11,17,White,248);
-            const FString Info=FString::Printf(TEXT("%s  ·  %s  ·  %d cr"),Levels[Rank(*I)],*Size(*I),I->Value);
-            B.Label(Info,A.X+80,A.CY()+11,15,Tints[Rank(*I)],248);
-        }
-        else B.Note(TEXT("Select an item"),A.CX(),A.CY(),17,Pale,A.W-24,true);
-
-        // Only the selection owns actions. Hovering another item previews its details.
-        if (Inspect!=V.Selected || V.Dragged) return;
-        for (int32 N=0;N<2;++N)
-        {
-            if (L.Labels[N].IsEmpty()) continue;
-            const auto& Button=L.Actions[N];
-            const bool Hover=Over.Zone==EZone::Action && Over.Cell==N;
-            const bool Primary=N==0 || L.Labels[0].IsEmpty();
-            if (Primary) ShadyportHUDCanvas::FTambor{{B}}.Round(Button.X+(Hover ? 3 : 0),Button.Y+3,Button.W,Button.H-6);
-            else Frame(B,Button,Hover ? Gold : Pale,Paint(0x24364f),1.5f,6);
-            B.Label(L.Labels[N],Button.CX()-(Primary ? 10 : 0),Button.CY(),16,Primary ? Deep : Hover ? Gold : White,Button.W-(Primary ? 34 : 12),true);
-        }
+        const float S=L.S, MidY=L.FootY+Study::Foot*.5f*S;
+        const FArea Cap{X,MidY-13*S,FMath::Max(26.f,10.f+Measure(Key,15)*1.f)*S,26*S};
+        B.Panel(Cap.X,Cap.Y+2*S,Cap.W,Cap.H,Paint(0x000000,.25f),4*S);
+        Frame(B,Cap,Paint(0xffffff,.33f),Paint(0x060d18,.62f),1.5f*S,4*S);
+        B.Label(Key,Cap.CX(),Cap.CY(),15*S,White,Cap.W-4*S,true);
+        const auto C=bHover ? Gold : White;
+        B.DrawLabel(Caps(Caption),Cap.X+Cap.W+9*S,MidY,16*S,C,0,0,EFace::Label,60);
+        return Cap.X+Cap.W+9*S+Measure(Caps(Caption),16*S);
     }
 
-    void Highlight(const FClay& B,const FArea& A,FLinearColor Color)
+    // Item tile: the rarity colour rises from the bottom edge, the picture in the middle and the rounds (or the vest's
+    // protection, or a count) in the corner.
+    void Tile(const FClay& B,const FView& V,const FLayout& L,const FArea& A,const FItem& I,bool bHover,bool bSlot,
+        const FString& Key=FString(),const FString& Count=FString())
     {
-        Fill(B,A,Color.CopyWithNewOpacity(.24f));
-        Outline(B,A,Color);
+        const float S=L.S;
+        const auto C=Shade(I);
+        B.Panel(A.X,A.Y,A.W,A.H,C.CopyWithNewOpacity(.24f),3*S);
+        FadePanel(B,{A.X,A.Y+A.H*.28f,A.W,A.H*.72f},C.CopyWithNewOpacity(0),C.CopyWithNewOpacity(.50f),3*S);
+        Outline(B,A,C.CopyWithNewOpacity(.34f),1,3*S);
+        B.Panel(A.X+1.5f*S,A.Y+A.H-2*S,A.W-3*S,2*S,C,S);
+        const bool Chosen=V.Selected==I.Id;
+        if (bHover || Chosen)
+        {
+            B.Panel(A.X,A.Y,A.W,A.H,Paint(0xffffff,.07f),3*S);
+            Outline(B,A,Gold,2*S,3*S);
+        }
+        const float WShare=bSlot ? .82f : .84f, HShare=bSlot ? .70f : .80f;
+        const FArea Room{A.CX()-A.W*WShare*.5f,A.CY()-A.H*HShare*.52f,A.W*WShare,A.H*HShare};
+        if (I.Cutout) Fit(B,I.Cutout,Room,FLinearColor::White);
+        else Art(B,I,Room,false);
+
+        const float Right=A.X+A.W-6*S, MidY=A.Y+A.H-4*S-8*S;
+        const auto Shadow=Paint(0x060d18,.9f);
+        if (!Count.IsEmpty())
+            B.DrawLabel(Count,Right,MidY,17*S,White,A.W-10*S,2,EFace::Label,20,Shadow);
+        else if (I.Ammo.Capacity>0)
+        {
+            B.Panel(Right-4*S,MidY-5.5f*S,4*S,11*S,White.CopyWithNewOpacity(.9f),S);
+            B.DrawLabel(FString::FromInt(I.Ammo.Loaded),Right-7*S,MidY,17*S,White,A.W-14*S,2,EFace::Label,20,Shadow);
+        }
+        else if (I.Armor>=0)
+        {
+            const FArea Track{A.X+A.W*.1f,A.Y+A.H-10*S,A.W*.8f,3*S};
+            B.Panel(Track.X,Track.Y,Track.W,Track.H,Paint(0xffffff,.15f),1.5f*S);
+            const float Share=FMath::Clamp(I.Armor/100.f,0.f,1.f);
+            if (Share>0) B.Panel(Track.X,Track.Y,Track.W*Share,Track.H,Cyan,1.5f*S);
+        }
+        if (I.Wait>0) Cooldown(B,A,I.Wait);
+        if (!Key.IsEmpty())
+        {
+            const FArea Badge{A.X+5*S,A.Y+5*S,FMath::Max(17.f,8.f+Measure(Key,13))*S,17*S};
+            B.Panel(Badge.X,Badge.Y,Badge.W,Badge.H,Paint(0x060d18,.69f),3*S);
+            B.Label(Key,Badge.CX(),Badge.CY(),13*S,Pale,Badge.W,true);
+        }
+        if (V.Dragged==I.Id) B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.62f),3*S);
     }
 
-    void DrawDrag(const FClay& B,const FView& V,const FLayout& L,const FHit& Over,float Width,float Height)
+    void EmptyCell(const FClay& B,const FLayout& L,const FArea& A,bool bHover)
+    {
+        B.Panel(A.X,A.Y,A.W,A.H,Paint(0xffffff,bHover ? .09f : .043f),3*L.S);
+        Outline(B,A,Paint(0xffffff,bHover ? .22f : .05f),1,3*L.S);
+    }
+
+    int32 Worth(const TArray<FItem>& Items)
+    {
+        int32 Total=0;
+        for (const auto& I:Items) if (I.Id) Total+=I.Value;
+        return Total;
+    }
+
+    int32 Occupied(const TArray<FItem>& Items)
+    {
+        int32 Count=0;
+        for (const auto& I:Items) if (I.Id) ++Count;
+        return Count;
+    }
+
+    // The compartment tab above the container grid: gold while open, with the number of objects inside.
+    void DrawTabs(const FClay& B,const FView& V,const FLayout& L)
+    {
+        const float S=L.S;
+        const auto& A=L.Tabs;
+        const float Cut=9*S;
+        const FVector2D Corners[]={{A.X+Cut,A.Y},{A.X+A.W,A.Y},{A.X+A.W-Cut,A.Y+A.H},{A.X,A.Y+A.H}};
+        Polygon(B,Corners,Gold);
+        const FString Name=V.Mode==EMode::Vehicle ? V.SourceName : V.SourceDetail;
+        B.DrawLabel(Caps(Name.IsEmpty() ? FString(TEXT("Trunk")) : Name),A.X+18*S,A.CY(),20*S,Night,A.W*.7f,0,EFace::Label,40);
+        B.DrawLabel(FString::FromInt(Occupied(V.External)),A.X+A.W-16*S,A.CY(),22*S,Night,0,2,EFace::Label,0);
+    }
+
+    void DrawGrid(const FClay& B,const FView& V,const FLayout& L,EZone Zone,const FHit& Over)
+    {
+        const bool Personal=Zone==EZone::Pack;
+        const auto& Items=Personal ? V.Pack : V.External;
+        const auto& Panel=Personal ? L.Pack : L.External;
+        const auto& Grid=Personal ? L.PackGrid : L.ExternalGrid;
+        const float S=L.S;
+        Veil(B,L,Panel);
+        FString Title=TEXT("Backpack");
+        if (!Personal)
+        {
+            Title=V.Mode==EMode::Vehicle ? V.SourceDetail : V.SourceName;
+            if (Title.IsEmpty()) Title=V.Mode==EMode::Vehicle ? TEXT("Trunk") : TEXT("Loot");
+        }
+        Heading(B,L,Panel,Title,Worth(Items),true,Personal,V.Cursor);
+        if (!Personal) DrawTabs(B,V,L);
+
+        for (int32 N=0;N<Columns*Rows;++N)
+        {
+            const auto* I=AtCell(Items,N);
+            if (!I) EmptyCell(B,L,CellArea(Grid,N,L.G),false);
+            else if (N==I->Cell)
+            {
+                const int32 W=FMath::Clamp(int32(I->Width),1,Columns-N%Columns);
+                const int32 H=FMath::Clamp(int32(I->Height),1,Rows-N/Columns);
+                Tile(B,V,L,CellArea(Grid,N,L.G,W,H),*I,!V.Dragged && Over.Zone==Zone && Over.Id==I->Id,false);
+            }
+        }
+
+        // Below the real grid the study keeps drawing rows, crossed out: room this panel has that the grid does not.
+        {
+            const float Pitch=(Study::Cell+Study::CellGap)*S, Side=Study::Cell*S;
+            const auto Cross=Paint(0xa8bdd0,.30f);
+            for (float Y=Grid.Y+Grid.H+L.G;Y+Side<=L.FootY-4*S;Y+=Pitch)
+                for (int32 X=0;X<Columns;++X)
+                {
+                    const FArea A{Grid.X+X*Pitch,Y,Side,Side};
+                    B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.22f),3*S);
+                    const float Arm=5*S;
+                    B.Line(A.CX()-Arm,A.CY()-Arm,A.CX()+Arm,A.CY()+Arm,Cross,1.4f*S);
+                    B.Line(A.CX()+Arm,A.CY()-Arm,A.CX()-Arm,A.CY()+Arm,Cross,1.4f*S);
+                }
+        }
+        const float MidY=L.FootY+Study::Foot*.5f*S, Left=Panel.X+Study::Pad*S, Right=Panel.X+Panel.W-Study::Pad*S;
+        if (Personal)
+        {
+            KeyCap(B,L,Left,TEXT("1×"),TEXT("Click transfer"),false);
+            B.DrawLabel(Caps(V.PackName),Right,MidY,16*S,Pale,Panel.W*.4f,2,EFace::Label,60);
+            return;
+        }
+        // Whose source this is: the owner's guild tag and name, as on the nametag.
+        float X=Left;
+        if (!V.SourceOwner.IsEmpty())
+        {
+            const auto Mark=Pale;
+            B.Shape(X+7.5f*S,MidY-2.5f*S,2.7f*S,true,Mark);
+            B.Panel(X+2.5f*S,MidY+.5f*S,10*S,6*S,Mark,3*S);
+            X+=23*S;
+            if (!V.SourceOwnerTag.IsEmpty())
+            {
+                B.DrawLabel(V.SourceOwnerTag,X,MidY,17*S,Pale,0,0,EFace::Label,20);
+                X+=Measure(V.SourceOwnerTag,17*S)+6*S;
+            }
+            B.DrawLabel(V.SourceOwner,X,MidY,17*S,White,L.Actions[0].X-X-8*S,0,EFace::Label,20);
+        }
+        const bool Hover=Over.Zone==EZone::Action && Over.Cell==0;
+        KeyCap(B,L,L.Actions[0].X,TEXT("1×"),TEXT("Take all"),Hover);
+    }
+
+    void DrawEquipment(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
+    {
+        using namespace Study;
+        const float S=L.S;
+        Veil(B,L,L.Equipment);
+        Heading(B,L,L.Equipment,TEXT("Equipment"),0,false,false);
+        static const TCHAR* const Names[]={TEXT("Primary"),TEXT("Secondary##weapon"),TEXT("Vest"),TEXT("Backpack")};
+        const auto Plain=[&](const FArea& A,bool bHover)
+        {
+            B.Panel(A.X,A.Y,A.W,A.H,Paint(0xffffff,bHover ? .09f : .043f),3*S);
+            Outline(B,A,Paint(0xffffff,bHover ? .22f : .05f),1,3*S);
+        };
+        const auto Empty=[&](const FArea& A,const FString& Caption,bool bHover)
+        {
+            Plain(A,bHover);
+            B.DrawLabel(Caption,A.CX(),A.CY(),15*S,Paint(0xa8bdd0,.44f),A.W-10*S,1,EFace::Label,100);
+        };
+        for (int32 N=0;N<3;++N)
+        {
+            const auto& A=L.Mounts[N];
+            const bool Hover=!V.Dragged && Over.Zone==EZone::Equipment && Over.Cell==N;
+            const FString Key=N<2 ? ShadyportKeys::Name(ShadyportKeys::Slot(N)) : FString();
+            if (const auto* I=AtSlot(V.Equipment,N)) Tile(B,V,L,A,*I,Hover,true,Key);
+            else Empty(A,(Key.IsEmpty() ? FString() : Key+TEXT(" · "))+Caps(Names[N]),Hover);
+        }
+        // The backpack worn, with how much of the grid is in use.
+        if (V.PackItem.Id) Tile(B,V,L,L.Mounts[3],V.PackItem,false,true,FString(),
+            FString::Printf(TEXT("%d / %d"),V.UsedCells,Columns*Rows));
+        else Empty(L.Mounts[3],Caps(Names[3]),false);
+
+        // Quick row: keys 3 to 6. Those the backpack has not unlocked are crossed out.
+        const float SubY=L.QuickY+18*S+8.5f*S;
+        B.DrawLabel(Caps(TEXT("Quick")),L.Mounts[0].X,SubY,17*S,White,L.Mounts[0].W*.6f,0,EFace::Title,0);
+        const int32 Open=FMath::Clamp(V.SlotCount-QuickFirst,0,QuickCount);
+        B.DrawLabel(FString::Printf(TEXT("%d / %d"),Open,QuickCount),L.Mounts[0].X+L.Mounts[0].W,SubY,15*S,Pale,0,2,EFace::Label,60);
+        for (int32 N=QuickFirst;N<MaxKeys;++N)
+        {
+            const auto& A=L.Keys[N];
+            const bool Hover=!V.Dragged && Over.Zone==EZone::Hotbar && Over.Cell==N;
+            if (N>=V.SlotCount)
+            {
+                B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.25f),3*S);
+                const auto C=Paint(0xa8bdd0,.42f);
+                const float Arm=5.4f*S;
+                B.Line(A.CX()-Arm,A.CY()-Arm,A.CX()+Arm,A.CY()+Arm,C,1.7f*S);
+                B.Line(A.CX()+Arm,A.CY()-Arm,A.CX()-Arm,A.CY()+Arm,C,1.7f*S);
+            }
+            else if (const auto* I=AtSlot(V.Hotbar,N)) Tile(B,V,L,A,*I,Hover,true);
+            else Plain(A,Hover);
+            B.Label(ShadyportKeys::Name(ShadyportKeys::Slot(N)),A.X+6*S,A.Y+13.5f*S,13*S,Paint(0xa8bdd0,.6f),A.W*.5f);
+        }
+
+        const bool Hover=Over.Zone==EZone::Action && Over.Cell==1;
+        KeyCap(B,L,L.Actions[1].X,ShadyportKeys::Name(EKeys::Escape),TEXT("Close"),Hover);
+    }
+
+    // Information panel beside the object under the pointer: name, rarity, description, the figures that matter
+    // and how to move it.
+    void DrawTip(const FClay& B,const FView& V,const FLayout& L,const FHit& Over,float Width,float Height)
+    {
+        // As in the study, the panel fades in while rising 4 px over 0.12 s, and fades out the same way. Moving from
+        // one object to the next keeps it shown.
+        constexpr double Ease=.12;
+        static int32 Shown=0;
+        static double Changed=0;
+        static bool bOn=false;
+        const double Now=FPlatformTime::Seconds();
+        const int32 Want=!V.Dragged && Over.Id && Visible(V,Over.Id) ? Over.Id : 0;
+        if ((Want!=0)!=bOn)
+        {
+            const float Done=FMath::Clamp(float((Now-Changed)/Ease),0.f,1.f);
+            Changed=Now-(1.f-Done)*Ease;
+            bOn=Want!=0;
+        }
+        if (Want) Shown=Want;
+        const float Step=FMath::Clamp(float((Now-Changed)/Ease),0.f,1.f);
+        const float Fade=bOn ? Step : 1.f-Step;
+        if (Fade<=0.f || !Shown) return;
+        const auto* I=Visible(V,Shown);
+        if (!I || V.Dragged) return;
+        const auto F=[Fade](FLinearColor C){ return C.CopyWithNewOpacity(C.A*Fade); };
+
+        const float S=L.S, W=Study::TipW*S, Inner=W-32*S;
+        const bool HasDetail=!I->Detail.IsEmpty() && I->Detail!=I->Name;
+        const float H=(14+24+6+14+10+(HasDetail ? 29 : 0)+25+9+13+13)*S;
+        const FArea At=L.Place(V,*I);
+        float X=At.X+At.W+10*S;
+        if (X+W>Width-6*S) X=At.X-W-10*S;
+        const float Y=FMath::Clamp(At.Y,6.f,Height-H-6*S)+4*S*(1.f-Fade);
+        const FArea A{X,Y,W,H};
+        const auto C=Shade(*I);
+        B.Panel(A.X,A.Y,A.W,A.H,F(Paint(0x060d18,.91f)),5*S);
+        Outline(B,A,F(C),1,5*S);
+
+        float Row=A.Y+14*S+12*S;
+        B.DrawLabel(Caps(I->Name),A.X+16*S,Row,24*S,F(White),Inner,0,EFace::Label,20);
+        Row+=12*S+6*S+7*S;
+        B.DrawLabel(Caps(Levels[Rank(*I)]),A.X+16*S,Row,14*S,F(C),Inner,0,EFace::Label,100);
+        Row+=7*S+10*S;
+        if (HasDetail)
+        {
+            B.Note(I->Detail,A.X+16*S,Row+9.5f*S,14*S,F(Paint(0xd9e3ec)),Inner);
+            Row+=29*S;
+        }
+        B.Panel(A.X+16*S,Row,Inner,1,F(Paint(0xffffff,.08f)),0);
+        Row+=9*S+8*S;
+        FString Figure;
+        if (I->Ammo.Capacity>0) Figure=FString::Printf(TEXT("%s %d / %d"),*ShadyportText::Show(TEXT("Mag")),I->Ammo.Loaded,I->Ammo.Capacity);
+        else if (I->Armor>=0) Figure=FString::Printf(TEXT("%s %d / 100"),*ShadyportText::Show(TEXT("Armor")),I->Armor);
+        else Figure=FString::Printf(TEXT("%s %d × %d"),*ShadyportText::Show(TEXT("Size")),int32(I->Width),int32(I->Height));
+        B.DrawLabel(Figure,A.X+16*S,Row,16*S,F(Pale),Inner*.6f,0,EFace::Label,30);
+        B.DrawLabel(TEXT("cr"),A.X+A.W-16*S,Row,16*S,F(Pale),0,2,EFace::Label,0);
+        B.DrawLabel(Thousands(I->Value),A.X+A.W-16*S-22*S,Row,16*S,F(White),0,2,EFace::Label,0);
+        Row+=8*S+9*S+6.5f*S;
+        FString Hint=Caps(TEXT("Click transfer"));
+        if (I->Ammo.Capacity>0 || I->Armor>=0 || I->Cutout) Hint+=TEXT(" · ")+Caps(TEXT("Drag to equip"));
+        B.DrawLabel(Hint,A.X+16*S,Row,13*S,F(Paint(0xa8bdd0,.73f)),Inner,0,EFace::Label,50);
+    }
+
+    void Highlight(const FClay& B,const FLayout& L,const FArea& A,bool bOk)
+    {
+        const auto C=bOk ? Lime : Alert;
+        B.Panel(A.X,A.Y,A.W,A.H,C.CopyWithNewOpacity(.2f),3*L.S);
+        Outline(B,A,C.CopyWithNewOpacity(.6f),1,3*L.S);
+    }
+
+    // While dragging: the cells it would take light up (lime when it fits, orange when it does not) and the object
+    // follows the pointer from the point where it was picked up.
+    void DrawDrag(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
     {
         const auto* I=Visible(V,V.Dragged);
         if (!I) return;
-        const auto Color=V.bCanDrop ? Paint(0x89ffca) : Paint(0xff8a72);
-        if (Over.Zone==EZone::Hotbar) Highlight(B,L.Keys[Over.Cell],Color);
-        else if (Over.Zone==EZone::Equipment) Highlight(B,L.Mounts[Over.Cell],Color);
+        if (Over.Zone==EZone::Hotbar) Highlight(B,L,L.Keys[Over.Cell],V.bCanDrop);
+        else if (Over.Zone==EZone::Equipment) Highlight(B,L,L.Mounts[Over.Cell],V.bCanDrop);
         else if (Over.Zone==EZone::Pack || Over.Zone==EZone::External)
         {
-            const auto Area=(Over.Zone==EZone::Pack ? L.Pack : L.External).Inside();
+            const auto& Grid=Over.Zone==EZone::Pack ? L.PackGrid : L.ExternalGrid;
             const int32 Left=Over.Cell%Columns-V.GrabOffset.X,Top=Over.Cell/Columns-V.GrabOffset.Y;
             for (int32 Y=FMath::Max(0,Top);Y<FMath::Min(Rows,Top+I->Height);++Y)
                 for (int32 X=FMath::Max(0,Left);X<FMath::Min(Columns,Left+I->Width);++X)
-                    Highlight(B,CellArea(Area,Y*Columns+X),Color);
+                    Highlight(B,L,CellArea(Grid,Y*Columns+X,L.G),V.bCanDrop);
         }
-
-        const float MouseX=float(V.Cursor.X),MouseY=float(V.Cursor.Y);
-        const float X=FMath::Clamp(MouseX+194>Width ? MouseX-190 : MouseX+12,4.f,Width-182);
-        const float Y=FMath::Clamp(MouseY<65 ? MouseY+12 : MouseY-62,4.f,Height-54);
-        Frame(B,{X,Y,178,50},Color,Deep,1.5f);
-        Art(B,*I,{X+5,Y+4,55,42});
-        B.Label(I->Name,X+65,Y+15,16,White,107);
-        B.Label(Size(*I),X+65,Y+35,14,Color,107);
+        const float Step=(Study::Cell+Study::CellGap)*L.S;
+        const float W=I->Width*Step-L.G, H=I->Height*Step-L.G;
+        const float X=float(V.Cursor.X)-(V.GrabOffset.X*Step+Step*.5f-2*L.S);
+        const float Y=float(V.Cursor.Y)-(V.GrabOffset.Y*Step+Step*.5f-2*L.S);
+        B.Panel(X+2*L.S,Y+8*L.S,W,H,Paint(0x060d18,.35f),4*L.S);
+        FView Floating=V;
+        Floating.Dragged=0;
+        Floating.Selected=0;
+        Tile(B,Floating,L,{X,Y,W,H},*I,false,false);
     }
 }
 
@@ -652,20 +852,20 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
     if (Width<=0 || Height<=0) return;
     const FLayout Layout(View,Width,Height);
     const FHit Over=Layout.Locate(View,View.Cursor);
-    if (View.Mode==EMode::Closed || View.Mode==EMode::Player)
-        DrawHotbar(Board,View,Layout,Over);
-    if (View.Mode!=EMode::Closed)
+    if (View.Mode==EMode::Closed) DrawClosedBar(Board,View,Layout);
+    else
     {
-        DrawGrid(Board,View,Layout.Pack,EZone::Pack,Over);
-        if (View.Mode==EMode::Player) DrawEquipment(Board,View,Layout,Over);
-        else DrawGrid(Board,View,Layout.External,EZone::External,Over);
-        DrawDetail(Board,View,Layout,Over);
-        if (View.Dragged) DrawDrag(Board,View,Layout,Over,Width,Height);
+        Backdrop(Board,Width,Height);
+        DrawEquipment(Board,View,Layout,Over);
+        DrawGrid(Board,View,Layout,EZone::Pack,Over);
+        if (View.Mode!=EMode::Player) DrawGrid(Board,View,Layout,EZone::External,Over);
+        DrawTip(Board,View,Layout,Over,Width,Height);
+        if (View.Dragged) DrawDrag(Board,View,Layout,Over);
     }
     if (!View.Notice.IsEmpty())
     {
         const bool Closed=View.Mode==EMode::Closed;
-        const float X=Closed ? Layout.Keys[View.SlotCount/2].CX() : Width*.5f;
+        const float X=Closed ? Layout.Keys[View.SlotCount/2].CX() : Layout.Pack.CX();
         const float Y=Closed ? Layout.Keys[0].Y-41-62*ClosedUnit(Width,Height) : Layout.Pack.Y-41;
         Frame(Board,{X-182,Y,364,34},Paint(0xffc01a,.75f),Deep,1,6);
         Board.Note(View.Notice,X,Y+17,16,White,344,true);

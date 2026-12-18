@@ -9,7 +9,7 @@
 @font-face{font-family:Barlow;src:url(barlow.woff2)}
 @font-face{font-family:BarlowC;src:url(barlow-condensed-bold.ttf)}
 :root{--ink:#1a2224;--dull:#50605e;--line:#16222132;--hot:#ef522b;--pad:clamp(18px,2.4vw,52px);--paper:#f8f8f3;
- --night:#0C1726;--deep:#060D18;--salt:#FFFFFF;--cyan:#4AD8E8;--alert:#FF6B3D;--lime:#B8F25A;--fog:#A8BDD0;--gold:#FFC01A;--a:.5;--blur:9px}
+ --night:#0C1726;--deep:#060D18;--salt:#FFFFFF;--cyan:#4AD8E8;--alert:#FF6B3D;--lime:#B8F25A;--fog:#A8BDD0;--gold:#FFC01A;--a:.34;--blur:6px;--k:.82}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif}
 button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;transition:background .18s,color .18s,box-shadow .18s}
@@ -68,10 +68,11 @@ h2{font:normal clamp(29px,3.4vw,58px)/1 Archivo;letter-spacing:-.06em;text-trans
 
 /* ===== Ecrã do jogo · 1600 × 900 de referência ===== */
 #screen{width:1600px;height:900px;position:relative;background:#0C1726 center/cover no-repeat;user-select:none;-webkit-user-select:none;font-family:BarlowC,Arial Narrow,sans-serif;color:var(--salt);overflow:hidden}
-#screen:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#060d1800 0,#060d1833 18%,#060d1866 60%,#060d1873);pointer-events:none;transition:opacity .25s}
+#screen:before{content:'';position:absolute;inset:0;background:linear-gradient(270deg,#060d1800 0,#060d1833 18%,#060d1866 60%,#060d1873);pointer-events:none;transition:opacity .25s}
 #screen.closed:before{opacity:0}
-#inv{position:absolute;inset:0;transition:opacity .16s,transform .2s}
-#screen.closed #inv{opacity:0;transform:translateY(8px);pointer-events:none}
+/* Inventory hugs the left edge at 82 % of the reference size, so the street stays in view on the right. */
+#inv{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;transform:translate(22px,53px) scale(var(--k));transition:opacity .16s,transform .2s}
+#screen.closed #inv{opacity:0;transform:translate(22px,61px) scale(var(--k));pointer-events:none}
 .panel{position:absolute;top:70px;height:794px;padding:0 14px;display:flex;flex-direction:column;
  background:linear-gradient(180deg,rgb(12 23 38 / var(--a)),rgb(6 13 24 / calc(var(--a) + .1)));
  backdrop-filter:blur(var(--blur)) saturate(1.15);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.15);
@@ -137,10 +138,10 @@ h2{font:normal clamp(29px,3.4vw,58px)/1 Archivo;letter-spacing:-.06em;text-trans
 .quick .slot.locked{background:#060d1840 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7l10 10M17 7 7 17' stroke='%23A8BDD0' stroke-opacity='.42' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center/26px no-repeat}
 .quick .slot .kb{position:absolute;left:5px;top:5px;font:13px/17px BarlowC;color:#a8bdd099;z-index:1;pointer-events:none}
 /* Arrasto, dica e avisos */
-#drag{position:absolute;pointer-events:none;z-index:20;opacity:.92;filter:drop-shadow(0 10px 14px #060d1880)}
+#drag{position:absolute;pointer-events:none;z-index:20;transform-origin:0 0;transform:scale(var(--k));opacity:.92;filter:drop-shadow(0 10px 14px #060d1880)}
 #drag .it{position:absolute;inset:0;cursor:grabbing}
-#tip{position:absolute;z-index:30;width:262px;pointer-events:none;padding:14px 16px 13px;border-radius:5px;background:#060d18e8;box-shadow:0 0 0 1px #ffffff14 inset,0 0 0 1px var(--r) ,0 16px 30px #060d1866;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
-#tip.on{opacity:1;transform:none}
+#tip{position:absolute;z-index:30;width:262px;pointer-events:none;padding:14px 16px 13px;border-radius:5px;background:#060d18e8;box-shadow:0 0 0 1px #ffffff14 inset,0 0 0 1px var(--r) ,0 16px 30px #060d1866;opacity:0;transform-origin:0 0;transform:translateY(4px) scale(var(--k));transition:opacity .12s,transform .12s}
+#tip.on{opacity:1;transform:scale(var(--k))}
 #tip h4{margin:0;font:24px/1 BarlowC;text-transform:uppercase;letter-spacing:.02em}
 #tip .rar{font:14px/1 BarlowC;text-transform:uppercase;letter-spacing:.1em;color:var(--r);margin:6px 0 10px}
 #tip p{margin:0 0 10px;font:14px/1.35 Barlow;color:#d9e3ec}
@@ -160,7 +161,7 @@ h2{font:normal clamp(29px,3.4vw,58px)/1 Archivo;letter-spacing:-.06em;text-trans
 <header class="shell">
 <div class="brand"><div class="logo">Shadyport</div><small>Inventário 01</small></div>
 <nav><button class="on" id="one" data-icon="box">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
-<a id="dl" class="dl" href="som/transfer_1.wav" download title="Descarregar a tomada escolhida (WAV)">Descarregar som</a>
+<a id="dl" class="dl" href="som/transfer_5.wav" download title="Descarregar a tomada escolhida (WAV)">Descarregar som</a>
 </header>
 <main id="viewer" class="shell">
 <div id="stage"><div id="frame"><div id="screen">
@@ -173,14 +174,14 @@ h2{font:normal clamp(29px,3.4vw,58px)/1 Archivo;letter-spacing:-.06em;text-trans
 <div class="tools">
  <div class="row"><b id="name"></b><span id="finish"></span></div>
  <div class="group" id="packs"><label>Mochila</label></div>
- <div class="group" id="sound"><label>Som</label><button data-t="0" class="on">1</button><button data-t="1">2</button><button data-t="2">3</button><button data-t="3">4</button><i></i><input id="vol" type="range" min="0" max="100" value="80" title="Volume" aria-label="Volume"><button id="mute" title="Silêncio">Mudo</button></div>
+ <div class="group" id="sound"><label>Som</label><button data-t="0">1</button><button data-t="1">2</button><button data-t="2">3</button><button data-t="3">4</button><button data-t="4" class="on">5</button><i></i><input id="vol" type="range" min="0" max="100" value="100" title="Volume" aria-label="Volume"><button id="mute" title="Silêncio">Mudo</button></div>
  <div class="side">
-  <div class="group" id="veil"><label>Véu</label><button data-v="light">Leve</button><button data-v="mid" class="on">Médio</button><button data-v="dense">Denso</button></div>
+  <div class="group" id="veil"><label>Véu</label><button data-v="light" class="on">Leve</button><button data-v="mid">Médio</button><button data-v="dense">Denso</button></div>
   <div class="group"><button id="reset" data-icon="reset" title="Repor o conteúdo" aria-label="Repor o conteúdo"></button><i></i><button id="minus" data-icon="minus" title="Reduzir" aria-label="Reduzir"></button><button id="scale" title="Ajustar ao visor">100%</button><button id="plus" data-icon="plus" title="Ampliar" aria-label="Ampliar"></button><i></i><button id="full" title="Expandir vista" aria-label="Expandir vista" data-icon="full"></button></div>
  </div>
 </div>
 </main>
 <div id="rail" class="shell"></div>
 <section id="collection" class="shell" hidden><h2>Coleção</h2><div id="grid"></div></section>
-</div><script src="inventario.js?v=11"></script>
+</div><script src="inventario.js?v=27"></script>
 </body></html>

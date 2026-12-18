@@ -35,6 +35,8 @@ namespace ShadyportFieldInventoryUI
         int32 UtilityIndex=INDEX_NONE;
         // Seconds until this item can be used again (cocaine doses). Zero hides the countdown.
         float Wait=0;
+        // Vests only: protection left, 0 to 100. -1 for anything else.
+        int32 Armor=-1;
     };
 
     struct FView
@@ -42,6 +44,11 @@ namespace ShadyportFieldInventoryUI
         EMode Mode=EMode::Closed;
         TArray<FItem> Pack, External, Equipment, Hotbar;
         FString SourceName, SourceDetail, Notice;
+        // Owner of the open container (a garage car): guild tag and player name.
+        FString SourceOwnerTag, SourceOwner;
+        // The backpack worn, shown in the equipment panel, and its name in the backpack footer.
+        FItem PackItem;
+        FString PackName;
         FItem Unbound;
         int32 SlotCount=2, UsedCells=0, UtilityCount=0, UtilityCapacity=0;
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;

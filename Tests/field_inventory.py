@@ -154,11 +154,16 @@ def exercise(probe, capture):
     assert hover["dragged"] == weapon and hover["can_drop"], hover
     assert state["primary"] == weapon and state["design"] == 2, state
     assert state["pack"] == hover["pack"], state
-    _, state = probe.drag("equipment", 0, "hotbar", 2)
-    assert state["hot3"] == weapon, state
+    # The starter backpack unlocks two keys: the third shows an X and takes nothing.
+    try:
+        probe.point("hotbar", 2)
+        raise AssertionError("hotbar key 3 should be locked with the starter backpack")
+    except AssertionError as error:
+        if "should be locked" in str(error):
+            raise
     probe.screenshot(capture, "Jogador")
     state = probe.tap("Escape")
-    assert state["view"] == 0 and state["hot3"] == weapon, state
+    assert state["view"] == 0 and state["hot3"] == 0, state
     print("PASS / troca de arma, atribuição por arrasto e Hotbar fechada", flush=True)
 
     probe.run("house")
@@ -180,13 +185,13 @@ def exercise(probe, capture):
     assert hover["dragged"] == wide and hover["can_drop"], hover
     assert state["pack_wide"] == wide and state["pack_cell"] == fit and not state["source_wide"], state
     assert (state["pack"], state["external"]) == (pack_count + 1, source_count - 1), state
-    choice = state["dobra"]
+    assert state["dobra"] > 0, state
+    # Inventory study 01: a single click moves the object to the other side.
     state = probe.click("external", state["dobra_cell"])
-    assert state["selected"] == choice and choice > 0, state
-    state = probe.click("action", 0)
     assert (state["pack"], state["external"]) == (pack_count + 2, source_count - 2), state
+    assert state["selected"] == 0, state
     probe.tap("Escape")
-    print("PASS / E abre saque, limites e colisões 2×1, arrasto e ação Recolher", flush=True)
+    print("PASS / E abre saque, limites e colisões 2×1, arrasto e clique simples recolhe", flush=True)
 
     probe.run("carfront")
     assert probe.tap("E")["view"] == 0

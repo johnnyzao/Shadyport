@@ -137,7 +137,7 @@ function render(){
  // Contentor
  if(hasC){
   const gs=containers[m.id],p=document.createElement('section')
-  p.className='panel cont';p.style.cssText='left:256px;width:480px'
+  p.className='panel cont';p.style.cssText='left:830px;width:480px'
   p.innerHTML='<div class="ph"><h3>'+m.title+'</h3><div class="val"><b>'+fmt(gs.reduce((a,g)=>a+sum(g.items),0))+'</b> cr</div></div>'+
    '<div class="tabs">'+m.tabs.map(([n],i)=>'<div class="tab'+(i===tab?' on':'')+'" data-tab="'+i+'">'+n+'<b>'+gs[i].items.length+'</b></div>').join('')+'</div>'+
    '<div class="body"><div class="scroll"></div></div>'+
@@ -149,19 +149,19 @@ function render(){
  }
  // Mochila
  const b=document.createElement('section')
- b.className='panel bag';b.style.cssText='left:746px;width:480px'
+ b.className='panel bag';b.style.cssText='left:340px;width:480px'
  b.innerHTML='<div class="ph"><h3>Backpack</h3><div class="val"><b>'+fmt(sum(state.bag.items))+'</b> cr<span class="help" title="Value at the dock">?</span></div></div>'+
-  '<div class="body"></div><div class="pf">'+footKey('2×','Double-click transfer',null,true)+'<span>'+packOf()[0]+'</span></div>'
+  '<div class="body"></div><div class="pf">'+footKey('1×','Click transfer',null,true)+'<span>'+packOf()[0]+'</span></div>'
  b.querySelector('.body').appendChild(gridEl(state.bag,'gB'))
  inv.appendChild(b)
  // Equipamento
  const e=document.createElement('section')
- e.className='panel eq';e.style.cssText='left:1236px;width:330px'
+ e.className='panel eq';e.style.cssText='left:0;width:330px'
  e.innerHTML='<div class="ph"><h3>Equipment</h3></div><div class="body"><div class="slots">'+
   '<div class="slot" data-slot="primary"></div><div class="slot" data-slot="secondary"></div>'+
   '<div class="two"><div class="slot" data-slot="vest"></div><div class="slot" data-slot="pack"></div></div></div>'+
   '<div class="sub">Quick<span>'+quickCount()+' / 4</span></div><div class="quick">'+[0,1,2,3].map(i=>'<div class="slot'+(i>=quickCount()?' locked':'')+'" data-slot="q'+i+'"><span class="kb">'+(i+3)+'</span></div>').join('')+'</div></div>'+
-  '<div class="pf"><span></span>'+footKey('Esc','Close','closeInv')+'</div>'
+  '<div class="pf">'+footKey('Esc','Close','closeInv')+'<span></span></div>'
  for(const [s,label,k] of SLOTS){
   const el=e.querySelector('[data-slot="'+s+'"]'),it=state.eq[s]
   if(it){const ie=itemEl(it,'slot');if(k)ie.insertAdjacentHTML('beforeend','<span class="k">'+k+'</span>');el.appendChild(ie)}
@@ -187,11 +187,11 @@ function showTip(el){
   const use=d.kind?'Drag to equip':''
   t.innerHTML='<h4>'+d.name+'</h4><div class="rar">'+RARITY[it.r][0]+'</div><p>'+d.detail+'</p>'+
    '<div class="stats"><span>'+(d.weapon?'Mag <b>'+it.ammo+'</b> / '+d.mag:d.stack>1?'Stack <b>'+it.n+'</b> / '+d.stack:'Size <b>'+w+' × '+h+'</b>')+'</span><span><b>'+fmt(value(it))+'</b> cr</span></div>'+
-   '<div class="hint">Double-click transfer'+(use?' · '+use:'')+(w!==h?' · R rotate':'')+'</div>'
+   '<div class="hint">Click transfer'+(use?' · '+use:'')+(w!==h?' · R rotate':'')+'</div>'
   const r=rel(el.getBoundingClientRect())
   let x=r.x+r.w+10,y=r.y
-  if(x+262>1590)x=r.x-272
-  y=Math.min(y,900-t.offsetHeight-10)
+  if(x+262*K>1590)x=r.x-272*K
+  y=Math.min(y,900-t.offsetHeight*K-10)
   t.style.left=x+'px';t.style.top=y+'px';t.classList.add('on')
  },260)
 }
@@ -199,6 +199,8 @@ function hideTip(){clearTimeout(tipT);$('tip').classList.remove('on')}
 
 // ---------- Coordenadas do ecrã (o ecrã está escalado) ----------
 let scale=1
+// Inventory scale (CSS --k): the panels, the dragged item and the tooltip are drawn at this size.
+const K=.82
 function rel(r){const s=screen.getBoundingClientRect();return {x:(r.left-s.left)/scale,y:(r.top-s.top)/scale,w:r.width/scale,h:r.height/scale}}
 function toScreen(cx,cy){const s=screen.getBoundingClientRect();return [(cx-s.left)/scale,(cy-s.top)/scale]}
 
@@ -292,12 +294,11 @@ function bindItems(){
    if(e.button!==0)return
    hideTip()
    if(e.ctrlKey){e.preventDefault();quickMove(el._it);return}
-   const r=el.getBoundingClientRect(),[gx,gy]=[(e.clientX-r.left)/scale,(e.clientY-r.top)/scale]
+   const r=el.getBoundingClientRect(),[gx,gy]=[(e.clientX-r.left)/(scale*K),(e.clientY-r.top)/(scale*K)]
    const [w,h]=size(el._it)
    press={el,it:el._it,x:e.clientX,y:e.clientY,cx:Math.min(w-1,Math.floor(gx/STEP)),cy:Math.min(h-1,Math.floor(gy/STEP)),ox:gx,oy:gy,inSlot:!!el.closest('.slot')}
    if(press.inSlot){press.cx=0;press.cy=0}
   }
-  el.ondblclick=e=>{e.preventDefault();quickMove(el._it)}
   el.onpointerenter=()=>{if(!drag)showTip(el)}
   el.onpointerleave=hideTip
  })
@@ -317,14 +318,14 @@ function target(e){
  const slot=el.closest('.slot');if(slot&&inv.contains(slot))return {slot:slot.dataset.slot,el:slot}
  const gw=el.closest('.grid')||(el.closest('.panel')&&el.closest('.panel').querySelector('.grid'))
  if(gw&&inv.contains(gw)){
-  const r=gw.getBoundingClientRect(),[x,y]=[(e.clientX-r.left)/scale,(e.clientY-r.top)/scale]
+  const r=gw.getBoundingClientRect(),[x,y]=[(e.clientX-r.left)/(scale*K),(e.clientY-r.top)/(scale*K)]
   return {g:gw._g,el:gw,x:Math.floor(x/STEP)-drag.cx,y:Math.floor(y/STEP)-drag.cy,inside:x>=0&&y>=0&&x<6*STEP&&y<gw._g.rows*STEP}
  }
  return null
 }
 function moveGhost(e){
  const [x,y]=toScreen(e.clientX,e.clientY),g=$('drag')
- g.style.left=(x-drag.cx*STEP-STEP/2+2)+'px';g.style.top=(y-drag.cy*STEP-STEP/2+2)+'px'
+ g.style.left=(x-(drag.cx*STEP+STEP/2-2)*K)+'px';g.style.top=(y-(drag.cy*STEP+STEP/2-2)*K)+'px'
  clearHl()
  const t=target(e);drag.t=t
  if(!t)return
@@ -357,6 +358,7 @@ window.addEventListener('pointermove',e=>{
 })
 window.addEventListener('pointerup',()=>{
  if(drag){clearHl();$('drag').hidden=true;drop();drag=null}
+ else if(press){const it=press.it;press=null;quickMove(it);return}   // clique simples sem arrastar: transfere
  press=null
 })
 function cancelDrag(){if(!drag)return;drag.it.rot=drag.rot0??drag.it.rot;clearHl();$('drag').hidden=true;drag=null;press=null;render()}
@@ -369,14 +371,17 @@ function rotate(){
 }
 
 // ---------- Som de transferência (ElevenLabs, 4 tomadas) ----------
-const TAKES=[1,2,3,4].map(n=>'som/transfer_'+n+'.wav?v=11')
-let ac=null,buffers=[],takeN=0,mute=false
+const TAKES=[1,2,3,4,5].map(n=>'som/transfer_'+n+'.wav?v=22')
+let ac=null,buffers=[],takeN=4,mute=false
 async function loadSfx(){
  ac=ac||new AudioContext()
  buffers=await Promise.all(TAKES.map(u=>fetch(u).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{
-  const d=buf.getChannelData(0);let e=0,pk=0;for(let i=0;i<d.length;i++){e+=d[i]*d[i];pk=Math.max(pk,Math.abs(d[i]))}
-  buf.gain=Math.min(.09/Math.sqrt(e/d.length||1e-6),.9/(pk||1));return buf}).catch(()=>null)))
+  return levelSfx(buf)}).catch(()=>null)))
 }
+// volume igualado por RMS em todas as tomadas (e na referência), limitado a 0,9 de pico
+function levelSfx(buf){
+ const d=buf.getChannelData(0);let e=0,pk=0;for(let i=0;i<d.length;i++){e+=d[i]*d[i];pk=Math.max(pk,Math.abs(d[i]))}
+ buf.gain=Math.min(.18/Math.sqrt(e/d.length||1e-6),.9/(pk||1));return buf}
 function sfx(level=1){
  if(mute)return
  if(!ac){loadSfx().then(()=>sfx(level));return}
@@ -389,7 +394,7 @@ function sfx(level=1){
 }
 document.querySelectorAll('#sound [data-t]').forEach(b=>b.onclick=()=>{takeN=+b.dataset.t;mute=false
  document.querySelectorAll('#sound [data-t]').forEach(x=>x.classList.toggle('on',x===b));$('mute').classList.remove('on');sfx()
- $('dl').href=TAKES[takeN]})
+ $('dl').href=TAKES[takeN]||TAKES[0]})
 $('mute').onclick=()=>{mute=!mute;$('mute').classList.toggle('on',mute)}
 window.addEventListener('pointerdown',()=>{if(!ac)loadSfx()},{once:true})
 

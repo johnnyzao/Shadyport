@@ -329,7 +329,8 @@ void AShadyportPlayerController::SyncFieldTarget(AShadyportCharacter& Runner)
     if (const auto* Box=Cast<AShadyportFieldCache>(Target)) FieldSubtitle=Box->Title;
     if (auto* Car=Cast<AShadyportCar>(Target))
     {
-        FieldSubtitle=TEXT("Tidal GT");
+        FieldSubtitle=Car->FleetName();
+        FieldCarOwner(*Car);
         const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
         SyncCase(Car->FieldStock,State && State->Cargo==Car);
     }
@@ -397,6 +398,8 @@ void AShadyportPlayerController::ServerFieldAccess_Implementation(int32 Request,
             FieldTarget=Target;
             FieldTitle=AShadyportFieldCache::Label(static_cast<AShadyportFieldCache::EKind>(Box->Kind));
             FieldSubtitle=Box->Title;
+            FieldOwnerTag.Reset();
+            FieldOwner.Reset();
         }
     }
     else if (Wanted==Mode(EMode::Vehicle))
@@ -406,7 +409,8 @@ void AShadyportPlayerController::ServerFieldAccess_Implementation(int32 Request,
             FieldAuthorityMode=Wanted;
             FieldTarget=Target;
             FieldTitle=TEXT("Trunk");
-            FieldSubtitle=TEXT("Tidal GT");
+            FieldSubtitle=Car->FleetName();
+            FieldCarOwner(*Car);
             if (GetWorld()->GetGameState<AShadyportGameState>()->Cargo!=Car)
             {
                 Car->bOpen=true;
@@ -767,3 +771,12 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
     FieldApplying=Applying ? ItemId : 0;
 }
 
+
+// The inventory shows whose car it is: the garage owner's guild tag and name, as the nametag reads them.
+void AShadyportPlayerController::FieldCarOwner(const AShadyportCar& Car)
+{
+    const auto* CarController=Cast<APlayerController>(Car.GetOwner());
+    const auto* State=CarController ? CarController->GetPlayerState<AShadyportPlayerState>() : nullptr;
+    FieldOwnerTag=State && !State->GuildTag.IsEmpty() ? FString::Printf(TEXT("[%s]"),*State->GuildTag) : FString();
+    FieldOwner=State ? State->GetPlayerName() : FString();
+}

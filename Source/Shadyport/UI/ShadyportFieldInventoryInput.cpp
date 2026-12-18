@@ -6,6 +6,8 @@
 #include "ShadyportGame.h"
 #include "ShadyportCar.h"
 #include "ShadyportEstaleiro.h"
+#include "ShadyportSfx.h"
+#include "ShadyportTrade.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
@@ -53,6 +55,14 @@ namespace
         if (IsUtility(Item.Kind)) Result.UtilityIndex=Item.Kind-UtilityBase;
         if (IsWeapon(Item.Kind)) Result.Cutout=HotbarCutout(Item.Kind-WeaponBase);
         return Result;
+    }
+
+    // Transfer click of inventory study 01 (Som 5): Assets/Interface/Inventario/Audio/InventoryTransfer.wav.
+    void TransferCue(const UObject* Owner)
+    {
+        if (!Owner || !ShadyportSfx::CanPlay(Owner->GetWorld())) return;
+        if (auto* Cue=ShadyportSfx::Load(TEXT("InventoryTransfer")))
+            UGameplayStatics::PlaySound2D(Owner,Cue,.55f,FMath::FRandRange(.97f,1.03f));
     }
 
     int32 TargetCell(const FHit& Target,const FIntPoint& Offset)
@@ -136,6 +146,31 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         for (const auto& Item : FieldExternal) V.External.Add(Card(Item));
     V.SourceName=FieldTitle;
     V.SourceDetail=FieldSubtitle;
+    V.SourceOwnerTag=FieldOwnerTag;
+    V.SourceOwner=FieldOwner;
+    // Inventory study 01 shows the rounds of each weapon, the protection left in each vest and the backpack worn.
+    const auto Detail=[&](TArray<FItem>& Cards,const TArray<FShadyportFieldItem>& Items,bool bWorn)
+    {
+        for (int32 I=0;I<Cards.Num() && I<Items.Num();++I)
+        {
+            const auto& Item=Items[I];
+            if (Runner && IsWeapon(Item.Kind)) Cards[I].Ammo=FShadyportAmmoCard::For(*Runner,int32(Item.Kind)-WeaponBase);
+            if (IsVest(Item.Kind)) Cards[I].Armor=bWorn && Runner ? Runner->Armor : Item.StoredArmor;
+        }
+    };
+    Detail(V.Pack,FieldPack,false);
+    Detail(V.Equipment,FieldEquipment,true);
+    Detail(V.External,FieldExternal,false);
+    for (const auto& Item : FieldPack)
+        if (Item.Id) { const auto Def=Describe(Item.Kind); V.UsedCells+=Def.Width*Def.Height; }
+    V.PackName=ShadyportTrade::ItemName(Wallet.Pack);
+    if (ShadyportTrade::Valid(Wallet.Pack))
+    {
+        FShadyportFieldItem Worn;
+        Worn.Kind=uint8(Wallet.Pack);
+        V.PackItem=Card(Worn);
+        V.PackItem.Id=INDEX_NONE;
+    }
 
     const auto* InPack=Find(FieldPack,FieldSelected);
     const auto* Equipped=Find(FieldEquipment,FieldSelected);
@@ -175,10 +210,11 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
                 const auto& Dest=Target.Zone==EZone::Pack ? FieldPack : FieldExternal;
                 V.bCanDrop=Cell>=0 && CanPlace(Dest,*Item,Cell,Item->Id);
             }
+            // Equipping and shortcuts only work with the backpack alone (the server refuses them with a container open).
             else if (Target.Zone==EZone::Equipment)
-                V.bCanDrop=Target.Cell==2 ? IsVest(Item->Kind) : IsWeapon(Item->Kind);
+                V.bCanDrop=V.Mode==EMode::Player && (Target.Cell==2 ? IsVest(Item->Kind) : IsWeapon(Item->Kind));
             else if (Target.Zone==EZone::Hotbar)
-                V.bCanDrop=CanBindShortcut(FieldShortcuts,FieldPack,FieldEquipment,*Item,Target.Cell);
+                V.bCanDrop=V.Mode==EMode::Player && CanBindShortcut(FieldShortcuts,FieldPack,FieldEquipment,*Item,Target.Cell);
         }
     }
     return V;
@@ -232,11 +268,20 @@ void AShadyportPlayerController::FieldButton(int32 Action)
         return;
     }
     if (FieldLocalMode!=Mode(EMode::Player))
+    {
+        TransferCue(this);
         ServerFieldMove(FieldRequest,FieldSelected,Zone(InPack ? EZone::External : EZone::Pack),INDEX_NONE);
+    }
     else if (!InPack)
+    {
+        TransferCue(this);
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Pack),INDEX_NONE);
+    }
     else if (IsWeapon(Item->Kind) || IsVest(Item->Kind))
+    {
+        TransferCue(this);
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Equipment),INDEX_NONE);
+    }
     else
     {
         if (Item->Kind==ShadyportTrade::Estiva) return;
@@ -338,8 +383,19 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         if (Press && FieldShortcuts.IsValidIndex(I))
         {
             if (!FieldOpen() && FieldShortcuts[I]) SelectFieldItem(FieldShortcuts[I]);
-            else if (FieldLocalMode==Mode(EMode::Player) && FieldSelected)
-                ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Hotbar),I);
+            else if (FieldLocalMode==Mode(EMode::Player))
+            {
+                // The key binds the object under the pointer; without one, the last object clicked.
+                int32 Chosen=FieldSelected;
+                FVector2D Point;
+                float Width=0,Height=0;
+                if (FieldMouse(Point,Width,Height))
+                {
+                    const FHit Over=Hit(FieldView(),Width,Height,Point);
+                    if (Over.Id && (Over.Zone==EZone::Pack || Over.Zone==EZone::Equipment)) Chosen=Over.Id;
+                }
+                if (Chosen) ServerFieldMove(FieldRequest,Chosen,Zone(EZone::Hotbar),I);
+            }
         }
         return true;
     }
@@ -372,6 +428,14 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
     }
     if (Key==EKeys::RightMouseButton && Press && Target.Zone==EZone::Hotbar && Target.Id)
         ServerFieldMove(FieldRequest,Target.Id,Zone(EZone::Hotbar),INDEX_NONE);
+    // The right button runs the object's own action: use a consumable or a utility, or the same move as a click.
+    else if (Key==EKeys::RightMouseButton && Press && !bFieldPointerDown && Target.Id &&
+        (Target.Zone==EZone::Pack || Target.Zone==EZone::External || Target.Zone==EZone::Equipment))
+    {
+        FieldSelected=Target.Id;
+        FieldButton(0);
+        return true;
+    }
     if (Key!=EKeys::LeftMouseButton) return true;
     if (Press)
     {
@@ -394,13 +458,42 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
     {
         FieldSelected=Pressed;
         const int32 Cell=TargetCell(Target,FieldGrabOffset);
-        if (Cell>=0) ServerFieldMove(FieldRequest,Pressed,Zone(Target.Zone),Cell);
+        if (Cell>=0)
+        {
+            // A drop into another zone sounds like a click transfer; a move inside the same grid stays quiet.
+            const EZone From=Find(FieldPack,Pressed) ? EZone::Pack : Find(FieldEquipment,Pressed) ? EZone::Equipment : EZone::External;
+            if (From!=Target.Zone && Target.Zone!=EZone::Hotbar) TransferCue(this);
+            ServerFieldMove(FieldRequest,Pressed,Zone(Target.Zone),Cell);
+        }
         return true;
     }
-    if (Target.Zone==EZone::Action) FieldButton(Target.Cell);
+    if (Target.Zone==EZone::Action)
+    {
+        // Footer buttons of inventory study 01: Take all (container footer) and Close (equipment footer).
+        if (Target.Cell==0 && FieldLocalMode!=Mode(EMode::Player) && FieldExternal.Num())
+        {
+            TransferCue(this);
+            for (const auto& Item : FieldExternal)
+                if (Item.Id) ServerFieldMove(FieldRequest,Item.Id,Zone(EZone::Pack),INDEX_NONE);
+        }
+        else if (Target.Cell==1) CloseFieldInventory();
+    }
     else if (Target.Zone==EZone::Hotbar && FieldSelected)
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Hotbar),Target.Cell);
-    else if (Target.Id) FieldSelected=Target.Id;
+    else if (Target.Id)
+    {
+        // Inventory study 01: one click moves the object. With a container open it swaps sides (equipment goes
+        // back to the backpack); with only the backpack, weapons and vests go on or off. Anything else is only
+        // selected, for Enter, the right button or a shortcut key.
+        FieldSelected=Target.Id;
+        const auto* Packed=Find(FieldPack,Target.Id);
+        const bool Moves=FieldLocalMode!=Mode(EMode::Player) || !Packed || IsWeapon(Packed->Kind) || IsVest(Packed->Kind);
+        if (Moves && Target.Zone!=EZone::Hotbar)
+        {
+            FieldButton(0);
+            FieldSelected=0;
+        }
+    }
     else if (FieldSelected && Target.Cell>=0) ServerFieldMove(FieldRequest,FieldSelected,Zone(Target.Zone),Target.Cell);
     return true;
 }
