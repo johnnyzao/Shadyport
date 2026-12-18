@@ -264,9 +264,9 @@ namespace Gesto11
             return (Id>=Idle && Id<=LowRight) || Id==TurnLeft || Id==TurnRight || Id==DiagonalLeft || Id==DiagonalRight || Id==RunBack;
         }
 
-        bool Load(const FLibrary& Base, bool LowOnly=false)
+        bool Load(const FLibrary& Base, bool LowOnly=false, bool SlideOnly=false)
         {
-            const FString File=LowOnly ? FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/CrouchGASP.bin") : Path();
+            const FString File=SlideOnly ? FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/SlideGASP.bin") : LowOnly ? FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/CrouchGASP.bin") : Path();
             TArray<uint8> Bytes;
             if (!Base.Valid || !FFileHelper::LoadFileToArray(Bytes,*File)) return false;
             Stamp=IFileManager::Get().GetTimeStamp(*File);
@@ -274,7 +274,7 @@ namespace Gesto11
             uint32 Magic=0,Version=0,Bones=0,Num=0;
             float Hz=0;
             Reader << Magic << Version << Bones << Num << Hz;
-            if (Magic!=0x4C534147 || Version!=1 || Bones!=uint32(Base.Names.Num()) || !Num || Num>GroundCount || (LowOnly && Num!=9) || Hz!=60) return false;
+            if (Magic!=0x4C534147 || Version!=1 || Bones!=uint32(Base.Names.Num()) || !Num || Num>GroundCount || (LowOnly && Num!=9) || (SlideOnly && Num!=1) || Hz!=60) return false;
             for (uint32 I=0;I<Bones;++I)
             {
                 uint16 Length=0;
@@ -289,7 +289,7 @@ namespace Gesto11
                 int32 Id=-1;
                 float From=0;
                 Reader << Id << From;
-                if (!(LowOnly ? IsLowClip(Id) : IsClip(Id) && Allowed(Id)) || Has[Id] || !FMath::IsFinite(From) || From<0 || From>2000) return false;
+                if (!(SlideOnly ? Id==FrontSlide : LowOnly ? IsLowClip(Id) : IsClip(Id) && Allowed(Id)) || Has[Id] || !FMath::IsFinite(From) || From<0 || From>2000) return false;
                 if (!ReadClip(Reader,Clips[Id],Base.Width,Bones)) return false;
                 Speed[Id]=From;
                 Has[Id]=true;
@@ -297,6 +297,21 @@ namespace Gesto11
             return !Reader.IsError() && Reader.AtEnd();
         }
     };
+
+    static TAutoConsoleVariable<int32> SlideStudy(TEXT("Shadyport.SlideGASP"),0,
+        TEXT("Slide transitions and waist tracking, with GASP for unarmed front slides. 0 original, 1 study."));
+    const FClip* FrontTake()
+    {
+        static FGroundOverlay Bank;
+        if (!Bank.Has[FrontSlide])
+        {
+            FGroundOverlay Fresh;
+            if (!Fresh.Load(Library(),false,true)) return nullptr;
+            Bank=MoveTemp(Fresh);
+            UE_LOG(LogTemp,Display,TEXT("SlideGASP: ready, %d frames"),Bank.Clips[FrontSlide].Frames);
+        }
+        return &Bank.Clips[FrontSlide];
+    }
 
     // Keep the gallery and the repair study independent of the crouch-only bank.
     const FGroundOverlay* LowBank=nullptr;
@@ -477,12 +492,17 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     UpdateLow();
     GGround=GroundAlternate(ShadyportConsume::RepairGASP());
     const FAirTiming& Cut=TimingOf(bAlt);
-    auto ClipAt=[this](int32 Id)->const FClip& { return ClipOf(Id,bAlt,GGround); };
+    auto ClipAt=[this](int32 Id)->const FClip& {
+        if (Id==FrontSlide && bSlideAlt) return *FrontTake();
+        return ClipOf(Id,bAlt,GGround);
+    };
 #if !UE_BUILD_SHIPPING
     // Reproduce any gallery action on the actual avatar without a gameplay trigger.
     static int32 Study=[](){ int32 Id=-1; FParse::Value(FCommandLine::Get(),TEXT("Gesto11Clip="),Id); return Id; }();
     if (IsClip(Study) && Actor.IsLocallyControlled() && Actor.GetNetMode()==NM_Standalone)
     {
+        bSlideAlt=false;
+        Heading=0.;
         Current=Study;
         Time=FMath::Fmod(Time+Dt,double(ClipAt(Study).Duration));
         Blend=.16;
@@ -545,8 +565,14 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
         Next=Slide ? (Move==EShadyportLowMove::SlideFront ? FrontSlide : bToLeft ? LeftSlide : RightSlide) : Current;
         if (Slide)
         {
-            Start=(Next==FrontSlide ? .23 : .265)+FMath::Max(0.,Elapsed);
-            if (Current!=Next || Elapsed<LastSlide)
+            // Latch the take for the entire impulse and recovery, including equipment changes.
+            if (Current!=Next || LastSlide<0. || Elapsed<LastSlide)
+            {
+                bSlideStudy=SlideStudy.GetValueOnGameThread()!=0;
+                bSlideAlt=bSlideStudy && Next==FrontSlide && Stance.FreeHands && FrontTake();
+            }
+            Start=(bSlideAlt ? .15 : Next==FrontSlide ? .23 : .265)+FMath::Max(0.,Elapsed);
+            if (Current!=Next || LastSlide<0. || Elapsed<LastSlide)
                 SlideHeading=Velocity.Rotation().Yaw+(Next==FrontSlide ? 0. : (Next==LeftSlide)!=Stance.Mirrored ? 90. : -90.);
         }
         Heading=FRotator::NormalizeAxis(SlideHeading-Yaw)*(Stance.Mirrored ? -1. : 1.);
@@ -565,7 +591,7 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     else if (!GGround && Next==Idle && Current==Walk) { Next=StartStop; Start=2.98; }
     else if (!GGround && Next==Idle && Current==StartStop && Time>=2.98 && Age<3.84) Next=StartStop;
 
-    const bool Restart=Slide && Elapsed<LastSlide;
+    const bool Restart=Slide && (Elapsed<LastSlide || (WasSlide && LastSlide<0.));
     LastSlide=Slide ? Elapsed : -1.;
     if (Current!=Next || Restart || (bFalling && !Air) || (!bFalling && Air))
     {
@@ -573,7 +599,8 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
         if (IsGait(Current) && IsGait(Next) && !Restart) Start=Stride()*ClipAt(Next).Duration;
         // A settled gait fades out still playing. Anything else (a fade already under way, a one-shot)
         // keeps the last pose, as before.
-        const bool bLive=IsGait(Current) && IsGait(Next) && !Restart && Blend>=.16 && !Local.IsEmpty();
+        bSlideExit=bSlideStudy && WasSlide && !Slide && !Air && !Movement->IsFlying();
+        const bool bLive=IsGait(Current) && (IsGait(Next) || (bSlideStudy && Slide)) && !Restart && Blend>=.16 && !Local.IsEmpty();
         Leaving=bLive ? Current : INDEX_NONE;
         LeavingTime=Age;
         Previous=Local;
@@ -602,10 +629,12 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     const double Duration=ClipAt(Next).Duration;
     const bool OneShot=Slide || WasSlide || Next==Jump || (Next==Fall && !Cut.bFallLoops) || Next==Land || Next==RunningJump;
     Time=OneShot ? FMath::Min(Time,Duration) : FMath::Fmod(Time,Duration);
-    Blend=FMath::Min(.16,Blend+Dt);
+    // Blend is the shared 160 ms clock. Stretch it only for the slide boundaries.
+    const double Fade=!bSlideStudy ? .16 : bSlideExit ? .235 : Slide ? (Next==FrontSlide ? .18 : .205) : .16;
+    Blend=FMath::Min(.16,Blend+Dt*(.16/Fade));
 }
 
-bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh)
+bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh,bool Equipped)
 {
     using namespace Gesto11;
     if (Current==INDEX_NONE) return false;
@@ -667,7 +696,21 @@ bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh)
 #endif
     Local=Ref.GetRefBonePose();
     const double Calm=bRaw || Current!=Idle ? 1. : .35;
-    Data.Sample(ClipOf(Current,bAlt,GGround),Time,Indices,Pelvis,Local,Calm);
+    Data.Sample(Current==FrontSlide && bSlideAlt ? *FrontTake() : ClipOf(Current,bAlt,GGround),Time,Indices,Pelvis,Local,Calm);
+    if (bSlideStudy && Current>=FrontSlide && Current<=RightSlide && !bRaw && !bStudy)
+    {
+        // Blend the directed pose itself. Previous then retains the actual heading on exit.
+        // Remove the take's own vertical twist as the sights take over, preserving hip tilt.
+        FTransform& Hips=Local[Pelvis];
+        const FQuat Relative=Hips.GetRotation()*Ref.GetRefBonePose()[Pelvis].GetRotation().Inverse();
+        const double Twist=FRotator::NormalizeAxis(FMath::RadiansToDegrees(2.*FMath::Atan2(Relative.Z,Relative.W)));
+        // AimWeight fades out during a slide. Bind to the equipped torso instead.
+        const double Lead=FRotator::NormalizeAxis(Twist+Heading);
+        const double Turn=Equipped ? 12.*FMath::Sin(FMath::DegreesToRadians(Lead))-Twist : Heading;
+        const FQuat Yaw(FVector::UpVector,FMath::DegreesToRadians(Turn));
+        Hips.SetRotation(Yaw*Hips.GetRotation());
+        Hips.SetTranslation(Yaw.RotateVector(Hips.GetTranslation()));
+    }
     if (bStudy)
     {
         const FClip& Clip=ClipOf(Current,bAlt,GGround);
@@ -716,7 +759,7 @@ void FShadyportMotionPlayer::ApplyUpper(const FReferenceSkeleton& Ref,TArrayView
 bool FShadyportMotionPlayer::Apply(const USkeletalMesh& Mesh,TArrayView<FTransform> Pose,bool FreeHands,double Floor)
 {
     const auto& Ref=Mesh.GetRefSkeleton();
-    if (Pose.Num()!=Ref.GetNum() || !Sample(Mesh)) return false;
+    if (Pose.Num()!=Ref.GetNum() || !Sample(Mesh,!FreeHands)) return false;
     // Keep equipment in its authored orientation above the waist.
     const FTransform Original=Pose[Pelvis];
     Pose[0]=Local[0];
@@ -726,9 +769,13 @@ bool FShadyportMotionPlayer::Apply(const USkeletalMesh& Mesh,TArrayView<FTransfo
         Pose[I]=Local[I]*Pose[Ref.GetParentIndex(I)];
         if (I==Pelvis)
         {
-            const FQuat Yaw(FVector::UpVector,FMath::DegreesToRadians(Heading));
-            Pose[I].SetRotation(Yaw*Pose[I].GetRotation());
-            Pose[I].SetTranslation(Yaw.RotateVector(Pose[I].GetTranslation())+FVector(0,0,Floor));
+            if (!bSlideStudy && Heading!=0.)
+            {
+                const FQuat Yaw(FVector::UpVector,FMath::DegreesToRadians(Heading));
+                Pose[I].SetRotation(Yaw*Pose[I].GetRotation());
+                Pose[I].SetTranslation(Yaw.RotateVector(Pose[I].GetTranslation()));
+            }
+            Pose[I].AddToTranslation(FVector(0,0,Floor));
         }
     }
     if (!FreeHands)

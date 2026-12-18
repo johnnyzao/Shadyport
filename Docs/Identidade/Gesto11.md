@@ -58,3 +58,13 @@ Ativo por defeito. Nas sessões Live, usar `Tools/Atelier/Locomocao.ps1 -Agachad
 Origem no Game Animation Sample da Epic (Fab, licença do conteúdo Fab), UEFN Mannequin, M_Neutral_Crouch_Idle_Loop e M_Neutral_Crouch_Loop_{F,LL,RR,B,FL,FR,BL,BR}. Exportar como na secção de locomoção e passar `--crouch-only --out Content/Shadyport/Motion/CrouchGASP.bin` ao BakeLocomocaoGASP.py. Os índices 28–32 são exclusivos deste ficheiro. A correção de apoio da passada frontal usa o ciclo de 55 intervalos dessa tomada.
 
 No Pátio, Development a 60 Hz, `-ShadyportPoseMotionTest -CrouchGASP -PoseSkin=<pasta>`, passaram pose_motion e as medições de articulações e colisões da pele em 288 amostras de low e low_walk (designs 0 e 1, dois ombros). A recolha guarda um fotograma em cada dois e não devolveu a malha das armas. Falta validar as pegas e os canos, os restantes sentidos, as transições, a mira em baixo e o corpo desarmado. Evidência local em `output/crouch-8way-1218/v6/`.
+
+## Estudo dos deslizes · 18 de dezembro de 2026
+
+Em revisão. O Gesto 11 continua ativo por defeito. A alternativa mistura a orientação da bacia com a pose, conserva a passada na entrada e acompanha o peito ao rodar com arma. As entradas duram 180 ms de frente e 205 ms de lado, com 235 ms no regresso à locomoção. O impulso da cápsula mantém os 540 ms.
+
+O frontal de mãos livres usa M_Relaxed_Slide_FootOut_Into_Lfoot, M_Relaxed_Slide_FootOut_Loop e M_Relaxed_Slide_FootOut_Out_Moving_Run do Game Animation Sample da Epic (Fab, licença de conteúdo do Fab). Tools/Atelier/SlideGASPExport.py e BakeSlideGASP.py produzem Content/Shadyport/Motion/SlideGASP.bin para o SK_Ladrao, 91 amostras a 60 Hz. A classificação das diagonais continua a seguir o impulso de jogo.
+
+Para QA em Development, Tools/Atelier/Slide.ps1 GASP e Tools/Atelier/Slide.ps1 Gesto11 selecionam o estudo e a referência. No Pátio, usar -ShadyportPoseMotionTest -PoseSlides -PoseSkin=<pasta> a 60 Hz com Shadyport.SlideGASP a 0 e 1 em execuções separadas. Verificar com Tests/amplitudes.py e Tests/pele.py. A conclusão dos 15 gestos confirma apenas que os impulsos arrancaram.
+
+A comparação da DLL 7523 mediu 173,8° de rotação máxima da coluna na referência e 38,5° no estudo. A malha ainda falha a tolerância de 1,2 cm, sobretudo entre a canela e a coxa oposta nos laterais e entre o antebraço e a coxa no frontal sem arma. Rever também a anca na recuperação e o punho de apoio. A validação completa contra os objetos empunhados está pendente. Não promover esta versão.

@@ -24,19 +24,25 @@ struct FShadyportMotionPlayer
 {
     // Facing is the visible yaw. Strafing keeps the body on the view; otherwise it runs along its path.
     // A mirrored (left-handed) body plays the opposite side, because the whole pose is reflected later.
-    struct FStance { double Facing=0.; bool Strafing=true, Mirrored=false; };
+    struct FStance { double Facing=0.; bool Strafing=true, Mirrored=false, FreeHands=false; };
     void Update(const AShadyportCharacter& Actor, EShadyportLowMove Move, double Elapsed, float Dt, const FStance& Stance);
     // Torso, neck and arms of the sampled gait, blended over an equipped pose.
     void ApplyUpper(const FReferenceSkeleton& Ref, TArrayView<FTransform> Pose, double Weight) const;
     // Normalized stride, shared with the free arm. Negative outside the gaits.
     bool CrouchStudy() const;
     double Stride() const;
-    bool Sample(const USkeletalMesh& Mesh);
+    bool Sample(const USkeletalMesh& Mesh,bool Equipped=false);
     bool Apply(const USkeletalMesh& Mesh, TArrayView<FTransform> Pose, bool FreeHands, double Floor);
     bool bStudy=false;
     double BackwardLow=0.;
     int32 Clip() const { return Current; }
     double ClipTime() const { return Time; }
+    double SlidePoseWeight() const
+    {
+        if (!bSlideStudy) return 0.;
+        if (Current>=Gesto11::FrontSlide && Current<=Gesto11::RightSlide) return 1.;
+        return bSlideExit ? 1.-FMath::SmoothStep(0.,.16,Blend) : 0.;
+    }
     double BlendAge() const { return Blend; }
     double Seconds() const { return Time; }
 private:
@@ -53,4 +59,7 @@ private:
     bool bFalling=false, bRunningJump=false, bReady=false, bRaw=false;
     // Salto A/B: the alternative air clips are on, and this fall passed jump speed.
     bool bAlt=false, bDropped=false;
+    bool bSlideAlt=false;
+    uint8 bSlideExit:1 = false;
+    uint8 bSlideStudy:1 = false;
 };

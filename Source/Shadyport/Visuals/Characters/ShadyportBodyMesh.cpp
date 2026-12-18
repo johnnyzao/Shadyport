@@ -585,6 +585,7 @@ namespace
 // Porte (approved 2026-12-18): every weapon is carried up in the right hand beside the head,
 // over the GASP or Gesto 11 gait. The old one-hand carry at the side and the low and high ready studies were
 // retired the same day.
+#include "ShadyportCarryLimits.inl"
 namespace ShadyportReady
 {
 #if !UE_BUILD_SHIPPING
@@ -1618,8 +1619,68 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh)
         PlaceHeldModel(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
+    // Evaluate the final component pose, after mirroring and the weapon layers.
+    // The sighted chest stays on target. Turn the lower body about the pelvis,
+    // leaving a small amount of lead; unarmed, correct only excess spine motion.
+    const double SlidePose=Motion.SlidePoseWeight();
+    if (bSampled && Runner && !bDownPose && SlidePose>.001)
+    {
+        auto& Bones=GetEditableComponentSpaceTransforms();
+        const auto& Ref=Mesh->GetRefSkeleton();
+        const int32 Hip=Ref.FindBoneIndex(TEXT("pelvis")), Spine=Ref.FindBoneIndex(TEXT("spine_01"));
+        const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05"));
+        if (Hip>0 && Spine>Hip && Chest>Spine)
+        {
+            const auto Frame=[&](int32 I) { return Bones[I].GetRotation()*FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,I).GetRotation().Inverse(); };
+            const FQuat Base=Frame(Hip), Top=Frame(Chest), Rel=Base.Inverse()*Top;
+            const FVector Forward=Rel.GetAxisY();
+            const double Yaw=FMath::Atan2(Forward.X,Forward.Y);
+            const double Pitch=FMath::Asin(-Forward.Z);
+            const double Roll=FMath::Atan2(Rel.GetAxisX().Z,Rel.GetAxisZ().Z);
+            const double Limit=bMotionFree ? .54 : .33;
+            const FQuat Safe=FQuat(FVector::UpVector,-FMath::Clamp(Yaw,-Limit,Limit))*
+                FQuat(FVector::ForwardVector,-FMath::Clamp(Pitch,-.55,1.08))*
+                FQuat(FVector::RightVector,-FMath::Clamp(Roll,-.40,.40));
+            const FQuat Fix=FQuat::Slerp(FQuat::Identity,Base*Safe*Top.Inverse(),SlidePose).GetNormalized();
+            if (bMotionFree) TransformBranch(Bones,Ref,Spine,Fix,Bones[Spine].GetLocation());
+            else
+            {
+                const FVector Pivot=Bones[Spine].GetLocation();
+                TransformBranch(Bones,Ref,Hip,Fix.Inverse(),Bones[Hip].GetLocation());
+                TransformBranch(Bones,Ref,Spine,Fix,Pivot);
+            }
+            for (const USceneComponent* Child:GetAttachChildren())
+            {
+                const auto* Skin=Cast<USkeletalMeshComponent>(Child);
+                if (!Skin || !Skin->ComponentHasTag(TEXT("ShadyportStreet")) || !Skin->GetSkeletalMeshAsset()) continue;
+                const double Floor=-FMath::Clamp(double(Runner->GetCharacterMovement()->CurrentFloor.GetDistanceToFloor()),0.,4.);
+                const auto& Street=Skin->GetSkeletalMeshAsset()->GetRefSkeleton();
+                ShadyportCarryLimits::Apply(Bones,Ref,Street,SlidePose,ShootWeight,MirrorWeight>.5f,Floor);
+                // The sole correction can fold an already flexed knee too far.
+                const ShadyportCarryLimits::FRig Rig{Bones,Ref,Street,SlidePose};
+                for (int32 Side : {-1,1})
+                {
+                    const int32 Thigh=Ref.FindBoneIndex(Side>0 ? TEXT("thigh_l") : TEXT("thigh_r"));
+                    const int32 Knee=Ref.FindBoneIndex(Side>0 ? TEXT("calf_l") : TEXT("calf_r"));
+                    const int32 Foot=Ref.FindBoneIndex(Side>0 ? TEXT("foot_l") : TEXT("foot_r"));
+                    if (Thigh<0 || Knee<0 || Foot<0) continue;
+                    const FQuat Hips=Rig.Frame(Hip);
+                    const FVector Rest=(Rig.Bind(Knee)-Rig.Bind(Thigh)).GetSafeNormal();
+                    const FVector Leg=Hips.UnrotateVector(Rig.Dir(Thigh,Knee));
+                    const double Spread=FMath::Asin(Side*Leg.X)-FMath::Asin(Side*Rest.X);
+                    if (Spread<-.33)
+                        Rig.Rotate(Thigh,FQuat(Hips.GetAxisY(),Side*(Spread+.33)));
+                    const FVector ThighDirection=Rig.Dir(Thigh,Knee), Lower=Rig.Dir(Knee,Foot);
+                    const double Excess=FMath::Acos(ThighDirection|Lower)-FMath::DegreesToRadians(145.);
+                    if (Excess>0.) Rig.Rotate(Knee,FQuat((Lower^ThighDirection).GetSafeNormal(),Excess));
+                }
+                break;
+            }
+            if (!bMotionFree) PlaceHeldModel(Bones,Ref);
+        }
+    }
     // The support hand takes the Breaker's handguard when the sights come up.
-    const float SupportWeight=ShootWeight;
+    const float SupportWeight=ShootWeight*float(1.-SlidePose);
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->DesignIndex()==0 && SupportWeight>0.f &&
         MirrorWeight<1.f && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
     {
@@ -1660,7 +1721,7 @@ void AShadyportCharacter::UpdateLowPose(float Dt)
     }
     // Free hands are never mirrored, so their gait keeps its own side.
     Body->Motion.Update(*this,LowMove.Kind,Clock()-LowMove.Start,Dt,
-        {Facing,Body->IsStrafing(),Body->HandMirror()>.5f && !Body->bMotionFree});
+        {Facing,Body->IsStrafing(),Body->HandMirror()>.5f && !Body->bMotionFree,Body->bMotionFree});
     Body->UpdateDown(*this,GetCharacterMovement()->IsMovingOnGround() ? Local : FVector::ZeroVector,Dt);
     Body->UpdateLocomotion(LowMove.Kind,bIsCrouched,Clock()-LowMove.Start,Speed,StrideYaw,GetCharacterMovement()->IsMovingOnGround() ? Local : FVector::ZeroVector,Dt);
 }

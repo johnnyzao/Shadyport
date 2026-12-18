@@ -319,6 +319,42 @@ struct FShadyportPoseMotionTest
         }
         auto* Body=CastChecked<UShadyportBodyMesh>(R.GetMesh());
         R.Utility=0;
+        if (FParse::Param(FCommandLine::Get(),TEXT("PoseSlides")))
+        {
+            static const FCase Slides[]={{TEXT("front"),W},{TEXT("left"),A},{TEXT("right"),D},
+                {TEXT("diagA"),W|A},{TEXT("diagD"),W|D}};
+            const FCase& Move=Slides[Step%5];
+            const bool Free=Step<5, LeftShoulder=Step>=10;
+            R.PerspectiveOptions.ShoulderMode=LeftShoulder ? ShadyportSettings::EShoulderMode::Left : ShadyportSettings::EShoulderMode::Right;
+            R.bHolstered=Free;
+            const double T=Now-At-1.2;
+            if (T<0.) Drive(R,Move.Input|Sprint);
+            else
+            {
+                // Capture before the input changes the capsule height. The skin
+                // still belongs to the last completed animation frame.
+                static FString Skin;
+                if (FParse::Value(FCommandLine::Get(),TEXT("PoseSkin="),Skin))
+                    ShadyportPoseSkin::Dump(R,*Body,Skin,*(FString(Move.Name)+(Free ? TEXT("_free") : LeftShoulder ? TEXT("_l") : TEXT("_r"))),R.DesignIndex(),T);
+                if (!Asked)
+                {
+                    Asked=true;
+                    const bool Started=R.TrySlide();
+                    Passed&=Started;
+                    UE_LOG(LogTemp,Display,TEXT("POSE_SLIDE %s free=%d left=%d started=%d"),Move.Name,Free,LeftShoulder,Started);
+                }
+                if (R.bShiftHeld) R.Walk();
+                if (!Free && T>.08 && !R.bAiming) R.StartAim();
+                PC->SetControlRotation(FRotator(0,(LeftShoulder ? -1. : 1.)*100.*FMath::SmoothStep(.08,.51,T),0));
+                if (T>1.65)
+                {
+                    R.EndAim();
+                    if (++Step==15) Step=Total;
+                    Begin();
+                }
+            }
+            return;
+        }
         const bool Flip=Step>=Poses;
         const int32 Design=Flip ? 0 : (Step/UE_ARRAY_COUNT(Cases))%2;
         const bool Left=!Flip && Step/UE_ARRAY_COUNT(Cases)>=2;
