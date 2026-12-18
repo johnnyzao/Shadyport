@@ -34,6 +34,7 @@ O ponto de contacto do Shadyport é a conversa do líder no BitBuddies. Consulta
 - Antes de gerar ou atualizar uma preview, ou de definir ou rever uma direção artística para o Shadyport, pede ao utilizador autorização explícita para avançar com o Astra 6.3 (`gpt-6.3-astra`). Aguarda a autorização antes de iniciar esse trabalho e usa obrigatoriamente esse modelo. Se a sessão usar outro modelo, delega o trabalho abrangido ao Astra 6.3 após a autorização. Se o modelo estiver indisponível, comunica o bloqueio e deixa o trabalho pendente.
 - Usa obrigatoriamente o Astra 6.3 (`gpt-6.3-astra`) para criar ou rever sons do Shadyport. A regra inclui foley, geração, seleção de tomadas, edição e mistura para o jogo e para estudos de áudio. Se a sessão usar outro modelo, delega o trabalho sonoro ao Astra 6.3.
 - **Sem movimento reduzido nas previews de browser:** nas previews web do Shadyport, nunca aplicar `prefers-reduced-motion` automaticamente nem arrancar com movimento reduzido ligado por defeito. Todas as animações, transições e efeitos atmosféricos devem correr completos para refletir a experiência real; se existir controlo `F1`, fica apenas como opção manual.
+- **Explainers interativos (`interactive-explainer`):** quando forem geradas animações, estudos de *rigging*, IK, *blending*, *game feel* ou sistemas visuais 3D (iluminação, sombras, materiais, água, atmosfera, câmara), recomenda-se usar a skill `interactive-explainer` (em conjunto com `game-visual-direction` para vocabulário 3D) para criar guias visuais interativos com mini-demos, controlos ao vivo e modo `Debug` (ângulos articulares, vetores, limites e comparações). Guarda estes explainers numa subpasta dedicada em `output/`, valida em Chrome desktop com movimento completo e trata-os como apoio de estudo/comparação — não substituem a base do Estaleiro 07 nas previews de ações nem a validação final no Unreal.
 
 ## Identidade sonora obrigatória das armas
 
@@ -81,7 +82,7 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 - A torção do braço e da coxa reparte-se pelos ossos de torção. O antebraço e a canela nunca rodam sobre si próprios para lá do limite. Os pés e os dedos dos pés não torcem para compensar a perna.
 - Nenhuma parte do corpo entra noutra parte do mesmo corpo, noutra personagem ou no chão. Valida as colisões na malha visível, com as proporções desse corpo e não só com as do esqueleto condutor, incluindo as mãos, os dedos, os pés e as pegas entre duas personagens. A tolerância é de 1,2 cm, que corresponde ao contacto de pele.
 - Num contacto entre duas personagens, só uma persegue a outra. A outra mantém um alvo próprio, para os membros não se puxarem em círculo.
-- Verifica todas as ações, fotograma a fotograma, antes de mostrar uma preview ou de integrar no Unreal. A referência é o verificador do estudo de knockdown (`anatomia.js` em `output/knock-anim-1217/preview/`, também no `Caido-Estudo01.zip`).
+- Verifica todas as ações, fotograma a fotograma, antes de mostrar uma preview ou de integrar no Unreal. A referência é o verificador do estudo de knockdown (`anatomia.js` em `output/knock-anim-1217/preview/`, também no `Caido-Estudo01.zip`). Para explorar ou demonstrar amplitudes articulares, *blending*, IK ou transições de forma interativa antes da integração, recomenda-se usar a skill `interactive-explainer` com overlays de limites em modo `Debug`.
 
 ## Inventário de Administrador e nomes de pastas
 
@@ -115,6 +116,25 @@ Quando o utilizador pedir «Lançar versão alpha tester», ou algo equivalente,
 ## Ficheiros GLB e Blender
 
 - Podes usar qualquer MCP do Blender para criar, alterar ou exportar ficheiros `.glb` ou `.blend`, incluindo o [MCP do Blender Lab](https://www.blender.org/lab/mcp-server/) e o [blender-mcp](https://github.com/ahujasid/blender-mcp) da comunidade. Também podes usar outros MCP e ferramentas. As [instruções de ligação](Docs/Organizacao-FUGA.md#blender-mcp) ajudam a trabalhar sem abrir a interface.
+
+## Pipeline de assets 2D e 3D
+
+- **Regra base (*Image-to-3D*):** para armas, veículos, personagens, roupa e props detalhados, não usar *Text-to-3D* isolado nem tentar modelar geometria complexa do zero apenas por código Python no Blender (reservar código no Blender para blockouts, formas simples e acabamento). Seguir sempre a cadeia **Conceito 2D limpo → Tripo 3D → Blender → Unreal Engine 5.9**.
+- **1. Conceito 2D (Nano Banana / gerador 2D):** gerar uma vista ortográfica limpa (perfil lateral para armas e props; frente, lado e costas para veículos e personagens), em fundo liso neutro, com iluminação difusa uniforme e sem sombras coladas, texto ou UI. Para ícones 2D de inventário, usar estilo ilustrado semi-realista com contorno escuro nítido, leitura forte a tamanho pequeno e fundo escuro sólido (`#18181B`) para recorte em `.png` transparente.
+- **2. Malha 3D e retopologia (Tripo Studio / Tripo MCP):** gerar em **Image-to-3D** a partir do conceito 2D aprovado (preferencialmente via MCP do Tripo). Aplicar **Retopologia / Smart Mesh** antes de exportar — nunca importar malhas brutas de ~2M de faces no Unreal. Orçamento alvo de geometria:
+  - Props, itens e saque: **1k – 5k faces**
+  - Armas (1.ª e 3.ª pessoa): **8k – 20k faces**
+  - Veículos e personagens: **20k – 45k faces**
+  - Descarregar logo o `.glb` ou `.fbx` para o repositório/pasta de trabalho (o histórico de edição no Tripo Pro expira em 7 dias).
+- **3. Acabamento no Blender:** guardar o ficheiro editável `.blend` em `Assets/`. Acertar escala real, orientação frontal para o Unreal e pivot (punho/mão nas armas, base centrada nos props, eixos nas rodas), separar peças móveis (carregador, rodas, portas/bagageira), limpar artefactos e ajustar *roughness* excessivo. Exportar em `.glb` ou `.fbx` (o Unreal não importa `.blend` diretamente).
+- **4. Importação, registo e validação no Unreal Engine 5.9:** importar em `Content/Shadyport/`, configurar colisão simples (*box/capsule/convex*), LODs e materiais à luz real da Baía. Registar o asset na tabela canónica respetiva para ficar visível no **Menu de Administrador (`K`)**, com texto em inglês no código e tradução PT-PT em `Source/Shadyport/Core/ShadyportPortuguese.inl`. Validar ao vivo com `.\Tools\Shadyport.ps1 Live -Patio` (ou `-Wardrobe`).
+- **5. Animações 3D (mocap primeiro, Clay Graph para acabamento):** não animar locomoção, combate, saltos, quedas ou ações complexas de corpo inteiro do zero por keyframes via MCP. Seguir esta prioridade:
+  - **Locomoção, armas, combate, saltos e aterragens:** usar animações mocap gratuitas da Epic (**Lyra Starter Game** e **Game Animation Sample / GASP** no Fab — já compatíveis com a convenção Manny/Quinn `thigh_l`/`calf_l`/`foot_l` do esqueleto do Shadyport) ou **Mixamo**, integradas com o **IK Retargeter** nativo do UE 5.9.
+  - **Ações custom do Shadyport** (gestos, roubar, abrir bagageira/mala, reparações, interações): preferir *Video-to-Mocap* (**Rokoko Video**, **DeepMotion**, **Plask**) ou **Cascadeur** (*AutoPhysics*) exportados em `.fbx`.
+  - **Clay Graph MCP / Blender:** reservar para poses curtas (1–2 s), ajuste fino de mãos/dedos/cotovelos em props e limpeza de clips vindos de mocap — começando sempre por *blocking* de 3–4 poses-chave e cumprindo a tabela de amplitudes anatómicas deste `AGENTS.md`.
+- **6. Vídeo, trailers, teasers e cinemáticas (Google Flow vs. Unreal em tempo real):**
+  - **Trailers, teasers, vídeos promocionais, intros pré-renderizadas da Baía e referências de *mood*/câmara:** usar **Google Flow** (Veo / Gemini Omni Flash / Nano Banana — preferindo *Image-to-Video* a partir de capturas reais do jogo para manter coerência visual).
+  - **Cinemáticas *in-game* com a personagem do jogador** (ex.: entrada na criação de personagem / Vestuário com a placa, transições diretas para jogabilidade): manter sempre em **3D em tempo real no Unreal Engine 5.9**, nunca substituir por vídeo pré-renderizado de IA.
 
 ## Estúdio Shadyport
 
