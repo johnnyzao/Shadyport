@@ -2,7 +2,7 @@
 #if !UE_BUILD_SHIPPING
 #include "ShadyportBahia.h"
 #include "ShadyportCar.h"
-#include "ShadyportGame.h"
+#include "ShadyportGameMode.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"

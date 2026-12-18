@@ -1,6 +1,6 @@
 #include "ShadyportMotionPlayer.h"
 #include "ShadyportConsume.h"
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Misc/FileHelper.h"

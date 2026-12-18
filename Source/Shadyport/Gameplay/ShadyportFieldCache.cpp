@@ -1,5 +1,6 @@
 #include "ShadyportFieldCache.h"
-#include "ShadyportGame.h"
+#include "ShadyportGameState.h"
+#include "ShadyportCharacter.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"

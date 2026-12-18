@@ -2,7 +2,12 @@
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
-#include "ShadyportGame.h"
+#include "ShadyportPlayerState.h"
+#include "ShadyportGameState.h"
+#include "ShadyportPlate.h"
+#include "ShadyportGameMode.h"
+#include "ShadyportCharacter.h"
+#include "GameFramework/HUD.h"
 #include "ShadyportEstaleiro.h"
 #include "ShadyportConnection.h"
 #include "ShadyportRunnerAppearance.h"

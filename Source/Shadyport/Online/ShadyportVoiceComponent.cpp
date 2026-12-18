@@ -1,7 +1,8 @@
 #include "ShadyportVoiceComponent.h"
 
 #include "ShadyportConnection.h"
-#include "ShadyportGame.h"
+#include "ShadyportPlayerState.h"
+#include "ShadyportGameState.h"
 #include "ShadyportAdminMenu.h"
 #include "ShadyportBlock.h"
 #include "Components/AudioComponent.h"

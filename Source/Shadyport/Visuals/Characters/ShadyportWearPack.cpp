@@ -4,7 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 
 void ShadyportWearPack::Apply(AShadyportCharacter* Runner,uint8 Id)
 {

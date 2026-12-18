@@ -1,5 +1,5 @@
 #pragma once
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 

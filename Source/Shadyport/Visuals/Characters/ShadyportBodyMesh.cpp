@@ -8,7 +8,7 @@
 #include "Engine/SkeletalMeshSocket.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportBlockShop.h"
 #include "ShadyportImpactRules.h"
 #include "ShadyportRiseClip.h"

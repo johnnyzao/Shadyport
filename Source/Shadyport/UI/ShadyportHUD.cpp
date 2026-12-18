@@ -1,7 +1,10 @@
+#include "ShadyportHUD.h"
 #include "ShadyportHomeMode.h"
 #include "Engine/Texture2D.h"
 #include "UObject/StrongObjectPtr.h"
-#include "ShadyportGame.h"
+#include "ShadyportPlayerState.h"
+#include "ShadyportGameState.h"
+#include "ShadyportCharacter.h"
 #if !UE_BUILD_SHIPPING
 #include "ShadyportDamageNet.h"
 #endif

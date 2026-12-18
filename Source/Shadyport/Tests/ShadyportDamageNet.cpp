@@ -2,7 +2,9 @@
 #include "ShadyportBlock.h"
 #include "ShadyportConnection.h"
 #include "ShadyportCaldeira.h"
-#include "ShadyportGame.h"
+#include "ShadyportPlayerState.h"
+#include "ShadyportGameState.h"
+#include "ShadyportCharacter.h"
 
 #if !UE_BUILD_SHIPPING
 #include "Engine/World.h"

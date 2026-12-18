@@ -1,4 +1,6 @@
-#include "ShadyportGame.h"
+#include "ShadyportGameState.h"
+#include "ShadyportGameMode.h"
+#include "ShadyportCharacter.h"
 
 #if !UE_BUILD_SHIPPING
 #include "ShadyportCar.h"

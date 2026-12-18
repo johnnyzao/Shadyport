@@ -1,4 +1,4 @@
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportSfx.h"
 #include "ShadyportTradeRules.h"
 #include "Components/AudioComponent.h"

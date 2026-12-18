@@ -2,7 +2,7 @@
 #include "ShadyportPitting.h"
 #include "Algo/Count.h"
 #include "ShadyportCar.h"
-#include "ShadyportGame.h"
+#include "ShadyportPlate.h"
 #include "ShadyportScenery.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"

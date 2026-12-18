@@ -1,0 +1,383 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "ShadyportRules.h"
+#include "ShadyportFpsRules.h"
+#include "ShadyportPings.h"
+#include "ShadyportReloadView.h"
+#include "ShadyportPerspective.h"
+#include "ShadyportSettings.h"
+#include "ShadyportKeys.h"
+#include "ShadyportLocomotion.h"
+#include "ShadyportHitFeedback.h"
+#include "ShadyportFootAudio.h"
+#include "ShadyportCarLook.h"
+#include "ShadyportCharacter.generated.h"
+
+class UAudioComponent;
+class UCameraComponent;
+class UInputMappingContext;
+class USoundBase;
+class UStaticMeshComponent;
+class AShadyportCar;
+
+UCLASS()
+class AShadyportCharacter : public ACharacter
+{
+    GENERATED_BODY()
+public:
+    AShadyportCharacter(const FObjectInitializer& ObjectInitializer);
+    int32 VisiblePack=0;
+    virtual void Landed(const FHitResult& Hit) override;
+    void ApplyImpactLoss(int32 Loss);
+    float SprintSpeed() const;
+    float ApplyPaceLimit(uint8 Mode);
+    virtual void BeginPlay() override;
+    virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+    virtual void Tick(float DeltaSeconds) override;
+    bool HasCase() const;
+    float MarkerSeconds = 0;
+    bool bLastCleared = false, bHeadMarker = false;
+    bool bShowGuide = true;
+    bool bConfirmSound = true;
+    bool bAutoReload = true;
+    float Pulse = 0;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    UPROPERTY(Replicated) bool bHolstered = false;
+    UPROPERTY(Replicated) bool bCompact = false;
+    UPROPERTY(Replicated) uint8 PrimaryDesign = 0;
+    UPROPERTY(Replicated) uint8 Pendant = 0;
+    // Three two-bit choices per design. Selection is made in the training inventory.
+    UPROPERTY(Replicated) uint64 AccessorySet = 0;
+    uint8 ActiveKit() const;
+    int32 DesignIndex() const { return bCompact ? 1 : PrimaryDesign; }
+    // Picks a model through the server rules. Keys 1/2/3 are slots, so tests and menus choose models here.
+    void SelectDesign(uint8 Choice,bool bToggle=false) { ServerDesign(Choice,bToggle); }
+    void SuspendFieldPointer();
+    UPROPERTY(Replicated) int32 Charge = 24;
+    UPROPERTY(Replicated) int32 SpareCharge = 10;
+    UPROPERTY(Replicated) double ReloadUntil = 0;
+    UPROPERTY(Replicated) double EquipUntil = 0;
+    int32 Capacity() const;
+    int32 Ammo() const { return bCompact ? SpareCharge : Charge; }
+    double Clock() const;
+    bool Sliding() const;
+    int32 Cleared = 0;
+    int32 Chain = 0;
+    double LastClear = -10;
+    float Aim = 0;
+    // What opens a dynamic crosshair: the movement spread and the time since the last local shot.
+    float CrosshairSpread() const { return MovementSpread(); }
+    double ShotAge() const { return Clock()-LastShotAt; }
+    UPROPERTY(Replicated) bool bTucked = false;
+    float TuckBlend = 0;
+    FShadyportCarLook CarLook;
+    float Sensitivity = .12f;
+    float BaseFov = 94;
+    ShadyportSettings::FPerspectiveOptions PerspectiveOptions;
+    int32 MasterVolume = 100;
+    bool AdjustMatchSetting(EShadyportSetting Setting,int32 Direction);
+    void SuspendMatchInput();
+    void RebindKeys();
+    uint32 KeyRevision = 0;
+    void RefreshPractice();
+    virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
+    virtual FRotator GetBaseAimRotation() const override;
+    UPROPERTY(Replicated) int32 BotNumber = 0;
+    UPROPERTY(Replicated) bool bBotEast = false;
+    UPROPERTY(Replicated) int32 HP = 100;
+    UPROPERTY(Replicated) int32 Armor = 0;
+    mutable ShadyportRules::PlateDisplay LocalPlateDisplay;
+    UPROPERTY(Replicated) uint8 PlateVest = 0;
+    UPROPERTY(Replicated) int32 KOs = 0;
+    UPROPERTY(Replicated) double ReturnAt = 0;
+    UPROPERTY(Replicated) double ShieldUntil = 0;
+    UPROPERTY(Replicated) double UseStart = 0;
+    // Timed supply in use (ShadyportTrade id), mirrored from the controller so every client animates it.
+    uint8 SupplyInHand() const;
+    bool ShowConsumeGesture() const;
+    UPROPERTY(Replicated) uint8 Consuming = 0;
+    UPROPERTY(Replicated) double ConsumeStart = 0;
+    UPROPERTY(Replicated) double ConsumeEnd = 0;
+    UPROPERTY(Replicated) TObjectPtr<AShadyportCar> Ride;
+    UPROPERTY(Replicated) uint8 RideSeat=0;
+    FVector SeatedHead() const;
+    static constexpr double SeatMeshHeight=172.;
+    bool East() const;
+    bool Out() const { return ReturnAt>0; }
+    // Knockdown (ShadyportSquad.cpp). A knocked runner crawls, cannot fight, drive or interact,
+    // and keeps DownHP for an opponent to finish. Visuals read Downed(), Rescuer/Patient and Consuming.
+    UPROPERTY(Replicated) bool bKnocked = false;
+    UPROPERTY(Replicated) int32 DownHP = 0;
+    UPROPERTY(Replicated) double DownAt = 0;
+    // On the patient: the squad mate reviving it and the revive window (server clock).
+    UPROPERTY(Replicated) TObjectPtr<AShadyportCharacter> Rescuer;
+    UPROPERTY(Replicated) double RescueStart = 0;
+    UPROPERTY(Replicated) double RescueEnd = 0;
+    // On the reviver: the knocked squad mate it is reviving.
+    UPROPERTY(Replicated) TObjectPtr<AShadyportCharacter> Patient;
+    bool Downed() const { return bKnocked && !Out(); }
+    // Standing or knocked: still in the fight and can be hit.
+    bool Present() const { return !Out() && !Ride; }
+    bool OnFootNow() const { return !Out() && !Ride && !bKnocked && !Tumbling(); }
+    // Knocked over by a car (ShadyportRunOver.cpp): out of action for 2 s, then back on foot.
+    double TumbleAt = -10;
+    FVector TumbleDirection = FVector::ZeroVector;
+    bool Tumbling() const;
+    void TumbleTick();
+    int32 SquadId() const;
+    bool SquadMate(const AShadyportCharacter& Other) const;
+    bool CarriesSyringe() const;
+    void DownTick(float Dt);
+    void StopRescue(bool bNotice);
+    void Knock();
+    void StandUp(int32 Health);
+    float BleedCarry = 0;
+    bool bWasDown = false;
+    bool IsBot() const {return BotNumber!=0;}
+    int32 Plates() const { return ShadyportRules::PlateCount(Armor,PlateVest); }
+    void SetPlateVest(uint8 Vest,bool bResetArmor);
+    bool ApplyArmorPlate();
+    FShadyportHitFeedback Feedback;
+    double HurtAt = -10;
+    double ReactAt = -10;
+    double UseLength = 0;
+    int32 UseRevision = -1;
+    bool bRagdoll = false;
+    void StartLife(FVector Where, FRotator Facing);
+    void HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask=0x80);
+    friend struct FShadyportDamageTest;
+    friend struct FShadyportDamageNet;
+    friend struct FShadyportStreetRun;
+    friend struct FShadyportLowShotTest;
+    friend struct FShadyportAimPoseTest;
+    friend struct FShadyportPoseMotionTest;
+    friend struct FShadyportConsumeTest;
+    // Caldeira. Slot zero leaves the previous loadout in the player's hands.
+    UPROPERTY(Replicated) uint8 Utility = 0;
+    TWeakObjectPtr<AShadyportCharacter> FlashSource;
+    void RecordKill(AShadyportCharacter& Victim,bool bHead,bool bSmoke,uint8 WeaponId);
+    UPROPERTY(Replicated) double BlindUntil = 0;
+    UPROPERTY(Replicated) double GasUntil = 0;
+    UPROPERTY(Replicated) double BurnUntil = 0;
+    UPROPERTY(Replicated) double ThrowAt = -10;
+    UPROPERTY(Replicated) TArray<double> UtilityReady;
+    UFUNCTION(Server,Reliable) void ServerUtility(uint8 Slot);
+    UFUNCTION(Server,Reliable) void ServerCast(uint8 Slot);
+    void UtilityInput();
+    void UtilityTick();
+    void ResetUtilities();
+    void UtilityDamage(int32 Amount, AShadyportCharacter* Source, FVector Origin,uint8 Kind=255);
+    bool PreparingThrow() const { return PreparedUtility!=0 && PreparedUtility==Utility; }
+    float ThrowPull=0, ThrowSwing=0;
+    uint8 LastUtility = 1;
+    double UtilitySwitch = -10;
+    double LastBurnTick = -10;
+    double LastGasTick = -10;
+    double LuredUntil = -10;
+    FVector LurePoint = FVector::ZeroVector;
+    void Think(float Dt);
+    void Dismount(bool bForce,FRotator ExitView=FRotator::ZeroRotator);
+    void UpdateState(float Dt);
+    void UseCar();
+    // Entering is instant; leaving a car needs the key held for CarHoldSeconds (local only).
+    void PressCar();
+    void ReleaseCar();
+    void CarHoldTick();
+    float CarHoldFraction() const;
+    static constexpr double CarHoldSeconds = .55;
+    void Pass();
+    void ReleaseUse();
+    UFUNCTION(Server,Reliable) void ServerUseCar(FRotator ExitView);
+    UFUNCTION(Server,Reliable) void ServerHatch();
+    UFUNCTION(Server,Reliable) void ServerPass(int32 ExpectedRevision);
+    UFUNCTION(Server,Reliable) void ServerRelease();
+    UFUNCTION(Server,Unreliable) void ServerDrive(int8 Throttle,int8 Steer,bool bBrake);
+    UFUNCTION(NetMulticast,Unreliable) void React(FVector_NetQuantizeNormal Direction);
+    UFUNCTION(NetMulticast,Unreliable) void RemotePulse(const TArray<FVector_NetQuantize>& EndPoints);
+    double RemoteAt=-10;
+    UFUNCTION(Client,Reliable) void ConfirmOpponent(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak);
+    UFUNCTION(Client,Reliable) void ResetView(FVector Place);
+    // Struck by a car: the server launches the body, the owning client predicts the same launch.
+    void Strike(const FVector& Launch);
+    UFUNCTION(Client,Reliable) void ClientStrike(FVector_NetQuantize10 Launch);
+    // Knocked over by a car, never hurt (ShadyportImpact::RunOver). Every machine starts the 2 s fall.
+    void KnockOver(const FVector& Direction);
+    UFUNCTION(NetMulticast,Reliable) void Tumble(FVector_NetQuantizeNormal Direction);
+private:
+    void LoadMatchSettings();
+    ShadyportPerspective::FShoulder Shoulder;
+    void UpdateShoulder(float DeltaSeconds);
+    // Tight corners pull the lens into the head: the own body is hidden from the owner until it clears.
+    void SetOwnBodyHidden(bool bHide);
+    // Camera rig of the last aimed frame. Changing shoulder zoom or side keeps that world point under the reticle.
+    float KeptAim=-1.f,KeptSide=1.f;
+    FVector ShoulderCamera(const FVector& Eye,const FRotator& Look,float ShoulderAim,float Side) const;
+    void KeepAimPoint();
+    friend bool ShadyportPings::Aim(AShadyportCharacter& Player, const APlayerController& Controller);
+    friend bool ShadyportPings::Mark(AShadyportCharacter& Player, const FVector& WorldPoint);
+    friend TArray<ShadyportPings::FMarker> ShadyportPings::Active(const AShadyportCharacter& Player);
+    UFUNCTION(Server, Reliable)
+    void ServerShadyportPing(bool bFromMap, FVector_NetQuantize Request, FVector_NetQuantizeNormal Direction);
+    UFUNCTION(Client, Reliable)
+    void ClientShadyportPing(int32 AuthorId, const FString& Author, FVector_NetQuantize Point, double ExpiresAt);
+    TArray<ShadyportPings::FMarker> ReceivedPings;
+    FVector LastPingPoint = FVector::ZeroVector;
+    double LastPingExpiresAt = 0.0;
+    double NextPingAt = 0.0;
+    double ThinkAt = 0;
+    double BotFireAt = 0;
+    double HealAt = 0;
+    double SendAt = 0;
+    FVector Goal = FVector::ZeroVector;
+    FVector AimBot = FVector::ZeroVector;
+    TWeakObjectPtr<AShadyportCharacter> Rival;
+    bool bSeated = false;
+    FVector Reaction = FVector::ZeroVector;
+    UPROPERTY() TObjectPtr<UCameraComponent> Eyes;
+    UPROPERTY() TObjectPtr<UInputMappingContext> OnFoot;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> OuterProp;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> RemoteTag;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> Flash;
+
+    UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> Motions;
+    UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> Models;
+
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> ModelSounds;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloShots;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloReloads;
+
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> PolpaReloads;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> PolpaImpacts;
+    TWeakObjectPtr<UAudioComponent> ReloadAudio;
+    FTimerHandle ReloadAudioStart;
+    double ReloadAudioUntil=0;
+    UPROPERTY() TObjectPtr<USoundBase> Click;
+    FShadyportFootAudio FootAudio;
+    void UpdateConsumeAudio();
+    void StopConsumeAudio();
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    UPROPERTY(Transient) TArray<TObjectPtr<USoundBase>> ConsumeBank;
+    TWeakObjectPtr<UAudioComponent> ConsumeVoice;
+    double AudioUseStart=-1.;
+    int32 AudioUseGroup=INDEX_NONE;
+    int32 LastConsumeTake[8]={};
+    UPROPERTY() TObjectPtr<USoundBase> HurtCue;
+    UPROPERTY() TObjectPtr<USoundBase> Ping;
+    UPROPERTY() TObjectPtr<USoundBase> Chime;
+    double NextAttempt = 0;
+    double NextAutoReload = 0;
+    double ServerReady = 0;
+    bool bFiring = false;
+    bool bPressPending = false;
+    int32 PressModel = INDEX_NONE;
+    int32 BurstLeft = 0, ServerBurstLeft = 0;
+    double ServerBurstUntil = 0;
+    bool bAiming = false;
+    // The sight was released right after a shot and leaves once ShotAimLock has passed.
+    bool bAimReleasePending = false;
+    // The local camera keeps its predicted state. Other clients only need the pose.
+    UPROPERTY(Replicated) bool bAimPose = false;
+    // The owner's camera is over the left shoulder: other clients mirror the body into a left-handed hold.
+    UPROPERTY(Replicated) bool bLeftHold = false;
+    UFUNCTION(Server,Reliable) void ServerLeftHold(bool bLeft);
+    FShadyportReloadView WorldReload;
+    int32 LastPose = -1;
+    int32 LastModel = -1, LastPendant = -1;
+    // Street character worn by this runner (ShadyportStreetRunner.cpp).
+    TArray<uint8> StreetWorn;
+    bool bStreetSent=false;
+    double StreetSince=0;
+    void UpdateStreet(bool bLocal);
+    float FootWeight=0, CrouchBlend=0, SlideSpeed=0;
+    int32 LastBodyLook = INDEX_NONE;
+    float Gait = 0;
+    float Kick = 0;
+    float KickSpeed = 0;
+    // Supplies in the hand while Consuming (ShadyportConsumeRig.cpp).
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> BodySupply;
+    uint8 DressedSupply = 0;
+    bool bSupplyShown = false;
+    void UpdateConsume(bool bCarry);
+    double LastEcho=-10;
+    double AnimStart=-1;
+    float SlideBlend = 0;
+    FShadyportLowMove LowMove;
+    UPROPERTY(ReplicatedUsing=OnRep_LowMove) FShadyportLowMove NetworkLowMove;
+    UFUNCTION() void OnRep_LowMove();
+    UFUNCTION(Server, Reliable) void ServerLowMove(uint16 Request);
+    uint16 LowMoveRequest=0;
+    double NextLowMove=0;
+    bool bDuckHeld = false;
+    bool CanUseLowMove() const;
+    bool TrySlide();
+    void SetLowMove(EShadyportLowMove Move, double Now);
+    void PublishLowMove();
+    void UpdateLowMove();
+    void UpdateLowPose(float Dt);
+    void ResetLowMove();
+    bool SetLowHeight(float HalfHeight);
+    float LowEyeHeight() const;
+    void LoadRig();
+    void UpdateRig(float Dt);
+    void PlayReloadAudio(int32 Design,float Phase,float Seconds);
+    void StopReloadAudio();
+    void EmitPulse();
+    // Visible barrel tip of the model in the body's hands.
+    FVector MuzzlePoint() const;
+    void Reload();
+    void Swap();
+    UFUNCTION(Server, Reliable) void ServerReload();
+    UFUNCTION(Server, Reliable) void ServerSwap();
+    UFUNCTION(Server, Reliable) void ServerDesign(uint8 Choice,bool bToggle=false);
+    UFUNCTION(Server, Reliable) void ServerPendant();
+    UFUNCTION(Server, Reliable) void ServerAccessorySet(uint64 Selection);
+    bool bKitSent=false, bKitLocked=false;
+    int32 LastKit=INDEX_NONE;
+    UFUNCTION(NetMulticast, Unreliable) void Impact(FVector_NetQuantize10 Point, FVector_NetQuantizeNormal Normal, uint8 Surface, bool bFixed, bool bCarPanel, bool bTyre, bool bLamp);
+    UFUNCTION(NetMulticast, Unreliable) void RunnerImpact(FVector_NetQuantize10 Point,bool bHead,uint8 Take);
+    UFUNCTION(Server, Reliable) void ServerPace(uint8 Mode,bool bWantsAimPose);
+    void UpdatePace();
+    bool bShiftHeld=false, bSlowHeld=false, bRecoveredRun=false;
+    // Last pace sent by the owner: 1 is a sprint. Known on the owner and on the server.
+    uint8 PaceMode=0;
+    // A sprint with movement input: the trigger is released and the body faces its path.
+    bool Sprinting() const;
+    void UpdateFacing();
+    double LastShotAt=-10;
+    float MovementSpread() const;
+    void Forward();
+    void Backward();
+    void Left();
+    void Right();
+    void Run();
+    void Walk();
+    void Duck();
+    void StartSlide();
+    void DuckOrSlide();
+    void Stand();
+    void StartFire();
+    void UpdateClearance(FRotator Look);
+    UPROPERTY(Replicated) uint8 PreparedUtility=0;
+    UFUNCTION(Server,Reliable) void ServerPrepareThrow(uint8 Slot);
+    void ReleaseFire();
+    bool UtilityHandReady() const;
+    void PrepareThrow();
+    void StopFire();
+    void StartAim();
+    void ReleaseAim();
+    void EndAim();
+    void ToggleGuide();
+    void ToggleSound();
+    friend struct FShadyportDownTest;
+    void GiveUpInput(bool bHeld);
+    void TryPickup();
+    void LeaveCase();
+    UFUNCTION(Server, Reliable) void ServerInteract(int32 ExpectedRevision, bool bDrop);
+    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ShoulderAim,int8 Side);
+    void ServerAttempt_Implementation();
+    // Third>0 shoots from the shoulder lens (players), 0 from the eyes (bots and server-side attempts).
+    void ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side=1.f);
+    UFUNCTION(Client, Reliable) void ClientFeedback(bool bCleared);
+};

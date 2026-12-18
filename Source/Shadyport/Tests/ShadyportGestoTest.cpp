@@ -1,5 +1,5 @@
 #if !UE_BUILD_SHIPPING
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
 #include "ShadyportKeys.h"
 #include "ShadyportBodyMesh.h"

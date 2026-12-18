@@ -1,7 +1,10 @@
 #include "ShadyportWalkthrough.h"
 
 #if !UE_BUILD_SHIPPING
-#include "ShadyportGame.h"
+#include "ShadyportGameState.h"
+#include "ShadyportGameMode.h"
+#include "ShadyportCharacter.h"
+#include "GameFramework/PlayerState.h"
 #include "ShadyportCar.h"
 #include "ShadyportBlock.h"
 #include "Components/BoxComponent.h"

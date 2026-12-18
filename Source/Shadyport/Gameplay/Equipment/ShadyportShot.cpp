@@ -1,5 +1,5 @@
 #include "ShadyportShot.h"
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportContact.h"
 #include "ShadyportCar.h"
 #include "AnimationRuntime.h"

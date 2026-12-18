@@ -9,7 +9,7 @@
 #include "ShadyportEstaleiro.h"
 #include "ShadyportFieldCache.h"
 #include "ShadyportFieldInventoryUI.h"
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportTrade.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"

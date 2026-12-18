@@ -1,5 +1,5 @@
 #include "ShadyportLocomotion.h"
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportGlideMotion.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"

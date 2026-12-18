@@ -1,5 +1,5 @@
 #pragma once
-#include "ShadyportGame.h"
+#include "ShadyportGameState.h"
 #include "UnrealClient.h"
 #include "ShadyportCity.h"
 #include "ShadyportTamborCanvas.h"

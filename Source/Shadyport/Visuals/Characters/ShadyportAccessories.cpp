@@ -1,6 +1,6 @@
 #include "ShadyportAccessories.h"
 #include "ShadyportEstaleiro.h"
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportSettings.h"
 #include "Misc/ConfigCacheIni.h"
 

@@ -2,7 +2,7 @@
 // Knockdown pose review: -ShadyportDownPoseTest -DownShots=<folder> [-DownExit], standalone.
 // Knocks the local runner, crawls, is revived by a spawned squad mate, injects the syringe and stands alone, then repeats
 // the knock from the player's own camera and revives the mate. Writes captures and SHADYPORT_TEST lines to the log.
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportBodyMesh.h"
 #include "ShadyportConnection.h"
 #include "ShadyportDownRules.h"

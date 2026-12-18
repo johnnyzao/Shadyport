@@ -1,6 +1,6 @@
 #include "ShadyportCar.h"
 #include "ShadyportCity.h"
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportImpactRules.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"

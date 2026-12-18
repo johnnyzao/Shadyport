@@ -1,4 +1,7 @@
-#include "ShadyportGame.h"
+#include "ShadyportPlayerState.h"
+#include "ShadyportGameState.h"
+#include "ShadyportGameMode.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportDownRules.h"
 #include "Animation/AnimSequence.h"
 #include "ShadyportCaldeira.h"

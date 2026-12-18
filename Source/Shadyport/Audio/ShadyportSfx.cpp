@@ -19,7 +19,7 @@ namespace ShadyportMaterialsTest { void Start(UWorld* World); }
 #include "ISubmixBufferListener.h"
 #include "ShadyportCar.h"
 #include "ShadyportDamageNet.h"
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "EngineUtils.h"
 #include "Misc/FileHelper.h"
 #include "TimerManager.h"

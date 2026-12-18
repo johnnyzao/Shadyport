@@ -1,7 +1,8 @@
 #include "ShadyportWalkthrough.h"
 
 #if !UE_BUILD_SHIPPING
-#include "ShadyportGame.h"
+#include "ShadyportGameState.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportStreet.h"
 #include "ShadyportBodyMesh.h"
 #include "ShadyportSoles.h"

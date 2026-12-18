@@ -1,6 +1,6 @@
 #include "ShadyportSettingsWidget.h"
 #include "ShadyportConnection.h"
-#include "ShadyportGame.h"
+#include "ShadyportGameState.h"
 #include "ShadyportHUDViews.h"
 #include "ShadyportSettingsPanel.h"
 #include "Engine/World.h"

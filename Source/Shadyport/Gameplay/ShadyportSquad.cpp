@@ -1,5 +1,7 @@
 // Squads inside a room, knockdown, revive and the legendary syringe.
-#include "ShadyportGame.h"
+#include "ShadyportPlayerState.h"
+#include "ShadyportGameMode.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
 #include "ShadyportDownRules.h"
 #include "ShadyportTradeRules.h"

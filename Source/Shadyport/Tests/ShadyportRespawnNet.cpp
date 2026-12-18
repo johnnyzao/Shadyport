@@ -5,7 +5,9 @@
 #include "ShadyportDamageNet.h"
 
 #if !UE_BUILD_SHIPPING
-#include "ShadyportGame.h"
+#include "ShadyportGameState.h"
+#include "ShadyportGameMode.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportPerspective.h"
 #include "ShadyportBodyMesh.h"
 #include "AnimationRuntime.h"

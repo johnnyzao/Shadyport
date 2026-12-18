@@ -1,7 +1,7 @@
 #include "ShadyportConnection.h"
 #include "ShadyportChatComponent.h"
 #include "ShadyportVoiceComponent.h"
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportFonts.h"
 #include "ShadyportText.h"
 #include "Engine/GameViewportClient.h"

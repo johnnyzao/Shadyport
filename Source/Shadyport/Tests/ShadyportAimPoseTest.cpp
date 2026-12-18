@@ -1,5 +1,5 @@
 #if !UE_BUILD_SHIPPING
-#include "ShadyportGame.h"
+#include "ShadyportCharacter.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"

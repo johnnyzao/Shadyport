@@ -1,6 +1,8 @@
 #if !UE_BUILD_SHIPPING
 #include "ShadyportDownTest.h"
-#include "ShadyportGame.h"
+#include "ShadyportPlayerState.h"
+#include "ShadyportGameMode.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
 #include "ShadyportAdminMenu.h"
 #include "ShadyportPings.h"

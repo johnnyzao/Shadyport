@@ -3,7 +3,7 @@
 #include "ShadyportAdminMenu.h"
 #include "ShadyportBlock.h"
 #include "ShadyportConnection.h"
-#include "ShadyportGame.h"
+#include "ShadyportGameState.h"
 #include "ShadyportTrade.h"
 #include "Engine/World.h"
 #include "Widgets/Layout/SBox.h"

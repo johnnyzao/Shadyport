@@ -2,7 +2,9 @@
 
 #if !UE_BUILD_SHIPPING
 #include "ShadyportMenu.h"
-#include "ShadyportGame.h"
+#include "ShadyportGameState.h"
+#include "ShadyportGameMode.h"
+#include "ShadyportCharacter.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"

@@ -1,6 +1,7 @@
 #if !UE_BUILD_SHIPPING
 #include "Algo/Count.h"
-#include "ShadyportGame.h"
+#include "ShadyportPlayerState.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportTradeRules.h"
 #include "ShadyportCity.h"
 #include "Components/StaticMeshComponent.h"

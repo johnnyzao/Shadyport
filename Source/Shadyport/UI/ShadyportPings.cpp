@@ -3,7 +3,9 @@
 #include "Engine/World.h"
 #include "ShadyportCar.h"
 #include "ShadyportCity.h"
-#include "ShadyportGame.h"
+#include "ShadyportPlayerState.h"
+#include "ShadyportGameState.h"
+#include "ShadyportCharacter.h"
 #include "GameFramework/PlayerController.h"
 
 namespace

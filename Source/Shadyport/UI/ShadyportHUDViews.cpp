@@ -5,7 +5,8 @@
 #include "ShadyportConnection.h"
 #include "ShadyportTrade.h"
 #include "ShadyportPings.h"
-#include "ShadyportGame.h"
+#include "ShadyportGameState.h"
+#include "ShadyportCharacter.h"
 #include "ShadyportCar.h"
 #include "EngineUtils.h"
 
