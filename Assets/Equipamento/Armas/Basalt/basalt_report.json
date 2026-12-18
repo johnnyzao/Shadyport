@@ -1,0 +1,156 @@
+{
+ "clean": {
+  "verts_before": 13058,
+  "faces_before": 19409,
+  "small_island_faces_removed": 0,
+  "degenerate_removed": 3,
+  "faces_after": 19406
+ },
+ "grip_tripo_vertices": 15,
+ "bounds_cm_after_pivot": {
+  "min": [
+   -32.88,
+   -10.72,
+   -9.63
+  ],
+  "max": [
+   61.12,
+   10.86,
+   26.69
+  ],
+  "size": [
+   94.0,
+   21.58,
+   36.32
+  ]
+ },
+ "fill_faces": {
+  "Basalt_Body": 123,
+  "Basalt_Drum": 60,
+  "Basalt_ChargingHandle": 22
+ },
+ "drum_width_cm": {
+  "before": 21.58,
+  "after": 11.8
+ },
+ "parts": {
+  "Basalt_Body": {
+   "tris": 17822,
+   "origin_cm": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bounds_cm": {
+    "min": [
+     -32.88,
+     -6.18,
+     -5.96
+    ],
+    "max": [
+     61.12,
+     6.41,
+     26.69
+    ]
+   }
+  },
+  "Basalt_Drum": {
+   "tris": 1521,
+   "origin_cm": [
+    18.03,
+    0.0,
+    10.8
+   ],
+   "bounds_cm": {
+    "min": [
+     11.44,
+     -5.83,
+     -9.63
+    ],
+    "max": [
+     24.62,
+     5.97,
+     10.8
+    ]
+   }
+  },
+  "Basalt_ChargingHandle": {
+   "tris": 268,
+   "origin_cm": [
+    34.08,
+    3.74,
+    19.28
+   ],
+   "bounds_cm": {
+    "min": [
+     30.45,
+     3.74,
+     18.2
+    ],
+    "max": [
+     34.08,
+     6.91,
+     20.36
+    ]
+   }
+  }
+ },
+ "tris_total": 19611,
+ "material": {
+  "src_roughness_mean": 0.337,
+  "src_metallic_mean": 0.797,
+  "new_roughness_mean": 0.629,
+  "new_metallic_mean": 0.279,
+  "metal_coverage": 0.098
+ },
+ "legacy": {
+  "tris": 7696,
+  "size_cm": [
+   91.32,
+   6.69,
+   17.63
+  ],
+  "grip_slab_cm": {
+   "min": [
+    15.05,
+    -3.02,
+    -6.99
+   ],
+   "max": [
+    20.08,
+    3.02,
+    -4.72
+   ]
+  },
+  "materials": [
+   "rub",
+   "steel",
+   "void",
+   "ink",
+   "coal",
+   "drift",
+   "wood",
+   "red",
+   "paper",
+   "grain",
+   "brass"
+  ]
+ },
+ "estaleiro_centre_cm_if_bbox_centred": [
+  14.12,
+  0.37,
+  8.53
+ ],
+ "centred_dropin": {
+  "size_cm": [
+   94.0,
+   13.09,
+   36.32
+  ],
+  "grip_blender_cm": [
+   14.12,
+   0.37,
+   -8.53
+  ]
+ }
+}

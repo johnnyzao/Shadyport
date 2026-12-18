@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<title>Shadyport · Brine · estudo 01</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Archivo;src:url(archivo-black.woff2)}
+@font-face{font-family:Barlow;src:url(barlow.woff2)}
+@font-face{font-family:Bric;src:url(bricolage-grotesque.woff2)}
+:root{--ink:#1a2224;--dull:#50605e;--line:#16222132;--hot:#ef522b;--pad:clamp(18px,3.8vw,82px);--paper:#f8f8f3}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif}
+button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;touch-action:manipulation;transition:background .18s,color .18s,box-shadow .18s}
+button:hover,a:hover{color:#b63610}
+button:focus-visible,a:focus-visible{outline:3px solid #006f78;outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,a,.row,header,nav,.tools,.group,.brand{display:flex;align-items:center;justify-content:center;gap:9px}
+[hidden]{display:none!important}
+.app{min-height:680px;height:100dvh;display:flex;flex-direction:column;min-width:1180px}
+header{height:clamp(65px,8.7vh,89px);flex:none;padding:0 var(--pad);justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.logo{font:clamp(26px,2.1vw,38px)/1 Archivo;letter-spacing:-.088em;transform:skewX(-11deg);display:flex;align-items:center}
+.logo:before{content:'';width:.16em;height:.7em;border-left:.16em solid var(--hot);border-right:.16em solid var(--hot);margin-right:.16em}
+small,.mono{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand small{border-left:1px solid var(--line);padding:4px 0 4px 18px;margin-left:12px}
+header nav{position:absolute;left:50%;transform:translateX(-50%);gap:28px;height:100%}
+nav button{height:100%;position:relative;font-size:15px;font-weight:600;color:var(--dull);white-space:nowrap}
+nav svg{width:18px}
+nav button.on{color:var(--ink)}
+nav button.on:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--hot)}
+a{font-size:14px;font-weight:bold;border:1px solid var(--line);padding:10px 16px;border-radius:7px}
+a svg{width:17px;height:17px}
+main{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#f3f4ef 0,#e1e5df 60%,#d1d7d1);isolation:isolate}
+main:before{content:'';position:absolute;inset:0;background:radial-gradient(#25332e28 .82px,transparent 1px) center/21px 21px;mask-image:linear-gradient(90deg,black,transparent 34%,transparent 66%,black);pointer-events:none}
+.info,.status{position:absolute;z-index:2;top:clamp(20px,4vh,52px);left:var(--pad);pointer-events:none}
+.info small{display:flex;align-items:center;gap:9px;color:#425150}
+.info small:before{content:'';height:8px;width:8px;border-radius:50%;background:var(--hot)}
+h1,h2{font:normal clamp(38px, min(5.1vw,7.6vh),95px)/1 Archivo;letter-spacing:-.078em;text-transform:uppercase;margin:8px 0 6px;transform:skewX(-9deg);transform-origin:left bottom}
+#finish{font-size:clamp(14px,1.15vw,19px);color:var(--dull)}
+.status{left:auto;right:var(--pad);text-align:right;color:var(--dull);display:flex;align-items:center;gap:10px}
+.status svg{width:24px;height:24px}
+#orbit{position:absolute;inset:0;display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none;outline-offset:-4px}
+#orbit:active{cursor:grabbing}
+#orbit:after{content:'';position:absolute;bottom:15%;width:46%;height:5%;border-radius:100%;filter:blur(13px);background:#222e2b30;pointer-events:none;z-index:-1}
+#hero{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none;filter:drop-shadow(0 10px 7px #20292815)}
+.side{position:absolute;top:50%;transform:translateY(-50%);border:1px solid #21352d45;border-radius:50%;width:48px;height:48px;background:#fafbf647}
+.side:hover,.group button:hover{background:#fff;color:var(--ink)}
+#prev{left:var(--pad)}#next{right:var(--pad)}
+.tools{position:absolute;bottom:clamp(14px,3.3vh,39px);left:var(--pad);right:var(--pad);justify-content:space-between;pointer-events:none}
+.tools>*{pointer-events:all}
+.tools .row{color:var(--dull);font-size:14px;gap:11px}
+.tools .row svg{width:24px}
+.group{gap:2px;background:#fafaf5ea;border:1px solid #111d1d25;border-radius:10px;padding:4px;box-shadow:0 3px 8px #2b3c3207}
+.group button{border-radius:6px;min-width:36px;height:35px;font-size:14px;font-weight:600}
+#views{position:absolute;left:50%;transform:translateX(-50%)}
+#views button{padding:0 16px}
+#views .on,#play.on{background:var(--ink);color:white}
+#views #play{padding:0 9px;margin-left:3px}
+.group i{height:19px;width:1px;background:var(--line);margin:0 3px}
+#scale{font:13px Consolas,monospace;min-width:47px}
+#rail{display:grid;grid-template-columns:repeat(2,minmax(0,250px));gap:clamp(8px,1vw,18px);padding:clamp(13px,2.45vh,36px) var(--pad);border-top:1px solid var(--line)}
+.item{position:relative;background:#e9ece6;border:1px solid #1c292519;border-radius:9px;overflow:hidden;flex-flow:column;justify-content:space-between;gap:0;flex-shrink:0}
+.item:hover{background:#dde2dc;color:inherit}
+.item.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#f4efe6}
+.item.on:before{content:'';position:absolute;right:12px;top:12px;width:8px;height:8px;background:var(--hot);border-radius:50%}
+.item img{width:93%;height:clamp(61px,min(7.7vw,12vh),168px);object-fit:contain;transition:transform .22s}
+.item:hover img{transform:translateY(-3px)}
+.item span{width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:0 13px 10px;font:600 clamp(14px,1.2vw,21px) Bric,Arial}
+.item small{font-weight:400;color:#5a645f}
+#collection{padding:clamp(30px,5vh,60px) var(--pad);flex:1;overflow:auto}
+h2{font-size:clamp(29px,3.7vw,68px);margin:0 0 26px}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(280px,22%)),1fr));gap:16px}
+#grid img{height:auto;max-height:30vh;margin:12px 0}
+#grid span{padding:0 21px 19px;font-size:21px}
+#grid small{font-size:13px}
+.full header,.full #rail{display:none}
+.full .app{min-height:0}
+
+header .dl{display:flex;gap:8px}
+header .dl a{padding:9px 13px;font-size:13px}
+.stage{flex:1;display:flex;min-height:0}
+.col{flex:1;display:flex;flex-direction:column;min-width:0}
+.status.prov{color:#8a3a14}
+#acoes{width:430px;flex:none;border-left:1px solid var(--line);display:flex;flex-direction:column;background:#f3f4ee;min-height:0}
+#acoes .scroll{overflow:auto;padding:18px 22px 22px;flex:1;display:flex;flex-direction:column;gap:18px}
+#acoes h3{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em;color:var(--dull);margin:0 0 8px;display:flex;justify-content:space-between}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.acts button{justify-content:flex-start;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-weight:600;font-size:14px;background:#fafaf5}
+.acts button kbd,.keys kbd{font:600 11px Consolas,monospace;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--dull);margin-left:auto}
+.acts button.on{background:var(--ink);color:#fff}.acts button.on kbd{color:#fff;border-color:#fff6}
+.acts button.wide{grid-column:span 2}
+.transport{display:flex;gap:6px;align-items:center}
+.transport button{border:1px solid var(--line);border-radius:7px;height:34px;padding:0 11px;font-size:13px;font-weight:600;background:#fafaf5}
+.transport button.on{background:var(--ink);color:#fff}
+.transport .t{margin-left:auto;font:13px Consolas,monospace;color:var(--dull)}
+#tl{width:100%;height:120px;display:block;background:#fafaf5;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.layers{display:flex;gap:14px;font-size:13px;margin-top:6px;flex-wrap:wrap}
+.layers label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.layers i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.props{display:flex;flex-direction:column;gap:5px}
+.prop{display:grid!important;grid-template-columns:22px 1fr 92px;align-items:center;gap:4px 10px;text-align:left;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fafaf5;justify-items:start}
+.prop.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#fff8ef}
+.prop b{font:600 14px Bric,Arial}.prop .n{font:600 11px Consolas,monospace;color:var(--dull)}
+.prop em{grid-column:2/4;font-style:normal;font-size:12px;color:var(--dull)}
+.prop canvas{width:92px;height:26px;grid-row:1;grid-column:3}
+.prop.ref{border-style:dashed}
+.vol{display:flex;gap:10px;align-items:center;font-size:13px}
+.vol input[type=range]{flex:1;accent-color:var(--hot)}
+.vol label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.note{font-size:13px;line-height:1.45;color:var(--dull);border-top:1px solid var(--line);padding-top:12px}
+.note b{color:var(--ink)}
+.keys{font-size:12px;color:var(--dull);display:flex;flex-wrap:wrap;gap:6px 12px}
+#flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 70% 46%,#fff7d8cc,#ffd58a44 12%,transparent 30%);opacity:0;z-index:1}
+#hero.kick{transition:none}
+</style>
+<body><div class="app">
+<header>
+<div class="brand"><div class="logo">Shadyport</div><small>Brine · estudo 01</small></div>
+<nav><button class="on" id="one" data-icon="box">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
+<div class="dl">
+<a id="download" href="modelos/Brine.glb" download data-icon="down"><span>GLB</span></a>
+<a href="transferir/Brine-Modelo.zip" download title="FBX, .blend, GLB e texturas PBR" data-icon="down"><span>Modelo · FBX + blend</span></a>
+<a href="transferir/Brine-Som.zip" download title="Tomadas ElevenLabs, propostas e créditos" data-icon="down"><span>Som · WAV + créditos</span></a>
+</div>
+</header>
+<div class="stage">
+<div class="col">
+<main id="viewer">
+<div class="info" aria-live="polite"><small id="number"></small><h1 id="name"></h1><div id="finish"></div></div>
+<small class="status prov" data-icon="aperture">Blender · provisório, sem Unreal</small>
+<div id="orbit" role="group" aria-label="Arrasta para rodar o modelo. Usa a roda para ampliar." tabindex="0"><img id="hero" draggable="false" alt=""><div id="flash"></div></div>
+<button class="side" id="prev" title="Modelo anterior" aria-label="Modelo anterior" data-icon="left"></button>
+<button class="side" id="next" title="Modelo seguinte" aria-label="Modelo seguinte" data-icon="right"></button>
+<div class="tools">
+<div class="row" data-icon="drag" id="hint"><span>Arrasta para rodar</span></div>
+<div class="group" id="views">
+<button id="spin" class="on">360°</button><button id="side">Perfil</button><button id="top">Topo</button><i></i><button id="play" data-icon="play" title="Rodar automaticamente" aria-label="Rodar automaticamente"></button>
+</div>
+<div class="group"><button id="minus" data-icon="minus" title="Reduzir" aria-label="Reduzir"></button><button id="scale" title="Repor zoom">100%</button><button id="plus" data-icon="plus" title="Ampliar" aria-label="Ampliar"></button><i></i><button id="full" data-icon="full" title="Expandir vista" aria-label="Expandir vista"></button></div>
+</div>
+</main>
+<div id="rail"></div>
+<section id="collection" hidden><h2>Coleção</h2><div id="grid"></div></section>
+</div>
+<aside id="acoes" aria-label="Painel de ações">
+<div class="scroll">
+<div><h3>Ações</h3>
+<div class="acts" id="acts">
+<button data-a="disparo">Disparo<kbd>1</kbd></button>
+<button data-a="vazio">Disparo a vazio<kbd>2</kbd></button>
+<button data-a="bomba">Bomba<kbd>3</kbd></button>
+<button data-a="recarga">Recarga a vazio<kbd>4</kbd></button>
+<button data-a="sequencia" class="wide">Sequência · disparo e bomba<kbd>5</kbd></button>
+</div></div>
+<div><h3><span>Linha de tempo</span><span id="tlinfo"></span></h3>
+<canvas id="tl" width="772" height="240" title="Clica para reproduzir a partir desse ponto"></canvas>
+<div class="layers" id="layers"></div>
+<div class="transport" style="margin-top:8px">
+<button id="tplay" data-icon="play" title="Reproduzir ou pausar (Enter)"></button>
+<button id="trep" title="Repetir (R)">Repetir</button>
+<button id="tspd" title="Velocidade (V)">1×</button>
+<span class="t" id="ttime">0,000 s</span>
+</div></div>
+<div id="propsbox"></div>
+<div><h3>Volume</h3>
+<div class="vol"><button id="mute" title="Silêncio (M)" data-icon="minus" style="border:1px solid var(--line);border-radius:7px;height:32px;padding:0 10px">Silêncio</button><input id="gain" type="range" min="0" max="1" step=".01" value=".8" aria-label="Volume"><label><input type="checkbox" id="eq" checked> Igualar volume</label></div></div>
+<div class="note"><b>Contactos.</b> Estas ações não tocam superfícies: o disparo e o vazio ouvem-se só no ar, junto à arma. Os impactos dos chumbos (Personagem, Parede, Metal, Madeira, Vidro, Pedra, Chapa, Janela, Pneu, Farol, manequim) ficam para o estudo de impactos da Brine e não estão simulados aqui.</div>
+<div class="note"><b>Bomba.</b> Curso de 7 cm (a Salina usa 10), curva do ReloadView com duração de 0,48 s: as paragens atrás e à frente caem nos contactos f4 e f9 do Direto 06. Igualar volume baixa cada proposta até ao LUFS mais baixo do conjunto, sem subir nenhuma.</div>
+<div class="keys"><span><kbd>1</kbd>–<kbd>5</kbd> ação</span><span><kbd>Enter</kbd> reproduzir</span><span><kbd>↑</kbd><kbd>↓</kbd> proposta</span><span><kbd>R</kbd> repetir</span><span><kbd>V</kbd> velocidade</span><span><kbd>M</kbd> silêncio</span><span><kbd>←</kbd><kbd>→</kbd> modelo</span></div>
+</div>
+</aside>
+</div>
+</div>
+<script src="galeria.js"></script>
+<script src="som/banco.js"></script>
+<script src="acoes.js"></script>

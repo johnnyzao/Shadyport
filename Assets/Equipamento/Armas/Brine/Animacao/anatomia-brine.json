@@ -1,0 +1,194 @@
+{
+ "verificador": "anatomia.js do estudo knock-anim-1217 (Ladrao.glb), SDF das malhas Brine_Body/Brine_ForeEnd a 2 mm, tolerancia 12 mm",
+ "config": {
+  "tronco_yaw_deg": -15,
+  "pelvis": 0,
+  "arma_mira": "ombro_r + (7.5, -5, 22) cm",
+  "mao_r": {
+   "RAKE": 51,
+   "TWIST": -40,
+   "C_mesh_cm": [
+    0,
+    0,
+    0
+   ]
+  },
+  "mao_l": {
+   "C_mesh_cm": [
+    40.76,
+    0,
+    -3.63
+   ],
+   "yaw_deg": 40,
+   "roll_deg": 0
+  },
+  "bomba_cm": [
+   0,
+   3.5,
+   7
+  ]
+ },
+ "resultados": [
+  {
+   "l": "mira",
+   "lim": {},
+   "col": [],
+   "pen": [
+    "r:index -30mm",
+    "r:middle -28mm",
+    "r:thumb -30mm"
+   ],
+   "cot": [
+    39,
+    126.5
+   ],
+   "omb": [
+    0,
+    0
+   ],
+   "alvo": {
+    "r": 0,
+    "l": 0
+   },
+   "pr": {
+    "mm": 2,
+    "em": "corpo"
+   },
+   "pl": {
+    "mm": -6,
+    "em": "bomba"
+   },
+   "punho": {
+    "r": {
+     "flexao": 54.6945874362334,
+     "desvio": 4.739474446191721
+    },
+    "l": {
+     "flexao": 1.855034526059868,
+     "desvio": 6.049756673689023
+    }
+   }
+  },
+  {
+   "l": "pronto",
+   "lim": {},
+   "col": [],
+   "pen": [
+    "r:index -30.3mm",
+    "r:middle -30mm",
+    "r:ring -14.1mm",
+    "r:thumb -30.6mm"
+   ],
+   "cot": [
+    8.3,
+    110.5
+   ],
+   "omb": [
+    0,
+    0
+   ],
+   "alvo": {
+    "r": 15.5,
+    "l": 22.1
+   },
+   "pr": {
+    "mm": 4,
+    "em": "corpo"
+   },
+   "pl": {
+    "mm": -6.8,
+    "em": "bomba"
+   },
+   "punho": {
+    "r": {
+     "flexao": 41.69931983861948,
+     "desvio": 11.340059242629705
+    },
+    "l": {
+     "flexao": -11.97946973389836,
+     "desvio": -12.891193362351027
+    }
+   }
+  },
+  {
+   "l": "bomba_meio",
+   "lim": {},
+   "col": [],
+   "pen": [
+    "r:index -30mm",
+    "r:middle -28mm",
+    "r:thumb -30mm"
+   ],
+   "cot": [
+    54.1,
+    126.5
+   ],
+   "omb": [
+    0,
+    0
+   ],
+   "alvo": {
+    "r": 0,
+    "l": 0
+   },
+   "pr": {
+    "mm": 2,
+    "em": "corpo"
+   },
+   "pl": {
+    "mm": -6.8,
+    "em": "bomba"
+   },
+   "punho": {
+    "r": {
+     "flexao": 54.6945874362334,
+     "desvio": 4.739474446191721
+    },
+    "l": {
+     "flexao": -0.1930408123318546,
+     "desvio": 14.576108740024626
+    }
+   }
+  },
+  {
+   "l": "bomba_atras",
+   "lim": {},
+   "col": [],
+   "pen": [
+    "r:index -30mm",
+    "r:middle -28mm",
+    "r:thumb -30mm"
+   ],
+   "cot": [
+    64.8,
+    126.5
+   ],
+   "omb": [
+    0,
+    0
+   ],
+   "alvo": {
+    "r": 0,
+    "l": 0
+   },
+   "pr": {
+    "mm": 2,
+    "em": "corpo"
+   },
+   "pl": {
+    "mm": -5.7,
+    "em": "bomba"
+   },
+   "punho": {
+    "r": {
+     "flexao": 54.6945874362334,
+     "desvio": 4.739474446191721
+    },
+    "l": {
+     "flexao": -3.763850180523682,
+     "desvio": 20.413486141796536
+    }
+   }
+  }
+ ]
+}

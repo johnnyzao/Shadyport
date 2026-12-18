@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadyport · Anchor 01</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Archivo;src:url(archivo-black.woff2)}
+@font-face{font-family:Barlow;src:url(barlow.woff2)}
+@font-face{font-family:Bric;src:url(bricolage-grotesque.woff2)}
+:root{--ink:#1a2224;--dull:#50605e;--line:#16222132;--hot:#ef522b;--pad:clamp(18px,2.6vw,52px);--paper:#f8f8f3}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif}
+button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;transition:background .18s,color .18s,box-shadow .18s}
+button:hover,a:hover{color:#b63610}
+button:focus-visible,a:focus-visible{outline:3px solid #006f78;outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,a,.row,header,nav,.tools,.group,.brand{display:flex;align-items:center;justify-content:center;gap:9px}
+[hidden]{display:none!important}
+.app{min-height:680px;height:100dvh;display:flex;flex-direction:column}
+header{height:72px;flex:none;padding:0 var(--pad);justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.logo{font:30px/1 Archivo;letter-spacing:-.07em;transform:skewX(-11deg);display:flex;align-items:center}
+.logo:before{content:'';width:.16em;height:.7em;border-left:.16em solid var(--hot);border-right:.16em solid var(--hot);margin-right:.16em}
+small,.mono{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand small{border-left:1px solid var(--line);padding:4px 0 4px 18px;margin-left:12px}
+header nav{position:absolute;left:50%;transform:translateX(-50%);gap:28px;height:100%}
+nav button{height:100%;position:relative;font-size:15px;font-weight:600;color:var(--dull);white-space:nowrap}
+nav svg{width:18px}
+nav button.on{color:var(--ink)}
+nav button.on:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--hot)}
+.downloads{display:flex;gap:8px}
+.downloads a{font-size:13px;font-weight:bold;border:1px solid var(--line);padding:8px 12px;border-radius:7px}
+.downloads a svg{width:16px;height:16px}
+.stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:0}
+main{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#f3f4ef 0,#e1e5df 60%,#d1d7d1);isolation:isolate}
+main:before{content:'';position:absolute;inset:0;background:radial-gradient(#25332e28 .82px,transparent 1px) center/21px 21px;mask-image:linear-gradient(90deg,black,transparent 34%,transparent 66%,black);pointer-events:none}
+.info,.status{position:absolute;z-index:2;top:32px;left:var(--pad);pointer-events:none}
+.info small{display:flex;align-items:center;gap:9px;color:#425150}
+.info small:before{content:'';height:8px;width:8px;border-radius:50%;background:var(--hot)}
+h1,h2{font:normal clamp(38px,4.4vw,82px)/1 Archivo;letter-spacing:-.07em;text-transform:uppercase;margin:8px 0 6px;transform:skewX(-9deg);transform-origin:left bottom}
+#finish{font-size:17px;color:var(--dull)}
+.status{left:auto;right:var(--pad);text-align:right;color:var(--dull);display:flex;align-items:center;gap:10px}
+.status svg{width:24px;height:24px}
+#orbit{position:absolute;inset:0;display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none;outline-offset:-4px}
+#orbit:active{cursor:grabbing}
+#orbit:after{content:'';position:absolute;bottom:17%;width:46%;height:5%;border-radius:100%;filter:blur(13px);background:#222e2b30;pointer-events:none;z-index:-1}
+#hero{display:block;position:absolute;object-fit:contain;pointer-events:none;filter:drop-shadow(0 10px 7px #20292815)}
+.side{position:absolute;top:50%;transform:translateY(-50%);border:1px solid #21352d45;border-radius:50%;width:48px;height:48px;background:#fafbf647;z-index:3}
+.side:hover,.group button:hover{background:#fff;color:var(--ink)}
+#prev{left:var(--pad)}#next{right:var(--pad)}
+.tools{position:absolute;bottom:26px;left:var(--pad);right:var(--pad);justify-content:space-between;pointer-events:none;z-index:3}
+.tools>*{pointer-events:all}
+.tools .row{color:var(--dull);font-size:14px;gap:11px}
+.tools .row svg{width:24px}
+.group{gap:2px;background:#fafaf5ea;border:1px solid #111d1d25;border-radius:10px;padding:4px;box-shadow:0 3px 8px #2b3c3207}
+.group button{border-radius:6px;min-width:36px;height:35px;font-size:14px;font-weight:600}
+#views{position:absolute;left:50%;transform:translateX(-50%)}
+#views button{padding:0 16px}
+#views .on,#play.on{background:var(--ink);color:white}
+#views #play{padding:0 9px;margin-left:3px}
+.group i{height:19px;width:1px;background:var(--line);margin:0 3px}
+#scale{font:13px Consolas,monospace;min-width:47px}
+/* painel de ações */
+#panel{border-left:1px solid var(--line);background:#f2f3ee;overflow:auto;padding:22px 22px 26px;display:flex;flex-direction:column;gap:18px}
+#panel h3{font:600 12px/1 Consolas,monospace;letter-spacing:.09em;text-transform:uppercase;color:#425150;margin:0 0 9px;display:flex;justify-content:space-between}
+#panel h3 span{color:var(--dull);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{border:1px solid #1c292530;border-radius:7px;padding:7px 10px;font-size:14px;font-weight:600;background:#fafaf5;justify-content:flex-start}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips button.ref{border-style:dashed}
+.chips button kbd{font:11px Consolas,monospace;opacity:.6;margin-left:4px}
+.chips button[disabled]{opacity:.35;cursor:not-allowed}
+.transport{display:flex;gap:6px;align-items:center}
+.transport button{border:1px solid #1c292530;border-radius:8px;height:38px;min-width:40px;padding:0 12px;background:#fafaf5;font-weight:600;font-size:14px}
+.transport button.on{background:var(--hot);color:#fff;border-color:var(--hot)}
+#wave{width:100%;height:96px;display:block;background:#fafaf5;border:1px solid #1c292520;border-radius:8px;cursor:pointer}
+.timeline{display:flex;justify-content:space-between;font:12px Consolas,monospace;color:var(--dull);margin-top:5px}
+input[type=range]{width:100%;accent-color:var(--hot)}
+.line{display:flex;align-items:center;gap:10px;font-size:14px}
+.line label{display:flex;gap:7px;align-items:center;cursor:pointer}
+.note{font-size:13px;color:var(--dull);line-height:1.4}
+.note b{color:var(--ink)}
+.prov{color:#a23d14}
+#rail{display:grid;grid-template-columns:repeat(2,minmax(0,280px));gap:14px;padding:14px var(--pad);border-top:1px solid var(--line)}
+.item{position:relative;background:#e9ece6;border:1px solid #1c292519;border-radius:9px;overflow:hidden;flex-flow:column;justify-content:space-between;gap:0}
+.item:hover{background:#dde2dc;color:inherit}
+.item.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#f4efe6}
+.item.on:before{content:'';position:absolute;right:12px;top:12px;width:8px;height:8px;background:var(--hot);border-radius:50%}
+.item img{width:93%;height:84px;object-fit:contain;transition:transform .22s}
+.item:hover img{transform:translateY(-3px)}
+.item span{width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:0 13px 10px;font:600 18px Bric,Arial}
+.item small{font-weight:400;color:#5a645f}
+#collection{padding:44px var(--pad);flex:1;overflow:auto}
+h2{font-size:clamp(29px,3.4vw,60px);margin:0 0 26px}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+#grid img{height:auto;max-height:30vh;margin:12px 0}
+#grid span{padding:0 21px 19px;font-size:21px}
+.full header,.full #rail,.full #panel{display:none}
+.full .stage{grid-template-columns:1fr}
+</style>
+<body><div class="app">
+<header>
+<div class="brand"><div class="logo">Shadyport</div><small>Anchor 01</small></div>
+<nav><button class="on" id="one" data-icon="box">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
+<div class="downloads">
+<a id="dlglb" href="modelos/Anchor.glb" download data-icon="down" title="Modelo final, escala real, pivot no punho"><span>GLB</span></a>
+<a href="modelos/Anchor.fbx" download data-icon="down" title="FBX para o Unreal"><span>FBX</span></a>
+<a href="modelos/Anchor.blend" download data-icon="down" title="Ficheiro editável do Blender"><span>.blend</span></a>
+<a id="dlwav" href="som/Anchor_Disparo_cinema.wav" download data-icon="down" title="WAV da proposta e ação atuais"><span>WAV</span></a>
+<a href="creditos.txt" download data-icon="down" title="Créditos e origem dos recursos"><span>Créditos</span></a>
+</div>
+</header>
+<div class="stage">
+<main id="viewer">
+<div class="info" aria-live="polite"><small id="number"></small><h1 id="name"></h1><div id="finish"></div></div>
+<small class="status" data-icon="aperture">Blender · Eevee</small>
+<div id="orbit" role="group" aria-label="Arrasta para rodar o modelo. Usa a roda para ampliar." tabindex="0"><img id="hero" draggable="false" alt=""></div>
+<button class="side" id="prev" title="Modelo anterior" aria-label="Modelo anterior" data-icon="left"></button>
+<button class="side" id="next" title="Modelo seguinte" aria-label="Modelo seguinte" data-icon="right"></button>
+<div class="tools">
+<div class="row" data-icon="drag" id="hint"><span>Arrasta para rodar</span></div>
+<div class="group" id="views">
+<button id="spin" class="on">360°</button><button id="side">Perfil</button><button id="top">Topo</button><i></i><button id="play" data-icon="play" title="Rodar automaticamente" aria-label="Rodar automaticamente"></button>
+</div>
+<div class="group"><button id="minus" data-icon="minus" title="Reduzir" aria-label="Reduzir"></button><button id="scale" title="Repor zoom">100%</button><button id="plus" data-icon="plus" title="Ampliar" aria-label="Ampliar"></button><i></i><button id="full" title="Expandir vista" aria-label="Expandir vista" data-icon="full"></button></div>
+</div></main>
+<aside id="panel" aria-label="Painel de ações">
+<section><h3>Ação <span>atalhos</span></h3><div class="chips" id="acts">
+<button data-a="disparo">Disparo<kbd>F</kbd></button><button data-a="vazio">Vazio<kbd>V</kbd></button><button data-a="recarga">Recarga<kbd>R</kbd></button><button data-a="sequencia">Sequência<kbd>S</kbd></button>
+</div></section>
+<section><div class="transport">
+<button id="go" data-icon="play" title="Reproduzir (Espaço)" aria-label="Reproduzir"></button>
+<button id="loop" title="Repetir (L)">Repetir</button>
+<button id="speed" title="Velocidade (+/−)">1×</button>
+<button id="stopa" title="Parar">Parar</button>
+</div></section>
+<section><h3>Linha de tempo <span id="tlabel"></span></h3><canvas id="wave" width="692" height="192"></canvas>
+<div class="timeline"><span id="tnow">0,000 s</span><span id="tmark"></span><span id="tend">0,000 s</span></div></section>
+<section><h3>Proposta <span>1–5 · 6 · 0</span></h3><div class="chips" id="props">
+<button data-p="direto">Direto</button><button data-p="cinema" title="Aprovada pelo jogador">Cinema ✓</button><button data-p="ancora">Âncora</button><button data-p="cais">Cais</button><button data-p="trovao">Trovão</button><button data-p="anterior" class="ref" title="Versão anterior do disparo (v1), fora das cinco">Anterior (v1)</button><button data-p="ember" class="ref" title="Referência fora das cinco: disparo aprovado da Ember">Ember (ref.)</button>
+</div><p class="note" id="pdesc"></p></section>
+<section><h3>Contacto <span>no disparo</span></h3><div class="chips" id="mats"></div>
+<div class="line" style="margin-top:9px"><div class="chips" id="iso"><button data-i="ambos" class="on">Combinado</button><button data-i="disparo">Só disparo</button><button data-i="impacto">Só impacto</button></div></div></section>
+<section><h3>Volume</h3>
+<div class="line"><input type="range" id="vol" min="0" max="1" step=".01" value=".8" aria-label="Volume"><button id="mute" class="mono" title="Silêncio (M)">Som</button></div>
+<div class="line" style="margin-top:8px"><label><input type="checkbox" id="eq" checked> Igualar volume entre propostas <span class="mono">E</span></label></div>
+</section>
+<p class="note">Recarga: <b>Direto 06 · 02-brasa</b> em todas as propostas (o gesto é o da Brasa). Disparo: tomadas <b>ElevenLabs</b> v2 (Deagle/Magnum); vazio: tomadas v1. Os contactos <span class="prov">Proteção, Pedra, Desconhecido, Chapa, Janela, Pneu e Farol são provisórios</span>, derivados por filtragem. <b>Aprovada: Cinema</b> no disparo e no vazio.</p>
+</aside>
+</div>
+<div id="rail"></div>
+<section id="collection" hidden><h2>Coleção</h2><div id="grid"></div></section>
+</div>
+<script src="som.js"></script><script src="galeria.js"></script><script src="acoes.js"></script>
+</body></html>

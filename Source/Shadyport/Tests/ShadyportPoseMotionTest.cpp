@@ -146,7 +146,7 @@ struct FShadyportPoseMotionTest
     // -PoseRepair: the 6 s car repair (agy's Clay Graph clip), forced on the local runner without a car.
     // Pass 0 films it in profile in third person and records, every frame, the hands relative to the
     // shoulders (POSE_REPAIR) and, with -PoseSkin=<folder>, the skin for Tests/pele.py and Tests/amplitudes.py.
-    // Pass 1 shows the same use in first person. -PoseShots=<folder> takes the key frames of both passes.
+    // Pass 1 shows the same use from the player's shoulder camera. -PoseShots=<folder> takes the key frames of both passes.
     static void RepairTick(AShadyportCharacter& R)
     {
         static const FVector Start(-14200,-11500,3598);
@@ -183,7 +183,6 @@ struct FShadyportPoseMotionTest
         };
         if (At<0) Begin();
         R.Utility=0;
-        R.PerspectiveOptions.Mode=Pass==0 ? ShadyportSettings::EPerspectiveMode::Third : ShadyportSettings::EPerspectiveMode::First;
         // Profile from the runner's right, framed on the hands and the bent back.
         if (Pass==0 && Lens.IsValid())
         {
@@ -225,7 +224,7 @@ struct FShadyportPoseMotionTest
         if (!Folder.IsEmpty() && Shot<int32(UE_ARRAY_COUNT(Keys)) && Age>=Keys[Shot])
         {
             FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("repair_%s_%d_%04d.png"),
-                Pass==0 ? TEXT("third") : TEXT("first"),Shot,int32(Keys[Shot]*1000.)),false,false);
+                Pass==0 ? TEXT("profile") : TEXT("shoulder"),Shot,int32(Keys[Shot]*1000.)),false,false);
             ++Shot;
         }
         if (Age<Use+.4) return;
@@ -303,7 +302,6 @@ struct FShadyportPoseMotionTest
             return;
         }
         auto* Body=CastChecked<UShadyportBodyMesh>(R.GetMesh());
-        R.PerspectiveOptions.Mode=ShadyportSettings::EPerspectiveMode::Third;
         R.Utility=0;
         const bool Flip=Step>=Poses;
         const int32 Design=Flip ? 0 : (Step/UE_ARRAY_COUNT(Cases))%2;

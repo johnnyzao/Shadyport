@@ -22,6 +22,10 @@ LENGTH = 0.84          # M4 com coronha aberta, do quebra-chamas ao talão (m)
 GRIP_UE = Vector((-16.7, 0.0, 10.2))
 MAG_CUT_Z = 12.4       # base do poço do carregador (cm, Unreal, antes do pivot)
 MAG_X = (-6.2, 4.4)    # carregador ao longo do cano (cm, Unreal, antes do pivot)
+# A exportação web completa (Breaker_Tripo_Full.glb) tem o carregador noutro sítio: passa-se o corte a seguir à
+# pasta de saída, como «-- <glb> <pasta> <corte_z> <x0> <x1>», em cm do Unreal antes do pivot.
+if len(ARGS) >= 5:
+    MAG_CUT_Z, MAG_X = float(ARGS[2]), (float(ARGS[3]), float(ARGS[4]))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)

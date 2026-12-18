@@ -1,0 +1,21 @@
+{
+ "weapon": "Crag",
+ "internal_id": "Falesia",
+ "design_index": 3,
+ "units": "cm",
+ "frame": "Grip frame: origin on the HandGrip_R point of the pistol grip. X towards the muzzle, Y to the weapon's left, Z up (Blender, right-handed). Unreal static-mesh frame = (X, -Y, Z).",
+ "legacy_frame": "Crag_EstaleiroFrame.fbx = grip frame translated by (-22, 0, -6), so Estaleiro::Designs[3].Centre {22,0,6} stays valid.",
+ "overall": {"length": 118.0, "bounds_min": [-32.8, -5.81, -8.89], "bounds_max": [85.2, 7.52, 20.89], "tris_total": 18372},
+ "grip_socket": [0, 0, 0],
+ "trigger_face": [3.9, 0, 0],
+ "pistol_grip": {"front_edge_x_at_z0": 1.8, "rear_edge_x_at_z0": -3.9, "width_y": 6.3},
+ "foreend": {"underside_z_at_x40": 3.34, "top_z_at_x40": 10.72, "half_width_y": 3.12, "x_range": [21, 50]},
+ "scope": {"axis_y": -0.02, "axis_z": 15.7, "tube_radius": 1.96, "eyepiece_rear_x": -3.94, "objective_front_x": 37.63, "lens_material": "M_Crag_Lens"},
+ "muzzle": {"x": 85.2, "bore_z_approx": 9.0},
+ "magazine": {"node": "Crag_Magazine", "pivot": [15.76, 0.08, 1.1], "min": [9.46, -2.12, -4.05], "max": [22.06, 2.27, 1.1], "centre": [15.76, 0.08, -1.48], "tris": 818},
+ "bolt": {"node": "Crag_Bolt", "side": "left (Blender +Y, Unreal -Y), matching the approved left-hand Falesia bolt gesture",
+   "pivot_on_axis": [8.2, 0.0, 9.1], "knob_centre": [7.48, 6.52, 6.52], "knob_radius": 1.0,
+   "lift_deg": 65, "travel": 9.0, "tris": 436},
+ "old_falesia_grip_frame": {"scope_axis_z": 13.55, "eyepiece_rear_x": 0.1, "magazine_centre": [16.35, 0, -1.55], "proxy_bolt_start": [16.6, 2.6, 9.4], "trigger": [3.65, 0, -0.1]},
+ "deltas_vs_old": {"scope_axis_z": 2.15, "eyepiece_rear_x": -4.04, "magazine_centre": [-0.59, 0.08, 0.07], "bolt_contact": [-9.12, 3.92, -2.88]}
+}

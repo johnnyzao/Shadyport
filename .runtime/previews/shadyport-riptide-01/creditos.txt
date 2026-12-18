@@ -1,0 +1,22 @@
+Shadyport · Riptide (id interno proposto Corrente) · estudo 01 · 18 de dezembro de 2026 · créditos
+
+Modelo
+- Conceito 2D: output/concepts/icon_superi_smg.jpg (do jogador). SMG de padrão AR em 9 mm, sem marcas nem nomes de terceiros.
+- Tripo Studio (conta Pro do jogador):
+  - Image-to-3D HD v3.1 (tarefa 01a2887d-969e-780b-be76-a0e653cc61d1, modelo 01a2887e-c243-7d1a-9b29-5b4dd0bf841b, 962 546 faces);
+  - Smart Low Poly P-v4.0 (modelo 01a28880-c493-7e96-bd99-84c3a9dd9ded, 22 750 tri, PBR).
+- Acabamento em Blender 4.5.15 (linha de comando): escala 0,84, cano em +X, pivot no punho, decimação para 19 198 tri, carregador e manivela separados, roughness/metallic corrigidos.
+- Renders da preview: Blender EEVEE. Provisórios até à validação no Unreal 5.9.
+
+Som
+- Disparo e disparo a vazio: ElevenLabs Sound Effects v3 (eleven_text_to_sound_v3), fluxo eEwJBswTZfH3Bq6oVRhO, gerados a 18/12/2026 com a conta ElevenLabs do jogador (2 tomadas por gesto, 32 créditos). Confirmar a licença comercial do plano antes de integrar.
+  As propostas Direto, Cinema, Ferrolho, Abafado e Cobalto derivam dessas tomadas por DSP local. Prompts, medições e processamento em Assets/Equipamento/Armas/Riptide/Audio/CREDITOS.md.
+- Recarga Direto: Direto 06, 07-norte.wav (Docs/Identidade/SomArmas/FUGA-Recargas-Direto.zip), aprovado a 13/12/2026. Copiado byte a byte; o SHA-256 confere com o manifesto.
+- Recarga Cinema: Cinema/07-norte.wav da seleção completa (FUGA-Recargas-Selecao.zip), sem alterações.
+  As recargas Ferrolho, Abafado e Cobalto são variações por DSP do Direto 06, com as marcas f4 e f14 intactas.
+- Referência Northwind ✓: disparo Ferrolho aprovado da Northwind (preview shadyport-northwind-01, 18/12/2026).
+- Impactos: Estalo (Lambda0_wall/metal/glass/wood) e Polpa (Polpa_body/head). Créditos em Docs/Identidade/Impactos02/creditos.txt.
+  Pedra, Desconhecido, Chapa, Janela, Pneu, Farol e Proteção reaproveitam estes ficheiros a outra velocidade (provisório).
+
+Bibliotecas e fontes
+- Base visual: Estaleiro 07 (FUGA), através da preview da Northwind. Archivo Black, Barlow, Bricolage Grotesque (SIL OFL), licenças nesta pasta.

@@ -39,8 +39,7 @@ namespace ShadyportStreet
     USkeletalMeshComponent* Spawn(AActor& Owner);
     void Apply(USkeletalMeshComponent& Body,const FLook& Look);
     // Match characters keep the existing skeleton for poses, hits and falls. The street body follows it.
-    // bView shows only the arms, for the first-person camera.
-    void Wear(USkeletalMeshComponent& Leader,const FLook& Look,bool bView);
+    void Wear(USkeletalMeshComponent& Leader,const FLook& Look);
     void Hide(USkeletalMeshComponent& Leader);
     // Invisible skeleton of every runner. It drives poses, hits and falls.
     inline constexpr const TCHAR* Driver=TEXT("/Game/Shadyport/Pessoas/Ladrao1024/Alfaiataria/SK_Ladrao");

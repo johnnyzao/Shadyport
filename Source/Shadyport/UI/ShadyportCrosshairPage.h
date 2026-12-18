@@ -15,11 +15,11 @@ namespace ShadyportCrosshairPage
     // Everything that can be selected, also used as the hit region.
     enum EItem : int32
     {
-        Shape, Motion, Size, Length, Thickness, Gap, CentreDot, Tee, Outline, AimMode, AimSize, Ally, RowEnd,
-        Colour=20, ColourEnd=23,
+        Shape, Motion, Size, Length, Thickness, Gap, CentreDot, Tee, Outline, Ally, RowEnd,
+        Colour=20, ColourEnd=22,
         Copy=30, Paste, Undo, Reset, ActionEnd,
         Preset=40, Stored=50,
-        Backdrop=60, Zoom, Sight, ToggleEnd,
+        Backdrop=60, Zoom, ToggleEnd,
         ExitMenu=70, Preview=80,
         Plane=90, HueBar, AlphaBar, Swatch=100, Close=120
     };
@@ -27,13 +27,13 @@ namespace ShadyportCrosshairPage
     struct FEditor
     {
         int32 Focus=Shape;
-        int32 Target=INDEX_NONE;     // colour being edited: crosshair, outline or sight dot
+        int32 Target=INDEX_NONE;     // colour being edited: crosshair or outline
         int32 Field=0;               // keyboard row of the picker: saturation, brightness, hue, opacity
         float Hue=0,Saturation=0,Value=1,Opacity=1;
         FString Hex;                 // digits typed so far
         int32 Drag=INDEX_NONE;
         int32 Scene=0;
-        bool bZoom=false,bSight=false;
+        bool bZoom=false;
         double FiredAt=-10;
         FString Notice;
         bool bWarning=false;

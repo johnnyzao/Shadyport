@@ -1,0 +1,83 @@
+{
+ "unidades": "cm, espaço do modelo no Unreal (X cano, Y direita, Z cima); no Blender Y é a esquerda",
+ "comprimento": 87.99999952316284,
+ "altura": 29.448139667510986,
+ "largura": 8.328142017126083,
+ "faces": {
+  "Dune_Body": 12073,
+  "Dune_Mag": 2535,
+  "Dune_ChargingHandle": 102
+ },
+ "faces_total": 14710,
+ "escala_aplicada": 0.8817221135029354,
+ "comprimento_tripo_m": 0.998046875,
+ "bbox_min_cm": [
+  -27.11,
+  -4.96,
+  -16.61
+ ],
+ "bbox_max_cm": [
+  60.89,
+  3.37,
+  12.84
+ ],
+ "centre_equivalente_cm": [
+  16.89,
+  0.79,
+  -1.88
+ ],
+ "punho": {
+  "inclinacao_para_tras_graus": 20.291598113647968,
+  "largura_cm": 3.9788075791963666,
+  "profundidade_cm": 5.0678122795347935
+ },
+ "apoio": {
+  "X": 30.99,
+  "Y": 0.01,
+  "Z": 5.52,
+  "A": 3.01,
+  "B": 1.98,
+  "front": 38.72,
+  "rear": 23.26
+ },
+ "carregador": {
+  "origem_cm": [
+   18.53,
+   -0.0,
+   2.33
+  ],
+  "bbox_min_cm": [
+   10.78,
+   -2.14,
+   -16.61
+  ],
+  "bbox_max_cm": [
+   25.76,
+   2.34,
+   2.33
+  ]
+ },
+ "alavanca": {
+  "origem_cm": [
+   18.57,
+   2.09,
+   8.91
+  ],
+  "curso_cm": -7.6
+ },
+ "cano_cm": [
+  60.89,
+  0.0,
+  6.12
+ ],
+ "alca_cm": [
+  23.87,
+  0.0,
+  11.57
+ ],
+ "ponto_de_mira_cm": [
+  56.3,
+  0.0,
+  11.57
+ ]
+}

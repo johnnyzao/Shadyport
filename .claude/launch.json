@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "inventario-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8731", "--bind", "127.0.0.1", "--directory", "C:/Users/guiga/Projects/Shadyport/.runtime/previews/shadyport-inventario-01"],
+      "port": 8731
+    },
+    {
+      "name": "hotbar-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8732", "--bind", "127.0.0.1", "--directory", "C:/Users/guiga/Projects/Shadyport/.runtime/previews/shadyport-hotbar-01"],
+      "port": 8732
+    },
+    {
+      "name": "hotbar-02",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8734", "--bind", "127.0.0.1", "--directory", "C:/Users/guiga/Projects/Shadyport/.runtime/previews"],
+      "port": 8734
+    },
+    {
+      "name": "tripo-femea-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8733", "--bind", "127.0.0.1", "--directory", "C:/Users/guiga/Projects/Shadyport/.runtime/previews/shadyport-tripo-femea-01"],
+      "port": 8733
+    }
+  ]
+}

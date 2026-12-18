@@ -1,0 +1,39 @@
+SHADYPORT · RAJADA · ESTUDO 01 | Superdesportiva da frota · Chrome de desktop
+
+Abrir
+Serve a pasta com python -m http.server 8763 --bind 127.0.0.1 --directory .runtime/previews/shadyport-moto-01
+(a partir da raiz do Shadyport) e abre http://127.0.0.1:8763/index.html#regata.
+Por file:// o Chrome bloqueia os módulos e o GLB.
+
+Ligações diretas: #regata  #cobalto  #carbono  #patrulha  #ribeira
+
+Controlos
+Arrastar roda 360° (na vertical inclina a vista). Roda do rato ou + / - amplia; com zoom, arrastar desloca e Shift+arrastar roda.
+Duplo clique alterna 100 % / 175 %. 360°, Perfil e Topo mudam a vista. Direção (ou D) vira o garfo até ±28° no eixo de 24° da coluna.
+Play / Espaço roda automaticamente. Setas mudam de proposta; Shift+setas rodam 15°. Expandir oculta cabeçalho e faixa; Esc repõe.
+
+Propostas
+01 Regata — branco, azul e vermelho, fiel à referência (superbike de pista de 2017).
+02 Sal & Cobalto — Cobalto Noite #0C1726, Branco Sal, Ciano Sinal #4AD8E8 e filete Laranja Alerta #FF6B3D.
+03 Carbono cru — carenagem em carbono com filete de titânio.
+04 Patrulha — polícia da Baía, branco e azul-noite, dois pirilampos azuis no bico, sem insígnias nem texto.
+05 Ribeira — verde-garrafa e marfim com filete dourado, aceno ao Maré GT verde.
+Sem logótipos, números ou marcas visíveis em nenhuma.
+
+Modelo
+Gerado por fonte/gerar_rajada.mjs (Node 18+, sem dependências): node fonte/gerar_rajada.mjs [pasta].
+Convenção «FUGA | Frota»: metros, Y para cima, frente em -Z, esquerda em -X, triângulos sem índices, POSITION + NORMAL, nós só com translação.
+Medidas: 2,065 m de comprimento, 1,40 m entre eixos, assento a 0,83 m, 1,12 m de altura, 0,72 m de largura no guiador.
+Pneus 120/70 ZR17 à frente e 200/55 ZR17 atrás. Coluna com 24° de inclinação. Cerca de 48 mil triângulos.
+Nós: Rajada > Rajada · quadro, Carenagem, Depósito, Banco, Traseira, Para-brisas, Escape, Motor,
+     Direcao (pivô na coluna) > Garfo, Guiador, Roda_D (eixo da frente),
+     Braco_T (pivô do braço oscilante) > Roda_T (eixo de trás).
+A direção roda Direcao em torno de (0, cos 24°, sin 24°). As rodas rodam em X na origem do próprio nó.
+Materiais: tinta, tinta2, faixa1-3 (pintura), carbono, quadro, jante, pneu, disco, metal, motor, titanio, ouro, garfo2, pinca, braco,
+banco, punho, corrente, grelha, farol, farolim, ecra, vidro e pirilampo (só na Patrulha).
+
+Estado: PROVISÓRIO
+Pré-visualização em three.js (MIT, vendor/), não é render do Unreal. As miniaturas são desenhadas no browser ao abrir.
+Por validar: importação no Blender e no Unreal 5.9, materiais no motor, escala ao lado do jogador (182 cm), colisões,
+pose de condução, e o exportador .fvc (Tools/exportar_frota.mjs só conhece Roda_[DMT][ED] e Porta_[ED]; a moto precisa de Roda_D, Roda_T, Direcao e Braco_T).
+Na integração entra também no Menu de Administrador (K) como nova família de veículo.

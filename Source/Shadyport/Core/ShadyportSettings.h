@@ -5,7 +5,7 @@
 
 enum class EShadyportSetting : uint8
 {
-    Fov, Sensitivity, Confirmation, Volume, Perspective, AimBehavior, Shoulder, AutoReload,
+    Fov, Sensitivity, Confirmation, Volume, AimBehavior, Shoulder, AutoReload,
     Resolution, Borderless, Language,
     Environment, Weapons, Impacts, Eliminations, Effects, Interface,
     VSync, FrameCap, RenderScale, HudScale, Preset, Texture, Shadow, ViewDistance, Reflection, Shading, VisualEffect, Foliage, PostProcessing, AntiAliasing, Method, Sharpness, Blur, Bloom, Dof, Anisotropy,
@@ -22,14 +22,11 @@ namespace ShadyportSettings
     inline constexpr TCHAR Sensitivity[]=TEXT("MouseSensitivity");
     inline constexpr TCHAR Confirmation[]=TEXT("ConfirmationSound");
     inline constexpr TCHAR Volume[]=TEXT("MasterVolume");
-    inline constexpr TCHAR PerspectiveKey[]=TEXT("PerspectiveMode");
     inline constexpr TCHAR AimToggle[]=TEXT("ToggleAim");
     inline constexpr TCHAR ShoulderKey[]=TEXT("ShoulderSide");
     inline constexpr TCHAR AutoReload[]=TEXT("AutoReload");
     inline constexpr int32 Count=int32(EShadyportSetting::Count);
 
-    enum class EPerspectiveMode : uint8 { Automatic, First, Third };
-    inline constexpr int32 PerspectiveModeCount=3;
     // Third-person camera shoulder. Right is the default; Left fixes the opposite side.
     enum class EShoulderMode : uint8 { Right, Left };
     inline constexpr int32 ShoulderModeCount=2;
@@ -41,7 +38,6 @@ namespace ShadyportSettings
         float Sensitivity=.12f;
         bool bConfirm=true;
         int32 Volume=100;
-        EPerspectiveMode PerspectiveMode=EPerspectiveMode::Automatic;
         bool bAimToggle=false;
         EShoulderMode ShoulderMode=EShoulderMode::Right;
         bool bAutoReload=true;
@@ -69,14 +65,9 @@ namespace ShadyportSettings
 
     struct FPerspectiveOptions
     {
-        EPerspectiveMode Mode=EPerspectiveMode::Automatic;
+        // On foot the camera is always third person (first person retired 18 Dec 2026, Docs/Futuro/PrimeiraPessoa).
         bool bAimToggle=false;
         void Load();
-        bool WantsFirstPerson(bool bAiming);
-        // Temporary camera choice, never written to the settings file.
-        bool bViewFlipped=false;
-        bool bAimingAtFlip=false;
-        void ToggleView(bool bAiming);
         EShoulderMode ShoulderMode=EShoulderMode::Right;
         // The shoulder key swaps sides for the rest of the match without changing the saved choice.
         bool bShoulderFlipped=false;

@@ -38,12 +38,12 @@ namespace ShadyportAccessories
         ShadyportSettings::Commit();
     }
 
-    // Display meshes have centred pivots and no sockets. These art offsets are in
-    // the local space of each approved Estaleiro mesh, shared by all camera views.
+    // Display meshes have no sockets. These art offsets are in the local space of each
+    // approved mesh, shared by all camera views. The Breaker's pivot is the palm on the grip.
     struct FLayout { double Crown, BaseX, BaseZ, TipZ, Scale, Recess; };
     static constexpr FLayout Layout[Models]={
-        {-14,-1,-12,7,.40,4.7}, {-11,-16,-8,7.8,.31,.3}, {-6,-14,-11,4.8,.39,.2},
-        {-5.6,-4,-8,.5,.38,7.6}, {-11,0,-12,5.6,.41,4.5}, {-4,-7,-15,9.5,.36,4.1}, {-9,-5,-5,4.3,.39,.35}};
+        {10.8,18.,-7.1,13.4,.40,3.2}, {-11,-16,-8,7.8,.31,.3}, {-6,-14,-11,4.8,.39,.2},
+        {-5.6,-4,-8,.5,.38,7.6}, {6,18.3,-7.1,6.1,.41,1.8}, {-4,-7,-15,9.5,.36,4.1}, {-9,-5,-5,4.3,.39,.35}};
     static FVector DetailScale(int32 Model,int32 Option)
     {
         // Some of the original silhouettes have sculpted detail in the same space.
@@ -76,7 +76,7 @@ namespace ShadyportAccessories
             FVector(Original->GetBoundingBox().Max.X,0,Layout[Model].TipZ));
     }
 
-    bool Apply(UStaticMeshComponent* Parent,int32 Model,uint8 Bits,bool FirstPerson,bool Pawn)
+    bool Apply(UStaticMeshComponent* Parent,int32 Model,uint8 Bits)
     {
         if (!Parent || Model<0 || Model>=Models) return false;
         const auto& L=Layout[Model];
@@ -106,9 +106,6 @@ namespace ShadyportAccessories
                 Part->SetGenerateOverlapEvents(false);
                 Part->SetCanEverAffectNavigation(false);
                 Part->SetCastShadow(false);
-                Part->SetOnlyOwnerSee(Pawn && FirstPerson);
-                Part->SetOwnerNoSee(Pawn && !FirstPerson);
-                if (FirstPerson) Part->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
                 Part->RegisterComponent();
             }
             const FBox Box=Original->GetBoundingBox();

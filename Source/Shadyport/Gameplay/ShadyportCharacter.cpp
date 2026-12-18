@@ -55,7 +55,6 @@ bool AShadyportCharacter::ApplyArmorPlate()
 #include "ShadyportConnection.h"
 #include "ShadyportKeys.h"
 #include "ShadyportBodyMesh.h"
-#include "ShadyportViewArms.h"
 #include "ShadyportSettings.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -112,33 +111,14 @@ AShadyportCharacter::AShadyportCharacter(const FObjectInitializer& ObjectInitial
     Eyes->PostProcessSettings.bOverride_AmbientOcclusionQuality=true;
     Eyes->PostProcessSettings.AmbientOcclusionQuality=35;
 
-    GetMesh()->SetOwnerNoSee(true);
     GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-92),FRotator(0,-90,0));
     GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    Arms = CreateDefaultSubobject<UShadyportViewArms>(TEXT("Arms"));
-    Arms->SetupAttachment(Eyes);
-    Prop = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EstaleiroLocal"));
-    Prop->SetupAttachment(Arms);
     OuterProp = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EstaleiroRemote"));
     OuterProp->SetupAttachment(GetMesh());
-    OuterProp->SetOwnerNoSee(true);
     OuterProp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    LocalTag = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LocalTag"));
-    LocalTag->SetupAttachment(Prop);
     RemoteTag = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RemoteTag"));
     RemoteTag->SetupAttachment(OuterProp);
-    RemoteTag->SetOwnerNoSee(true);
     RemoteTag->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    UMeshComponent* LocalParts[]={Arms.Get(), Prop.Get(), LocalTag.Get()};
-    for (auto* Part : LocalParts)
-    {
-        Part->SetOnlyOwnerSee(true);
-        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Part->SetCastShadow(false);
-        Part->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
-    }
-    Eyes->bEnableFirstPersonScale = true;
-    Eyes->FirstPersonScale = .58f;
     Flash = CreateDefaultSubobject<UPointLightComponent>(TEXT("PulseFlash"));
     Flash->SetupAttachment(Eyes);
     Flash->SetRelativeLocation(FVector(67,9,-7));
@@ -565,9 +545,8 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         if (HasAuthority() || IsLocallyControlled()) bTucked=false;
         TuckBlend=0;
         FootAudio={};
-        Perspective.Restore(PerspectiveOptions.WantsFirstPerson(false));
         Shoulder.Restore(PerspectiveOptions.PreferredSide());
-        KeptThird=-1;
+        KeptAim=-1;
         bPressPending=false;
         BurstLeft=ServerBurstLeft=0;
         if (Downed())
@@ -647,13 +626,11 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         }
         if (ShadyportKeys::Pressed(PC,EShadyportAction::Pendant)) ServerPendant();
         PC->GetInputMouseDelta(X,Y);
-        Sway=FMath::FInterpTo(Sway,FMath::Clamp(X*.14f,-2.f,2.f),DeltaSeconds,12);
         PC->SetControlRotation(FRotator(
             FMath::ClampAngle(PC->GetControlRotation().Pitch + Y*Sensitivity,-84.f,84.f),
             PC->GetControlRotation().Yaw + X*Sensitivity,0));
         if (PreparingThrow()) UpdateFacing();
     }
-    else Sway=FMath::FInterpTo(Sway,0.f,DeltaSeconds,12);
     const auto* Identity=GetPlayerState<AShadyportPlayerState>();
     if (Utility || HasCase() || (Identity && Identity->Profile==ShadyportCity::Civil))
     {
@@ -664,10 +641,6 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     if (bHolstered && !Utility) EndAim();
     // Firing keeps the released sight up; it leaves once the shots stop for ShotAimLock.
     if (bAimReleasePending && Now-LastShotAt>=ShadyportFps::ShotAimLock) EndAim();
-    const bool bSightActive=bCanLook && bAiming;
-    if (bCanLook && ShadyportKeys::Pressed(PC,EShadyportAction::Perspective))
-        PerspectiveOptions.ToggleView(bSightActive);
-    Perspective.Update(DeltaSeconds,PerspectiveOptions.WantsFirstPerson(bSightActive));
     if (bCanLook && ShadyportKeys::Pressed(PC,EShadyportAction::Shoulder))
         PerspectiveOptions.bShoulderFlipped=!PerspectiveOptions.bShoulderFlipped;
     UpdateShoulder(DeltaSeconds);
@@ -696,18 +669,26 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     if ((bPressPending || BurstLeft || Repeating) && Now>=NextAttempt)
     {
         const bool Continuing=Repeating && !bPressPending && Ammo()>0;
+        const bool FreshPress=bPressPending;
         if (bPressPending && Pattern.Trigger==ShadyportFps::ETrigger::Burst) BurstLeft=FMath::Min(3,Ammo());
         bPressPending=false;
         if (Ammo()>0)
         {
             if (BurstLeft) --BurstLeft;
             EmitPulse();
-            ServerViewAttempt(GetBaseAimRotation(),FMath::RoundToInt(255*Perspective.ThirdWeight()),FMath::RoundToInt(255*Aim),
+            ServerViewAttempt(GetBaseAimRotation(),FMath::RoundToInt(255*Aim),
                 FMath::RoundToInt(127*Shoulder.Side()));
         }
         else
         {
             BurstLeft=0;
+            // Local feedback only: one click per press, so a held trigger does not rattle.
+            if (const TCHAR* Dry=Estaleiro::Designs[DesignIndex()].Dry; FreshPress && Dry && ShadyportSfx::CanPlay(GetWorld()))
+                if (auto* Cue=LoadObject<USoundWave>(nullptr,Dry,nullptr,LOAD_NoWarn))
+                {
+                    ShadyportSfx::Route(Cue);
+                    UGameplayStatics::PlaySound2D(this,Cue,.9f);
+                }
             if (bAutoReload)
             {
                 Reload();
@@ -734,13 +715,14 @@ void AShadyportCharacter::ServerAttempt_Implementation()
     ResolveAttempt(IsBot() ? AimBot.Rotation() : GetBaseAimRotation(),0,0);
 }
 
-void AShadyportCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,int8 Side)
+void AShadyportCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ShoulderAim,int8 Side)
 {
     if (Look.ContainsNaN()) return;
     Look.Normalize();
     if (FMath::Abs(Look.Pitch)>84.1) return;
     Look.Roll=0;
-    ResolveAttempt(Look,ThirdWeight/255.f,ShoulderAim/255.f,FMath::Clamp(Side/127.f,-1.f,1.f));
+    // Players always shoot from the shoulder lens (first person retired 18 Dec 2026).
+    ResolveAttempt(Look,1.f,ShoulderAim/255.f,FMath::Clamp(Side/127.f,-1.f,1.f));
 }
 
 void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side)
@@ -777,8 +759,8 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
         const float Height=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+LowEyeHeight();
         const float Offset=CastChecked<UShadyportBodyMesh>(GetMesh())->ShoulderHeight()-Height;
         FRotator Rotation;
-        Camera=ShadyportPerspective::Place(*GetWorld(),this,Start,View,Third,ShoulderAim,Rotation,Offset,Side);
-        Shoulders.Z+=Offset*Third;
+        Camera=ShadyportPerspective::Place(*GetWorld(),this,Start,View,ShoulderAim,Rotation,Offset,Side);
+        Shoulders.Z+=Offset;
     }
     FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
     if (!Camera.Equals(Start))
@@ -819,14 +801,6 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
     {
         const FVector Direction=ShadyportFps::SampleDirection(View,DesignIndex(),N,Sequence,MoveSpread);
         const FVector End=Camera+Direction*(Reach+FVector::DotProduct(Start-Camera,Direction));
-#if !UE_BUILD_SHIPPING
-        if (!N && FParse::Param(FCommandLine::Get(),TEXT("ShadyportHandlingTest")))
-        {
-            const double Delta=(Direction-View.Vector()).Size();
-            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK centre=%d speed=%.1f delta=%.8f"),DesignIndex()+1,GetVelocity().Size2D(),Delta);
-            if (Delta>1.e-6) UE_LOG(LogTemp,Error,TEXT("SHADYPORT_TEST FAIL centre drift"));
-        }
-#endif
         FHitResult Hit;
         uint8 Kind=ShadyportContact::Stone;
         uint64 Address=0;

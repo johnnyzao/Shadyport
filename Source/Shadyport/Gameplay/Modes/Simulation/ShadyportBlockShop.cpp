@@ -46,18 +46,6 @@ namespace ShadyportDockStore
     }
 }
 
-UTexture2D* FShadyportBlockShop::ItemPhoto(int32 Id)
-{
-    static TMap<int32,TWeakObjectPtr<UTexture2D>> Images;
-    auto& Entry=Images.FindOrAdd(Id);
-    if (!Entry.IsValid())
-    {
-        const FString Name=FString::Printf(TEXT("T_Item_%d"),Id);
-        Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Patio/%s.%s"),*Name,*Name));
-    }
-    return Entry.Get();
-}
-
 FShadyportBlockShop* FShadyportBlockShop::For(const AShadyportCharacter& P)
 {
     if (P.IsBot() || P.GetNetMode()!=NM_Standalone) return nullptr;

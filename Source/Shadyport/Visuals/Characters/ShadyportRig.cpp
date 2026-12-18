@@ -1,6 +1,5 @@
 #include "ShadyportGame.h"
 #include "ShadyportBodyMesh.h"
-#include "ShadyportViewArms.h"
 #include "ShadyportConnection.h"
 #include "ShadyportBlockShop.h"
 #include "ShadyportTradeRules.h"
@@ -8,7 +7,6 @@
 #include "ShadyportCaldeira.h"
 #include "ShadyportCity.h"
 #include "ShadyportEstaleiro.h"
-#include "ShadyportViewHandling.h"
 #include "ShadyportWearPack.h"
 #include "ShadyportRunnerAppearance.h"
 #include "ShadyportStreet.h"
@@ -200,7 +198,14 @@ void AShadyportCharacter::LoadRig()
     {
         for (int32 Design=0;Design<Estaleiro::Count;++Design)
         {
-            LoadEstaloTakes(EstaloShots,FString::Printf(TEXT("shot%d"),Design));
+            if (const TCHAR* Shot=Estaleiro::Designs[Design].Shot)
+            {
+                // One approved take fills both variation slots.
+                auto* Wave=LoadObject<USoundWave>(nullptr,Shot,nullptr,LOAD_NoWarn);
+                ShadyportSfx::Route(Wave);
+                for (int32 Take=0;Take<EstaloTakeCount;++Take) EstaloShots.Add(Wave);
+            }
+            else LoadEstaloTakes(EstaloShots,FString::Printf(TEXT("shot%d"),Design));
             LoadEstaloTakes(EstaloReloads,FString::Printf(TEXT("reload%d"),Design));
         }
         for (const TCHAR* Key : ShadyportWeaponAudio::PolpaReloads)
@@ -214,12 +219,7 @@ void AShadyportCharacter::LoadRig()
     GetMesh()->SetSkeletalMesh(Body);
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender() && ShadyportStreet::Available())
         ShadyportStreet::Hide(*GetMesh());
-    Arms->SetSkeletalMesh(Body);
-    Prop->AttachToComponent(Arms,FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
     OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
-    Arms->HideBoneByName(TEXT("neck_01"),PBO_None);
-    Arms->HideBoneByName(TEXT("thigh_l"),PBO_None);
-    Arms->HideBoneByName(TEXT("thigh_r"),PBO_None);
     for (const FString Name : {FString("Rifle"),FString("Pistol")})
     {
         const FString Base=TEXT("/Game/Characters/Mannequins/Anims/")+Name+TEXT("/");
@@ -229,11 +229,6 @@ void AShadyportCharacter::LoadRig()
     }
     Motions.Add(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle")));
     Motions.Add(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd")));
-}
-
-FVector AShadyportCharacter::EquipmentAnchor() const
-{
-    return FShadyportReloadView::Anchor(*Prop,DesignIndex());
 }
 
 void AShadyportCharacter::UpdateRig(float Dt)
@@ -263,18 +258,13 @@ void AShadyportCharacter::UpdateRig(float Dt)
             if (Local && VisiblePack && FootAudio.Started)
                 FootAudio.Play(this,FShadyportFootAudio::Pack);
         }
-        if (Local)
-        {
-            ShadyportRunnerAppearance::Atelier(Eyes.Get());
-            if (!bStreet && !bPlainArms) bPlainArms=ShadyportRunnerAppearance::PlainArms(*Arms);
-        }
+        if (Local) ShadyportRunnerAppearance::Atelier(Eyes.Get());
     }
     const double Now=Clock();
     const float Speed=GetVelocity().Size2D();
     const bool bSliding=Sliding();
     const bool bLowAction=bSliding;
-    const bool bWorldView=!Local || !bShowingFirstPerson;
-    const bool Running=!bLowAction && (bWorldView ? Speed>85 : Speed>620 && !bAiming && !bFiring);
+    const bool Running=!bLowAction && Speed>85;
     const double Age=Now-ThrowAt;
     const bool Releasing=!Utility && !Carry && Age>=0. && Age<.36;
     // A held throw settles behind the shoulder. A tap still gets a brief wind-up.
@@ -302,17 +292,10 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const float ActionSeconds=Action==2 ? float(ShadyportFps::MatchSlot(bCompact).ReloadSeconds) : .47f;
     const double ActionEnd=Action==2 ? ReloadUntil : DrawUntil;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
-    // The support hand closes round the weapon while it is held ready; reloads and draws keep their clip.
-    if (auto* View=Cast<UShadyportViewArms>(Arms.Get()))
-    {
-        View->Held=Prop;
-        View->Design=Design;
-        View->Support=FMath::FInterpConstantTo(View->Support,Local && bGun && Action<2 ? 1.f : 0.f,Dt,7.f);
-    }
     const int32 DisplayId=Releasing ? 100 : Utility ? 100+Utility : Design;
     const uint8 Kit=Utility || Releasing ? 0 : ActiveKit();
     auto& Gesture=CastChecked<UShadyportBodyMesh>(GetMesh())->Gesto;
-    const bool bWorldGesture=(!Local || !bShowingFirstPerson) && OnFootNow() && !HasCase() &&
+    const bool bWorldGesture=OnFootNow() && !HasCase() &&
         !Utility && !Releasing && !bConsuming && Action!=2 && GetNetMode()!=NM_DedicatedServer;
     if ((!bWorldGesture && Gesture.Initialized) || LastPose==INDEX_NONE)
     {
@@ -329,27 +312,17 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (DisplayId!=LastModel || Pendant!=LastPendant || LastKit!=Kit || Gesture.Shown!=WorldDesign)
     {
         Gesture.Shown=WorldDesign;
-        Prop->SetStaticMesh(Models[Design]);
-        Estaleiro::AttachModel(Prop,Design);
         OuterProp->SetStaticMesh(Models[WorldDesign]);
         Estaleiro::AttachModel(OuterProp,WorldDesign,true);
-        Estaleiro::SetTag(LocalTag,Design,Pendant);
         Estaleiro::SetTag(RemoteTag,WorldDesign,Pendant);
         if (Utility || Releasing)
         {
-            LocalTag->SetStaticMesh(nullptr);
             RemoteTag->SetStaticMesh(nullptr);
-            for (auto* Item : {Prop.Get(),OuterProp.Get()})
-            {
-                Item->SetStaticMesh(Releasing ? nullptr : Caldeira::Model(Utility-1));
-                Item->SetRelativeLocationAndRotation(FVector(3,0,4),FRotator(5,104,-9));
-            }
+            OuterProp->SetStaticMesh(Releasing ? nullptr : Caldeira::Model(Utility-1));
+            OuterProp->SetRelativeLocationAndRotation(FVector(3,0,4),FRotator(5,104,-9));
         }
         if (GetNetMode()!=NM_DedicatedServer)
-        {
-            if (Local) ShadyportAccessories::Apply(Prop,Design,Kit,true,true);
-            ShadyportAccessories::Apply(OuterProp,WorldDesign,WorldKit,false,true);
-        }
+            ShadyportAccessories::Apply(OuterProp,WorldDesign,WorldKit);
         LastKit=Kit;
         LastModel=DisplayId;
         LastPendant=Pendant;
@@ -365,31 +338,24 @@ void AShadyportCharacter::UpdateRig(float Dt)
         // into it; the empty-handed carry clips are eased by the motion player.
         if (PreviousPose>=0 && (PreviousPose<8 || Pose<8))
             CastChecked<UShadyportBodyMesh>(GetMesh())->BeginPoseBlend(PreviousPose%4==2 && PreviousPose<8 ? .22 : .16);
-        Arms->SetVisibility(Local && !Carry,true);
         OuterProp->SetVisibility(!Carry,true);
         if (Local && bGun && Action==2)
             PlayReloadAudio(Design,Phase,ActionSeconds);
         else if (Local && !Carry && Action==3)
             FootAudio.Play(this,FShadyportFootAudio::Equip);
-        for (auto* Part : {Arms.Get(),GetMesh()})
+        for (USkeletalMeshComponent* Part : {GetMesh()})
         {
-            if (Part==Arms && !Local) continue;
-            // The local view carries the jog through the camera-relative pose below.
-            // Keep the third-person jog for the runner's actual stride.
-            const bool bLocalReady=Part==Arms && bGun && Action<2;
-            if (bLocalReady && (PreviousPose==Model*4 || PreviousPose==Model*4+1)) continue;
-            // Share the compact jog on the world mesh only. Keep the logical pose
-            // per model so the transition back to its own idle still blends.
-            const bool bWorldJog=Part==GetMesh() && bGun && Action==1 && Motions[5].Get();
-            const int32 ClipIndex=bWorldJog ? 5 : bLocalReady ? Model*4 : Pose;
-            const bool bStride=Part==GetMesh() && Gesture.Active() && Action==3;
+            // Share the compact jog. Keep the logical pose per model so the transition back to its own idle still blends.
+            const bool bWorldJog=bGun && Action==1 && Motions[5].Get();
+            const int32 ClipIndex=bWorldJog ? 5 : Pose;
+            const bool bStride=Gesture.Active() && Action==3;
             auto* Clip=Motions[bStride ? 8+int32(Running) : ClipIndex].Get();
             if (!Clip) continue;
-            if (Part==GetMesh() && Action<2 && !Carry && PreviousPose==BasePose+1-Action)
+            if (Action<2 && !Carry && PreviousPose==BasePose+1-Action)
                 CastChecked<UShadyportBodyMesh>(Part)->BeginStrideBlend();
             // Preserve the foot cycle when switching between the two jogging clips.
             float CycleTime=-1.f;
-            if (Part==GetMesh() && Gesture.Active() && (Clip==Motions[5].Get() || Clip==Motions[9].Get()))
+            if (Gesture.Active() && (Clip==Motions[5].Get() || Clip==Motions[9].Get()))
             {
                 if (auto* Node=Part->GetSingleNodeInstance())
                 {
@@ -409,8 +375,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
         const float State=bGun && Action==2 ? Phase : -1.f;
-        if (Local) ViewReload.Update(*Prop,Design,State,true);
-        WorldReload.Update(*OuterProp,WorldDesign,State,false);
+        WorldReload.Update(*OuterProp,WorldDesign,State);
     }
     if (Running && Action==1 && !HasCase()) GetMesh()->SetPlayRate(FMath::Clamp(float(Speed/450.),.55f,1.85f));
     bool bEvaluateBody=FApp::CanEverRender();
@@ -463,12 +428,6 @@ void AShadyportCharacter::UpdateRig(float Dt)
     }
     // The weapon comes back once the runner is up again, not while still on one knee.
     const bool bStow=Downed() || Tumbling() || bReviving || CastChecked<UShadyportBodyMesh>(GetMesh())->IsRising(Clock()+.15);
-    // Knocked: no weapon in either view, the camera arms appear only for the syringe.
-    if (Downed() && Local)
-    {
-        const bool bInject=ShowConsumeGesture();
-        if (Arms->IsVisible()!=bInject) Arms->SetVisibility(bInject,true);
-    }
     UpdateConsume(Carry);
     if (GetNetMode()!=NM_DedicatedServer)
     {
@@ -476,10 +435,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
         if (bStow)
         {
             if (OuterProp->IsVisible()) OuterProp->SetVisibility(false,true);
-            if (Prop->IsVisible()) Prop->SetVisibility(false,true);
             if (BodySupply && !ShowConsumeGesture() && BodySupply->IsVisible()) BodySupply->SetVisibility(false);
         }
-        // Back on the feet or done reviving: the next update redraws the weapon and the camera arms.
+        // Back on the feet or done reviving: the next update redraws the weapon.
         else if (Stowing->bStowed) LastPose=INDEX_NONE;
         Stowing->bStowed=bStow;
     }
@@ -496,19 +454,11 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (bGestoTest && GetNetMode()==NM_Standalone)
         ShadyportGestoTest::Tick(*this,Gesture,*OuterProp,Models[WorldDesign]);
 #endif
-    if (!bSeated && OnFootNow() && !Carry && !bStow && !Arms->IsVisible()) Arms->SetVisibility(true,true);
     // The third-person leg cycle remains active while walking with the sight raised.
     const bool Zoom=bAiming && (Action==0 || Action==1) && !Carry && !bSliding && !bConsuming;
     Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(-19.f*Dt));
     if (Aim>.999f) Aim=1;
     if (Aim<.001f) Aim=0;
-    // Keep a single reference pose while the sight is raised. Recoil animates separately.
-    if (Action==0 && !Carry && Arms->IsPlaying() && Arms->GetPlayRate()!=0 && Zoom)
-    {
-        Arms->SetPosition(0,false);
-        Arms->SetPlayRate(0);
-    }
-    else if (!Zoom && Action==0 && Arms->GetPlayRate()==0) Arms->SetPlayRate(1);
     // Critical damping keeps slide entry and recovery continuous across frame rates.
     const float TargetSlide=bSliding ? 1.f : 0.f;
     const float Omega=TargetSlide>0 ? 23.f : 16.f;
@@ -523,20 +473,13 @@ void AShadyportCharacter::UpdateRig(float Dt)
     FootWeight=FMath::Lerp(FootWeight,Stride,1.f-FMath::Exp(-12*Dt));
     if(Grounded) Gait=FMath::Fmod(Gait+Dt*FMath::Min(Speed,860.f)*(.016f+.004f*CrouchBlend),2*PI);
     const float Weight=FootWeight*(1-Aim)*(1-SlideBlend)*(1-.47f*CrouchBlend);
-    const float Bob=Weight*(FMath::Sin(Gait)+.14f*FMath::Sin(3*Gait));
     const float Lift=Weight*(FMath::Cos(2*Gait)-.18f*FMath::Sin(4*Gait));
-    const float Settle=(SlideBlend+.014f*SlideSpeed)*(1-Aim);
-    const float Duck=CrouchBlend*(1-SlideBlend)*(1-Aim);
     // Critically damped return, integrated analytically so the kick survives low frame rates.
     const float Frequency=4.08f/Style.Recovery;
     const float Impulse=KickSpeed+Frequency*Kick;
     const float Damping=FMath::Exp(-Frequency*Dt);
     Kick=(Kick+Impulse*Dt)*Damping;
     KickSpeed=(KickSpeed-Frequency*Impulse*Dt)*Damping;
-    const float Sprint=FMath::SmoothStep(.875f,1.f,FootWeight)*(1.f-Aim)*(1.f-SlideBlend)*(1.f-CrouchBlend);
-    const float Run=bGun ? Sprint*(1.f-FMath::Clamp(Kick*1.6f,0.f,1.f)) : 0.f;
-    Eyes->SetFieldOfView(FMath::FInterpTo(Eyes->FieldOfView,BaseFov-(Style.Zoom+ShadyportAccessories::Zoom(Kit))*Aim+
-        5.f*SlideBlend+4.f*(bGun ? Run : float(Running)),Dt,17));
     float EyeZ=FMath::FInterpTo(float(Eyes->GetRelativeLocation().Z),
         LowEyeHeight()+(MovementSpread()>0 ? Lift*.7f+Kick*.7f : 0.f),Dt,20);
     {
@@ -549,58 +492,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
     // Lying, kneeling or standing back up, the head is off the capsule's axis: the eyes go with it.
     const FVector Ahead=CastChecked<UShadyportBodyMesh>(GetMesh())->DownEyeAhead();
     Eyes->SetRelativeLocation(FVector(Ahead.X,Ahead.Y,EyeZ));
-    const FVector Velocity=GetActorTransform().InverseTransformVectorNoScale(GetVelocity());
-    const float Free=1.f-Aim;
-    Lean=FMath::FInterpTo(Lean,float(Velocity.Y/560.)*Free,Dt,10);
-    Inertia=FMath::FInterpTo(Inertia,float(Velocity.X/860.)*Free,Dt,8);
-    if (PrevVertical<-180 && GetCharacterMovement()->IsMovingOnGround())
-        Dip=FMath::Min(2.3f,-PrevVertical*.004f)*Free;
-    PrevVertical=Velocity.Z;
-    Dip*=FMath::Exp(-11*Dt);
-    const auto& View=ShadyportViewHandling::Profiles[Design];
-    const float ActionWeight=Action>=2 ? FMath::Square(FMath::Sin(PI*Phase)) : 0.f;
-    const float Handling=ActionWeight*(1.f-.26f*FMath::Sin(2*PI*Phase));
-    const float Empty=Action==2 && Ammo()==0 ? Handling : 0.f;
-    const float SprintPose=Run*(1.f-ActionWeight);
-    const float Ready=1.f-Aim;
-    const float Tilt=(Settle*(bGun ? View.SlideRoll : 12.f)+Duck*2.7f+Bob*1.6f-2.7f*Lean)*Ready+
-        Handling*6.f+(bGun ? View.ReadyRoll*Ready+SprintPose*6.f : 0.f);
-    const float Recoil=Kick*(1-.90f*Aim);
-    const float FollowThrough=FMath::Clamp(-KickSpeed*.018f,-.5f,.5f)*(1-Aim);
-    const FRotator Rotation(2+Recoil*View.RecoilPitch-Aim*2-Dip*.9f-Inertia*1.7f-Settle*4+FollowThrough-
-        SprintPose*View.RunPitch-Empty*1.8f,
-        (bCompact ? -94.f : -95.f)+(bCompact ? 3.94f : 8.67f)*Aim-Sway*.45f*Free-Lean*1.2f-SprintPose*5.f,Tilt);
-    // The wrist rotates below the lens. Compensate for the vertical arc so
-    // both the glove and the model remain in frame during the low poses.
-    const float FrameLift=bGun ? (bCompact ? 5.2f : 4.7f)*SprintPose + 6.f*Settle : 0.f;
-    const FVector Offset(-4-Recoil*3+(bCompact ? 0 : 13)*Aim-Inertia*1.2f+Handling*2,
-        (bCompact ? 2.f : 1.f)-(bCompact ? 15.4f : 19.5f)*Aim+Bob*.9f-Sway*Free-Lean*1.3f+Settle*3.1f+SprintPose*2.5f,
-        (bCompact ? -175.f : -164.f)+Aim*(bCompact ? 9.f : 7.4f)+Lift*(.60f+.36f*SprintPose)+Recoil*1.6f+FrameLift-Dip-
-        Handling*View.ReloadDip-Empty*1.35f-Settle*3.6f-Duck*1.3f-(bGun ? View.ReadyDrop*Ready+View.RunDrop*SprintPose : 0.f));
-    // Camera-space offsets for the two reference poses, independent of resolution.
-    const FVector Centre=bCompact ? FVector(0,.53,3.10) : FVector(0,1.40,.27);
-    const FQuat Alignment=FRotator(bCompact ? 0. : -1.08*Aim,bCompact ? 0. : .45*Aim,0).Quaternion();
-    const FVector Pivot(0,0,145);
-    // The lens overlay sits above the solid surface of each display model.
-    const FVector ViewOffset=Offset+Centre*Aim+Pivot-Rotation.RotateVector(Pivot)-
-        FVector(0,0,Aim*((bCompact ? 5.f : 11.f)+ShadyportAccessories::Top(Design,Kit,0)));
-    const FQuat Fold=FRotator(-19.*TuckBlend,-24.*TuckBlend,9.*TuckBlend).Quaternion();
-    Arms->SetRelativeLocationAndRotation(Fold.RotateVector(Alignment.RotateVector(ViewOffset))+
-        FVector(-17,5,4)*TuckBlend,Fold*Alignment*Rotation.Quaternion());
-    if (Utility || Releasing)
-    {
-        const float Raise=FMath::Clamp(float(EquipUntil-Now)*4.f,0.f,1.f);
-        const float Travel=Releasing ? float(Age/.36) : 0.f;
-        const float Reach=ThrowSwing;
-        const float Back=FMath::SmoothStep(0.f,1.f,ThrowPull);
-        const float Lower=Releasing ? 18*Travel*Travel : 7*Raise;
-        const FQuat Draw=FRotator(19*Back,12*Back,-9*Back).Quaternion();
-        const FVector Origin(-6-Inertia+Bob+14*Reach-13*Back,2-Lean-5*Reach+8*Back,-163+Lift-Dip-Lower+7*Reach+8*Back);
-        Arms->SetRelativeLocationAndRotation(Origin+Pivot-Draw.RotateVector(Pivot),
-            Draw*FRotator(2-(Releasing ? 0.f : 7*Raise),-89-Sway*.45f,Tilt-4*Reach).Quaternion());
-    }
-    PoseConsumeView();
-    if (bGun) Flash->SetWorldLocation(MuzzlePoint(bShowingFirstPerson));
+    if (bGun) Flash->SetWorldLocation(MuzzlePoint());
     Flash->SetIntensity(7.f*FMath::Square(FMath::Max(0.f,(Pulse-.44f)/.56f)));
 }
 
@@ -660,15 +552,9 @@ void AShadyportCharacter::StopReloadAudio()
     ReloadAudio.Reset();
 }
 
-FVector AShadyportCharacter::MuzzlePoint(bool bView) const
+FVector AShadyportCharacter::MuzzlePoint() const
 {
-    const int32 Design=DesignIndex();
-    if (!bView) return ShadyportAccessories::Muzzle(*OuterProp,Design);
-    const FVector Point=ShadyportAccessories::Muzzle(*Prop,Design);
-    // First-person art is drawn compressed towards the lens. Use the same transform so the
-    // streak leaves the barrel on screen instead of from its unscaled world position.
-    const auto* PC=Cast<APlayerController>(Controller);
-    return PC && PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraCacheView().TransformWorldToFirstPerson(Point,false) : Point;
+    return ShadyportAccessories::Muzzle(*OuterProp,DesignIndex());
 }
 
 void AShadyportCharacter::EmitPulse()
@@ -684,7 +570,7 @@ void AShadyportCharacter::EmitPulse()
     const float Gain=ShadyportAccessories::Gain(ActiveKit());
     if (auto* Cue=EstaloTake(EstaloShots,Index))
     {
-        UGameplayStatics::PlaySound2D(this,Cue,1.05f*Gain);
+        UGameplayStatics::PlaySound2D(this,Cue,1.05f*Gain*Design.ShotGain);
         return;
     }
     USoundBase* Cue=ModelSounds[Index];
@@ -715,9 +601,8 @@ void AShadyportCharacter::RemotePulse_Implementation(const TArray<FVector_NetQua
         auto* State=GetWorld()->GetGameState<AShadyportGameState>();
         if (Viewer && State)
         {
-            // Start at the barrel the viewer actually sees: the camera model in first person,
-            // the model in the body's hands in the shoulder view and for everyone else.
-            const FVector Origin=MuzzlePoint(Local && bShowingFirstPerson);
+            // Start at the barrel in the body's hands, as everyone sees it.
+            const FVector Origin=MuzzlePoint();
             for (const auto& EndPoint:EndPoints) State->ShowTrail(Origin,EndPoint,DesignIndex());
         }
     }
@@ -729,7 +614,7 @@ void AShadyportCharacter::RemotePulse_Implementation(const TArray<FVector_NetQua
     const float Distance=FVector::Distance(Listener->GetActorLocation(),GetActorLocation());
     if (Distance>4900) return;
     const int32 Index=DesignIndex();
-    const float Gain=.7f*ShadyportAccessories::Gain(ActiveKit())*(1-Distance/5000);
+    const float Gain=.7f*ShadyportAccessories::Gain(ActiveKit())*(1-Distance/5000)*Estaleiro::Designs[Index].ShotGain;
     if (auto* Cue=EstaloTake(EstaloShots,Index))
         UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation(),Gain);
     else if (ModelSounds.IsValidIndex(Index) && ModelSounds[Index])

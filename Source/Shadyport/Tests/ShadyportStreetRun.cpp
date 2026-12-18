@@ -39,7 +39,6 @@ struct FShadyportStreetRun
             Lens->GetCameraComponent()->bConstrainAspectRatio=false;
         }
         PC->SetViewTarget(Lens.Get());
-        Runner.SetPerspectiveVisibility(false);
         const auto Body=Runner.GetMesh()->GetBoneLocation(TEXT("spine_03"));
         const bool bSeat=Step%10==6 || Step%10==7;
         const double Way=FMath::DegreesToRadians(Runner.GetActorRotation().Yaw+(Step%10==2 || Step%10==3 ? 205. : bSeat ? 70. : 28.));

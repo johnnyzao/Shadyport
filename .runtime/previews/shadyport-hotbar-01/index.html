@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadyport · Barra rápida 01</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Archivo;src:url(archivo-black.woff2)}
+@font-face{font-family:Barlow;src:url(barlow.woff2)}
+@font-face{font-family:BarlowC;src:url(barlow-condensed-bold.ttf)}
+:root{--ink:#1a2224;--dull:#50605e;--line:#16222132;--hot:#ef522b;--pad:clamp(18px,2.4vw,52px);--paper:#f8f8f3;
+ --night:#0C1726;--deep:#060D18;--salt:#FFFFFF;--alert:#FF6B3D;--lime:#B8F25A;--fog:#A8BDD0;--gold:#FFC01A}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif}
+button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;transition:background .18s,color .18s,box-shadow .18s}
+.shell button:hover{color:#b63610}
+button:focus-visible{outline:3px solid #006f78;outline-offset:3px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.shell button,.row,header,nav,.tools,.group,.brand{display:flex;align-items:center;justify-content:center;gap:9px}
+[hidden]{display:none!important}
+.app{min-height:660px;height:100dvh;display:flex;flex-direction:column}
+header{height:72px;flex:none;padding:0 var(--pad);justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.logo{font:30px/1 Archivo;letter-spacing:-.06em;display:flex;align-items:center}
+.logo:before{content:'';width:.16em;height:.7em;border-left:.16em solid var(--hot);border-right:.16em solid var(--hot);margin-right:.2em;transform:skewX(-11deg)}
+small{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand small{border-left:1px solid var(--line);padding:4px 0 4px 18px;margin-left:12px}
+header nav{position:absolute;left:50%;transform:translateX(-50%);gap:28px;height:100%}
+nav button{height:100%;position:relative;font-size:15px;font-weight:600;color:var(--dull);white-space:nowrap}
+nav button.on{color:var(--ink)}
+nav button.on:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--hot)}
+.status{color:var(--dull)}
+main{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 34%,#f3f4ef 0,#e1e5df 60%,#d1d7d1)}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden;margin:16px var(--pad) 0}
+#stage.zoomed{overflow:auto}
+#frame{position:absolute;left:50%;top:50%;transform-origin:0 0;border-radius:6px;box-shadow:0 14px 40px #0c172640;overflow:hidden}
+.tools{flex:none;justify-content:space-between;padding:12px var(--pad) 14px;gap:14px;flex-wrap:wrap}
+.tools .row{color:var(--dull);font-size:14px;gap:10px;justify-content:flex-start;min-width:0;flex:1 1 320px}
+.tools .row b{font:15px Archivo;color:var(--ink);white-space:nowrap;letter-spacing:-.02em}
+.tools .row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.group{gap:2px;background:#fafaf5ea;border:1px solid #111d1d25;border-radius:10px;padding:4px;box-shadow:0 3px 8px #2b3c3207}
+.group button{border-radius:6px;min-width:34px;height:33px;font-size:13px;font-weight:600;padding:0 10px}
+.group button.on{background:var(--ink);color:#fff}
+.group button.on:hover{color:#fff}
+.group i{height:19px;width:1px;background:var(--line);margin:0 3px}
+.group label{font:600 11px Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--dull);padding:0 6px 0 8px}
+#scale{font:13px Consolas,monospace;min-width:52px}
+.side{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1vw,18px);padding:14px var(--pad) 18px;border-top:1px solid var(--line);flex:none}
+.item{position:relative;background:#e9ece6;border:1px solid #1c292519;border-radius:9px;overflow:hidden;flex-flow:column;justify-content:space-between;gap:0!important;padding:0}
+.item:hover{background:#dde2dc}
+.item.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#f4efe6}
+.item .mini{width:100%;aspect-ratio:16/4.6;position:relative;overflow:hidden;background:url(cenas/pe-limpo.jpg) 100% 100%/auto 300% no-repeat}
+.item .mini .hud{position:absolute;right:0;bottom:0;transform-origin:100% 100%}
+.item>span{width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:8px 13px 9px;font:15px Archivo;letter-spacing:-.02em}
+.item>span small{font-weight:400;color:#5a645f}
+#collection{padding:clamp(30px,5vh,60px) var(--pad);flex:1;overflow:auto}
+h2{font:normal clamp(29px,3.4vw,58px)/1 Archivo;letter-spacing:-.06em;text-transform:uppercase;margin:0 0 26px}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#grid .item .mini{aspect-ratio:16/5}
+#grid .item>span{font-size:20px;padding:14px 18px 6px}
+#grid .item p{margin:0;padding:0 18px 16px;font-size:14px;color:#4b5755;text-align:left;width:100%}
+.full header,.full #rail,.full .tools .row{display:none}
+.full #stage{margin:0}
+
+/* ===== Ecrã do jogo · 1600 × 900 de referência ===== */
+#screen{width:1600px;height:900px;position:relative;background:#0C1726 url(cenas/pe.jpg) center/cover no-repeat;user-select:none;-webkit-user-select:none;font-family:BarlowC,Arial Narrow,sans-serif;color:var(--salt);overflow:hidden;cursor:crosshair}
+#screen.notambor{background-image:url(cenas/pe-limpo.jpg)}
+#note{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);padding:9px 80px;font:19px/1 BarlowC;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;pointer-events:none;
+ background:linear-gradient(90deg,transparent,#060d18d9 22%,#060d18d9 78%,transparent);opacity:0;transition:opacity .2s}
+#note.on{opacity:1}
+#screen .hud{position:absolute;right:32px;bottom:22px}
+
+/* ===== Barra · estrutura comum ===== */
+.hud{display:flex;align-items:flex-start;gap:6px;font-family:BarlowC,Arial Narrow,sans-serif;color:#fff;--accent:#C9E35B;--h:52px;--w:122px}
+.hud .s{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.hud .face{position:relative;width:var(--h);height:var(--h);display:grid;place-items:center;transition:background .12s,box-shadow .12s}
+.hud .s.w .face{width:var(--w)}
+.hud .face img{max-width:84%;max-height:78%;pointer-events:none;transition:opacity .12s,filter .12s}
+.hud .s.q .face img{max-width:74%;max-height:74%}
+.hud .ghost{opacity:.26;filter:brightness(0) invert(1)}
+.hud svg.x{width:16px;height:16px;stroke:#fff;stroke-width:1.7;stroke-linecap:round;opacity:.42}
+.hud svg.g{width:34px;height:34px;color:#fff;fill:currentColor;opacity:.3}
+.hud svg.gi{width:36px;height:36px;fill:currentColor}
+.hud .s.lock .ghost,.hud .s.lock svg.g{opacity:.15}
+.hud .s:not(.on) svg.gi{opacity:.55}
+.hud .s.lock svg.x{opacity:.22}
+.hud .n{position:absolute;right:5px;bottom:2px;font:15px/1 BarlowC;letter-spacing:.02em;text-shadow:0 1px 2px #000,0 0 5px #000c;pointer-events:none}
+.hud .n.low{color:var(--alert)}
+.hud .n i{font-style:normal;opacity:.7;margin:0 1px}
+.hud kbd{min-width:18px;height:18px;padding:0 4px;border-radius:3px;display:grid;place-items:center;font:12px/1 BarlowC;background:#0c1726d9;box-shadow:0 0 0 1px #ffffff5c inset;color:#fff}
+.hud .s.on kbd{color:var(--accent)}
+.hud .s.lock kbd{opacity:.45}
+.hud .div{width:2px;height:var(--h);background:#ffffffb3;border-radius:1px;margin:0 8px 0 6px}
+.hud .bag .face{width:40px}
+.hud .bag svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linejoin:round}
+.hud .bag .fill{position:absolute;left:9px;right:9px;bottom:6px;height:3px;border-radius:2px;background:#ffffff40}
+.hud .bag .fill b{display:block;height:100%;border-radius:2px;background:#fff}
+.hud .s.use .face{animation:pulse .22s}
+@keyframes pulse{50%{transform:scale(.94)}}
+.hud .cool{position:absolute;inset:0;background:#0c1726b3;transform-origin:top;pointer-events:none}
+
+/* 01 · Referência: cópia do exemplo — caixas neutras translúcidas, contorno lima, munição no canto */
+.p1 .face{background:#3a3438a6;border-radius:3px}
+.p1 .s.lock .face{background:#3a343866}
+.p1 .s.on .face{background:#7c7a74b3;box-shadow:0 0 0 2px var(--accent) inset}
+.p1 .s:not(.on) .face img:not(.ghost){opacity:.55}
+
+/* 02 · Cobalto: mesma forma na paleta Sal & Cobalto, foco dourado do menu */
+.p2{--accent:#FFC01A}
+.p2 .face{background:#0c1726a6;border-radius:4px;box-shadow:0 0 0 1px #a8bdd026 inset}
+.p2 .s.lock .face{background:#0c172659}
+.p2 .s.on .face{background:#24364fd9;box-shadow:0 0 0 2px var(--accent) inset}
+.p2 .s:not(.on) .face img:not(.ghost){opacity:.6}
+
+/* 03 · Recorte: sem caixas, as armas são silhuetas claras e só a da mão ganha cor */
+.p3{--accent:#C9E35B}
+.p3 .face{background:none}
+.p3 .s .face img:not(.ghost){filter:brightness(0) invert(.86) drop-shadow(0 1px 2px #0009);opacity:.85}
+.p3 .s.on .face img{filter:drop-shadow(0 2px 4px #000a);opacity:1}
+.p3 .s.on .face:after{content:'';position:absolute;left:12%;right:12%;bottom:-2px;height:3px;border-radius:2px;background:var(--accent)}
+.p3 .ghost{opacity:.2}
+
+/* 04 · Quadrados: seis caixas iguais, as armas cabem inteiras no quadrado */
+.p4{--accent:#C9E35B;--h:56px;--w:56px}
+.p4 .face{background:#26262ab3;border-radius:5px}
+.p4 .s.lock .face{background:#26262a66}
+.p4 .s.on .face{background:#5d5f5ac7;box-shadow:0 0 0 2px var(--accent) inset}
+.p4 .s.w .face img{max-width:92%;max-height:62%}
+.p4 .s:not(.on) .face img:not(.ghost){opacity:.55}
+.p4 .n{font-size:13px;right:4px}
+
+/* 05 · Faixa: uma régua contínua com divisórias finas, a ranhura ativa acende por baixo */
+.p5{gap:0;--accent:#C9E35B}
+.p5 .s .face{background:#16161bb8;border-right:1px solid #ffffff1c}
+.p5 .s:first-child .face{border-radius:4px 0 0 4px}
+.p5 .s.last .face{border-radius:0 4px 4px 0;border-right:0}
+.p5 .s.lock .face{background:#16161b80}
+.p5 .s.on .face{background:linear-gradient(0deg,#c9e35b40,#ffffff12 70%)}
+.p5 .s.on .face:after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--accent)}
+.p5 .s:not(.on) .face img:not(.ghost){opacity:.55}
+.p5 .div{margin:0 10px 0 14px}
+</style>
+<body><div class="app">
+<header class="shell">
+<div class="brand"><div class="logo">Shadyport</div><small>Barra rápida 01</small></div>
+<nav><button class="on" id="one" data-icon="box">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
+<span class="status"><small>Estudo · não está no jogo</small></span>
+</header>
+<main id="viewer" class="shell">
+<div id="stage"><div id="frame"><div id="screen">
+ <div id="note"></div>
+ <div class="hud" id="bar"></div>
+</div></div></div>
+<div class="tools">
+ <div class="row"><b id="name"></b><span id="finish"></span></div>
+ <div class="side">
+  <div class="group" id="loads"><label>Conteúdo</label><button data-l="full" class="on">Cheio</button><button data-l="arms">Só armas</button><button data-l="none">Vazio</button></div>
+  <div class="group" id="open"><label>Slots</label><button data-o="2">2</button><button data-o="3">3</button><button data-o="4">4</button><button data-o="5">5</button><button data-o="6" class="on">6</button></div>
+  <div class="group" id="drum"><label>Tambor</label><button data-d="1" class="on">Com</button><button data-d="0">Sem</button></div>
+  <div class="group"><button id="fire" title="Disparar ou usar (clique no ecrã)">Disparar</button><button id="reload" title="Recarregar (R)">Recarregar</button><button id="reset" data-icon="reset" title="Repor" aria-label="Repor"></button><i></i><button id="minus" data-icon="minus" title="Reduzir" aria-label="Reduzir"></button><button id="scale" title="Ajustar ao visor">100%</button><button id="plus" data-icon="plus" title="Ampliar" aria-label="Ampliar"></button><i></i><button id="full" title="Expandir vista" aria-label="Expandir vista" data-icon="full"></button></div>
+ </div>
+</div>
+</main>
+<div id="rail" class="shell"></div>
+<section id="collection" class="shell" hidden><h2>Coleção</h2><div id="grid"></div></section>
+</div><script src="barra.js"></script>
+</body></html>

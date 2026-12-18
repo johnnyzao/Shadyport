@@ -39,6 +39,5 @@ void AShadyportCharacter::UpdateStreet(bool bLocal)
     for (const uint8 Value : StreetWorn) Codes+=FString::Printf(TEXT("%d."),Value);
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_STREET local=%d bot=%d look=%s"),bLocal,IsBot(),*Codes);
 #endif
-    ShadyportStreet::Wear(*GetMesh(),Look,false);
-    if (bLocal) ShadyportStreet::Wear(*Arms,Look,true);
+    ShadyportStreet::Wear(*GetMesh(),Look);
 }

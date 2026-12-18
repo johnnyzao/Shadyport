@@ -1,0 +1,14 @@
+SHADYPORT · ANCHOR 01   /   48 kHz · PCM 16 bits · mono
+
+Modelo: Tripo Studio (Image-to-3D HD v3.1 + Smart Low Poly P1.0, 14 645 faces) a partir de output/concepts/icon_deagle.jpg.
+Acabamento no Blender 4.5: escala real 27 x 15,8 x 5,4 cm, frente em +X, pivot no punho, corrediça e carregador separados,
+roughness remapeado (aço 0,30-0,52; borracha 0,62-0,87). A caixa interior do carregador é um blockout.
+
+Disparo e vazio: ElevenLabs eleven_text_to_sound_v3 (flow hrgAjDg6TCs2nXp4IT7l), 2 tomadas por gesto, conta do jogador.
+Propostas Direto, Cinema, Âncora, Cais e Trovão montadas a partir dessas tomadas (Assets/Equipamento/Armas/Anchor/Audio/Propostas/propostas.py).
+Referência fora das cinco: disparo da Ember (Estalo aprovado).
+Recarga: Direto 06 · 02-brasa.wav, sem alterações (Docs/Identidade/SomArmas/FUGA-Recargas-Direto.zip).
+Contactos Ar, Personagem, Parede, Metal, Madeira e Vidro: Estalo aprovado. Cabeça e Corpo: Polpa (Impactos 02).
+Proteção, Pedra, Desconhecido, Chapa, Janela, Pneu e Farol: PROVISÓRIOS, derivados por filtragem dos anteriores
+(som/contactos_provisorios.py; a parte de disparo/vazio desse script foi substituída pelas tomadas ElevenLabs), sem gravação própria.
+Fontes: Archivo Black, Barlow, Bricolage Grotesque (licenças OFL nesta pasta).

@@ -1,0 +1,255 @@
+{
+ "proposals": {
+  "direto": {
+   "title": "Direto",
+   "shot": {
+    "file": "som/disparo-direto.wav",
+    "samples": 9600,
+    "ms": 200,
+    "peak_db": -3.0,
+    "lufs": -17.9
+   },
+   "dry": {
+    "file": "som/vazio-direto.wav",
+    "samples": 10560,
+    "ms": 220,
+    "peak_db": -6.0,
+    "lufs": -25.7
+   },
+   "reload": {
+    "file": "som/recarga-direto.wav",
+    "samples": 50880,
+    "ms": 1060,
+    "peak_db": -1.6,
+    "lufs": -19.1
+   }
+  },
+  "cinema": {
+   "title": "Cinema",
+   "shot": {
+    "file": "som/disparo-cinema.wav",
+    "samples": 15360,
+    "ms": 320,
+    "peak_db": -3.0,
+    "lufs": -19.3
+   },
+   "dry": {
+    "file": "som/vazio-cinema.wav",
+    "samples": 10560,
+    "ms": 220,
+    "peak_db": -6.0,
+    "lufs": -26.1
+   },
+   "reload": {
+    "file": "som/recarga-cinema.wav",
+    "samples": 50880,
+    "ms": 1060,
+    "peak_db": -1.4,
+    "lufs": -20.9
+   }
+  },
+  "polpa": {
+   "title": "Polpa",
+   "shot": {
+    "file": "som/disparo-polpa.wav",
+    "samples": 9600,
+    "ms": 200,
+    "peak_db": -3.0,
+    "lufs": -17.7
+   },
+   "dry": {
+    "file": "som/vazio-polpa.wav",
+    "samples": 10560,
+    "ms": 220,
+    "peak_db": -6.0,
+    "lufs": -25.8
+   },
+   "reload": {
+    "file": "som/recarga-polpa.wav",
+    "samples": 50880,
+    "ms": 1060,
+    "peak_db": -3.6,
+    "lufs": -21.3
+   }
+  },
+  "trinco": {
+   "title": "Trinco",
+   "shot": {
+    "file": "som/disparo-trinco.wav",
+    "samples": 9600,
+    "ms": 200,
+    "peak_db": -3.0,
+    "lufs": -15.8
+   },
+   "dry": {
+    "file": "som/vazio-trinco.wav",
+    "samples": 10560,
+    "ms": 220,
+    "peak_db": -6.0,
+    "lufs": -26.8
+   },
+   "reload": {
+    "file": "som/recarga-trinco.wav",
+    "samples": 50880,
+    "ms": 1060,
+    "peak_db": -4.7,
+    "lufs": -21.1
+   }
+  },
+  "camurca": {
+   "title": "Camurça",
+   "shot": {
+    "file": "som/disparo-camurca.wav",
+    "samples": 8640,
+    "ms": 180,
+    "peak_db": -3.0,
+    "lufs": -21.1
+   },
+   "dry": {
+    "file": "som/vazio-camurca.wav",
+    "samples": 10560,
+    "ms": 220,
+    "peak_db": -6.0,
+    "lufs": -23.8
+   },
+   "reload": {
+    "file": "som/recarga-camurca.wav",
+    "samples": 50880,
+    "ms": 1060,
+    "peak_db": -4.6,
+    "lufs": -23.5
+   }
+  }
+ },
+ "reference": {
+  "title": "Brasa atual",
+  "shot": {
+   "file": "som/anterior-disparo.wav",
+   "samples": 18360,
+   "ms": 382,
+   "peak_db": -4.7,
+   "lufs": -24.9
+  },
+  "reload": {
+   "file": "som/anterior-recarga.wav",
+   "samples": 50880,
+   "ms": 1060,
+   "peak_db": -1.6,
+   "lufs": -19.1
+  }
+ },
+ "impacts": {
+  "personagem": {
+   "file": "som/impacto-personagem.wav",
+   "samples": 15840,
+   "ms": 330,
+   "peak_db": -3.0,
+   "lufs": -20.3,
+   "approx": false
+  },
+  "cabeca": {
+   "file": "som/impacto-cabeca.wav",
+   "samples": 26400,
+   "ms": 550,
+   "peak_db": -3.0,
+   "lufs": -18.6,
+   "approx": false
+  },
+  "corpo": {
+   "file": "som/impacto-corpo.wav",
+   "samples": 17280,
+   "ms": 360,
+   "peak_db": -3.0,
+   "lufs": -19.6,
+   "approx": false
+  },
+  "protecao": {
+   "file": "som/impacto-protecao.wav",
+   "samples": 15840,
+   "ms": 330,
+   "peak_db": -3.0,
+   "lufs": -20.7,
+   "approx": true
+  },
+  "parede": {
+   "file": "som/impacto-parede.wav",
+   "samples": 15840,
+   "ms": 330,
+   "peak_db": -3.0,
+   "lufs": -19.7,
+   "approx": false
+  },
+  "metal": {
+   "file": "som/impacto-metal.wav",
+   "samples": 15840,
+   "ms": 330,
+   "peak_db": -3.0,
+   "lufs": -20.8,
+   "approx": false
+  },
+  "madeira": {
+   "file": "som/impacto-madeira.wav",
+   "samples": 15840,
+   "ms": 330,
+   "peak_db": -3.0,
+   "lufs": -16.9,
+   "approx": false
+  },
+  "vidro": {
+   "file": "som/impacto-vidro.wav",
+   "samples": 15840,
+   "ms": 330,
+   "peak_db": -3.0,
+   "lufs": -20.1,
+   "approx": false
+  },
+  "pedra": {
+   "file": "som/impacto-pedra.wav",
+   "samples": 18419,
+   "ms": 384,
+   "peak_db": -3.0,
+   "lufs": -20.8,
+   "approx": true
+  },
+  "desconhecido": {
+   "file": "som/impacto-desconhecido.wav",
+   "samples": 15840,
+   "ms": 330,
+   "peak_db": -3.0,
+   "lufs": -19.7,
+   "approx": true
+  },
+  "chapa": {
+   "file": "som/impacto-chapa.wav",
+   "samples": 19800,
+   "ms": 412,
+   "peak_db": -3.0,
+   "lufs": -19.7,
+   "approx": true
+  },
+  "janela": {
+   "file": "som/impacto-janela.wav",
+   "samples": 15840,
+   "ms": 330,
+   "peak_db": -3.0,
+   "lufs": -20.3,
+   "approx": true
+  },
+  "pneu": {
+   "file": "som/impacto-pneu.wav",
+   "samples": 22629,
+   "ms": 471,
+   "peak_db": -3.0,
+   "lufs": -19.0,
+   "approx": true
+  },
+  "farol": {
+   "file": "som/impacto-farol.wav",
+   "samples": 13895,
+   "ms": 289,
+   "peak_db": -3.0,
+   "lufs": -21.1,
+   "approx": true
+  }
+ }
+}

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadyport · Dune · Estudo 01</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Archivo;src:url(archivo-black.woff2)}
+@font-face{font-family:Barlow;src:url(barlow.woff2)}
+@font-face{font-family:Bric;src:url(bricolage-grotesque.woff2)}
+:root{--ink:#1a2224;--dull:#50605e;--line:#16222132;--hot:#ef522b;--pad:clamp(18px,2.6vw,52px);--paper:#f8f8f3;--panel:370px}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif;min-width:1100px}
+button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;transition:background .18s,color .18s,box-shadow .18s}
+button:hover,a:hover{color:#b63610}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #006f78;outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,a,.row,header,nav,.tools,.group,.brand{display:flex;align-items:center;justify-content:center;gap:9px}
+[hidden]{display:none!important}
+.app{min-height:640px;height:100dvh;display:flex;flex-direction:column}
+header{height:clamp(62px,8vh,84px);flex:none;padding:0 var(--pad);justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.logo{font:clamp(24px,1.9vw,34px)/1 Archivo;letter-spacing:-.07em;transform:skewX(-11deg);display:flex;align-items:center}
+.logo:before{content:'';width:.16em;height:.7em;border-left:.16em solid var(--hot);border-right:.16em solid var(--hot);margin-right:.16em}
+small,.mono{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand small{border-left:1px solid var(--line);padding:4px 0 4px 18px;margin-left:12px}
+header nav{position:absolute;left:50%;transform:translateX(-50%);gap:28px;height:100%}
+nav button{height:100%;position:relative;font-size:15px;font-weight:600;color:var(--dull);white-space:nowrap}
+nav svg{width:18px}
+nav button.on{color:var(--ink)}
+nav button.on:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--hot)}
+.downloads{display:flex;gap:8px}
+.downloads a{font-size:13px;font-weight:bold;border:1px solid var(--line);padding:8px 12px;border-radius:7px}
+.downloads a svg{width:16px;height:16px}
+.body{flex:1;display:flex;min-height:0}
+main{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#f3f4ef 0,#e1e5df 60%,#d1d7d1);isolation:isolate}
+main:before{content:'';position:absolute;inset:0;background:radial-gradient(#25332e28 .82px,transparent 1px) center/21px 21px;mask-image:linear-gradient(90deg,black,transparent 34%,transparent 66%,black);pointer-events:none}
+.info,.status{position:absolute;z-index:2;top:clamp(18px,3.4vh,44px);left:var(--pad);pointer-events:none}
+.info small{display:flex;align-items:center;gap:9px;color:#425150}
+.info small:before{content:'';height:8px;width:8px;border-radius:50%;background:var(--hot)}
+h1,h2{font:normal clamp(36px,min(4.6vw,7vh),86px)/1 Archivo;letter-spacing:-.07em;text-transform:uppercase;margin:8px 0 6px;transform:skewX(-9deg);transform-origin:left bottom}
+#finish{font-size:clamp(14px,1.05vw,18px);color:var(--dull);max-width:34vw}
+.status{left:auto;right:var(--pad);text-align:right;color:var(--dull);display:flex;align-items:center;gap:10px}
+.status svg{width:22px;height:22px}
+.status b{color:#a33b14}
+#orbit{position:absolute;inset:0;cursor:grab;touch-action:none;user-select:none;outline-offset:-4px}
+#orbit:active{cursor:grabbing}
+#orbit canvas{display:block;width:100%;height:100%}
+.side{position:absolute;top:50%;transform:translateY(-50%);border:1px solid #21352d45;border-radius:50%;width:46px;height:46px;background:#fafbf647;z-index:2}
+.side:hover,.group button:hover{background:#fff;color:var(--ink)}
+#prev{left:var(--pad)}#next{right:var(--pad)}
+.tools{position:absolute;bottom:clamp(12px,2.6vh,30px);left:var(--pad);right:var(--pad);justify-content:space-between;pointer-events:none;z-index:2}
+.tools>*{pointer-events:all}
+.tools .row{color:var(--dull);font-size:14px;gap:11px}
+.tools .row svg{width:24px}
+.group{gap:2px;background:#fafaf5ea;border:1px solid #111d1d25;border-radius:10px;padding:4px;box-shadow:0 3px 8px #2b3c3207}
+.group button{border-radius:6px;min-width:34px;height:33px;font-size:14px;font-weight:600}
+#views{position:absolute;left:50%;transform:translateX(-50%)}
+#views button{padding:0 14px}
+#views .on,#play.on{background:var(--ink);color:white}
+#views #play{padding:0 9px;margin-left:3px}
+.group i{height:19px;width:1px;background:var(--line);margin:0 3px}
+#scale{font:13px Consolas,monospace;min-width:47px}
+/* Painel de ações */
+aside{width:var(--panel);flex:none;border-left:1px solid var(--line);overflow:auto;padding:18px 20px 22px;display:flex;flex-direction:column;gap:16px;background:#fbfbf7}
+aside h3{margin:0 0 8px;font:600 12px Consolas,monospace;text-transform:uppercase;letter-spacing:.085em;color:var(--dull);display:flex;justify-content:space-between}
+aside h3 span{font-weight:400;text-transform:none;letter-spacing:0}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{border:1px solid var(--line);border-radius:7px;padding:6px 9px;font-size:13.5px;font-weight:600;background:#fff;gap:6px}
+.chips button kbd{font:11px Consolas,monospace;color:#7a8682;border:1px solid #16222124;border-radius:4px;padding:0 4px}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips button.on kbd{color:#cfd6d3;border-color:#ffffff40}
+.chips button.ref{border-style:dashed}
+.chips .derived{position:relative}
+.chips .derived:after{content:'';position:absolute;top:3px;right:3px;width:5px;height:5px;border-radius:50%;background:#c9a227}
+.transport{display:flex;gap:6px;align-items:center}
+.transport button{border:1px solid var(--line);border-radius:7px;height:34px;min-width:36px;padding:0 10px;font-weight:600;font-size:13px;background:#fff}
+.transport button.on{background:var(--ink);color:#fff}
+.transport select{height:34px;border:1px solid var(--line);border-radius:7px;background:#fff;font:600 13px Barlow;padding:0 6px}
+#wave{width:100%;height:96px;display:block;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+.time{display:flex;justify-content:space-between;font:12px Consolas,monospace;color:var(--dull);margin-top:4px}
+.mix{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;font-size:13.5px}
+.mix input[type=range]{width:100%;accent-color:var(--hot)}
+.toggle{display:flex;align-items:center;gap:7px;font-size:13.5px;cursor:pointer}
+.toggle input{accent-color:var(--hot);width:16px;height:16px}
+.note{font-size:12.5px;color:var(--dull);line-height:1.4;margin:0}
+.note b{color:var(--ink)}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--dull)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+#rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1vw,18px);padding:clamp(12px,2vh,26px) var(--pad);border-top:1px solid var(--line)}
+.item{position:relative;background:#e9ece6;border:1px solid #1c292519;border-radius:9px;overflow:hidden;flex-flow:column;justify-content:space-between;gap:0}
+.item:hover{background:#dde2dc;color:inherit}
+.item.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#f4efe6}
+.item.on:before{content:'';position:absolute;right:12px;top:12px;width:8px;height:8px;background:var(--hot);border-radius:50%}
+.item img{width:93%;height:clamp(58px,min(6.6vw,10vh),130px);object-fit:contain;transition:transform .22s}
+.item:hover img{transform:translateY(-3px)}
+.item span{width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:0 13px 10px;font:600 clamp(14px,1.1vw,19px) Bric,Arial}
+.item small{font-weight:400;color:#5a645f}
+#collection{padding:clamp(28px,4.5vh,56px) var(--pad);flex:1;overflow:auto}
+h2{font-size:clamp(28px,3.4vw,62px);margin:0 0 26px}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+#grid img{height:auto;max-height:30vh;margin:12px 0}
+#grid span{padding:0 21px 19px;font-size:21px}
+#grid p{margin:0 21px 18px;font-size:14px;color:var(--dull);text-align:left;width:calc(100% - 42px)}
+.full header,.full #rail,.full aside{display:none}
+</style>
+<body><div class="app">
+<header>
+<div class="brand"><div class="logo">Shadyport</div><small>Dune · Estudo 01</small></div>
+<nav><button class="on" id="one" data-icon="box">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
+<div class="downloads">
+<a href="downloads/Dune.glb" download data-icon="down" title="Modelo final com carregador e alavanca separados"><span>GLB</span></a>
+<a href="downloads/Dune-Unreal.zip" download data-icon="down" title="FBX, texturas PBR, medidas e HANDOFF para o Unreal"><span>Unreal</span></a>
+<a href="downloads/Dune.blend" download data-icon="down" title="Ficheiro editável do Blender"><span>.blend</span></a>
+<a href="downloads/Dune-Som.zip" download data-icon="down" title="WAV PCM 16 bits mono 48 kHz, originais, prompts e créditos"><span>WAV</span></a>
+</div>
+</header>
+<div class="body">
+<main id="viewer">
+<div class="info" aria-live="polite"><small id="number"></small><h1 id="name"></h1><div id="finish"></div></div>
+<small class="status" data-icon="aperture"><span id="source">Blender · Tripo</span> · <b>Aprovada · por integrar</b></small>
+<div id="orbit" role="group" aria-label="Arrasta para rodar o modelo. Usa a roda para ampliar." tabindex="0"></div>
+<button class="side" id="prev" title="Objeto anterior" aria-label="Objeto anterior" data-icon="left"></button>
+<button class="side" id="next" title="Objeto seguinte" aria-label="Objeto seguinte" data-icon="right"></button>
+<div class="tools">
+<div class="row" data-icon="drag" id="hint"><span>Arrasta para rodar</span></div>
+<div class="group" id="views">
+<button id="spin" class="on">360°</button><button id="side">Perfil</button><button id="top">Topo</button><i></i><button id="play" data-icon="play" title="Rodar automaticamente (Espaço)" aria-label="Rodar automaticamente"></button>
+</div>
+<div class="group"><button id="minus" data-icon="minus" title="Reduzir" aria-label="Reduzir"></button><button id="scale" title="Repor zoom">100%</button><button id="plus" data-icon="plus" title="Ampliar" aria-label="Ampliar"></button><i></i><button id="full" title="Expandir vista (F)" aria-label="Expandir vista" data-icon="full"></button></div>
+</div></main>
+<aside id="panel" aria-label="Painel de ações">
+<section><h3>Ação <span>1–4</span></h3><div class="chips" id="actions"></div></section>
+<section><h3>Proposta <span>Q W E R T · A anterior</span></h3><div class="chips" id="props"></div><p class="note" id="propnote"></p></section>
+<section><h3>Tomada do disparo <span>7 8 9</span></h3><div class="chips" id="takes"></div><p class="note" id="takenote"></p></section>
+<section><h3>Contacto <span>Z / X</span></h3><div class="chips" id="contacts"></div>
+<div class="chips" id="isolate" style="margin-top:7px"></div><p class="note" id="contactnote"></p></section>
+<section>
+<div class="transport"><button id="go" title="Reproduzir ou pausar (Enter)" data-icon="play"></button><button id="again" title="Repetir do início (Backspace)" data-icon="replay"></button><button id="loop" title="Repetir em ciclo (L)">Ciclo</button><button id="seq" title="Todas as ações em sequência (S)">Sequência</button>
+<select id="speed" title="Velocidade"><option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option></select></div>
+</section>
+<section><canvas id="wave" width="660" height="192" title="Clica para saltar para esse instante"></canvas><div class="time"><span id="tnow">0,000 s</span><span id="marks"></span><span id="tend">0,000 s</span></div>
+<div class="legend"><span><i style="background:#1a2224"></i>Arma</span><span><i style="background:#ef522b"></i>Impacto</span><span><i style="background:#006f78"></i>Contacto da animação</span></div></section>
+<section class="mix">
+<span>Volume</span><input id="vol" type="range" min="0" max="1" step=".01" value=".8"><span id="volv">80%</span>
+</section>
+<section style="display:flex;gap:16px;flex-wrap:wrap"><label class="toggle"><input type="checkbox" id="mute">Silêncio (M)</label><label class="toggle"><input type="checkbox" id="level" checked>Igualar volume (N)</label></section>
+<p class="note" id="levelnote"></p>
+<p class="note"><b>Recarga:</b> Direto 06 aprovado (encaixe da revisão 04), contactos nos fotogramas 7 e 23 a 24 fps. <b>Aprovado a 18/12:</b> disparo Fundição na tomada A, vazio Fundição e recarga Direto 06. <a href="creditos.txt" style="text-decoration:underline">Créditos</a> · <a href="LEIA-ME.md" style="text-decoration:underline">Leia-me</a></p>
+</aside>
+</div>
+<div id="rail"></div>
+<section id="collection" hidden><h2>Coleção</h2><div id="grid"></div></section>
+</div><script src="dados.js"></script><script src="app.js"></script>
+</body></html>

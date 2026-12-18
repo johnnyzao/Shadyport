@@ -268,19 +268,10 @@ namespace ShadyportCrosshair
         return Shot+(Style.Motion==EMotion::Dynamic ? FMath::Clamp(MovePixels,0.f,80.f) : 0.f);
     }
 
-    void Build(const FStyle& Style,bool bThroughSight,float Pixel,float Dot,float Open,TArray<FVertex>& Out)
+    void Build(const FStyle& Style,float Pixel,float Dot,float Open,TArray<FVertex>& Out)
     {
         const bool bFull=Style.Outline==EOutline::Full,bHalf=Style.Outline==EOutline::Half;
         FPen Edge{Out,FLinearColor::FromSRGBColor(Style.OutlineColor)};
-        if (bThroughSight && !Style.bAimCross)
-        {
-            const float Unit=Dot*Style.AimSize*.01f;
-            if (bFull) Edge.Rect(-2*Unit,-2*Unit,4*Unit,4*Unit);
-            if (bHalf) Edge.Rect(-2*Unit,-2*Unit,3*Unit,3*Unit);
-            FPen Centre{Out,FLinearColor::FromSRGBColor(Style.AimColor)};
-            Centre.Rect(-Unit,-Unit,2*Unit,2*Unit);
-            return;
-        }
         FPen Fill{Out,FLinearColor::FromSRGBColor(Style.Color)};
         if (Style.Shape==EShape::Dot)
         {

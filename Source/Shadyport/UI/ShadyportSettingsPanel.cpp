@@ -18,31 +18,30 @@ namespace ShadyportSettingsPanel
     {
         constexpr float BackWidth=128,BackHeight=56,BackTop=30;
         constexpr float BackLeft=GeneralLeft+GeneralWidth-BackWidth;
-        constexpr float PerspectiveChoiceStep=100,PerspectiveChoiceWidth=94;
         struct FSection
         {
             const TCHAR* Name;
             int32 Rows[8]={-1,-1,-1,-1,-1,-1,-1,-1};
         };
         constexpr FSection Sections[]={
-            {TEXT("General"),{3,5,35,36,-1,-1,-1,-1}},
-            {TEXT("VIDEO"),{13,14,15,16,17,-1,-1,-1}},
-            {TEXT("Controls"),{1,5,35,-1,-1,-1,-1,-1}},
-            {TEXT("Audio"),{0,6,7,8,9,10,11,3}},
+            {TEXT("General"),{3,4,34,35,-1,-1,-1,-1}},
+            {TEXT("VIDEO"),{12,13,14,15,16,-1,-1,-1}},
+            {TEXT("Controls"),{1,4,34,-1,-1,-1,-1,-1}},
+            {TEXT("Audio"),{0,5,6,7,8,9,10,3}},
             {TEXT("Keys"),{-1,-1,-1,-1,-1,-1,-1,-1}},
             {TEXT("Crosshair"),{-1,-1,-1,-1,-1,-1,-1,-1}}
         };
         constexpr FSection Video[]={
             Sections[int32(EPage::Graphics)],
-            {TEXT("Quality"),{19,20,21,22,23,24,25,26}},
-            {TEXT("Image"),{29,28,34,30,27,31,32,33}},
-            {TEXT("HUD and camera"),{18,4,12,-1,-1,-1,-1,-1}}
+            {TEXT("Quality"),{18,19,20,21,22,23,24,25}},
+            {TEXT("Image"),{28,27,33,29,26,30,31,32}},
+            {TEXT("HUD and camera"),{17,11,-1,-1,-1,-1,-1,-1}}
         };
         // Definições → General also holds the nametags and the guild emblem.
         constexpr FSection Match[]={
             Sections[int32(EPage::General)],
-            {TEXT("Nametags"),{37,38,39,40,-1,-1,-1,-1}},
-            {TEXT("Guild emblem"),{41,42,43,44,45,-1,-1,-1}}
+            {TEXT("Nametags"),{36,37,38,39,-1,-1,-1,-1}},
+            {TEXT("Guild emblem"),{40,41,42,43,44,-1,-1,-1}}
         };
         TConstArrayView<FSection> Groups(EPage Page)
         {
@@ -63,18 +62,17 @@ namespace ShadyportSettingsPanel
             return Panel.VideoGroup<List.Num() ? List[Panel.VideoGroup] : Sections[int32(Panel.Page)];
         }
         static_assert(UE_ARRAY_COUNT(Sections)==int32(EPage::Count));
-        static_assert(General[12]==EShadyportSetting::Shoulder && General[13]==EShadyportSetting::Resolution && General[14]==EShadyportSetting::Borderless);
-        static_assert(General[35]==EShadyportSetting::AutoReload && General[36]==EShadyportSetting::Language);
-        static_assert(General[37]==EShadyportSetting::NametagNames && General[41]==EShadyportSetting::Guild && General[45]==EShadyportSetting::GuildColor);
-        // Rows drawn as choice buttons: Perspetiva (3) and Ombro (2).
-        bool IsPerspective(int32 Row)
+        static_assert(General[11]==EShadyportSetting::Shoulder && General[12]==EShadyportSetting::Resolution && General[13]==EShadyportSetting::Borderless);
+        static_assert(General[34]==EShadyportSetting::AutoReload && General[35]==EShadyportSetting::Language);
+        static_assert(General[36]==EShadyportSetting::NametagNames && General[40]==EShadyportSetting::Guild && General[44]==EShadyportSetting::GuildColor);
+        // Rows drawn as choice buttons: Ombro (Right, Left).
+        bool IsChoice(int32 Row)
         {
-            return Row>=0 && Row<SettingCount &&
-                (General[Row]==EShadyportSetting::Perspective || General[Row]==EShadyportSetting::Shoulder);
+            return Row>=0 && Row<SettingCount && General[Row]==EShadyportSetting::Shoulder;
         }
-        int32 Chosen(EShadyportSetting Setting,const ShadyportSettings::FValues& Prefs)
+        int32 Chosen(const ShadyportSettings::FValues& Prefs)
         {
-            return Setting==EShadyportSetting::Shoulder ? int32(Prefs.ShoulderMode) : int32(Prefs.PerspectiveMode);
+            return int32(Prefs.ShoulderMode);
         }
         EResult Result(ShadyportCrosshairPage::EAnswer Answer)
         {
@@ -229,8 +227,8 @@ namespace ShadyportSettingsPanel
             return Step(Id,0) ? EResult::Changed : EResult::None;
         int32 Direction=0;
         if (Key==EKeys::Left) Direction=-1;
-        else if (Key==EKeys::Right || (bConfirm && (bToggle || IsPerspective(Id)))) Direction=1;
-        if (!Direction || (bRepeat && (bToggle || IsPerspective(Id)))) return EResult::None;
+        else if (Key==EKeys::Right || (bConfirm && (bToggle || IsChoice(Id)))) Direction=1;
+        if (!Direction || (bRepeat && (bToggle || IsChoice(Id)))) return EResult::None;
         return Step(Id,Direction) ? EResult::Changed : EResult::None;
     }
 
@@ -313,18 +311,15 @@ namespace ShadyportSettingsPanel
         if (!bClick) return Changed ? EResult::Moved : EResult::None;
         if (ExitSelected()) return EResult::ExitToMenu;
         const int32 Id=Current(*this).Rows[Row];
-        if (IsPerspective(Id))
+        if (IsChoice(Id))
         {
-            const EShadyportSetting Setting=General[Id];
-            const bool bShoulder=Setting==EShadyportSetting::Shoulder;
-            const int32 Count=bShoulder ? ShadyportSettings::ShoulderModeCount : ShadyportSettings::PerspectiveModeCount;
-            const float ChoiceStep=bShoulder ? 150.f : PerspectiveChoiceStep;
-            const float ChoiceWidth=bShoulder ? 144.f : PerspectiveChoiceWidth;
+            const int32 Count=ShadyportSettings::ShoulderModeCount;
+            constexpr float ChoiceStep=150.f,ChoiceWidth=144.f;
             const float X=P.X-GeneralLeft-StepperLeft;
             if (X<0) return EResult::Moved;
             const int32 Choice=FMath::FloorToInt(X/ChoiceStep);
             if (Choice>=Count || X-Choice*ChoiceStep>=ChoiceWidth) return EResult::Moved;
-            const int32 Direction=Choice-Chosen(Setting,Prefs);
+            const int32 Direction=Choice-Chosen(Prefs);
             return Direction && Step(Id,Direction) ? EResult::Changed : EResult::Moved;
         }
         if (IsToggle(Id)) return Step(Id,1) ? EResult::Changed : EResult::None;
@@ -567,21 +562,16 @@ namespace ShadyportSettingsPanel
                 const auto Ink=Focus ? Gold : White;
                 const EShadyportSetting Setting=General[Row];
                 Text(X+28,Compact ? Top+7 : Y+6,Compact ? 15 : 17,ShadyportSettings::FValues::Label(Setting),Ink,FName("Bold"));
-                if (Setting==EShadyportSetting::Perspective || Setting==EShadyportSetting::Shoulder)
+                if (Setting==EShadyportSetting::Shoulder)
                 {
-                    constexpr const TCHAR* Views[]={TEXT("Auto"),TEXT("1st"),TEXT("3rd")};
-                    constexpr const TCHAR* Sides[]={TEXT("Right"),TEXT("Left")};
-                    static_assert(UE_ARRAY_COUNT(Views)==ShadyportSettings::PerspectiveModeCount);
-                    static_assert(UE_ARRAY_COUNT(Sides)==ShadyportSettings::ShoulderModeCount);
-                    const bool bShoulder=Setting==EShadyportSetting::Shoulder;
-                    const int32 ChoiceCount=bShoulder ? UE_ARRAY_COUNT(Sides) : UE_ARRAY_COUNT(Views);
-                    const float ChoiceStep=bShoulder ? 150.f : PerspectiveChoiceStep;
-                    const float ChoiceWidth=bShoulder ? 144.f : PerspectiveChoiceWidth;
-                    const TCHAR* const* Choices=bShoulder ? Sides : Views;
+                    constexpr const TCHAR* Choices[]={TEXT("Right"),TEXT("Left")};
+                    static_assert(UE_ARRAY_COUNT(Choices)==ShadyportSettings::ShoulderModeCount);
+                    constexpr int32 ChoiceCount=UE_ARRAY_COUNT(Choices);
+                    constexpr float ChoiceStep=150.f,ChoiceWidth=144.f;
                     for (int32 Choice=0;Choice<ChoiceCount;++Choice)
                     {
                         const float Left=X+StepperLeft+Choice*ChoiceStep;
-                        const bool Selected=Choice==Chosen(Setting,Prefs);
+                        const bool Selected=Choice==Chosen(Prefs);
                         Round(Left,Y+6,ChoiceWidth,30,4,Selected ? Gold :
                             FLinearColor::Transparent,Gold,1.f);
                         Text(Left+ChoiceWidth*.5f,Y+11,13,Choices[Choice],Selected ? Cobalt : Ink,FName("Bold"),.5f);

@@ -10,7 +10,7 @@ namespace
     const FVector NortePull(4.5,-11.,-.6);
     const FVector NorteReturnFrom(7.,-13.,-2.8);
 
-    UStaticMeshComponent* Layer(UStaticMeshComponent& Model,bool First)
+    UStaticMeshComponent* Layer(UStaticMeshComponent& Model)
     {
         auto* Part=NewObject<UStaticMeshComponent>(Model.GetOwner());
         Part->SetupAttachment(&Model);
@@ -19,7 +19,6 @@ namespace
         Part->SetCastShadow(false);
         Part->SetOnlyOwnerSee(Model.bOnlyOwnerSee);
         Part->SetOwnerNoSee(Model.bOwnerNoSee);
-        if (First) Part->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
         Part->SetHiddenInGame(true);
         Part->RegisterComponent();
         return Part;
@@ -30,62 +29,7 @@ namespace
     }
 }
 
-FVector FShadyportReloadView::Anchor(const UStaticMeshComponent& Model,int32 Design)
-{
-    // Painted upper side of each original mesh, in its own local frame.
-    static const FVector Pins[]={{-10,2.4,6},{-10,2,6},{-5,3,5},{-9,2,5},{-11,3,5},{-4,2,8},{-6,2,4}};
-    static_assert(UE_ARRAY_COUNT(Pins)==Estaleiro::Count);
-    return Model.GetComponentTransform().TransformPosition(Pins[Design]);
-}
-
-FVector FShadyportReloadView::SupportOffset(const FVector& Palm,int32 Design) const
-{
-    if (!Showing() || !Piece.IsValid()) return FVector::ZeroVector;
-    const bool Slide=Design==2 || Design==6;
-    const double T=LastPhase;
-    const double Weight=FMath::SmoothStep(.01,.14,T)*(1.-FMath::SmoothStep(.76,.97,T));
-    const auto Centre=Piece->GetStaticMesh()->GetBoundingBox().GetCenter();
-    FVector Grip=Slide ? FVector(0,-2.8,-1.7) : FVector(0,-2.5,-1.);
-    if (Design==6) Grip=FVector(3.5,-3.3,-3.7);
-    if (Design==Vaga) Grip=FVector(-.8,-3.2,-4.5);
-    if (Design==Norte) Grip=FVector(.3,-3.6,-4.5);
-    const auto Target=Piece->GetComponentTransform().TransformPosition(Centre+Grip);
-    if (Design==Norte)
-    {
-        if (T>=ExchangeRelease && T<NorteReturn)
-        {
-            const auto Reach=FMath::SmoothStep(ExchangeRelease,NorteReturn,T);
-            const auto Released=Loose.IsValid() && !Loose->bHiddenInGame ?
-                Loose->GetComponentTransform().TransformPosition(Centre+Grip) :
-                Piece->GetAttachParent()->GetComponentTransform().TransformPosition(Centre+NortePull+Grip);
-            return (FMath::Lerp(Released,Target,Reach)-Palm)*Weight;
-        }
-        return (Target-Palm)*Weight;
-    }
-    if (Design==Falesia && T>=FalesiaFinishStart && Insert.IsValid() && !Insert->bHiddenInGame)
-    {
-        const auto Reach=FMath::SmoothStep(FalesiaFinishStart,.87,T);
-        const auto Withdraw=FMath::SmoothStep(FalesiaFinishAccent,FalesiaFinishEnd,T);
-        const auto ModelTransform=Piece->GetAttachParent()->GetComponentTransform();
-        const auto DetailCentre=Insert->GetComponentTransform().TransformPosition(
-            Insert->GetStaticMesh()->GetBoundingBox().GetCenter());
-        const auto SidePalm=DetailCentre+ModelTransform.TransformVector(FVector(.85,-2.1,-4.2));
-        return FMath::Lerp((Target-Palm)*Weight,SidePalm-Palm,Reach*(1.-Withdraw));
-    }
-    if (!Slide && T>=.23 && T<.43)
-    {
-        // Follow the discarded piece briefly, then reach below the frame for the next one.
-        const auto Reach=FMath::SmoothStep(.23,.43,T);
-        const auto Staging=Design==Vaga ? FVector(1.-Reach,-2.-3.*Reach,-6.46-15.54*Reach) :
-            FVector(1.+2.*Reach,-2.-8.*Reach,-5.-24.*Reach);
-        const auto Below=Piece->GetAttachParent()->GetComponentTransform().TransformPosition(
-            Centre+Grip+Staging);
-        return (Below-Palm)*Weight;
-    }
-    return (Target-Palm)*Weight;
-}
-
-void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float Phase,bool FirstPerson)
+void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float Phase)
 {
     if (Phase<0 || Design!=Current)
     {
@@ -106,16 +50,16 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
     const bool Slide=Design==2 || Design==6;
     if (!Fixed.IsValid() || Current!=Design)
     {
-        const FString Base=FString(TEXT("/Game/Shadyport/Estaleiro/Recarga/SM_"))+Estaleiro::Designs[Design].Asset;
-        auto* A=LoadObject<UStaticMesh>(nullptr,*(Base+TEXT("_Fixed")));
-        auto* B=LoadObject<UStaticMesh>(nullptr,*(Base+TEXT("_Piece")));
+        const auto& Art=Estaleiro::Designs[Design];
+        auto* A=LoadObject<UStaticMesh>(nullptr,*Art.ReloadPath(TEXT("_Fixed")));
+        auto* B=LoadObject<UStaticMesh>(nullptr,*Art.ReloadPath(TEXT("_Piece")));
         if (!A || !B) return;
         if (!Fixed.IsValid())
         {
-            Fixed=Layer(Model,FirstPerson);
-            Piece=Layer(Model,FirstPerson);
-            Loose=Layer(Model,FirstPerson);
-            Insert=Layer(Model,FirstPerson);
+            Fixed=Layer(Model);
+            Piece=Layer(Model);
+            Loose=Layer(Model);
+            Insert=Layer(Model);
             Insert->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Art/Barro/SM_Bevel")));
         }
         if (Design==1 || Design==Falesia)

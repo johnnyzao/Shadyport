@@ -16,7 +16,7 @@ struct FShadyportAimPoseTest
     {
         static const float Pitches[]={0.f,-60.f,40.f};
         static const uint8 Designs[]={0,1};
-        constexpr int32 Count=UE_ARRAY_COUNT(Designs)*2*UE_ARRAY_COUNT(Pitches);
+        constexpr int32 Count=UE_ARRAY_COUNT(Designs)*UE_ARRAY_COUNT(Pitches);
         static int32 Step=0;
         static int32 Phase=0;
         static bool Passed=true;
@@ -30,17 +30,14 @@ struct FShadyportAimPoseTest
         if (bLeft) Runner.PerspectiveOptions.ShoulderMode=ShadyportSettings::EShoulderMode::Left;
         if (At<0) { At=Now+2.; Yaw=PC->GetControlRotation().Yaw; }
         const int32 Index=FMath::Min(Step,Count-1);
-        const int32 Design=Designs[Index/(2*UE_ARRAY_COUNT(Pitches))];
-        const bool First=(Index/UE_ARRAY_COUNT(Pitches))%2!=0;
+        const int32 Design=Designs[Index/UE_ARRAY_COUNT(Pitches)];
         const float Pitch=Pitches[Index%UE_ARRAY_COUNT(Pitches)];
         if (Step<Count)
         {
             Runner.Utility=0;
             if (Runner.DesignIndex()!=Design) Runner.SelectDesign(Design);
-            Runner.PerspectiveOptions.Mode=First ? ShadyportSettings::EPerspectiveMode::First : ShadyportSettings::EPerspectiveMode::Third;
             // The relaxed third-person carry is intentionally low. Request the actual aim state.
-            if (!First && !Runner.bAiming) Runner.StartAim();
-            if (First && Runner.bAiming) Runner.EndAim();
+            if (!Runner.bAiming) Runner.StartAim();
             PC->SetControlRotation(FRotator(Pitch,Yaw,0));
         }
         if (Step==Count)
@@ -51,7 +48,6 @@ struct FShadyportAimPoseTest
             static double SprintStart=0;
             const FRotator View(0,Yaw,0);
             const FVector Side=-FRotationMatrix(View).GetUnitAxis(EAxis::Y);
-            Runner.PerspectiveOptions.Mode=ShadyportSettings::EPerspectiveMode::Third;
             if (TrialStart<0)
             {
                 // Give every city spawn the same unobstructed stride, as in the locomotion test.
@@ -185,16 +181,14 @@ struct FShadyportAimPoseTest
         {
             const FVector Barrel=Runner.OuterProp->GetForwardVector();
             const double Held=FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Barrel.Z,-1.,1.)));
-            const FVector Tip=Runner.MuzzlePoint(First);
+            const FVector Tip=Runner.MuzzlePoint();
             const FVector Lens=PC->PlayerCameraManager->GetCameraLocation();
-            const FVector Look=PC->PlayerCameraManager->GetCameraRotation().Vector();
-            const double Ahead=FVector::DotProduct(Runner.MuzzlePoint(false)-Runner.OuterProp->GetComponentLocation(),Barrel);
-            // Shoulder view: the body's barrel matches the view. First person: the tip sits just ahead of the lens.
-            const bool Ok=Runner.DesignIndex()==Design && Runner.ShowsFirstPerson()==First && Ahead>4. &&
-                (First ? FVector::Dist(Tip,Lens)<120. && FVector::DotProduct(Tip-Lens,Look)>5. : FMath::Abs(Held-Pitch)<4.);
+            const double Ahead=FVector::DotProduct(Tip-Runner.OuterProp->GetComponentLocation(),Barrel);
+            // Shoulder view: the body's barrel matches the view.
+            const bool Ok=Runner.DesignIndex()==Design && Ahead>4. && FMath::Abs(Held-Pitch)<4.;
             Passed&=Ok;
-            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_AIM_POSE design=%d first=%d pitch=%.0f held=%.1f ahead=%.1f tip=%s lens=%s ok=%d"),
-                Design,First,Pitch,Held,Ahead,*Tip.ToString(),*Lens.ToString(),Ok);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_AIM_POSE design=%d pitch=%.0f held=%.1f ahead=%.1f tip=%s lens=%s ok=%d"),
+                Design,Pitch,Held,Ahead,*Tip.ToString(),*Lens.ToString(),Ok);
             Runner.bPressPending=false;
             Runner.StartFire();
             Phase=1;
@@ -204,7 +198,7 @@ struct FShadyportAimPoseTest
         Runner.StopFire();
         FString Folder;
         if (FParse::Value(FCommandLine::Get(),TEXT("AimShots="),Folder))
-            FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("aim_d%d_%s_p%d.png"),Design,First ? TEXT("fp") : TEXT("tp"),int32(Pitch)),false,false);
+            FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("aim_d%d_tp_p%d.png"),Design,int32(Pitch)),false,false);
         Phase=0;
         ++Step;
         At=Now+1.1;

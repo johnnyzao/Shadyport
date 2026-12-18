@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadyport · Ícones das armas · Cartões de saque 01</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Archivo;src:url(archivo-black.woff2)}
+@font-face{font-family:Barlow;src:url(barlow.woff2)}
+@font-face{font-family:Bric;src:url(bricolage-grotesque.woff2)}
+:root{--ink:#1a2224;--dull:#50605e;--line:#16222132;--hot:#ef522b;--pad:clamp(18px,3.2vw,64px);--paper:#f8f8f3}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif}
+button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;transition:background .18s,color .18s,box-shadow .18s}
+button:hover,a:hover{color:#b63610}
+button:focus-visible,a:focus-visible{outline:3px solid #006f78;outline-offset:3px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,a,.row,header,nav,.tools,.group,.brand{display:flex;align-items:center;justify-content:center;gap:9px}
+[hidden]{display:none!important}
+.app{min-height:680px;height:100vh;display:flex;flex-direction:column}
+header{height:76px;flex:none;padding:0 var(--pad);justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.logo{font:30px/1 Archivo;letter-spacing:-.07em;transform:skewX(-11deg);display:flex;align-items:center}
+.logo:before{content:'';width:.16em;height:.7em;border-left:.16em solid var(--hot);border-right:.16em solid var(--hot);margin-right:.16em}
+small,.mono{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand small{border-left:1px solid var(--line);padding:4px 0 4px 18px;margin-left:12px}
+header nav{position:absolute;left:50%;transform:translateX(-50%);gap:28px;height:100%}
+nav button{height:100%;position:relative;font-size:15px;font-weight:600;color:var(--dull);white-space:nowrap}
+nav svg.i{width:18px}
+nav button.on{color:var(--ink)}
+nav button.on:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--hot)}
+.downloads{display:flex;gap:8px}
+header a{font-size:14px;font-weight:bold;border:1px solid var(--line);padding:10px 16px;border-radius:7px}
+header a.alt{font-weight:600;color:var(--dull)}
+header a svg.i{width:17px;height:17px}
+main{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#f3f4ef 0,#e1e5df 60%,#d1d7d1);isolation:isolate}
+main:before{content:'';position:absolute;inset:0;background:radial-gradient(#25332e28 .82px,transparent 1px) center/21px 21px;mask-image:linear-gradient(90deg,black,transparent 34%,transparent 66%,black);pointer-events:none}
+.info{position:absolute;z-index:2;top:clamp(18px,3.4vh,44px);left:var(--pad);pointer-events:none;max-width:22vw}
+.info small{display:flex;align-items:center;gap:9px;color:#425150}
+.info small:before{content:'';height:8px;width:8px;border-radius:50%;background:var(--rar,var(--hot))}
+h1,h2{font:normal clamp(32px,min(3.8vw,6.5vh),72px)/1 Archivo;letter-spacing:-.06em;text-transform:uppercase;margin:8px 0 6px;transform:skewX(-9deg);transform-origin:left bottom}
+#desc{font-size:clamp(14px,1.05vw,17px);color:var(--dull);line-height:1.45}
+.status{position:absolute;z-index:2;top:clamp(18px,3.4vh,44px);right:var(--pad);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.status small{color:var(--dull)}
+#chips{gap:3px;flex-wrap:wrap;justify-content:flex-end;max-width:36vw}
+#chips button,#rars button{padding:0 9px;font-size:13px;gap:6px}
+#chips button b,#rars button b{width:9px;height:9px;border-radius:2px;display:inline-block}
+#rars button.on,#chips button.on{background:var(--ink);color:#fff}
+#orbit{position:absolute;inset:0;display:grid;place-items:center;user-select:none;outline-offset:-4px;padding:120px 0 80px}
+#orbit.zoomed{cursor:move}
+#stage{transform-origin:50% 50%;will-change:transform}
+.hero{display:flex;gap:36px;align-items:center}
+.hero img{display:block;border-radius:4px;box-shadow:0 18px 40px #1a222455}
+.hero .q{width:min(30vw,46vh,420px)}
+.hero .t{width:min(36vw,520px)}
+.hero figure{margin:0;display:flex;flex-direction:column;gap:10px;align-items:center}
+figcaption{font:600 11px Consolas,monospace;color:var(--dull);text-transform:uppercase;letter-spacing:.06em}
+.sizes{display:flex;flex-direction:column;gap:18px;align-items:center}
+.sizes .band{display:flex;gap:26px;align-items:flex-end;padding:20px 28px;border-radius:12px}
+.sizes .band.dark{background:#0d1219}
+.sizes .band.light{background:#f4f3ec;border:1px solid var(--line)}
+.sizes .band.scene{background:linear-gradient(120deg,#5c6d78,#a59a83 55%,#2f3a40)}
+.sizes figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.sizes figcaption{color:#7d8a8c}
+.sizes img{display:block;image-rendering:auto;border-radius:3px}
+.inv{display:flex;gap:30px;align-items:flex-start;background:#0b1017;border-radius:14px;padding:22px 26px;box-shadow:0 18px 40px #0b101755;color:#cfd8de}
+.inv h3{margin:0 0 10px;font:13px Archivo;letter-spacing:.04em;text-transform:uppercase;color:#e9eef2;display:flex;justify-content:space-between;gap:20px}
+.inv h3 span{font:600 11px Consolas,monospace;color:#7d8b96}
+.cells{--c:64px;display:inline-grid;grid-template-columns:repeat(7,var(--c));grid-auto-rows:var(--c);grid-auto-flow:dense;gap:3px;background:#05080c;padding:3px;border-radius:6px;border:1px solid #2a3540}
+.cells>div{background:#141c25;border-radius:3px;box-shadow:inset 0 0 0 1px #ffffff0d}
+.cells>img{width:100%;height:100%;display:block;border-radius:3px;cursor:pointer}
+.cells>img.w2{grid-column:span 2}
+.cells>img.sel{outline:2px solid #fff;outline-offset:1px}
+.bar{display:flex;gap:6px;margin-top:22px}
+.bar>div{position:relative;width:128px;height:64px;background:#141c25;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff14}
+.bar>div img{width:100%;height:100%;display:block;border-radius:4px}
+.bar>div b{position:absolute;left:-1px;top:-8px;background:#e9eef2;color:#0b1017;font:12px Archivo;border-radius:4px;padding:1px 6px}
+.bar>div.on{box-shadow:0 0 0 2px #fff}
+.inv .side-info{width:240px;font-size:14px;line-height:1.45;color:#aab6be}
+.inv .side-info img{width:100%;border-radius:6px;margin-bottom:12px;display:block}
+.inv .side-info strong{color:#fff;font:18px Archivo;display:block;text-transform:uppercase}
+.inv .side-info em{font-style:normal;font-weight:700}
+.cut{display:flex;flex-direction:column;gap:16px;align-items:center}
+.cut .pair{display:flex;gap:16px}
+.cut .chk{background:repeating-conic-gradient(#cfd4d6 0 25%,#f4f6f6 0 50%) 0 0/22px 22px;border-radius:10px;padding:18px}
+.cut .org{background:#ec7a2c;border-radius:10px;padding:18px}
+.cut .wht{background:#fff;border-radius:10px;padding:18px;border:1px solid var(--line)}
+.cut img{display:block;width:min(32vw,540px)}
+.cut .zoom img{width:min(26vw,420px);image-rendering:pixelated}
+.side{position:absolute;top:50%;transform:translateY(-50%);border:1px solid #21352d45;border-radius:50%;width:48px;height:48px;background:#fafbf647;z-index:3}
+.side:hover,.group button:hover{background:#fff;color:var(--ink)}
+#prev{left:var(--pad)}#next{right:var(--pad)}
+.tools{position:absolute;bottom:clamp(14px,3vh,34px);left:var(--pad);right:var(--pad);justify-content:space-between;pointer-events:none;z-index:3}
+.tools>*{pointer-events:all}
+.tools .row{color:var(--dull);font-size:14px;gap:11px}
+.tools .row svg.i{width:24px}
+.group{gap:2px;background:#fafaf5ea;border:1px solid #111d1d25;border-radius:10px;padding:4px;box-shadow:0 3px 8px #2b3c3207}
+.group button{border-radius:6px;min-width:36px;height:35px;font-size:14px;font-weight:600}
+#views{position:absolute;left:50%;transform:translateX(-50%)}
+#views button,#fundos button{padding:0 14px}
+#views .on,#play.on,#fundos .on{background:var(--ink);color:white}
+#views #play{padding:0 9px;margin-left:3px}
+.group i{height:19px;width:1px;background:var(--line);margin:0 3px}
+#scale{font:13px Consolas,monospace;min-width:47px}
+#rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,.8fr);gap:clamp(8px,1vw,18px);padding:clamp(12px,2.2vh,26px) var(--pad);border-top:1px solid var(--line)}
+.item{position:relative;background:#e9ece6;border:1px solid #1c292519;border-radius:9px;overflow:hidden;flex-flow:column;justify-content:space-between;gap:0;flex-shrink:0;padding-top:10px}
+.item:hover{background:#dde2dc;color:inherit}
+.item.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#f4efe6}
+.item.on:before{content:'';position:absolute;right:10px;top:10px;width:8px;height:8px;background:var(--hot);border-radius:50%}
+.item .thumbs{display:flex;gap:4px}
+.item img{height:clamp(40px,min(4.2vw,7vh),76px);width:auto;border-radius:3px;transition:transform .22s}
+.item:hover img{transform:translateY(-3px)}
+.rail-x{}#rail .classe{display:flex;flex-direction:column;justify-content:center;gap:6px;color:var(--dull);font-size:14px;padding-left:6px}#rail .item b{font-weight:700;display:flex;align-items:center;gap:7px}#rail .item b i{width:10px;height:10px;border-radius:3px;box-shadow:inset 0 0 0 1px #0002}
+.item span{width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:8px 13px 10px;font:600 clamp(14px,1.15vw,20px) Bric,Arial}
+.item small{font-weight:400;color:#5a645f}
+#collection{padding:clamp(26px,4vh,52px) var(--pad);flex:1;overflow:auto}
+h2{font-size:clamp(29px,3.4vw,60px);margin:0 0 10px}
+.lead{color:var(--dull);max-width:960px;margin:0 0 18px;line-height:1.5}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 26px;font-size:14px;color:var(--dull)}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.prop{margin:0 0 34px}
+.prop header{all:unset;display:flex;align-items:baseline;gap:14px;margin-bottom:10px;flex-wrap:wrap}
+.prop h3{margin:0;font:24px Archivo;letter-spacing:-.04em;text-transform:uppercase;transform:skewX(-9deg)}
+.prop p{margin:0;color:var(--dull);flex:1;min-width:300px}
+.prop header a{border:1px solid var(--line);padding:7px 12px;border-radius:7px;font-size:13px;font-weight:700}
+.prop .cards{display:grid;grid-template-columns:repeat(6,minmax(0,150px));gap:8px}.prop .cards .vazio{border:1px dashed #1c292522;border-radius:9px}
+.prop .cards button{display:flex;flex-direction:column;gap:5px;border-radius:9px;padding:5px;background:#e9ece6;border:1px solid #1c292519}
+.prop .cards button:hover{background:#dde2dc}
+.prop .cards img{width:100%;display:block;border-radius:3px}
+.prop .cards span{font:600 12px Bric,Arial;display:flex;justify-content:space-between;width:100%;padding:0 2px}
+.prop .cards span small{font-weight:400;color:#5a645f;font-size:10px}
+.full header,.full #rail{display:none}
+.full .app{min-height:0}
+</style>
+<body><div class="app">
+<header>
+<div class="brand"><div class="logo">SHADYPORT</div><small>Ícones das armas · cartões de saque · Sombra</small></div>
+<nav><button class="on" id="one" data-icon="box">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
+<div class="downloads">
+<a id="download" href="downloads/cartoes-sombra.zip" download data-icon="down" title="PNG da variação atual, todas as armas e raridades (quadrado 256/128/64 e tira 512/256/128)"><span>PNG · Sombra</span></a>
+<a class="alt" href="downloads/recortes.zip" download data-icon="down" title="As 9 armas recortadas em PNG transparente"><span>Recortes</span></a>
+<a class="alt" href="downloads/gerador-cartoes.zip" download data-icon="down" title="Gerador Python (Pillow), armas.json com raridades e contagens, e a fonte"><span>Gerador</span></a>
+</div>
+</header>
+<main id="viewer">
+<div class="info" aria-live="polite"><small id="number"></small><h1 id="name"></h1><div id="desc"></div></div>
+<div class="status"><small>Arma</small><div class="group" id="chips"></div></div>
+<div id="orbit" role="group" aria-label="Usa a roda para ampliar. Com zoom, arrasta para deslocar." tabindex="0"><div id="stage"></div></div>
+<button class="side" id="prev" title="Arma anterior (←)" aria-label="Arma anterior" data-icon="left"></button>
+<button class="side" id="next" title="Arma seguinte (→)" aria-label="Arma seguinte" data-icon="right"></button>
+<div class="tools">
+<div class="row" data-icon="drag" id="hint"><span>Roda para ampliar · ← → arma · 1–6 raridade</span></div>
+<div class="group" id="views">
+<button id="v-cartao" class="on">Cartão</button><button id="v-tamanhos">64 · 128 · 256 px</button><button id="v-inventario">Inventário</button><button id="v-recorte">Recorte</button><i></i><button id="play" data-icon="play" title="Percorrer as armas" aria-label="Percorrer as armas"></button>
+</div>
+<div class="group"><button id="minus" data-icon="minus" title="Reduzir" aria-label="Reduzir"></button><button id="scale" title="Repor zoom">100%</button><button id="plus" data-icon="plus" title="Ampliar" aria-label="Ampliar"></button><i></i><button id="full" title="Expandir vista (F)" aria-label="Expandir vista" data-icon="full"></button></div>
+</div></main>
+<div id="rail"></div>
+<section id="collection" hidden>
+<h2>Coleção</h2>
+<p class="lead">Variação aprovada: <strong>Sombra</strong>, para as nove armas dos conceitos do Nano Banana, em todas as raridades que cada arma pode ter: o sniper só em Lendária e Covert, os dois rifles também em Épica e as restantes armas nas seis. A raridade muda o dano, não o desenho. Colunas da melhor para a pior. As contagens são provisórias. Clica num cartão para o inspecionar.</p>
+<div class="legend" id="legend"></div>
+<div id="props"></div>
+</section>
+</div><script src="dados.js?v=7"></script><script src="galeria.js?v=8"></script>
+</body></html>

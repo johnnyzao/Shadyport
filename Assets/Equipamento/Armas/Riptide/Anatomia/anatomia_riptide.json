@@ -1,0 +1,764 @@
+{
+ "results": [
+  {
+   "label": "mira",
+   "limites": {},
+   "colisoes": [],
+   "penetracao_arma": [],
+   "regioes": {
+    "r:palma": {
+     "mm": 26,
+     "em": "corpo"
+    },
+    "r:index": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:middle": {
+     "mm": -3,
+     "em": "corpo"
+    },
+    "r:ring": {
+     "mm": -5.2,
+     "em": "corpo"
+    },
+    "r:pinky": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:thumb": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:antebraco": {
+     "mm": 50,
+     "em": "corpo"
+    },
+    "l:palma": {
+     "mm": 5.2,
+     "em": "corpo"
+    },
+    "l:index": {
+     "mm": -6,
+     "em": "corpo"
+    },
+    "l:middle": {
+     "mm": 3,
+     "em": "corpo"
+    },
+    "l:ring": {
+     "mm": -3,
+     "em": "corpo"
+    },
+    "l:pinky": {
+     "mm": 12.7,
+     "em": "corpo"
+    },
+    "l:thumb": {
+     "mm": -12,
+     "em": "corpo"
+    },
+    "l:antebraco": {
+     "mm": 18.7,
+     "em": "corpo"
+    }
+   },
+   "cotovelos": [
+    8.3,
+    107.2
+   ],
+   "ombro_ext": [
+    0,
+    0
+   ],
+   "dedos_r": null,
+   "punho_pedido": {
+    "r": {
+     "flexao": -63.241169106291494,
+     "desvio": 7.199034885691173
+    },
+    "l": {
+     "flexao": -15.885186020109218,
+     "desvio": 10.409281016375441
+    }
+   },
+   "pulso_alvo_vs_obtido_mm": {
+    "r": 0,
+    "l": 53.5
+   },
+   "debug_r": {
+    "F_pedido_vs_obtido": 0,
+    "antebraco_vs_F_pedido": 66,
+    "antebraco_vs_N": 44,
+    "fore": [
+     0.72,
+     -0.17,
+     0.67
+    ],
+    "F": [
+     0,
+     0.64,
+     0.77
+    ],
+    "N": [
+     1,
+     0,
+     0
+    ],
+    "FA": [
+     0,
+     0.64,
+     0.77
+    ],
+    "NA": [
+     1,
+     0.02,
+     -0.02
+    ],
+    "cotovelo": [
+     -0.21,
+     -0.16,
+     0.07
+    ]
+   }
+  },
+  {
+   "label": "pronto",
+   "limites": {},
+   "colisoes": [
+    "braco_lâ†’tronco"
+   ],
+   "penetracao_arma": [
+    "l:thumb -13.2mm"
+   ],
+   "regioes": {
+    "r:palma": {
+     "mm": 26,
+     "em": "corpo"
+    },
+    "r:index": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:middle": {
+     "mm": -3,
+     "em": "corpo"
+    },
+    "r:ring": {
+     "mm": -5.2,
+     "em": "corpo"
+    },
+    "r:pinky": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:thumb": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:antebraco": {
+     "mm": 50,
+     "em": "corpo"
+    },
+    "l:palma": {
+     "mm": 8.5,
+     "em": "corpo"
+    },
+    "l:index": {
+     "mm": -6,
+     "em": "corpo"
+    },
+    "l:middle": {
+     "mm": 12.7,
+     "em": "corpo"
+    },
+    "l:ring": {
+     "mm": 20.5,
+     "em": "corpo"
+    },
+    "l:pinky": {
+     "mm": 21.4,
+     "em": "corpo"
+    },
+    "l:thumb": {
+     "mm": -13.2,
+     "em": "corpo"
+    },
+    "l:antebraco": {
+     "mm": 33,
+     "em": "corpo"
+    }
+   },
+   "cotovelos": [
+    8.3,
+    94.9
+   ],
+   "ombro_ext": [
+    0,
+    0
+   ],
+   "dedos_r": null,
+   "punho_pedido": {
+    "r": {
+     "flexao": -65.06696143403843,
+     "desvio": 7.70667037621309
+    },
+    "l": {
+     "flexao": -16.511726086254097,
+     "desvio": 10.796866195219616
+    }
+   },
+   "pulso_alvo_vs_obtido_mm": {
+    "r": 0,
+    "l": 97.4
+   },
+   "debug_r": {
+    "F_pedido_vs_obtido": 0,
+    "antebraco_vs_F_pedido": 68,
+    "antebraco_vs_N": 45,
+    "fore": [
+     0.71,
+     -0.38,
+     0.6
+    ],
+    "F": [
+     0,
+     0.44,
+     0.9
+    ],
+    "N": [
+     1,
+     0,
+     0
+    ],
+    "FA": [
+     0,
+     0.44,
+     0.9
+    ],
+    "NA": [
+     1,
+     0.02,
+     -0.01
+    ],
+    "cotovelo": [
+     -0.19,
+     -0.19,
+     0.06
+    ]
+   }
+  },
+  {
+   "label": "recarga_agarra",
+   "limites": {},
+   "colisoes": [],
+   "penetracao_arma": [
+    "l:thumb -18mm"
+   ],
+   "regioes": {
+    "r:palma": {
+     "mm": 26,
+     "em": "corpo"
+    },
+    "r:index": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:middle": {
+     "mm": -3,
+     "em": "corpo"
+    },
+    "r:ring": {
+     "mm": -5.2,
+     "em": "corpo"
+    },
+    "r:pinky": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:thumb": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:antebraco": {
+     "mm": 50,
+     "em": "corpo"
+    },
+    "l:palma": {
+     "mm": 6,
+     "em": "carregador"
+    },
+    "l:index": {
+     "mm": -3,
+     "em": "carregador"
+    },
+    "l:middle": {
+     "mm": 9,
+     "em": "carregador"
+    },
+    "l:ring": {
+     "mm": 27,
+     "em": "carregador"
+    },
+    "l:pinky": {
+     "mm": 50,
+     "em": "corpo"
+    },
+    "l:thumb": {
+     "mm": -18,
+     "em": "carregador"
+    },
+    "l:antebraco": {
+     "mm": 44.2,
+     "em": "corpo"
+    }
+   },
+   "cotovelos": [
+    51.3,
+    101.4
+   ],
+   "ombro_ext": [
+    0,
+    0
+   ],
+   "dedos_r": null,
+   "punho_pedido": {
+    "r": {
+     "flexao": -69.28666734684786,
+     "desvio": 10.075347420591914
+    },
+    "l": {
+     "flexao": 69.57672725186828,
+     "desvio": 49.53354042079262
+    }
+   },
+   "pulso_alvo_vs_obtido_mm": {
+    "r": 0,
+    "l": 0
+   },
+   "debug_r": {
+    "F_pedido_vs_obtido": 0,
+    "antebraco_vs_F_pedido": 72,
+    "antebraco_vs_N": 47,
+    "fore": [
+     0.72,
+     -0.33,
+     0.62
+    ],
+    "F": [
+     -0.07,
+     0.53,
+     0.85
+    ],
+    "N": [
+     0.99,
+     0.1,
+     0.01
+    ],
+    "FA": [
+     -0.07,
+     0.53,
+     0.85
+    ],
+    "NA": [
+     0.99,
+     0.12,
+     0
+    ],
+    "cotovelo": [
+     -0.2,
+     -0.18,
+     0.05
+    ]
+   }
+  },
+  {
+   "label": "recarga_solta",
+   "limites": {
+    "ombro_rotacao_l": 77.5
+   },
+   "colisoes": [
+    "baciaâ†’braco_l",
+    "braco_lâ†’tronco"
+   ],
+   "penetracao_arma": [
+    "l:thumb -18mm"
+   ],
+   "regioes": {
+    "r:palma": {
+     "mm": 26,
+     "em": "corpo"
+    },
+    "r:index": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:middle": {
+     "mm": -3,
+     "em": "corpo"
+    },
+    "r:ring": {
+     "mm": -5.2,
+     "em": "corpo"
+    },
+    "r:pinky": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:thumb": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:antebraco": {
+     "mm": 50,
+     "em": "corpo"
+    },
+    "l:palma": {
+     "mm": -6,
+     "em": "carregador"
+    },
+    "l:index": {
+     "mm": 3,
+     "em": "carregador"
+    },
+    "l:middle": {
+     "mm": -3,
+     "em": "carregador"
+    },
+    "l:ring": {
+     "mm": 6,
+     "em": "carregador"
+    },
+    "l:pinky": {
+     "mm": 9,
+     "em": "carregador"
+    },
+    "l:thumb": {
+     "mm": -18,
+     "em": "carregador"
+    },
+    "l:antebraco": {
+     "mm": 30,
+     "em": "carregador"
+    }
+   },
+   "cotovelos": [
+    12.2,
+    101.4
+   ],
+   "ombro_ext": [
+    0,
+    0
+   ],
+   "dedos_r": null,
+   "punho_pedido": {
+    "r": {
+     "flexao": -69.28666734684786,
+     "desvio": 10.075347420591914
+    },
+    "l": {
+     "flexao": 51.2846963466728,
+     "desvio": 31.83522453522257
+    }
+   },
+   "pulso_alvo_vs_obtido_mm": {
+    "r": 0,
+    "l": 0
+   },
+   "debug_r": {
+    "F_pedido_vs_obtido": 0,
+    "antebraco_vs_F_pedido": 72,
+    "antebraco_vs_N": 47,
+    "fore": [
+     0.72,
+     -0.33,
+     0.62
+    ],
+    "F": [
+     -0.07,
+     0.53,
+     0.85
+    ],
+    "N": [
+     0.99,
+     0.1,
+     0.01
+    ],
+    "FA": [
+     -0.07,
+     0.53,
+     0.85
+    ],
+    "NA": [
+     0.99,
+     0.12,
+     0
+    ],
+    "cotovelo": [
+     -0.2,
+     -0.18,
+     0.05
+    ]
+   }
+  },
+  {
+   "label": "recarga_novo",
+   "limites": {
+    "ombro_rotacao_l": 91.1
+   },
+   "colisoes": [
+    "baciaâ†’braco_l",
+    "braco_lâ†’tronco"
+   ],
+   "penetracao_arma": [
+    "l:thumb -18mm"
+   ],
+   "regioes": {
+    "r:palma": {
+     "mm": 26,
+     "em": "corpo"
+    },
+    "r:index": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:middle": {
+     "mm": -3,
+     "em": "corpo"
+    },
+    "r:ring": {
+     "mm": -5.2,
+     "em": "corpo"
+    },
+    "r:pinky": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:thumb": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:antebraco": {
+     "mm": 50,
+     "em": "corpo"
+    },
+    "l:palma": {
+     "mm": -6,
+     "em": "carregador"
+    },
+    "l:index": {
+     "mm": -3,
+     "em": "carregador"
+    },
+    "l:middle": {
+     "mm": -3,
+     "em": "carregador"
+    },
+    "l:ring": {
+     "mm": 6,
+     "em": "carregador"
+    },
+    "l:pinky": {
+     "mm": 11.2,
+     "em": "carregador"
+    },
+    "l:thumb": {
+     "mm": -18,
+     "em": "carregador"
+    },
+    "l:antebraco": {
+     "mm": 33.2,
+     "em": "carregador"
+    }
+   },
+   "cotovelos": [
+    8.3,
+    101.4
+   ],
+   "ombro_ext": [
+    0,
+    0
+   ],
+   "dedos_r": null,
+   "punho_pedido": {
+    "r": {
+     "flexao": -69.28666734684786,
+     "desvio": 10.075347420591914
+    },
+    "l": {
+     "flexao": 47.552708425901685,
+     "desvio": 14.251085342349885
+    }
+   },
+   "pulso_alvo_vs_obtido_mm": {
+    "r": 0,
+    "l": 18.7
+   },
+   "debug_r": {
+    "F_pedido_vs_obtido": 0,
+    "antebraco_vs_F_pedido": 72,
+    "antebraco_vs_N": 47,
+    "fore": [
+     0.72,
+     -0.33,
+     0.62
+    ],
+    "F": [
+     -0.07,
+     0.53,
+     0.85
+    ],
+    "N": [
+     0.99,
+     0.1,
+     0.01
+    ],
+    "FA": [
+     -0.07,
+     0.53,
+     0.85
+    ],
+    "NA": [
+     0.99,
+     0.12,
+     0
+    ],
+    "cotovelo": [
+     -0.2,
+     -0.18,
+     0.05
+    ]
+   }
+  },
+  {
+   "label": "recarga_encaixe",
+   "limites": {},
+   "colisoes": [],
+   "penetracao_arma": [
+    "l:thumb -18mm"
+   ],
+   "regioes": {
+    "r:palma": {
+     "mm": 26,
+     "em": "corpo"
+    },
+    "r:index": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:middle": {
+     "mm": -3,
+     "em": "corpo"
+    },
+    "r:ring": {
+     "mm": -5.2,
+     "em": "corpo"
+    },
+    "r:pinky": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:thumb": {
+     "mm": -4.2,
+     "em": "corpo"
+    },
+    "r:antebraco": {
+     "mm": 50,
+     "em": "corpo"
+    },
+    "l:palma": {
+     "mm": 6,
+     "em": "carregador"
+    },
+    "l:index": {
+     "mm": -3,
+     "em": "carregador"
+    },
+    "l:middle": {
+     "mm": 9,
+     "em": "carregador"
+    },
+    "l:ring": {
+     "mm": 27,
+     "em": "carregador"
+    },
+    "l:pinky": {
+     "mm": 50,
+     "em": "corpo"
+    },
+    "l:thumb": {
+     "mm": -18,
+     "em": "carregador"
+    },
+    "l:antebraco": {
+     "mm": 44.2,
+     "em": "corpo"
+    }
+   },
+   "cotovelos": [
+    51.3,
+    101.4
+   ],
+   "ombro_ext": [
+    0,
+    0
+   ],
+   "dedos_r": null,
+   "punho_pedido": {
+    "r": {
+     "flexao": -69.28666734684786,
+     "desvio": 10.075347420591914
+    },
+    "l": {
+     "flexao": 69.57672725186828,
+     "desvio": 49.53354042079262
+    }
+   },
+   "pulso_alvo_vs_obtido_mm": {
+    "r": 0,
+    "l": 0
+   },
+   "debug_r": {
+    "F_pedido_vs_obtido": 0,
+    "antebraco_vs_F_pedido": 72,
+    "antebraco_vs_N": 47,
+    "fore": [
+     0.72,
+     -0.33,
+     0.62
+    ],
+    "F": [
+     -0.07,
+     0.53,
+     0.85
+    ],
+    "N": [
+     0.99,
+     0.1,
+     0.01
+    ],
+    "FA": [
+     -0.07,
+     0.53,
+     0.85
+    ],
+    "NA": [
+     0.99,
+     0.12,
+     0
+    ],
+    "cotovelo": [
+     -0.2,
+     -0.18,
+     0.05
+    ]
+   }
+  }
+ ],
+ "sdf": {
+  "corpo": 80023,
+  "carregador": 8943,
+  "manivela": 783
+ },
+ "nota": "Verificador em browser (anatomia.js do estudo de knockdown + SDF de 3 mm da SM_Riptide.glb), tolerancia 1,2 cm, 18/12/2026. Parametros: phi=60, cz=3, re=-.2,-.08,0, ads=.06,-.14,.31. Nao validado no Unreal."
+}

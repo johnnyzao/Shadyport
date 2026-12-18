@@ -1,0 +1,8 @@
+Banco de anatomia da Crag (verificador anatomia.js do estudo de knockdown).
+Os GLB ficaram de fora para não duplicar 32 MB. Antes de abrir, copia-os para esta pasta:
+  Crag.glb   <- ../Crag.glb
+  Ladrao.glb <- output/knock-anim-1217/preview/Ladrao.glb (md5 5b71fe72ad2c...)
+  Rua_M.glb  <- output/knock-anim-1217/preview/Rua_M.glb  (md5 78e17a1d6d2d...)
+Serve a pasta por HTTP (python -m http.server) e abre index.html, ou corre run.mjs.
+Resultados: relatorio_A.json (poses), relatorio_B_recarga.json (variante B), relatorio_cara.json, capturas/.
+Resumo e propostas em ../Anatomia.md.

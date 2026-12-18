@@ -33,11 +33,10 @@ struct FShadyportConsumeTest
         };
         const FString Held=R.BodySupply && R.BodySupply->GetStaticMesh() ? R.BodySupply->GetStaticMesh()->GetName() : TEXT("none");
         const FVector Hand=R.GetMesh()->GetSocketLocation(TEXT("HandGrip_R"))-R.GetMesh()->GetBoneLocation(TEXT("pelvis"));
-        UE_LOG(LogTemp,Display,TEXT("PLATE_WATCH item=%d start=%d phase=%d first=%d body=%d view=%d gun=%d mesh=%s hand=%d armor=%d hp=%d hud=%d"),
+        UE_LOG(LogTemp,Display,TEXT("PLATE_WATCH item=%d start=%d phase=%d body=%d gun=%d mesh=%s hand=%d armor=%d hp=%d hud=%d"),
             int32(R.Consuming),FMath::RoundToInt32(R.ConsumeStart*1000.),
             FMath::RoundToInt32((Now-R.ConsumeStart)/FMath::Max(.001,R.ConsumeEnd-R.ConsumeStart)*100.),
-            int32(R.bShowingFirstPerson),int32(Seen(R.BodySupply)),int32(Seen(R.ViewSupply)),
-            int32(R.Prop->IsVisible() || R.OuterProp->IsVisible()),*Held,FMath::RoundToInt32(Hand.Z*10.),
+            int32(Seen(R.BodySupply)),int32(R.OuterProp->IsVisible()),*Held,FMath::RoundToInt32(Hand.Z*10.),
             int32(R.Armor),int32(R.HP),FMath::RoundToInt32(R.LocalPlateDisplay.Visible*10.f));
     }
 
@@ -48,7 +47,7 @@ struct FShadyportConsumeTest
         using namespace ShadyportTrade;
         static constexpr int Items[]={Plate,Dobra,Cocaine,Fonte,Conserva,Posto,Estiva,Lota,Bica};
         constexpr int N=UE_ARRAY_COUNT(Items);
-        static int Seen=0, Last=-1, Switched=0, Released=0;
+        static int Seen=0, Last=-1, Released=0;
         static bool RemoteSeated=false;
         static bool Passed=true, Done=false;
         if (Done || R.IsBot()) return;
@@ -123,7 +122,7 @@ struct FShadyportConsumeTest
             if (!R.Consuming || ShownAt<R.ConsumeStart+.2 || Now>R.ConsumeEnd-.1) return;
             if (R.Consuming==Plate && Now>=R.ConsumeStart+1.72)
             {
-                if (R.BodySupply && R.ViewSupply && !R.BodySupply->IsVisible() && !R.ViewSupply->IsVisible())
+                if (R.BodySupply && !R.BodySupply->IsVisible())
                     RemoteSeated=true;
                 return;
             }
@@ -136,7 +135,7 @@ struct FShadyportConsumeTest
                 FString Folder;
                 if (FParse::Value(FCommandLine::Get(),TEXT("ConsumeShots="),Folder))
                     FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("remote%02d.png"),I),false,false);
-                Passed &= R.BodySupply && R.BodySupply->IsVisible()==!Wear(Items[I]) && !R.ViewSupply->IsVisible();
+                Passed &= R.BodySupply && R.BodySupply->IsVisible()==!Wear(Items[I]);
                 UE_LOG(LogTemp,Display,TEXT("consume remote %d mask %d"),Items[I],Seen);
             }
             // The host repeats the plate in every pass. The deadline above fails a seat never seen.
@@ -175,31 +174,21 @@ struct FShadyportConsumeTest
             if (Step<4*N)
             {
                 const int Id=Items[Step%N];
-                const bool Switch=Id==Plate && Within>=.8;
-                const bool First=((Step/N)%2==0)!=Switch;
-                R.PerspectiveOptions.Mode=First ? ShadyportSettings::EPerspectiveMode::First : ShadyportSettings::EPerspectiveMode::Third;
                 const bool bStrafe=Step>=2*N;
                 R.ConsumeStart=Start+Pass*PassSeconds+Index*1.25+(Index ? Extra : 0.);
                 R.ConsumeEnd=R.ConsumeStart+(Id==Plate ? ShadyportRules::PlateSeconds : 1.);
                 R.Consuming=Now<R.ConsumeEnd ? Id : 0;
                 if (bStrafe) R.AddMovementInput(R.GetActorRightVector(),Step%2 ? -.3f : .3f);
-                if (Switch && R.BodySupply && R.ViewSupply && R.bShowingFirstPerson==First)
-                {
-                    if (Shown>=.85 && Within<1.6 && R.BodySupply->IsVisible() &&
-                        R.ViewSupply->IsVisible() && R.ViewSupply->bOwnerNoSee==!First &&
-                        R.BodySupply->bOwnerNoSee==First && R.BodySupply->GetStaticMesh())
-                        Switched|=1<<Pass;
-                    if (Shown>=1.64 && Within<2. && !R.BodySupply->IsVisible() && !R.ViewSupply->IsVisible())
-                        Released|=1<<Pass;
-                }
+                // The plate leaves the hand once it is seated in the vest.
+                if (Id==Plate && R.BodySupply && Shown>=1.64 && Within<2. && !R.BodySupply->IsVisible())
+                    Released|=1<<Pass;
                 if (Step==Last || Now<R.ConsumeStart+.54 || ShownAt<R.ConsumeStart+.3 || !R.Consuming) return;
                 Last=Step;
                 ++Seen;
-                const bool Ok=R.bShowingFirstPerson==First && R.BodySupply && R.ViewSupply &&
-                    R.BodySupply->IsVisible()==!Wear(Id) && R.ViewSupply->IsVisible()==!Wear(Id) &&
-                    !R.BodySupply->GetComponentTransform().ContainsNaN() && !R.ViewSupply->GetComponentTransform().ContainsNaN();
+                const bool Ok=R.BodySupply && R.BodySupply->IsVisible()==!Wear(Id) &&
+                    !R.BodySupply->bOwnerNoSee && !R.BodySupply->GetComponentTransform().ContainsNaN();
                 Passed &= Ok;
-                UE_LOG(LogTemp,Display,TEXT("consume step %d id %d first %d ok %d"),Step,Id,R.bShowingFirstPerson,Ok);
+                UE_LOG(LogTemp,Display,TEXT("consume step %d id %d ok %d"),Step,Id,Ok);
                 FString Folder;
                 if (!bStrafe && FParse::Value(FCommandLine::Get(),TEXT("ConsumeShots="),Folder))
                     FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("use%02d.png"),Step),false,false);
@@ -207,8 +196,8 @@ struct FShadyportConsumeTest
             }
             R.Consuming=0;
             if (ShownAt<Start+4*PassSeconds) return;
-            Passed &= Seen==4*N && Switched==15 && Released==15 && !R.bSupplyShown;
-            UE_LOG(LogTemp,Display,TEXT("consume steps %d switched %d released %d shown %d"),Seen,Switched,Released,int32(R.bSupplyShown));
+            Passed &= Seen==4*N && Released==15 && !R.bSupplyShown;
+            UE_LOG(LogTemp,Display,TEXT("consume steps %d released %d shown %d"),Seen,Released,int32(R.bSupplyShown));
         }
         Done=true;
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s consume_pose"),Passed ? TEXT("PASS") : TEXT("FAIL"));

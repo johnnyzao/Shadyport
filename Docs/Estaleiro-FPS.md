@@ -1,5 +1,7 @@
 # Doca 07 · revisão FPS
 
+> **Arquivo · 18 de dezembro de 2026.** A primeira pessoa foi retirada do jogo. As secções sobre ADS, braços e vista de primeira pessoa ficam como histórico; as decisões estão em [Futuro · Primeira pessoa](Futuro/PrimeiraPessoa/README.md). A precisão e a dispersão das armas continuam a valer na terceira pessoa.
+
 A direção e a integração FPS passam para Fernando Pessoa. Animação e áudio trabalharam em paralelo. A decisão de identidade sonora e de equilíbrio competitivo pertence ao jogador.
 
 ## Precisão em primeira pessoa

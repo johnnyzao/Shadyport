@@ -9,7 +9,6 @@ namespace
 {
     constexpr TCHAR Section[]=TEXT("Shadyport.Keys");
     constexpr TCHAR LegacySection[]=TEXT("Shadyport.MatchSettings");
-    constexpr TCHAR LegacyPerspective[]=TEXT("PerspectiveKey");
     constexpr TCHAR LegacyPing[]=TEXT("PingMouseButton");
 
     struct FAction
@@ -21,6 +20,7 @@ namespace
 
     const FAction& Entry(EShadyportAction Action)
     {
+        // Same order as EShadyportAction: the index is the action.
         static const FAction Actions[ShadyportKeys::Count]={
             {TEXT("Forward"),TEXT("Move forward"),EKeys::W},
             {TEXT("Backward"),TEXT("Move back"),EKeys::S},
@@ -35,8 +35,8 @@ namespace
             {TEXT("Aim"),TEXT("Aim"),EKeys::RightMouseButton},
             {TEXT("Reload"),TEXT("Reload"),EKeys::R},
             {TEXT("Swap"),TEXT("Swap with Ember"),EKeys::Q},
-            {TEXT("Perspective"),TEXT("Switch perspective"),EKeys::Z},
             {TEXT("Shoulder"),TEXT("Switch shoulder"),EKeys::N},
+            {TEXT("Pendant"),TEXT("Weapon charm"),EKeys::J},
 
             {TEXT("Use"),TEXT("Interact"),EKeys::E},
             {TEXT("Inventory"),TEXT("Personal inventory"),EKeys::B},
@@ -45,7 +45,6 @@ namespace
             {TEXT("Drop"),TEXT("Drop the bag"),EKeys::G},
             {TEXT("Pass"),TEXT("Throw the bag"),EKeys::V},
             {TEXT("Caldeira"),TEXT("Caldera"),EKeys::U},
-            {TEXT("Pendant"),TEXT("Weapon charm"),EKeys::J},
             {TEXT("Ping"),TEXT("Ping"),EKeys::MiddleMouseButton},
             {TEXT("PingSecond"),TEXT("Ping · 2nd key"),EKeys::Y},
             {TEXT("Map"),TEXT("Map"),EKeys::M},
@@ -53,6 +52,7 @@ namespace
             {TEXT("Report"),TEXT("Report"),EKeys::C},
             {TEXT("Guide"),TEXT("Guide"),EKeys::H},
             {TEXT("Menu"),TEXT("Open settings"),EKeys::Escape},
+            {TEXT("FastMove"),TEXT("Quick move"),EKeys::LeftControl},
 
             {TEXT("Slot1"),TEXT("Hotbar 1"),EKeys::One},
             {TEXT("Slot2"),TEXT("Hotbar 2"),EKeys::Two},
@@ -84,7 +84,6 @@ namespace
             {TEXT("Trial3"),TEXT("Practice · targets and cars"),EKeys::F7},
             {TEXT("Trial4"),TEXT("Practice · eliminate bot"),EKeys::F8},
             {TEXT("Leave"),TEXT("Leave to base"),EKeys::Home},
-            {TEXT("FastMove"),TEXT("Quick move"),EKeys::LeftControl},
         };
         return Actions[FMath::Clamp(int32(Action),0,ShadyportKeys::Count-1)];
     }
@@ -202,13 +201,7 @@ void ShadyportKeys::Load()
     for (int32 I=0;I<2*Count;++I) S.Keys[I]=I<Count ? Default(EShadyportAction(I)) : FKey();
     if (UseConfig())
     {
-        // Keep the perspective key chosen before the full key map existed.
         FString Stored;
-        if (GConfig->GetString(LegacySection,LegacyPerspective,Stored,GGameUserSettingsIni))
-        {
-            const FKey Key{FName(*Stored)};
-            if (Bindable(Key)) S.Keys[int32(EShadyportAction::Perspective)]=Key;
-        }
         // The ping button used to be a separate choice between the wheel and the side buttons.
         int32 PingChoice=0;
         if (GConfig->GetInt(LegacySection,LegacyPing,PingChoice,GGameUserSettingsIni) && (PingChoice==1 || PingChoice==2))
@@ -354,23 +347,22 @@ void ShadyportKeys::FEditor::Move(const FKey& Key,int32 Extras)
     if (Row>=Count)
     {
         if (Side && Extras) Row=Count+(Row-Count+Side+Extras)%Extras;
-        else if (Step) Row=Step>0 ? (Row==Count ? 0 : Rows) : (Row==Count ? 3*Rows-1 : int32(EShadyportAction::FastMove)-1);
+        else if (Step) Row=Step>0 ? (Row==Count ? 0 : Rows) : (Row==Count ? 3*Rows-1 : Count-1);
         return;
     }
-    const int32 Special=int32(EShadyportAction::FastMove),Last=Special-1;
-    const bool Right=Row==Special || (Row/Rows)%2==1;
+    const int32 Last=Count-1;
+    const bool Right=(Row/Rows)%2==1;
     if (Side)
     {
-        if (bAlt==(Side>0)) Row=Row==Special ? Rows-1 : FMath::Min(Row+(Right ? -Rows : Rows),Last);
+        if (bAlt==(Side>0)) Row=FMath::Min(Row+(Right ? -Rows : Rows),Last);
         bAlt=!bAlt;
     }
     else if (Step)
     {
-        if (Row==Special) Row=Step>0 ? 3*Rows : 2*Rows-1;
-        else if (Step>0 && (Row%Rows==Rows-1 || Row==Last))
-            Row=Row<Rows ? 2*Rows : Row<2*Rows ? Special : Extras ? Count+int32(Right) : Right ? Rows : 0;
+        if (Step>0 && (Row%Rows==Rows-1 || Row==Last))
+            Row=Row<Rows ? 2*Rows : Row<2*Rows ? 3*Rows : Extras ? Count+int32(Right) : Right ? Rows : 0;
         else if (Step<0 && Row%Rows==0)
-            Row=Row==3*Rows ? Special : Row==2*Rows ? Rows-1 : Extras ? Count+int32(Right) : Right ? Last : 3*Rows-1;
+            Row=Row==3*Rows ? 2*Rows-1 : Row==2*Rows ? Rows-1 : Extras ? Count+int32(Right) : Right ? Last : 3*Rows-1;
         else Row+=Step;
     }
 }

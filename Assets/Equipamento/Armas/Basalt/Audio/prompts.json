@@ -1,0 +1,178 @@
+{
+ "modelo": "eleven_text_to_sound_v3",
+ "flow": "qCaBwiHQASaWQgyWMkAg",
+ "tomadas": [
+  {
+   "gesto": "disparo",
+   "estado": "gerada",
+   "prompt": "Single semi-automatic 12-gauge combat shotgun shot, close-miked first person, dry outdoor, sharp punchy attack, short heavy low-mid body, quick natural tail that fades within 0.6 seconds, no reverb wash, no music, no shell casing, isolated",
+   "escolhida": "t3",
+   "razao": "ataque imediato, -20 dB aos 170 ms e -30 dB aos 310 ms (o anterior aprovado: 210/330 ms); 75 % da energia entre 200 Hz e 1 kHz",
+   "geracoes": [
+    {
+     "tomada": "t1",
+     "geracao": "vdZtQYiReCrPP8jltvIh",
+     "creditos": 50,
+     "original": "Originais/Basalt_disparo_t1_EL.wav"
+    },
+    {
+     "tomada": "t2",
+     "geracao": "Ys6UKfpEL5p8EL4mUre9",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_disparo_t2_EL.wav"
+    },
+    {
+     "tomada": "t3",
+     "geracao": "65r8c8sM88iyYTEKR8hX",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_disparo_t3_EL.wav"
+    },
+    {
+     "tomada": "t4",
+     "geracao": "TGxCI8MDBx9WdjDF8wIA",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_disparo_t4_EL.wav"
+    },
+    {
+     "tomada": "t5",
+     "geracao": "LN67JkZfmGPUyTqkP0yg",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_disparo_t5_EL.wav"
+    }
+   ]
+  },
+  {
+   "gesto": "vazio",
+   "estado": "gerada",
+   "prompt": "Dry fire of an empty shotgun: single trigger pull, firm metallic hammer click with a short muted thud from the polymer grip, very close, no ring, no gunshot, tail under 0.2 seconds, isolated",
+   "escolhida": "t1",
+   "razao": "clique único, cauda de 50 ms, ruído de fundo a -81 dB",
+   "geracoes": [
+    {
+     "tomada": "t1",
+     "geracao": "DVIPcLIV21XrrqrYvv30",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_vazio_t1_EL.wav"
+    },
+    {
+     "tomada": "t2",
+     "geracao": "4mGMBK1vD7XhDcZYfMmu",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_vazio_t2_EL.wav"
+    },
+    {
+     "tomada": "t3",
+     "geracao": "l2ZxnIEL6g74EPImnt1z",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_vazio_t3_EL.wav"
+    },
+    {
+     "tomada": "t4",
+     "geracao": "P3FsnbvgOh3bNXYTTZJq",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_vazio_t4_EL.wav"
+    }
+   ]
+  },
+  {
+   "gesto": "tambor_fora",
+   "estado": "gerada",
+   "prompt": "Releasing and pulling a heavy polymer drum magazine out of a shotgun: one firm latch press then a solid hollow plastic-and-steel unseat knock, close foley, short body, clean silence after, no rattle, no metallic ring, isolated",
+   "escolhida": "t1",
+   "razao": "um só toque, cauda de 40 ms, sem chocalhar",
+   "geracoes": [
+    {
+     "tomada": "t1",
+     "geracao": "R1RwheZ1zFjpgv92oHkJ",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_tambor_fora_t1_EL.wav"
+    },
+    {
+     "tomada": "t2",
+     "geracao": "ILM16SxU4Ft903mKXE1U",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_tambor_fora_t2_EL.wav"
+    },
+    {
+     "tomada": "t3",
+     "geracao": "tFaT6sfuKhfk1qIpjTDt",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_tambor_fora_t3_EL.wav"
+    },
+    {
+     "tomada": "t4",
+     "geracao": "dTiNO8memJ0ovWLH9kRa",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_tambor_fora_t4_EL.wav"
+    }
+   ]
+  },
+  {
+   "gesto": "tambor_dentro",
+   "estado": "gerada",
+   "prompt": "Seating a heavy polymer drum magazine into a shotgun: one decisive hollow plastic-and-steel locking clack with a soft secondary latch tap right after, close foley, damped, short tail, no ring, no rattle, isolated",
+   "escolhida": "t2",
+   "razao": "um encaixe, cauda de 35 ms, ruído de fundo a -73 dB",
+   "geracoes": [
+    {
+     "tomada": "t1",
+     "geracao": "Koa8EwoTcY09Us0d3SPo",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_tambor_dentro_t1_EL.wav"
+    },
+    {
+     "tomada": "t2",
+     "geracao": "XokhQxQrHHbEo0hF0o4x",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_tambor_dentro_t2_EL.wav"
+    },
+    {
+     "tomada": "t3",
+     "geracao": "pZjbQg8TVru2O8LvLhUn",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_tambor_dentro_t3_EL.wav"
+    },
+    {
+     "tomada": "t4",
+     "geracao": "KPFJdZCIUprcZYduiYpq",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_tambor_dentro_t4_EL.wav"
+    }
+   ]
+  },
+  {
+   "gesto": "manivela",
+   "estado": "gerada",
+   "prompt": "Shotgun charging handle racked once: quick pull back and spring-loaded slam forward, two close solid metal contacts, damped, no ringing, no continuous scraping, isolated",
+   "escolhida": "t2",
+   "razao": "dois contactos limpos (0,57 s atrás e 1,14 s à frente), recortados em separado",
+   "geracoes": [
+    {
+     "tomada": "t1",
+     "geracao": "PiwM2Iw0kBLxqMiTdHw7",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_manivela_t1_EL.wav"
+    },
+    {
+     "tomada": "t2",
+     "geracao": "Yz3qndbO3qJyE2RfOTRI",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_manivela_t2_EL.wav"
+    },
+    {
+     "tomada": "t3",
+     "geracao": "2MCB5As2cv3leyR860Lw",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_manivela_t3_EL.wav"
+    },
+    {
+     "tomada": "t4",
+     "geracao": "IUJDCQVFiz5MI4q4FCmW",
+     "creditos": 8.33,
+     "original": "Originais/Basalt_manivela_t4_EL.wav"
+    }
+   ]
+  }
+ ],
+ "creditos_total": 216.6
+}

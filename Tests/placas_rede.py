@@ -82,7 +82,7 @@ def begin():
     return start
 
 
-def verify(start, before, after, switched):
+def verify(start, before, after):
     """The same use on both screens. after is None when it was interrupted."""
     own, other = seen("thief", start), seen("civil", start)
     uses = [[s for s in view if s["item"] == PLATE] for view in (own, other)]
@@ -92,13 +92,10 @@ def verify(start, before, after, switched):
         held = during(use, 8, 74)
         check(held and all(s["mesh"] == "SM_Carvao" and not s["gun"] for s in held), "Carvao in hand", use)
     check(uses[0][0]["start"] == uses[1][0]["start"], "same start", uses)
-    check(all(s["body"] and not s["view"] for s in during(uses[1], 8, 74)), "seen by other player", uses[1])
-    # Exactly one of the two plates is visible to the owner, whichever view is active.
-    check(all(s["body"] + s["view"] == 1 for s in during(uses[0], 8, 74)), "one plate for owner", uses[0])
-    views = {s["first"] for s in uses[0]}
-    check(not switched or views == {0, 1}, "camera switched during gesture", uses[0])
+    check(all(s["body"] for s in during(uses[1], 8, 74)), "seen by other player", uses[1])
+    check(all(s["body"] for s in during(uses[0], 8, 74)), "plate seen by owner", uses[0])
     for view in (own, other):
-        check(view[-1]["item"] == 0 and not view[-1]["body"] and not view[-1]["view"] and
+        check(view[-1]["item"] == 0 and not view[-1]["body"] and
               view[-1]["mesh"] == "none", "hands released", view[-4:])
     if after is None:
         check(max(s["phase"] for use in uses for s in use) < 97, "gesture cut", uses[0][-3:])
@@ -106,7 +103,7 @@ def verify(start, before, after, switched):
         return
     for use in uses:
         seated = during(use, 82, 200)
-        check(not any(s["body"] or s["view"] for s in seated), "plate inside vest", use)
+        check(not any(s["body"] for s in seated), "plate inside vest", use)
     if during(uses[1], 82, 200):
         endings.append(after)
     # The engine may skip pose updates of remote bodies in slow frames. Count the uses where
@@ -147,16 +144,11 @@ def apply(vest, before, after, used, name=None):
         quick("police", "place front")
         time.sleep(1)
     start = begin()
-    old = seen("thief", start)[-1]["first"]
-    quick("thief", "tap view")
-    end = time.monotonic() + 1.2
-    while seen("thief", start)[-1]["first"] == old and time.monotonic() < end:
-        time.sleep(.03)
     if name and bay.args.capture:
         observer_frame(name + "-outro")
         bay.frame(name)
     finished(vest, after, len(VESTS[vest]), used)
-    verify(start, before, after, True)
+    verify(start, before, after)
 
 
 def interrupt(vest, before, damage, used):
@@ -170,7 +162,7 @@ def interrupt(vest, before, damage, used):
     finished(vest, left, len(VESTS[vest]), used)
     time.sleep(2)
     finished(vest, left, len(VESTS[vest]), used)
-    verify(start, before, None, False)
+    verify(start, before, None)
     print(f"PASS / vest={vest}, {damage} damage interrupts and keeps the plate", flush=True)
     return left
 

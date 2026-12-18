@@ -56,13 +56,13 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 
 ## Identidade obrigatória da câmara
 
-- Preserva a [regra aprovada da câmara](Docs/Identidade/Camera.md) em todas as funcionalidades novas. A pé, **Z** por defeito, reatribuível em **Teclas**, alterna entre as vistas fixas de primeira e terceira pessoa. Mantém disponíveis em **Definições** as três escolhas de **Perspetiva**, **Automática**, **Primeira** e **Terceira**.
-- **Automática** é a predefinição do Shadyport. Fora da mira, a câmara fica em terceira pessoa. Ao apontar com o botão direito, passa para primeira pessoa pela mira e regressa à terceira ao sair da mira. O botão esquerdo, sozinho, dispara com a vista e o campo de visão atuais. Preserva **Segurar** como modo de mira predefinido e **Alternar** como opção. Em **Ombro**, **Direito** é a predefinição e **Direito** ou **Esquerdo** fixam o lado na terceira pessoa, sem troca automática junto a paredes. **N**, reatribuível em **Teclas**, troca de ombro durante a partida. O campo de visão é fixo em 94° para todos, sem opção nas Definições nem tecla.
-- **Primeira** mantém a primeira pessoa e a mira do modelo. **Terceira** mantém a terceira pessoa, com aproximação sobre o ombro ao apontar. Os veículos usam a vista exterior para todos os lugares e recuperam a perspetiva escolhida ao sair. Ao alterar a câmara, mira, controlos, HUD de mira, veículos ou Definições, verifica a parte afetada destes comportamentos no Unreal, incluindo o ensaio de perspetiva da Baía.
+- Preserva a [regra aprovada da câmara](Docs/Identidade/Camera.md) em todas as funcionalidades novas. O Shadyport joga-se só em **terceira pessoa**. A primeira pessoa foi retirada a 18 de dezembro de 2026 e as decisões estão arquivadas em [Futuro · Primeira pessoa](Docs/Futuro/PrimeiraPessoa/README.md). Não a reintroduzas sem pedido explícito do jogador.
+- Ao apontar com o botão direito, a câmara aproxima-se sobre o ombro. O botão esquerdo, sozinho, dispara com a vista e o campo de visão atuais. Preserva **Segurar** como modo de mira predefinido e **Alternar** como opção. Em **Ombro**, **Direito** é a predefinição e **Direito** ou **Esquerdo** fixam o lado, sem troca automática junto a paredes. **N**, reatribuível em **Teclas**, troca de ombro durante a partida. O campo de visão é fixo em 94° para todos (85° a apontar), sem opção nas Definições nem tecla.
+- Os veículos usam a vista exterior para todos os lugares e devolvem a vista sobre o ombro ao sair. Ao alterar a câmara, mira, controlos, HUD de mira, veículos ou Definições, verifica a parte afetada destes comportamentos no Unreal.
 
 ## Identidade da mira
 
-- Preserva a [mira original](Docs/Identidade/Mira.md) como predefinição: a bolinha sem apontar e o ponto mais pequeno ao apontar pela mira da arma. O jogador pode trocá-la em **Definições → Mira**. Ao alterar o HUD, a câmara ou as armas, não mudes a predefinição nem a escolha guardada, e mantém válidos os códigos `FUGA…` já partilhados.
+- Preserva a [mira original](Docs/Identidade/Mira.md) como predefinição: a bolinha, também ao apontar sobre o ombro. O jogador pode trocá-la em **Definições → Mira**. Ao alterar o HUD, a câmara ou as armas, não mudes a predefinição nem a escolha guardada, e mantém válidos os códigos `FUGA…` já partilhados.
 
 ## Anatomia obrigatória das animações
 
@@ -123,7 +123,7 @@ Quando o utilizador pedir «Lançar versão alpha tester», ou algo equivalente,
 - **1. Conceito 2D (Nano Banana / gerador 2D):** gerar uma vista ortográfica limpa (perfil lateral para armas e props; frente, lado e costas para veículos e personagens), em fundo liso neutro, com iluminação difusa uniforme e sem sombras coladas, texto ou UI. Para ícones 2D de inventário, usar estilo ilustrado semi-realista com contorno escuro nítido, leitura forte a tamanho pequeno e fundo escuro sólido (`#18181B`) para recorte em `.png` transparente.
 - **2. Malha 3D e retopologia (Tripo Studio / Tripo MCP):** gerar em **Image-to-3D** a partir do conceito 2D aprovado (preferencialmente via MCP do Tripo). Aplicar **Retopologia / Smart Mesh** antes de exportar — nunca importar malhas brutas de ~2M de triângulos no Unreal. Orçamento alvo de geometria em **LOD0 (triângulos)**:
   - Props, itens e saque: **2k – 10k triângulos**
-  - Armas (1.ª e 3.ª pessoa): **15k – 35k triângulos**
+  - Armas (terceira pessoa): **15k – 35k triângulos**
   - Veículos: **35k – 75k triângulos**
   - Personagens completos equipados (corpo + roupa modular): **35k – 65k triângulos** em LOD0 (priorizar densidade na cara, mãos e silhueta, com **Normal Map / AO** *baked* do *high-poly* para não perder detalhe) + **LODs obrigatórios no Unreal** (LOD1/LOD2/LOD3 para distância na Baía)
   - Descarregar logo o `.glb` ou `.fbx` para o repositório/pasta de trabalho (o histórico de edição no Tripo Pro expira em 7 dias).
@@ -161,7 +161,7 @@ O jogador dirige a visão criativa e aprova os estudos que mudam a identidade do
 | Assets | Catálogo, modelos, materiais, personagens, provador e origem/licença dos recursos. | Entrada acessível no Menu de Administrador (`K`), escala e materiais validados no Unreal. |
 | Veículos | Condução, derrapagem, saída, ocupantes, colisões, mala e replicação. | Testar ocupação, inércia, obstáculos e divergências em rede. Usar o Maré GT de Impacto como referência. |
 | Combate e física dos impactos | Regras fictícias da partida, resposta visual aos eventos, sincronização, conforto e acessibilidade. | Testes com alvos de jogo, consistência de eventos cliente/servidor e legibilidade. |
-| Animação | Mãos, rig, locomoção, transições e câmara. | Primeira e terceira pessoa em movimento. O jogo corre sempre com o movimento completo, sem opção de movimento reduzido. Preservar o ragdoll aprovado. |
+| Animação | Mãos, rig, locomoção, transições e câmara. | Terceira pessoa em movimento, sobre os dois ombros. O jogo corre sempre com o movimento completo, sem opção de movimento reduzido. Preservar o ragdoll aprovado. |
 | Interface | Navegação, HUD, menu e definições. | Capturas nativas em formatos distintos, rato e teclado. Dicas de teclas da partida só em Definições. |
 | Áudio | Captação, licenças, mistura e variação. | Audição na partida. Não integrar as misturas de Assets/Partilhados/Audio/Estudos recusadas. |
 | Engenharia e rede | Arquitetura Unreal, autoridade do servidor, replicação, persistência, desempenho e ferramentas. | Testar ligações, reconexão, perfis antigos e compatibilidade da entrega quando aplicável. |

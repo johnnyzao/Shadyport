@@ -26,7 +26,7 @@ namespace
         const float Height=R.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+(R.bIsCrouched ? 29.f : 68.f);
         const float Offset=CastChecked<UShadyportBodyMesh>(R.GetMesh())->ShoulderHeight()-Height;
         FRotator Unused;
-        return ShadyportPerspective::Place(*R.GetWorld(),&R,Start,View,Third,Aim,Unused,Offset,Side);
+        return ShadyportPerspective::Place(*R.GetWorld(),&R,Start,View,Aim,Unused,Offset,Side);
     }
 
     FVector HeadCentre(const AShadyportCharacter& R);
@@ -208,9 +208,9 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
         if (Now>=EyesAt)
         {
             EyesAt=Now+.5;
-            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=client life=%d eyes=%s ahead=%s ownbody=%d downed=%d rendered=%d first=%d"),Life,
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=client life=%d eyes=%s ahead=%s ownbody=%d downed=%d rendered=%d"),Life,
                 *Runner.Eyes->GetRelativeLocation().ToCompactString(),*Mesh->DownEyeAhead().ToCompactString(),int32(Mesh->ShowsOwnBody()),
-                int32(Runner.Downed()),int32(Mesh->WasRecentlyRendered(.2f)),int32(Runner.ShowsFirstPerson()));
+                int32(Runner.Downed()),int32(Mesh->WasRecentlyRendered(.2f)));
         }
     }
     if (Life>1 || Shots>=2 || !Runner.OnFootNow()) return;
@@ -220,7 +220,7 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
     if (FVector::Dist2D(At,Runner.GetActorLocation())>1400 || FVector::Dist2D(At,Runner.GetActorLocation())<1000 ||
         !At.Equals(LastVictim,1.)) { LastVictim=At; StillSince=Now; return; }
     if (Now-StillSince<1.5 || Now<NextShot) return;
-    // After the respawn, look down the sights (first person in Automatic) as players do.
+    // After the respawn, aim over the shoulder as players do.
     if (Life==1 && !Runner.bAiming) Runner.StartAim();
     // Aim like a player: put the reticle (the camera centre) on the chest, then on the upper chest.
     // -ShadyportRespawnHead (RespawnNet.ps1 -Head) aims the second shot at the head this client draws.
@@ -231,7 +231,7 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
     PC->SetControlRotation(FRotator(Look.Pitch,Look.Yaw,0));
     if (!NextShot) { NextShot=Now+(Life ? 1. : .5); return; }
     // Same frame as the shot: what the camera shows and what the server formula gives from this client's state.
-    const float Third=Runner.Perspective.ThirdWeight(), Side=Runner.Shoulder.Side();
+    const float Third=1.f, Side=Runner.Shoulder.Side();
     const FVector Formula=ServerCamera(Runner,Runner.GetBaseAimRotation(),Third,Runner.Aim,Side);
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=client life=%d shot=%d gate ammo=%d reload=%.2f equip=%.2f next=%.2f clock=%.2f holstered=%d utility=%d sprint=%d model=%d/%d victim=%s look=%s"),
         Life,Shots+1,Runner.Ammo(),Runner.ReloadUntil,Runner.EquipUntil,Runner.NextAttempt,Runner.Clock(),int32(Runner.bHolstered),int32(Runner.Utility),

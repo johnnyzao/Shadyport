@@ -1,0 +1,34 @@
+Shadyport · Basalt (id interno Basalto) · Som · 18 de dezembro de 2026
+PCM 16 bits · mono · 48 kHz · ganho unitário (sem normalização gravada; a igualação de volume é só da galeria)
+
+GERADO (ElevenLabs, MCP elevenlabs, modelo eleven_text_to_sound_v3, influência do prompt 0,3, flow qCaBwiHQASaWQgyWMkAg, conta do jogador)
+Total: 21 gerações, 216.6 créditos (1.ª tomada de disparo a 50 no plano gratuito; as outras 20 a 8,33 com o desconto MCP).
+Prompts completos e ids de geração em prompts.json; todas as tomadas estão em Originais/ (WAV 48 kHz mono, sem edição).
+- disparo: escolhida t3 (ataque imediato, -20 dB aos 170 ms e -30 dB aos 310 ms (o anterior aprovado: 210/330 ms); 75 % da energia entre 200 Hz e 1 kHz). Geradas: t1 vdZtQYiReCrPP8jltvIh, t2 Ys6UKfpEL5p8EL4mUre9, t3 65r8c8sM88iyYTEKR8hX, t4 TGxCI8MDBx9WdjDF8wIA, t5 LN67JkZfmGPUyTqkP0yg
+- vazio: escolhida t1 (clique único, cauda de 50 ms, ruído de fundo a -81 dB). Geradas: t1 DVIPcLIV21XrrqrYvv30, t2 4mGMBK1vD7XhDcZYfMmu, t3 l2ZxnIEL6g74EPImnt1z, t4 P3FsnbvgOh3bNXYTTZJq
+- tambor_fora: escolhida t1 (um só toque, cauda de 40 ms, sem chocalhar). Geradas: t1 R1RwheZ1zFjpgv92oHkJ, t2 ILM16SxU4Ft903mKXE1U, t3 tFaT6sfuKhfk1qIpjTDt, t4 dTiNO8memJ0ovWLH9kRa
+- tambor_dentro: escolhida t2 (um encaixe, cauda de 35 ms, ruído de fundo a -73 dB). Geradas: t1 Koa8EwoTcY09Us0d3SPo, t2 XokhQxQrHHbEo0hF0o4x, t3 pZjbQg8TVru2O8LvLhUn, t4 KPFJdZCIUprcZYduiYpq
+- manivela: escolhida t2 (dois contactos limpos (0,57 s atrás e 1,14 s à frente), recortados em separado). Geradas: t1 PiwM2Iw0kBLxqMiTdHw7, t2 Yz3qndbO3qJyE2RfOTRI, t3 2MCB5As2cv3leyR860Lw, t4 IUJDCQVFiz5MI4q4FCmW
+Recorte: disparo alinhado ao ataque, 0,9 s, decaimento a partir de 0,35 s; gestos cortados à volta do pico
+(toque -30/+120 ms; tambor -60/+300 ms; manivela atrás -50/+160 ms, frente -50/+220 ms).
+
+REFERÊNCIA DO DIRETO 06 (Docs/Identidade/SomArmas/FUGA-Recargas-Direto.zip) · só para timbre/marcas e na proposta Anterior
+- 01-vaga.wav: saída 0,18–0,62 s e encaixe 0,74–1,25 s -> referência de ritmo da troca do tambor
+- 08-basalto.wav: ferrolho atrás 0,19–0,40 s e à frente 0,40–0,85 s -> referência da manivela
+- 09-basalto-vazio.wav: toque inicial 0–0,15 s -> referência do toque a vazio
+- Créditos de origem: Docs/Identidade/SomArmas/creditos.txt
+
+CONTACTOS (Docs/Identidade/Impactos02/banco.js)
+- Estalo aprovado: parede, metal, madeira, vidro, personagem; disparo anterior shot6_0 (referência "Anterior").
+- Polpa aprovada (par "pop"): cabeça, corpo.
+- Derivados provisórios por EQ/afinação de sons aprovados: proteção, pedra, desconhecido, chapa, janela, pneu, farol.
+  Créditos de origem: Docs/Identidade/Impactos02/creditos.txt
+
+APROVAÇÃO (18 dez 2026): o jogador escolheu Direto em todos os gestos (Propostas/Direto/).
+
+PROPOSTAS
+- Direto: sem processamento. Cinema: +4,5 dB a 150 Hz e três reflexões curtas (23/37/61 ms).
+- Tambor (nova): +5 dB a 320 Hz nos contactos do tambor, -3 dB acima de 5 kHz.
+- Seco (nova): portão pelo envelope, +2 dB a 3 kHz. Mola (nova): toque secundário a 16 ms (-10 dB, >900 Hz), +3 dB a 1,8 kHz.
+- Anterior (fora das cinco): Estalo shot6_0 + 08/09-basalto do Direto 06.
+Montagem: Scripts/basalt_som.py

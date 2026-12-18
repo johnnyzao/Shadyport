@@ -2,14 +2,9 @@
 
 **Predefinição escolhida pelo jogador · 15 de dezembro de 2026**
 
-O Shadyport arranca com duas miras. Cada jogador pode trocá-las por uma sua em **Definições → Mira**, e **Repor original** devolve estas:
+O Shadyport arranca com a bolinha original: 8 px a 1920 × 1080, com contorno até 13 px, em `#F8FAFF` com contorno `#162237` a 85% de opacidade. Acompanha o tamanho da janela e mantém-se ao apontar sobre o ombro. Cada jogador pode trocá-la por uma sua em **Definições → Mira**, e **Repor original** devolve-a.
 
-| Situação | Mira | Medida a 1920 × 1080 |
-| --- | --- | --- |
-| Sem apontar | Bolinha redonda | 8 px, com contorno até 13 px |
-| A apontar pela mira da arma, em primeira pessoa | Ponto quadrado, mais pequeno | 4 px, com contorno até 7 px |
-
-As duas usam `#F8FAFF` com contorno `#162237` a 85% de opacidade. Acompanham o tamanho da janela. Em terceira pessoa, apontar sobre o ombro mantém a bolinha. Novas funcionalidades não mudam esta predefinição nem a escolha guardada pelo jogador.
+O ponto pequeno de 4 px ao apontar pela mira da arma saiu com a primeira pessoa a 18 de dezembro de 2026 ([arquivo](../Futuro/PrimeiraPessoa/README.md)). Os códigos guardam ainda esses campos, para os códigos já partilhados continuarem válidos, mas o jogo ignora-os. Novas funcionalidades não mudam esta predefinição nem a escolha guardada pelo jogador.
 
 ## O que se pode mudar
 
@@ -19,9 +14,8 @@ A aba segue a lógica do editor que o Counter-Strike 2 recebeu no outono de 2026
 - **Movimento.** **Estática** nunca mexe. **Ao disparar** abre com cada tiro. **Dinâmica** abre também com a dispersão de movimento que o servidor aplica à arma equipada, projetada com o campo de visão atual. Parado ou a apontar, essa dispersão é zero. A abertura do disparo é só visual: no Shadyport, disparar parado não desvia o tiro.
 - **Medidas.** Comprimento ou raio até 40 px, espessura até 12 px e abertura. A cruz aceita abertura negativa. O ponto mede-se em percentagem da bolinha original.
 - **Pormenores.** Ponto central, forma em T e contorno completo, só em cima e à esquerda (**Meio**) ou nenhum.
-- **Ao apontar.** O ponto pequeno, com tamanho e cor próprios, ou a mesma mira que se usa sem apontar.
 - **Aviso de aliado.** Desligado de origem. Troca a mira por um X laranja quando o tiro acertaria num aliado. Usa as alianças das marcas no mapa, por isso na Baía só se aplica entre polícias.
-- **Cor.** Três cores com opacidade: mira, contorno e ponto ao apontar. O seletor tem plano de saturação e brilho, matiz, opacidade, doze amostras e código hexadecimal escrito no teclado.
+- **Cor.** Duas cores com opacidade: mira e contorno. O seletor tem plano de saturação e brilho, matiz, opacidade, doze amostras e código hexadecimal escrito no teclado.
 
 A pré-visualização mostra a mira ao tamanho real, com quatro fundos, ampliação de 3× e uma volta contínua de corrida, paragem e rajada. Um clique nela dispara.
 

@@ -1,0 +1,157 @@
+<!-- Banco de anatomia da recarga da Basalt (18 dez 2026). Corre com os módulos de output/knock-anim-1217/preview (motor.js, anatomia.js, cena.js, poses.js, three) e Basalt.glb + recarga.js na mesma pasta, servido por HTTP. ?step=1&v=normal,vazio -->
+<!doctype html><html lang="pt-PT"><meta charset="utf-8"><title>Basalt · banco de anatomia</title>
+<style>body{margin:0;background:#e4e7e2;font:13px Consolas,monospace}canvas{width:900px;height:640px;display:block}#out{white-space:pre;padding:8px}</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<body><canvas id="c"></canvas><div id="out">a carregar…</div>
+<script type="module">
+import * as T from 'three'
+import {stage,frame} from './cena.js'
+import {pose,clone} from './motor.js'
+import {STAND} from './poses.js'
+import {GLTFLoader} from './loaders/GLTFLoader.js'
+import * as R from './recarga.js'
+const out=document.getElementById('out'),log=s=>{out.textContent+=s+'\n'}
+console.log('A start');const S=await stage(document.getElementById('c'))
+const rig=S.patient;S.helper.group.visible=false;S.syringe.visible=false
+console.log('B stage ok');const gltf=await new GLTFLoader().loadAsync('./Basalt.glb')
+// Basalt.glb: cano em -X (eixos do Estaleiro). Embrulho: cano em +X, lado esquerdo em +Y, cima em +Z do referencial da arma.
+const gunRoot=new T.Group(),inner=gltf.scene;gunRoot.add(inner)
+inner.rotation.set(0,Math.PI,0) // -X -> +X ; glTF up Y -> trataremos o referencial da arma como (X,Z_gltf->Y?)
+S.scene.add(gunRoot)
+const body=inner.getObjectByName('Basalt_Body'),drumO=inner.getObjectByName('Basalt_Drum'),knobO=inner.getObjectByName('Basalt_ChargingHandle')
+const drumBind=drumO.position.clone(),drumQ=drumO.quaternion.clone(),knobBind=knobO.position.clone()
+// Referencial da arma (X cano, Y esquerda, Z cima) em coordenadas three do GLB rodado: X->X, Y->-Z, Z->Y.
+const g2t=([x,y,z])=>new T.Vector3(x,z,-y)
+// Pose da arma no mundo do rig (Y cima, +Z frente, +X esquerda da personagem): punho à frente do peito,
+// cano para a frente e 10° para baixo, rolada 25° (tambor para a mão esquerda).
+const GUN=new T.Matrix4()
+{const basis=new T.Matrix4().makeBasis(new T.Vector3(0,0,1),new T.Vector3(0,1,0),new T.Vector3(-1,0,0)) // three-X(cano)->+Z, three-Y(cima)->+Y, three-Z(direita arma)->-X
+ const tilt=new T.Matrix4().makeRotationX(10*Math.PI/180).premultiply(new T.Matrix4().makeRotationZ(25*Math.PI/180))
+ GUN.compose(new T.Vector3(-.13,1.16,.33),new T.Quaternion(),new T.Vector3(1,1,1)).multiply(tilt).multiply(basis)}
+gunRoot.matrixAutoUpdate=false;gunRoot.matrix.copy(GUN);gunRoot.updateMatrixWorld(true)
+const W=v=>g2t(v).applyMatrix4(GUN),Wd=v=>g2t(v).transformDirection(GUN)
+function handTarget(H,side){
+ const P=W(H.p),F=Wd(H.f).normalize(),N=Wd(H.n).normalize()
+ const wrist=P.clone().addScaledVector(F,-.075).addScaledVector(N,-.02)
+ const e=side==='r'?[-.36,1.0,.05]:[.34,.95,.12]
+ return {h:wrist.toArray(),e,f:F.toArray(),n:N.toArray(),g:H.g,tc:.3}
+}
+function apply(T_,v){
+ const d=R.drum(T_,v),k=R.knob(T_,v)
+ drumO.visible=!d.hidden
+ // Filhos do corpo usam o referencial do nó glTF (cano em -X, esquerda em +Z): arma (x,y,z) -> nó (-x,z,y).
+ const g2n=([x,y,z])=>new T.Vector3(-x,z,y),D=Math.PI/180
+ drumO.position.copy(drumBind).add(g2n(d.p))
+ const qy=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),d.r[1]*D),qp=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),d.r[0]*D),qr=new T.Quaternion().setFromAxisAngle(new T.Vector3(-1,0,0),d.r[2]*D)
+ drumO.quaternion.copy(qy.multiply(qp).multiply(qr)).multiply(drumQ)
+ knobO.position.copy(knobBind).add(g2n([-R.KNOB.travel*k,0,0]))
+ gunRoot.updateMatrixWorld(true)
+ const P=clone(STAND);P.armR=handTarget(R.RIGHT,'r');P.armL=handTarget(R.leftHand(T_,v),'l')
+ pose(rig,P)
+ if(window.__contact!==false){contactFingers();pushHands(P)}
+}
+// Último recurso: se a mão (palma incluída) ainda entra na arma, afasta-a ao longo da normal da palma.
+let HV=null;const push={r:0,l:0}
+function pushHands(P){
+ if(!HV){HV={r:[],l:[]};for(const [i,s] of surf.verts){const m=/^mao_([lr])/.exec(s);if(m)HV[m[1]].push(i)}}
+ for(const s of ['r','l']){
+  push[s]=0;if(penOf(HV[s])<=.012)continue
+  const arm=P['arm'+s.toUpperCase()],h0=arm.h.slice(),N=arm.n
+  const at=d=>{arm.h=h0.map((x,k)=>x-N[k]*d);pose(rig,P);contactFingers()}
+  let lo=0,hi=.05;at(hi);if(penOf(HV[s])>.012){push[s]=-1;continue}
+  for(let it=0;it<6;it++){const m=(lo+hi)/2;at(m);if(penOf(HV[s])<=.012)hi=m;else lo=m}
+  at(hi);push[s]=+(hi*100).toFixed(1)
+ }
+}
+// Contacto dos dedos: cada dedo (e o polegar) que entra na arma abre por bisseção até assentar à superfície.
+let FV=null;const FN=['index','middle','ring','pinky','thumb'],last={}
+function fingerVerts(){FV={r:FN.map(()=>[]),l:FN.map(()=>[])};const sk=surf.mesh.geometry.attributes.skinIndex,sw=surf.mesh.geometry.attributes.skinWeight,bn=surf.mesh.skeleton.bones
+ for(const [i] of surf.verts){let b=0,w=-1;for(let k=0;k<4;k++){const ww=sw.getComponent(i,k);if(ww>w){w=ww;b=sk.getComponent(i,k)}}
+  const m=/^(index|middle|ring|pinky|thumb)_0[23]_([lr])$/.exec(bn[b].name);if(m)FV[m[2]][FN.indexOf(m[1])].push(i)}}
+// Grelha de ocupação por malha (espaço local, 4 mm): dentro/fora por paridade numa varrida em X e profundidade por chanfro 3D.
+const CELL=.004,GRIDS=new Map()
+function gridOf(m){
+ if(GRIDS.has(m))return GRIDS.get(m)
+ const g=m.geometry;g.computeBoundingBox();const bb=g.boundingBox.clone().expandByScalar(.008)
+ const nx=Math.ceil((bb.max.x-bb.min.x)/CELL),ny=Math.ceil((bb.max.y-bb.min.y)/CELL),nz=Math.ceil((bb.max.z-bb.min.z)/CELL)
+ const solo=new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide}));solo.updateMatrixWorld(true)
+ const inside=new Uint8Array(nx*ny*nz),rc=new T.Raycaster(),o=new T.Vector3(),dir=new T.Vector3(1,0,0)
+ for(let k=0;k<nz;k++)for(let j=0;j<ny;j++){
+  o.set(bb.min.x,bb.min.y+(j+.5)*CELL,bb.min.z+(k+.5)*CELL);rc.set(o,dir);rc.far=bb.max.x-bb.min.x+.01
+  const hs=rc.intersectObject(solo,false).map(h=>h.distance).sort((a,b)=>a-b),xs=[]
+  for(const d of hs)if(!xs.length||d-xs[xs.length-1]>1e-5)xs.push(d)
+  for(let q=0;q+1<xs.length;q+=2){const a=Math.max(0,Math.floor(xs[q]/CELL)),b=Math.min(nx-1,Math.floor(xs[q+1]/CELL));for(let i=a;i<=b;i++)inside[(k*ny+j)*nx+i]=1}}
+ // profundidade (em células) até à superfície: chanfro 3D em duas passagens
+ const D=new Float32Array(nx*ny*nz);for(let i=0;i<D.length;i++)D[i]=inside[i]?1e9:0
+ const nb=[];for(let dz=-1;dz<=1;dz++)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const o2=(dz*ny+dy)*nx+dx;if(o2<0)nb.push([dx,dy,dz,Math.hypot(dx,dy,dz)])}
+ const pass=(sg)=>{const K=sg>0?[0,nz,1]:[nz-1,-1,-1],J=sg>0?[0,ny,1]:[ny-1,-1,-1],I=sg>0?[0,nx,1]:[nx-1,-1,-1]
+  for(let k=K[0];k!=K[1];k+=K[2])for(let j=J[0];j!=J[1];j+=J[2])for(let i=I[0];i!=I[1];i+=I[2]){const id=(k*ny+j)*nx+i;if(!D[id])continue;let v=D[id]
+   for(const [dx,dy,dz,w] of nb){const a=i-dx*sg,b=j-dy*sg,c=k-dz*sg;if(a<0||b<0||c<0||a>=nx||b>=ny||c>=nz)continue;const u=D[(c*ny+b)*nx+a]+w;if(u<v)v=u}D[id]=v}}
+ pass(1);pass(-1)
+ const G={bb,nx,ny,nz,D,inv:new T.Matrix4()};GRIDS.set(m,G);return G
+}
+const _l=new T.Vector3()
+function gridDepth(p){let w=0
+ for(const m of vis){const G=gridOf(m);G.inv.copy(m.matrixWorld).invert();_l.copy(p).applyMatrix4(G.inv)
+  const i=Math.floor((_l.x-G.bb.min.x)/CELL),j=Math.floor((_l.y-G.bb.min.y)/CELL),k=Math.floor((_l.z-G.bb.min.z)/CELL)
+  if(i<0||j<0||k<0||i>=G.nx||j>=G.ny||k>=G.nz)continue
+  const d=Math.max(0,G.D[(k*G.ny+j)*G.nx+i]-.5)*CELL*m.matrixWorld.getMaxScaleOnAxis();if(d>w)w=d}
+ return w}
+const _v=new T.Vector3()
+function penOf(list){surf.mesh.updateMatrixWorld(true);vis=meshes.filter(m=>m.visible);let w=0
+ for(const i of list){surf.mesh.getVertexPosition(i,_v);_v.applyMatrix4(surf.mesh.matrixWorld);const d=gridDepth(_v);if(d>w)w=d}return w}
+function contactFingers(){
+ if(!FV)fingerVerts()
+ for(const s of ['r','l']){
+  const base=rig.fingerC(s),over=base.slice();
+  const set=()=>{rig.fingers(s,over);rig.group.updateMatrixWorld(true);rig.skin?.follow()}
+  for(let i=0;i<5;i++){
+   if(penOf(FV[s][i])<=.010)continue
+   let lo=0,hi=1
+   for(let it=0;it<6;it++){const m=(lo+hi)/2;over[i]=base[i]*m;set();if(penOf(FV[s][i])<=.010)lo=m;else hi=m}
+   over[i]=base[i]*lo;set()
+   if(i===4&&penOf(FV[s][4])>.010){ // polegar ainda dentro: reduzir a oposição (fica rente à face em vez de abraçar)
+    let a=-.5,b=.2;for(let it=0;it<6;it++){const m=(a+b)/2;over[5]=m;set();if(penOf(FV[s][4])<=.010)a=m;else b=m}
+    over[5]=a;set()}
+  }
+  last[s]=over.map(x=>+x.toFixed(3))
+ }
+}
+// Pele mão/antebraço contra a arma: paridade de raios para dentro/fora e profundidade pela distância mínima.
+const meshes=[];inner.traverse(o=>{if(o.isMesh)meshes.push(o)})
+const ray=new T.Raycaster(),DIRS=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[.577,.577,.577],[-.577,.577,-.577],[.577,-.577,-.577],[-.577,-.577,.577]].map(a=>new T.Vector3(...a))
+const box=new T.Box3()
+let vis=[]
+function depthInGun(p){
+ let inside=0,minD=9
+ for(let k=0;k<6;k++){const d=DIRS[k];ray.set(p,d);ray.far=1.2;const hs=ray.intersectObjects(vis,false)
+  if(hs.length%2)inside++;if(hs.length)minD=Math.min(minD,hs[0].distance)
+  if(k==2&&inside==0)return 0}
+ return inside>=4?minD:0
+}
+console.log('C gun ok');const mc=new MessageChannel(),yieldNow=()=>new Promise(r=>{mc.port1.onmessage=()=>r();mc.port2.postMessage(0)})
+const surf=rig.surf
+function boneOf(i){const g=surf.mesh.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;let b=0,w=-1;for(let k=0;k<4;k++){const ww=sw.getComponent(i,k);if(ww>w){w=ww;b=si.getComponent(i,k)}}return surf.mesh.skeleton.bones[b].name}
+async function run(v){
+ const Q=new URLSearchParams(location.search),STEP=+(Q.get('step')||1);const N=Math.round(R.ACTIVE*24),rep={v,frames:N+1,romBad:[],self:[],gun:[],maxGun:0,where:''}
+ for(let f=0;f<=N;f+=STEP){
+  const T_=f/N;apply(T_,v);surf.measure();out.dataset.f=v+f
+  const lim=surf.limits();if(Object.keys(lim).length)rep.romBad.push({f,lim})
+  const col=surf.collisions(null,.012);if(col&&col.length)rep.self.push({f,n:col.length,first:col[0]})
+  box.setFromObject(inner).expandByScalar(.01);vis=meshes.filter(m=>m.visible)
+  let worst=0,seg=''
+  for(const [i,s] of surf.verts){if(!/^(mao|antebraco)/.test(s))continue;const p=surf.vp[i];if(!box.containsPoint(p))continue
+   const dd=depthInGun(p);if(dd>worst){worst=dd;seg=s+':'+boneOf(i)}}
+  if(worst>.012)rep.gun.push({f,depth_cm:+(worst*100).toFixed(2),seg})
+  if(worst>rep.maxGun){rep.maxGun=worst;rep.where=f+':'+seg}
+  ;(rep.curl=rep.curl||{})[f]={r:last.r,l:last.l,push_cm:{...push}}
+  await yieldNow();if(f%4==0){frame(S,900,640,'side',W([.15,0,.05]),1.6);S.renderer.render(S.scene,S.camera)}
+ }
+ rep.maxGun_cm=+(rep.maxGun*100).toFixed(2)
+ return rep
+}
+const res=[]
+for(const v of (new URLSearchParams(location.search).get('v')||'normal,vazio').split(',')){const r=await run(v);res.push(r);log(JSON.stringify(r))}
+console.log('FEITO')
+window.__result=res;log('FEITO')
+</script></body></html>

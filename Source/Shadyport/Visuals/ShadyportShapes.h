@@ -11,13 +11,12 @@ namespace ShadyportShapes
     UStaticMeshComponent* SafeModel(AActor* Owner,FVector Position);
 
     inline UStaticMeshComponent* Detail(UStaticMeshComponent* Parent, FVector Offset, FVector Size,
-        const TCHAR* Color, bool bFirstPerson = false)
+        const TCHAR* Color)
     {
         UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(Parent->GetOwner());
         Mesh->SetupAttachment(Parent);
         Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Mesh->SetCastShadow(false);
-        Mesh->SetOnlyOwnerSee(bFirstPerson);
         Mesh->SetStaticMesh(Parent->GetStaticMesh());
         Mesh->SetRelativeLocation(Offset / Parent->GetComponentScale());
         Mesh->SetRelativeScale3D(Size / 100.0 / Parent->GetComponentScale());

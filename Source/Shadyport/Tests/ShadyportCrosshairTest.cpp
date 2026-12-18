@@ -141,9 +141,7 @@ void AShadyportGallery::CrosshairProbe(const FString& Path)
         {6.8f,[Report,Click](AShadyportGallery& G){
             Click(G,ShadyportCrosshairPage::Reset);
             Report(TEXT("reset"),Current()==FStyle());
-            Click(G,Sight);
         }},
-        {7.2f,[Shot](AShadyportGallery&){ Shot(TEXT("apontar")); }},
         {7.6f,[Report](AShadyportGallery& G){
             G.Action(EKeys::Tab);
             Report(TEXT("next"),!G.SettingsPanel.OnCrosshair());

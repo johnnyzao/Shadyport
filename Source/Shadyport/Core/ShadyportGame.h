@@ -260,7 +260,6 @@ public:
     UPROPERTY(Replicated) double ReloadUntil = 0;
     UPROPERTY(Replicated) double EquipUntil = 0;
     int32 Capacity() const;
-    FVector EquipmentAnchor() const;
     int32 Ammo() const { return bCompact ? SpareCharge : Charge; }
     double Clock() const;
     bool Sliding() const;
@@ -277,7 +276,6 @@ public:
     float Sensitivity = .12f;
     float BaseFov = 94;
     ShadyportSettings::FPerspectiveOptions PerspectiveOptions;
-    bool ShowsFirstPerson() const { return bShowingFirstPerson; }
     int32 MasterVolume = 100;
     bool AdjustMatchSetting(EShadyportSetting Setting,int32 Direction);
     void SuspendMatchInput();
@@ -409,14 +407,13 @@ public:
     UFUNCTION(NetMulticast,Reliable) void Tumble(FVector_NetQuantizeNormal Direction);
 private:
     void LoadMatchSettings();
-    ShadyportPerspective::FState Perspective;
     ShadyportPerspective::FShoulder Shoulder;
     void UpdateShoulder(float DeltaSeconds);
-    bool bShowingFirstPerson=false;
-    void SetPerspectiveVisibility(bool bFirstPerson);
-    // Camera rig of the last aimed frame. Changing perspective or shoulder zoom keeps that world point under the reticle.
-    float KeptThird=-1.f,KeptAim=0.f,KeptSide=1.f;
-    FVector ShoulderCamera(const FVector& Eye,const FRotator& Look,float Third,float ShoulderAim,float Side) const;
+    // Tight corners pull the lens into the head: the own body is hidden from the owner until it clears.
+    void SetOwnBodyHidden(bool bHide);
+    // Camera rig of the last aimed frame. Changing shoulder zoom or side keeps that world point under the reticle.
+    float KeptAim=-1.f,KeptSide=1.f;
+    FVector ShoulderCamera(const FVector& Eye,const FRotator& Look,float ShoulderAim,float Side) const;
     void KeepAimPoint();
     friend bool ShadyportPings::Aim(AShadyportCharacter& Player, const APlayerController& Controller);
     friend bool ShadyportPings::Mark(AShadyportCharacter& Player, const FVector& WorldPoint);
@@ -440,10 +437,7 @@ private:
     FVector Reaction = FVector::ZeroVector;
     UPROPERTY() TObjectPtr<UCameraComponent> Eyes;
     UPROPERTY() TObjectPtr<UInputMappingContext> OnFoot;
-    UPROPERTY() TObjectPtr<USkeletalMeshComponent> Arms;
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> Prop;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> OuterProp;
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> LocalTag;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> RemoteTag;
     UPROPERTY() TObjectPtr<class UPointLightComponent> Flash;
 
@@ -488,7 +482,7 @@ private:
     // The owner's camera is over the left shoulder: other clients mirror the body into a left-handed hold.
     UPROPERTY(Replicated) bool bLeftHold = false;
     UFUNCTION(Server,Reliable) void ServerLeftHold(bool bLeft);
-    FShadyportReloadView ViewReload, WorldReload;
+    FShadyportReloadView WorldReload;
     int32 LastPose = -1;
     int32 LastModel = -1, LastPendant = -1;
     // Street character worn by this runner (ShadyportStreetRunner.cpp).
@@ -498,19 +492,14 @@ private:
     void UpdateStreet(bool bLocal);
     float FootWeight=0, CrouchBlend=0, SlideSpeed=0;
     int32 LastBodyLook = INDEX_NONE;
-    bool bPlainArms = false;
     float Gait = 0;
-    float Sway = 0;
     float Kick = 0;
     float KickSpeed = 0;
-    float Lean=0, Inertia=0, Dip=0, PrevVertical=0;
     // Supplies in the hand while Consuming (ShadyportConsumeRig.cpp).
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> ViewSupply;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> BodySupply;
     uint8 DressedSupply = 0;
     bool bSupplyShown = false;
     void UpdateConsume(bool bCarry);
-    void PoseConsumeView();
     double LastEcho=-10;
     double AnimStart=-1;
     float SlideBlend = 0;
@@ -535,8 +524,8 @@ private:
     void PlayReloadAudio(int32 Design,float Phase,float Seconds);
     void StopReloadAudio();
     void EmitPulse();
-    // Visible barrel tip: the camera model when bView, otherwise the model in the body's hands.
-    FVector MuzzlePoint(bool bView) const;
+    // Visible barrel tip of the model in the body's hands.
+    FVector MuzzlePoint() const;
     void Reload();
     void Swap();
     UFUNCTION(Server, Reliable) void ServerReload();
@@ -584,8 +573,9 @@ private:
     void TryPickup();
     void LeaveCase();
     UFUNCTION(Server, Reliable) void ServerInteract(int32 ExpectedRevision, bool bDrop);
-    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,int8 Side);
+    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ShoulderAim,int8 Side);
     void ServerAttempt_Implementation();
+    // Third>0 shoots from the shoulder lens (players), 0 from the eyes (bots and server-side attempts).
     void ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side=1.f);
     UFUNCTION(Client, Reliable) void ClientFeedback(bool bCleared);
 };

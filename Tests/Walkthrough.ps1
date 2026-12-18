@@ -11,18 +11,20 @@ param(
     [switch]$RemoteMotion,
     [switch]$ClientLocomotion,
     [switch]$Accessories,
-    [ValidateSet('Range','Duel','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','FleetLamps','HandlingTest','PerspectiveTest','LocomotionTest','CameraStudy')][string]$Scenario='Range',
+    [ValidateSet('Range','Duel','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','FleetLamps','ShoulderTest','LocomotionTest','CameraStudy')][string]$Scenario='Range',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Executable,
     [int]$Port=17847,
     [ValidateRange(0,200)][int]$LagMs=0,
     [ValidateSet(30,60,120)][int]$Fps=60,
     # Window size as WIDTHxHEIGHT, e.g. 1280x960 to check 4:3 stretched play.
-    [ValidatePattern('^\d{3,4}x\d{3,4}$')][string]$Resolution
+    [ValidatePattern('^\d{3,4}x\d{3,4}$')][string]$Resolution,
+    # Extra command-line switches for every process, e.g. '-LocomocaoGASP -PorteGASP' for the A/B studies.
+    [ValidatePattern('^(\s*-[A-Za-z][A-Za-z0-9_.=]*)*\s*$')][string]$Extra
 )
 $ErrorActionPreference='Stop'
 # The full shoulder check needs the mirrored pose update, which Unreal skips with NullRHI.
-if ($Scenario -eq 'PerspectiveTest' -and !$CarCamera -and !$Render) {
+if ($Scenario -eq 'ShoulderTest' -and !$CarCamera -and !$Render) {
     $Render=$true
     if (!$CaptureDirectory) { $NoCapture=$true }
 }
@@ -30,7 +32,7 @@ if ($RemoteMotion -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest' -or !$C
     throw 'RemoteMotion requires ViewTest -Pair -Render -CaptureDirectory.'
 }
 if ($Scenario -in 'FleetNet','FleetChain','FleetLamps' -and (!$Pair -or !$Render)) { throw 'Fleet tests require -Pair -Render for body mesh comparison.' }
-if ($Scenario -in 'HandlingTest','PerspectiveTest','CameraStudy' -and $Pair) { throw "$Scenario uses a standalone runner." }
+if ($Scenario -in 'ShoulderTest','CameraStudy' -and $Pair) { throw "$Scenario uses a standalone runner." }
 if ($ClientLocomotion -and (!$Pair -or $Scenario -ne 'LocomotionTest')) { throw 'ClientLocomotion requires LocomotionTest -Pair.' }
 if ($Accessories -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest')) { throw 'Accessories requires ViewTest -Pair -Render.' }
 $root=Split-Path -Parent $PSScriptRoot
@@ -67,14 +69,15 @@ function Start-ShadyportTest([string]$Role,[string]$Travel) {
         $flags+=' -ShadyportAtelier'
     }
     if ($CarCamera) {
-        if ($Scenario -ne 'PerspectiveTest') { throw 'CarCamera requires PerspectiveTest.' }
+        if ($Scenario -ne 'ShoulderTest') { throw 'CarCamera requires ShoulderTest.' }
         $flags+=' -ShadyportCarCamera'
     }
     $flags+=" -Shadyport$Scenario"
+    if ($Extra) { $flags+=' '+$Extra.Trim() }
     if ($Scenario -in 'FleetChain','FleetLamps') { $flags+=' -ShadyportFleetNet' }
     if ($Scenario -eq 'DriftExit') { $flags+=" -ShadyportDrift" }
     if ($Scenario -eq 'Settings') { $flags+=' -ShadyportKeys' }
-    if ($Scenario -eq 'PerspectiveTest' -or ($Scenario -eq 'LocomotionTest' -and !$Pair)) { $flags+=" -UseFixedTimeStep -FPS=$Fps" }
+    if ($Scenario -eq 'ShoulderTest' -or ($Scenario -eq 'LocomotionTest' -and !$Pair)) { $flags+=" -UseFixedTimeStep -FPS=$Fps" }
     if ($ClientLocomotion) { $flags+=' -ShadyportClientLocomotion' }
     if ($RemoteMotion) { $flags+=' -ShadyportRemoteMotion' }
     if ($Accessories) {
@@ -121,7 +124,7 @@ function Read-ShadyportResult([string]$Role) {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'SHADYPORT_TEST|SHADYPORT_VIEW|Set new viewmode|missing usage flag|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
-    if ($Scenario -in 'Duel','Varanda','Coast','Contacts','FleetNet','FleetChain','FleetLamps','HandlingTest','PerspectiveTest','LocomotionTest') {
+    if ($Scenario -in 'Duel','Varanda','Coast','Contacts','FleetNet','FleetChain','FleetLamps','ShoulderTest','LocomotionTest') {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'SHADYPORT_TEST|SHADYPORT_FLEET_NET|SHADYPORT_FLEET_LAMPS|SHADYPORT_CHECK|SHADYPORT_TRIAL|SHADYPORT_CONTACT|SHADYPORT_HANDLING|SHADYPORT_PERSPECTIVE|SHADYPORT_LOCOMOTION|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
@@ -226,7 +229,7 @@ try {
         if ($observations.host.Pits -ne $observations.client.Pits) { throw 'Replicated GT surface anchor differs' }
         Write-Output 'Contacts replicated 4 map marks, 50 GT marks with matching last anchor, and both GT damage states'
     }
-    if ($CaptureDirectory -or ($Render -and !$NoCapture -and $Scenario -notin 'Settings','HandlingTest')) {
+    if ($CaptureDirectory -or ($Render -and !$NoCapture -and $Scenario -ne 'Settings')) {
         $shots=Get-ChildItem -LiteralPath $run.FullName -Recurse -File -Filter '*.png' |
             Where-Object { $_.Directory.Name -eq 'Saved' }
         if ($shots -and !$CaptureDirectory) {
@@ -236,10 +239,6 @@ try {
     }
     if ($CaptureDirectory) {
         if (!$shots) { throw 'No screenshots found.' }
-        if ($Scenario -eq 'HandlingTest' -and
-            @($shots | Where-Object { $_.Name -like 'Handling-*.png' -and $_.Length -gt 10000 }).Count -ne 35) {
-            throw 'Expected five handling samples for each of the seven models.'
-        }
         if ($RemoteMotion) {
             if (@($shots | Where-Object { $_.Name -like 'Motion-*.png' -and $_.Length -gt 10000 }).Count -ne 12) {
                 throw 'Expected twelve remote motion samples.'

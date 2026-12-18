@@ -1,0 +1,8 @@
+Crag · disparo · ElevenLabs Sound Effects v3 (eleven_text_to_sound_v3), prompt influence 0.3, loop off
+Data: 18/12/2026 · 2 tomadas · 8,33 créditos cada (desconto MCP) · flow BAyAvL85C3WPepqROEry
+Gerações: A = RJAgXoq6Zfbyn2TMZ2Mm, B = buxUHl9qZeyaFfTYIkXn
+Prompt: Single bolt-action sniper rifle gunshot, close-miked, dry outdoor recording. One sharp, heavy crack with a tight low-end thump, clear fast attack, short natural tail that fades out cleanly within about 0.6 seconds. No echo cascade, no music, no ringing, no metallic clink, no bolt cycling, no voices. Game weapon sound effect, mono.
+Ficheiros: ElevenLabs/*.mp3 (originais), Crag_Disparo_EL_{A,B}.wav (PCM 16 bits, mono, 48 kHz, sem processamento)
+A: 0,60 s, pico -12,6 dBFS aos 27 ms, cauda -82 dB nos últimos 50 ms -> fonte das propostas da preview (normalizada a -1 dBFS).
+B: 0,60 s, pico -7,7 dBFS aos 82 ms (ataque tardio) -> arquivada.
+Estado: tomada A aprovada pelo jogador como Direto (18/12/2026) -> Aprovado/Crag_Disparo.wav. Não integrado no jogo.

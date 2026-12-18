@@ -1,0 +1,332 @@
+{
+ "propostas": {
+  "direto": {
+   "nome": "Direto",
+   "gestos": {
+    "recarga": {
+     "f": "direto/recarga.wav",
+     "lufs": -18.34,
+     "dur": 1.29
+    },
+    "recarga_vazio": {
+     "f": "direto/recarga_vazio.wav",
+     "lufs": -19.11,
+     "dur": 1.29
+    },
+    "disparo": {
+     "f": "direto/disparo.wav",
+     "lufs": -21.33,
+     "dur": 0.9
+    },
+    "vazio": {
+     "f": "direto/vazio.wav",
+     "lufs": -17.44,
+     "dur": 0.4
+    },
+    "tambor_fora": {
+     "f": "direto/tambor_fora.wav",
+     "lufs": -17.42,
+     "dur": 0.6
+    },
+    "tambor_dentro": {
+     "f": "direto/tambor_dentro.wav",
+     "lufs": -20.81,
+     "dur": 0.7
+    },
+    "manivela": {
+     "f": "direto/manivela.wav",
+     "lufs": -20.28,
+     "dur": 0.6
+    }
+   }
+  },
+  "cinema": {
+   "nome": "Cinema",
+   "gestos": {
+    "recarga": {
+     "f": "cinema/recarga.wav",
+     "lufs": -18.24,
+     "dur": 1.29
+    },
+    "recarga_vazio": {
+     "f": "cinema/recarga_vazio.wav",
+     "lufs": -19.18,
+     "dur": 1.29
+    },
+    "disparo": {
+     "f": "cinema/disparo.wav",
+     "lufs": -21.22,
+     "dur": 1.02
+    },
+    "vazio": {
+     "f": "cinema/vazio.wav",
+     "lufs": -17.3,
+     "dur": 0.4
+    },
+    "tambor_fora": {
+     "f": "cinema/tambor_fora.wav",
+     "lufs": -17.3,
+     "dur": 0.6
+    },
+    "tambor_dentro": {
+     "f": "cinema/tambor_dentro.wav",
+     "lufs": -20.73,
+     "dur": 0.7
+    },
+    "manivela": {
+     "f": "cinema/manivela.wav",
+     "lufs": -20.19,
+     "dur": 0.6
+    }
+   }
+  },
+  "tambor": {
+   "nome": "Tambor",
+   "gestos": {
+    "recarga": {
+     "f": "tambor/recarga.wav",
+     "lufs": -19.53,
+     "dur": 1.29
+    },
+    "recarga_vazio": {
+     "f": "tambor/recarga_vazio.wav",
+     "lufs": -20.29,
+     "dur": 1.29
+    },
+    "disparo": {
+     "f": "tambor/disparo.wav",
+     "lufs": -20.42,
+     "dur": 0.9
+    },
+    "vazio": {
+     "f": "tambor/vazio.wav",
+     "lufs": -18.8,
+     "dur": 0.4
+    },
+    "tambor_fora": {
+     "f": "tambor/tambor_fora.wav",
+     "lufs": -18.44,
+     "dur": 0.6
+    },
+    "tambor_dentro": {
+     "f": "tambor/tambor_dentro.wav",
+     "lufs": -22.38,
+     "dur": 0.7
+    },
+    "manivela": {
+     "f": "tambor/manivela.wav",
+     "lufs": -21.93,
+     "dur": 0.6
+    }
+   }
+  },
+  "seco": {
+   "nome": "Seco",
+   "gestos": {
+    "recarga": {
+     "f": "seco/recarga.wav",
+     "lufs": -17.5,
+     "dur": 1.29
+    },
+    "recarga_vazio": {
+     "f": "seco/recarga_vazio.wav",
+     "lufs": -17.93,
+     "dur": 1.29
+    },
+    "disparo": {
+     "f": "seco/disparo.wav",
+     "lufs": -20.86,
+     "dur": 0.9
+    },
+    "vazio": {
+     "f": "seco/vazio.wav",
+     "lufs": -16.6,
+     "dur": 0.4
+    },
+    "tambor_fora": {
+     "f": "seco/tambor_fora.wav",
+     "lufs": -16.55,
+     "dur": 0.6
+    },
+    "tambor_dentro": {
+     "f": "seco/tambor_dentro.wav",
+     "lufs": -19.1,
+     "dur": 0.7
+    },
+    "manivela": {
+     "f": "seco/manivela.wav",
+     "lufs": -19.58,
+     "dur": 0.6
+    }
+   }
+  },
+  "mola": {
+   "nome": "Mola",
+   "gestos": {
+    "recarga": {
+     "f": "mola/recarga.wav",
+     "lufs": -17.73,
+     "dur": 1.29
+    },
+    "recarga_vazio": {
+     "f": "mola/recarga_vazio.wav",
+     "lufs": -18.25,
+     "dur": 1.29
+    },
+    "disparo": {
+     "f": "mola/disparo.wav",
+     "lufs": -21.19,
+     "dur": 0.9
+    },
+    "vazio": {
+     "f": "mola/vazio.wav",
+     "lufs": -16.33,
+     "dur": 0.4
+    },
+    "tambor_fora": {
+     "f": "mola/tambor_fora.wav",
+     "lufs": -16.23,
+     "dur": 0.6
+    },
+    "tambor_dentro": {
+     "f": "mola/tambor_dentro.wav",
+     "lufs": -20.04,
+     "dur": 0.7
+    },
+    "manivela": {
+     "f": "mola/manivela.wav",
+     "lufs": -19.29,
+     "dur": 0.6
+    }
+   }
+  },
+  "anterior": {
+   "nome": "Anterior",
+   "gestos": {
+    "disparo": {
+     "f": "anterior/disparo.wav",
+     "lufs": -24.46,
+     "dur": 0.655
+    },
+    "vazio": {
+     "f": "anterior/vazio.wav",
+     "lufs": -17.44,
+     "dur": 0.4
+    },
+    "recarga": {
+     "f": "anterior/recarga.wav",
+     "lufs": -20.84,
+     "dur": 0.87
+    },
+    "recarga_vazio": {
+     "f": "anterior/recarga_vazio.wav",
+     "lufs": -21.3,
+     "dur": 0.87
+    }
+   }
+  }
+ },
+ "contactos": {
+  "ar": {
+   "nome": "Ar",
+   "origem": "aprovado"
+  },
+  "personagem": {
+   "nome": "Personagem",
+   "origem": "Estalo",
+   "f": "contactos/personagem.wav",
+   "lufs": -25.17
+  },
+  "parede": {
+   "nome": "Parede",
+   "origem": "Estalo",
+   "f": "contactos/parede.wav",
+   "lufs": -30.26
+  },
+  "metal": {
+   "nome": "Metal",
+   "origem": "Estalo",
+   "f": "contactos/metal.wav",
+   "lufs": -27.55
+  },
+  "madeira": {
+   "nome": "Madeira",
+   "origem": "Estalo",
+   "f": "contactos/madeira.wav",
+   "lufs": -26.74
+  },
+  "vidro": {
+   "nome": "Vidro",
+   "origem": "Estalo",
+   "f": "contactos/vidro.wav",
+   "lufs": -28.28
+  },
+  "cabeca": {
+   "nome": "Cabeça",
+   "origem": "Polpa",
+   "f": "contactos/cabeca.wav",
+   "lufs": -20.37
+  },
+  "corpo": {
+   "nome": "Corpo",
+   "origem": "Polpa",
+   "f": "contactos/corpo.wav",
+   "lufs": -21.83
+  },
+  "protecao": {
+   "nome": "Proteção",
+   "origem": "derivado",
+   "f": "contactos/protecao.wav",
+   "lufs": -26.61
+  },
+  "pedra": {
+   "nome": "Pedra",
+   "origem": "derivado",
+   "f": "contactos/pedra.wav",
+   "lufs": -29.5
+  },
+  "desconhecido": {
+   "nome": "Desconhecido",
+   "origem": "derivado",
+   "f": "contactos/desconhecido.wav",
+   "lufs": -34.52
+  },
+  "chapa": {
+   "nome": "Chapa",
+   "origem": "derivado",
+   "f": "contactos/chapa.wav",
+   "lufs": -26.69
+  },
+  "janela": {
+   "nome": "Janela",
+   "origem": "derivado",
+   "f": "contactos/janela.wav",
+   "lufs": -26.39
+  },
+  "pneu": {
+   "nome": "Pneu",
+   "origem": "derivado",
+   "f": "contactos/pneu.wav",
+   "lufs": -23.52
+  },
+  "farol": {
+   "nome": "Farol",
+   "origem": "derivado",
+   "f": "contactos/farol.wav",
+   "lufs": -34.4
+  }
+ },
+ "marcas": {
+  "recarga": [
+   0.2645,
+   0.8164999999999999
+  ],
+  "recarga_vazio": [
+   0.034499999999999996,
+   0.22999999999999998,
+   0.713,
+   0.8624999999999999,
+   0.9889999999999999
+  ]
+ }
+}

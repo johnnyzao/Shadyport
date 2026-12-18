@@ -1,0 +1,125 @@
+{
+ "disparo": {
+  "direto": {
+   "lufs": -22.98,
+   "ms": 650,
+   "pico": -1.0
+  },
+  "cinema": {
+   "lufs": -22.9,
+   "ms": 673,
+   "pico": -1.0
+  },
+  "mare": {
+   "lufs": -21.27,
+   "ms": 691,
+   "pico": -1.0
+  },
+  "chumbo": {
+   "lufs": -16.62,
+   "ms": 650,
+   "pico": -1.0
+  },
+  "cais": {
+   "lufs": -19.43,
+   "ms": 650,
+   "pico": -1.0
+  },
+  "anterior": {
+   "lufs": -13.45,
+   "ms": 603,
+   "pico": -1.0
+  }
+ },
+ "vazio": {
+  "direto": {
+   "lufs": -20.71,
+   "ms": 300,
+   "pico": -6.0
+  },
+  "cinema": {
+   "lufs": -20.54,
+   "ms": 319,
+   "pico": -6.0
+  },
+  "mare": {
+   "lufs": -21.23,
+   "ms": 387,
+   "pico": -6.0
+  },
+  "chumbo": {
+   "lufs": -22.78,
+   "ms": 350,
+   "pico": -6.0
+  },
+  "cais": {
+   "lufs": -21.45,
+   "ms": 350,
+   "pico": -6.0
+  }
+ },
+ "bomba": {
+  "direto": {
+   "lufs": -20.33,
+   "ms": 690,
+   "pico": -1.36
+  },
+  "cinema": {
+   "lufs": -21.09,
+   "ms": 690,
+   "pico": -4.75
+  },
+  "polpa": {
+   "lufs": -21.95,
+   "ms": 690,
+   "pico": -5.07
+  },
+  "trinco": {
+   "lufs": -21.26,
+   "ms": 690,
+   "pico": -4.44
+  },
+  "camurca": {
+   "lufs": -24.01,
+   "ms": 690,
+   "pico": -7.64
+  },
+  "anterior": {
+   "lufs": -22.34,
+   "ms": 690,
+   "pico": -4.15
+  }
+ },
+ "recarga": {
+  "direto": {
+   "lufs": -20.98,
+   "ms": 690,
+   "pico": -1.36
+  },
+  "cinema": {
+   "lufs": -20.77,
+   "ms": 690,
+   "pico": -5.11
+  },
+  "polpa": {
+   "lufs": -21.93,
+   "ms": 690,
+   "pico": -5.33
+  },
+  "trinco": {
+   "lufs": -21.0,
+   "ms": 690,
+   "pico": -4.81
+  },
+  "camurca": {
+   "lufs": -23.68,
+   "ms": 690,
+   "pico": -8.04
+  },
+  "anterior": {
+   "lufs": -22.67,
+   "ms": 690,
+   "pico": -4.15
+  }
+ }
+}

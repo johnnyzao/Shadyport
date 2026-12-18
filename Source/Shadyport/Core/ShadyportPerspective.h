@@ -7,16 +7,6 @@ class UWorld;
 
 namespace ShadyportPerspective
 {
-    struct FState
-    {
-        float ThirdWeight() const { return FMath::SmoothStep(0.f,1.f,Third); }
-        void Update(float Dt,bool bFirst);
-        void Restore(bool bFirst);
-
-    private:
-        float Third=1.f;
-    };
-
     // Which shoulder the third-person lens sits over: +1 right, -1 left, blended in between.
     struct FShoulder
     {
@@ -31,6 +21,6 @@ namespace ShadyportPerspective
     };
 
     FVector Place(UWorld& World,const AActor* Ignore,const FVector& Eye,const FRotator& Look,
-        float ThirdWeight,float ShoulderAim,FRotator& OutLook,float ShoulderHeightOffset=0.f,float Side=1.f);
+        float ShoulderAim,FRotator& OutLook,float ShoulderHeightOffset=0.f,float Side=1.f);
     FVector Focus(UWorld& World,const AActor* Ignore,const FVector& Camera,const FRotator& Look);
 }

@@ -207,72 +207,65 @@ namespace ShadyportHUDCanvas
                 B.Say(FString::Printf(TEXT("%d cr"),PC.Wallet.Credits),X+27,Bottom,18,Paper,85);
                 X+=124;
             }
-            // Cocaine: the bag with the seconds left of the sprint boost, in every mode.
-            const double Boost=PC.CocaineUntil-GS.GetServerWorldTimeSeconds();
-            if (Boost>0)
-            {
-                B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
-                B.Panel(X-7,Bottom-9,14,18,Paper,3);
-                B.Line(X-7,Bottom-4,X+7,Bottom-4,Sea,2);
-                B.Panel(X-4,Bottom+2,8,4,Sea,2);
-                // The arc empties clockwise as the boost runs out.
-                const float Share=FMath::Clamp(float(Boost/ShadyportTrade::CocaineBoost),0.f,1.f);
-                const int32 Steps=FMath::Max(1,FMath::CeilToInt32(24*Share));
-                for (int32 I=0;I<Steps;++I)
-                {
-                    const float A0=-UE_HALF_PI+2*UE_PI*Share*I/Steps,A1=-UE_HALF_PI+2*UE_PI*Share*(I+1)/Steps;
-                    B.Line(X+24*FMath::Cos(A0),Bottom+24*FMath::Sin(A0),X+24*FMath::Cos(A1),Bottom+24*FMath::Sin(A1),Sea,2);
-                }
-                B.Say(FString::Printf(TEXT("+15%% · %.0f s"),FMath::CeilToDouble(Boost)),X,Bottom-35,15,Sea,83,1);
-                X+=49;
-            }
-            if (P.ShieldUntil>P.Clock())
-            {
-                B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
-                B.Line(X-9,Bottom-9,X+9,Bottom-9,Shield,2);
-                for (float D : {-9.f,9.f})
-                {
-                    B.Line(X+D,Bottom-9,X+D,Bottom+3,Shield,2);
-                    B.Line(X+D,Bottom+3,X,Bottom+11,Shield,2);
-                }
-                X+=49;
-            }
-            if (PS && PS->bWanted)
-            {
-                B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
-                B.Ring(X,Bottom,16,Alarm);
-                B.Say(TEXT("!"),X,Bottom,24,Alarm,0,1);
-            }
         }
 
-        // The weapon in hand: a chamber turns with every shot and the cylinder fills while reloading.
-        void Cylinder(const FBruma& B,const AShadyportCharacter& P,const AShadyportPlayerController& PC,float W,float H)
+        // Timed effects (approved hotbar study, effects 04 · Caixas), where the cylinder was: square boxes like the
+        // hotbar slots, right-aligned above it. A box darkens from the top as its time runs out, with the seconds in
+        // the corner and the effect's colour along the bottom. The rounds already show in the hotbar slot.
+        void Effects(const FBruma& B,const AShadyportCharacter& P,const AShadyportPlayerController& PC,
+            const AShadyportGameState& GS,float W,float H)
         {
-            const auto Card=FShadyportAmmoCard::For(P,P.DesignIndex());
-            if (P.Ride || P.HasCase() || P.Utility || P.Out() || !PC.FieldReady() || FShadyportBlockShop::EmptyHands(P) || Card.Capacity<=0) return;
-            static ShadyportTambor::FClock Clock;
-            static ShadyportTambor::FSpring Spin;
-            static int32 Fired=0,Loaded=-1,Design=-1;
-            const float Dt=Clock.Tick();
-            if (Clock.bFresh || Design!=P.DesignIndex()) { Design=P.DesignIndex(); Loaded=Card.Loaded; }
-            if (Card.Loaded<Loaded) Fired+=Loaded-Card.Loaded;
-            Loaded=Card.Loaded;
-            const bool bReload=Card.Reload>=0;
-            if (bReload) { Spin.X-=Dt*7; Spin.V=0; Fired=FMath::RoundToInt(-Spin.X/ShadyportTambor::Notch); }
-            else Spin.To(-Fired*ShadyportTambor::Notch,Dt,900,46);
-            const float Level=bReload ? Card.Reload : float(Card.Loaded)/Card.Capacity;
-            uint32 Mask=0;
-            for (int32 I=0;I<FMath::CeilToInt(Level*ShadyportTambor::Chambers);++I) Mask|=1u<<((Fired%ShadyportTambor::Chambers+I)%ShadyportTambor::Chambers);
-
-            constexpr float R=37;
-            const float Y=H-100.f/ShadyportVideo::HudScale()-16-R,X=W-34-R;
-            const FTambor T{B};
-            B.Fade(W-330,Y-R-2,330,2*R+4,0,.74f,true);
-            T.Wheel(X,Y,R,Spin.X,Mask);
-            const FString Total=FString::Printf(TEXT("/%d"),Card.Capacity);
-            const float Right=X-R-12,Small=T.Wide(Total,22);
-            B.Say(Total,Right,Y+9,22,Haze,0,2);
-            B.SayTitle(FString::FromInt(Card.Loaded),Right-Small-5,Y,50,bReload ? Haze : Card.Loaded<=3 ? Alarm : Paper,0,2);
+            if (P.Out()) return;
+            const auto* PS=P.GetPlayerState<AShadyportPlayerState>();
+            const double Boost=PC.CocaineUntil-GS.GetServerWorldTimeSeconds();
+            const double Guard=P.ShieldUntil-P.Clock();
+            // The bar's top edge (1600x900 reference: 22 margin, 18 key, 6 gap, 52 slot) on this canvas.
+            const float Hud=ShadyportVideo::HudScale();
+            // In a car the speed gauge sits above the bar, so the effects move above it.
+            const float Bottom=H-98.f/Hud-18-(P.Ride ? 126 : 0),Size=44;
+            float Right=W-32.f/Hud;
+            const auto Cell=[&](FLinearColor Color,double Left,double Span,TFunctionRef<void(float,float)> Icon)
+            {
+                const float X=Right-Size,Y=Bottom-Size;
+                B.Panel(X,Y,Size,Size,Paint(0x3a3438,.65f),3);
+                Icon(X+Size*.5f,Y+Size*.5f);
+                if (Span>0)
+                {
+                    const float Share=FMath::Clamp(float(Left/Span),0.f,1.f);
+                    if (Share<1) B.Panel(X,Y,Size,Size*(1-Share),Paint(0x0c1726,.70f),3);
+                    B.Say(Left<10 ? FString::Printf(TEXT("%.1f s"),Left) : FString::Printf(TEXT("%.0f s"),FMath::CeilToDouble(Left)),
+                        X+Size-4,Y+Size-12,12,Paper,Size-6,2);
+                }
+                B.Box(X,Y+Size-2,Size,2,Color);
+                Right-=Size+6;
+            };
+            if (Boost>0)
+                Cell(Sea,Boost,ShadyportTrade::CocaineBoost,[&](float X,float Y)
+                {
+                    static TWeakObjectPtr<UTexture2D> Bag;
+                    if (!Bag.IsValid())
+                    {
+                        const FString Asset=FString::Printf(TEXT("T_Field_%d"),int32(ShadyportTrade::Cocaine));
+                        Bag=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/%s.%s"),*Asset,*Asset),
+                            nullptr,LOAD_NoWarn|LOAD_Quiet);
+                    }
+                    if (UTexture2D* T=Bag.Get())
+                        B.HUD.DrawTexture(T,(X-15)*B.Scale,(Y-15)*B.Scale,30*B.Scale,30*B.Scale,0,0,1,1,FLinearColor::White,BLEND_Translucent);
+                    else
+                    {
+                        B.Panel(X-7,Y-9,14,18,Paper,3);
+                        B.Line(X-7,Y-4,X+7,Y-4,Sea,2);
+                    }
+                });
+            if (Guard>0)
+                Cell(Shield,Guard,2.5,[&](float X,float Y)
+                {
+                    TArray<FVector2D> Edge{{X-10,Y-9},{X,Y-12},{X+10,Y-9},{X+10,Y-1},{X+6,Y+7},{X,Y+12},{X-6,Y+7},{X-10,Y-1}};
+                    for (int32 I=0;I<Edge.Num();++I) B.Line(Edge[I].X,Edge[I].Y,Edge[(I+1)%Edge.Num()].X,Edge[(I+1)%Edge.Num()].Y,Shield,2.4f);
+                    B.Panel(X-6,Y-7,12,12,Shield,4);
+                });
+            if (PS && PS->bWanted)
+                Cell(Alarm,0,0,[&](float X,float Y){ B.SayTitle(TEXT("!"),X,Y,26,Alarm,0,1); });
         }
 
         void Equipment(const FBruma& B,const AShadyportCharacter& P,const AShadyportPlayerController& PC,
@@ -462,7 +455,7 @@ namespace ShadyportHUDCanvas
             VitalSigns(B,P,GS,PC,H-50,Overlay);
         }
         Equipment(B,P,PC,GS,W,H);
-        if (!GS.bCity || !PS || PS->Profile!=ShadyportCity::Civil) Cylinder(B,P,PC,W,H);
+        Effects(B,P,PC,GS,W,H);
         DrawWorldPings(B,P,PC,Overlay);
     }
 }

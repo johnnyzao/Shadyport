@@ -17,7 +17,7 @@ namespace ShadyportSettingsPanel
     inline constexpr int32 SettingCount=ShadyportSettings::Count;
     inline constexpr EShadyportSetting General[SettingCount]={
         EShadyportSetting::Volume,EShadyportSetting::Sensitivity,EShadyportSetting::Fov,
-        EShadyportSetting::Confirmation,EShadyportSetting::Perspective,EShadyportSetting::AimBehavior,
+        EShadyportSetting::Confirmation,EShadyportSetting::AimBehavior,
         EShadyportSetting::Environment,EShadyportSetting::Weapons,EShadyportSetting::Impacts,
         EShadyportSetting::Eliminations,EShadyportSetting::Effects,EShadyportSetting::Interface,EShadyportSetting::Shoulder,
         EShadyportSetting::Resolution,EShadyportSetting::Borderless,
@@ -69,11 +69,10 @@ namespace ShadyportSettingsPanel
     inline constexpr int32 MaxScroll=16;
     inline float KeyLeft(int32 I)
     {
-        return I==int32(EShadyportAction::FastMove) || (I/15)%2 ? 652.f : 80.f;
+        return (I/15)%2 ? 652.f : 80.f;
     }
     inline int32 KeyLine(int32 I)
     {
-        if (I==int32(EShadyportAction::FastMove)) return 15;
         return I%15+(I>=30 ? 17 : 0);
     }
     inline float KeyRowTop(int32 I) { return KeyTop+KeyLine(I)*KeyStep; }

@@ -46,7 +46,7 @@ namespace
         double NextLook=0;
     };
 
-    void DrawCrosshair(UCanvas& Canvas,const APlayerController& PC,const AShadyportCharacter& P,bool bThroughSight,float MoveSpread,double ShotAge)
+    void DrawCrosshair(UCanvas& Canvas,const APlayerController& PC,const AShadyportCharacter& P,float MoveSpread,double ShotAge)
     {
         static FCrosshairState State;
         const ShadyportCrosshair::FStyle& Style=ShadyportCrosshair::Current();
@@ -78,7 +78,7 @@ namespace
 
         TArray<ShadyportCrosshair::FVertex> Points;
         if (State.bAlly) ShadyportCrosshair::BuildWarning(Pixel,Points);
-        else ShadyportCrosshair::Build(Style,bThroughSight,Pixel,Dot,ShadyportCrosshair::Opening(Style,State.Move,ShotAge),Points);
+        else ShadyportCrosshair::Build(Style,Pixel,Dot,ShadyportCrosshair::Opening(Style,State.Move,ShotAge),Points);
         if (Points.Num()<3) return;
         const FVector2f Centre(Canvas.SizeX*.5f,Canvas.SizeY*.5f);
         FCanvasTriangleItem Item(FVector2D::ZeroVector,FVector2D::ZeroVector,FVector2D::ZeroVector,GWhiteTexture);
@@ -342,15 +342,7 @@ void AShadyportHUD::DrawHUD()
     if (!bMap && !Menu->FieldOpen() && !bOwn && !bDriving && !FShadyportBlockShop::EmptyHands(*P) &&
         !(GS->bCity && LocalProfile && LocalProfile->Profile==ShadyportCity::Civil))
     {
-        // Keep the centre clear when looking through the sight.
-        const bool bThroughSight=P->ShowsFirstPerson() && P->Aim>.8f;
-        if (bThroughSight)
-        {
-            Estaleiro::Lens(P->DesignIndex(),P->Aim,[&](float A,float B,float C,float D,float W,FLinearColor Color){
-                DrawLine(X+A*Scale,Y+B*Scale,X+C*Scale,Y+D*Scale,Color,W*Scale);
-            });
-        }
-        DrawCrosshair(*Canvas,*PC,*P,bThroughSight,P->CrosshairSpread(),P->ShotAge());
+        DrawCrosshair(*Canvas,*PC,*P,P->CrosshairSpread(),P->ShotAge());
         if (P->MarkerSeconds>0)
         {
             const float Duration=P->bLastCleared ? .25f : .14f;

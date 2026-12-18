@@ -25,7 +25,8 @@ namespace ShadyportCrosshair
         bool bCentreDot=false;
         bool bTee=false;
         bool bAllyWarning=false;
-        bool bAimCross=false;      // keep the same crosshair through the sight
+        // Sight fields of the retired first-person view (Docs/Futuro/PrimeiraPessoa). Kept so shared codes still decode.
+        bool bAimCross=false;
         int32 Length=8;            // arm length, or radius of the curved and square shapes
         int32 Thickness=2;
         int32 Gap=4;
@@ -69,7 +70,7 @@ namespace ShadyportCrosshair
     };
     // Triangles around (0,0), shared by the match HUD and the settings preview.
     // Pixel is the size of one reference pixel and Dot the scale of the original Shadyport dots.
-    void Build(const FStyle& Style,bool bThroughSight,float Pixel,float Dot,float Open,TArray<FVertex>& Out);
+    void Build(const FStyle& Style,float Pixel,float Dot,float Open,TArray<FVertex>& Out);
     void BuildWarning(float Pixel,TArray<FVertex>& Out);
     inline constexpr float DotScale=1080.f/684.f;
 }

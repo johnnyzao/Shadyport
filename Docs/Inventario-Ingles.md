@@ -27,6 +27,8 @@ Levantado do código em `Source/Shadyport/` (sem os testes), dos letreiros do ma
 | Duna | Dune | Carabina de rajada |
 | Norte | Northwind | SMG |
 | Basalto | Basalt | Pulso triplo |
+| Âncora | Anchor | Pistola pesada |
+| Corrente | Riptide | SMG |
 
 | Acabamento | Inglês |
 | --- | --- |

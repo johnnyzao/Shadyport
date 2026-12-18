@@ -240,7 +240,7 @@ def exercise_consumables(probe):
         probe.key("right", True)
         try:
             state = probe.until(lambda s: s["zoom"] >= 95, "zoom after use")
-            assert state["first"] and not any(state[k] for k in ("gesture", "applying", "meshes")), state
+            assert not any(state[k] for k in ("gesture", "applying", "meshes")), state
         finally:
             probe.key("right", False)
 

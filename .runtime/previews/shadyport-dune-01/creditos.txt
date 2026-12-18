@@ -1,0 +1,13 @@
+Shadyport · Dune · Estudo 01 — créditos
+
+Modelo: Tripo Studio (Image-to-3D HD v3.1, Smart Low Poly P-v3.0) a partir do conceito interno icon_ak47.jpg; acabamento, separação de peças, alavanca (blockout) e texturas no Blender 4.5.
+Disparo e disparo a vazio: ElevenLabs, efeitos sonoros (eleven_text_to_sound_v3), gerados para o Shadyport a 18/12/2026.
+  Disparo: gerações SBZ7K4xJ1XczaCn9LkUZ (tomada A), 6CoR6fMbug5b48LiepGe (tomada B, master) e v1aoXnqInT242tJlfRZw (tomada C).
+  Vazio: geração Z7TEsoCjf27kpl6d5olO. Os prompts estão em Assets/Equipamento/Armas/Dune/Audio/CREDITOS.md (e em Dune-Som.zip).
+  Cinema, Doca, Fundição e Curto: processamento local (processar_audio_dune.py) das mesmas tomadas.
+Recarga: Direto 06 (06-duna.wav) e o arquivo da seleção (Cinema, Polpa, Trinco, Camurça, Anterior), da identidade sonora das armas do Shadyport.
+Disparo anterior: banco Estalo aprovado (Docs/Identidade/Impactos02). Impactos: Estalo (Personagem, Parede, Metal, Madeira, Vidro) e Polpa (Cabeça, Corpo).
+  Os contactos marcados com um ponto amarelo derivam destes por filtros na própria página.
+Modelo anterior: Duna do Estaleiro (Assets/Armas/Estaleiro/Modelos/Duna.glb).
+Fontes: Archivo Black, Barlow, Bricolage Grotesque (SIL Open Font License, licenças ao lado).
+three.js (MIT), GLTFLoader e BufferGeometryUtils (MIT).

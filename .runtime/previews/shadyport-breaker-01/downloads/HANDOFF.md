@@ -120,3 +120,89 @@ Validei no Chrome a 1600×900: o layout, a navegação, o 360°, o perfil e o to
 6. **Malha Tripo:** o ferrolho e a alavanca de armar não estão separados e os 38 buracos foram tapados. Os LODs e a colisão simples ficam para a importação no Unreal.
 7. **Licença:** modelo gerado na conta Tripo Pro do jogador (termos Tripo) e tomadas ElevenLabs na conta do jogador.
 8. Os contactos derivados (Pedra, Desconhecido, Chapa, Janela, Pneu, Farol, Proteção) são processamentos provisórios no browser. Não há som aprovado para eles.
+
+## 7. Integração no jogo · 18/12/2026
+
+**Estado: integrada, por commitar.** O orquestrador junta os commits.
+
+- **Assets** em `Content/Shadyport/Equipamento/Armas/Breaker/`, importados com o `import_breaker.py` a partir dos ficheiros que o `exportar_unreal.py` tira do `Breaker.blend` (pasta `Unreal/`):
+  - Malhas: `SM_Breaker` (18 265 triângulos), `SM_Breaker_Fixed` e `SM_Breaker_Piece` (recarga, já separados, sem passar pelo bake).
+  - Material e texturas: `M_Breaker`, com `T_Breaker_BaseColor`, `T_Breaker_Normal` (verde invertido, glTF → DirectX) e `T_Breaker_RM`. O roughness é remapeado para 0,55–0,85 e o metálico para 0–0,45, com os parâmetros `RoughnessMin/Max` e `MetallicMin/Max`, porque os valores do Tripo davam um aspeto de plástico envernizado.
+  - Sons: `Estaleiro_Breaker_Disparo` (EL04) e `Estaleiro_Breaker_Vazio` (EL01), em PCM inline. O PCM confere com os WAV (±1 passo).
+- **Código:**
+  - `ShadyportEstaleiro.h`: o `FDesign` ganha `Mesh`, `Shot`, `ShotGain` e `Dry`, e a função `ReloadPath()`. Linha do slot 0 com os valores da secção 3.
+  - `ShadyportAccessories.cpp`, `ShadyportViewArms.cpp`, `ShadyportReloadView.cpp` e `ShadyportReloadBake.cpp`: valores da secção 3.
+  - `ShadyportRig.cpp`: qualquer arma com `Shot` usa essa tomada nas duas variações, a tocar a `ShotGain` (Breaker: 1,41, +3 dB, a pedido do jogador).
+  - `ShadyportCharacter.cpp`: disparo a vazio local, um clique por toque no gatilho, com o carregador vazio, para as armas com `Dry`. Antes da recarga automática.
+- **Validação:**
+  - `Tools/Shadyport.ps1 Build` sem erros.
+  - `Walkthrough ViewTest -Render`: PASS, mira centrada e arma na mão em terceira pessoa.
+  - `PerspectiveTest`: PASS.
+  - `HandlingTest`: a Breaker (model=1) passou em todos os estados, com desvio da mira 0. O teste falhou depois, na Salina (model=3, stage 1, seleção da arma), fora da Breaker.
+- **Por verificar:**
+  - Anatomia do cotovelo esquerdo com `-ShadyportPoseMotionTest` e `Tests/amplitudes.py` nos corpos Lean e Slim. O teste de poses tem alterações por commitar de outra sessão.
+  - Recarga e disparo a vazio, só ouvidos e vistos no jogo pelo jogador.
+  - O sacar, em ensaio dedicado. O código do sacar não mudou.
+
+## 8. Ótica com mais detalhe · bake 4K e lentes · 18/12/2026
+
+**Estado:** importado no Unreal, por commitar. Falta a aprovação do jogador na primeira pessoa.
+
+- O jogador achou a ótica pobre em detalhe na primeira pessoa. A malha leve tinha 18k triângulos e uma textura de 2K, e as UV do Tripo estavam 54 % sobrepostas (ilhas simétricas empilhadas).
+- O `bake_4k.py` resolve isto:
+  - guarda as UV do Tripo em `UVTripo`;
+  - reprojeta a primeira camada de UV num atlas sem sobreposição (0,6 %);
+  - passa o modelo original do Tripo (296k triângulos) para texturas 4K: `Unreal/T_Breaker_4K_BaseColor.png` (sRGB), `_Normal.png` (OpenGL) e `_RM.png` (G = roughness, B = metálico).
+  - Precisa do `Breaker_Tripo_Original.glb` descodificado com `npx -y @gltf-transform/cli@4 copy`.
+- Lentes: o `exportar_unreal.py` junta à malha dois discos, na ocular (X 5,95 cm) e no objetivo (X 15,4 cm), com centro em Z 17,9 cm e raio de 1,52 cm, e o material `M_Breaker_Lens`. É um vidro opaco, escuro e esverdeado, com specular 1 e roughness 0,04.
+- O `import_breaker.py` importa as texturas 4K e cria o `M_Breaker_Lens`. O `M_Breaker` mantém o remapeamento mate da secção 7.
+- Resultado:
+  - `SM_Breaker`: 18 325 triângulos.
+  - `SM_Breaker_Fixed`: 18 163.
+  - `SM_Breaker_Piece`: 162.
+  - `BREAKER_IMPORT PASS`.
+  - No HandlingTest, a Breaker passou em todos os estados. O teste continua a falhar na Salina (model=3, stage 1).
+- Por verificar: o grande plano na primeira pessoa, no jogo, pelo jogador.
+
+## 9. M4 HD original no jogo, com Nanite · 18/12/2026
+
+**Estado:** no jogo, por commitar. É o que está ativo, substitui as secções 7 e 8 na arte, e fica à espera da comparação do jogador.
+
+- O jogador recusou a retopologia: «não vamos fazer smart poly nisto, coloca dentro do jogo a original hd».
+- Fonte: `Breaker_Tripo_Original.glb` (tarefa `01a28878-f105…`, modelo `01a28879-a459-7eda-a930-ad33c2f58996`).
+  - Tem 295 780 triângulos e texturas de 2K (o normal em PNG).
+  - Pelo MCP, o Tripo só exporta isto: um export novo com `texture_size` 4096 voltou a dar 2K e 296k triângulos, com o normal em JPEG, e foi apagado.
+  - O viewer do Tripo mostra 1,97 milhões de faces, que só se obtêm pela exportação web, se existir.
+- Passos:
+  1. `acabamento_breaker.py` sobre o GLB descodificado → `HD/Breaker.blend`. Escala de 84 cm, pivot na palma e carregador separado. A malha não é reduzida.
+  2. `exportar_unreal_hd.py` → `Unreal_HD/`: os três FBX e as texturas `T_Breaker_HD_*`, tal como vêm do Tripo.
+  3. `import_breaker.py` → Nanite ligado nas três malhas e material com remapeamento neutro (roughness 0–1, metálico 0–1, valores do Tripo).
+- Malhas: corpo com 274 648 triângulos, carregador com 22 464. A malha de recurso do Nanite tem cerca de 10k.
+- Validação: `BREAKER_IMPORT PASS` e Walkthrough ViewTest -Render PASS. A arma está na mão e na posição certa. Os encaixes e a recarga continuam a servir, porque o pivot e o carregador são os mesmos.
+- O `M_Breaker_Lens` e os ficheiros de `Unreal/` (versão leve com bake 4K) ficam como histórico e já não são usados.
+
+## 10. M4 completa da exportação web do Tripo · 18/12/2026
+
+**Estado:** versão final, aprovada pelo jogador a 18/12/2026. Substitui a secção 9 na arte.
+
+- O jogador exportou na página do Tripo a M4 que quer seguir. É outra geração, sem ótica.
+  - Fica guardada em `Breaker_Tripo_Full.glb`: 1 976 340 triângulos, texturas de 4K, sem meshopt.
+- A exportação web vem com outra orientação: roda-se 90° em Z para a convenção do acabamento, alinhando por distância à HD anterior (desvio médio de cerca de 1 cm em 84 cm).
+- O corte do carregador desta geração passa-se ao `acabamento_breaker.py`:
+  `-- full_aligned.glb HD 13.35 -4.0 7.2` (Z do corte e X do carregador, em cm do Unreal antes do pivot).
+- Malhas: corpo com 1 823 118 triângulos e carregador com 157 246, com Nanite. As texturas `T_Breaker_HD_*` são de 4K.
+- Validação: `BREAKER_IMPORT PASS` e ViewTest -Render PASS, com a arma na mão em terceira pessoa.
+- O alinhamento foi feito uma vez por script temporário. A fonte que vale é o `HD/Breaker.blend`: para refazer o Unreal basta o `exportar_unreal_hd.py` e o `import_breaker.py`.
+- A primeira pessoa saiu do jogo a 18/12/2026, por isso já não há malha própria para a vista da câmara.
+- Retirados por terem sido substituídos: `Unreal/` e `bake_4k.py`, do bake 4K, e `exportar_unreal.py`. O `M_Breaker_Lens` fica no Content mas já não é usado, porque esta geração não tem ótica.
+
+## 11. Mão de apoio e medidas da M4 final · 18/12/2026
+
+- Mão de apoio em terceira pessoa: `Source/Shadyport/Visuals/Characters/ShadyportSupportGrip.h/.cpp`, que entrou no commit `4c86ff1`. É chamada pelo `ShadyportBodyMesh`.
+  - Com a arma levantada, a mão esquerda fecha à volta do guarda-mão: palma por baixo, dedos à volta do lado de lá e polegar ao longo do lado de cá.
+  - Só a Breaker usa a mão de apoio. A sessão «Arma posicionamento em movimento» também a liga ao porte em baixo.
+- Guarda-mão da M4 final (quad rail de X 26 a 40, Y ±3,7, Z 9,8 a 17,3): `{33.3,20,10,.09,13.52,3.7,3.76,30}`.
+- Medidas acertadas à nova geometria:
+  - amuleto `Tag` {13,-2.9,12.7};
+  - acessórios Layout[0] {10.8,18,-7.1,13.4,.40,3.2} (encaixe de cima, carregador e ponta do cano);
+  - recarga: ilha do carregador {12,24,-11,1,12} e pino {8,2.6,12.7}.

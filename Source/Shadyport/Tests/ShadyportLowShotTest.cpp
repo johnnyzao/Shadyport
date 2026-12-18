@@ -59,7 +59,7 @@ struct FShadyportLowShotTest
                 Runner->ServerReady=Runner->EquipUntil=Runner->ReloadUntil=0;
                 const FVector Eye=Runner->GetActorLocation()+FVector(0,0,Runner->LowEyeHeight());
                 Runner->Eyes->SetRelativeLocation(FVector(0,0,Runner->LowEyeHeight()));
-                const FVector Lens=Runner->ShoulderCamera(Eye,View,1,Aim,1);
+                const FVector Lens=Runner->ShoulderCamera(Eye,View,Aim,1);
                 const FVector Way=ShadyportFps::SampleDirection(View,Runner->DesignIndex(),0,0,0);
                 FHitResult Sight;
                 uint8 Kind=0;

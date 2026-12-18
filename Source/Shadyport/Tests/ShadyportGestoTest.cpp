@@ -18,7 +18,6 @@ namespace ShadyportGestoTest
         static double Start=-1;
         static bool Hidden=false,Moving=false,Photo=false,Done=false;
         if (Done) return;
-        P.PerspectiveOptions.Mode=ShadyportSettings::EPerspectiveMode::Third;
         auto* PC=Cast<AShadyportPlayerController>(P.GetController());
         if (!PC) return;
         const double Now=P.GetWorld()->GetTimeSeconds();

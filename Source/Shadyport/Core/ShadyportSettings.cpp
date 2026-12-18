@@ -40,28 +40,6 @@ namespace
         ShadyportSfx::ApplyMaster(&World,Percent);
     }
 
-    using ShadyportSettings::EPerspectiveMode;
-
-    EPerspectiveMode LoadPerspectiveMode()
-    {
-        using namespace ShadyportSettings;
-        if (!UseMatchSettingsConfig()) return EPerspectiveMode::Automatic;
-        int32 Mode=INDEX_NONE;
-        if (GConfig->GetInt(Section,PerspectiveKey,Mode,GGameUserSettingsIni) &&
-            Mode>=0 && Mode<PerspectiveModeCount) return EPerspectiveMode(Mode);
-
-        // The old switch had no saved choice of fixed view.
-        bool bAutomatic=true;
-        GConfig->GetBool(Section,TEXT("AutoFirstPerson"),bAutomatic,GGameUserSettingsIni);
-        return bAutomatic ? EPerspectiveMode::Automatic : EPerspectiveMode::Third;
-    }
-
-    EPerspectiveMode CyclePerspective(EPerspectiveMode Mode,int32 Direction)
-    {
-        const int32 Count=ShadyportSettings::PerspectiveModeCount;
-        return EPerspectiveMode((int32(Mode)+Direction%Count+Count)%Count);
-    }
-
     using ShadyportSettings::EShoulderMode;
 
     EShoulderMode LoadShoulderMode()
@@ -90,14 +68,6 @@ namespace
         using namespace ShadyportSettings;
         if (!UseMatchSettingsConfig()) return;
         GConfig->SetInt(Section,ShoulderKey,int32(Mode),GGameUserSettingsIni);
-        ShadyportSettings::Commit();
-    }
-
-    void SavePerspectiveMode(EPerspectiveMode Mode)
-    {
-        using namespace ShadyportSettings;
-        if (!UseMatchSettingsConfig()) return;
-        GConfig->SetInt(Section,PerspectiveKey,int32(Mode),GGameUserSettingsIni);
         ShadyportSettings::Commit();
     }
 
@@ -201,7 +171,6 @@ void ShadyportSettings::FValues::Load()
         GConfig->GetFloat(Section,ShadyportSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirm,GGameUserSettingsIni);
         GConfig->GetInt(Section,ShadyportSettings::Volume,Volume,GGameUserSettingsIni);
-        PerspectiveMode=LoadPerspectiveMode();
         GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
         ShoulderMode=LoadShoulderMode();
         GConfig->GetBool(Section,ShadyportSettings::AutoReload,bAutoReload,GGameUserSettingsIni);
@@ -227,7 +196,6 @@ const TCHAR* ShadyportSettings::FValues::Label(EShadyportSetting Setting)
     case EShadyportSetting::Eliminations: return TEXT("Eliminations");
     case EShadyportSetting::Effects: return TEXT("Other effects");
     case EShadyportSetting::Interface: return TEXT("Interface");
-    case EShadyportSetting::Perspective: return TEXT("Perspective");
     case EShadyportSetting::AimBehavior: return TEXT("Aim mode");
     case EShadyportSetting::Shoulder: return TEXT("Shoulder");
     case EShadyportSetting::AutoReload: return TEXT("Auto reload");
@@ -268,9 +236,6 @@ FString ShadyportSettings::FValues::Text(EShadyportSetting Setting) const
     }
     case EShadyportSetting::Language: return ShadyportText::Name(ShadyportText::Current());
     case EShadyportSetting::Volume: return FString::Printf(TEXT("%d%%"),Volume);
-    case EShadyportSetting::Perspective:
-        return PerspectiveMode==EPerspectiveMode::First ? TEXT("First") :
-            PerspectiveMode==EPerspectiveMode::Third ? TEXT("Third") : TEXT("Automatic");
     case EShadyportSetting::AimBehavior: return bAimToggle ? TEXT("Toggle") : TEXT("Hold");
     case EShadyportSetting::Shoulder:
         return ShoulderMode==EShoulderMode::Left ? TEXT("Left") : TEXT("Right");
@@ -378,10 +343,6 @@ bool ShadyportSettings::FValues::Step(EShadyportSetting Setting,int32 Direction,
         Value=FString::FromInt(Volume);
         break;
     }
-    case EShadyportSetting::Perspective:
-        PerspectiveMode=CyclePerspective(PerspectiveMode,Direction);
-        SavePerspectiveMode(PerspectiveMode);
-        return true;
     case EShadyportSetting::Shoulder:
         ShoulderMode=CycleShoulder(ShoulderMode,Direction);
         SaveShoulderMode(ShoulderMode);
@@ -409,33 +370,16 @@ bool ShadyportSettings::FValues::Step(EShadyportSetting Setting,int32 Direction,
 
 void ShadyportSettings::FPerspectiveOptions::Load()
 {
-    bViewFlipped=false;
     bShoulderFlipped=false;
     if (!UseMatchSettingsConfig()) return;
     ShoulderMode=LoadShoulderMode();
-    Mode=LoadPerspectiveMode();
     GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
-}
-
-bool ShadyportSettings::FPerspectiveOptions::WantsFirstPerson(bool bAiming)
-{
-    if (Mode==EPerspectiveMode::Automatic && bAiming!=bAimingAtFlip) bViewFlipped=false;
-    const bool bDefaultFirst=Mode==EPerspectiveMode::First || (Mode==EPerspectiveMode::Automatic && bAiming);
-    return bDefaultFirst!=bViewFlipped;
-}
-
-void ShadyportSettings::FPerspectiveOptions::ToggleView(bool bAiming)
-{
-    const bool bAutoChanged=Mode==EPerspectiveMode::Automatic && bAiming!=bAimingAtFlip;
-    bViewFlipped=bAutoChanged || !bViewFlipped;
-    bAimingAtFlip=bAiming;
 }
 
 void AShadyportCharacter::LoadMatchSettings()
 {
     using namespace ShadyportSettings;
     PerspectiveOptions.Load();
-    Perspective.Restore(PerspectiveOptions.WantsFirstPerson(bAiming));
     Shoulder.Restore(PerspectiveOptions.PreferredSide());
     if (UseMatchSettingsConfig())
     {
@@ -489,12 +433,6 @@ bool AShadyportCharacter::AdjustMatchSetting(EShadyportSetting Setting,int32 Dir
         Value=FString::FromInt(MasterVolume);
         break;
     }
-    case EShadyportSetting::Perspective:
-        EndAim();
-        PerspectiveOptions.Mode=CyclePerspective(PerspectiveOptions.Mode,Direction);
-        PerspectiveOptions.bViewFlipped=false;
-        SavePerspectiveMode(PerspectiveOptions.Mode);
-        return true;
     case EShadyportSetting::Shoulder:
         PerspectiveOptions.ShoulderMode=CycleShoulder(PerspectiveOptions.ShoulderMode,Direction);
         PerspectiveOptions.bShoulderFlipped=false;
@@ -702,7 +640,6 @@ ShadyportSettings::FValues AShadyportPlayerController::MatchPrefs() const
         Prefs.Sensitivity=Runner->Sensitivity;
         Prefs.bConfirm=Runner->bConfirmSound;
         Prefs.Volume=Runner->MasterVolume;
-        Prefs.PerspectiveMode=Runner->PerspectiveOptions.Mode;
         Prefs.bAimToggle=Runner->PerspectiveOptions.bAimToggle;
         Prefs.ShoulderMode=Runner->PerspectiveOptions.ShoulderMode;
         Prefs.bAutoReload=Runner->bAutoReload;

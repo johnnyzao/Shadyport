@@ -1,7 +1,7 @@
 #if !UE_BUILD_SHIPPING
 // Knockdown pose review: -ShadyportDownPoseTest -DownShots=<folder> [-DownExit], standalone.
 // Knocks the local runner, crawls, is revived by a spawned squad mate, injects the syringe and stands alone, then repeats
-// the knock in first person and revives the mate. Writes captures and SHADYPORT_TEST lines to the log.
+// the knock from the player's own camera and revives the mate. Writes captures and SHADYPORT_TEST lines to the log.
 #include "ShadyportGame.h"
 #include "ShadyportBodyMesh.h"
 #include "ShadyportConnection.h"
@@ -48,7 +48,6 @@ namespace ShadyportDownPoseTest
             FActorSpawnParameters Params;
             Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
             Mate=World->SpawnActor<AShadyportCharacter>(R.GetClass(),R.GetActorLocation()+R.GetActorRightVector()*400.,R.GetActorRotation(),Params);
-            R.PerspectiveOptions.Mode=ShadyportSettings::EPerspectiveMode::Third;
             // Every framing, the player's own camera included, without blur or HUD over the pose.
             for (const TCHAR* Name : {TEXT("r.MotionBlurQuality"),TEXT("r.MotionBlur.Amount"),TEXT("r.MotionBlur.Max")})
                 if (IConsoleVariable* Var=IConsoleManager::Get().FindConsoleVariable(Name)) Var->Set(0,ECVF_SetByConsole);
@@ -59,10 +58,11 @@ namespace ShadyportDownPoseTest
         const FVector Fwd=R.GetActorForwardVector(), Right=R.GetActorRightVector(), Up=FVector::UpVector;
         const FVector Floor=R.GetActorLocation()-Up*R.GetSimpleCollisionHalfHeight();
         // Camera framings around the runner, relative to its own facing.
-        enum EView { Front34, Profile, Back, Hands, First, Wide };
+        // Own is the player's own (shoulder) camera.
+        enum EView { Front34, Profile, Back, Hands, Own, Wide };
         const auto View=[&](EView Kind)
         {
-            if (Kind==First) { PC->SetViewTarget(&R); return; }
+            if (Kind==Own) { PC->SetViewTarget(&R); return; }
             FVector Eye, Look=Floor+Up*45.;
             switch (Kind)
             {
@@ -77,7 +77,7 @@ namespace ShadyportDownPoseTest
         };
         struct FBeat { double At; int32 Action; EView Kind; const TCHAR* Name; };
         // Actions: 0 shot, 1 knock, 2 crawl forward, 3 crawl left, 4 stop, 5 start revive, 6 syringe,
-        // 7 first person, 8 knock mate and revive it, 9 finish, 10 stand after syringe, 11 crawl back.
+        // 7 own camera, 8 knock mate and revive it, 9 finish, 10 stand after syringe, 11 crawl back.
         static const FBeat Beats[]={
             {.5,0,Front34,TEXT("00_standing")},
             {1.,1,Front34,TEXT("knock")},
@@ -100,12 +100,12 @@ namespace ShadyportDownPoseTest
             {18.42,0,Hands,TEXT("28_syringe_stab")},{19.,0,Profile,TEXT("29_syringe_press")},{19.9,0,Hands,TEXT("30_syringe_out")},
             {20.55,0,Front34,TEXT("31_syringe_toss")},{20.85,0,Front34,TEXT("32_syringe_floor")},
             {21.,10,Front34,TEXT("stand")},{21.3,0,Front34,TEXT("33_syringe_rise")},{22.4,0,Profile,TEXT("33b_alone_rise_mid")},{23.8,0,Front34,TEXT("33c_alone_rise_done")},
-            {25.,7,First,TEXT("first")},{25.5,0,First,TEXT("34_first_standing")},
-            {26.,1,First,TEXT("knock")},{26.2,0,First,TEXT("35_first_fall")},{27.2,0,First,TEXT("36_first_rest")},
-            {27.5,2,First,TEXT("crawl")},{28.3,0,First,TEXT("37_first_crawl")},{28.6,4,First,TEXT("stop")},
-            {29.,6,First,TEXT("syringe")},{29.8,0,First,TEXT("38_first_syringe_show")},{30.45,0,First,TEXT("39_first_syringe_stab")},
-            {32.5,0,First,TEXT("40_first_syringe_toss")},{33.,10,First,TEXT("stand")},{33.4,0,First,TEXT("41_first_rise")},
-            {37.,8,First,TEXT("revive_mate")},{38.5,0,First,TEXT("42_first_reviver")},{38.7,12,Front34,TEXT("third")},
+            {25.,7,Own,TEXT("own")},{25.5,0,Own,TEXT("34_own_standing")},
+            {26.,1,Own,TEXT("knock")},{26.2,0,Own,TEXT("35_own_fall")},{27.2,0,Own,TEXT("36_own_rest")},
+            {27.5,2,Own,TEXT("crawl")},{28.3,0,Own,TEXT("37_own_crawl")},{28.6,4,Own,TEXT("stop")},
+            {29.,6,Own,TEXT("syringe")},{29.8,0,Own,TEXT("38_own_syringe_show")},{30.45,0,Own,TEXT("39_own_syringe_stab")},
+            {32.5,0,Own,TEXT("40_own_syringe_toss")},{33.,10,Own,TEXT("stand")},{33.4,0,Own,TEXT("41_own_rise")},
+            {37.,8,Own,TEXT("revive_mate")},{38.5,0,Own,TEXT("42_own_reviver")},{38.7,12,Front34,TEXT("third")},
             {39.,0,Front34,TEXT("43_reviver_34")},{39.6,0,Profile,TEXT("44_reviver_profile")},{40.2,0,Hands,TEXT("45_reviver_hands")},{41.6,0,Hands,TEXT("46_reviver_grip")},
             {45.,9,Front34,TEXT("end")}};
         static int32 Move=0;
@@ -127,11 +127,11 @@ namespace ShadyportDownPoseTest
         while (Next<int32(UE_ARRAY_COUNT(Beats)) && T>=Beats[Next].At)
         {
             const FBeat& B=Beats[Next++];
-            if (B.Kind!=First) View(B.Kind);
+            if (B.Kind!=Own) View(B.Kind);
             switch (B.Action)
             {
             case 0:
-                if (B.Kind==First) View(First);
+                if (B.Kind==Own) View(Own);
                 if (!Folder.IsEmpty()) FScreenshotRequest::RequestScreenshot(Folder/FString(B.Name)+TEXT(".png"),false,false);
                 {
                     const auto* Body=CastChecked<UShadyportBodyMesh>(R.GetMesh());
@@ -176,8 +176,7 @@ namespace ShadyportDownPoseTest
             case 10:
                 if (R.Downed()) { R.Consuming=0; R.StandUp(ShadyportDown::SyringeHealth); }
                 break;
-            case 12: R.PerspectiveOptions.Mode=ShadyportSettings::EPerspectiveMode::Third; break;
-            case 7: R.PerspectiveOptions.Mode=ShadyportSettings::EPerspectiveMode::First; View(First); break;
+            case 7: View(Own); break;
             case 8:
                 if (Other)
                 {

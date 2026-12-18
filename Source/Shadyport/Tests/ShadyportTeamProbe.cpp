@@ -190,7 +190,6 @@ void AShadyportPlayerController::Probe()
                 const FKey K=Arg.StartsWith(TEXT("report")) ? EKeys::C :
                     Arg.StartsWith(TEXT("enter")) ? EKeys::Enter : Arg.StartsWith(TEXT("down")) ? EKeys::Down :
                     Arg.StartsWith(TEXT("bag")) ? ShadyportKeys::Get(EShadyportAction::Inventory) :
-                    Arg.StartsWith(TEXT("view")) ? ShadyportKeys::Get(EShadyportAction::Perspective) :
                     Arg.StartsWith(TEXT("store")) ? EKeys::BackSpace : Arg.StartsWith(TEXT("tab")) ? EKeys::Tab :
                     Arg.StartsWith(TEXT("drop")) ? EKeys::G : Arg.StartsWith(TEXT("close")) ? EKeys::Escape :
                     Arg.StartsWith(TEXT("left")) ? EKeys::Left : Arg.StartsWith(TEXT("right")) ? EKeys::Right :
@@ -321,9 +320,18 @@ void AShadyportPlayerController::Probe()
                 EquipPatioItem(*Runner,1);
                 EquipPatioItem(*Runner,0);
             }
+            // The hotbar effects zone: a cocaine boost part spent, the respawn shield and the wanted mark.
+            if (Arg==TEXT("effects"))
+            {
+                auto* Runner=CastChecked<AShadyportCharacter>(GetPawn());
+                const double Now=GS->GetServerWorldTimeSeconds();
+                CocaineUntil=Now+6.4;
+                CocaineReady=Now+26;
+                Runner->ShieldUntil=Runner->Clock()+60;
+                if (auto* State=GetPlayerState<AShadyportPlayerState>()) State->bWanted=true;
+            }
             if (Arg==TEXT("fire")) Tap(ShadyportKeys::Get(EShadyportAction::Fire));
             if (Arg==TEXT("reload")) Tap(ShadyportKeys::Get(EShadyportAction::Reload));
-            if (Arg==TEXT("perspective")) Tap(ShadyportKeys::Get(EShadyportAction::Perspective));
             if (Arg.StartsWith(TEXT("aim"))) Tap(EKeys::MiddleMouseButton);
             if (Arg==TEXT("look left")) SetControlRotation(FRotator(-25,-60,0));
             if (Arg==TEXT("look right")) SetControlRotation(FRotator(-15,120,0));

@@ -13,14 +13,31 @@ namespace Estaleiro
         const TCHAR *Asset, *Name, *Finish, *Trail;
         float Motion, Recovery, Zoom;
         FVector Centre, Tag;
-        FString MeshPath() const { return FString(TEXT("/Game/Shadyport/Estaleiro/SM_"))+Asset; }
+        const TCHAR* Mesh=nullptr; // Imported art in its own folder; the older models keep the Estaleiro path.
+        const TCHAR* Shot=nullptr; // Approved single shot take beside the art; otherwise the two Estalo takes.
+        float ShotGain=1.f;        // Playback level of that take in the game mix; the asset stays at unity gain.
+        const TCHAR* Dry=nullptr;  // Dry fire on a fresh trigger press with an empty magazine; silent when unset.
+        FString MeshPath() const { return Mesh ? FString(Mesh) : FString(TEXT("/Game/Shadyport/Estaleiro/SM_"))+Asset; }
+        // The fixed body and the removable piece of the reload, beside the art or baked into Estaleiro/Recarga.
+        FString ReloadPath(const TCHAR* Suffix) const
+        {
+            return (Mesh ? FString(Mesh) : FString(TEXT("/Game/Shadyport/Estaleiro/Recarga/SM_"))+Asset)+Suffix;
+        }
     };
     inline const FDesign Designs[]={
-        {TEXT("Vaga"),TEXT("Breaker"),TEXT("Graphite and steel"),TEXT("light"),1.f,.17f,22,{18,0,4},{-5,-3.3,6}},
+        // Breaker: the pivot is the palm on the grip, so the model needs no centring offset.
+        {TEXT("Vaga"),TEXT("Breaker"),TEXT("Graphite and steel"),TEXT("light"),1.f,.17f,22,{0,0,0},{13,-2.9,12.7},
+            TEXT("/Game/Shadyport/Equipamento/Armas/Breaker/SM_Breaker"),
+            TEXT("/Game/Shadyport/Equipamento/Armas/Breaker/Estaleiro_Breaker_Disparo"),1.41f,
+            TEXT("/Game/Shadyport/Equipamento/Armas/Breaker/Estaleiro_Breaker_Vazio")},
         {TEXT("Brasa"),TEXT("Ember"),TEXT("Charcoal and walnut"),TEXT("coral"),.83f,.15f,17,{15,0,3},{-10,-2.5,4}},
         {TEXT("Salina"),TEXT("Brine"),TEXT("Sand and basalt"),TEXT("foam"),.92f,.19f,24,{1,0,5},{-11,-3.6,3}},
         {TEXT("Falesia"),TEXT("Crag"),TEXT("Walnut and steel"),TEXT("cyan"),1.28f,.27f,39,{22,0,6},{-10,-3.3,0}},
-        {TEXT("Duna"),TEXT("Dune"),TEXT("Olive green"),TEXT("ochre"),1.16f,.21f,21,{18,0,4},{-10,-4.2,5}},
+        // Dune: the pivot is on the grip axis; one centimetre forward keeps the hand off the magazine.
+        {TEXT("Duna"),TEXT("Dune"),TEXT("Wood and steel"),TEXT("ochre"),1.16f,.21f,21,{1,0,0},{7,-4.2,9},
+            TEXT("/Game/Shadyport/Equipamento/Armas/Dune/SM_Dune"),
+            TEXT("/Game/Shadyport/Equipamento/Armas/Dune/Estaleiro_Dune_Disparo"),1.f,
+            TEXT("/Game/Shadyport/Equipamento/Armas/Dune/Estaleiro_Dune_Vazio")},
         {TEXT("Norte"),TEXT("Northwind"),TEXT("Petrol blue"),TEXT("mint"),.72f,.13f,19,{5,0,1},{-6,-2.9,6}},
         {TEXT("Basalto"),TEXT("Basalt"),TEXT("Oxide and wood"),TEXT("light"),1.37f,.25f,18,{18,0,5},{-10,-3.2,1}}
     };
@@ -35,12 +52,11 @@ namespace Estaleiro
         const FQuat Orientation=Grip.Quaternion().Inverse()*Rest.Quaternion()*FRotator(0,90,0).Quaternion();
         return FTransform(Orientation,Orientation.RotateVector(Designs[Model].Centre));
     }
-    // The body seen from outside holds the Breaker with its palm beside the grip, not sunk into it.
-    // The first person view keeps ModelGrip so the sight line is unchanged.
+    // The body holds the Breaker with its palm beside the grip, not sunk into it.
     inline FTransform BodyGrip(int32 Model)
     {
         FTransform Grip=ModelGrip(Model);
-        if (Model==0) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(0,-2.5,0)));
+        if (Model==0) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(0,-1.65,0)));
         return Grip;
     }
     inline void AttachModel(UStaticMeshComponent* Item,int32 Model,bool bBody=false)
@@ -53,26 +69,5 @@ namespace Estaleiro
         Part->SetRelativeLocation(Designs[Model].Tag);
         Part->SetStaticMesh(!Style ? nullptr : LoadObject<UStaticMesh>(nullptr,Style==1 ?
             TEXT("/Game/Shadyport/Estaleiro/SM_TagFarol") : TEXT("/Game/Shadyport/Estaleiro/SM_TagMare")));
-    }
-
-    // Broken rings leave the centre clear. This overlay only changes presentation.
-    template<class Stroke> void Lens(int32 Model,float Alpha,Stroke Line)
-    {
-        if (Alpha<.02f) return;
-        const float Radius=Model==3 ? 136.f : 34.f+Model*2;
-        for(int32 I=0;I<64;++I)
-        {
-            if (Model!=3 && I%16<4) continue;
-            const float A=I*PI/32, B=(I+1)*PI/32;
-            Line(Radius*FMath::Cos(A),Radius*FMath::Sin(A),Radius*FMath::Cos(B),Radius*FMath::Sin(B),
-                Model==3 ? 6.f : 2.f,FLinearColor(.009f,.018f,.021f,.84f*Alpha));
-        }
-        for(const int32 Sign:{-1,1})
-        {
-            float Edge=Radius*Sign;
-            const auto C=FLinearColor(.86f,.97f,.87f,.95f*Alpha);
-            Line(Edge*.72f,0,Edge,0,1.5f,C);
-            Line(0,Edge*.72f,0,Edge,1.5f,C);
-        }
     }
 }

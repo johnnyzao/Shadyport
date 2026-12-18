@@ -16,7 +16,6 @@ struct FShadyportBlockShop
     inline static const FVector CarDesk{-3850,-825,0};
     TArray<TWeakObjectPtr<class AShadyportCar>> Fleet;
     bool AtCars(const AShadyportCharacter& P) const;
-    static class UTexture2D* ItemPhoto(int32 Id);
     void ClearFleet();
     void BuyCar(AShadyportPlayerController& PC);
     // Authority only. A shared room delivers the car of every player through the host's yard.

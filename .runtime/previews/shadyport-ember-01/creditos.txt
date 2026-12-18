@@ -1,0 +1,40 @@
+Shadyport · Ember (id interno Brasa) · estudo 01 · 18 de dezembro de 2026
+WAV PCM 16 bits, mono, 48 kHz. A igualação de volume da preview (-23 LUFS) serve só para comparar.
+
+MODELO
+- Conceito 2D: output/concepts/icon_usps.jpg (Nano Banana, fornecido pelo jogador).
+- Malha: Tripo Studio, conta Pro do jogador. Image-to-3D HD v3.1 com PBR (tarefa 01a2887d-bafa-72bd-992b-0226f152841d),
+  Smart Low Poly P1.0 com 16 000 faces e baking (tarefa 01a28880-06f8-7a88-9e66-ef39c8537f97).
+- Acabamento: Blender 4.5 (Assets/Equipamento/Armas/Ember/acabamento_ember.py).
+
+DISPARO
+- disparo-*.wav: duas tomadas geradas no ElevenLabs Sound Effects v3 (eleven_text_to_sound_v3) a 18-12-2026,
+  na conta do jogador (2 créditos), 0,5 s, prompt_influence 0,6. Prompt em Assets/Equipamento/Armas/Ember/Audio/PROMPTS.md.
+  Direto, Polpa e Trinco partem da tomada B; Cinema e Camurça da tomada A (corte da cauda, filtros e reflexões
+  feitos por Assets/Equipamento/Armas/Ember/Audio/gerar_som_preview.py).
+
+DISPARO A VAZIO · PROVISÓRIO
+- vazio-*.wav: síntese local de estudo (ruído filtrado e ressonâncias amortecidas), sem amostras externas.
+  Falta gerar a tomada do ElevenLabs. Não integrar no jogo sem aprovação do jogador.
+
+RECARGA
+- recarga-direto.wav e anterior-recarga.wav: Direto 06, 02-brasa.wav, aprovado a 13/12/2026
+  (Docs/Identidade/SomArmas/FUGA-Recargas-Direto.zip), sem alterações.
+- recarga-cinema/polpa/trinco/camurca.wav: seleção completa, 02-brasa.wav de cada pasta
+  (Docs/Identidade/SomArmas/FUGA-Recargas-Selecao.zip). Créditos e licenças em Docs/Identidade/SomArmas/creditos.txt.
+
+DISPARO DA VERSÃO ANTERIOR E IMPACTOS
+- anterior-disparo.wav: Estalo aprovado, disparo da Brasa (shot1_0 de Docs/Identidade/Impactos02/banco.js).
+- impacto-personagem/parede/metal/madeira/vidro.wav: Estalo aprovado (mesmo banco).
+- impacto-cabeca/corpo.wav: Polpa aprovada de Impactos02 (par "pop"). Créditos em Docs/Identidade/Impactos02/creditos.txt
+  (foley CC0 do Micro Pack de Ben Burnes e CaptSubtle).
+- Aproximações sem gravação própria (marcadas com ≈ na preview), derivadas do mesmo banco por filtragem e mudança de tom:
+  Proteção (metal + personagem), Pedra (parede), Desconhecido (parede), Chapa (metal), Janela do veículo (vidro
+  abafado e curto, distinto do vidro do cenário), Pneu (personagem grave), Farol (vidro agudo).
+
+ANIMAÇÃO
+- Poses: captura Unreal 5.9 da Brasa no Gesto 11 (.runtime/previews/gesto-11/itens/poses.json, clipes da pistola).
+- Personagem: Ladrão (SK_Ladrao) da mesma preview. Three.js r17x (licença MIT em LICENSE).
+
+FONTES
+- Archivo Black, Barlow e Bricolage Grotesque (SIL OFL, ficheiros *-LICENSE.txt).

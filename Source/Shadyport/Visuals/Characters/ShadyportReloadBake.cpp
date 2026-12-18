@@ -27,7 +27,7 @@ namespace
     // Bounds of the visible moving pieces in the seven imported art assets, in centimetres.
     // The limit on the two front pieces leaves the long fixed geometry in the original body.
     constexpr FMovingIsland Moving[]={
-        {-6.5,2.5,-18.,-1.7,14.}, // Vaga
+        {12.,24.,-11.,1.,12.}, // Breaker (imported already split beside the art)
         {-22.,-16.,-12.,-9.5,8.}, // Brasa talão
         {7.,21.,-.5,2.6,16.3}, // Salina
         {-8.5,-2.7,-12.,-6.8,10.}, // Falésia

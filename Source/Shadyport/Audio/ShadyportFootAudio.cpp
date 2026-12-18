@@ -112,7 +112,7 @@ void FShadyportFootAudio::Update(const UObject* Owner,float Dt,float Speed,float
             LastHeight[I]=Height;
         }
     }
-    // Hidden first-person bodies and non-locomotion clips may have no leg cycle.
+    // Non-locomotion clips may have no leg cycle.
     if (SinceLift>.48f)
     {
         Phase+=FMath::Min(Dt,.1f)*FMath::Min(1.f,Speed/230.f)/FMath::Lerp(.45f,.29f,Pace);

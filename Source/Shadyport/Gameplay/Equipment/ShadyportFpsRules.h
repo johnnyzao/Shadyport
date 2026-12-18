@@ -33,7 +33,7 @@ namespace ShadyportFps
     inline constexpr FPattern Patterns[]={
         {ETrigger::Repeat,VagaInterval,1,.022}, {ETrigger::Tap,.27,1,.010},
         {ETrigger::Tap,.72,7,0},        {ETrigger::Tap,.82,1,0},
-        {ETrigger::Burst,.58,1,.015},   {ETrigger::Repeat,NorteInterval,1,.036},
+        {ETrigger::Repeat,DunaInterval,1,.015}, {ETrigger::Repeat,NorteInterval,1,.036},
         {ETrigger::Tap,.93,7,0}
     };
 

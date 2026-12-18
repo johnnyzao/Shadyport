@@ -198,7 +198,7 @@ struct FShadyportDamageTest
             Source->bCompact=true;
             Source->SetActorLocation(Centre-Facing.Vector()*500);
             const FVector Eye=Source->GetActorLocation()+FVector(0,0,Source->LowEyeHeight());
-            const FVector Lens=Source->ShoulderCamera(Eye,Facing,1,1,1);
+            const FVector Lens=Source->ShoulderCamera(Eye,Facing,1,1);
             const FVector AimPoint=Lens+Facing.Vector()*1200;
             Target->SetActorLocation(AimPoint-FVector(0,0,80));
             NearBot->SetActorLocation(Eye+(AimPoint-Eye)*.13-FVector(0,0,68));

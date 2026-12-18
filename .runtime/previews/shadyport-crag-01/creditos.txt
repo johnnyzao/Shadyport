@@ -1,0 +1,37 @@
+APROVADO 18/12/2026: proposta Direto em todos os gestos (disparo, vazio, ferrolho, recarga).
+
+Shadyport · Crag 01 · créditos e origem
+=======================================
+
+Modelo
+- Crag.glb / .fbx / .blend: gerado no Tripo Studio (conta do jogador) por Image-to-3D HD v3.1 a partir do conceito
+  output/concepts/icon_awp.jpg (Nano Banana), Smart Low Poly P1.0 com bake (18 000 faces pedidas), acabamento no
+  Blender 4.5 (escala 118 cm, pivô no punho, carregador separado, ferrolho modelado de raiz, roughness corrigido,
+  material próprio para as lentes).
+- Falesia-anterior.glb: modelo atual do jogo (Assets/Armas/Estaleiro/Modelos/Falesia.glb), só para comparação.
+
+Som (48 kHz, PCM 16 bits, mono)
+- Disparo (Direto e alternativas): ElevenLabs Sound Effects v3, tomada A de 2 (18/12/2026, 2 x 8,33 créditos).
+  Prompt: "Single bolt-action sniper rifle gunshot, close-miked, dry outdoor recording. One sharp, heavy crack with a tight
+  low-end thump, clear fast attack, short natural tail that fades out cleanly within about 0.6 seconds. No echo cascade,
+  no music, no ringing, no metallic clink, no bolt cycling, no voices. Game weapon sound effect, mono."
+  A tomada B (pico aos 82 ms, ataque tardio) fica arquivada em Assets/Equipamento/Armas/Crag/Audio/.
+- Disparo a vazio (provisório): toque do fecho do Direto 06 (marca 33) recortado; a tomada ElevenLabs continua por gerar.
+- Recarga e ferrolho: Direto 06 aprovado, 05-falesia.wav (Docs/Identidade/SomArmas/FUGA-Recargas-Direto.zip).
+  O ferrolho é o recorte a partir do fotograma 26,5 (marcas 29 e 33).
+- Vazio (provisório): toque do fecho (marca 33) do Direto 06, recortado, afinado +18 % e filtrado acima de 900 Hz.
+- Direto: fontes sem processamento. Cinema: graves +4,5 dB e reflexões curtas de sala.
+  Rochedo: graves +3,5 dB, impulso sub de 62 Hz no disparo e saturação leve.
+  Maresia: ataque suavizado, passa-baixo 5,2 kHz e duas reflexões distantes.
+  Aço: presença +2,5 dB a 1,8 kHz, agudos +3 dB e cauda do disparo mais curta.
+  Anterior: o conjunto atual do jogo (disparo Estalo shot3_0).
+- Impactos aprovados: Estalo (personagem, parede, metal, madeira, vidro) e Polpa (cabeça, corpo) de Impactos 02.
+  Créditos de origem em Docs/Identidade/Impactos02/creditos.txt (Polpa: Micro Pack de Ben Burnes e CaptSubtle, CC0 1.0).
+- Impactos derivados, NÃO aprovados (só para comparar no painel): Proteção (metal filtrado + corpo), Pedra (parede
+  grave), Desconhecido (parede + madeira), Chapa (metal agudo e curto), Janela do veículo (vidro abafado + baque,
+  distinta do Vidro do cenário), Pneu (personagem grave filtrado), Farol (vidro agudo + clique de plástico).
+- Receita: Assets/Equipamento/Armas/Crag/Audio/banco_som.py
+
+Código
+- Three.js r17x (MIT, LICENSE), GLTFLoader e BufferGeometryUtils (MIT).
+- Fontes Archivo Black, Barlow, Bricolage Grotesque (SIL OFL, ficheiros *-LICENSE.txt).

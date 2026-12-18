@@ -101,7 +101,7 @@ namespace ShadyportRules
         {{27,20,17,15},18,45,.50},    // Brasa · pistol
         {{13,12,10,8},6,20,.20,90},      // Salina · seven pellets
         {{150,95,73,62},50,150,1.},  // Falesia · precision rifle
-        {{35,28,24,21},100,200,.83},    // Duna · burst rifle
+        {{35,28,24,21},100,200,.83},    // Duna · automatic rifle (Dune, 600 rpm)
         {{22,15,13,11},10,150,5./15.,0,NorteCurve,sizeof(NorteCurve)/sizeof(DamagePoint)},    // Norte · compact automatic
         {{10,9,8,7},18,40,.35,70}        // Basalto · single shot, seven pellets in a cone: 63 torso, 70 head up close
     };

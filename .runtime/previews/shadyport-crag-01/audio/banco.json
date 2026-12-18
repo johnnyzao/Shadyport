@@ -1,0 +1,280 @@
+{
+ "gestures": {
+  "direto": {
+   "disparo": {
+    "file": "audio/direto-disparo.wav",
+    "seconds": 0.62,
+    "peak_db": -1.0,
+    "rms_db": -16.9
+   },
+   "vazio": {
+    "file": "audio/direto-vazio.wav",
+    "seconds": 0.22,
+    "peak_db": -8.7,
+    "rms_db": -23.2
+   },
+   "ferrolho": {
+    "file": "audio/direto-ferrolho.wav",
+    "seconds": 0.526,
+    "peak_db": -4.7,
+    "rms_db": -22.4
+   },
+   "recarga": {
+    "file": "audio/direto-recarga.wav",
+    "seconds": 1.63,
+    "peak_db": -1.4,
+    "rms_db": -20.1
+   }
+  },
+  "cinema": {
+   "disparo": {
+    "file": "audio/cinema-disparo.wav",
+    "seconds": 0.7,
+    "peak_db": -1.1,
+    "rms_db": -16.6
+   },
+   "vazio": {
+    "file": "audio/cinema-vazio.wav",
+    "seconds": 0.22,
+    "peak_db": -8.7,
+    "rms_db": -24.6
+   },
+   "ferrolho": {
+    "file": "audio/cinema-ferrolho.wav",
+    "seconds": 0.526,
+    "peak_db": -4.6,
+    "rms_db": -23.3
+   },
+   "recarga": {
+    "file": "audio/cinema-recarga.wav",
+    "seconds": 1.63,
+    "peak_db": -1.6,
+    "rms_db": -20.9
+   }
+  },
+  "rochedo": {
+   "disparo": {
+    "file": "audio/rochedo-disparo.wav",
+    "seconds": 0.68,
+    "peak_db": -0.5,
+    "rms_db": -12.7
+   },
+   "vazio": {
+    "file": "audio/rochedo-vazio.wav",
+    "seconds": 0.22,
+    "peak_db": -5.7,
+    "rms_db": -21.1
+   },
+   "ferrolho": {
+    "file": "audio/rochedo-ferrolho.wav",
+    "seconds": 0.526,
+    "peak_db": -2.6,
+    "rms_db": -20.1
+   },
+   "recarga": {
+    "file": "audio/rochedo-recarga.wav",
+    "seconds": 1.63,
+    "peak_db": -0.7,
+    "rms_db": -18.0
+   }
+  },
+  "maresia": {
+   "disparo": {
+    "file": "audio/maresia-disparo.wav",
+    "seconds": 0.62,
+    "peak_db": -1.5,
+    "rms_db": -16.6
+   },
+   "vazio": {
+    "file": "audio/maresia-vazio.wav",
+    "seconds": 0.22,
+    "peak_db": -12.6,
+    "rms_db": -25.8
+   },
+   "ferrolho": {
+    "file": "audio/maresia-ferrolho.wav",
+    "seconds": 0.526,
+    "peak_db": -6.3,
+    "rms_db": -23.6
+   },
+   "recarga": {
+    "file": "audio/maresia-recarga.wav",
+    "seconds": 1.63,
+    "peak_db": -1.4,
+    "rms_db": -21.1
+   }
+  },
+  "aco": {
+   "disparo": {
+    "file": "audio/aco-disparo.wav",
+    "seconds": 0.62,
+    "peak_db": -0.8,
+    "rms_db": -15.6
+   },
+   "vazio": {
+    "file": "audio/aco-vazio.wav",
+    "seconds": 0.22,
+    "peak_db": -6.5,
+    "rms_db": -22.1
+   },
+   "ferrolho": {
+    "file": "audio/aco-ferrolho.wav",
+    "seconds": 0.526,
+    "peak_db": -3.5,
+    "rms_db": -21.5
+   },
+   "recarga": {
+    "file": "audio/aco-recarga.wav",
+    "seconds": 1.63,
+    "peak_db": -1.2,
+    "rms_db": -19.3
+   }
+  },
+  "anterior": {
+   "disparo": {
+    "file": "audio/anterior-disparo.wav",
+    "seconds": 0.62,
+    "peak_db": -6.1,
+    "rms_db": -22.0
+   },
+   "vazio": {
+    "file": "audio/anterior-vazio.wav",
+    "seconds": 0.22,
+    "peak_db": -8.7,
+    "rms_db": -23.2
+   },
+   "ferrolho": {
+    "file": "audio/anterior-ferrolho.wav",
+    "seconds": 0.526,
+    "peak_db": -4.7,
+    "rms_db": -22.4
+   },
+   "recarga": {
+    "file": "audio/anterior-recarga.wav",
+    "seconds": 1.63,
+    "peak_db": -1.4,
+    "rms_db": -20.1
+   }
+  }
+ },
+ "contacts": {
+  "ar": null,
+  "personagem": {
+   "file": "audio/impacto-personagem.wav",
+   "seconds": 0.33,
+   "peak_db": -7.9,
+   "rms_db": -19.5,
+   "origem": "Estalo · person_0"
+  },
+  "cabeca": {
+   "file": "audio/impacto-cabeca.wav",
+   "seconds": 0.55,
+   "peak_db": -4.8,
+   "rms_db": -19.4,
+   "origem": "Polpa · head_0"
+  },
+  "corpo": {
+   "file": "audio/impacto-corpo.wav",
+   "seconds": 0.36,
+   "peak_db": -5.3,
+   "rms_db": -18.6,
+   "origem": "Polpa · body_0"
+  },
+  "protecao": {
+   "file": "audio/impacto-protecao.wav",
+   "seconds": 0.33,
+   "peak_db": -10.1,
+   "rms_db": -21.9,
+   "origem": "Derivado provisório (não aprovado)"
+  },
+  "parede": {
+   "file": "audio/impacto-parede.wav",
+   "seconds": 0.33,
+   "peak_db": -13.5,
+   "rms_db": -23.4,
+   "origem": "Estalo · wall_0"
+  },
+  "metal": {
+   "file": "audio/impacto-metal.wav",
+   "seconds": 0.33,
+   "peak_db": -10.7,
+   "rms_db": -23.0,
+   "origem": "Estalo · metal_0"
+  },
+  "madeira": {
+   "file": "audio/impacto-madeira.wav",
+   "seconds": 0.33,
+   "peak_db": -12.8,
+   "rms_db": -21.7,
+   "origem": "Estalo · wood_0"
+  },
+  "vidro": {
+   "file": "audio/impacto-vidro.wav",
+   "seconds": 0.33,
+   "peak_db": -11.1,
+   "rms_db": -22.7,
+   "origem": "Estalo · glass_0"
+  },
+  "pedra": {
+   "file": "audio/impacto-pedra.wav",
+   "seconds": 0.367,
+   "peak_db": -14.6,
+   "rms_db": -27.0,
+   "origem": "Derivado provisório (não aprovado)"
+  },
+  "desconhecido": {
+   "file": "audio/impacto-desconhecido.wav",
+   "seconds": 0.33,
+   "peak_db": -15.8,
+   "rms_db": -25.4,
+   "origem": "Derivado provisório (não aprovado)"
+  },
+  "chapa": {
+   "file": "audio/impacto-chapa.wav",
+   "seconds": 0.27,
+   "peak_db": -11.5,
+   "rms_db": -23.5,
+   "origem": "Derivado provisório (não aprovado)"
+  },
+  "janela": {
+   "file": "audio/impacto-janela.wav",
+   "seconds": 0.33,
+   "peak_db": -11.6,
+   "rms_db": -22.8,
+   "origem": "Derivado provisório (não aprovado)"
+  },
+  "pneu": {
+   "file": "audio/impacto-pneu.wav",
+   "seconds": 0.458,
+   "peak_db": -5.7,
+   "rms_db": -17.6,
+   "origem": "Derivado provisório (não aprovado)"
+  },
+  "farol": {
+   "file": "audio/impacto-farol.wav",
+   "seconds": 0.254,
+   "peak_db": -14.5,
+   "rms_db": -26.0,
+   "origem": "Derivado provisório (não aprovado)"
+  }
+ },
+ "marks": {
+  "disparo": [
+   0
+  ],
+  "vazio": [
+   0
+  ],
+  "ferrolho": [
+   0.1042,
+   0.2708
+  ],
+  "recarga": [
+   0.3333,
+   1.0417,
+   1.2083,
+   1.375
+  ]
+ },
+ "sr": 48000
+}

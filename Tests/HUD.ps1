@@ -107,6 +107,8 @@ try {
     } finally { $frame.Dispose() }
     if ($City) { Send-HUD 'place safe' }
     Save-HUD 'Entrada'
+    Send-HUD 'bruma effects'
+    Save-HUD 'Efeitos'
     Send-HUD 'bruma aim'
     Wait-HUD 'SHADYPORT_HUD map=0 .*count=1 own=1'
     Save-HUD 'Ping'

@@ -26,7 +26,7 @@ namespace ShadyportAccessories
     uint64 Load();
     void Save(uint64 Selection);
     // Visuals are children of the existing animated art and never participate in contacts.
-    bool Apply(UStaticMeshComponent* Parent,int32 Model,uint8 Bits,bool FirstPerson,bool Pawn);
+    bool Apply(UStaticMeshComponent* Parent,int32 Model,uint8 Bits);
     float Top(int32 Model,uint8 Bits,float Base);
     // World position of the visible barrel tip, including a fitted muzzle piece.
     FVector Muzzle(const UStaticMeshComponent& Display,int32 Model);

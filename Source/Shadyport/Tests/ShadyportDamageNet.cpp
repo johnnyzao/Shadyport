@@ -56,8 +56,7 @@ namespace
         struct FRangeLoss { int Cm,Loss; };
         constexpr FRangeLoss Ranges[]={{500,35},{4400,35},{4600,35},{8000,35},{12000,34}};
         for (const auto& Range : Ranges)
-            for (bool Third : {false,true})
-                Out.Add(FDamageCase{0,0,Range.Loss,100,false,false,Range.Cm,Third});
+            Out.Add(FDamageCase{0,0,Range.Loss,100,false,false,Range.Cm,true});
         for (int Pitch : {-12,12})
             Out.Add(FDamageCase{0,0,35,100,false,false,4600,true,0,Pitch});
         for (int Side : {-32,32})
@@ -69,11 +68,8 @@ namespace
         // Test the full sniper damage with extra fixture HP, including beyond the old falloff.
         for (int Cm : {500,8000,12000,16000})
             Out.Add(FDamageCase{3,0,150,200,false,false,Cm});
-        for (bool Third : {false,true})
-        {
-            Out.Add(FDamageCase{0,0,35,100,false,false,2000,Third});
-            Out.Add(FDamageCase{0,0,35,100,false,false,6000,Third});
-        }
+        Out.Add(FDamageCase{0,0,35,100,false,false,2000,true});
+        Out.Add(FDamageCase{0,0,35,100,false,false,6000,true});
         return Out;
     }
 
@@ -464,7 +460,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                 if (Runner.DesignIndex()!=C.Model || !Has(TEXT("ready"))) return;
                 PreviousHit=Runner.Feedback.HitAt;
                 StartFrame=GFrameCounter;
-                Runner.ServerViewAttempt(Look,C.Third ? 255 : 0,0,127);
+                Runner.ServerViewAttempt(Look,0,127);
                 Signal(TEXT("sent"));
             }
             Since=Now;
@@ -485,14 +481,13 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                 {
                     if (It->East() || It->IsBot() || !It->bTucked || It->TuckBlend<.95f) continue;
                     const double Down=It->OuterProp->GetForwardVector().Z;
-                    const double Yaw=It->Arms->GetRelativeRotation().Yaw;
-                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FOLD role=%s down=%.2f yaw=%.1f blend=%.3f mesh=%s socket=%s grip=%s local=%s world=%s sim=%d foot=%d"),
-                        Role,Down,Yaw,It->TuckBlend,*It->GetMesh()->GetComponentRotation().ToString(),
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FOLD role=%s down=%.2f blend=%.3f mesh=%s socket=%s grip=%s local=%s world=%s sim=%d foot=%d"),
+                        Role,Down,It->TuckBlend,*It->GetMesh()->GetComponentRotation().ToString(),
                         *It->OuterProp->GetAttachSocketName().ToString(),
                         *It->GetMesh()->GetSocketRotation(TEXT("HandGrip_R")).ToString(),
                         *It->OuterProp->GetRelativeRotation().ToString(),*It->OuterProp->GetComponentRotation().ToString(),
                         int(It->GetMesh()->IsSimulatingPhysics()),int(It->OnFootNow()));
-                    Folded=Victim ? Down<-.45 : Yaw<-104.;
+                    Folded=Down<-.45;
                 }
                 // Keep the original deadline and require the next two frames to agree.
                 if (Folded && (Victim || Runner.Ammo()==10) && ++StableFrames<3) return;

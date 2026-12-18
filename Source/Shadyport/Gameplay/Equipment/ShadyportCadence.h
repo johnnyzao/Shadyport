@@ -2,7 +2,7 @@
 
 namespace ShadyportFps
 {
-    inline constexpr double VagaInterval=.146, NorteInterval=.070;
+    inline constexpr double VagaInterval=.146, NorteInterval=.070, DunaInterval=.100; // Dune: automatic at 600 rpm
     inline constexpr double ServerIntervalFactor=.81;
 
     // Carry frame lateness only during continuous fire. Never queue catch-up shots.

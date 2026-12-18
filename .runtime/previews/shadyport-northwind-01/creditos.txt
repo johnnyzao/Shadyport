@@ -1,0 +1,20 @@
+Shadyport · Northwind (id interno Norte) · estudo 01 · 18 de dezembro de 2026 · créditos
+
+Modelo
+- Conceito 2D: output/concepts/northwind_mp7_concept.jpg (Nano Banana, do jogador). Forma inspirada na família MP7, sem marcas nem nomes de terceiros.
+- Tripo Studio (conta Pro do jogador): Image-to-3D HD v3.5-20261108 com textura PBR (tarefa 01a28879-ae01-7257-90e2-398c25fe77aa),
+  Smart Low Poly P-v4.0-20261209, 16 000 tri pedidos, bake de textura e normal (tarefa 01a2887b-9235-7b74-a044-8a46c6b78187).
+- Acabamento em Blender 4.5.15 (linha de comando): escala, orientação, pivot, decimação para 17 259 tri, carregador separado, roughness corrigido.
+- Renders da preview: Blender EEVEE. Provisórios até à validação no Unreal 5.9.
+
+Som
+- Recarga: Direto 06, 07-norte.wav (Docs/Identidade/SomArmas/FUGA-Recargas-Direto.zip), aprovado a 13/12/2026, sem alterações.
+- Disparo anterior: Lambda0_shot5_0.wav (Estalo, masterizado), Assets/Armas/Estaleiro/Audio/Lambda/Masterizados.
+- Impactos: Estalo (Lambda0_wall/metal/glass/wood) e Polpa (Polpa_body/head). Créditos em Docs/Identidade/Impactos02/creditos.txt.
+  Pedra, Desconhecido, Chapa, Janela, Pneu, Farol e Proteção reaproveitam estes ficheiros a outra velocidade (provisório).
+- Disparos novos (Direto, Cinema, Ferrolho, Cais, Pressão) e disparo a vazio: ElevenLabs Sound Effects v3
+  (eleven_text_to_sound_v3), flow ln9CKAQemsFvqWvVFXAj, gerados a 18/12/2026 com a conta ElevenLabs do jogador
+  (uma tomada por proposta, passa-altos 45 Hz, pico −1 dBFS). Confirmar a licença comercial do plano antes de integrar. Ver Assets/Equipamento/Armas/Northwind/Audio/PROMPTS.md.
+
+Bibliotecas e fontes
+- Base visual: Estaleiro 07 (FUGA). Archivo Black, Barlow, Bricolage Grotesque (SIL OFL), licenças nesta pasta.

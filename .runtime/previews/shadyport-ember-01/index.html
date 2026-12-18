@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadyport · Ember 01</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Archivo;src:url(archivo-black.woff2)}
+@font-face{font-family:Barlow;src:url(barlow.woff2)}
+@font-face{font-family:Bric;src:url(bricolage-grotesque.woff2)}
+:root{--ink:#1a2224;--dull:#50605e;--line:#16222132;--hot:#ef522b;--pad:clamp(18px,2.6vw,52px);--paper:#f8f8f3}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif}
+button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;transition:background .18s,color .18s,box-shadow .18s}
+button:hover,a:hover{color:#b63610}
+button:focus-visible,a:focus-visible{outline:3px solid #006f78;outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,a,.row,header,nav,.tools,.group,.brand{display:flex;align-items:center;justify-content:center;gap:9px}
+[hidden]{display:none!important}
+.app{min-height:640px;height:100dvh;display:flex;flex-direction:column}
+header{height:72px;flex:none;padding:0 var(--pad);justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.logo{font:30px/1 Archivo;letter-spacing:-.07em;transform:skewX(-11deg)}
+small,.mono{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand small{border-left:1px solid var(--line);padding:4px 0 4px 18px;margin-left:12px}
+header nav{position:absolute;left:50%;transform:translateX(-50%);gap:28px;height:100%}
+nav button{height:100%;position:relative;font-size:15px;font-weight:600;color:var(--dull);white-space:nowrap}
+nav svg{width:18px}
+nav button.on{color:var(--ink)}
+nav button.on:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--hot)}
+.downloads{display:flex;gap:6px}
+.downloads a{font-size:13px;font-weight:bold;border:1px solid var(--line);padding:8px 11px;border-radius:7px}
+.downloads a svg{width:16px;height:16px}
+.body{flex:1;display:flex;min-height:0}
+main{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#f3f4ef 0,#e1e5df 60%,#d1d7d1);isolation:isolate}
+main:before{content:'';position:absolute;inset:0;background:radial-gradient(#25332e28 .82px,transparent 1px) center/21px 21px;mask-image:linear-gradient(90deg,black,transparent 34%,transparent 66%,black);pointer-events:none}
+.info,.status{position:absolute;z-index:2;top:28px;left:var(--pad);pointer-events:none}
+.info small{display:flex;align-items:center;gap:9px;color:#425150}
+.info small:before{content:'';height:8px;width:8px;border-radius:50%;background:var(--hot)}
+h1,h2{font:normal clamp(38px,min(4.6vw,7vh),86px)/1 Archivo;letter-spacing:-.078em;text-transform:uppercase;margin:8px 0 6px;transform:skewX(-9deg);transform-origin:left bottom}
+#finish{font-size:16px;color:var(--dull);max-width:30em}
+.status{left:auto;right:var(--pad);text-align:right;color:var(--dull);display:flex;align-items:center;gap:10px}
+.status svg{width:22px;height:22px}
+#screen{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;outline-offset:-4px}
+#screen:active{cursor:grabbing}
+.side{position:absolute;top:50%;transform:translateY(-50%);border:1px solid #21352d45;border-radius:50%;width:46px;height:46px;background:#fafbf647;z-index:2}
+.side:hover,.group button:hover{background:#fff;color:var(--ink)}
+#prev{left:var(--pad)}#next{right:var(--pad)}
+.tools{position:absolute;bottom:22px;left:var(--pad);right:var(--pad);justify-content:space-between;pointer-events:none;z-index:2}
+.tools>*{pointer-events:all}
+.tools .row{color:var(--dull);font-size:14px;gap:11px}
+.group{gap:2px;background:#fafaf5ea;border:1px solid #111d1d25;border-radius:10px;padding:4px;box-shadow:0 3px 8px #2b3c3207}
+.group button{border-radius:6px;min-width:36px;height:35px;font-size:14px;font-weight:600}
+#views{position:absolute;left:50%;transform:translateX(-50%)}
+#views button{padding:0 14px}
+#views .on,#play.on{background:var(--ink);color:white}
+.group i{height:19px;width:1px;background:var(--line);margin:0 3px}
+#scale{font:13px Consolas,monospace;min-width:47px}
+/* Painel de ações */
+aside{width:392px;flex:none;border-left:1px solid var(--line);overflow:auto;padding:18px 20px 24px;background:#f4f5f0;display:flex;flex-direction:column;gap:16px}
+aside h3{margin:0 0 7px;font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.09em;color:var(--dull);display:flex;justify-content:space-between}
+aside h3 kbd{font:inherit;color:#7b8783}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{border:1px solid #1b292533;border-radius:7px;padding:7px 10px;font-size:14px;font-weight:600;background:#fbfbf8;gap:6px}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips button.ref{border-style:dashed}
+.chips button em{font-style:normal;font-size:11px;opacity:.65}
+.chips button kbd{font:600 10px Consolas,monospace;opacity:.55}
+.transport{display:flex;gap:6px;align-items:center}
+.transport button{border:1px solid #1b292533;border-radius:7px;height:34px;min-width:36px;background:#fbfbf8}
+.transport button.on{background:var(--ink);color:#fff}
+select{font:600 13px Barlow;border:1px solid #1b292533;border-radius:7px;height:34px;background:#fbfbf8;padding:0 6px}
+#timeline{width:100%;accent-color:var(--hot)}
+#wave{width:100%;height:92px;display:block;background:#e7eae4;border-radius:8px;border:1px solid #1b29251c;cursor:pointer}
+.readout{display:flex;justify-content:space-between;font:12px Consolas,monospace;color:var(--dull);margin-top:4px}
+.mix{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;font-size:14px}
+.mix input[type=range]{accent-color:var(--hot)}
+.note{font-size:13px;color:var(--dull);line-height:1.4;margin:0}
+.note b{color:var(--ink)}
+.tag{font:600 10px Consolas,monospace;padding:2px 5px;border-radius:4px;background:#ef522b22;color:#a53312;text-transform:uppercase}
+#report{font:12px/1.45 Consolas,monospace;white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;max-height:320px;overflow:auto}
+#rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;padding:14px var(--pad);border-top:1px solid var(--line)}
+.item{position:relative;background:#e9ece6;border:1px solid #1c292519;border-radius:9px;overflow:hidden;flex-flow:column;justify-content:space-between;gap:0}
+.item:hover{background:#dde2dc;color:inherit}
+.item.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#f4efe6}
+.item.on:before{content:'';position:absolute;right:12px;top:12px;width:8px;height:8px;background:var(--hot);border-radius:50%}
+.item img{width:93%;height:84px;object-fit:contain;transition:transform .22s}
+.item:hover img{transform:translateY(-3px)}
+.item span{width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:0 13px 10px;font:600 17px Bric,Arial}
+.item small{font-weight:400;color:#5a645f}
+#collection{padding:40px var(--pad);flex:1;overflow:auto}
+h2{font-size:clamp(29px,3.4vw,60px);margin:0 0 26px}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+#grid .item img{height:auto;max-height:28vh;margin:12px 0}
+#grid .item p{margin:0 21px 16px;font-size:14px;color:var(--dull);text-align:left;width:calc(100% - 42px)}
+.full header,.full #rail,.full aside{display:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;font:600 13px Consolas,monospace;color:var(--dull);z-index:3;pointer-events:none}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<body><div class="app">
+<header>
+<div class="brand"><div class="logo">Shadyport</div><small>Ember · estudo 01</small></div>
+<nav><button class="on" id="one" data-icon="box">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
+<div class="downloads">
+<a href="modelos/SM_Ember.glb" download data-icon="down" title="Modelo com as quatro peças e texturas PBR (glTF)">GLB</a>
+<a href="downloads/SM_Ember.fbx" download data-icon="down" title="FBX para o Unreal (cano em +X, cm)">FBX</a>
+<a href="downloads/Ember.blend" download data-icon="down" title="Ficheiro editável do Blender 4.5">Blend</a>
+<a href="downloads/Ember-Texturas.zip" download data-icon="down" title="Base de cor, normal e ORM (G roughness, B metal)">Texturas</a>
+<a href="downloads/Ember-Som.zip" download data-icon="down" title="WAV PCM 16 bits mono 48 kHz das cinco propostas, impactos e créditos">Som</a>
+</div>
+</header>
+<div class="body">
+<main id="viewer">
+<div class="info" aria-live="polite"><small id="number"></small><h1 id="name"></h1><div id="finish"></div></div>
+<small class="status" data-icon="aperture" id="engine">WebGL · provisória</small>
+<canvas id="screen" tabindex="0" aria-label="Arrasta para rodar. A roda amplia."></canvas>
+<div id="loading">A carregar modelos…</div>
+<button class="side" id="prev" title="Variante anterior" aria-label="Variante anterior" data-icon="left"></button>
+<button class="side" id="next" title="Variante seguinte" aria-label="Variante seguinte" data-icon="right"></button>
+<div class="tools">
+<div class="row" data-icon="drag"><span>Arrasta para rodar</span></div>
+<div class="group" id="views">
+<button id="spin" class="on">360°</button><button id="side">Perfil</button><button id="top">Topo</button><i></i><button id="play" data-icon="play" title="Rodar automaticamente" aria-label="Rodar automaticamente"></button>
+</div>
+<div class="group"><button id="minus" data-icon="minus" title="Reduzir" aria-label="Reduzir"></button><button id="scale" title="Repor zoom">100%</button><button id="plus" data-icon="plus" title="Ampliar" aria-label="Ampliar"></button><i></i><button id="full" title="Expandir vista (F)" aria-label="Expandir vista" data-icon="full"></button></div>
+</div>
+</main>
+<aside id="panel">
+<section><h3>Ação <kbd>1–4 · S sequência</kbd></h3><div class="chips" id="actions"></div></section>
+<section><h3>Reprodução <kbd>Espaço · L repetir</kbd></h3>
+<div class="transport"><button id="toggle" data-icon="play" title="Reproduzir ou pausar (Espaço)" aria-label="Reproduzir ou pausar"></button><button id="replay" data-icon="replay" title="Repetir do início (Enter)" aria-label="Repetir do início"></button><button id="loop" title="Repetir em ciclo (L)">Ciclo</button>
+<select id="speed" title="Velocidade"><option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option></select></div>
+<input type="range" id="timeline" min="0" max="1000" value="0" aria-label="Linha de tempo">
+<canvas id="wave" width="704" height="184" title="Forma de onda: clica para saltar"></canvas>
+<div class="readout"><span id="clock">0,000 s</span><span id="marks"></span></div>
+</section>
+<section><h3>Proposta de som <kbd>Q W E R T · Y anterior</kbd></h3><div class="chips" id="proposals"></div>
+<p class="note" id="propnote"></p></section>
+<section><h3>Contacto do disparo <kbd>C seguinte · I isolar</kbd></h3><div class="chips" id="contacts"></div>
+<div class="chips" style="margin-top:6px"><button id="isolate">Isolar impacto</button><button id="combined" class="on">Combinado</button></div></section>
+<section><h3>Mistura <kbd>M silêncio · N igualar</kbd></h3>
+<div class="mix"><span>Volume</span><input type="range" id="volume" min="0" max="1" step=".01" value=".8"><span id="volread">80%</span></div>
+<div class="chips" style="margin-top:8px"><button id="mute">Silêncio</button><button id="match" class="on">Igualar volume (−23 LUFS)</button><a id="wavlink" class="chips" download style="border:1px solid #1b292533;border-radius:7px;padding:7px 10px;font-size:14px;font-weight:600">WAV desta proposta</a></div>
+<p class="note" id="levels"></p></section>
+<section id="checks" hidden><h3>Ensaio de pegas e colisões</h3><div id="report">A medir…</div></section>
+<section><p class="note"><span class="tag">Escolha</span> O jogador escolheu o Direto em tudo a 18-12-2026. Os disparos vêm de duas tomadas do ElevenLabs e os disparos a vazio são sínteses. As recargas são o Direto 06 e a seleção aprovada. As poses são a captura Unreal 5.9 da Brasa (Gesto 11). <a href="creditos.txt" style="border:0;padding:0;display:inline;font-size:13px">Créditos</a></p></section>
+</aside>
+</div>
+<div id="rail"></div>
+<section id="collection" hidden><h2>Coleção</h2><div id="grid"></div></section>
+</div>
+<script type="module" src="ember.js"></script>
+</body></html>

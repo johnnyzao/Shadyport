@@ -30,7 +30,7 @@ namespace ShadyportCrosshairPage
             {{20,36,56},{8,17,30}},{{168,208,230},{112,166,200}},{{226,206,168},{186,158,118}},{{86,112,74},{42,62,44}}
         };
         constexpr int32 SceneCount=UE_ARRAY_COUNT(Scenes);
-        constexpr const TCHAR* Targets[]={TEXT("Crosshair"),TEXT("Outline"),TEXT("When aiming")};
+        constexpr const TCHAR* Targets[]={TEXT("Crosshair"),TEXT("Outline")};
 
         TArray<int32> Rows(const FStyle& S)
         {
@@ -43,8 +43,7 @@ namespace ShadyportCrosshairPage
                 R.Add(CentreDot);
                 if (S.Shape==EShape::Cross) R.Add(Tee);
             }
-            R.Append({Outline,AimMode});
-            if (!S.bAimCross) R.Add(AimSize);
+            R.Add(Outline);
             R.Add(Ally);
             return R;
         }
@@ -74,8 +73,6 @@ namespace ShadyportCrosshairPage
             case CentreDot: return TEXT("Center dot");
             case Tee: return TEXT("T shape");
             case Outline: return TEXT("Outline");
-            case AimMode: return TEXT("When aiming down sights");
-            case AimSize: return TEXT("Dot size when aiming");
             default: return TEXT("Ally warning on crosshair");
             }
         }
@@ -87,20 +84,18 @@ namespace ShadyportCrosshairPage
             case Shape: return {TEXT("Dot"),TEXT("Cross"),TEXT("Quadrant"),TEXT("Circle"),TEXT("Square")};
             case Motion: return {TEXT("Static"),TEXT("When firing"),TEXT("Dynamic")};
             case Outline: return {TEXT("None"),TEXT("Full"),TEXT("Half")};
-            case AimMode: return {TEXT("Dot"),TEXT("My crosshair")};
             default: return {};
             }
         }
         int32 Chosen(int32 Row,const FStyle& S)
         {
-            return Row==Shape ? int32(S.Shape) : Row==Motion ? int32(S.Motion) : Row==Outline ? int32(S.Outline) : int32(S.bAimCross);
+            return Row==Shape ? int32(S.Shape) : Row==Motion ? int32(S.Motion) : int32(S.Outline);
         }
         void Choose(int32 Row,int32 Choice,FStyle& S)
         {
             if (Row==Shape) S.Shape=EShape(Choice);
             else if (Row==Motion) S.Motion=EMotion(Choice);
-            else if (Row==Outline) S.Outline=EOutline(Choice);
-            else S.bAimCross=Choice!=0;
+            else S.Outline=EOutline(Choice);
         }
         float ChoiceStep(int32 Count) { return Count==5 ? 88.f : 112.f; }
         float ChoiceLeft(int32 Count) { return Right+Width-ChoiceStep(Count)*Count; }
@@ -120,7 +115,6 @@ namespace ShadyportCrosshairPage
             switch (Row)
             {
             case Size: return {&S.DotSize,MinSize,MaxSize,SizeStep};
-            case AimSize: return {&S.AimSize,MinSize,MaxSize,SizeStep};
             case Length: return {&S.Length,S.Shape==EShape::Cross ? 0 : 2,MaxLength,1};
             case Thickness: return {&S.Thickness,1,MaxThickness,1};
             case Gap: return {&S.Gap,S.Shape==EShape::Cross ? MinGap : 0,MaxGap,1};
@@ -128,7 +122,7 @@ namespace ShadyportCrosshairPage
             }
         }
 
-        FColor& TargetColour(FStyle& S,int32 Target) { return Target==0 ? S.Color : Target==1 ? S.OutlineColor : S.AimColor; }
+        FColor& TargetColour(FStyle& S,int32 Target) { return Target==0 ? S.Color : S.OutlineColor; }
         uint8 Byte(float X) { return uint8(FMath::Clamp(FMath::RoundToInt(X*255.f),0,255)); }
 
         // The picker works on display values, so the colour matches its hexadecimal code.
@@ -340,7 +334,6 @@ namespace ShadyportCrosshairPage
         }
         if (Item==Backdrop) Scene=(Scene+1)%SceneCount;
         if (Item==Zoom) bZoom=!bZoom;
-        if (Item==Sight) bSight=!bSight;
         if (Item==Preview) FiredAt=FPlatformTime::Seconds();
         if (Item==ExitMenu) return bMatch ? EAnswer::Exit : EAnswer::None;
         return EAnswer::Moved;
@@ -559,11 +552,11 @@ namespace ShadyportCrosshairPage
         };
         // Screen pixels in one menu unit. Crosshairs stay on the pixel grid like in the match HUD.
         const float Screen=FMath::Max(.01f,S*float(G.GetAccumulatedLayoutTransform().GetScale()));
-        const auto Cross=[&](const FStyle& Shown,FVector2D Centre,float Magnify,bool bThroughSight,float Open)
+        const auto Cross=[&](const FStyle& Shown,FVector2D Centre,float Magnify,float Open)
         {
             TArray<FVertex> Points;
             const float Pixel=Screen*720.f/1080.f*Magnify;
-            Build(Shown,bThroughSight,Pixel,Pixel*DotScale,Open,Points);
+            Build(Shown,Pixel,Pixel*DotScale,Open,Points);
             const FVector2f Snap(FMath::RoundToFloat(float(Centre.X)*Screen),FMath::RoundToFloat(float(Centre.Y)*Screen));
             for (FVertex& P : Points) P.At=(P.At+Snap)/Screen;
             Mesh(Points);
@@ -581,13 +574,10 @@ namespace ShadyportCrosshairPage
         const float Walk=float(FMath::SmoothStep(0.,.35,Cycle)*(1.-FMath::SmoothStep(1.7,2.05,Cycle)))*16.f;
         const double Burst=Cycle-2.7,LoopShot=Burst<0 ? 10. : Burst-FMath::Min(2.,FMath::FloorToDouble(Burst/.15))*.15;
         const float Open=Opening(Style,Walk,FMath::Min(LoopShot,Now-E.FiredAt));
-        const bool bSight=E.bSight || E.Target==2 || (!E.Picking() && (E.Focus==AimMode || E.Focus==AimSize || E.Focus==Colour+2));
         Out.PushClip(FSlateClippingZone(GeoOf(Stage)));
-        Cross(Style,Stage.GetCenter(),E.bZoom ? 3.f : 1.f,bSight,Open);
+        Cross(Style,Stage.GetCenter(),E.bZoom ? 3.f : 1.f,Open);
         Out.PopClip();
         Round(Stage,0,FLinearColor::Transparent,Line,1.f);
-        Text(Stage.Min.X+10,Stage.Max.Y-22,10,bSight ? TEXT("Aiming down sights") : TEXT("Not aiming"),
-            E.Scene==1 || E.Scene==2 ? Cobalt : Fog,Bold);
 
         const auto Button=[&](int32 Item,const FString& Value,bool bOn=false,bool bEnabled=true)
         {
@@ -598,7 +588,6 @@ namespace ShadyportCrosshairPage
         };
         Button(Backdrop,TEXT("Background"));
         Button(Zoom,TEXT("Zoom 3×"),E.bZoom);
-        Button(Sight,TEXT("Preview aiming"),E.bSight);
 
         const auto Thumb=[&](int32 Item,const FStyle* Shown)
         {
@@ -613,7 +602,7 @@ namespace ShadyportCrosshairPage
             const float Extent=Shown->Shape==EShape::Dot ? 7.f*Shown->DotSize*.01f :
                 float(Shown->Length+Shown->Thickness+(Shown->Shape==EShape::Cross ? FMath::Max(0,Shown->Gap) : 0));
             Out.PushClip(FSlateClippingZone(GeoOf(R.ExpandBy(-2.))));
-            Cross(*Shown,R.GetCenter(),FMath::Min(1.5f,27.f/FMath::Max(1.f,Extent)),false,0.f);
+            Cross(*Shown,R.GetCenter(),FMath::Min(1.5f,27.f/FMath::Max(1.f,Extent)),0.f);
             Out.PopClip();
         };
         const bool bPreset=E.Focus>=Preset && E.Focus<Preset+Presets().Num();
@@ -670,7 +659,7 @@ namespace ShadyportCrosshairPage
                 const float Grip=Knob*.5f+(bFocus ? 4.f : 2.f);
                 Round(Box(SlideLeft+SlideWidth*T-Grip,Y+16.5-Grip,Grip*2,Grip*2),Grip,Cobalt);
                 Pen.Brass({SlideLeft+SlideWidth*T,float(Y)+16.5f},Grip-2);
-                const bool bPercent=Row==Size || Row==AimSize;
+                const bool bPercent=Row==Size;
                 Text(Right+Width-4,Y+7,12,FString::FromInt(*Slider.Value)+(bPercent ? TEXT("%") : TEXT(" px")),Gold,Bold,1.f);
             }
         }
@@ -743,7 +732,7 @@ namespace ShadyportCrosshairPage
             Caption(Done,12,TEXT("Done"),Cobalt);
         }
 
-        for (int32 I=0;I<3;++I)
+        for (int32 I=0;I<ColourEnd-Colour;++I)
         {
             const FBox2D R=Area(Colour+I,Style);
             const bool bOn=E.Target==I || E.Focus==Colour+I;

@@ -6,9 +6,7 @@ class UStaticMeshComponent;
 // Cosmetic layers. The authoritative timers never wait for the presentation.
 struct FShadyportReloadView
 {
-    static FVector Anchor(const UStaticMeshComponent& Model,int32 Design);
-    void Update(UStaticMeshComponent& Model,int32 Design,float Phase,bool FirstPerson);
-    FVector SupportOffset(const FVector& Palm,int32 Design) const;
+    void Update(UStaticMeshComponent& Model,int32 Design,float Phase);
     bool Showing() const { return LastPhase>=0; }
 private:
     TWeakObjectPtr<UStaticMeshComponent> Fixed,Piece,Loose,Insert,Style;

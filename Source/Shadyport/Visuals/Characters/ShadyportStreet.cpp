@@ -392,7 +392,7 @@ void Hide(USkeletalMeshComponent& Leader)
     Leader.VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 }
 
-void Wear(USkeletalMeshComponent& Leader,const FLook& Look,bool bView)
+void Wear(USkeletalMeshComponent& Leader,const FLook& Look)
 {
     if (!Available() || !Leader.GetOwner()) return;
     USkeletalMeshComponent* Rig=nullptr;
@@ -405,37 +405,13 @@ void Wear(USkeletalMeshComponent& Leader,const FLook& Look,bool bView)
         Join(*Rig,Leader);
         Rig->SetupAttachment(&Leader);
         Rig->bUseBoundsFromLeaderPoseComponent=true;
-        Rig->SetCastShadow(!bView);
-        if (bView)
-        {
-            Rig->SetOnlyOwnerSee(true);
-            Rig->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
-        }
         Rig->SetLeaderPoseComponent(&Leader);
         Rig->RegisterComponent();
     }
     Hide(Leader);
     // -StreetRawPose keeps the copied rest pose, to compare with the aligned one.
     static const bool bRaw=FParse::Param(FCommandLine::Get(),TEXT("StreetRawPose"));
-    if (!bView)
-    {
-        Apply(*Rig,Look);
-        if (!bRaw) Align(*Rig,Leader);
-        return;
-    }
-    // The camera sits inside the chest. This material keeps the arms alone.
-    auto* Mesh=Load<USkeletalMesh>(Look[Sex] ? TEXT("SK_Rua_F") : TEXT("SK_Rua_M"));
-    auto* Skin=Load<UMaterialInterface>(TEXT("Materiais/M_PeleVista"));
-    if (!Mesh || !Skin) return;
-    if (Rig->GetSkeletalMeshAsset()!=Mesh)
-    {
-        Rig->EmptyOverrideMaterials();
-        Rig->SetSkeletalMesh(Mesh);
-        for (int32 I=0;I<Rig->GetNumMaterials();++I) Rig->SetMaterial(I,Skin);
-    }
-    auto Arms=Look;
-    Arms[Cut]=Arms[Beard]=0;
-    Apply(*Rig,Arms);
+    Apply(*Rig,Look);
     if (!bRaw) Align(*Rig,Leader);
 }
 
