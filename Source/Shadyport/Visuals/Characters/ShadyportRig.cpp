@@ -1,5 +1,6 @@
 #include "ShadyportGame.h"
 #include "ShadyportBodyMesh.h"
+#include "ShadyportViewArms.h"
 #include "ShadyportConnection.h"
 #include "ShadyportBlockShop.h"
 #include "ShadyportAccessories.h"
@@ -294,6 +295,13 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const float ActionSeconds=Action==2 ? float(ShadyportFps::MatchSlot(bCompact).ReloadSeconds) : .47f;
     const double ActionEnd=Action==2 ? ReloadUntil : EquipUntil;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
+    // The support hand closes round the weapon while it is held ready; reloads and draws keep their clip.
+    if (auto* View=Cast<UShadyportViewArms>(Arms.Get()))
+    {
+        View->Held=Prop;
+        View->Design=Design;
+        View->Support=FMath::FInterpConstantTo(View->Support,Local && bGun && Action<2 ? 1.f : 0.f,Dt,7.f);
+    }
     const int32 DisplayId=Releasing ? 100 : Utility ? 100+Utility : Design;
     const uint8 Kit=Utility || Releasing ? 0 : ActiveKit();
     auto& Gesture=CastChecked<UShadyportBodyMesh>(GetMesh())->Gesto;

@@ -55,6 +55,7 @@ bool AShadyportCharacter::ApplyArmorPlate()
 #include "ShadyportConnection.h"
 #include "ShadyportKeys.h"
 #include "ShadyportBodyMesh.h"
+#include "ShadyportViewArms.h"
 #include "ShadyportSettings.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -114,7 +115,7 @@ AShadyportCharacter::AShadyportCharacter(const FObjectInitializer& ObjectInitial
     GetMesh()->SetOwnerNoSee(true);
     GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-92),FRotator(0,-90,0));
     GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    Arms = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Arms"));
+    Arms = CreateDefaultSubobject<UShadyportViewArms>(TEXT("Arms"));
     Arms->SetupAttachment(Eyes);
     Prop = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EstaleiroLocal"));
     Prop->SetupAttachment(Arms);
