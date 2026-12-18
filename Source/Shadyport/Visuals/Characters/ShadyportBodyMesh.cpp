@@ -1,4 +1,5 @@
 #include "ShadyportBodyMesh.h"
+#include "ShadyportSupportGrip.h"
 #include "ShadyportSoles.h"
 #include "ShadyportGesto10.inl"
 #include "AnimationRuntime.h"
@@ -13,6 +14,7 @@
 #include "ShadyportRiseClip.h"
 #include "ShadyportSnortClip.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "HAL/IConsoleManager.h"
 
 namespace
 {
@@ -580,6 +582,125 @@ namespace
     }
 }
 
+// Porte: the rifle carried at low ready, both hands on the weapon (approved 2026-12-18, the default).
+// The pistol at high ready is still under review (Shadyport.Porte 2). Works over the GASP or Gesto 11 gait. The hold is the weapon's own sight pose
+// turned about the shoulder line (low ready, muzzle down) or about the grip and drawn in to the chest
+// (high ready, muzzle up), so raising the sights is one continuous turn back to the aim.
+namespace ShadyportReady
+{
+#if !UE_BUILD_SHIPPING
+    TAutoConsoleVariable<int32> CVarStyle(TEXT("Shadyport.Porte"),1,
+        TEXT("Weapon carry: 0 the old one-hand carry, 1 rifle at low ready (approved, default), 2 also the pistol at high ready (under review)."));
+    TAutoConsoleVariable<float> CVarLow(TEXT("Shadyport.PorteBaixo"),45.f,TEXT("Low ready: degrees the rifle points below the horizon."));
+    TAutoConsoleVariable<float> CVarHigh(TEXT("Shadyport.PorteAlto"),70.f,TEXT("High ready: degrees the pistol points above the horizon."));
+#endif
+    int32 Style()
+    {
+#if UE_BUILD_SHIPPING
+        return 1;
+#else
+        static bool bParsed=false;
+        if (!bParsed && IsInGameThread())
+        {
+            bParsed=true;
+            if (FParse::Param(FCommandLine::Get(),TEXT("PorteGASP"))) CVarStyle->Set(2,ECVF_SetByCommandline);
+        }
+        return CVarStyle.GetValueOnAnyThread();
+#endif
+    }
+    double LowDegrees()
+    {
+#if UE_BUILD_SHIPPING
+        return 45.;
+#else
+        return FMath::Clamp(double(CVarLow.GetValueOnAnyThread()),0.,80.);
+#endif
+    }
+    double HighDegrees()
+    {
+#if UE_BUILD_SHIPPING
+        return 70.;
+#else
+        return FMath::Clamp(double(CVarHigh.GetValueOnAnyThread()),0.,90.);
+#endif
+    }
+
+    // Held is the pose with the full sight hold. Weight brings its arms onto the chest the gait leaves,
+    // Lower turns them from the sight line into the ready hold.
+    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,TArrayView<const FTransform> Held,
+        double Weight,double Lower,bool bHigh,int32 GripBone,const FQuat& Hold)
+    {
+        const int32 Collar[2]={Ref.FindBoneIndex(TEXT("clavicle_l")),Ref.FindBoneIndex(TEXT("clavicle_r"))};
+        if (Collar[0]<=0 || Collar[1]<=0 || Held.Num()!=Pose.Num()) return;
+        const auto InArms=[&](int32 Bone)
+        {
+            return Bone==Collar[0] || Bone==Collar[1] || Ref.BoneIsChildOf(Bone,Collar[0]) || Ref.BoneIsChildOf(Bone,Collar[1]);
+        };
+        // 1. The sight hold's arms, rotations only, so the bones keep this body's lengths.
+        TArray<FTransform,TInlineAllocator<128>> Local;
+        Local.SetNum(Pose.Num());
+        const int32 First=FMath::Min(Collar[0],Collar[1]);
+        for (int32 Bone=First;Bone<Pose.Num();++Bone)
+        {
+            if (!InArms(Bone)) continue;
+            const int32 Parent=Ref.GetParentIndex(Bone);
+            Local[Bone]=Pose[Bone].GetRelativeTransform(Pose[Parent]);
+            const FQuat Aim=Held[Bone].GetRelativeTransform(Held[Parent]).GetRotation();
+            Local[Bone].SetRotation(FQuat::Slerp(Local[Bone].GetRotation(),Aim,Weight).GetNormalized());
+        }
+        for (int32 Bone=First;Bone<Pose.Num();++Bone)
+            if (InArms(Bone)) Pose[Bone]=Local[Bone]*Pose[Ref.GetParentIndex(Bone)];
+        if (Lower<=.001) return;
+
+        // 2. Turn the hold. Both hands follow the weapon, the elbows keep their side of each arm.
+        int32 Hand[2], Shoulder[2], Elbow[2];
+        for (int32 I=0;I<2;++I)
+        {
+            Shoulder[I]=Ref.FindBoneIndex(Arms[I].Upper);
+            Elbow[I]=Ref.FindBoneIndex(Arms[I].Lower);
+            Hand[I]=Ref.FindBoneIndex(Arms[I].End);
+            if (!Pose.IsValidIndex(Shoulder[I]) || !Pose.IsValidIndex(Elbow[I]) || !Pose.IsValidIndex(Hand[I])) return;
+        }
+        const FVector Left=Pose[Shoulder[0]].GetLocation(), Right=Pose[Shoulder[1]].GetLocation();
+        const FVector Across=(Left-Right).GetSafeNormal();
+        if (Across.IsNearlyZero() || !Pose.IsValidIndex(GripBone)) return;
+        const double Amount=Lower*Weight;
+        // The ready angle is measured from the horizon, not from the sight line: the gait leans the chest
+        // and the sight hold inherits that lean, so a turn relative to it doubled the drop at a run.
+        // Component space: +Y faces the runner's front, X is lateral and Z is up.
+        const FVector Barrel=(Pose[GripBone].GetRotation()*Hold).RotateVector(FVector::ForwardVector).GetSafeNormal();
+        const FVector Heading=FVector(Barrel.X,Barrel.Y,0.).GetSafeNormal();
+        if (Heading.Y<.2) return;
+        const double Elevation=FMath::DegreesToRadians(bHigh ? HighDegrees() : -LowDegrees());
+        const FVector Ready=(Heading*FMath::Cos(Elevation)+FVector::UpVector*FMath::Sin(Elevation)).GetSafeNormal();
+        const FQuat Turn=FQuat::Slerp(FQuat::Identity,FQuat::FindBetweenNormals(Barrel,Ready),Amount).GetNormalized();
+        FVector Pivot=Right, Shift=FVector::ZeroVector;
+        if (bHigh)
+        {
+            // Grip in front of the upper chest, just under the chin line.
+            const FVector Forward=FVector::CrossProduct(FVector::UpVector,Across).GetSafeNormal();
+            const FVector Chest=(Left+Right)*.5+Forward*24.-FVector::UpVector*12.;
+            Pivot=Pose[Hand[1]].GetLocation();
+            Shift=(Chest-Pivot)*Amount;
+        }
+        FVector Goal[2], Pole[2];
+        FQuat Grip[2];
+        for (int32 I=0;I<2;++I)
+        {
+            const FVector At=Pose[Hand[I]].GetLocation();
+            Goal[I]=Pivot+Turn.RotateVector(At-Pivot)+Shift;
+            Grip[I]=(Turn*Pose[Hand[I]].GetRotation()).GetNormalized();
+            Pole[I]=Turn.RotateVector(Pose[Elbow[I]].GetLocation()-.5*(Pose[Shoulder[I]].GetLocation()+At));
+        }
+        struct { FVector Point=FVector::ZeroVector; bool bValid=false; } Memory[2];
+        for (int32 I=0;I<2;++I)
+        {
+            Reach(Pose,Ref,Arms[I],Goal[I],Pole[I],1.f,0.,0.,Memory[I],0.,true);
+            TransformBranch(Pose,Ref,Hand[I],Grip[I]*Pose[Hand[I]].GetRotation().Inverse(),Pose[Hand[I]].GetLocation());
+        }
+    }
+}
+
 void UShadyportBodyMesh::SetCarry(bool bCarry,float Dt)
 {
     CarryWeight=FMath::FInterpConstantTo(CarryWeight,bCarry ? 1.f : 0.f,Dt,1.f/.16f);
@@ -699,7 +820,7 @@ void UShadyportBodyMesh::SetShootPose(const UAnimSequence* Clip,float Weight,flo
     ShootTarget=Target;
     FreeArm.Tick(Mode,Target,Dt,Motion.Stride());
     // The world rig shares one reversible 215 ms envelope across the chest,
-    // both shoulders and both hands. Keep the first-person response separate.
+    // both shoulders and both hands.
     if (Gesto.Initialized) ShootWeight=float(FreeArm.Focus);
     else
     {
@@ -1163,8 +1284,38 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                 FQuat(FVector::ForwardVector,FMath::DegreesToRadians(Look)),GetEditableComponentSpaceTransforms()[Neck].GetLocation());
         // What is left of the old torso layers while the gait owns the chest.
         const double Legacy=1.-Upper;
+        // Porte: the ready hold replaces the one-hand carry, the free left arm and the old collar sway.
+        // The pistol keeps the one-hand carry until its high ready is approved (style 2).
+        const int32 ReadyStyle=ShadyportReady::Style();
+        const bool bPistol=ShootClip.Get() && ShootClip->GetName().Contains(TEXT("Pistol"));
+        const double Carried=ReadyStyle>0 && ShootClip.Get() && (!bPistol || ReadyStyle>=2) ? 0. : 1.;
+        if (Carried<1.)
+        {
+            // Third person only since 2026-12-18: the own body is always seen.
+            const float Hold=!Runner->ShowConsumeGesture() && !Runner->HasCase()
+                ? AimWeight*(1.f-Runner->TuckBlend)*(1.f-SlideWeight)*(1.f-CrouchUpper) : 0.f;
+            if (Hold>.001f)
+            {
+                auto& Pose=GetEditableComponentSpaceTransforms();
+                const auto& Ref=Mesh->GetRefSkeleton();
+                const bool bHigh=bPistol;
+                TArray<FTransform,TInlineAllocator<128>> Held;
+                Held.Append(Pose.GetData(),Pose.Num());
+                const float Was=ShootWeight;
+                ShootWeight=1.f;
+                ApplyShootPose(Held,Ref);
+                ShootWeight=Was;
+                // HandGrip_R is a socket on the current bodies and a bone on older rigs (as in ApplyAim).
+                static const FName GripName(TEXT("HandGrip_R"));
+                const USkeletalMeshSocket* Socket=Mesh->FindSocket(GripName);
+                const int32 Grip=Ref.FindBoneIndex(Socket ? Socket->BoneName : GripName);
+                const FQuat Sight=Socket ? Socket->GetSocketLocalTransform().GetRotation()*AimGrip : AimGrip;
+                ShadyportReady::Apply(Pose,Ref,Held,Hold,1.-ShootWeight,bHigh,Grip,Sight);
+            }
+        }
         if (ShootWeight>0.f) ApplyShootPose(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
-        const bool bOutside=!Runner->IsLocallyControlled() || !Runner->ShowsFirstPerson();
+        // Third person only since 2026-12-18: every body, the owner's included, is seen from outside.
+        const bool bOutside=true;
         // Crouching keeps the sighting hold without aiming, so it shares the same chest.
         if (bOutside && AimWeight>0.f)
             SquareChest<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),AimChest,
@@ -1175,7 +1326,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         if (bOutside && !Runner->ShowConsumeGesture() && !Runner->HasCase() &&
             Runner->GetCharacterMovement()->IsMovingOnGround())
         {
-            const double Weight=Legacy*(1.-ShootWeight)*(1.-Runner->TuckBlend)*
+            const double Weight=Legacy*Carried*(1.-ShootWeight)*(1.-Runner->TuckBlend)*
                 (1.-FMath::Max(CrouchUpper,SlideWeight));
             const double Idle=Weight*(1.-RunWeight)*(1.-FMath::SmoothStep(0.,110.,Runner->GetVelocity().Size2D()));
             const double LegacyRun=bCarryRun ? 0. : Weight*RunWeight;
@@ -1220,7 +1371,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
         // The next gesture starts from the speed it finds, not from where the last one left the mix.
         else Gesto.Still.bReady=Gesto.Fast.bReady=Gesto.RunClock.bReady=false;
-        const float Swing=HoldWeight*(1.f-ShootWeight);
+        const float Swing=HoldWeight*(1.f-ShootWeight)*float(Carried);
         if (Swing<=.001f || ShootRecoil!=0.f) CarryElbow.bValid=false;
         if (Swing>.001f && ShootRecoil==0.f)
         {
@@ -1348,7 +1499,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         {
             const double Draw=FMath::SmoothStep(.65,1.,Gesto.Time/Gesto.Gesture());
             FreeArm.Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),
-                Draw*(1.-FreeArm.Focus)*Posture*(1.-CarryStill));
+                Draw*(1.-FreeArm.Focus)*Posture*(1.-CarryStill)*Carried);
         }
         if (Runner->TuckBlend>0.f)
         {
@@ -1506,27 +1657,25 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         // Knock blend, revive kneel and the stand-up work on the finished, turned pose.
         FinishDown(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner,Turned);
         LastFinal=GetEditableComponentSpaceTransforms();
-        // The owner's own body in first person: fold the head (and the face and hair bound to it)
-        // into the neck, so the eyes, which ride at the head, look out past nothing.
-        if (Runner->IsLocallyControlled() && Runner->ShowsFirstPerson() && ShowsOwnBody())
-        {
-            const FReferenceSkeleton& Ref=Mesh->GetRefSkeleton();
-            const int32 Head=Ref.FindBoneIndex(TEXT("head"));
-            auto& Pose=GetEditableComponentSpaceTransforms();
-            if (Pose.IsValidIndex(Head))
-            {
-                const FVector At=Pose[Head].GetLocation();
-                for (int32 I=Head;I<Pose.Num();++I)
-                    if (I==Head || Ref.BoneIsChildOf(I,Head))
-                    {
-                        Pose[I].SetLocation(At);
-                        Pose[I].SetScale3D(FVector(.001));
-                    }
-            }
-        }
     }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh)
         PlaceHeldModel(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
+    // Porte A/B: at low ready the support hand stays on the Breaker's handguard too.
+    const float SupportWeight=FMath::Max(ShootWeight,ShadyportReady::Style()>0 && ShootClip.Get() ? AimWeight : 0.f);
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->DesignIndex()==0 && SupportWeight>0.f &&
+        MirrorWeight<1.f && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
+    {
+        // Raised Breaker: the left hand closes round the handguard, as in the camera arms (ShadyportSupportGrip).
+        // Only the Breaker for now; the other weapons keep the clip's hand.
+        static const FName GripName(TEXT("HandGrip_R"));
+        const FReferenceSkeleton& Ref=Mesh->GetRefSkeleton();
+        const USkeletalMeshSocket* Socket=Mesh->FindSocket(GripName);
+        const int32 Grip=Ref.FindBoneIndex(Socket ? Socket->BoneName : GripName);
+        auto& Pose=GetEditableComponentSpaceTransforms();
+        if (Pose.IsValidIndex(Grip))
+            ShadyportSupportGrip::Apply(Pose,Ref,HeldGrip*(Socket ? Socket->GetSocketLocalTransform() : FTransform::Identity)*Pose[Grip],
+                0,SupportWeight*(1.f-MirrorWeight));
+    }
     Super::FinalizeBoneTransform();
 }
 

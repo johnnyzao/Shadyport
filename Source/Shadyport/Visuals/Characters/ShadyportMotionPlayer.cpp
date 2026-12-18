@@ -239,10 +239,113 @@ namespace Gesto11
         return bOn && LiveOverlay.load()!=nullptr;
     }
 
-    const FClip& ClipOf(int32 Id,bool bAlt)
+    // Alternative ground loops for comparison (Locomocao A/B): one stride per gait from the Game Animation
+    // Sample, baked onto the Gesto 11 tracks by Tools/Atelier/BakeLocomocaoGASP.py, each starting on the
+    // left foot's plant and carrying the speed of its source so the cadence can follow the capsule.
+    // Content/Shadyport/Motion/LocomocaoGASP.bin: 'GASL', version 1, the Gesto 11 track names in order,
+    // then the clips (id, source speed in cm/s, duration, frames, samples).
+    struct FGroundOverlay
     {
+        FClip Clips[SlotCount];
+        float Speed[SlotCount]={};
+        bool Has[SlotCount]={};
+        FDateTime Stamp;
+
+        static FString Path() { return FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/LocomocaoGASP.bin"); }
+        static bool Allowed(int32 Id)
+        {
+            return (Id>=Idle && Id<=LowRight) || Id==TurnLeft || Id==TurnRight || Id==DiagonalLeft || Id==DiagonalRight || Id==RunBack;
+        }
+
+        bool Load(const FLibrary& Base)
+        {
+            TArray<uint8> Bytes;
+            if (!Base.Valid || !FFileHelper::LoadFileToArray(Bytes,*Path())) return false;
+            Stamp=IFileManager::Get().GetTimeStamp(*Path());
+            FMemoryReader Reader(Bytes);
+            uint32 Magic=0,Version=0,Bones=0,Num=0;
+            float Hz=0;
+            Reader << Magic << Version << Bones << Num << Hz;
+            if (Magic!=0x4C534147 || Version!=1 || Bones!=uint32(Base.Names.Num()) || !Num || Num>SlotCount || Hz!=60) return false;
+            for (uint32 I=0;I<Bones;++I)
+            {
+                uint16 Length=0;
+                Reader << Length;
+                ANSICHAR Name[128]={};
+                if (!Length || Length>=sizeof(Name)) return false;
+                Reader.Serialize(Name,Length);
+                if (Reader.IsError() || FName(ANSI_TO_TCHAR(Name))!=Base.Names[I]) return false;
+            }
+            for (uint32 I=0;I<Num;++I)
+            {
+                int32 Id=-1;
+                float From=0;
+                Reader << Id << From;
+                if (!IsClip(Id) || !Allowed(Id) || Has[Id] || !FMath::IsFinite(From) || From<0 || From>2000) return false;
+                if (!ReadClip(Reader,Clips[Id],Base.Width,Bones)) return false;
+                Speed[Id]=From;
+                Has[Id]=true;
+            }
+            return !Reader.IsError() && Reader.AtEnd();
+        }
+    };
+
+    std::atomic<const FGroundOverlay*> LiveGround{nullptr};
+    // Locomocao A/B state for this frame, shared by every body: the toggle is global.
+    bool GGround=false;
+
+#if !UE_BUILD_SHIPPING
+    TAutoConsoleVariable<int32> CVarLocomocao(TEXT("Shadyport.Locomocao"),0,
+        TEXT("Ground loops: 1 LocomocaoGASP.bin (Game Animation Sample, under review), 0 the approved Gesto 11. Toggling to 1 reloads a changed file."));
+#endif
+
+    // Called once per update on the game thread. Development only until the player approves it.
+    bool GroundAlternate()
+    {
+#if UE_BUILD_SHIPPING
+        return false;
+#else
+        static bool bWas=false, bParsed=false;
+        if (!bParsed)
+        {
+            bParsed=true;
+            if (FParse::Param(FCommandLine::Get(),TEXT("LocomocaoGASP"))) CVarLocomocao->Set(1,ECVF_SetByCommandline);
+        }
+        const bool bOn=CVarLocomocao.GetValueOnGameThread()==1;
+        if (bOn && !bWas)
+        {
+            const FGroundOverlay* Current=LiveGround.load();
+            if (!Current || IFileManager::Get().GetTimeStamp(*FGroundOverlay::Path())!=Current->Stamp)
+            {
+                static TArray<TUniquePtr<FGroundOverlay>> Kept;
+                TUniquePtr<FGroundOverlay> Fresh=MakeUnique<FGroundOverlay>();
+                if (Fresh->Load(Library()))
+                {
+                    LiveGround.store(Fresh.Get());
+                    Kept.Add(MoveTemp(Fresh));
+                    UE_LOG(LogTemp,Display,TEXT("Locomocao A/B: loaded %s"),*FGroundOverlay::Path());
+                }
+                else UE_LOG(LogTemp,Warning,TEXT("Locomocao A/B: %s missing or invalid, keeping Gesto 11"),*FGroundOverlay::Path());
+            }
+        }
+        bWas=bOn;
+        return bOn && LiveGround.load()!=nullptr;
+#endif
+    }
+
+    const FClip& ClipOf(int32 Id,bool bAlt,bool bGround=false)
+    {
+        const FGroundOverlay* Ground=bGround ? LiveGround.load() : nullptr;
+        if (Ground && Ground->Has[Id]) return Ground->Clips[Id];
         const FOverlay* Overlay=bAlt ? LiveOverlay.load() : nullptr;
         return Overlay && Overlay->Has[Id] ? Overlay->Clips[Id] : Library().Clips[Id];
+    }
+
+    // Source speed of a ground loop, 0 when the clip keeps the fixed Gesto 11 cadence.
+    double SpeedOf(int32 Id,bool bGround)
+    {
+        const FGroundOverlay* Ground=bGround ? LiveGround.load() : nullptr;
+        return Ground && Ground->Has[Id] ? Ground->Speed[Id] : 0.;
     }
 
     const FAirTiming& TimingOf(bool bAlt)
@@ -277,7 +380,7 @@ namespace Gesto11
 
 double FShadyportMotionPlayer::Stride() const
 {
-    return Gesto11::IsGait(Current) ? Time/Gesto11::Library().Clips[Current].Duration : -1.;
+    return Gesto11::IsGait(Current) ? Time/Gesto11::ClipOf(Current,bAlt,Gesto11::GGround).Duration : -1.;
 }
 
 void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportLowMove Move,double Elapsed,float Dt,const FStance& Stance)
@@ -286,8 +389,9 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     const auto& Data=Library();
     if (!Data.Valid || !Actor.OnFootNow()) { *this=FShadyportMotionPlayer(); return; }
     bAlt=Alternate();
+    GGround=GroundAlternate();
     const FAirTiming& Cut=TimingOf(bAlt);
-    auto ClipAt=[this](int32 Id)->const FClip& { return ClipOf(Id,bAlt); };
+    auto ClipAt=[this](int32 Id)->const FClip& { return ClipOf(Id,bAlt,GGround); };
 #if !UE_BUILD_SHIPPING
     // Reproduce any gallery action on the actual avatar without a gameplay trigger.
     static int32 Study=[](){ int32 Id=-1; FParse::Value(FCommandLine::Get(),TEXT("Gesto11Clip="),Id); return Id; }();
@@ -323,7 +427,11 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     const bool Air=Movement->IsFalling();
     const bool Slide=Move!=EShadyportLowMove::None;
     const bool WasSlide=Current>=FrontSlide && Current<=RightSlide;
-    const double Age=Time+Dt;
+    // A mocap loop plays at the capsule's pace, so the planted foot does not skate. Within a band:
+    // past it the stride would read as a different gait.
+    const double Source=IsGait(Current) ? SpeedOf(Current,GGround) : 0.;
+    const double Cadence=Source>0. ? FMath::Clamp(Velocity.Size2D()/Source,.75,1.4) : 1.;
+    const double Age=Time+Dt*Cadence;
     Heading=0.;
     if (Movement->IsFlying()) Next=Glide;
     else if (Air)
@@ -366,9 +474,10 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     }
     else if (Current==RunningJump && Age<Cut.RunEnd && (Age<Cut.RunCommit || Next==Run)) Next=RunningJump;
     else if (Current==Land && Age<Cut.LandEnd && (Age<Cut.LandCommit || Next==Idle)) Next=Land;
-    else if (Next==Walk && (Current==Idle || (Current==StartStop && Age<.86))) Next=StartStop;
-    else if (Next==Idle && Current==Walk) { Next=StartStop; Start=2.98; }
-    else if (Next==Idle && Current==StartStop && Time>=2.98 && Age<3.84) Next=StartStop;
+    // Gesto 11's start and stop belong to its own walk; the mocap loops cross-fade straight to and from the idle.
+    else if (!GGround && Next==Walk && (Current==Idle || (Current==StartStop && Age<.86))) Next=StartStop;
+    else if (!GGround && Next==Idle && Current==Walk) { Next=StartStop; Start=2.98; }
+    else if (!GGround && Next==Idle && Current==StartStop && Time>=2.98 && Age<3.84) Next=StartStop;
 
     const bool Restart=Slide && Elapsed<LastSlide;
     LastSlide=Slide ? Elapsed : -1.;
@@ -389,7 +498,7 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     else
     {
         Time=Age;
-        LeavingTime+=Dt;
+        LeavingTime+=Dt*Cadence;
     }
     if (Leaving!=INDEX_NONE) LeavingTime=FMath::Fmod(LeavingTime,double(ClipAt(Leaving).Duration));
     bFalling=Air;
@@ -472,10 +581,10 @@ bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh)
 #endif
     Local=Ref.GetRefBonePose();
     const double Calm=bRaw || Current!=Idle ? 1. : .35;
-    Data.Sample(ClipOf(Current,bAlt),Time,Indices,Pelvis,Local,Calm);
+    Data.Sample(ClipOf(Current,bAlt,GGround),Time,Indices,Pelvis,Local,Calm);
     if (bStudy)
     {
-        const FClip& Clip=ClipOf(Current,bAlt);
+        const FClip& Clip=ClipOf(Current,bAlt,GGround);
         const int32 J=FMath::Min(FMath::FloorToInt(Time*60.),Clip.Frames-2);
         const float* P=Clip.Data.GetData()+Data.Width*J;
         const double Alpha=FMath::Clamp((Time-P[0])/FMath::Max(1.e-8,double(P[Data.Width]-P[0])),0.,1.);
@@ -484,7 +593,7 @@ bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh)
     if (Blend<.16 && Leaving!=INDEX_NONE && Previous.Num()==Local.Num())
     {
         Previous=Ref.GetRefBonePose();
-        Data.Sample(ClipOf(Leaving,bAlt),LeavingTime,Indices,Pelvis,Previous,Leaving!=Idle ? 1. : .35);
+        Data.Sample(ClipOf(Leaving,bAlt,GGround),LeavingTime,Indices,Pelvis,Previous,Leaving!=Idle ? 1. : .35);
     }
     if (Blend<.16 && Previous.Num()==Local.Num())
     {

@@ -34,3 +34,19 @@ Para reproduzir:
 3. Executar `python Tools/Atelier/BakeSaltoGASP.py --gasp <gasp.json> --ladrao <ladrao.json> --report <relatório>`.
 
 O bake mantém as rotações dentro dos limites articulares, medidos pelo ângulo total em relação à pose de referência. Sobe a bacia onde um pé desceria mais de 1,2 cm abaixo do chão e devolve erro se algum limite falhar. `--from-gesto11` gera um ficheiro com as pistas aprovadas, para confirmar que a alternativa ligada fica idêntica ao Gesto 11.
+
+## Locomoção GASP e porte da arma (rifle em baixo aprovada; GASP e pistola em revisão desde 18 de dezembro de 2026)
+
+Estudo A/B, ainda não aprovado. Só existe em desenvolvimento e o jogo arranca com o Gesto 11 e o porte com uma mão.
+
+**Locomoção.** `Content/Shadyport/Motion/LocomocaoGASP.bin` traz 16 ciclos Neutral do Game Animation Sample (Fab, UE 5.9, licença de conteúdo do Fab), adaptados ao SK_Ladrao nas pistas do Gesto 11 com o mesmo retarget e os mesmos limites do salto. Substituem Idle, Walk, Run, Sprint, Back, RunBack, Left, Right, as diagonais, Crouch, LowWalk, LowLeft, LowRight e as viragens no sítio. Cada ciclo é um passo completo que começa no apoio do pé esquerdo, para a fase passar de um andamento ao seguinte no mesmo pé. A cadência acompanha a velocidade da cápsula entre 0,75× e 1,4× da tomada original. O arranque e a paragem do Gesto 11 ficam de fora e os ciclos fazem a transição direta para o idle. Os deslizes, a subida, o planeio e o salto GASP aprovado não mudam. As velocidades das tomadas são: passo 200, corrida 500, sprint 700, laterais 350, trás 150/300 e agachado 225/200 cm/s.
+
+**Porte.** A rifle em baixo (*low ready*), com as duas mãos na arma, foi aprovada pelo jogador a 18 de dezembro de 2026 e passou a predefinição (`Shadyport.Porte 1`, também no jogo entregue). A pistola em cima (*high ready*) continua em revisão em `Shadyport.Porte 2`. Até ser aprovada, a pistola fica com o porte antigo, de uma mão, e `Shadyport.Porte 0` devolve o porte antigo a todas as armas. A pose parte da mira da própria arma. O ângulo do cano conta a partir da horizontal, e não da linha de mira: a corrida GASP inclina o peito para a frente e, contado a partir da mira, a descida dobrava. Na rifle a arma roda à volta do ombro direito, com o cano para baixo (`Shadyport.PorteBaixo`, 45° por defeito). Na pistola roda à volta do punho e aproxima-se do peito, com o cano para cima (`Shadyport.PorteAlto`, 70° por defeito). Ao apontar ou disparar, a arma volta à mira numa rotação contínua, com o envelope de 215 ms que já existia. Na Breaker, a mão esquerda fecha no guarda-mão também em baixo. O porte alto só vale para a pistola: numa rifle comprida, a mão de apoio subiria acima da cabeça. O porte alto da pistola ainda não foi visto no motor. Agachado e a deslizar, ficam as camadas próprias dessas ações.
+
+Para alternar na sessão Live, sem consola: `.\Tools\Atelier\Locomocao.ps1` alterna as duas coisas juntas. `GASP` liga a locomoção GASP e a pistola em cima. `Gesto11` volta ao aprovado: Gesto 11, rifle em baixo e pistola com uma mão. Também servem `-Porte 0|1|2`, `-Baixo <graus>` e `-Alto <graus>`. Na linha de comando, usar `-LocomocaoGASP -PorteGASP`. Os testes oficiais fazem-se com a Breaker.
+
+Para reproduzir:
+1. Correr `Tools/Atelier/LocomocaoGASPExport.py` no projeto do GASP, com `SHADYPORT_LOCOMOCAO_OUT` a indicar o JSON de saída.
+2. Executar `python Tools/Atelier/BakeLocomocaoGASP.py --gasp <gasp.json> --ladrao <ladrao.json> --report <relatório>`, com o `ladrao.json` do `Gesto11Ref.py`.
+
+O bake de 18 de dezembro não ultrapassa nenhum limite articular. Travou o joelho esquerdo em 149,5° (vinha a 151,2°) e o tornozelo direito em 49,5° (vinha a 50,4°). A bacia sobe no máximo 1,7 cm no agachado para os pés não atravessarem o chão.

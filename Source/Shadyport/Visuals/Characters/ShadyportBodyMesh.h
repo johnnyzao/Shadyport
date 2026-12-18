@@ -71,7 +71,7 @@ public:
     // Where the eyes sit over the floor while a Caído clip owns the body: the head's offset from the
     // capsule in the actor's frame (Z left at 0). Zero otherwise.
     FVector DownEyeAhead() const;
-    // True while a Caído clip owns the body: the owner sees it in first person instead of the camera arms.
+    // True while a Caído clip owns the body (read by the respawn network test).
     bool ShowsOwnBody() const;
     // Eliminated while knocked: the next life starts standing. Without this the respawn played the
     // knock's stand-up at the spawn, and the eyes (the camera) rode its head off the capsule while the
