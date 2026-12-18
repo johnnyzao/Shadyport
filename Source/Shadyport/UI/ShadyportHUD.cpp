@@ -297,12 +297,17 @@ void AShadyportHUD::DrawHUD()
             Board.Title(TEXT("Knocked"),CX,CY+82,30,Coral,240,true);
             Board.Bar(CX-200,CY+104,400,8,FMath::Clamp(P->DownHP*.01f,0.f,1.f),Coral);
             Board.Text(P->Rescuer ? TEXT("A squad mate is reviving you") : bInjecting ? TEXT("Keep clear of fire until the syringe is in") :
-                P->CarriesSyringe() ? TEXT("Use the syringe from the hotbar or backpack") : TEXT("Crawl to cover and wait for your squad"),
+                P->CarriesSyringe() ? *FString::Printf(TEXT("Hold %s to use the syringe"),*UseKey) : TEXT("Crawl to cover and wait for your squad"),
                 CX,CY+116,Ivory,.94f,520,true);
             if (P->Rescuer) Progress(CY+170,TEXT("Being revived"),P->RescueStart,P->RescueEnd,Ivory);
             else if (bInjecting) Progress(CY+170,TEXT("Injecting"),P->ConsumeStart,P->ConsumeEnd,Ivory);
             else if (P->UseStart) Progress(CY+170,TEXT("Release to cancel"),P->UseStart,P->UseStart+ShadyportDown::GiveUpSeconds,Coral);
-            else Board.Label(TEXT("Hold Space to give up"),CX,CY+180,17,Ivory,380,true);
+            else
+            {
+                Board.Label(TEXT("Hold Space to give up"),CX,CY+180,17,Ivory,380,true);
+                if (!P->Consuming && P->ConsumeStart==0 && P->ConsumeEnd>Now && P->CarriesSyringe())
+                    Board.Bar(CX-170,CY+206,340,6,FMath::Clamp(float((P->ConsumeEnd-Now)/ShadyportDown::SyringeSeconds),0.f,1.f),Ivory);
+            }
         }
         else if (const auto* Down=P->Patient.Get())
         {
@@ -311,14 +316,21 @@ void AShadyportHUD::DrawHUD()
         }
         else if (P->OnFootNow() && P->SquadId())
         {
-            // Prompt over the nearest knocked squad mate in reach.
+            // Match the server's nearest eligible squad mate.
+            const AShadyportCharacter* Nearest=nullptr;
+            double Reach=ShadyportDown::ReviveReach;
             for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
             {
-                if (!P->SquadMate(**It) || !It->Downed() || It->Rescuer ||
-                    FVector::Dist(It->GetActorLocation(),P->GetActorLocation())>ShadyportDown::ReviveReach) continue;
+                if (!P->SquadMate(**It) || !It->Downed() || It->Rescuer || It->Consuming==ShadyportTrade::Seringa) continue;
+                const double Distance=FVector::Dist(It->GetActorLocation(),P->GetActorLocation());
+                if (Distance<=Reach) { Nearest=*It; Reach=Distance; }
+            }
+            if (Nearest)
+            {
                 FTambor{{Board}}.Band(CX,CY+46,400,36);
                 Board.Label(FString::Printf(TEXT("Hold %s to revive"),*UseKey),CX,CY+64,17,Ivory,360,true);
-                break;
+                if (Nearest->RescueEnd>Now)
+                    Board.Bar(CX-170,CY+96,340,6,FMath::Clamp(float((Nearest->RescueEnd-Now)/ShadyportDown::ReviveSeconds),0.f,1.f),Ivory);
             }
         }
         if (const auto* Mine=P->GetPlayerState<AShadyportPlayerState>(); Mine && Mine->SquadInviteFrom && !P->Downed())

@@ -9,8 +9,19 @@ void AShadyportCharacter::Pass()
 {
     if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>()) ServerPass(GS->Revision);
 }
-void AShadyportCharacter::ReleaseUse(){ if (!Downed()) ServerRelease(); }
-void AShadyportCharacter::ServerRelease_Implementation(){ UseStart=0; if (Patient) StopRescue(true); }
+void AShadyportCharacter::ServerRelease_Implementation()
+{
+    UseStart=0;
+    auto* Down=Patient.Get();
+    if (!Down || Down->Rescuer!=this) return;
+    const double Now=Clock();
+    if (Now>=Down->RescueEnd) return; // DownTick completes the revive.
+    const double Progress=FMath::Max(0.,Now-Down->RescueStart);
+    StopRescue(false);
+    // Without a rescuer, RescueEnd is when the remaining progress reaches zero.
+    Down->RescueEnd=Now+Progress;
+    Down->ForceNetUpdate();
+}
 void AShadyportCharacter::ServerPass_Implementation(int32 ExpectedRevision)
 {
     if (auto* GM=GetWorld()->GetAuthGameMode<AShadyportGameMode>()) GM->Throw(this,ExpectedRevision);

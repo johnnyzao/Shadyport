@@ -84,6 +84,9 @@ public:
     double NextTrade=0, NextHeal=0;
     int32 Bandages=0, Meals=0, HealthAtUse=0,ArmorAtUse=0;
     bool bWaterUsed=false;
+    bool bHoldingSyringe=false;
+    void BeginSyringeHold(AShadyportCharacter& Runner);
+    void EndSyringeHold(AShadyportCharacter& Runner);
     TWeakObjectPtr<class AShadyportCar> RepairTarget;
     int32 ShopTab=0, ShopRow=0;
     bool bShop=false, bBagMenu=false;

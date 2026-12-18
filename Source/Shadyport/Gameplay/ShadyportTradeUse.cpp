@@ -94,6 +94,40 @@ void AShadyportPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32
     FinishOrder(Id,Store);
 }
 
+void AShadyportPlayerController::BeginSyringeHold(AShadyportCharacter& Runner)
+{
+    using namespace ShadyportTrade;
+    if (!HasAuthority() || GetPawn()!=&Runner || !Runner.Downed() || Runner.Rescuer || Applying || Runner.Consuming) return;
+    const bool bPersonal=Amount(Wallet.Carry,Seringa)>0;
+    const auto* Item=FieldPack.FindByPredicate([bPersonal](const FShadyportFieldItem& Entry)
+        { return Entry.Kind==Seringa && (!Entry.bPersonal || bPersonal); });
+    if (!Item && !bPersonal) return;
+    // While idle after a release, ConsumeEnd is the server time when progress reaches zero.
+    const double Saved=Runner.ConsumeStart==0 ? FMath::Clamp(Runner.ConsumeEnd-Runner.Clock(),0.,ShadyportDown::SyringeSeconds) : 0.;
+    StartUse(Runner,Seringa);
+    if (Applying!=Seringa) return;
+    FieldApplying=Item ? Item->Id : 0;
+    Runner.ConsumeStart-=Saved;
+    Runner.ConsumeEnd-=Saved;
+    ApplyEnd=Runner.ConsumeEnd;
+    bHoldingSyringe=true;
+}
+
+void AShadyportPlayerController::EndSyringeHold(AShadyportCharacter& Runner)
+{
+    if (!bHoldingSyringe || Applying!=ShadyportTrade::Seringa || GetPawn()!=&Runner) return;
+    bHoldingSyringe=false;
+    const double Now=Runner.Clock();
+    if (Now>=ApplyEnd) return;
+    const bool bInterrupted=Runner.DownHP<HealthAtUse || Runner.Armor<ArmorAtUse;
+    Runner.ConsumeEnd=bInterrupted ? 0. : Now+FMath::Clamp(Now-Runner.ConsumeStart,0.,ShadyportDown::SyringeSeconds);
+    Applying=FieldApplying=0;
+    ApplyEnd=Runner.ConsumeStart=0;
+    Runner.Consuming=0;
+    Runner.ForceNetUpdate();
+    ForceNetUpdate();
+}
+
 void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
 {
     using namespace ShadyportTrade;
@@ -143,6 +177,7 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
         Id==Cocaine ? ShadyportTrade::CocaineSeconds : Id==Fonte ? 1. : 2.;
     if (Id!=Plate && Id!=Seringa && !Wear(Id) && Wallet.Pack==Mareta && Wallet.Used()+Goods().Load()>6 &&
         !(Id==Dobra && Wallet.Vest==Turno && Quick)) Seconds+=.5;
+    bHoldingSyringe=false;
     Applying=Id;
     ApplyEnd=Now+Seconds;
     if (Id==Estiva)

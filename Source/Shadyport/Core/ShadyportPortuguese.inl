@@ -895,7 +895,7 @@
 {TEXT("Knocked   /   Wait for your squad"),TEXT("Caído   /   Espera pela tua esquadra")},
 {TEXT("Knocked   /   Use the syringe"),TEXT("Caído   /   Usa a seringa")},
 {TEXT("A squad mate is reviving you"),TEXT("Um colega de esquadra está a reanimar-te")},
-{TEXT("Use the syringe from the hotbar or backpack"),TEXT("Usa a seringa na barra rápida ou na mochila")},
+{TEXT("Hold %s to use the syringe"),TEXT("Mantém %s para usar a seringa")},
 {TEXT("Crawl to cover and wait for your squad"),TEXT("Rasteja para um abrigo e espera pela tua esquadra")},
 {TEXT("Being revived"),TEXT("A ser reanimado")},
 {TEXT("Injecting"),TEXT("A injetar")},

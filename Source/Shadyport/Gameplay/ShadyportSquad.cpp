@@ -145,6 +145,7 @@ void AShadyportCharacter::StandUp(int32 Health)
 {
     if (!HasAuthority() || !Downed()) return;
     StopRescue(false);
+    RescueStart=RescueEnd=0;
     bKnocked=false;
     DownHP=0;
     BleedCarry=0;
@@ -162,6 +163,8 @@ void AShadyportCharacter::Knock()
     bKnocked=true;
     DownHP=ShadyportDown::Health;
     DownAt=Clock();
+    RescueStart=RescueEnd=0;
+    ConsumeStart=ConsumeEnd=0;
     BleedCarry=0;
     HP=0;
     ReloadUntil=EquipUntil=UseStart=0;
@@ -222,8 +225,9 @@ bool AShadyportGameMode::SquadInteract(AShadyportCharacter* Player)
         if (Player->Patient) Player->StopRescue(false);
         Best->UseStart=0;
         Best->Rescuer=Player;
-        Best->RescueStart=Now;
-        Best->RescueEnd=Now+ShadyportDown::ReviveSeconds;
+        const double Saved=FMath::Clamp(Best->RescueEnd-Now,0.,ShadyportDown::ReviveSeconds);
+        Best->RescueStart=Now-Saved;
+        Best->RescueEnd=Best->RescueStart+ShadyportDown::ReviveSeconds;
         Player->Patient=Best;
         Player->ReloadUntil=0;
         Best->ForceNetUpdate();

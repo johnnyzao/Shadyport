@@ -298,7 +298,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         RequestField(FieldLocalMode==Mode(EMode::Player) ? 0 : Mode(EMode::Player));
         return true;
     }
-    if (!DirectMove && Press && ShadyportKeys::Is(EShadyportAction::Use,Key))
+    if (!Runner.Downed() && !DirectMove && Press && ShadyportKeys::Is(EShadyportAction::Use,Key))
     {
         if (FieldLocalMode>Mode(EMode::Player))
         {

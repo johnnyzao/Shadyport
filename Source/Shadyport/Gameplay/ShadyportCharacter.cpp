@@ -473,9 +473,10 @@ void AShadyportCharacter::SuspendFieldPointer()
 }
 // Bag revisions are non-negative. Bind a downed interaction to this knock
 // so a delayed pickup cannot start a surrender (or vice versa).
-static int32 KnockRevision(double DownAt)
+static int32 KnockRevision(double DownAt,bool bSyringe=false)
 {
-    return -1-2*FMath::RoundToInt(DownAt*1000.);
+    // Odd revisions control surrender, even ones control injection.
+    return -1-2*FMath::RoundToInt(DownAt*1000.)-int32(bSyringe);
 }
 
 void AShadyportCharacter::GiveUpInput(bool bHeld)
@@ -483,9 +484,15 @@ void AShadyportCharacter::GiveUpInput(bool bHeld)
     if (Downed()) ServerInteract(KnockRevision(DownAt),!bHeld);
 }
 
+void AShadyportCharacter::ReleaseUse()
+{
+    if (Downed()) return ServerInteract(KnockRevision(DownAt,true),true);
+    ServerRelease();
+}
+
 void AShadyportCharacter::TryPickup()
 {
-    if (Downed()) return;
+    if (Downed()) return ServerInteract(KnockRevision(DownAt,true),false);
     if (Ride) return ServerHatch();
     if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>())
     {
@@ -506,6 +513,15 @@ void AShadyportCharacter::ServerInteract_Implementation(int32 ExpectedRevision,b
     if (Downed() || ExpectedRevision<0)
     {
         if (!Downed()) return;
+        if (ExpectedRevision==KnockRevision(DownAt,true))
+        {
+            if (auto* PC=Cast<AShadyportPlayerController>(Controller))
+            {
+                if (bDrop) PC->EndSyringeHold(*this);
+                else PC->BeginSyringeHold(*this);
+            }
+            return;
+        }
         if (ExpectedRevision!=KnockRevision(DownAt)) return;
         if (bDrop) UseStart=0;
         else if (!UseStart && !Rescuer && Consuming!=ShadyportTrade::Seringa) UseStart=Clock();
