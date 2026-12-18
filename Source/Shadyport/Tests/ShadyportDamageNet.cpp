@@ -196,7 +196,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         static TWeakObjectPtr<ACameraActor> Camera;
         if (Model>AShadyportCar::LastGarageCar) return;
         // Independent expected inventory. Cais has no rear window, Vértice has two quarter panes.
-        constexpr uint8 Inventory[]={15,63,13,63,255,63,15};
+        constexpr uint8 Inventory[]={15,63,13,63,255,63,15,15};
         static_assert(UE_ARRAY_COUNT(Inventory)==AShadyportCar::LastGarageCar+1);
         const uint8 TargetMask=AllPanes ? Inventory[Model] : (Front ? 1 : 4);
         uint8 Masks[10]={};

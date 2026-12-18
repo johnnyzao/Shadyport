@@ -31,7 +31,7 @@ FVector AShadyportCharacter::SeatedHead() const
     // Cabin coordinates relative to each chassis pivot, in garage order.
     static const FVector FrontLeft[]={
         {-22,-35,35}, {-4,-33,45}, {57,-40,87},
-        {83,-50,153}, {4,-42,70}, {-1,-40,58}, {-22,-35,35}
+        {83,-50,153}, {4,-42,70}, {-1,-40,58}, {-22,-35,35}, {-24,-36,25}
     };
     static_assert(UE_ARRAY_COUNT(FrontLeft)==AShadyportCar::LastGarageCar+1);
     const int32 Model=Ride->FleetIndex();
