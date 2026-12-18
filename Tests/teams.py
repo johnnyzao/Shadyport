@@ -37,7 +37,7 @@ class Player:
         self.last = {}
         self.messages = []
         self.samples = 0
-        flags = ["-RenderOffscreen", "-windowed", "-ResX=900", "-ResY=600"] if render else ["-nullrhi"]
+        flags = ["-RenderOffscreen", "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384", "-windowed", "-ResX=900", "-ResY=600"] if render else ["-nullrhi"]
         self.proc = subprocess.Popen(
             [str(app), url, "-game", "-NoSound", "-NoSteam", "-NoAnalytics", "-unattended",
              "-nosplash", "-NoCrashDialog", "-forcelogflush", "-NoLogTimes", "-ExecCmds=t.MaxFPS 35",

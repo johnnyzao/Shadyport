@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [string]$Executable,
     [string]$EngineRoot=$env:UE_ROOT,
@@ -26,7 +26,7 @@ $run=New-Item -ItemType Directory -Path (Join-Path $root ('output/gallery-'+[gui
 $process=$null
 try {
     $log=Join-Path $run.FullName 'run.log'
-    $flags="-game -GalleryTest -RenderOffscreen -windowed -ResX=1152 -ResY=720 -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -NoSound -forcelogflush -ExecCmds=`"t.MaxFPS $Fps`""
+    $flags="-game -GalleryTest -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -windowed -ResX=1152 -ResY=720 -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -NoSound -forcelogflush -ExecCmds=`"t.MaxFPS $Fps`""
     # Do not compete with the player's editor or another offscreen test on port 8000.
     if ($prefix) { $flags+=' -ModelContextProtocolPort=18371' }
     if ($DebugGame) { $flags+=' -Multiprocess' }

@@ -101,7 +101,7 @@ function Start-ShadyportTest([string]$Role,[string]$Travel) {
     if ($LagMs) { $flags+=" -PktLag=$LagMs" }
     # Contacts needs both effect pools to compare the four material marks.
     if ($Render -and ($Role -ne 'host' -or $Scenario -in 'Contacts','FleetNet','FleetChain','FleetLamps')) {
-        $flags+=' -RenderOffscreen'
+        $flags+=' -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384'
         if (!$NoCapture -and $Role -ne 'host') { $flags+=' -ShadyportCapture' }
     } else { $flags+=' -nullrhi' }
     if ($WithAudio -and $Role -ne 'host') { $flags=$flags.Replace(' -NoSound ', ' -AudioMixer ') }

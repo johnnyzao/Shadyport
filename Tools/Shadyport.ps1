@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [ValidateSet('Check','Build','Map','Play','Test','Editor','Live','Varanda','Solo','Host','Join','Pair','Package')]
     [string]$Action='Check',
@@ -14,6 +14,7 @@ param(
     [switch]$Wardrobe,
     [switch]$FromSource,
     [switch]$Alpha,
+    [switch]$LowMem,
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
 $ErrorActionPreference='Stop'
@@ -98,7 +99,7 @@ function Build-ShadyportEditor {
     if (!(Test-Path -LiteralPath $effect)) {
         $commandlet=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
         $script=Join-Path $PSScriptRoot 'effects.py'
-        $opts='"'+$project+'" -run=pythonscript -script="'+$script+'" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding'
+        $opts='"'+$project+'" -run=pythonscript -script="'+$script+'" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics'
         $run=Start-Process -FilePath $commandlet -ArgumentList $opts -WorkingDirectory $root -Wait -WindowStyle Hidden -PassThru
         if ($run.ExitCode -ne 0 -or !(Test-Path -LiteralPath $effect)) {
             throw 'Niagara setup failed. See Saved/Logs/Shadyport.log.'
@@ -110,7 +111,7 @@ function New-ShadyportMap {
     $marker=Join-Path $root 'Saved/Baia.ok'
     if (Test-Path -LiteralPath $marker) {Remove-Item -LiteralPath $marker}
     $commandlet=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
-    $opts='"' + $project + '" -run=pythonscript -script="' + $script + '" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding'
+    $opts='"' + $project + '" -run=pythonscript -script="' + $script + '" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics'
     $process=Start-Process -FilePath $commandlet -ArgumentList $opts -WorkingDirectory $root -PassThru -WindowStyle Hidden
     $process.WaitForExit()
     if($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $marker) -or !(Test-Path -LiteralPath $map)){
@@ -122,6 +123,7 @@ function Start-ShadyportGame([string]$Travel,[int]$Left) {
     $app=if($usePackage){$game}else{$editor}
     $prefix=if($usePackage){''}else{'"' + $project + '" '}
     $opts=$prefix + $Travel + ' -game -nosplash -NoSteam'
+    if ($LowMem) { $opts+=' -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384' }
     # Two windows side by side. Every other launch follows the window chosen in Definições.
     if ($Action -eq 'Pair') { $opts+=' -windowed -ResX=900 -ResY=600 -WinX=' + $Left + ' -WinY=70' }
     Start-Process -FilePath $app -ArgumentList $opts -WorkingDirectory $root -PassThru -WindowStyle Normal
@@ -193,6 +195,7 @@ if ($Action -eq 'Live') {
         $options+='/Game/Shadyport/Maps/Baia -LiveCoding -ModelContextProtocolPort=18487'
     }
     $options+=' -game'
+    if ($LowMem) { $options+=' -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384' }
     Start-Process -FilePath $editor -ArgumentList $options -WorkingDirectory $root -WindowStyle Normal
     return
 }
@@ -203,7 +206,7 @@ $gallery=Join-Path $root 'Content/Shadyport/Maps/Menu.umap'
 if (!$usePackage -and $Action -in 'Play','Package' -and !(Test-Path -LiteralPath $gallery)) {
     $generator=Join-Path $PSScriptRoot 'build_gallery.py'
     $commandlet=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
-    $opts='"'+$project+'" -run=pythonscript -script="'+$generator+'" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding'
+    $opts='"'+$project+'" -run=pythonscript -script="'+$generator+'" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics'
     $run=Start-Process -FilePath $commandlet -ArgumentList $opts -WorkingDirectory $root -Wait -PassThru -WindowStyle Hidden
     if ($run.ExitCode -ne 0 -or !(Test-Path -LiteralPath $gallery)) { throw 'Gallery generation failed.' }
 }
