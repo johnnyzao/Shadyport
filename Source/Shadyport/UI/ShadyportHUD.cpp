@@ -301,6 +301,8 @@ void AShadyportHUD::DrawHUD()
                 CX,CY+116,Ivory,.94f,520,true);
             if (P->Rescuer) Progress(CY+170,TEXT("Being revived"),P->RescueStart,P->RescueEnd,Ivory);
             else if (bInjecting) Progress(CY+170,TEXT("Injecting"),P->ConsumeStart,P->ConsumeEnd,Ivory);
+            else if (P->UseStart) Progress(CY+170,TEXT("Release to cancel"),P->UseStart,P->UseStart+ShadyportDown::GiveUpSeconds,Coral);
+            else Board.Label(TEXT("Hold Space to give up"),CX,CY+180,17,Ivory,380,true);
         }
         else if (const auto* Down=P->Patient.Get())
         {

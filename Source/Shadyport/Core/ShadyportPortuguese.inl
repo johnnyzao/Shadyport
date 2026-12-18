@@ -895,6 +895,8 @@
 {TEXT("Injecting"),TEXT("A injetar")},
 {TEXT("Reviving %s"),TEXT("A reanimar %s")},
 {TEXT("squad mate"),TEXT("colega de esquadra")},
+{TEXT("Hold Space to give up"),TEXT("Mantém Espaço para desistir")},
+{TEXT("Release to cancel"),TEXT("Larga para cancelar")},
 {TEXT("Hold %s to revive"),TEXT("Mantém %s para reanimar")},
 {TEXT("Revive interrupted"),TEXT("Reanimação interrompida")},
 {TEXT("Squad mate revived"),TEXT("Colega de esquadra reanimado")},

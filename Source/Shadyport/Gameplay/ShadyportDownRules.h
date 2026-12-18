@@ -7,6 +7,7 @@ namespace ShadyportDown
     constexpr int Health=100;
     // Knock health bleeds out on its own in this time.
     constexpr double BleedSeconds=30.;
+    constexpr double GiveUpSeconds=3.;
     // A squad mate holds Interact this long; the runner stands with ReviveHealth.
     constexpr double ReviveSeconds=5.;
     constexpr int ReviveHealth=75;

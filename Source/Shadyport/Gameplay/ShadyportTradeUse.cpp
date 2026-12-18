@@ -151,6 +151,7 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
         RepairTarget->ForceNetUpdate();
     }
     // Everyone sees the use: the controller state replicates to its owner only.
+    if (Id==Seringa) Runner.UseStart=0;
     Runner.Consuming=uint8(Id);
     Runner.ConsumeStart=Now;
     Runner.ConsumeEnd=ApplyEnd;

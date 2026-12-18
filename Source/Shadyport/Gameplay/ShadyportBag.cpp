@@ -9,7 +9,7 @@ void AShadyportCharacter::Pass()
 {
     if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>()) ServerPass(GS->Revision);
 }
-void AShadyportCharacter::ReleaseUse(){ ServerRelease(); }
+void AShadyportCharacter::ReleaseUse(){ if (!Downed()) ServerRelease(); }
 void AShadyportCharacter::ServerRelease_Implementation(){ UseStart=0; if (Patient) StopRescue(true); }
 void AShadyportCharacter::ServerPass_Implementation(int32 ExpectedRevision)
 {
@@ -223,7 +223,7 @@ void AShadyportGameMode::AdvanceBag(float Dt)
     for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
     {
         auto* P=*It;
-        if (!P->UseStart) continue;
+        if (!P->UseStart || P->Downed()) continue;
         const bool InReach=GS->Cargo ? AShadyportCar::Near(P,true)==GS->Cargo && FMath::Abs(GS->Cargo->Speed)<60 :
             GS->bLocked && FVector::DistSquared(P->GetActorLocation(),GS->Bag)<FMath::Square(235.0);
         if (!InReach || !P->OnFootNow() || Rules.Revision!=P->UseRevision) P->UseStart=0;

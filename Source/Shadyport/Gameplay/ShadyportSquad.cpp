@@ -118,7 +118,16 @@ void AShadyportCharacter::DownTick(float Dt)
         }
     }
     // Bleeding pauses while a squad mate revives or the syringe is going in.
-    if (Rescuer || Consuming==ShadyportTrade::Seringa) return;
+    if (Rescuer || Consuming==ShadyportTrade::Seringa)
+    {
+        UseStart=0;
+        return;
+    }
+    if (UseStart && Now-UseStart>=ShadyportDown::GiveUpSeconds)
+    {
+        if (auto* GM=GetWorld()->GetAuthGameMode<AShadyportGameMode>()) GM->Eliminate(this);
+        return;
+    }
     BleedCarry+=Dt*float(ShadyportDown::BleedRate);
     const int32 Loss=FMath::FloorToInt32(BleedCarry);
     if (Loss<=0) return;
@@ -211,6 +220,7 @@ bool AShadyportGameMode::SquadInteract(AShadyportCharacter* Player)
     if (Best)
     {
         if (Player->Patient) Player->StopRescue(false);
+        Best->UseStart=0;
         Best->Rescuer=Player;
         Best->RescueStart=Now;
         Best->RescueEnd=Now+ShadyportDown::ReviveSeconds;
