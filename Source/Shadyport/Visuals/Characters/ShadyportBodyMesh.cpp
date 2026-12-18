@@ -1138,12 +1138,9 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
     }
     bool bSampled=false;
-    // Let the crouched gait drive the free arm until the shooting pose takes over.
-    const bool LowCarry=Motion.CrouchStudy() && ShootClip.Get() && ShadyportReady::Style()==0 &&
-        Runner && !Runner->ShowConsumeGesture() && !Runner->HasCase() && !Gesto.Active();
-    const float LowRest=LowCarry ? CrouchUpper*(1.f-ShootWeight) : 0.f;
+    // Aim, crouch, slide, wall hold and reload keep the torso of their own clips.
     const double Upper=!bMotionFree && Runner ? FMath::SmoothStep(0.,1.,double(CarryWeight))*
-        (1.-Runner->TuckBlend)*(1.-FMath::Min(1.f,CrouchUpper-LowRest+SlideWeight)) : 0.;
+        (1.-Runner->TuckBlend)*(1.-FMath::Min(1.f,CrouchUpper+SlideWeight)) : 0.;
     // Reloading keeps the approved Gesto 11 stride: the legs and pelvis walk, the reload clip keeps the torso.
     // The compact jog below is only the fallback when the stride is not sampled.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !IsSimulatingPhysics())
@@ -1416,7 +1413,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             const double Dt=GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.;
             CarryStill=Dt>0. && Dt<.25 ? FMath::Lerp(CarryStill,Goal,1.-FMath::Exp(-Dt/.25)) : Goal;
         }
-        float HoldWeight=LowCarry && bOutside ? AimWeight*(1.f-Runner->TuckBlend)*(1.f-SlideWeight) : Posture;
+        float HoldWeight=Posture;
         if (Gesto.Active() && bOutside && !Runner->ShowConsumeGesture() && !Runner->HasCase())
         {
             const double Speed=Runner->GetVelocity().Size2D();
@@ -1511,11 +1508,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                     const int32 Wrist=Ref.FindBoneIndex(Arm.End);
                     if (!Pose.IsValidIndex(Wrist)) continue;
                     if (Arm.Side>0) continue;
-                    FVector TargetHand=Carry.Hand;
-                    // Lift the long barrel and clear the advancing knee on the grip side.
-                    TargetHand.Z+=LowRest*(bPistol ? 4. : 12.);
-                    TargetHand.X+=FMath::Sign(TargetHand.X)*LowRest*(bPistol ? 2. : 5.);
-                    const FVector Goal=Base+Stance.RotateVector(TargetHand);
+                    const FVector Goal=Base+Stance.RotateVector(Carry.Hand);
                     const FQuat Before=Pose[Wrist].GetRotation();
                     Reach(Pose,Ref,Arm,FMath::Lerp(Pose[Wrist].GetLocation(),Goal,double(Swing)),
                         Stance.RotateVector(Carry.Bend),Swing,0.,0.,CarryElbow,260.*PoseDelta,true);

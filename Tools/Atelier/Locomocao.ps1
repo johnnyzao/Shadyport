@@ -7,7 +7,7 @@
 #   .\Tools\Atelier\Locomocao.ps1 GASP -Porte 3 todas as armas para cima, de pé na mão direita
 #   .\Tools\Atelier\Locomocao.ps1 GASP -Baixo 30 -Alto 80   ângulos da rifle e da pistola, em graus
 param([ValidateSet('Toggle','GASP','Gesto11')][string]$Mode='Toggle',
-      [ValidateSet(-1,0,1,2,3)][int]$Porte=-1, [double]$Baixo=-1, [double]$Alto=-1, [ValidateSet(-1,0,1)][int]$Agachado=-1)
+      [ValidateSet(-1,0,1,2,3)][int]$Porte=-1, [double]$Baixo=-1, [double]$Alto=-1)
 $ErrorActionPreference='Stop'
 
 $Sessions=@(Get-CimInstance Win32_Process -Filter "Name='UnrealEditor.exe'" |
@@ -31,14 +31,6 @@ function Invoke-Console([int]$Port,[string]$Tool,[hashtable]$Arguments) {
 }
 
 foreach ($S in $Sessions) {
-    # -Agachado 1/0 changes only the crouch study, preserving gait and weapon preferences.
-    if ($Agachado -ge 0) {
-        Invoke-Console $S.Port 'SetCVarValue' @{ name='Shadyport.CrouchGASP'; value="$Agachado" } | Out-Null
-        $Value=Invoke-Console $S.Port 'GetCVarValue' @{ name='Shadyport.CrouchGASP' }
-        if ("$Value" -ne "$Agachado") { throw "CrouchGASP indisponível na sessão $($S.Id)" }
-        Write-Host "Sessão $($S.Id) · CrouchGASP = $Value"
-        continue
-    }
     $Now=Invoke-Console $S.Port 'GetCVarValue' @{ name='Shadyport.Locomocao' }
     if ($null -eq $Now) { Write-Warning "Sessão $($S.Id): esta compilação não tem Shadyport.Locomocao."; continue }
     $On=switch ($Mode) { 'GASP' {$true} 'Gesto11' {$false} default { $Now -ne '1' } }
