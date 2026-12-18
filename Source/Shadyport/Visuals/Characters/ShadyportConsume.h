@@ -10,6 +10,8 @@ namespace ShadyportConsume
 {
     enum class EGesture : uint8 { None, Plate, Wrap, Drink, Eat, Kit, Repair, Vest, Inject, Snort };
 
+    bool RepairGASP();
+    FVector RepairShift(float Phase);
     EGesture For(int32 Item);
 
     // Progress through the use, 0..1, and the weight that eases the gesture in and out.

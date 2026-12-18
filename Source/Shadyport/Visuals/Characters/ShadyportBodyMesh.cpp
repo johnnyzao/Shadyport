@@ -1549,16 +1549,38 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     // No arm sinks into the visible body's own trunk, hips or thighs (AGENTS.md anatomy rule, Tests/pele.py).
     // Hands on the weapon at the sight or in another hold keep the pose those layers placed.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !IsSimulatingPhysics() &&
-        !Runner->Downed() && !CarFloored(*Runner) && !Runner->ShowConsumeGesture() && !Runner->HasCase())
+        !Runner->Downed() && !CarFloored(*Runner) && !Runner->HasCase())
     {
-        const USkeletalMeshComponent* Worn=nullptr;
-        for (const USceneComponent* Child : GetAttachChildren())
-            if (const auto* Part=Cast<USkeletalMeshComponent>(Child); Part && Part->ComponentHasTag(TEXT("ShadyportStreet"))) Worn=Part;
-        // AimWeight only says the weapon is ready in hand; the sight hold is ShootWeight.
-        // The left-shoulder carry (MirrorWeight) is no exception: its free arm sinks the same way.
-        const double Free=1.-ShootWeight;
-        const double Weight[2]={Free,Free};
-        SkinClearance.Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Worn,Weight,GetWorld()->GetDeltaSeconds());
+        const bool Using=Runner->ShowConsumeGesture();
+        const bool Study=ShadyportConsume::RepairGASP();
+        const bool Repair=Study && Using && Runner->Consuming &&
+            ShadyportConsume::For(Runner->SupplyInHand())==ShadyportConsume::EGesture::Repair;
+        // The hands are still at the thighs at the start and end. Hand off the
+        // skin solver to the tool IK only once the elbows have cleared the ribs.
+        const double GestureWeight=Repair ? ShadyportConsume::Blend(Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock()) : (Using ? 1. : 0.);
+        const double Rest=1.-FMath::SmoothStep(.35,.85,GestureWeight);
+        if (GestureWeight<1.)
+        {
+            const USkeletalMeshComponent* Worn=nullptr;
+            for (const USceneComponent* Child : GetAttachChildren())
+                if (const auto* Part=Cast<USkeletalMeshComponent>(Child); Part && Part->ComponentHasTag(TEXT("ShadyportStreet"))) Worn=Part;
+            // AimWeight only says the weapon is ready in hand; the sight hold is ShootWeight.
+            // The left-shoulder carry (MirrorWeight) is no exception: its free arm sinks the same way.
+            const double Free=Rest*(1.-ShootWeight);
+            const double Weight[2]={Free,Free};
+            SkinClearance.Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Worn,Weight,GetWorld()->GetDeltaSeconds());
+            // The first visible frame is the standing idle. Lift the chin there
+            // as well, fading out as the authored head track takes over.
+            if (Study && (Repair || Motion.Clip()==Gesto11::Idle) && !Gesto.Active() && ShootWeight<1.f)
+            {
+                auto& Bones=GetEditableComponentSpaceTransforms();
+                const auto& Skeleton=Mesh->GetRefSkeleton();
+                const int32 Neck=Skeleton.FindBoneIndex(TEXT("neck_01"));
+                if (Bones.IsValidIndex(Neck))
+                    TransformBranch(Bones,Skeleton,Neck,FQuat(FVector::ForwardVector,FMath::DegreesToRadians(24.*(1.-GestureWeight)*(1.-ShootWeight))),
+                        Bones[Neck].GetLocation());
+            }
+        }
     }
     // The actor may have turned since the last update. Hold the eased heading, not the offset.
     const double Turned=Runner && bFacingReady && !bStrafing ? FRotator::NormalizeAxis(VisibleYaw()-Runner->GetActorRotation().Yaw) : Facing;

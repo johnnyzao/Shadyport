@@ -25,7 +25,11 @@ TYRES = "-shadyportcartyres" in ue.SystemLibrary.get_command_line().lower()
 PANELS = TYRES or "-shadyportcarpanels" in ue.SystemLibrary.get_command_line().lower()
 REBITE = "-shadyportrebite" in ue.SystemLibrary.get_command_line().lower()
 COCAINE = "-shadyportcocaine" in ue.SystemLibrary.get_command_line().lower()
-if COCAINE:
+SCREWDRIVER = "-shadyportscrewdriver" in ue.SystemLibrary.get_command_line().lower()
+if SCREWDRIVER:
+    BANK = BANK.with_name("Screwdriver")
+    NAMES = [f"Estiva_{d}_{v}" for d in (60, 65) for v in "ABC"]
+elif COCAINE:
     BANK = BANK.with_name("Cocaine")
     NAMES = ["Cocaine_32_A", "Cocaine_32_B"]
 elif REBITE:
@@ -53,6 +57,8 @@ elif V3:
 
 
 def destination(name):
+    if SCREWDRIVER:
+        return DEST + '/Screwdriver'
     if COCAINE:
         return DEST + "/Cocaine"
     if REBITE:

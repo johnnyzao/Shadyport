@@ -84,6 +84,7 @@ public:
     static FVector FleetExtent(int32 Variant);
     void UpdateHood(float Dt, bool Toggle=false, float Cycle=-1.f);
     UPROPERTY(Replicated) bool bRepairHood=false;
+    double RepairHeightOffset() const;
     int32 FleetIndex() const { return FleetVariant; }
     FVector CollisionExtent() const { return FleetExtent(FleetVariant); }
     static bool IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query);

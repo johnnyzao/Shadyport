@@ -119,6 +119,32 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
     // Follow the own-body hiding in tight corners, which only walks the components that existed at the time.
     if (BodySupply->bOwnerNoSee!=GetMesh()->bOwnerNoSee) BodySupply->SetOwnerNoSee(GetMesh()->bOwnerNoSee);
     BodySupply->SetVisibility(bUsing && bProp && !bRagdoll);
+    if (Gesture==ShadyportConsume::EGesture::Repair && bUsing && bProp &&
+        BodySupply->GetStaticMesh()->GetFName()==TEXT("SM_Estiva"))
+    {
+        // Locate the cylinder OUTSIDE the palm, tangent to the closed fingers.
+        // The tool and knuckles share one rigid frame even when turning or leaning.
+        const USkeletalMeshComponent& Body=*GetMesh();
+        const FVector Wrist=Body.GetSocketLocation(TEXT("hand_r"));
+        const FVector Knuckle=Body.GetSocketLocation(TEXT("middle_01_r"));
+        const FVector Along=(Knuckle-Wrist).GetSafeNormal();
+        const FVector Span=Body.GetSocketLocation(TEXT("index_01_r"))-Body.GetSocketLocation(TEXT("pinky_01_r"));
+        const FVector Normal=(Along^Span).GetSafeNormal();
+        // The little-finger knuckle sits about 14 mm closer to the wrist.
+        const FVector Axis=((Along^Normal)-.2*Along).GetSafeNormal();
+        const double Hold=Consuming ? ShadyportConsume::Blend(ConsumeStart,ConsumeEnd,Clock()) : 1.;
+        BodySupply->SetVisibility(Hold>.72 && !Axis.IsNearlyZero() && !bRagdoll);
+        if (!Axis.IsNearlyZero())
+        {
+            const FTransform Socket=Body.GetSocketTransform(BodySupply->GetAttachSocketName());
+            const FVector Handle=Knuckle-2.1*Along+4.05*Normal;
+            // The centre of the 11 cm handle is 6.5 cm behind the mesh origin.
+            const FQuat ToolFrame=FRotationMatrix::MakeFromZX(Axis,Along).ToQuat();
+            BodySupply->SetRelativeScale3D(FVector(.9375,.9375,1.));
+            BodySupply->SetRelativeLocationAndRotation(Socket.InverseTransformPosition(Handle+6.5*Axis),
+                Socket.GetRotation().Inverse()*ToolFrame);
+        }
+    }
     if (bInject && bUsing && bProp) ShadyportConsume::AimSyringe(BodySupply,*GetMesh());
     if (bBag && bUsing && bProp) PlaceInHand(BodySupply,*GetMesh(),TEXT("hand_r"),BagInHand);
     ShowPowder(this,bUsing && bPowder && !bRagdoll,PowderInHand,GetMesh()->bOwnerNoSee);

@@ -15,7 +15,7 @@ namespace
         {ShadyportTrade::Conserva,20,2,TEXT("Conserva")}, {ShadyportTrade::Conserva,25,2,TEXT("Conserva")},
         {ShadyportTrade::Dobra,15,3,TEXT("Dobra")}, {ShadyportTrade::Dobra,20,3,TEXT("Dobra")}, {ShadyportTrade::Dobra,25,3,TEXT("Dobra")},
         {ShadyportTrade::Posto,50,4,TEXT("Posto")}, {ShadyportTrade::Posto,55,4,TEXT("Posto")},
-        {ShadyportTrade::Estiva,60,5,TEXT("Estiva")}, {ShadyportTrade::Estiva,65,5,TEXT("Estiva")},
+        {ShadyportTrade::Estiva,60,5,TEXT("Estiva"),TEXT("Screwdriver")}, {ShadyportTrade::Estiva,65,5,TEXT("Estiva"),TEXT("Screwdriver")},
         {ShadyportTrade::Plate,20,6,TEXT("Placa")}, {ShadyportTrade::Lota,20,7,TEXT("Colete")}
     };
 }

@@ -169,6 +169,18 @@ FBody Body(EGesture Gesture,float Phase,double Age)
         // and down with the lean; here the hips stay put and the left arm would press on the ribs.
         Out.Left=FVector(K.Lx+9.f,K.Ly+7.f,K.Lz);
         Out.Right=FVector(K.Rx,K.Ry,K.Rz);
+        if (RepairGASP())
+        {
+            const float S=6.f*Phase;
+            const float Work=Ease(.25f,.95f,S)*(1.f-Ease(5.25f,5.82f,S));
+            const float Second=Ease(3.1f,3.6f,S);
+            const float Lift=4.f*Second*(1.f-Second);
+            const float Check=Ease(4.85f,5.05f,S)*(1.f-Ease(5.05f,5.32f,S));
+            // Clear the rising hood, then lift the driver across to a second fastener.
+            const float Clear=Ease(.05f,.38f,S)*(1.f-Ease(.45f,.97f,S));
+            Out.Right+=FVector(2.f*Second*Work,Work*(5.f+3.f*Second)-6.f*Clear,Work*(4.f+7.f*Lift)+9.f*Clear);
+            Out.Left+=FVector(-Work*(4.f*Second+3.f*Check),6.f*Work,Work*(4.f+3.f*Check)+6.f*Clear);
+        }
         // Elbows open to the sides, clear of the ribs.
         Out.LeftPole=FVector(1.f,-.45f,-.8f);
         Out.RightPole=FVector(-1.f,-.45f,-.8f);
@@ -176,8 +188,11 @@ FBody Body(EGesture Gesture,float Phase,double Age)
         // The clip's chest turns 20° each way with the strokes; at full size the turn to the right presses
         // the bracing arm into the ribs, while the turn to the left keeps the working arm off them.
         Out.Twist=RepairSquare+(K.Twist>0.f ? K.Twist : .6f*K.Twist);
+        if (RepairGASP()) Out.Twist=FMath::Min(Out.Twist,33.f);
         Out.HeadPitch=RepairChinUp+K.HeadPitch;
+        if (RepairGASP()) Out.HeadPitch=FMath::Clamp(Out.HeadPitch-23.f,-46.f,-23.f);
         Out.HeadYaw=RepairHeadBack+K.HeadYaw;
+        if (RepairGASP()) Out.HeadYaw*=.38f;
         Out.RightGrip=.85f;
         // The fingers carry on the line of the arm, shoulder to hand: the clip's own finger directions belong to its
         // higher elbows and would bend the game's wrists sideways past 25°.

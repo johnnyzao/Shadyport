@@ -1,4 +1,5 @@
 #include "ShadyportMotionPlayer.h"
+#include "ShadyportConsume.h"
 #include "ShadyportGame.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -326,24 +327,29 @@ namespace Gesto11
     bool GGround=false;
 
 #if !UE_BUILD_SHIPPING
+    TAutoConsoleVariable<int32> CVarRepair(TEXT("Shadyport.RepairGASP"),1,
+        TEXT("Repair: GASP stance with two tool contacts. 0 keeps the original Clay Graph gesture."));
     TAutoConsoleVariable<int32> CVarLocomocao(TEXT("Shadyport.Locomocao"),0,
         TEXT("Ground loops: 1 LocomocaoGASP.bin (Game Animation Sample, under review), 0 the approved Gesto 11. Toggling to 1 reloads a changed file."));
 #endif
 
     // Called once per update on the game thread. Development only until the player approves it.
-    bool GroundAlternate()
+    bool GroundAlternate(bool bRepair)
     {
+        static bool bWas=false;
 #if UE_BUILD_SHIPPING
-        return false;
+        constexpr bool bOn=false;
 #else
-        static bool bWas=false, bParsed=false;
+        static bool bParsed=false;
         if (!bParsed)
         {
             bParsed=true;
             if (FParse::Param(FCommandLine::Get(),TEXT("LocomocaoGASP"))) CVarLocomocao->Set(1,ECVF_SetByCommandline);
         }
         const bool bOn=CVarLocomocao.GetValueOnGameThread()==1;
-        if (bOn && !bWas)
+#endif
+        const bool bLoad=bOn || bRepair;
+        if (bLoad && !bWas)
         {
             const FGroundOverlay* Current=LiveGround.load();
             if (!Current || IFileManager::Get().GetTimeStamp(*FGroundOverlay::Path())!=Current->Stamp)
@@ -359,9 +365,8 @@ namespace Gesto11
                 else UE_LOG(LogTemp,Warning,TEXT("Locomocao A/B: %s missing or invalid, keeping Gesto 11"),*FGroundOverlay::Path());
             }
         }
-        bWas=bOn;
+        bWas=bLoad;
         return bOn && LiveGround.load()!=nullptr;
-#endif
     }
 
     const FClip& ClipOf(int32 Id,bool bAlt,bool bGround=false)
@@ -420,6 +425,39 @@ namespace Gesto11
     }
 }
 
+bool ShadyportConsume::RepairGASP()
+{
+#if UE_BUILD_SHIPPING
+    return true;
+#else
+    static const bool Forced=FParse::Param(FCommandLine::Get(),TEXT("RepairGASP"));
+    return Forced || Gesto11::CVarRepair.GetValueOnAnyThread()==1;
+#endif
+}
+
+FVector ShadyportConsume::RepairShift(float Phase)
+{
+    using namespace Gesto11;
+    const auto* Tracks=LiveGround.load();
+    if (!Tracks || !Tracks->Has[Idle] || !Tracks->Has[Crouch]) return FVector::ZeroVector;
+    // Sample matching instants of the two Neutral takes. Only a shallow part of
+    // the crouch fits above the bumper. The feet are solved back to their supports.
+    const auto Hips=[Phase](const FClip& Clip)
+    {
+        const double At=Phase*Clip.Duration;
+        const int32 Width=Library().Width;
+        const float* A=Clip.Data.GetData()+Width*FMath::Clamp(FMath::FloorToInt(At*60.),0,Clip.Frames-2);
+        const float* B=A+Width;
+        const double T=FMath::Clamp((At-A[0])/FMath::Max(1.e-8,double(B[0]-A[0])),0.,1.);
+        return FMath::Lerp(FVector(A[1],A[2],A[3]),FVector(B[1],B[2],B[3]),T);
+    };
+    const double S=Phase*6.;
+    const double Load=FMath::SmoothStep(.1,.95,S)*(1.-FMath::SmoothStep(5.25,5.92,S));
+    const double Change=FMath::SmoothStep(3.05,3.55,S);
+    const FVector Delta=Hips(Tracks->Clips[Crouch])-Hips(Tracks->Clips[Idle]);
+    return Load*FVector(Delta.X-2.*Change,.28*Delta.Y,(.085+.025*Change)*Delta.Z);
+}
+
 bool FShadyportMotionPlayer::CrouchStudy() const
 {
     return Gesto11::UseLow && !bStudy;
@@ -437,7 +475,7 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     if (!Data.Valid || !Actor.OnFootNow()) { *this=FShadyportMotionPlayer(); return; }
     bAlt=Alternate();
     UpdateLow();
-    GGround=GroundAlternate();
+    GGround=GroundAlternate(ShadyportConsume::RepairGASP());
     const FAirTiming& Cut=TimingOf(bAlt);
     auto ClipAt=[this](int32 Id)->const FClip& { return ClipOf(Id,bAlt,GGround); };
 #if !UE_BUILD_SHIPPING

@@ -12,6 +12,13 @@
 
 void PlayHoodAudio(AActor* Car,bool bOpening);
 
+double AShadyportCar::RepairHeightOffset() const
+{
+    // The alternate hoods turn about their fixed component origin. The GT
+    // instead rotates around a hinge at Z=78 in body space (see below).
+    return FleetIndex()!=0 && Bonnet ? Bonnet->GetRelativeLocation().Z-78. : 0.;
+}
+
 void AShadyportCar::UpdateHood(float Dt,bool Toggle,float Cycle)
 {
     // Only cars being repaired need to check for cancellation or a disconnected mechanic.

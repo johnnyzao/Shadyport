@@ -1,5 +1,6 @@
 #if !UE_BUILD_SHIPPING
 #include "ShadyportGame.h"
+#include "ShadyportCar.h"
 #include "ShadyportBodyMesh.h"
 #include "AnimationRuntime.h"
 #include "Camera/CameraActor.h"
@@ -150,6 +151,8 @@ struct FShadyportPoseMotionTest
     static void RepairTick(AShadyportCharacter& R)
     {
         static const FVector Start(-14200,-11500,3598);
+        static TWeakObjectPtr<AShadyportCar> TestCar;
+        static const bool WithCar=FParse::Param(FCommandLine::Get(),TEXT("PoseRepairCar"));
         static constexpr double Lead=.4, Use=6.;
         static int32 Pass=0, Shot=0;
         static double At=-1;
@@ -171,6 +174,14 @@ struct FShadyportPoseMotionTest
             Box->SetMobility(EComponentMobility::Static);
             Box->RegisterComponent();
             Lens=R.GetWorld()->SpawnActor<ACameraActor>();
+            if (WithCar)
+            {
+                const FVector Centre=Start+FVector(AShadyportCar::FleetExtent(0).X+R.GetCapsuleComponent()->GetScaledCapsuleRadius()+2.,0.,73.-98.);
+                TestCar=R.GetWorld()->SpawnActor<AShadyportCar>(Centre,FRotator(0.,180.,0.));
+                if (!TestCar.IsValid()) { UE_LOG(LogTemp,Error,TEXT("Repair fixture failed to spawn")); FPlatformMisc::RequestExit(false); return; }
+                TestCar->SetActorTickEnabled(false);
+                TestCar->bRepairHood=true;
+            }
             Lens->GetCameraComponent()->SetFieldOfView(32);
             Lens->GetCameraComponent()->bConstrainAspectRatio=false;
         }
@@ -186,13 +197,18 @@ struct FShadyportPoseMotionTest
         // Profile from the runner's right, framed on the hands and the bent back.
         if (Pass==0 && Lens.IsValid())
         {
-            const FVector Look=R.GetActorLocation()+FVector(45,0,10);
-            Lens->SetActorLocationAndRotation(Look+FVector(0,-330,25),(Look-(Look+FVector(0,-330,25))).Rotation());
+            static const bool WristView=FParse::Param(FCommandLine::Get(),TEXT("PoseRepairWrist"));
+            const FVector Look=R.GetActorLocation()+(WristView ? FVector(44,14,2) : FVector(45,0,10));
+            if (WristView) Lens->GetCameraComponent()->SetFieldOfView(15);
+            const FVector Offset=WristView ? FVector(25,190,20) : FVector(0,-330,25);
+            Lens->SetActorLocationAndRotation(Look+Offset,(-Offset).Rotation());
             if (PC->GetViewTarget()!=Lens.Get()) PC->SetViewTarget(Lens.Get());
         }
         else if (PC->GetViewTarget()!=&R) PC->SetViewTarget(&R);
         // The trade tick ends a use it did not start, so the use is set again every frame.
         const double Age=Now-At-Lead;
+        if (TestCar.IsValid())
+            TestCar->UpdateHood(0.f,false,float(FMath::Clamp(FMath::Min(Age/.95,(Use+.72-Age)/.72),0.,1.)));
         R.ConsumeStart=At+Lead;
         R.ConsumeEnd=R.ConsumeStart+Use;
         R.Consuming=Age>=0. && Age<Use ? uint8(ShadyportTrade::Estiva) : 0;
