@@ -151,7 +151,7 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
             GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(Other);
         }
         Other->ForceNetUpdate();
-        if (!IsBot()) ConfirmOpponent(Left==0,Event.Head,Applied,false,false);
+        if (!IsBot()) ConfirmOpponent(Left==0,Event.Head,Applied,0,false);
         return;
     }
     const ShadyportRules::Protection Before{Other->HP,Other->Armor};
@@ -175,7 +175,7 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
         }
     }
     Other->ForceNetUpdate();
-    if (!IsBot()) ConfirmOpponent(Other->Out(),Head,Result.Applied,Before.Armor>After.Armor,Before.Armor>0 && After.Armor==0);
+    if (!IsBot()) ConfirmOpponent(Other->Out(),Head,Result.Applied,Before.Armor-After.Armor,Before.Armor>0 && After.Armor==0);
 }
 void AShadyportCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 {
@@ -183,18 +183,19 @@ void AShadyportCharacter::React_Implementation(FVector_NetQuantizeNormal Directi
     Reaction=Direction;
     if (IsLocallyControlled() && !IsBot() && HurtCue) UGameplayStatics::PlaySound2D(this,HurtCue,.58f);
 }
-void AShadyportCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage,bool bArmorHit,bool bArmorBreak)
+void AShadyportCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak)
 {
     Feedback.Show(Clock(),Damage,bHead,bDown);
-    Feedback.ArmorHit=bArmorHit;
+    Feedback.ArmorDamage=ArmorDamage;
     if (bArmorBreak && Damage>0) Feedback.ArmorBreakAt=Feedback.HitAt;
     if (Damage>0)
     {
         bLastCleared=bDown;
+        bHeadMarker=bHead;
         MarkerSeconds=bDown ? .25f : .14f;
     }
     if (!bConfirmSound || !IsLocallyControlled() || !ShadyportSfx::CanPlay(GetWorld())) return;
-    if (Damage>0) ShadyportSfx::PlayHitConfirmation(this,bHead,bArmorHit,bArmorBreak);
+    if (Damage>0) ShadyportSfx::PlayHitConfirmation(this,bHead,ArmorDamage>0,bArmorBreak);
 }
 void AShadyportGameMode::Eliminate(AShadyportCharacter* Victim)
 {

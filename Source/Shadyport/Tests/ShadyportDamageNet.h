@@ -10,6 +10,6 @@ struct FShadyportDamageNet
     static void TickTyres(AShadyportCharacter& Runner);
     static void TickRespawn(AShadyportCharacter& Runner);
     static void ProbeRims(UWorld* World);
-    static void ObserveTile(bool Mare,int Tile,double HitAt);
+    static void ObserveTile(bool Blue,int Tile,double HitAt);
 };
 #endif

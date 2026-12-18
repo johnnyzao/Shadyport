@@ -39,8 +39,15 @@ namespace
         int Pitch=0;
         bool Wall=false;
     };
+    bool VestCases()
+    {
+        static const bool Active=FParse::Param(FCommandLine::Get(),TEXT("ShadyportVestNet"));
+        return Active;
+    }
     TArray<FDamageCase> DamageCases()
     {
+        // Confirm the server hit directly, independently of camera/trace geometry.
+        if (VestCases()) return {{0,0,35},{0,1,30},{0,0,35},{0,1,30},{0,0,35}};
         TArray<FDamageCase> Out;
         // Independent expected losses for the 17 m fixture. The torso surface
         // is at 16.6 m, the sides at ~16.75 m and the head near 17 m.
@@ -75,7 +82,7 @@ namespace
 
     uint64 DigitFrame=0;
     double DrawnHit=-10;
-    int Displayed=0,Place=1;
+    int Displayed=0,Place=1,DisplayedArmor=0,ArmorPlace=1;
 }
 
 bool FShadyportDamageNet::Enabled()
@@ -85,14 +92,16 @@ bool FShadyportDamageNet::Enabled()
 }
 
 // Capture the digit tiles submitted by the real HUD, units first. Ignore icons.
-void FShadyportDamageNet::ObserveTile(bool Mare,int Tile,double HitAt)
+void FShadyportDamageNet::ObserveTile(bool Blue,int Tile,double HitAt)
 {
-    const int Digit=Tile-(Mare ? 48 : 52);
+    const int Digit=Tile-52;
     if (Digit<0 || Digit>9) return;
-    if (DigitFrame!=GFrameCounter) { DigitFrame=GFrameCounter; Displayed=0; Place=1; }
+    if (DigitFrame!=GFrameCounter) { DigitFrame=GFrameCounter; Displayed=DisplayedArmor=0; Place=ArmorPlace=1; }
     DrawnHit=HitAt;
-    Displayed+=Digit*Place;
-    Place*=10;
+    int& Factor=Blue ? ArmorPlace : Place;
+    if (Blue) DisplayedArmor+=Digit*Factor;
+    Displayed+=Digit*Factor;
+    Factor*=10;
 }
 
 void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
@@ -346,6 +355,8 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
     static uint64 StartFrame=0;
     if (!Cases.IsValidIndex(Index)) return;
     const auto& C=Cases[Index];
+    constexpr int VestAmounts[]={50,30,10,10,0};
+    const int Vest=VestCases() ? VestAmounts[Index] : 0;
     const double Now=World->GetTimeSeconds();
     static const FString Dir=[]()
     {
@@ -413,7 +424,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                 UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET FAIL inventory case=%d"),Index);
                 return;
             }
-            Target->Armor=0;
+            Target->Armor=Vest;
             Runner.bCompact=C.Model==1;
             Runner.PrimaryDesign=Runner.bCompact ? 0 : C.Model;
             Runner.Charge=Runner.SpareCharge=10;
@@ -421,14 +432,20 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
             Target->HP=C.Life;
             Target->HealAt=Target->Clock()+15;
             if (C.Shield) Target->ShieldUntil=Target->Clock()+15;
-            Before=Target->HP;
+            Before=Target->HP+Target->Armor;
             Signal(TEXT("setup"));
             Since=Now;
             Phase=1;
             return;
         }
+        if (VestCases() && Phase==1 && Has(TEXT("sent")))
+        {
+            const FVector Contact=Target->GetActorLocation();
+            Runner.HitRunner(Target,MakeArrayView(&Contact,1),C.Zone==0 ? 1 : 0);
+            Phase=2;
+        }
         if (!Has(TEXT("seen")) || !Has(TEXT("drawn"))) return;
-        const int Loss=Before-Target->HP;
+        const int Loss=Before-Target->HP-Target->Armor;
         if (Blocked && (!Runner.bTucked || Runner.Ammo()!=10 || Runner.ServerReady!=0))
             UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET FAIL server clearance case=%d"),Index);
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_NET %s role=server case=%d value=%d model=%d zone=%d"),
@@ -451,8 +468,8 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
             if ((C.Range || C.Wall) && Now-Since<.35) return;
             if (Victim)
             {
-                if (Runner.HP!=C.Life) return;
-                Before=Runner.HP;
+                if (Runner.HP!=C.Life || Runner.Armor!=Vest) return;
+                Before=Runner.HP+Runner.Armor;
                 Signal(TEXT("ready"));
             }
             else
@@ -460,7 +477,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                 if (Runner.DesignIndex()!=C.Model || !Has(TEXT("ready"))) return;
                 PreviousHit=Runner.Feedback.HitAt;
                 StartFrame=GFrameCounter;
-                Runner.ServerViewAttempt(Look,0,127);
+                if (!VestCases()) Runner.ServerViewAttempt(Look,0,127);
                 Signal(TEXT("sent"));
             }
             Since=Now;
@@ -471,8 +488,8 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         {
             if (!Has(TEXT("sent"))) { Since=Now; return; }
             if (!C.Loss && Now-Since<1.3) return;
-            if (C.Loss && (Victim ? Runner.HP==Before : Runner.Feedback.HitAt==PreviousHit || DigitFrame<=StartFrame || DrawnHit!=Runner.Feedback.HitAt)) return;
-            const int Value=Victim ? Before-Runner.HP : Runner.Feedback.HitAt==PreviousHit ? 0 : Displayed;
+            if (C.Loss && (Victim ? Runner.HP+Runner.Armor==Before : Runner.Feedback.HitAt==PreviousHit || DigitFrame<=StartFrame || DrawnHit!=Runner.Feedback.HitAt)) return;
+            const int Value=Victim ? Before-Runner.HP-Runner.Armor : Runner.Feedback.HitAt==PreviousHit ? 0 : Displayed;
             if (Blocked)
             {
                 static int StableFrames=0;
@@ -495,7 +512,10 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                 if (!Folded || (!Victim && Runner.Ammo()!=10))
                     UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET FAIL client clearance case=%d role=%s"),Index,Role);
             }
-            const bool Ok=Value==C.Loss && (Victim || !C.Loss || Runner.Feedback.Damage==Value);
+            const int Absorbed=FMath::Min(Vest,C.Loss);
+            const bool VestOK=!VestCases() || (Victim ? Runner.Armor==Vest-Absorbed :
+                DisplayedArmor==Absorbed && Runner.Feedback.ArmorDamage==Absorbed && Runner.bHeadMarker==(C.Zone==0));
+            const bool Ok=VestOK && Value==C.Loss && (Victim || !C.Loss || Runner.Feedback.Damage==Value);
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_NET %s role=%s case=%d value=%d before=%d hp=%d"),
                 Ok ? TEXT("OK") : TEXT("FAIL"),Role,Index,Value,Before,Runner.HP);
             Signal(Victim ? TEXT("seen") : TEXT("drawn"));

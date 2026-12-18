@@ -238,7 +238,7 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     bool HasCase() const;
     float MarkerSeconds = 0;
-    bool bLastCleared = false;
+    bool bLastCleared = false, bHeadMarker = false;
     bool bShowGuide = true;
     bool bConfirmSound = true;
     bool bAutoReload = true;
@@ -397,7 +397,7 @@ public:
     UFUNCTION(NetMulticast,Unreliable) void React(FVector_NetQuantizeNormal Direction);
     UFUNCTION(NetMulticast,Unreliable) void RemotePulse(const TArray<FVector_NetQuantize>& EndPoints);
     double RemoteAt=-10;
-    UFUNCTION(Client,Reliable) void ConfirmOpponent(bool bDown,bool bHead,int32 Damage,bool bArmorHit,bool bArmorBreak);
+    UFUNCTION(Client,Reliable) void ConfirmOpponent(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak);
     UFUNCTION(Client,Reliable) void ResetView(FVector Place);
     // Struck by a car: the server launches the body, the owning client predicts the same launch.
     void Strike(const FVector& Launch);
@@ -592,7 +592,6 @@ public:
 private:
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Relief;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Chart;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> MareSheet;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaPoints;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaIcons;
 };

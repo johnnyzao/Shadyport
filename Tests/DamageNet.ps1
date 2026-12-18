@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$Repair,[switch]$KeepLogs)
+param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
@@ -15,6 +15,7 @@ function Start-DamagePeer([string]$role,[string]$travel) {
     $log=Join-Path $dir "$role.log"
     $options='-ShadyportDamageNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
+    if ($Vest) { $options+=" -ShadyportVestNet" }
     if ($KillFeed) { $options+=" -ShadyportKillNet" }
     if ($Repair) { $options=$options.Replace('-ShadyportDamageNet','-ShadyportRepairNet') }
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
@@ -35,7 +36,7 @@ try {
     } until (Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $jobs.server.Id -ErrorAction SilentlyContinue)
     foreach ($role in 'first','second') {
         $profile=if ($role -eq 'second') {1} else {0}
-        Start-DamagePeer $role ('127.0.0.1:'+$Port+'?Profile='+$profile+' -game -RenderOffscreen -windowed -ResX=960 -ResY=540 -ExecCmds="t.MaxFPS 45"')
+        Start-DamagePeer $role ('127.0.0.1:'+$Port+'?Profile='+$profile+' -game -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -windowed -ResX=960 -ResY=540 -ExecCmds="t.MaxFPS 45"')
     }
     if ($Repair) {
         $end=(Get-Date).AddSeconds(180)
@@ -85,19 +86,21 @@ try {
         }
         if ((Get-Date) -gt $end) { throw 'Damage test timeout' }
     } until ($done -eq 3)
+    $expectedCount=if ($Vest) {5} else {66}
     $matrix=@{}
     foreach ($role in $jobs.Keys) {
         $rows=Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'SHADYPORT_NET OK role=(\w+) case=(\d+) value=(\d+)'
-        if ($rows.Count -ne 66) { throw "Incomplete $role" }
+        if ($rows.Count -ne $expectedCount) { throw "Incomplete $role" }
         foreach ($row in $rows) {
             $g=$row.Matches[0].Groups
             $matrix.Add(($g[1].Value+'-'+$g[2].Value),[int]$g[3].Value)
         }
     }
-    foreach ($i in 0..65) {
+    foreach ($i in 0..($expectedCount-1)) {
         $v=$matrix["server-$i"]
         if ($null -eq $v -or $v -ne $matrix["attacker-$i"] -or $v -ne $matrix["victim-$i"]) { throw "Mismatch $i" }
     }
+    if ($Vest) { Write-Output 'PASS 5/5 vest damage, HUD digits and head markers'; return }
     foreach ($peer in 'first','second') {
         $frames=@(Select-String -LiteralPath (Join-Path $dir "$peer.log") -Pattern 'SHADYPORT_FOLD role=(attacker|victim) down=([-.0-9]+) yaw=([-.0-9]+)')
         if ($frames.Count -ne 6) { throw "Expected three pose frames per obstruction on $peer, got $($frames.Count)" }

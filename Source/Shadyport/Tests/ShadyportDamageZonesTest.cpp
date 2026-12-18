@@ -151,7 +151,7 @@ struct FShadyportDamageTest
         // Independent expected HP deltas in documentation order, with both arms.
         constexpr int Expected[][5]={
             {35,30,25,25,22},{27,20,17,17,15},{13,12,10,10,8},{150,95,73,73,62},
-            {35,28,24,24,21},{22,15,13,13,11},{24,18,15,15,13}
+            {35,28,24,24,21},{22,15,13,13,11},{10,9,8,8,7}
         };
         int Passed=0;
         for (const float Half : {92.f,ShadyportLocomotion::CrouchHalfHeight})
@@ -279,14 +279,14 @@ struct FShadyportDamageTest
             Source->PrimaryDesign=Profile;
             Source->ServerReady=0;
             Source->ServerAttempt_Implementation();
-            if (Target->HP==(Profile==2 ? 16 : 46)) ++Passed;
+            if (Target->HP==(Profile==2 ? 16 : 37)) ++Passed;
             else UE_LOG(LogTemp,Error,TEXT("SHADYPORT_DAMAGE fan=%d hp=%d"),Profile,Target->HP);
         }
         Source->BotNumber=0;
         Target->HP=100;
         const FVector Mixed[]={Centre,Centre+FVector(0,0,75),Centre-FVector(0,0,40)};
         Source->HitRunner(Target,Mixed);
-        if (Target->HP==45 && Source->Feedback.Damage==55 && Source->Feedback.Head) ++Passed;
+        if (Target->HP==74 && Source->Feedback.Damage==26 && Source->Feedback.Head) ++Passed;
         GS->StartSeconds=SavedStart;
         // Distance falloff measured from the shooter to each contact.
         struct FRange { int Profile; double Metres; bool Head; int Expected; };
@@ -311,13 +311,30 @@ struct FShadyportDamageTest
         Target->Armor=100;
         Source->HitRunner(Target,MakeArrayView(&High,1),0);
         const bool BodyOnly=Target->HP==100 && Target->Armor==5 &&
-            Source->Feedback.Damage==95 && !Source->Feedback.Head;
+            Source->Feedback.Damage==95 && Source->Feedback.ArmorDamage==95 && !Source->bHeadMarker && !Source->Feedback.Head;
         Target->HP=100;
         Target->Armor=100;
         Source->HitRunner(Target,MakeArrayView(&Centre,1),1);
         const bool ThroughVest=Target->HP==50 && Target->Armor==0 &&
-            Source->Feedback.Damage==150 && Source->Feedback.Head;
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VEST_ZONES %s"),BodyOnly && ThroughVest ? TEXT("PASS") : TEXT("FAIL"));
+            Source->Feedback.Damage==150 && Source->Feedback.ArmorDamage==100 && Source->bHeadMarker && Source->Feedback.Head;
+        // The HUD emits digits from right to left. Reconstruct the visible order and tint.
+        const auto CheckDigits=[](int32 Total,int32 Absorbed,bool Head,const TCHAR* Expected)
+        {
+            FShadyportHitFeedback Hit;
+            Hit.Show(1.,Total,Head,false);
+            Hit.ArmorDamage=Absorbed;
+            FString Result;
+            Hit.Draw(1.1,[&](bool Blue,int32 Tile,float,float,float,float)
+            {
+                if (Tile==FShadyportHitFeedback::Separator) Result=TEXT("+")+Result;
+                else Result=FString::Printf(TEXT("%c%d"),Blue ? 'B' : 'W',Tile-52)+Result;
+            });
+            return Result==Expected;
+        };
+        const bool Digits=CheckDigits(40,10,false,TEXT("B1B0+W3W0")) &&
+            CheckDigits(80,10,true,TEXT("B1B0+W7W0")) &&
+            CheckDigits(10,10,true,TEXT("B1B0")) && CheckDigits(40,0,true,TEXT("W4W0"));
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VEST_ZONES %s"),BodyOnly && ThroughVest && Digits ? TEXT("PASS") : TEXT("FAIL"));
         Target->Armor=0;
         Target->HP=7;
         Target->ShieldUntil=Target->Clock()+10;
@@ -337,7 +354,7 @@ struct FShadyportDamageTest
         if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
         Source->StartLife(Centre+FVector(500,0,0),Facing);
         if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DAMAGE %s checks=%d/154"),Passed==154 && ShoulderPassed && BodyOnly && ThroughVest && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DAMAGE %s checks=%d/154"),Passed==154 && ShoulderPassed && BodyOnly && ThroughVest && Digits && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
         // Drive the same server path as regular play, away from level geometry.
         const FVector Garage=Centre+FVector(2500,0,0);
         auto* Car=World->SpawnActor<AShadyportCar>(Garage,FRotator::ZeroRotator);

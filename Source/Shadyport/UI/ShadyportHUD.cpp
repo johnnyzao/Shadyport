@@ -168,7 +168,6 @@ namespace
 void AShadyportHUD::BeginPlay()
 {
     Super::BeginPlay();
-    MareSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/Mare12.Mare12"));
     BrumaPoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/BrumaPoints.BrumaPoints"));
     Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/Barro.Barro"));
     const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
@@ -363,10 +362,12 @@ void AShadyportHUD::DrawHUD()
             const float Life=FMath::Clamp(P->MarkerSeconds/Duration,0.f,1.f);
             // Minimalist X hitmarker around the crosshair: compact, clean diagonals only.
             const float Gap=(2.6f+1.4f*Life*Life)*Scale;
-            const float End=Gap+(P->bLastCleared ? 2.6f : 2.1f)*Scale;
-            const float Stroke=(P->bLastCleared ? 1.6f : 1.3f)*Scale;
+            const float End=Gap+2.1f*Scale;
+            const float Stroke=1.3f*Scale;
             const float Outline=Stroke+1.2f*Scale;
-            const FLinearColor Signal=ReticleLight.CopyWithNewOpacity(FMath::Min(1.f,Life*3.5f));
+            const FLinearColor MarkerColor=P->bLastCleared ? FLinearColor(1.f,.067f,.078f) :
+                P->bHeadMarker ? FLinearColor(1.f,.32f,.015f) : ReticleLight;
+            const FLinearColor Signal=MarkerColor.CopyWithNewOpacity(FMath::Min(1.f,Life*3.5f));
             const FLinearColor Shadow=ReticleShadow.CopyWithNewOpacity(Signal.A*.82f);
             for (int32 DX : {-1,1})
             for (int32 DY : {-1,1})
@@ -408,17 +409,27 @@ void AShadyportHUD::DrawHUD()
             DrawTexture(PlateSheet.Get(),CenterX-Size*.5f,Y+Top*Unit-Size*.5f,Size,Size,
                 (Cell%8)*.125f,(Cell/8)*.125f,.125f,.125f,FLinearColor(1,1,1,Opacity));
         }
-        P->Feedback.Draw(Now,[&](bool Mare,int32 Tile,float DX,float DY,float Side,float Alpha)
+        P->Feedback.Draw(Now,[&](bool BlueDigit,int32 Tile,float DX,float DY,float Side,float Alpha)
         {
-            UTexture2D* Sheet=Mare ? MareSheet.Get() : BrumaPoints.Get();
+            if (Tile==FShadyportHitFeedback::Separator)
+            {
+                const float PX=X+DX*Unit, PY=Y+DY*Unit, Radius=Side*Unit*.077f;
+                for (int32 Pass=0;Pass<2;++Pass)
+                {
+                    const FLinearColor PlusColor=Pass ? FLinearColor(1,1,1,Alpha) : FLinearColor(0,0,0,Alpha);
+                    const float Width=Radius*(Pass ? .47f : .89f);
+                    DrawLine(PX-Radius,PY,PX+Radius,PY,PlusColor,Width);
+                    DrawLine(PX,PY-Radius,PX,PY+Radius,PlusColor,Width);
+                }
+                return;
+            }
+            UTexture2D* Sheet=BrumaPoints.Get();
             if (!Sheet) return;
-            // Bruma tiles 0-51 are hit markers. Only 52-61 are body digits.
-            const bool BlueDigit=P->Feedback.ArmorHit && !Mare && Tile>=52 && Tile<=61;
             const FLinearColor Tint=BlueDigit ? FLinearColor(.018f,.64f,1.f,Alpha) : FLinearColor(1,1,1,Alpha);
             DrawTexture(Sheet,X+(DX-Side*.5f)*Unit,Y+(DY-Side*.5f)*Unit,Side*Unit,Side*Unit,
                 (Tile%8)*.125f,(Tile/8)*.125f,.125f,.125f,Tint);
 #if !UE_BUILD_SHIPPING
-            if (FShadyportDamageNet::Enabled()) FShadyportDamageNet::ObserveTile(Mare,Tile,P->Feedback.HitAt);
+            if (FShadyportDamageNet::Enabled()) FShadyportDamageNet::ObserveTile(BlueDigit,Tile,P->Feedback.HitAt);
 #endif
         });
     }

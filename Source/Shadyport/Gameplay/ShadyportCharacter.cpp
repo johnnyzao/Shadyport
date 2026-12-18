@@ -948,6 +948,7 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
 void AShadyportCharacter::ClientFeedback_Implementation(bool bCleared)
 {
     bLastCleared=bCleared;
+    bHeadMarker=false;
     if (bCleared)
     {
         ++Cleared;
