@@ -21,14 +21,14 @@ namespace
         {TEXT("Messenger bag"),1,1,2},
         {TEXT("Hiking backpack"),2,2,2},
         {TEXT("Saddlebag"),3,2,2},
-        {TEXT("Travel backpack"),4,2,1},
+        {TEXT("Travel backpack"),5,2,1},
         {TEXT("Work vest"),0,2,2},
         {TEXT("Flotation vest"),0,2,2},
         {TEXT("Cargo vest"),2,2,2},
         {TEXT("Protective vest"),3,2,2},
-        {TEXT("Regatta vest"),4,2,2},
+        {TEXT("Regatta vest"),5,2,2},
         {TEXT("Radio"),2,1,1},
-        {TEXT("Compass"),4,1,1},
+        {TEXT("Compass"),5,1,1},
         {TEXT("Repair kit"),3,2,1},
         {TEXT("Canteen"),0,1,1},
         {TEXT("Bandage"),0,1,1},
@@ -36,7 +36,7 @@ namespace
         {TEXT("Medkit"),2,2,1},
         {TEXT("Cocaine"),3,1,1},
         {TEXT("Armor plate"),0,1,1},
-        {TEXT("Self-revive while knocked"),4,1,1}
+        {TEXT("Self-revive while knocked"),5,1,1}
     };
     static_assert(UE_ARRAY_COUNT(TradeTraits)==ShadyportTrade::Count);
     static_assert(ShadyportTrade::Count<=ShadyportFieldGrid::WeaponBase);
@@ -50,7 +50,7 @@ namespace
         if (IsWeapon(Kind))
         {
             const int32 Design=Kind-WeaponBase;
-            return {Design==1 ? TEXT("Pistol") : TEXT("Primary weapon"),2,2,1};
+            return {IsPistol(Kind) ? TEXT("Pistol") : TEXT("Primary weapon"),LowestRarity(Design),2,1};
         }
         switch (Kind)
         {
@@ -76,9 +76,37 @@ namespace
     }
 }
 
+uint8 ShadyportFieldGrid::LowestRarity(int32 Design)
+{
+    if (Design<0 || Design>=Estaleiro::Count) return Common;
+    // By weapon name so new designs (Anchor, Riptide) need no entry here unless they are a sniper or a rifle.
+    const FString Name=Estaleiro::Designs[Design].Name;
+    if (Name==TEXT("Crag")) return Covert;
+    if (Name==TEXT("Dune") || Name==TEXT("Breaker")) return Epic;
+    return Common;
+}
+
+bool ShadyportFieldGrid::AllowsRarity(int32 Design,uint8 Rarity)
+{
+    return Rarity<RarityCount && Rarity>=LowestRarity(Design);
+}
+
+uint8 ShadyportFieldGrid::ClampRarity(int32 Design,uint8 Rarity)
+{
+    return uint8(FMath::Clamp<int32>(Rarity,LowestRarity(Design),Legendary));
+}
+
 bool ShadyportFieldGrid::IsWeapon(uint8 Kind)
 {
     return Kind>=WeaponBase && Kind<WeaponBase+Estaleiro::Count;
+}
+
+bool ShadyportFieldGrid::IsPistol(uint8 Kind)
+{
+    if (!IsWeapon(Kind)) return false;
+    // By weapon name, so Anchor counts as a pistol as soon as it joins Estaleiro::Designs.
+    const FString Name=Estaleiro::Designs[Kind-WeaponBase].Name;
+    return Name==TEXT("Ember") || Name==TEXT("Anchor");
 }
 
 bool ShadyportFieldGrid::IsVest(uint8 Kind)
@@ -184,7 +212,9 @@ bool ShadyportFieldGrid::AcceptsShortcut(int32 Cell,uint8 Kind)
     using namespace ShadyportTrade;
     switch (Cell)
     {
-    case 0: case 1: return IsWeapon(Kind);
+    // Slot 1 takes any weapon but a pistol; slot 2 takes pistols only.
+    case 0: return IsWeapon(Kind) && !IsPistol(Kind);
+    case 1: return IsPistol(Kind);
     case 2: case 3: return Kind!=Case && !IsWeapon(Kind);
     case 4:
         return Kind==UtilityBase+Caldeira::Mist || Kind==UtilityBase+Caldeira::Shock ||

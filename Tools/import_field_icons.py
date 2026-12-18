@@ -1,22 +1,33 @@
-"""Import the approved field inventory icons with UnrealEditor-Cmd -run=pythonscript."""
+"""Import the approved field inventory icons with UnrealEditor-Cmd -run=pythonscript.
 
+Also imports the weapon loot cards (Assets/Interface/Inventario/Armas/T_Weapon_<Name>_<Rarity>.png, made by
+Assets/Equipamento/Armas/Icones2D/gerar_cartoes.py) into /Game/Shadyport/Art/Barro/HUD/Inventario/Armas.
+Set only_icon = 'T_Weapon_Breaker_5' (or any stem) to import a single texture, or the environment
+variable SHADYPORT_FIELD_ICONS=Armas to import only the weapon cards.
+"""
+
+import os
 from pathlib import Path
 
 import unreal as ue
 
 source = Path(__file__).resolve().parents[1] / 'Assets/Interface/Inventario'
 destination = '/Game/Shadyport/Art/Barro/HUD/Inventario'
-icons = sorted(source.glob('T_Field_*.png'), key=lambda icon: int(icon.stem.rsplit('_', 1)[1]))
+icons = [(icon, destination) for icon in
+         sorted(source.glob('T_Field_*.png'), key=lambda icon: int(icon.stem.rsplit('_', 1)[1]))]
+icons += [(icon, destination + '/Armas') for icon in sorted((source / 'Armas').glob('T_Weapon_*.png'))]
 if 'only_icon' in globals():
-    icons = [icon for icon in icons if icon.stem == only_icon]
+    icons = [(icon, folder) for icon, folder in icons if icon.stem == only_icon]
+if os.environ.get('SHADYPORT_FIELD_ICONS') == 'Armas':
+    icons = [(icon, folder) for icon, folder in icons if folder.endswith('/Armas')]
 assert icons, f'No field inventory icons in {source}'
 
 tasks = []
-for icon in icons:
+for icon, folder in icons:
     task = ue.AssetImportTask()
     for key, value in {
         'filename': str(icon),
-        'destination_path': destination,
+        'destination_path': folder,
         'automated': True,
         'save': False,
         'replace_existing': True,
@@ -26,8 +37,8 @@ for icon in icons:
     tasks.append(task)
 
 ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
-for icon in icons:
-    path = f'{destination}/{icon.stem}'
+for icon, folder in icons:
+    path = f'{folder}/{icon.stem}'
     texture = ue.EditorAssetLibrary.load_asset(path)
     assert isinstance(texture, ue.Texture2D), path
     texture.set_editor_property('compression_settings', ue.TextureCompressionSettings.TC_EDITOR_ICON)

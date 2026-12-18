@@ -4,6 +4,9 @@
 #include "ShadyportTamborCanvas.h"
 #include "ShadyportCaldeira.h"
 #include "ShadyportTradeRules.h"
+#include "ShadyportFieldGrid.h"
+#include "ShadyportEstaleiro.h"
+#include "Engine/Texture2D.h"
 
 namespace ShadyportFieldInventoryUI
 {
@@ -17,8 +20,10 @@ namespace
     constexpr float Gap=5.f, Padding=12.f, Header=46.f;
     const auto White=Paint(0xfffdf8), Gold=Paint(0xffc01a), Teal=Paint(0xfffdf8), Pale=Paint(0xa8bdd0);
     const auto Deep=Paint(0x0c1726,.94f);
-    const FLinearColor Tints[]={Paint(0xbac9cf),Paint(0x85dcac),Paint(0x80c8ff),Paint(0xdcacff),Paint(0xffcd62)};
-    const TCHAR* const Levels[]={TEXT("Common"),TEXT("Uncommon"),TEXT("Rare"),TEXT("Epic"),TEXT("Legendary")};
+    // ShadyportFieldGrid::ERarity, worst to best: grey, green, blue, purple, red, gold.
+    const FLinearColor Tints[]={Paint(0xbac9cf),Paint(0x85dcac),Paint(0x80c8ff),Paint(0xdcacff),Paint(0xff6b74),Paint(0xffcd62)};
+    const TCHAR* const Levels[]={TEXT("Common"),TEXT("Uncommon"),TEXT("Rare"),TEXT("Epic"),TEXT("Covert"),TEXT("Legendary")};
+    static_assert(UE_ARRAY_COUNT(Tints)==ShadyportFieldGrid::RarityCount && UE_ARRAY_COUNT(Levels)==ShadyportFieldGrid::RarityCount);
 
     struct FArea
     {
@@ -71,6 +76,9 @@ namespace
         return {Area.X+(Index%Columns)*DX,Area.Y+(Index/Columns)*DY,DX*W-Gap,DY*H-Gap};
     }
 
+    // One pixel of the 1600x900 reference screen on this canvas.
+    float ClosedUnit(float Width,float Height) { return FMath::Min(Width/1600.f,Height/900.f); }
+
     struct FLayout
     {
         FArea Pack,External,Equipment,Quick,Mounts[3],Keys[MaxKeys],Detail,Actions[2];
@@ -82,14 +90,15 @@ namespace
             FArea Belt;
             if (V.Mode==EMode::Closed)
             {
-                // Convert Bruma's outer margins to this canvas.
-                const float Unit=FMath::Min(Width/1600.f,Height/900.f);
-                float Right=Width-32*Unit;
-                for (int32 I=V.SlotCount-1;I>=0;--I)
+                // The approved bar (hotbar study 01), measured on a 1600x900 screen: every slot is drawn,
+                // the locked ones dimmed, then a divider and the backpack on the right.
+                const float U=ClosedUnit(Width,Height);
+                float Right=Width-(32+40+14+2+12)*U;
+                for (int32 I=MaxKeys-1;I>=0;--I)
                 {
-                    const float Span=I<2 ? 108.f : 58.f;
-                    Keys[I]={Right-Span,Height-24*Unit-58,Span,58};
-                    Right-=Span+Gap;
+                    const float Span=(I<2 ? 122.f : 52.f)*U;
+                    Keys[I]={Right-Span,Height-(22+18+6+52)*U,Span,52*U};
+                    Right-=Span+6*U;
                 }
             }
             else
@@ -209,7 +218,7 @@ namespace
         }
     }
 
-    int32 Rank(const FItem& I) { return FMath::Min(int32(I.Rarity),4); }
+    int32 Rank(const FItem& I) { return FMath::Min(int32(I.Rarity),int32(ShadyportFieldGrid::Legendary)); }
     FString Size(const FItem& I) { return FString::Printf(TEXT("%d×%d"),int32(I.Width),int32(I.Height)); }
 
     void Art(const FClay& B,const FItem& I,const FArea& A)
@@ -316,7 +325,7 @@ namespace
         const bool Chosen=V.Selected==I.Id;
         const auto Edge=Chosen ? Gold : Hover ? White : Paint(0xa8bdd0,.20f);
         const auto Face=Chosen ? Paint(0x24364f) : Hover ? Paint(0x2a3f5c) :
-            Rank(I)==4 ? Paint(0x3a3424,.93f) : Paint(0x1b2c44,.88f);
+            Rank(I)==ShadyportFieldGrid::Legendary ? Paint(0x3a3424,.93f) : Paint(0x1b2c44,.88f);
         Frame(B,A,Edge,Face,Chosen || Hover ? 2 : 1);
         if (!Chosen)
             B.Line(A.X+4,A.Y+A.H-1.4f,A.X+A.W-4,A.Y+A.H-1.4f,Tint,2);
@@ -413,57 +422,147 @@ namespace
         B.Label(FString::Printf(TEXT("%d s"),FMath::CeilToInt32(Wait)),A.CX(),A.CY()-4,17,ShadyportHUDCanvas::Sand,A.W-6,true);
     }
 
+    // Draws a texture fitted into an area, keeping its proportions.
+    void Fit(const FClay& B,UTexture2D* Texture,const FArea& A,FLinearColor Tint)
+    {
+        if (!Texture || Texture->GetSizeX()<=0 || Texture->GetSizeY()<=0) return;
+        const float Scale=FMath::Min(A.W/Texture->GetSizeX(),A.H/Texture->GetSizeY());
+        const float W=Scale*Texture->GetSizeX(),H=Scale*Texture->GetSizeY();
+        B.HUD.DrawTexture(Texture,(A.CX()-W*.5f)*B.Scale,(A.CY()-H*.5f)*B.Scale,W*B.Scale,H*B.Scale,0,0,1,1,Tint,BLEND_Translucent);
+    }
+
+    // Rounded box whose colour runs from Top to Bottom. The fan vertices take the colour of their height, so the
+    // vertical gradient is exact inside each triangle.
+    void FadePanel(const FClay& B,const FArea& A,FLinearColor Top,FLinearColor Bottom,float Radius)
+    {
+        if (A.W<=0.f || A.H<=0.f) return;
+        const float R=FMath::Min3(Radius,A.W*.5f,A.H*.5f);
+        const FVector2D Centers[]={{A.X+A.W-R,A.Y+R},{A.X+A.W-R,A.Y+A.H-R},{A.X+R,A.Y+A.H-R},{A.X+R,A.Y+R}};
+        constexpr int32 Steps=4, Sides=4*(Steps+1);
+        FVector2D Points[Sides];
+        for (int32 Corner=0;Corner<4;++Corner)
+            for (int32 Step=0;Step<=Steps;++Step)
+            {
+                const float Angle=(Corner-1+float(Step)/Steps)*(UE_PI*.5f);
+                Points[Corner*(Steps+1)+Step]=Centers[Corner]+FVector2D(FMath::Cos(Angle),FMath::Sin(Angle))*R;
+            }
+        const auto At=[&](const FVector2D& P){ return Top+(Bottom-Top)*FMath::Clamp((P.Y-A.Y)/A.H,0.f,1.f); };
+        const FVector2D Center(A.CX(),A.CY());
+        FCanvasTriangleItem Fan(Points[0]*B.Scale,Points[1]*B.Scale,Points[2]*B.Scale,GWhiteTexture);
+        Fan.TriangleList.SetNum(Sides);
+        Fan.BlendMode=SE_BLEND_Translucent;
+        for (int32 I=0;I<Sides;++I)
+        {
+            FCanvasUVTri& Tri=Fan.TriangleList[I];
+            const FVector2D& P=Points[I];
+            const FVector2D& Q=Points[(I+1)%Sides];
+            Tri.V0_Pos=Center*B.Scale; Tri.V1_Pos=P*B.Scale; Tri.V2_Pos=Q*B.Scale;
+            Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+            Tri.V0_Color=At(Center); Tri.V1_Color=At(P); Tri.V2_Color=At(Q);
+        }
+        B.Canvas.DrawItem(Fan);
+    }
+
+    UTexture2D* Ghost(int32 Slot)
+    {
+        static const TCHAR* const Names[]={TEXT("Rifle"),TEXT("Pistol"),nullptr,nullptr,TEXT("Grenade"),TEXT("Heal")};
+        static TWeakObjectPtr<UTexture2D> Loaded[MaxKeys];
+        if (Slot<0 || Slot>=MaxKeys || !Names[Slot]) return nullptr;
+        if (!Loaded[Slot].IsValid())
+        {
+            const FString Asset=FString::Printf(TEXT("T_Hotbar_Ghost_%s"),Names[Slot]);
+            Loaded[Slot]=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/%s.%s"),*Asset,*Asset),
+                nullptr,LOAD_NoWarn|LOAD_Quiet);
+        }
+        return Loaded[Slot].Get();
+    }
+
+    // Closed hotbar, approved study 01 (.runtime/previews/shadyport-hotbar-02): neutral translucent boxes, the item
+    // in hand outlined in lime with its rounds in the corner, the key under each slot and the backpack after a divider.
+    // Empty dedicated slots show the silhouette of what they take (rifle, pistol, grenade, medkit); free slots an X.
+    void DrawClosedBar(const FClay& B,const FView& V,const FLayout& L)
+    {
+        const float U=L.Keys[0].H/52.f;
+        const auto Lime=Paint(0xc9e35b);
+        const auto Box=[&](const FArea& A,FLinearColor C){ B.Panel(A.X,A.Y,A.W,A.H,C,3*U); };
+        const auto Key=[&](float CX,float Top,const FString& Name,FLinearColor C,float Alpha)
+        {
+            const float W=FMath::Max(18.f,8.f+7.f*ShadyportText::Show(Name).Len())*U;
+            const FArea A{CX-W*.5f,Top,W,18*U};
+            Box(A,Paint(0xffffff,.36f*Alpha));
+            B.Panel(A.X+U,A.Y+U,A.W-2*U,A.H-2*U,Paint(0x0c1726,.85f*Alpha),2*U);
+            B.Label(Name,A.CX(),A.CY(),12*U,C.CopyWithNewOpacity(Alpha),W-4*U,true);
+        };
+        const auto Slot=[&](const FArea& A,const FItem* I,int32 N,bool Open)
+        {
+            const bool Active=I && V.ActiveSlot==N;
+            // An occupied slot fades from the neutral box at the top to the colour of its rarity card
+            // (T_Weapon_<Name>_<Rarity>) at the bottom, keeping the opacity of the neutral box.
+            static const uint32 Shades[]={0x707d88,0x1f8a3e,0x1f5fc4,0x7a3cc8,0xc0202e,0xd09a1a};
+            static_assert(UE_ARRAY_COUNT(Shades)==ShadyportFieldGrid::RarityCount);
+            const float Opacity=Active ? .70f : Open ? .65f : .40f;
+            const auto Neutral=Active ? Paint(0x7c7a74,Opacity) : Paint(0x3a3438,Opacity);
+            if (I) FadePanel(B,A,Neutral,Paint(Shades[Rank(*I)],Opacity),3*U);
+            else Box(A,Neutral);
+            if (Active) Outline(B,A,Lime,2*U,3*U);
+            if (I)
+            {
+                const bool Weapon=I->Ammo.Capacity>0 || N==-1 && I->Cutout;
+                const float Alpha=Active ? 1.f : .55f;
+                if (I->Cutout)
+                    Fit(B,I->Cutout,{A.CX()-A.W*.42f,A.CY()-A.H*.39f,A.W*.84f,A.H*.78f},FLinearColor(1,1,1,Alpha));
+                else
+                    Art(B,*I,{A.CX()-A.W*.37f,A.CY()-A.H*.37f,A.W*.74f,A.H*.74f});
+                if (Weapon && Active)
+                {
+                    const auto& Ammo=I->Ammo;
+                    const auto Color=Ammo.Reload>=0 ? Paint(0xa8bdd0) : Ammo.Loaded<=3 ? Paint(0xff6b3d) : White;
+                    B.DrawLabel(FString::Printf(TEXT("%d|%d"),Ammo.Loaded,Ammo.Capacity),A.X+A.W-5*U,A.Y+A.H-11*U,13.5f*U,Color,
+                        A.W-10*U,2,ShadyportType::EFace::Label,0,Paint(0x000000,.85f));
+                }
+                if (I->Wait>0) Cooldown(B,A,I->Wait);
+            }
+            else if (UTexture2D* Silhouette=N>=0 ? Ghost(N) : nullptr)
+            {
+                const float Alpha=Open ? (N<2 ? .26f : .30f) : .15f;
+                const FArea Room=N<2 ? FArea{A.CX()-A.W*.42f,A.CY()-A.H*.39f,A.W*.84f,A.H*.78f} : FArea{A.CX()-17*U,A.CY()-17*U,34*U,34*U};
+                Fit(B,Silhouette,Room,FLinearColor(1,1,1,Alpha));
+            }
+            else if (N>=0)
+            {
+                const auto C=Paint(0xffffff,Open ? .42f : .22f);
+                B.Line(A.CX()-5*U,A.CY()-5*U,A.CX()+5*U,A.CY()+5*U,C,1.7f*U);
+                B.Line(A.CX()+5*U,A.CY()-5*U,A.CX()-5*U,A.CY()+5*U,C,1.7f*U);
+            }
+            if (N>=0) Key(A.CX(),A.Y+A.H+6*U,ShadyportKeys::Name(ShadyportKeys::Slot(N)),Active ? Lime : White,Open ? 1.f : .45f);
+        };
+
+        // A weapon picked up with both weapon slots full waits to the left of the bar.
+        if (V.Unbound.Id) Slot({L.Keys[0].X-128*U,L.Keys[0].Y,122*U,52*U},&V.Unbound,-1,true);
+        for (int32 N=0;N<MaxKeys;++N) Slot(L.Keys[N],N<V.SlotCount ? AtSlot(V.Hotbar,N) : nullptr,N,N<V.SlotCount);
+
+        const auto& Last=L.Keys[MaxKeys-1];
+        const float Divider=Last.X+Last.W+12*U;
+        B.Panel(Divider,Last.Y,2*U,52*U,Paint(0xffffff,.70f),U);
+        const FArea Bag{Divider+16*U,Last.Y,40*U,52*U};
+        Box(Bag,Paint(0x3a3438,.65f));
+        HeadingMark(B,EZone::Pack,Bag.CX(),Bag.CY()-3*U,White);
+        const float Total=Columns*Rows,Share=FMath::Clamp(V.UsedCells/Total,0.f,1.f);
+        B.Panel(Bag.X+9*U,Bag.Y+Bag.H-9*U,22*U,3*U,Paint(0xffffff,.25f),1.5f*U);
+        if (Share>0) B.Panel(Bag.X+9*U,Bag.Y+Bag.H-9*U,22*U*Share,3*U,Share>=1 ? Paint(0xff6b3d) : White,1.5f*U);
+        Key(Bag.CX(),Bag.Y+Bag.H+6*U,ShadyportKeys::Name(EShadyportAction::Inventory),White,1.f);
+    }
+
     void DrawHotbar(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
     {
-        const bool Closed=V.Mode==EMode::Closed;
-        if (Closed)
+        if (V.Mode==EMode::Closed) { DrawClosedBar(B,V,L); return; }
+        Heading(B,L.Quick,EZone::Hotbar,TEXT("Hotbar"),FString::Printf(TEXT("Utilities %d/%d"),V.UtilityCount,V.UtilityCapacity),Occupied(V.Hotbar),V.SlotCount);
+        for (int32 N=0;N<V.SlotCount;++N)
         {
-            const float X=L.Keys[0].X-32-(V.Unbound.Id ? 108+Gap : 0),Y=L.Keys[0].CY();
-            const auto Signal=ShadyportHUDCanvas::Sand;
-            B.Panel(X-25,Y-29,50,58,Paint(0x0c1726,.72f),5);
-            HeadingMark(B,EZone::Pack,X,Y-11,Signal);
-            B.Label(FString::Printf(TEXT("%d/%d"),V.UsedCells,Columns*Rows),X,Y+9,13,White,43,true);
-            B.Panel(X-17,Y+20,34,3,Paint(0xffffff,.25f),1);
-            if (V.UsedCells>0) B.Panel(X-17,Y+20,34.f*V.UsedCells/(Columns*Rows),3,
-                V.UsedCells>=Columns*Rows ? Paint(0xff6b3d) : Signal,1);
-        }
-        else Heading(B,L.Quick,EZone::Hotbar,TEXT("Hotbar"),FString::Printf(TEXT("Utilities %d/%d"),V.UtilityCount,V.UtilityCapacity),Occupied(V.Hotbar),V.SlotCount);
-        for (int32 N=Closed && V.Unbound.Id ? -1 : 0;N<V.SlotCount;++N)
-        {
-            const FArea A=N<0 ? FArea{L.Keys[0].X-108-Gap,L.Keys[0].Y,108,58} : L.Keys[N];
-            const auto* I=N<0 ? &V.Unbound : AtSlot(V.Hotbar,N);
+            const FArea A=L.Keys[N];
+            const auto* I=AtSlot(V.Hotbar,N);
             const bool Active=I && V.ActiveSlot==N;
-            const bool Hover=!Closed && !V.Dragged && Over.Zone==EZone::Hotbar && Over.Cell==N;
-            if (Closed)
-            {
-                const auto Tint=Active ? ShadyportHUDCanvas::Sand : Paint(0xffffff,.22f);
-                B.Panel(A.X,A.Y,A.W,A.H,Paint(0x0c1726,I ? .72f : .45f),5);
-                if (I && I->Icon)
-                    B.Panel(A.X+2,A.Y+2,A.W-4,A.H-24,Paint(0xa8bdd0,Active ? .74f : .55f),3);
-                if (Active) Outline(B,A,Tint,2,5);
-                else B.Panel(A.X+2,A.Y+A.H-3,A.W-4,2.5f,Paint(0xffffff,.27f),1.25f);
-                if (I)
-                {
-                    Art(B,*I,{A.X+4,A.Y+2,A.W-8,A.H-24});
-                    // The weapon in hand rides on the round. Its ammunition is on the cylinder above.
-                    if (Active)
-                    {
-                        ShadyportHUDCanvas::FTambor{{B}}.Round(A.X+3,A.Y+A.H-21,A.W-7,18);
-                        B.Label(I->Name,A.X+(A.W-17)*.5f,A.Y+A.H-12,13.5f,Paint(0x0a1019),A.W-30,true);
-                    }
-                    else if (I->Ammo.Capacity) I->Ammo.Draw(B,I->Name,A.X,A.Y+A.H,A.W,Active);
-                    else B.Label(I->Name,A.CX(),A.Y+A.H-11,13,White,A.W-8,true);
-                    if (I->Wait>0) Cooldown(B,A,I->Wait);
-                }
-                else B.Panel(A.CX()-6,A.CY()-1,12,2,Tint,1);
-                if (N>=0)
-                {
-                    // Hotbar key, top right, so the slot reads as the key that selects it.
-                    B.Panel(A.X+A.W-19,A.Y+4,15,15,Paint(0x0c1726,.82f),4);
-                    B.Label(ShadyportKeys::Name(ShadyportKeys::Slot(N)),A.X+A.W-11.5f,A.Y+11.5f,12,Active ? Tint : White,14,true);
-                }
-                continue;
-            }
+            const bool Hover=!V.Dragged && Over.Zone==EZone::Hotbar && Over.Cell==N;
             const auto Edge=Hover ? White : Paint(0xa8bdd0,.23f);
             const auto Face=Hover ? Paint(0x2a3f5c) : I ? Paint(0x1b2c44,.90f) : Paint(0x0a1524,.67f);
             Frame(B,A,Edge,Face,Active || Hover ? 2 : 1);
@@ -567,10 +666,38 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
     {
         const bool Closed=View.Mode==EMode::Closed;
         const float X=Closed ? Layout.Keys[View.SlotCount/2].CX() : Width*.5f;
-        const float Y=(Closed ? Layout.Keys[0].Y : Layout.Pack.Y)-41;
+        const float Y=Closed ? Layout.Keys[0].Y-41-62*ClosedUnit(Width,Height) : Layout.Pack.Y-41;
         Frame(Board,{X-182,Y,364,34},Paint(0xffc01a,.75f),Deep,1,6);
         Board.Note(View.Notice,X,Y+17,16,White,344,true);
     }
 }
+
+UTexture2D* WeaponCard(int32 Design,uint8 Rarity)
+{
+    if (Design<0 || Design>=Estaleiro::Count) return nullptr;
+    Rarity=ShadyportFieldGrid::ClampRarity(Design,Rarity);
+    static TMap<int32,TWeakObjectPtr<UTexture2D>> Cards;
+    auto& Entry=Cards.FindOrAdd(Design*ShadyportFieldGrid::RarityCount+Rarity);
+    if (!Entry.IsValid())
+    {
+        const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Estaleiro::Designs[Design].Name,int32(Rarity));
+        Entry=LoadObject<UTexture2D>(nullptr,
+            *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
+    }
+    return Entry.Get();
 }
 
+UTexture2D* HotbarCutout(int32 Design)
+{
+    if (Design<0 || Design>=Estaleiro::Count) return nullptr;
+    static TMap<int32,TWeakObjectPtr<UTexture2D>> Cutouts;
+    auto& Entry=Cutouts.FindOrAdd(Design);
+    if (!Entry.IsValid())
+    {
+        const FString Asset=FString::Printf(TEXT("T_Hotbar_%s"),Estaleiro::Designs[Design].Name);
+        Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/%s.%s"),*Asset,*Asset),
+            nullptr,LOAD_NoWarn|LOAD_Quiet);
+    }
+    return Entry.Get();
+}
+}

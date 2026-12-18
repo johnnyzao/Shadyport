@@ -23,10 +23,10 @@ namespace
         return Items.FindByPredicate([Id](const FShadyportFieldItem& Item){return Item.Id==Id;});
     }
 
-    UTexture2D* Icon(uint8 Kind)
+    UTexture2D* Icon(uint8 Kind,uint8 Rarity)
     {
-        if (IsWeapon(Kind) && Kind!=32 && Kind!=33 && Kind!=37) return FShadyportBlockShop::ItemPhoto(Kind-WeaponBase);
-        if (!ShadyportTrade::Valid(Kind) && Kind!=32 && Kind!=33 && Kind!=37 && Kind!=Silk && Kind!=Watch && Kind!=Case)
+        if (IsWeapon(Kind)) return WeaponCard(Kind-WeaponBase,Rarity);
+        if (!ShadyportTrade::Valid(Kind) && Kind!=Silk && Kind!=Watch && Kind!=Case)
             return nullptr;
         static TMap<uint8,TWeakObjectPtr<UTexture2D>> Textures;
         auto& Entry=Textures.FindOrAdd(Kind);
@@ -48,8 +48,10 @@ namespace
     FItem Card(const FShadyportFieldItem& Item)
     {
         const auto Def=Describe(Item.Kind);
-        FItem Result{Item.Id,Def.Name,Def.Detail,Def.Value,Def.Rarity,Def.Width,Def.Height,Item.Cell,Icon(Item.Kind),Item.Kind==Case};
+        const uint8 Rarity=IsWeapon(Item.Kind) ? ClampRarity(Item.Kind-WeaponBase,Item.Rarity) : Def.Rarity;
+        FItem Result{Item.Id,Def.Name,Def.Detail,Def.Value,Rarity,Def.Width,Def.Height,Item.Cell,Icon(Item.Kind,Rarity),Item.Kind==Case};
         if (IsUtility(Item.Kind)) Result.UtilityIndex=Item.Kind-UtilityBase;
+        if (IsWeapon(Item.Kind)) Result.Cutout=HotbarCutout(Item.Kind-WeaponBase);
         return Result;
     }
 

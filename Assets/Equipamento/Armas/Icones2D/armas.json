@@ -1,0 +1,101 @@
+{
+  "_nota": "Raridades por classe (pedido do jogador, 18/12/2026), do pior para o melhor: comum, incomum, rara, epica, covert, lendaria. A raridade muda o dano, não o desenho. 'nome' só aparece na preview (não vai para o cartão); Contagens provisórias. Correspondência conceito → arma confirmada pelo jogador a 18/12/2026.",
+  "classes": {
+    "sniper": [
+      "covert",
+      "lendaria"
+    ],
+    "rifle": [
+      "epica",
+      "covert",
+      "lendaria"
+    ],
+    "outras": [
+      "comum",
+      "incomum",
+      "rara",
+      "epica",
+      "covert",
+      "lendaria"
+    ]
+  },
+  "classes_nomes": {
+    "sniper": "Sniper",
+    "rifle": "Rifle",
+    "outras": "Restantes armas"
+  },
+  "armas": [
+    {
+      "id": "usps",
+      "conceito": "icon_usps.jpg",
+      "nome": "Ember",
+      "tipo": "Pistola com silenciador",
+      "classe": "outras",
+      "contagem": 12
+    },
+    {
+      "id": "deagle",
+      "conceito": "icon_deagle.jpg",
+      "nome": "Anchor",
+      "tipo": "Pistola pesada",
+      "classe": "outras",
+      "contagem": 7
+    },
+    {
+      "id": "pump_shotgun",
+      "conceito": "icon_pump_shotgun.jpg",
+      "nome": "Brine",
+      "tipo": "Espingarda de bomba",
+      "classe": "outras",
+      "contagem": 8
+    },
+    {
+      "id": "superi_smg",
+      "conceito": "icon_superi_smg.jpg",
+      "nome": "Riptide",
+      "tipo": "Pistola-metralhadora",
+      "classe": "outras",
+      "contagem": 25
+    },
+    {
+      "id": "mp7_northwind",
+      "conceito": "icon_mp7_northwind.jpg",
+      "nome": "Northwind",
+      "tipo": "Pistola-metralhadora",
+      "classe": "outras",
+      "contagem": 40
+    },
+    {
+      "id": "drum_shotgun",
+      "conceito": "icon_drum_shotgun.jpg",
+      "nome": "Basalt",
+      "tipo": "Metralhadora com tambor",
+      "classe": "outras",
+      "contagem": 20
+    },
+    {
+      "id": "ak47",
+      "conceito": "icon_ak47.jpg",
+      "nome": "Dune",
+      "tipo": "Espingarda de assalto",
+      "classe": "rifle",
+      "contagem": 30
+    },
+    {
+      "id": "m4_breaker",
+      "conceito": "icon_m4_breaker.jpg",
+      "nome": "Breaker",
+      "tipo": "Carabina",
+      "classe": "rifle",
+      "contagem": 30
+    },
+    {
+      "id": "awp",
+      "conceito": "icon_awp.jpg",
+      "nome": "Crag",
+      "tipo": "Espingarda de precisão",
+      "classe": "sniper",
+      "contagem": 5
+    }
+  ]
+}

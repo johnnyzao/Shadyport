@@ -532,6 +532,8 @@
 {TEXT("Uncommon"),TEXT("Pouco comum")},
 {TEXT("Rare"),TEXT("Raro")},
 {TEXT("Epic"),TEXT("Épico")},
+{TEXT("Covert"),TEXT("Covert")},
+{TEXT("Weapon · %s · %s"),TEXT("Arma · %s · %s")},
 {TEXT("Legendary"),TEXT("Lendário")},
 {TEXT("On you"),TEXT("Contigo")},
 {TEXT("items"),TEXT("itens")},

@@ -158,11 +158,12 @@ void AShadyportPlayerController::ClientAdminStatus_Implementation(const FString&
     Menu.RemoteSpawned=Spawned;
 }
 
-void AShadyportPlayerController::ServerYardEquip_Implementation(int32 Design)
+void AShadyportPlayerController::ServerYardEquip_Implementation(int32 Design,int32 Rarity)
 {
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     if (!Runner || !FShadyportBlockShop::Available(*Runner)) return;
-    if (!EquipPatioItem(*Runner,Design)) CityNotice(TEXT("No space in backpack"));
+    // Only the admin menu chooses a rarity; the server ignores it from anyone else.
+    if (!EquipPatioItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("No space in backpack"));
 }
 
 void AShadyportPlayerController::ServerYardCar_Implementation(int32 Model)

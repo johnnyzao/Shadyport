@@ -11,6 +11,7 @@
 #include "ShadyportCar.h"
 #include "ShadyportConnection.h"
 #include "ShadyportEstaleiro.h"
+#include "ShadyportFieldGrid.h"
 #include "ShadyportGame.h"
 #include "ShadyportSfx.h"
 #include "ShadyportShapes.h"
@@ -171,11 +172,15 @@ void FShadyportAdminMenu::RefreshCatalog()
 {
     Items.Reset();
 
-    // 1. Weapons (Estaleiro) — automatically reflects every registered design.
+    // 1. Weapons (Estaleiro) — automatically reflects every registered design, once per rarity it can have,
+    //    best first. Index packs the design in the low byte and the rarity above it (see WeaponOf/RarityOf).
+    static const TCHAR* const Rarities[] = {TEXT("Common"), TEXT("Uncommon"), TEXT("Rare"), TEXT("Epic"), TEXT("Covert"), TEXT("Legendary")};
+    static_assert(UE_ARRAY_COUNT(Rarities) == ShadyportFieldGrid::RarityCount);
     for (int32 I = 0; I < Estaleiro::Count; ++I)
     {
         const auto& D = Estaleiro::Designs[I];
-        Items.Add({D.Name, FString(TEXT("Weapon · ")) + D.Finish, D.MeshPath(), Weapons, WeaponDesign, I});
+        for (int32 R = ShadyportFieldGrid::Legendary; R >= ShadyportFieldGrid::LowestRarity(I); --R)
+            Items.Add({D.Name, FString::Printf(TEXT("Weapon · %s · %s"), Rarities[R], D.Finish), D.MeshPath(), Weapons, WeaponDesign, I | (R << 8)});
     }
 
     // 2. Utilities (Caldeira) — automatically reflects every registered utility.
@@ -333,6 +338,10 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
     switch (Entry.Kind)
     {
     case WeaponDesign:
+    {
+        const int32 Design = Entry.Index & 0xff;
+        const int32 Rarity = Entry.Index >> 8;
+        if (Design >= Estaleiro::Count) return;
         if (bForceWorldSpawn)
         {
             SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
@@ -340,7 +349,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         else if (ShadyportAlpha::Active(World))
         {
             // The room's weapons live in the field inventory, the same path as the yard shop.
-            Status = PC.EquipPatioItem(Runner, Entry.Index) ? FString::Printf(TEXT("Equipped: %s"), *Entry.Name) :
+            Status = PC.EquipPatioItem(Runner, Design, Rarity) ? FString::Printf(TEXT("Equipped: %s"), *Entry.Name) :
                 FString(TEXT("No space in backpack"));
         }
         else
@@ -353,7 +362,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
                     Status = TEXT("Equip on foot without the case");
                     return;
                 }
-                if (!PC.EquipPatioItem(Runner, Entry.Index) || Runner.DesignIndex() != Entry.Index || Runner.bHolstered)
+                if (!PC.EquipPatioItem(Runner, Design, Rarity) || Runner.DesignIndex() != Design || Runner.bHolstered)
                 {
                     Status = TEXT("Could not equip weapon. Check backpack space.");
                     return;
@@ -363,13 +372,13 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
             {
                 if (Runner.Utility) Runner.ServerUtility(0);
                 Runner.bHolstered = false;
-                Runner.bCompact = Entry.Index == 1;
-                if (Entry.Index != 1) Runner.PrimaryDesign = uint8(Entry.Index);
+                Runner.bCompact = Design == 1;
+                if (Design != 1) Runner.PrimaryDesign = uint8(Design);
             }
             if (Shop)
             {
-                Shop->Slots.AddUnique(Entry.Index);
-                Shop->Selected = Entry.Index;
+                Shop->Slots.AddUnique(Design);
+                Shop->Selected = Design;
             }
             Runner.Charge = Runner.Capacity();
             Runner.SpareCharge = 10;
@@ -378,6 +387,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
             Status = FString::Printf(TEXT("Equipped: %s (Space spawns it on the ground)"), *Entry.Name);
         }
         break;
+    }
 
     case CaldeiraUtility:
         if (Runner.UtilityReady.IsValidIndex(Entry.Index)) Runner.UtilityReady[Entry.Index] = 0.0;

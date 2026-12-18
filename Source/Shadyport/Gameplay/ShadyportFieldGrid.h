@@ -14,11 +14,13 @@ struct FShadyportFieldItem
     UPROPERTY() bool bPersonal=false;
     // While equipped, the character owns the current protection.
     UPROPERTY() int32 StoredArmor=0;
+    // Per-instance rarity of a weapon (ShadyportFieldGrid::ERarity). Other items take the rarity of their kind.
+    UPROPERTY() uint8 Rarity=0;
 
     bool operator==(const FShadyportFieldItem& Other) const
     {
         return Id==Other.Id && Kind==Other.Kind && Cell==Other.Cell && bPersonal==Other.bPersonal &&
-            StoredArmor==Other.StoredArmor;
+            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity;
     }
 };
 
@@ -35,6 +37,14 @@ namespace ShadyportFieldGrid
         const TArray<FShadyportFieldItem>& Equipment,const FShadyportFieldItem& Item,int32 Cell);
     inline bool IsUtility(uint8 K) { return K>=UtilityBase && K<UtilityBase+7; }
 
+    // Worst to best. Weapons can drop in several rarities; the rarity changes the damage, not the model.
+    enum ERarity : uint8 { Common, Uncommon, Rare, Epic, Covert, Legendary, RarityCount };
+    // Lowest rarity a weapon design can have: the sniper (Crag) starts at Covert, the rifles (Dune, Breaker)
+    // at Epic and every other weapon at Common. All reach Legendary.
+    uint8 LowestRarity(int32 Design);
+    bool AllowsRarity(int32 Design,uint8 Rarity);
+    uint8 ClampRarity(int32 Design,uint8 Rarity);
+
     struct FDefinition
     {
         FString Name;
@@ -48,6 +58,8 @@ namespace ShadyportFieldGrid
     FDefinition Describe(uint8 Kind);
     bool Valid(uint8 Kind);
     bool IsWeapon(uint8 Kind);
+    // Pistols (Ember, Anchor) go to the secondary mount and hotbar slot 2; every other weapon to slot 1.
+    bool IsPistol(uint8 Kind);
     bool IsVest(uint8 Kind);
     // The item keeps its footprint. Internal moves can ignore only the departing item.
     bool CanPlace(const TArray<FShadyportFieldItem>& Items,const FShadyportFieldItem& Item,int32 Cell,int32 IgnoreId=0);

@@ -92,7 +92,8 @@ public:
     ShadyportFieldInventoryUI::FView FieldView() const;
     void FieldTick(AShadyportCharacter& Runner);
     void ResetPatioInventory(AShadyportCharacter& Runner);
-    bool EquipPatioItem(AShadyportCharacter& Runner,int32 Design);
+    // Rarity is ShadyportFieldGrid::ERarity; INDEX_NONE keeps the weapon's own rarity.
+    bool EquipPatioItem(AShadyportCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE);
     // Full kit of an Alpha-Tester room, on arrival and after every knockout.
     void EquipAlpha(AShadyportCharacter& Runner);
     void ClearFieldLoot(AShadyportCharacter* Runner,bool bDrop);
@@ -136,7 +137,7 @@ public:
     UFUNCTION(Server,Reliable) void ServerAdminClear();
     UFUNCTION(Client,Reliable) void ClientAdminStatus(const FString& Status,int32 Spawned);
     // Purchases at the yard desks of a shared room run on the server.
-    UFUNCTION(Server,Reliable) void ServerYardEquip(int32 Design);
+    UFUNCTION(Server,Reliable) void ServerYardEquip(int32 Design,int32 Rarity);
     UFUNCTION(Server,Reliable) void ServerYardCar(int32 Model);
     bool ControlsOpen() const { return SettingsPanel.OnKeys(); }
     bool CapturingKey() const { return SettingsPanel.Keys.bCapture; }
