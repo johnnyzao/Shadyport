@@ -123,13 +123,13 @@ namespace
             // The leading edge rolls under while the upper bonnet buckles
             // along an oblique ridge. Keep the sill and glass line intact.
             const double Upper=Fold(Local.Z,-.52,-.03);
-            const double BonnetFold=1.-Fold(FMath::Abs(Local.X-.691+.08*Local.Y),.035,.21);
+            const double BonnetFold=1.-Fold(FMath::Abs(Local.X-.66+.045*Local.Y),.015,.30);
             const double BootFold=1.-Fold(FMath::Abs(Local.X+.756-.11*Local.Y),.029,.17);
-            const double Buckle=(.54*BonnetFold*Front+.24*BootFold*Rear)*Upper*Height*CentreCrease;
+            const double Buckle=(.18*BonnetFold*Front+.24*BootFold*Rear)*Upper*Height*CentreCrease;
             const double Kink=1.-Fold(FMath::Abs(Local.X+.1+.23*Local.Z),.025,.18);
-            P.X+=Extent.X*(.19*Tail-.235*Nose)*CentreCrease;
+            P.X+=Extent.X*(.19*Tail-.195*Nose)*CentreCrease;
             P.Y+=Extent.Y*(.23+.14*Kink)*(Left-Right)*DoorCrease;
-            P.Z+=Extent.Z*(Buckle-(.31*Nose+.24*Tail)*CentreCrease*Upper
+            P.Z+=Extent.Z*(Buckle-(.12*Nose+.24*Tail)*CentreCrease*Upper
                 -.17*(Left+Right)*Kink);
 
             const uint32 Side=Local.Y<0. ? 0 : 1;

@@ -121,8 +121,11 @@ struct FShadyportPanelGeometry
     }
     TArray<FVector3f> Bent[UE_ARRAY_COUNT(Shapes)];
     // Intact render positions of this car's fleet meshes, in buffer order.
-    TArray<FVector3f> Rest[UE_ARRAY_COUNT(Shapes)];
-    bool Dented[UE_ARRAY_COUNT(Shapes)]={};
+    // Visual-only bay parts follow the shell without consuming network panel IDs.
+    static constexpr int32 BayStart=UE_ARRAY_COUNT(Shapes);
+    static constexpr int32 RenderCount=BayStart+9;
+    TArray<FVector3f> Rest[RenderCount];
+    bool Dented[RenderCount]={};
     uint32 Damage=0;
     uint64 Folds=0;
 
@@ -207,11 +210,17 @@ void AShadyportCar::UpdateFleetDamage()
     const double Started=FPlatformTime::Seconds();
 #endif
     const int32 Count=FMath::Min(FleetParts.Num(),int32(UE_ARRAY_COUNT(Panels->Shapes)));
-    for (int32 Part=0;Part<Count;++Part)
+    const int32 BayStart=FShadyportPanelGeometry::BayStart;
+    for (int32 Part=0;Part<BayStart+MotorParts.Num();++Part)
     {
-        auto* Piece=FleetParts[Part].Get();
-        if (!Panels->Shapes[Part] || FleetWheels.Contains(Piece)) continue;
-        const FVector3f Shift(Piece->GetRelativeLocation()-Origin);
+        const int32 Bay=Part-BayStart;
+        if (Bay<0 && (Part>=Count || !Panels->Shapes[Part] || FleetWheels.Contains(FleetParts[Part]))) continue;
+        auto* Piece=Bay<0 ? FleetParts[Part].Get() : MotorParts[Bay].Get();
+        // Use closed mounts even during a repair or while the hatch is raised.
+        FVector Mount=Piece->GetRelativeLocation();
+        if (Bay>=0 && Bay<5) Mount=HoodAnchors[Bay];
+        else if (Bay>=5 && Piece->GetAttachParent()!=Body.Get()) Mount+=Piece->GetAttachParent()->GetRelativeLocation();
+        const FVector3f Shift(Mount-Origin);
         const auto Fold=[&](TArray<FVector3f>& Points,const TArray<FVector3f>& Rest)
         {
             Points.Reset(Rest.Num());
@@ -221,11 +230,15 @@ void AShadyportCar::UpdateFleetDamage()
             for (int32 I=0;I<Points.Num();++I)
             {
                 Points[I]-=Shift;
+                // The engine compresses under the bonnet but cannot buckle upwards with the sheet metal.
+                if (Bay==0 && (Crumple&255u) && Rest[I].X+Shift.X>Shell.Bounds.GetCenter().X)
+                    Points[I].Z=FMath::Min(Points[I].Z,Rest[I].Z);
                 Moved|=!Points[I].Equals(Rest[I],.01f);
             }
             return Moved;
         };
         // Contact queries read the folded panel geometry.
+        if (Bay>=0) { DentFleetPart(Part,Fold); continue; }
         auto& Points=Panels->Bent[Part];
         if (!(Crumple || SideFolds) || !Fold(Points,Panels->Source(Part).Points)) Points.Reset();
         DentFleetPart(Part,Fold);
@@ -241,7 +254,8 @@ void AShadyportCar::DentFleetPart(int32 Part,TFunctionRef<bool(TArray<FVector3f>
     // ApplyFleetVariant builds every part's mesh for this car alone. A blow
     // only moves vertices, so their positions are rewritten in place: a full
     // rebuild of the Regent cost hundreds of milliseconds mid-crash.
-    auto* Mesh=FleetParts[Part]->GetStaticMesh().Get();
+    const int32 Bay=Part-FShadyportPanelGeometry::BayStart;
+    auto* Mesh=(Bay<0 ? FleetParts[Part] : MotorParts[Bay])->GetStaticMesh().Get();
     auto* Render=Mesh ? Mesh->GetRenderData() : nullptr;
     if (!Render || Render->LODResources.IsEmpty()) return;
     auto& Buffer=Render->LODResources[0].VertexBuffers.PositionVertexBuffer;

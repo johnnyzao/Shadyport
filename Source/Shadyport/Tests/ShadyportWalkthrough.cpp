@@ -344,16 +344,18 @@ namespace ShadyportWalkthrough
         case 314:
         {
             if (Runner.Ride!=Car || !RearLens.IsValid()) return Finish(false);
-            const FVector Aim=Car->Boot()+FVector(0,0,BootModel==3 ? 50 : BootModel==2 ? 18 : -10);
+            const bool Impact=FParse::Param(FCommandLine::Get(),TEXT("FleetImpactCheck"));
+            if (Impact) Car->Crumple=Step==310 ? 0u : Step==311 ? 45u : Step==312 ? 100u : 0u;
+            const FVector Aim=Impact ? Car->GetActorLocation()+Car->GetActorForwardVector()*155+FVector(0,0,20) : Car->Boot()+FVector(0,0,BootModel==3 ? 50 : BootModel==2 ? 18 : -10);
             const double Scale=BootModel==3 ? 1.48 : BootModel==2 ? 1.45 : 1.;
-            const FVector EyeRear=Aim+FVector(-356,144,82)*Scale;
+            const FVector EyeRear=Aim+(Impact ? Car->GetActorRotation().RotateVector(FVector(300,135,BootModel==3 ? 270 : 185)) : FVector(-356,144,82)*Scale);
             RearLens->SetActorLocationAndRotation(EyeRear,(Aim-EyeRear).Rotation());
             if (PC.GetViewTarget()!=RearLens.Get()) PC.SetViewTarget(RearLens.Get());
             if (Age<(Step==310 ? .65 : Step==311 ? .47 : Step==312 ? .82 : Step==313 ? .22 : .88)) return;
-            if (Step<=312)
+            if (Step<=312 || (Impact && Step==313))
             {
-                const FString File=FString::Printf(TEXT("rear%d-%d.png"),BootModel,Step-310);
-                FScreenshotRequest::RequestScreenshot(FPaths::ProjectDir()/TEXT("output/fleet-boots")/File,false,false);
+                const FString File=FString::Printf(TEXT("%s%d-%d.png"),Impact ? TEXT("front") : TEXT("rear"),BootModel,Step-310);
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectDir()/(Impact ? TEXT("output/impact-motor") : TEXT("output/fleet-boots"))/File,false,false);
             }
             if (Step==310 || Step==312)
             {
