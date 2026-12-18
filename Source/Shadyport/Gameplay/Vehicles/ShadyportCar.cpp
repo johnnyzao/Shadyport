@@ -647,7 +647,7 @@ void AShadyportCharacter::ServerUseCar_Implementation(FRotator ExitView)
     if (HasCase()) return;
     auto* Car=AShadyportCar::Near(this);
     const auto* Bay=GetWorld()->GetGameState<AShadyportGameState>();
-    if (!Car || FMath::Abs(Car->Speed)>120 || Car->Seats()>=3 || ((!Bay || !Bay->bCity) && Car->bEast!=East())) return;
+    if (!Car || FMath::Abs(Car->Speed)>120 || Car->Seats()>=(Car->FleetIndex()==7 ? 2 : 3) || ((!Bay || !Bay->bCity) && Car->bEast!=East())) return;
     FHitResult Check;
     FCollisionQueryParams Q(SCENE_QUERY_STAT(EnterCar),false,this);
     if (Car->GetOwner()==GetController())

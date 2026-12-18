@@ -59,6 +59,8 @@ namespace
     // "window" for the cabin and "glass" for lenses, mirrors or roof trim.
     uint8 FleetPane(FName Model,FName Slot,const FVector3f& P)
     {
+        if (Slot=="window" && Model=="Door-1") return 4;
+        if (Slot=="window" && Model=="Door1") return 8;
         const bool SUV=Model=="vertice";
         if (SUV ? (Slot!="glass" || P.Z<110.f) : Slot!="window") return 0;
         if (Model=="mare")
@@ -229,7 +231,7 @@ namespace
         return true;
     }
 
-    bool ReadGeometry(FName Model,FMemoryReader& Reader,ShadyportFleetMeshes::FGeometry& Geometry)
+    bool ReadGeometry(FName Model,bool HasUV,FMemoryReader& Reader,ShadyportFleetMeshes::FGeometry& Geometry)
     {
         uint32 Sections=0;
         Reader << Sections;
@@ -240,7 +242,7 @@ namespace
             if (!ReadName(Reader,Slot)) return false;
             uint32 Count=0;
             Reader << Count;
-            if (Count==0 || Count%3 || Count>1000000 || Reader.TotalSize()-Reader.Tell()<int64(Count)*24)
+            if (Count==0 || Count%3 || Count>1000000 || Reader.TotalSize()-Reader.Tell()<int64(Count)*(HasUV ? 32 : 24))
                 return false;
             const bool Glass=Slot==TEXT("window") || Slot==TEXT("glass");
             const bool Deck=Geometry.BodyModel=="vertice" && Slot=="paint";
@@ -248,14 +250,25 @@ namespace
             for (uint32 Index=0;Index<Count;Index+=3)
             {
                 FVector3f Position[3], Normal[3];
-                for (int32 I=0;I<3;++I) Reader << Position[I] << Normal[I];
+                FVector2f UV[3]{};
+                for (int32 I=0;I<3;++I)
+                {
+                    Reader << Position[I] << Normal[I];
+                    if (HasUV)
+                    {
+                        Reader << UV[I];
+                        if (UV[I].ContainsNaN()) return false;
+                    }
+                }
                 const auto Face=FVector3f::CrossProduct(Position[2]-Position[0],Position[1]-Position[0]);
                 if (Face.SizeSquared()<0.000001f) continue;
                 if (FVector3f::DotProduct(Face,Normal[0]+Normal[1]+Normal[2])<0)
                 {
                     Swap(Position[1],Position[2]);
                     Swap(Normal[1],Normal[2]);
+                    if (HasUV) Swap(UV[1],UV[2]);
                 }
+                if (HasUV) Geometry.UVs.Append(UV,3);
                 if (Deck && RecessVerticeDeck(Position,Normal))
                 {
                     Lining.Append(Position,3);
@@ -352,7 +365,7 @@ namespace
 
     struct FPreparedPart
     {
-        struct FSlot { FName Name,Slot; uint8 Pane; };
+        struct FSlot { FName Name,Slot; uint8 Pane; int32 Index; };
         TStrongObjectPtr<UStaticMesh> Mesh;
         FMeshDescription Description;
         TArray<FSlot> Slots;
@@ -393,10 +406,23 @@ namespace
                     const FName Name=Pane ? PaneSlot(Pane) : Slot;
                     Group=Description.CreatePolygonGroup();
                     Fields.GetPolygonGroupMaterialSlotNames()[Group]=Name;
-                    Result.Slots.Add({Name,Slot,Pane});
+                    Result.Slots.Add({Name,Slot,Pane,Index});
                 }
                 const auto* Position=Points.GetData()+Index;
                 const auto* Normal=Geometry.Normals.GetData()+Index;
+                const auto* UV=Geometry.UVs.IsValidIndex(Index+2) ? Geometry.UVs.GetData()+Index : nullptr;
+                FVector3f Tangent=FVector3f::ZeroVector,Bitangent=FVector3f::ZeroVector;
+                if (UV)
+                {
+                    const auto A=UV[1]-UV[0],B=UV[2]-UV[0];
+                    const auto E=Position[1]-Position[0],F=Position[2]-Position[0];
+                    const float Det=A.X*B.Y-A.Y*B.X;
+                    if (FMath::Abs(Det)>1.e-12f)
+                    {
+                        Tangent=(E*B.Y-F*A.Y)/Det;
+                        Bitangent=(F*A.X-E*B.X)/Det;
+                    }
+                }
                 FVertexInstanceID Corners[3];
                 for (int32 I=0;I<3;++I)
                 {
@@ -406,10 +432,11 @@ namespace
                     const auto N=Normal[I].GetSafeNormal();
                     const auto Axis=FMath::Abs(N.Z)>.9f ? FVector3f(1,0,0) : FVector3f(0,0,1);
                     Fields.GetVertexInstanceNormals()[Corners[I]]=N;
-                    Fields.GetVertexInstanceTangents()[Corners[I]]=FVector3f::CrossProduct(Axis,N).GetSafeNormal();
-                    Fields.GetVertexInstanceBinormalSigns()[Corners[I]]=1.f;
+                    const auto T=(Tangent-N*N.Dot(Tangent)).GetSafeNormal(UE_SMALL_NUMBER,FVector3f::CrossProduct(Axis,N).GetSafeNormal());
+                    Fields.GetVertexInstanceTangents()[Corners[I]]=T;
+                    Fields.GetVertexInstanceBinormalSigns()[Corners[I]]=FVector3f::CrossProduct(N,T).Dot(Bitangent)<0.f ? -1.f : 1.f;
                     Fields.GetVertexInstanceColors()[Corners[I]]=FVector4f(1,1,1,1);
-                    Fields.GetVertexInstanceUVs().Set(Corners[I],0,FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
+                    Fields.GetVertexInstanceUVs().Set(Corners[I],0,UV ? UV[I] : FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
                 }
                 Description.CreateTriangle(Group,Corners);
             }
@@ -424,7 +451,7 @@ namespace
             const FName Name(TEXT("CabinRoof"));
             const auto Inner=Description.CreatePolygonGroup();
             Fields.GetPolygonGroupMaterialSlotNames()[Inner]=Name;
-            Result.Slots.Add({Name,TEXT("rubber"),0});
+            Result.Slots.Add({Name,TEXT("rubber"),0,INDEX_NONE});
             // Raised body coordinates in cm. Keep the liner inside the cabin
             // and exclude window panes, mirrors, cargo and wheel assemblies.
             const FVector3f Min=Compact ? FVector3f(-171,-76,75) :
@@ -468,10 +495,24 @@ namespace
         TArray<FStaticMaterial> Materials;
         for (const auto& Binding:Prepared.Slots)
         {
-            const auto [Name,Slot,Pane]=Binding;
+            const auto [Name,Slot,Pane,Index]=Binding;
             const TCHAR* Colour=Finish(Slot,*Paint);
             const FString Path=FString::Printf(TEXT("/Game/Shadyport/Art/Palette/M_%s.M_%s"),Colour,Colour);
             auto* Surface=Pane ? WindowMaterial() : LoadObject<UMaterialInterface>(nullptr,*Path);
+            if (Index!=INDEX_NONE && Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=0.f)
+            {
+                Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Lambo/Bodywork/QuarterGlass/M_Lambo.M_Lambo"));
+                if (!Surface) return nullptr;
+            }
+            else if (Slot.ToString().StartsWith(TEXT("Bay")) && Slot.ToString().Len()==9)
+            {
+                if (auto* BaseMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+                {
+                    auto* Tinted=UMaterialInstanceDynamic::Create(BaseMat,GetTransientPackage());
+                    Tinted->SetVectorParameterValue(TEXT("Color"),FLinearColor::FromSRGBColor(FColor::FromHex(Slot.ToString().Right(6))));
+                    Surface=Tinted;
+                }
+            }
             if (!Surface && Pane) return nullptr;
             Materials.Emplace_GetRef(Surface,Name).UVChannelData=FMeshUVChannelInfo(100.f);
         }
@@ -511,7 +552,7 @@ UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<
         {
             const FVector3f P=Points[I];
             Positions[FVertexID(I)]=P;
-            UV.Set(FVertexInstanceID(I),0,FVector2f(P.X*.01f,(P.Y+P.Z)*.01f));
+            if (Geometry.UVs.IsEmpty()) UV.Set(FVertexInstanceID(I),0,FVector2f(P.X*.01f,(P.Y+P.Z)*.01f));
         }
         auto* Bent=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
         Bent->GetStaticMaterials()=Cached->Original->GetStaticMaterials();
@@ -546,8 +587,10 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     }
     TArray<uint8> Bytes;
     const auto Path=FPaths::ProjectContentDir()/TEXT("Shadyport/Frota")/(FString(Slug)+TEXT(".fvc"));
-    if (!FFileHelper::LoadFileToArray(Bytes,*Path) || Bytes.Num()<8 || FMemory::Memcmp(Bytes.GetData(),"FVC1",4)!=0)
-        return false;
+    if (!FFileHelper::LoadFileToArray(Bytes,*Path) || Bytes.Num()<8) return false;
+    const bool HasUV=FMemory::Memcmp(Bytes.GetData(),"FVC2",4)==0;
+    if (!HasUV && FMemory::Memcmp(Bytes.GetData(),"FVC1",4)!=0) return false;
+    if (HasUV && FName(Slug)!="lambo" && FName(Slug)!="lamboBay") return false;
     FMemoryReader Reader(Bytes,true);
     Reader.Seek(4);
     uint32 Count=0;
@@ -565,7 +608,10 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
         Part.Geometry=MakeShared<FGeometry>();
         Part.Geometry->Paint=FName(Paint);
         if (I==0) Part.Geometry->BodyModel=FName(Slug);
-        if (!ReadGeometry(Part.Name=="Boot" ? FName(TEXT("Hatch")) : FName(Slug),Reader,*Part.Geometry)) return false;
+        // The scissor windows are stored relative to their own hinges.
+        const bool SideDoor=Part.Name=="Door-1" || Part.Name=="Door1";
+        const FName Model=SideDoor ? Part.Name : Part.Name=="Boot" ? FName(TEXT("Hatch")) : FName(Slug);
+        if (!ReadGeometry(Model,HasUV,Reader,*Part.Geometry)) return false;
         Loaded.Add(Part);
     }
     if (Reader.Tell()!=Reader.TotalSize() || Loaded[0].Name!=TEXT("Body")) return false;

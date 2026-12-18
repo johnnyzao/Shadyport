@@ -18,3 +18,4 @@
 Docs/Historico/FUGA-Personagem-*.zip filter=lfs diff=lfs merge=lfs -text
 Content/Shadyport/Pessoas/Ladrao1024/SK_Ladrao.uasset filter=lfs diff=lfs merge=lfs -text
 Content/Shadyport/Pessoas/Ladrao1024/SK_Ladrao1024.uasset filter=lfs diff=lfs merge=lfs -text
+Assets/Veiculos/Lambo/Original.glb filter=lfs diff=lfs merge=lfs -text

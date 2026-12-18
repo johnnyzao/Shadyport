@@ -362,7 +362,7 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
         Out.Title=TEXT("Buy car");
         Out.Corner=TEXT("Unlimited balance");
         Out.Note=TEXT("Delivered to the first free spot.");
-        static const TCHAR* Models[]={TEXT("Sports car"),TEXT("Compact"),TEXT("Van"),TEXT("Off-road"),TEXT("SUV"),TEXT("Sedan"),TEXT("Sports car")};
+        static const TCHAR* Models[]={TEXT("Sports car"),TEXT("Compact"),TEXT("Van"),TEXT("Off-road"),TEXT("SUV"),TEXT("Sedan"),TEXT("Sports car"),TEXT("Sports car")};
         static_assert(UE_ARRAY_COUNT(Models)==AShadyportCar::LastGarageCar+1);
         // Car 0 of the studio is the same Tidal GT the yard delivers.
         for (int32 I=0;I<UE_ARRAY_COUNT(Models);++I)

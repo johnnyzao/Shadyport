@@ -107,7 +107,7 @@ public:
     bool SelectFleetCar(int32 Variant);
     const TCHAR* FleetName() const;
     static const TCHAR* FleetName(int32 Variant);
-    static constexpr int32 FirstGarageCar=1, LastGarageCar=6;
+    static constexpr int32 FirstGarageCar=1, LastGarageCar=7;
     static int32 GarageSelection(int32 Variant)
     {
         return Variant>=FirstGarageCar && Variant<=LastGarageCar ? Variant : FirstGarageCar;
@@ -207,6 +207,8 @@ private:
     float HoodPhase=0;
     void ReleaseGTBonnet();
     bool HoodOpen=false;
+    bool DoorOccupied[2]={};
+    float DoorTime[2]={};
     void MoveFleetParts(float Dt);
     // Resting hub in body space, before any flat.
     FVector WheelHub(int32 Wheel) const;

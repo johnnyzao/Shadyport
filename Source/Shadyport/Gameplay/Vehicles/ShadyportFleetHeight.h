@@ -16,6 +16,7 @@ namespace ShadyportFleetHeight
         {43.6,175.2,198.0}, // Apex, sport SUV
         {38.2,164.6,188.0}, // Regent, sport saloon
         {75.0,156.0,156.0}, // Tidal GT, approved mesh at its authored height
+        {70.,121.,121.}, // Lambo
     };
     // Height of the GT mesh origin above the road.
     inline constexpr double GTBase=14.;

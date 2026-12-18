@@ -423,6 +423,21 @@ void AShadyportGameMode::BeginPlay()
         GS->StartSeconds=GS->GetServerWorldTimeSeconds();
         GS->Block->Begin(*this);
 #if !UE_BUILD_SHIPPING
+        if (GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("TestLambo")))
+        {
+            FTimerHandle Delivery;
+            GetWorldTimerManager().SetTimer(Delivery,FTimerDelegate::CreateWeakLambda(this,[this]()
+            {
+                auto* PC=Cast<AShadyportPlayerController>(GetWorld()->GetFirstPlayerController());
+                if (!PC) return;
+                auto& Shop=GetGameState<AShadyportGameState>()->Block->Shop;
+                Shop.DeliverCar(*PC,7);
+                if (Shop.Fleet.IsEmpty() || !Shop.Fleet.Last().IsValid() || !PC->GetPawn()) return;
+                const auto* Car=Shop.Fleet.Last().Get();
+                PC->GetPawn()->TeleportTo(Car->GetActorLocation()+FVector(-95,-204,30),FRotator(0,70,0));
+                PC->SetControlRotation(FRotator(-12,70,0));
+            }),2.f,false);
+        }
         const TCHAR* Args=FCommandLine::Get();
         if (FParse::Param(Args,TEXT("ShadyportWalkthrough")))
         {

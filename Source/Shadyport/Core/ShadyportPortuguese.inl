@@ -233,6 +233,7 @@
 {TEXT("Bay Bank"),TEXT("Banco da Baía")},
 {TEXT("Unloading Dock"),TEXT("Cais de descarga")},
 {TEXT("Out of reach"),TEXT("Fora de alcance")},
+{TEXT("Lambo"),TEXT("Lambo")},
 {TEXT("Tidal GT"),TEXT("Maré GT")},
 {TEXT("Trunk"),TEXT("Bagageira")},
 {TEXT("Source out of reach"),TEXT("Origem fora de alcance")},

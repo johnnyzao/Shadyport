@@ -51,6 +51,10 @@ namespace
         Section(-189,190,110,14,87), Section(185,235,96,14,72), Section(-233,-186,100,14,86),
         Section(-137,80,74,85,119), Section(-81,29,60,117,143)
     };
+    const FShadyportCarShape Lambo[]={
+        Section(-234,-155,94,16,85), Section(-155,145,98,13,80),
+        Section(145,235,91,14,61), Section(-110,75,74,79,119)
+    };
     const FVariant Variants[]={
         {TEXT("mare"),TEXT("Tidal GT"),TEXT("sea"),ShadyportDriving::VehicleClass::Supercar,183.,Mare},
         {TEXT("bica"),TEXT("Bica"),TEXT("foam"),ShadyportDriving::VehicleClass::Compact,162.70,Bica},
@@ -59,6 +63,7 @@ namespace
         {TEXT("vertice"),TEXT("Apex"),TEXT("amber"),ShadyportDriving::VehicleClass::SportSUV,236.312,Vertice},
         {TEXT("regente"),TEXT("Regent"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSedan,256.,Regente},
         {TEXT("mare"),TEXT("Tidal GT"),TEXT("sea"),ShadyportDriving::VehicleClass::Supercar,218.,Tidal},
+        {TEXT("lambo"),TEXT("Lambo"),TEXT("foam"),ShadyportDriving::VehicleClass::Supercar,235.,Lambo},
     };
     static_assert(UE_ARRAY_COUNT(Variants)==AShadyportCar::LastGarageCar+1);
     static_assert(UE_ARRAY_COUNT(ShadyportFleetHeight::Profiles)==UE_ARRAY_COUNT(Variants));
@@ -197,6 +202,8 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
     WheelAngles.Reset();
     WheelLastYaw=GetActorRotation().Yaw;
     FleetDoors.Reset();
+    DoorOccupied[0]=DoorOccupied[1]=false;
+    DoorTime[0]=DoorTime[1]=0.f;
     const FVector Extent=FleetExtent(Variant);
     BootDistance=Entry.Boot;
     Hull->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -300,6 +307,20 @@ void AShadyportCar::MoveFleetParts(float Dt)
         if ((bFront || !bRearLocked) && Speed!=0)
             Pitch=FMath::Fmod(Pitch-FMath::RadiansToDegrees(Travel/RadiusCm),360.);
         Wheel->SetRelativeLocationAndRotation(Hub+FVector(0,0,TyreLift[Index]),FRotator(Pitch,FMath::RadiansToDegrees(Steer),0));
+    }
+    // The last two shell pieces pivot at the A pillars. Occupancy replicates
+    // independently of the boot, so each client can play the entry/exit cycle.
+    if (FleetVariant==7 && FleetParts.Num()==8)
+    {
+        const bool Occupied[]={Driver!=nullptr,Seats()>(Driver ? 1 : 0)};
+        for (int32 I=0;I<2;++I)
+        {
+            if (Occupied[I]!=DoorOccupied[I]) DoorTime[I]=1.f;
+            DoorOccupied[I]=Occupied[I];
+            DoorTime[I]=FMath::Max(0.f,DoorTime[I]-Dt);
+            const float Lift=FMath::Sin(PI*DoorTime[I]);
+            FleetParts[6+I]->SetRelativeRotation(FRotator(-56.*Lift*Lift,(I ? -1. : 1.)*12.*Lift,0));
+        }
     }
     for (const auto& Door:FleetDoors)
     {

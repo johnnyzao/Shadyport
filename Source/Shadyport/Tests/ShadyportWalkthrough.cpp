@@ -17,6 +17,7 @@
 #include "ShadyportBlock.h"
 #include "ShadyportContact.h"
 #include "EngineUtils.h"
+#include "Components/StaticMeshComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/GameViewportClient.h"
@@ -649,6 +650,164 @@ namespace ShadyportWalkthrough
         const auto* GS = World->GetGameState<AShadyportGameState>();
         const auto* PS = Runner.GetPlayerState<AShadyportPlayerState>();
         if (!GS || !PC || !PS || !World->GetGameViewport()) return;
+        FString Inspection;
+        if (World->GetNetMode()==NM_Standalone && FParse::Value(FCommandLine::Get(),TEXT("LamboInspect="),Inspection))
+        {
+            static TWeakObjectPtr<AShadyportCar> Subject;
+            static TWeakObjectPtr<ACameraActor> Camera;
+            static int32 Frame=0;
+            if (World->GetTimeSeconds()<2.) return;
+            if (!Frame)
+            {
+                Subject=PutTestCar(*World,PatioRoad+FVector(2094,0,73));
+                Camera=World->SpawnActor<ACameraActor>();
+                const int32 Model=FParse::Param(FCommandLine::Get(),TEXT("RegentReference")) ? 5 :
+                    FParse::Param(FCommandLine::Get(),TEXT("LamboReference")) ? 6 : 7;
+                if (!Subject.IsValid() || !Camera.IsValid() || !Subject->SelectFleetCar(Model))
+                {
+                    UE_LOG(LogTemp,Error,TEXT("LAMBO_INSPECT failed to load"));
+                    FPlatformMisc::RequestExit(false);
+                    return;
+                }
+                Camera->GetCameraComponent()->bConstrainAspectRatio=false;
+                Camera->GetCameraComponent()->SetFieldOfView(49.f);
+                PC->SetViewTarget(Camera.Get());
+                if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
+            }
+            const bool Close=FParse::Param(FCommandLine::Get(),TEXT("FleetCloseUp"));
+            const bool PanelStudy=FParse::Param(FCommandLine::Get(),TEXT("LamboPanels"));
+            const bool Cabin=FParse::Param(FCommandLine::Get(),TEXT("LamboCabin"));
+            const bool Tyres=FParse::Param(FCommandLine::Get(),TEXT("LamboTyres"));
+            const FVector TyreEyes[]={{217,-211,7},{217,211,7},{-206,-237,-15},{-206,237,-15}};
+            // Fixture coordinates include the body (-59) and fleet mesh (-14) offsets.
+            const FVector CabinEyes[]={{-35,-103,4},{-26,101,6},{-3,-129,-3},{-342,-244,98}};
+            const FVector CabinTargets[]={{40,-14,-4},{37,-22,-5},{-34,0,-8},{-145,0,50}};
+            const FVector Angles[]={{465,-433,172},{0,-625,82},{-491,-405,158},{-491,-405,158}};
+            // Match the player's view over the bonnet. Keep all four panels intact here.
+            // Include the rear intakes, mirror mounts and upper glass seams on both sides.
+            const FVector DetailEyes[]={{247,-44,132},{367,-76,47},{-381,-68,52},{12,-279,52},
+                {-214,-212,144},{47,-176,124},{-214,212,144},{47,176,124},
+                {-174,89,116},{-174,-89,116}};
+            const FVector DetailTargets[]={{155,0,-1},{192,0,-24},{-196,0,-23},{0,-82,-15},
+                {-122,-33,20},{67,-60,19},{-122,33,20},{67,60,19},
+                {-101,51,84},{-101,-51,84}};
+            static_assert(UE_ARRAY_COUNT(DetailEyes)==UE_ARRAY_COUNT(DetailTargets));
+            const int32 View=Frame/24;
+            if (View>=(Close ? UE_ARRAY_COUNT(DetailEyes) : UE_ARRAY_COUNT(Angles)))
+            {
+                UE_LOG(LogTemp,Display,TEXT("LAMBO_INSPECT complete"));
+                FPlatformMisc::RequestExit(false);
+                return;
+            }
+            if (Tyres)
+            {
+                Subject->SetActorTickEnabled(false);
+                TInlineComponentArray<UStaticMeshComponent*> Pieces(Subject.Get());
+                for (auto* Piece:Pieces)
+                {
+                    const FVector P=Piece->GetRelativeLocation();
+                    if (FMath::Abs(FMath::Abs(P.Y)-82.)<1. && FMath::Abs(P.X-114.)<1.)
+                        Piece->SetRelativeRotation(FRotator(0,View==0 ? -32 : 32,0));
+                }
+            }
+            else if (PanelStudy || Cabin)
+            {
+                // Static fit inspection at the gameplay hinge limits. LamboCheck
+                // separately drives the live entry, steering and latch cycles.
+                Subject->SetActorTickEnabled(false);
+                TInlineComponentArray<UStaticMeshComponent*> Pieces(Subject.Get());
+                for (auto* Piece:Pieces)
+                {
+                    const FVector P=Piece->GetRelativeLocation();
+                    if (P.Equals(FVector(72,-91,55),1.)) Piece->SetRelativeRotation(FRotator(-56,12,0));
+                    if (P.Equals(FVector(72,91,55),1.)) Piece->SetRelativeRotation(FRotator(-56,-12,0));
+                    if (P.Equals(FVector(-83,0,83),1.)) Piece->SetRelativeRotation(FRotator(-40,0,0));
+                }
+                Subject->UpdateHood(0,false,1.f);
+            }
+            else if (!Close && Frame==72) Subject->Crumple=35u<<8;
+            const FVector Aim=Subject->GetActorLocation()+(Tyres ? FVector(View<2 ? 114 : -139,View%2 ? 82 : -82,-37) : Cabin ? CabinTargets[View] : Close ? DetailTargets[View] : FVector(0,0,-15));
+            const FVector Eye=Tyres ? Subject->GetActorLocation()+TyreEyes[View] : Cabin ? Subject->GetActorLocation()+CabinEyes[View] : Close ? Subject->GetActorLocation()+DetailEyes[View] :
+                Aim+(PanelStudy && View==3 ? FVector(-491,405,158) : Angles[View]);
+            Camera->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
+            if (Frame%24==20)
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectDir()/TEXT("output")/FPaths::GetCleanFilename(Inspection)/FString::Printf(TEXT("angle%d.png"),View),false,false);
+            ++Frame;
+            return;
+        }
+        if (World->GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("LamboCheck")))
+        {
+            static TWeakObjectPtr<AShadyportCar> Car;
+            static double Start=-1;
+            static int32 Phase=0;
+            static const FVector Spot=PatioRoad+FVector(2094,0,73);
+            const double Now=World->GetTimeSeconds();
+            if (Now<2.) return;
+            if (Start<0)
+            {
+                Start=Now;
+                Car=PutTestCar(*World,Spot);
+                if (!Car.IsValid() || !Car->SelectFleetCar(7))
+                {
+                    UE_LOG(LogTemp,Error,TEXT("LAMBO_CHECK FAIL spawn"));
+                    FPlatformMisc::RequestExit(false);
+                    return;
+                }
+                Runner.StartLife(Spot+FVector(0,-195,28),FRotator(0,90,0));
+                PC->SetControlRotation(FRotator(-10,90,0));
+            }
+            if (!Car.IsValid()) return;
+            const double T=Now-Start;
+            // Check the components actually rendered, independently of the input values.
+            static bool Door=false,Hood=false,Boot=false,Steer=false;
+            static uint8 Rolling=0;
+            TInlineComponentArray<UStaticMeshComponent*> Pieces(Car.Get());
+            for (const auto* Piece:Pieces)
+            {
+                if (!Piece->IsVisible() || !Piece->GetStaticMesh()) continue;
+                const FVector Pivot=Piece->GetRelativeLocation();
+                const FRotator Rotation=Piece->GetRelativeRotation();
+                if (Pivot.Equals(FVector(72,-91,55),1.)) Door|=Rotation.Pitch<-20.;
+                if (Pivot.Equals(FVector(133,0,65),1.)) Hood|=Rotation.Pitch>30.;
+                if (Pivot.Equals(FVector(-83,0,83),1.)) Boot|=Rotation.Pitch<-30.;
+                if (FMath::Abs(FMath::Abs(Pivot.Y)-82.)>1. || T<3.6) continue;
+                const bool Front=Pivot.X>0;
+                if (FMath::Abs(Rotation.Pitch)>10.) Rolling|=1<<((Front ? 0 : 2)+(Pivot.Y>0 ? 1 : 0));
+                if (Front && FMath::Abs(FRotator::NormalizeAxis(Rotation.Yaw))>3. && FMath::Abs(Rotation.Yaw)<60.) Steer=true;
+            }
+            if (Phase==0 && T>1.)
+            {
+                Runner.ServerUseCar(FRotator::ZeroRotator);
+                Car->bOpen=true;
+                Car->UpdateHood(0,true);
+                ++Phase;
+            }
+            if (Phase==1 && T>2.5)
+            {
+                FString Folder;
+                if (FParse::Value(FCommandLine::Get(),TEXT("LamboShots="),Folder))
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectDir()/TEXT("output")/FPaths::GetCleanFilename(Folder)/TEXT("open.png"),false,false);
+                UE_LOG(LogTemp,Display,TEXT("LAMBO_CHECK mounted=%d boot=%.1f"),int32(Runner.Ride==Car.Get()),Car->OpenAngle);
+                if (Car->OpenAngle<65 || Runner.Ride!=Car.Get()) Phase=4;
+                else ++Phase;
+                Car->bOpen=false;
+                Car->UpdateHood(0,true);
+            }
+            if (Phase==2 && T>3.6)
+            {
+                Runner.ServerDrive(1,T>4.5 ? 1 : 0,false);
+                if (T>5.3) ++Phase;
+            }
+            if (Phase>=3)
+            {
+                const double Travel=FVector::Dist2D(Spot,Car->GetActorLocation());
+                UE_LOG(LogTemp,Display,TEXT("LAMBO_PARTS door=%d hood=%d boot=%d rolling=%d steering=%d"),int(Door),int(Hood),int(Boot),int(Rolling),int(Steer));
+                if (!Door || !Hood || !Boot || Rolling!=15 || !Steer) Phase=4;
+                UE_LOG(LogTemp,Display,TEXT("LAMBO_CHECK %s distance=%.1f rack=%.2f"),Phase==3 && Travel>250 && FMath::Abs(Car->Rack)>.05 ? TEXT("PASS") : TEXT("FAIL"),Travel,Car->Rack);
+                FPlatformMisc::RequestExit(false);
+            }
+            return;
+        }
         if (World->GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportBootPreview")))
         {
             static TWeakObjectPtr<AShadyportCar> Demo;

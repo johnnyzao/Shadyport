@@ -99,6 +99,7 @@ UStaticMesh* ShadyportTyreMeshes::Fleet(const ShadyportFleetMeshes::FGeometry& S
             if (Shape.Gone[Index/3]) continue;
             Bare.Points.Append(Source.Points.GetData()+Index,3);
             Bare.Normals.Append(Source.Normals.GetData()+Index,3);
+            if (Source.UVs.IsValidIndex(Index+2)) Bare.UVs.Append(Source.UVs.GetData()+Index,3);
         }
         if (Bare.Points.Num()>(Bare.Sections.IsEmpty() ? 0 : Bare.Sections.Last().End))
             Bare.Sections.Add({Section.Slot,Bare.Points.Num()});

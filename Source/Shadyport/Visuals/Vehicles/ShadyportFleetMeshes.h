@@ -30,6 +30,7 @@ namespace ShadyportFleetMeshes
         FName Paint;
         FName BodyModel;
         TArray<FVector3f> Normals;
+        TArray<FVector2f> UVs; // FVC2, one per corner including UV seams
     };
 
     struct FPart
