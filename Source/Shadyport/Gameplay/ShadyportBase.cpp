@@ -6,6 +6,7 @@
 #include "ShadyportCar.h"
 #include "ShadyportGallery.h"
 #include "ShadyportConnection.h"
+#include "ShadyportGuild.h"
 #include "Engine/GameInstance.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -227,8 +228,8 @@ void AShadyportGallery::BaseAction(FKey Key)
     Link->LastProfile=BaseProfile;
     Link->Notice.Reset();
     const bool bAdmin=BaseRow==6;
-    const FString Options=FString::Printf(TEXT("Profile=%d%s"),BaseProfile,
-        bAdmin ? TEXT("?Admin") : TEXT(""));
+    const FString Options=FString::Printf(TEXT("Profile=%d%s?ShadyportName=%s"),BaseProfile,
+        bAdmin ? TEXT("?Admin") : TEXT(""),*GetGameInstance()->GetSubsystem<UShadyportGuild>()->TravelName());
     if (BaseRow==5)
     {
         Status=TEXT("Connecting to the Bay…");
@@ -298,6 +299,6 @@ void AShadyportGallery::AlphaAction(FKey Key)
     else
     {
         Status=TEXT("Joining the room…");
-        ClientTravel(Address+TEXT("?Alpha"),TRAVEL_Absolute);
+        ClientTravel(Address+TEXT("?Alpha?ShadyportName=")+GetGameInstance()->GetSubsystem<UShadyportGuild>()->TravelName(),TRAVEL_Absolute);
     }
 }

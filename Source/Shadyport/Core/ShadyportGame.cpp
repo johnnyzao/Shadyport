@@ -4,6 +4,7 @@
 #include "ShadyportDownTest.h"
 #endif
 #include "ShadyportGuildTicket.h"
+#include "ShadyportGuild.h"
 #include "ShadyportGuildEmblem.h"
 #include "ShadyportDownRules.h"
 #include "ShadyportAlpha.h"
@@ -668,7 +669,11 @@ FString AShadyportGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNet
         return Error;
     }
     // 3 to 10 characters, or a unique PlayerNNNN: nobody joins without a name.
-    ChangeName(PC,ShadyportNametags::CleanName(UGameplayStatics::ParseOption(Options,TEXT("ShadyportName")),PS->GetPlayerId()),false);
+    // The host and solo player also get the name signed at the opening when the map opened without one.
+    FString Wanted=UGameplayStatics::ParseOption(Options,TEXT("ShadyportName"));
+    if (Wanted.IsEmpty() && PC->IsLocalController())
+        if (const auto* Guild=GetGameInstance() ? GetGameInstance()->GetSubsystem<UShadyportGuild>() : nullptr) Wanted=Guild->TravelName();
+    ChangeName(PC,ShadyportNametags::CleanName(Wanted,PS->GetPlayerId()),false);
     if (!TicketSquad.Squad.IsEmpty()) JoinGuildSquad(*PS,TicketSquad.Squad,TicketSquad.Tag,TicketSquad.Emblem);
     PS->ForceNetUpdate();
     return FString();

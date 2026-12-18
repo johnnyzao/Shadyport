@@ -73,6 +73,9 @@ public:
 
     // Travel options for the squad's visit to the Bay: ?Profile, ?ShadyportName, ?Squad and ?Player.
     FString TravelOptions() const;
+    // The name every room shows on the nametag and the kill feed: the one signed on the opening board,
+    // then the account alias, then the Windows name. Always 3 to 10 of [A-Za-z0-9_-].
+    FString TravelName() const;
 
 private:
     FString Secret;
@@ -84,4 +87,5 @@ private:
     void Post(const FString& Path,const TSharedPtr<FJsonObject>& Body=nullptr);
     void Read(const TSharedPtr<FJsonObject>& Json);
     void FetchKey();
+    void SyncAlias();
 };

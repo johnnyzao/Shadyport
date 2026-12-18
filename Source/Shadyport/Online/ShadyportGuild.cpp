@@ -1,4 +1,6 @@
 #include "ShadyportGuild.h"
+#include "ShadyportFicha.h"
+#include "ShadyportNametags.h"
 
 #include "Dom/JsonObject.h"
 #include "GenericPlatform/GenericPlatformHttp.h"
@@ -219,7 +221,7 @@ void UShadyportGuild::Refresh()
     SinceRefresh=0;
     Send(TEXT("GET"),TEXT("/v1/me"),nullptr,[this](int32 Code,const TSharedPtr<FJsonObject>& Json)
     {
-        if (Code==200) Read(Json);
+        if (Code==200) { Read(Json); SyncAlias(); }
         FetchKey();
     });
 }
@@ -329,5 +331,34 @@ FString UShadyportGuild::TravelOptions() const
     if (!State.bLaunch) return FString();
     // Ticket and ids are base64url and lowercase ids, so they never contain ? or =.
     return FString::Printf(TEXT("?Profile=%d?ShadyportName=%s?Squad=%s?Player=%s"),
-        State.SquadSide==ShadyportGuild::Police ? 1 : 0,*Alias,*State.Launch.Ticket,*PlayerId);
+        State.SquadSide==ShadyportGuild::Police ? 1 : 0,*TravelName(),*State.Launch.Ticket,*PlayerId);
+}
+
+FString UShadyportGuild::TravelName() const
+{
+    const auto Valid=[](const FString& Name){ return ShadyportNametags::CleanName(Name,0)==Name; };
+    if (const FString Signed=FShadyportFicha::StoredName(); Valid(Signed)) return Signed;
+    if (Valid(Alias)) return Alias;
+    FString Windows;
+    for (TCHAR C : FString(FPlatformProcess::UserName()))
+        if (FChar::IsAlnum(C) && C<128) Windows.AppendChar(C);
+    return ShadyportNametags::CleanName(Windows,FPlatformProcess::GetCurrentProcessId());
+}
+
+void UShadyportGuild::SyncAlias()
+{
+    // The account follows the name signed on the opening board, once per session: a taken name keeps the old alias.
+    static FString Tried;
+    const FString Signed=FShadyportFicha::StoredName();
+    if (!Registered() || bBusy || Signed==Alias || Signed==Tried || ShadyportNametags::CleanName(Signed,0)!=Signed) return;
+    Tried=Signed;
+    const auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("alias"),Signed);
+    Send(TEXT("PATCH"),TEXT("/v1/players/me"),Body,[this](int32 Code,const TSharedPtr<FJsonObject>& Json)
+    {
+        if (Code!=200) return;
+        Read(Json);
+        Save();
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GUILD alias=%s"),*Alias);
+    });
 }
