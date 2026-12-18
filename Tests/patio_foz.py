@@ -11,7 +11,7 @@ from simulacao import check
 POSTS = [(7900, y) for y in (-740, 0, 740, -1480, 1480)] + \
         [(7200, y) for y in (-1110, -370, 370, 1110)] + [(8600, y) for y in (-1110, 0, 1110)]
 
-KIT = "SHADYPORT_ALPHA kit .*pack=14 equipment=3 armor=100"
+KIT = "SHADYPORT_ALPHA kit .*pack=23 equipment=3 armor=100"
 
 def roaming():
     """Every bot wears a full vest, moves and stays inside its own circle."""
@@ -28,7 +28,7 @@ def roaming():
         assert max(math.dist(a, c) for a in seen for c in seen) > 60, (home, seen)
 
 def run():
-    b.start("thief", "/Game/Shadyport/Maps/Menu", "-multiprocess", "-ShadyportBlockTest", "-DockShopTest", render=True)
+    b.start("thief", "/Game/Shadyport/Maps/Menu", "-multiprocess", "-ShadyportBlockTest", "-DockShopTest", "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384", render=True)
     b.wait("thief", "SHADYPORT_PATIO bots=12 cars=2 rig=2", 120)
     state("view=0 .*slots=0 .*pos=-5120,0", 30)
     # Opened from the menu, the test zone starts with the Alpha-Tester equipment.
