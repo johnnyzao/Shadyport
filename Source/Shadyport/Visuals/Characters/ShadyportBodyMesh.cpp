@@ -1213,11 +1213,13 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         if (Gesto.Active() && bOutside && !Runner->ShowConsumeGesture() && !Runner->HasCase())
         {
             const double Speed=Runner->GetVelocity().Size2D();
-            const double Phase=Speed>=330. && RunWeight>.1f ? RunPhase : GetPosition()/.6;
-            ShadyportGesto10::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Gesto,Speed,Phase);
+            ShadyportGesto10::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Gesto,Speed,
+                GetPosition()/.6,RunPhase,Speed>=330. && RunWeight>.1f,GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.);
             HoldWeight=float(FMath::SmoothStep(6.,14.,Gesto.Sample()))*
                 (1.f-Runner->TuckBlend)*(1.f-SlideWeight)*(1.f-CrouchUpper);
         }
+        // The next gesture starts from the speed it finds, not from where the last one left the mix.
+        else Gesto.Still.bReady=Gesto.Fast.bReady=Gesto.RunClock.bReady=false;
         const float Swing=HoldWeight*(1.f-ShootWeight);
         if (Swing<=.001f || ShootRecoil!=0.f) CarryElbow.bValid=false;
         if (Swing>.001f && ShootRecoil==0.f)

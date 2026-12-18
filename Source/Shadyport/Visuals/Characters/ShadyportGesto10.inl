@@ -4,8 +4,10 @@
 namespace ShadyportGesto10
 {
     #include "ShadyportGesto10Data.inl"
-    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FShadyportGesto10& State,
-               double Speed,double Phase)
+    // Walk is the clock of the walking pace and Run the stride of the feet; State.RunClock says which one
+    // drives the keys, so handing over from one to the other is a blend of poses, not a jump of phase.
+    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,FShadyportGesto10& State,
+               double Speed,double Walk,double Run,bool bRunClock,double Dt)
     {
         const int32 Root=Ref.FindBoneIndex(TEXT("spine_01"));
         if (!Pose.IsValidIndex(Root) || Pose.Num()!=Ref.GetNum()) return;
@@ -14,8 +16,9 @@ namespace ShadyportGesto10
         const auto& Data=Keys[State.Small()?1:0];
         // The keys come in three sets: still (1 frame), walking (12) and running (18). Blend them by speed
         // instead of switching at a threshold, so starting to move during a draw never jumps.
-        const double Still=1.-FMath::SmoothStep(4.,70.,Speed);
-        const double Fast=FMath::SmoothStep(260.,400.,Speed);
+        const double Still=FMath::Clamp(State.Still.Step(1.-FMath::SmoothStep(4.,70.,Speed),Dt),0.,1.);
+        const double Fast=FMath::Clamp(State.Fast.Step(FMath::SmoothStep(260.,400.,Speed),Dt),0.,1.);
+        const double Clock=FMath::Clamp(State.RunClock.Step(bRunClock ? 1. : 0.,Dt),0.,1.);
         // Hand over to the live posture after waist contact, in either direction.
         const double Weight=State.Weight()*(1.-FMath::SmoothStep(7.,15.,Stage));
         if (Weight<=0.) return;
@@ -30,7 +33,7 @@ namespace ShadyportGesto10
             const int32 J=Ref.FindBoneIndex(Tracks[T]);
             if (J!=Root && (J<=Root || !Ref.BoneIsChildOf(J,Root))) continue;
             const bool bArm=Arm!=INDEX_NONE && (J==Arm || Ref.BoneIsChildOf(J,Arm));
-            const auto Set=[&](int32 Count,int32 Start)
+            const auto Set=[&](int32 Count,int32 Start,double Phase)
             {
                 const auto Read=[&](int32 K,int32 S)
                 {
@@ -42,11 +45,13 @@ namespace ShadyportGesto10
                 const int32 I=FMath::FloorToInt(Frame);
                 return FQuat::Slerp(At(I),At((I+1)%Count),Frame-I);
             };
-            FQuat Rotation=FQuat::Slerp(Set(12,1),Set(18,13),Fast).GetNormalized();
+            const auto Moving=[&](double Phase){ return FQuat::Slerp(Set(12,1,Phase),Set(18,13,Phase),Fast).GetNormalized(); };
+            FQuat Rotation=Clock<=0. ? Moving(Walk) : Clock>=1. ? Moving(Run) :
+                FQuat::Slerp(Moving(Walk),Moving(Run),Clock).GetNormalized();
             // Standing still the draw moves only the right arm. The chest, the collars and the free arm stay
             // in the empty-handed idle, so nothing shifts when the gesture hands over to the idle at the end.
             double Share=Weight;
-            if (bArm) Rotation=FQuat::Slerp(Rotation,Set(1,0),Still).GetNormalized();
+            if (bArm) Rotation=FQuat::Slerp(Rotation,Set(1,0,0.),Still).GetNormalized();
             else Share*=1.-Still;
             if (Share<=0.) continue;
             auto& Part=J==Root ? Pose[J] : Parts[J];

@@ -13,6 +13,23 @@ struct FShadyportGesto10
     static constexpr double Settle=.45;
     bool Initialized=false;
     bool Moving=false;
+    // How the key sets are mixed on screen: standing, running, and which clock runs them. Starting to run
+    // crosses 260-400 cm/s in two frames, so each mix follows its target on a critically damped spring
+    // instead of swapping the walking keys and clock for the running ones in one frame.
+    struct FEase
+    {
+        double X=0, V=0;
+        bool bReady=false;
+        double Step(double Target,double Dt,double Omega=14.)
+        {
+            if (!bReady || Dt<=0. || Dt>.25) { bReady=true; V=0.; return X=Target; }
+            const double Decay=FMath::Exp(-Omega*Dt), Push=V+Omega*(X-Target);
+            X=Target+(X-Target+Push*Dt)*Decay;
+            V=(V-Omega*Push*Dt)*Decay;
+            return X;
+        }
+    };
+    FEase Still, Fast, RunClock;
     bool Active() const { return Moving || Release>0; }
     bool Small() const { return Model==1; }
     double Gesture() const { return Small() ? .4816 : .56; }
