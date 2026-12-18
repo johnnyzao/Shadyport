@@ -13,7 +13,8 @@ namespace
     constexpr double Contact=1.2, Room=.4;
     // Capsules count at 80 % of the measured radius, as in Tests/pele.py.
     constexpr double Capsule=.8;
-    constexpr double MaxPush=12.;
+    // The crouch walk folds the chest over the arms: the free arm needs far more than 12 degrees.
+    constexpr double MaxPush=28.;
 
     double Median(TArray<double>& Values)
     {
@@ -162,32 +163,48 @@ void FShadyportSkinClearance::Apply(TArrayView<FTransform> Pose,const FReference
         const FVector Shoulder=Pose[J[0]].GetLocation(), Elbow=Pose[J[1]].GetLocation(), Wrist=Pose[J[2]].GetLocation(), Palm=Pose[J[3]].GetLocation();
         const FVector Hip=Pose[J[4]].GetLocation(), Knee=Pose[Calf].GetLocation();
         const double Sign=Side==0 ? -1. : 1.;
-        const auto Clear=[&](double Degrees)
+        // How deep the arm still sinks (cm, 0 when clear) once raised by this angle.
+        const auto Sink=[&](double Degrees)
         {
             const FQuat Turn(Forward,FMath::DegreesToRadians(Sign*Degrees));
             const auto Moved=[&](const FVector& P){ return Shoulder+Turn.RotateVector(P-Shoulder); };
+            double Worst=0.;
             for (int32 K=0;K<=8;++K)
             {
                 const double T=K/8.;
                 // The upper arm meets the chest at the shoulder by nature: start a third of the way down.
-                if (T>=.35 && Outside(Moved(FMath::Lerp(Shoulder,Elbow,T)),Pose)<Capsule*UpperRadius-Contact+Room) return false;
+                if (T>=.35) Worst=FMath::Max(Worst,Capsule*UpperRadius-Contact+Room-Outside(Moved(FMath::Lerp(Shoulder,Elbow,T)),Pose));
                 const FVector Arm=Moved(FMath::Lerp(Elbow,Wrist,T));
-                if (Outside(Arm,Pose)<Capsule*ForeRadius-Contact+Room) return false;
-                if (SegmentDistance(Arm,Hip,Knee)<ForeThighNeed) return false;
+                Worst=FMath::Max(Worst,Capsule*ForeRadius-Contact+Room-Outside(Arm,Pose));
+                Worst=FMath::Max(Worst,ForeThighNeed-SegmentDistance(Arm,Hip,Knee));
                 const FVector Hand=Moved(FMath::Lerp(Wrist,Palm,T));
-                if (Outside(Hand,Pose)<Capsule*HandRadius-Contact+Room) return false;
-                if (SegmentDistance(Hand,Hip,Knee)<ThighNeed) return false;
+                Worst=FMath::Max(Worst,Capsule*HandRadius-Contact+Room-Outside(Hand,Pose));
+                Worst=FMath::Max(Worst,ThighNeed-SegmentDistance(Hand,Hip,Knee));
             }
-            return true;
+            return Worst;
         };
+        const auto Clear=[&](double Degrees){ return Sink(Degrees)<=0.; };
         double Need=0.;
-        while (Need<MaxPush && !Clear(Need)) Need+=1.;
-        // Refine the last degree, so the arm does not step from one whole degree to the next.
-        if (Need>0. && Need<MaxPush)
+        const double Start=Sink(0.);
+        if (Start>0.)
         {
-            double Low=Need-1., High=Need;
-            for (int32 I=0;I<4;++I) { const double Mid=.5*(Low+High); (Clear(Mid) ? High : Low)=Mid; }
-            Need=High;
+            // The least raise that clears the arm; when nothing within reach clears it (a hand resting on the
+            // folded thigh), the raise that sinks it least, and only if that is a real gain.
+            double Best=Start, BestAt=0.;
+            for (Need=1.;Need<=MaxPush;Need+=1.)
+            {
+                const double Depth=Sink(Need);
+                if (Depth<=0.) break;
+                if (Depth<Best-.05) { Best=Depth; BestAt=Need; }
+            }
+            if (Need>MaxPush) Need=Start-Best>1. ? BestAt : 0.;
+            // Refine the last degree, so the arm does not step from one whole degree to the next.
+            else
+            {
+                double Low=Need-1., High=Need;
+                for (int32 I=0;I<4;++I) { const double Mid=.5*(Low+High); (Clear(Mid) ? High : Low)=Mid; }
+                Need=High;
+            }
         }
         // Eased both ways, out quicker than back in, so the hand never ticks or twists on the edge.
         const double Rate=Need>Push[Side] ? 120. : 45.;
