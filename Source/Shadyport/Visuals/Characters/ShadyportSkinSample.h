@@ -36,8 +36,9 @@ namespace ShadyportSkinSample
             const float Weight=Morph ? Worn.GetMorphTarget(Morph->GetFName()) : 0.f;
             if (FMath::Abs(Weight)<1.e-4f) continue;
             Hash=HashCombine(Hash,HashCombine(GetTypeHash(Morph->GetFName()),GetTypeHash(Weight)));
-            for (const FMorphTargetDelta& Delta : Morph->GetMorphTargetDeltas(0))
-                if (Delta.SourceIdx<Count) Out[Delta.SourceIdx]+=Delta.PositionDelta*Weight;
+            // The iterator also reads the compressed deltas of cooked builds (raw deltas are editor-only).
+            for (FMorphTargetDeltaIterator Delta=Morph->GetDeltaIteratorForLOD(0); !Delta.AtEnd(); ++Delta)
+                if (Delta->SourceIdx<Count) Out[Delta->SourceIdx]+=Delta->PositionDelta*Weight;
         }
         if (Key) *Key=Hash;
         return true;

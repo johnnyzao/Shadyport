@@ -1,9 +1,14 @@
 // One dedicated Patio server and two separate clients. Only the fixture is
 // installed on the server. Both requests go through the owning client's hotbar.
+#include "Misc/DelayedAutoRegister.h"
 namespace
 {
-    const FDelegateHandle RepairNetHook=FParse::Param(FCommandLine::Get(),TEXT("ShadyportRepairNet"))
-        ? FWorldDelegates::OnWorldPostActorTick.AddStatic(&FShadyportDamageTest::RepairNet) : FDelegateHandle();
+    // The command line is not ready during static init of the monolithic (packaged) game: reading it here aborts.
+    FDelayedAutoRegisterHelper RepairNetHook(EDelayedRegisterRunPhase::EndOfEngineInit,[]()
+    {
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportRepairNet")))
+            FWorldDelegates::OnWorldPostActorTick.AddStatic(&FShadyportDamageTest::RepairNet);
+    });
 }
 
 void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)

@@ -1436,6 +1436,8 @@ namespace ShadyportWalkthrough
                 Key(EKeys::F,true);
                 Step=7;
             }
+            // Leaving takes CarHoldSeconds: hold 30 km/h through the hold so the exit happens at that speed.
+            else if (Step==7 && !bReplica && Car->Driver==Driver) Car->Speed=833.3333f;
             else if ((Step==7 || (bReplica && Step==3)) && Driver->OnFootNow() && !Car->Driver)
             {
                 if (Car->Speed<(bReplica ? 400.f : 700.f) || Car->Speed>834 || FMath::Abs(Car->Slip)>2)
@@ -1997,6 +1999,10 @@ namespace ShadyportWalkthrough
                 Mode->Trial=0;
                 Car->TrialSpeed=0;
                 Car->SetActorLocation(PatioRoad+FVector(2321,0,73));
+                // PrepareTrial stacks every team car on the lane, Patio practice cars included: clear the throw line.
+                int32 Aside=0;
+                for (TActorIterator<AShadyportCar> It(World);It;++It)
+                    if (*It!=Car.Get()) { It->SetActorLocation(PatioRoad+FVector(-3000,1500*++Aside,73)); It->ResetMotion(); }
                 Car->bOpen=true;
                 Car->OpenAngle=68;
                 Runner.StartLife(PatioRoad+FVector(910,0,300),FRotator::ZeroRotator);

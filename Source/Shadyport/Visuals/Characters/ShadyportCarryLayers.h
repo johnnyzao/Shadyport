@@ -1,6 +1,7 @@
 #pragma once
 // Private to ShadyportMotionPlayer.cpp, where the validated Gesto11 clip reader lives.
 #include "Engine/Engine.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "ShadyportText.h"
@@ -20,8 +21,12 @@ namespace ShadyportCarryLayers
     {
         return Active && OwnerActor && (Owner.Get()==OwnerActor || NetworkProbe(OwnerActor)) ? FMath::SmoothStep(0.,1.,Mix) : 0.;
     }
-    static TAutoConsoleVariable<int32> Enable(TEXT("Shadyport.CarryLayers"),
-        FParse::Param(FCommandLine::Get(),TEXT("CarryLayers")) ? 1 : 0,TEXT("Patio A/B: GASP upper body over the current gait"));
+    static TAutoConsoleVariable<int32> Enable(TEXT("Shadyport.CarryLayers"),0,TEXT("Patio A/B: GASP upper body over the current gait"));
+    // -CarryLayers turns B on. Read after engine init: the packaged game has no command line during static init.
+    static FDelayedAutoRegisterHelper EnableFromCommandLine(EDelayedRegisterRunPhase::EndOfEngineInit,[]()
+    {
+        if (FParse::Param(FCommandLine::Get(),TEXT("CarryLayers"))) Enable->Set(1,ECVF_SetByCommandline);
+    });
     void Update(const AShadyportCharacter& Actor,float Dt)
     {
         if (!Actor.IsLocallyControlled() || (Actor.GetNetMode()!=NM_Standalone && !NetworkProbe(&Actor))) return;

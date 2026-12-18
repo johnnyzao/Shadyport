@@ -26,12 +26,25 @@ void AShadyportGameMode::PrepareTrial(int32 Mode)
     P->StartLife(FVector(1320,44175,294),FRotator::ZeroRotator);
     PC->SetControlRotation(FRotator::ZeroRotator);
     PC->ClientSetRotation(FRotator::ZeroRotator,true);
+    bool Placed[2]={false,false};
+    int32 Aside=0;
     for (TActorIterator<AShadyportCar> It(GetWorld());It;++It)
     {
         AShadyportCar* Car=*It;
         Car->Park();
         const bool Rival=Car->bEast!=P->East();
         if (Mode!=2 && Rival) continue;
+        // One car per lane. Extra cars (the Patio practice rig) wait behind the thrower, where StartTrial skips them.
+        if (Placed[Rival])
+        {
+            Car->SetActorLocationAndRotation(FVector(-3000,44175+1500*++Aside,73),FRotator::ZeroRotator);
+            Car->bOpen=false;
+            Car->OpenAngle=0.f;
+            Car->ResetMotion();
+            Car->ForceNetUpdate();
+            continue;
+        }
+        Placed[Rival]=true;
         // Two lanes of play: in trial 2 the opponent is between thrower and teammate.
         const bool Lead=Mode==2 && !Rival;
         const FVector Origin=Mode==3 ? FVector(2517,43555,73) : FVector(Lead ? 2980 : 2094,44175,73);

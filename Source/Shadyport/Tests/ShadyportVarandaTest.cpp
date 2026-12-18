@@ -173,7 +173,8 @@ void TickVaranda(AShadyportCharacter& Runner)
         if (GS->Courier!=Other || GS->Revision!=Race+1) { Finish(false); return; }
         Next();
     }
-    else if (Step==13 && !Other && Ground && GS->PlayerArray.Num()==GS->BotCount+1 && GS->Revision==Revision+6)
+    // Only humans: the Patio practice rig adds bots that BotCount does not include.
+    else if (Step==13 && !Other && Ground && GS->PlayerArray.FilterByPredicate([](const APlayerState* S){ return S && !S->IsABot(); }).Num()==1 && GS->Revision==Revision+6)
     {
         // The controller drops the case while the departing pawn still has a position.
         if (FVector::Dist2D(GS->Bag,VarandaRoad+FVector(1100,185,295))>100) { Finish(false); return; }
