@@ -4,6 +4,7 @@
 #include "TimerManager.h"
 #include "ShadyportMenu.h"
 #include "ShadyportIntro.h"
+#include "ShadyportFicha.h"
 #include "ShadyportConnection.h"
 #include "Engine/GameInstance.h"
 #include "Components/AudioComponent.h"
@@ -237,20 +238,9 @@ void AShadyportGallery::SwitchView(EGalleryView Next)
             FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportMenuProbe=")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportCrosshairProbe="));
         bMenuBootDone=bAutoSkip;
-        if (!bMenuBootDone && !Intro)
-        {
-            Intro=GetWorld()->SpawnActor<AShadyportIntro>(FVector(-40000,0,12000),FRotator::ZeroRotator);
-            Intro->Frame(Lens->GetCameraComponent(),FVector2D(1280,720));
-        }
-        if (!MenuAmbience && ShadyportSfx::CanPlay(GetWorld()))
-        {
-            ShadyportSfx::ApplyStoredMaster(GetWorld());
-            if (auto* Waves=ShadyportSfx::Load(TEXT("SFX_Harbour")))
-            {
-                // Calm, soft coastal harbour ambience on menu entry
-                MenuAmbience=UGameplayStatics::SpawnSound2D(this,Waves,.1f);
-            }
-        }
+        // A profile's first entry passes through the custody room before the opening.
+        if (!bMenuBootDone && !Intro && !Ficha && FShadyportFicha::Wanted()) Ficha=MakeShared<FShadyportFicha>(this);
+        if (!Ficha) StartOpening();
     }
     else if (MenuAmbience)
     {
@@ -258,6 +248,25 @@ void AShadyportGallery::SwitchView(EGalleryView Next)
         MenuAmbience=nullptr;
     }
     SetCursorMode(View==EGalleryView::Menu || bFitting);
+}
+
+void AShadyportGallery::StartOpening()
+{
+    if (View!=EGalleryView::Menu) return;
+    if (!bMenuBootDone && !Intro)
+    {
+        Intro=GetWorld()->SpawnActor<AShadyportIntro>(FVector(-40000,0,12000),FRotator::ZeroRotator);
+        Intro->Frame(Lens->GetCameraComponent(),FVector2D(1280,720));
+    }
+    if (!MenuAmbience && ShadyportSfx::CanPlay(GetWorld()))
+    {
+        ShadyportSfx::ApplyStoredMaster(GetWorld());
+        if (auto* Waves=ShadyportSfx::Load(TEXT("SFX_Harbour")))
+        {
+            // Calm, soft coastal harbour ambience on menu entry
+            MenuAmbience=UGameplayStatics::SpawnSound2D(this,Waves,.1f);
+        }
+    }
 }
 
 void AShadyportGallery::SetCursorMode(bool bEnable)
@@ -362,6 +371,26 @@ void AShadyportGallery::Action(FKey K)
 void AShadyportGallery::UpdateCamera(float Dt)
 {
     auto* Cam=Lens->GetCameraComponent();
+    if (Ficha)
+    {
+        Ficha->Tick(Dt);
+        if (Ficha->Finished())
+        {
+            Ficha.Reset();
+            StartOpening();
+#if !UE_BUILD_SHIPPING
+            // The probe also shows the hand-over to the Tambor opening, then closes the game.
+            FString Folder;
+            if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportFichaProbe="),Folder))
+            {
+                FTimerHandle Shot,Quit;
+                GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateLambda([Folder]{ FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,TEXT("tambor.png")),true,false); }),1.5f,false);
+                GetWorldTimerManager().SetTimer(Quit,FTimerDelegate::CreateLambda([]{ FPlatformMisc::RequestExit(false); }),3.f,false);
+            }
+#endif
+        }
+        return;
+    }
     if (Intro && IsMenuLoading())
     {
         int32 W=0,H=0;

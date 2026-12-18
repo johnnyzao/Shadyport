@@ -26,7 +26,9 @@ public class Shadyport : ModuleRules
             System.IO.Path.Combine(ModuleDirectory, "Tests"),
             System.IO.Path.Combine(ModuleDirectory, "Online"),
         });
-        PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI", "GeometryCore", "GeometryFramework", "HTTP", "Json" });
+        PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI", "GeometryCore", "GeometryFramework", "HTTP", "Json",
+            // The first-entry cinematic plays Content/Movies/Ficha.mp4 through Electra (UI/ShadyportFicha.cpp).
+            "Media", "MediaAssets" });
         // Ed25519 check of the guild squad tickets (Online/ShadyportGuildTicket.cpp).
         AddEngineThirdPartyPrivateStaticDependencies(Target, "OpenSSL");
         PublicDependencyModuleNames.AddRange(new[] {

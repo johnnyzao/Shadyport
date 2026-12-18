@@ -11,6 +11,7 @@
     }
   ],
   "Plugins": [
+    { "Name": "ElectraPlayer", "Enabled": true },
     { "Name": "Niagara", "Enabled": true },
     { "Name": "Metasound", "Enabled": true },
     { "Name": "EnhancedInput", "Enabled": true },

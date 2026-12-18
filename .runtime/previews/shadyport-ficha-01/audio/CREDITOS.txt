@@ -1,0 +1,16 @@
+Shadyport · Ficha 01 · Som da cinemática de primeira entrada
+Gerado com ElevenLabs (elevenlabs.io) a 17 de dezembro de 2026, plano gratuito.
+Plano gratuito: uso não comercial e atribuição obrigatória a ElevenLabs. Para usar no jogo distribuído é preciso um plano pago ou voltar a gerar.
+
+Música (ElevenLabs Music v2.5, 30 s, 4 takes): musica-1..4.mp3
+  "Dark crime-thriller underscore, instrumental ... gritty modern cinematic production, no vocals."
+Efeitos (ElevenLabs Sound Effects v3, 1 take escolhida de cada):
+  cela.mp3        campainha da porta da cela e trinco
+  tubos.mp3       tubos fluorescentes a acender
+  zumbido.mp3     zumbido contínuo da sala (em ciclo)
+  flash.mp3       carga do flash, obturador e disparo
+  letra.mp3       letra a entrar na placa
+  interruptor.mp3 interruptor pesado a apagar as luzes
+  carimbo.mp3     carimbo na mesa
+  whoosh.mp3      transição com queda de graves
+As restantes takes estão no fluxo "Shadyport · Ficha 01 · Intro" da conta ElevenLabs.

@@ -1,4 +1,5 @@
 #include "ShadyportGuildPage.h"
+#include "ShadyportFicha.h"
 
 #include "ShadyportAlpha.h"
 #include "ShadyportConnection.h"
@@ -53,6 +54,9 @@ TArray<FRow> ShadyportGuildPage::Rows(const UShadyportGuild& Guild,const FPage& 
 
 FString ShadyportGuildPage::DefaultName()
 {
+    // The name signed on the board of the first-entry cinematic comes first.
+    const FString Signed=FShadyportFicha::StoredName();
+    if (!Signed.IsEmpty()) return Signed;
     FString Name;
     for (TCHAR C : FString(FPlatformProcess::UserName()))
         if (FChar::IsAlnum(C) && C<128) Name.AppendChar(C);

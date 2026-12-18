@@ -124,6 +124,9 @@ private:
     UPROPERTY() TObjectPtr<class UTexture2D> MenuArt;
     UPROPERTY() TObjectPtr<class UTexture2D> NameArt;
     UPROPERTY() TObjectPtr<class AShadyportIntro> Intro;
+    // First-entry cinematic (UI/ShadyportFicha.cpp). It plays before the Tambor opening and hands over to it.
+    TSharedPtr<class FShadyportFicha> Ficha;
+    void StartOpening();
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> MareSheet;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaPoints;
     void Catalog();

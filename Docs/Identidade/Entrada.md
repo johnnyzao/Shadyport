@@ -22,3 +22,15 @@ Para rever sem abrir o jogo à mão, arranca `/Game/Shadyport/Maps/Menu -game -U
 ## Som
 
 Os [sons da entrada](../../Assets/Interface/Menu/Tambor/Audio/README.md) seguem o relógio da animação: se o carregamento de uma arma demorar, o som da bala espera com ela. Pertencem ao volume **Interface**. Ao saltar a entrada, os sons em curso apagam-se e toca só o remate. A mistura foi aprovada pelo jogador. O [menu](Menu.md) continua a mesma linguagem.
+
+## Ficha · primeira entrada
+
+Na primeira entrada de um perfil, antes do Tambor, corre a cinemática **Ficha na esquadra**, aprovada pelo jogador a 18 de dezembro de 2026 na [preview](../../.runtime/previews/shadyport-ficha-01/index.html) com a música 2. O plano da saída passa diretamente para o Tambor, que é o ecrã de carregamento. O carimbo final do estudo foi retirado.
+
+- O filme é renderizado no Blender (Cycles), com o corpo animado no Clay Graph, e toca a partir de `Content/Movies/Ficha.mp4` com o plugin Electra. O código está em `Source/Shadyport/UI/ShadyportFicha.cpp`.
+- O nome fica gravado na placa. O `Ficha.mp4` tem em cima o filme e em baixo o passe de coordenadas da caixa do nome, renderizado no Blender com a mesma câmara, desfoque, *motion blur* e distorção de lente. O material `M_FichaFilme` lê o nome em `RT_FichaNome` nessas coordenadas, pixel a pixel, e pinta-o com a luz da placa. Assim, o nome mexe com a placa e fica atrás dos dedos.
+- Os scripts estão em `Tools/Ficha/`. Para refazer o filme, corre `stmap.py` no `ficha.blend` da cena, que fica só local porque usa a personagem do Humanoit, e depois `junta.py`: os fotogramas são gerados em Python e a codificação é feita no Blender. Recria os assets com `ficha_material.py` (`UnrealEditor-Cmd … -run=pythonscript -AllowCommandletRendering`). O vídeo tem 1280×1200: em cima o filme e em baixo seis painéis de 426×240 (u grosseiro, v, cobertura, duas ondas triangulares em quadratura e um cinzento de referência para o sRGB).
+- O jogo desenha por cima as legendas, a ficha da sala e o flash.
+- O filme para na placa até o nome cumprir a regra das nametags (3 a 10 letras, números, `_` ou `-`). O nome fica em `Saved/Ficha.ini` e passa a ser o nome sugerido na página da Guilda. Com `Done=1`, a cinemática não volta a aparecer. Esc salta até ao nome e, depois de assinar, até ao fim.
+- Os sons ficam em `Assets/Interface/Ficha/Audio`, com créditos do ElevenLabs. Importam-se com `UnrealEditor-Cmd.exe <Shadyport.uproject> -run=pythonscript -script=<Tools/Ficha/import_ficha.py> -unattended` e ficam no volume **Interface**.
+- Para rever sem alterar o perfil, arranca `/Game/Shadyport/Maps/Menu -game -ShadyportFichaProbe=<pasta>`. Guarda duas capturas por segundo, assina «Barqueiro», mostra a passagem para o Tambor e fecha o jogo. `-ShadyportFicha` força a cinemática e `-NoShadyportFicha` salta-a.

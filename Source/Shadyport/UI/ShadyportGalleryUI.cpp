@@ -22,6 +22,7 @@
 #include "HAL/PlatformApplicationMisc.h"
 #include "HAL/FileManager.h"
 #include "ShadyportIntro.h"
+#include "ShadyportFicha.h"
 #include "Layout/Clipping.h"
 #include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
@@ -532,6 +533,7 @@ int32 UShadyportGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G
     const auto* P=GetOwningPlayer<AShadyportGallery>();
     if (!P) return Layer;
     if (P->bFitting) return PaintStreet(*P,G,Out,Layer);
+    if (P->Ficha) return P->Ficha->Paint(G,Out,Layer);
     if (P->View==EGalleryView::Menu)
     {
         auto& Shot=P->Stage.Shot;
@@ -557,6 +559,11 @@ int32 UShadyportGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G
 FReply UShadyportGalleryUI::NativeOnKeyChar(const FGeometry&,const FCharacterEvent& E)
 {
     auto* P=GetOwningPlayer<AShadyportGallery>();
+    if (P && P->Ficha)
+    {
+        P->Ficha->Type(E.GetCharacter());
+        return FReply::Handled();
+    }
     if (P && P->bAlphaPage && P->AlphaRow==ShadyportMenu::Endpoint)
     {
         P->TypeAddress(FString::Chr(E.GetCharacter()));
@@ -579,6 +586,11 @@ FReply UShadyportGalleryUI::NativeOnKeyChar(const FGeometry&,const FCharacterEve
 FReply UShadyportGalleryUI::NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent& E)
 {
     auto* P=GetOwningPlayer<AShadyportGallery>();
+    if (P && P->Ficha)
+    {
+        if (!E.IsRepeat() || E.GetKey()==EKeys::BackSpace) P->Ficha->Key(E.GetKey());
+        return FReply::Handled();
+    }
     if (!P || !P->bShowMouseCursor) return FReply::Unhandled();
     if (P->bSettings && E.IsRepeat() && (P->SettingsPanel.Keys.bCapture ||
         (E.GetKey()!=EKeys::Up && E.GetKey()!=EKeys::Down && E.GetKey()!=EKeys::Left && E.GetKey()!=EKeys::Right)))
@@ -643,6 +655,12 @@ FReply UShadyportGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerE
 FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<AShadyportGallery>();
+    if (P && P->Ficha)
+    {
+        if (E.GetEffectingButton()==EKeys::LeftMouseButton)
+            P->Ficha->Click((G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360));
+        return FReply::Handled();
+    }
     if (P && P->IsMenuLoading()) { P->Action(E.GetEffectingButton()); return FReply::Handled(); }
     if (P && P->bSettings && P->View==EGalleryView::Menu)
     {

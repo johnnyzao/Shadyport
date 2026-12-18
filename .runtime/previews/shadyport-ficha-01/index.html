@@ -1,0 +1,55 @@
+﻿<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadyport · Ficha 01</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="ficha.css">
+<body><div class="app">
+<header>
+<div class="brand"><div class="logo">SHADYPORT</div><small>Ficha 01 · Primeira entrada</small></div>
+<nav><button class="on" id="one" data-icon="box">Inspeção</button><button id="all" data-icon="grid">Coleção</button></nav>
+<div class="row">
+<button id="entry" class="pill"><b></b><span></span></button>
+<a id="download" href="cena/Ficha-Cena.zip" download data-icon="down"><span>Cena Blender (.zip)</span></a>
+<a href="cena/Ficha-Som.zip" download data-icon="down"><span>Som ElevenLabs (.zip)</span></a>
+</div>
+</header>
+<main id="viewer">
+<div class="info" aria-live="polite"><small id="number"></small><h1 id="name">Cadastro</h1><div id="finish"></div></div>
+<small class="status" data-icon="aperture">Blender 4.5 · Cycles</small>
+<div id="frame"><div id="stage" tabindex="0" aria-label="Visor da cinemática">
+ <div id="videos"></div>
+ <div class="board" id="board"></div>
+ <div class="fx flash" id="flash"></div>
+ <div class="bars"></div>
+ <div class="slate" id="slate"><span id="slTime"></span><b>BAY DIVISION · CUSTODY</b></div>
+ <div class="sub" id="sub"></div>
+ <div class="panel namer" id="namer" hidden>
+  <label for="nameIn">Name for the board</label>
+  <input id="nameIn" maxlength="10" spellcheck="false" autocomplete="off">
+  <div class="rule" id="nameRule">3–10 letters, numbers, _ or -</div>
+  <button class="go" id="nameOk">Sign <kbd>Enter</kbd></button>
+ </div>
+ <div class="endcard" id="endcard"><div class="stamp" id="stamp"><i></i><span id="stampName"></span></div><small id="endNote"></small></div>
+</div></div>
+<div class="tools">
+ <div class="group"><button id="mPlay" class="on" title="A cena só espera pelo nome">Jogador</button><button id="mAuto" title="Demonstração contínua, sempre com o mesmo nome">Automático</button></div>
+ <div class="group">
+  <button id="restart" data-icon="restart" title="Repetir (R)" aria-label="Repetir"></button>
+  <button id="play" data-icon="play" title="Reproduzir ou pausar (Espaço)" aria-label="Reproduzir"></button>
+  <button id="skip" title="Saltar como no jogo (Esc)">Saltar</button><i></i>
+  <button class="spd" data-s=".5">0,5×</button><button class="spd on" data-s="1">1×</button></div>
+ <div class="group" title="Música de fundo (ElevenLabs Music): quatro takes"><span class="lbl">Música</span><button class="take" data-t="1">1</button><button class="take" data-t="2">2</button><button class="take" data-t="3">3</button><button class="take" data-t="4">4</button>
+ </div>
+ <div class="group"><button id="mute" data-icon="sound" title="Som (M)" aria-label="Som"></button><input id="vol" type="range" min="0" max="1" step=".05" value=".7" aria-label="Volume"><i></i><button id="full" title="Expandir (F)" aria-label="Expandir" data-icon="full"></button></div>
+</div>
+<div id="timeline"></div>
+</main>
+<div id="rail"></div>
+<section id="collection" hidden><h2>Coleção</h2><div id="grid"></div></section>
+</div>
+<script src="audio/sons.js"></script>
+<script src="planos/quads.js"></script>
+<script src="ficha.js"></script>
+</body></html>
