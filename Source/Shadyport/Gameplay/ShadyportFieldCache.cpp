@@ -2,6 +2,7 @@
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -34,8 +35,39 @@ void AShadyportFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
 
 void AShadyportFieldCache::OnRep_Kind()
 {
-    Mesh->SetWorldScale3D(Kind==Locker ? FVector(.40,.58,1.08) :
-        Kind==Person ? FVector(.41,.34,.26) : FVector(.59,.51,.43));
+    if (Kind==Person)
+    {
+        if (UStaticMesh* DropMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/SM_Duffel_Drop.SM_Duffel_Drop")))
+        {
+            Mesh->EmptyOverrideMaterials();
+            Mesh->SetStaticMesh(DropMesh);
+            Mesh->SetWorldScale3D(FVector(1.f));
+            // BeginPlay and RepNotify can both run on the receiving client.
+            if (GetNetMode()!=NM_DedicatedServer && !FindComponentByClass<UInstancedStaticMeshComponent>())
+            {
+                if (auto* Stack=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Dinheiro/SM_CashStack.SM_CashStack")))
+                {
+                    auto* Notes=NewObject<UInstancedStaticMeshComponent>(this);
+                    Notes->SetupAttachment(Mesh);
+                    Notes->SetStaticMesh(Stack);
+                    Notes->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    Notes->SetCanEverAffectNavigation(false);
+                    // Same arrangement as Duffel/Drop/drop.py, in cm with Blender Y reflected.
+                    for (int32 Layer=0; Layer<4; ++Layer)
+                        for (double X : {-6.5,6.5})
+                            for (double Y : {-3.03,3.03})
+                                Notes->AddInstance(FTransform(FRotator::ZeroRotator,FVector(X,Y,13.2+1.8*Layer),FVector(.86,.86,1)));
+                    Notes->AddInstance(FTransform(FRotator(0,-12,0),FVector(-8.1,-.2,20.4)));
+                    Notes->AddInstance(FTransform(FRotator(0,8,0),FVector(8.1,.7,20.4)));
+                    Notes->RegisterComponent();
+                }
+            }
+        }
+        else
+            Mesh->SetWorldScale3D(FVector(.41,.34,.26));
+    }
+    else
+        Mesh->SetWorldScale3D(Kind==Locker ? FVector(.40,.58,1.08) : FVector(.59,.51,.43));
     Mesh->SetVisibility(Kind!=Safe);
 }
 
@@ -62,7 +94,8 @@ bool AShadyportFieldCache::CanReach(const AShadyportCharacter& Runner) const
         if (!State || State->bLocked) return false;
     }
     FCollisionQueryParams Trace(SCENE_QUERY_STAT(FieldCacheUse),false,&Runner);
-    return !GetWorld()->LineTraceTestByChannel(Runner.GetPawnViewLocation(),GetActorLocation(),ECC_Visibility,Trace);
+    const FVector Target=Kind==Person ? Mesh->Bounds.Origin : GetActorLocation();
+    return !GetWorld()->LineTraceTestByChannel(Runner.GetPawnViewLocation(),Target,ECC_Visibility,Trace);
 }
 
 AShadyportFieldCache* AShadyportFieldCache::Nearby(const AShadyportCharacter& Runner)
@@ -80,9 +113,9 @@ AShadyportFieldCache* AShadyportFieldCache::Nearby(const AShadyportCharacter& Ru
 }
 
 AShadyportFieldCache* AShadyportFieldCache::Create(UWorld& World,EKind Type,const FVector& Position,
-    const FString& Name,TArray<FShadyportFieldItem> Contents)
+    const FString& Name,TArray<FShadyportFieldItem> Contents,FRotator Rotation)
 {
-    const FTransform Transform(FRotator::ZeroRotator,Position);
+    const FTransform Transform(Rotation,Position);
     auto* Box=World.SpawnActorDeferred<AShadyportFieldCache>(StaticClass(),Transform,nullptr,nullptr,
         ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
     if (!Box) return nullptr;

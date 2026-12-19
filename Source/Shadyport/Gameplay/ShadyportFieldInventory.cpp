@@ -707,8 +707,9 @@ void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool
         FCollisionQueryParams Trace(SCENE_QUERY_STAT(FieldDropFloor),false,Runner);
         FHitResult Floor;
         if (GetWorld()->LineTraceSingleByChannel(Floor,Origin,Origin-FVector(0,0,350),ECC_WorldStatic,Trace))
-            AShadyportFieldCache::Create(*GetWorld(),AShadyportFieldCache::Person,Floor.ImpactPoint+FVector(0,0,18),
-                PlayerState ? PlayerState->GetPlayerName() : TEXT("Operator"),Loss);
+            AShadyportFieldCache::Create(*GetWorld(),AShadyportFieldCache::Person,Floor.ImpactPoint,
+                PlayerState ? PlayerState->GetPlayerName() : TEXT("Operator"),Loss,
+                FRotationMatrix::MakeFromZX(Floor.ImpactNormal,Runner->GetActorForwardVector()).Rotator());
     }
     for (int32& Key : FieldShortcuts) if (Find(Loss,Key)) Key=0;
     // A sale or a new job takes the goods, not the ammunition or a spare pouch. Only a knockout drops them.

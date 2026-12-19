@@ -26,6 +26,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "ShadyportDropNet.inl"
 
 namespace
 {
@@ -108,6 +109,7 @@ void FShadyportDamageNet::ObserveTile(bool Blue,int Tile,double HitAt)
 
 void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportDropNet"))) return TickDropNet(Runner);
     if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportTyreNet"))) return TickTyres(Runner);
     if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportRespawnNet"))) return TickRespawn(Runner);
     UWorld* World=Runner.GetWorld();

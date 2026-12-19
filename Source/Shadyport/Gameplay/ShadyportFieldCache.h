@@ -20,7 +20,7 @@ public:
     virtual void BeginPlay() override;
     static AShadyportFieldCache* Nearby(const AShadyportCharacter& Runner);
     static AShadyportFieldCache* Create(UWorld& World, EKind Kind, const FVector& Position,
-        const FString& Name, TArray<FShadyportFieldItem> Contents);
+        const FString& Name, TArray<FShadyportFieldItem> Contents, FRotator Rotation=FRotator::ZeroRotator);
     bool CanReach(const AShadyportCharacter& Runner) const;
     static const TCHAR* Label(EKind Kind);
 
