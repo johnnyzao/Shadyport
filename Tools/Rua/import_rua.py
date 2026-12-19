@@ -50,9 +50,8 @@ class Mat:
     def out(s,n,c,p):assert EDIT.connect_material_property(n,c,p)
     def done(s):EDIT.recompile_material(s.m);assert LIB.save_loaded_asset(s.m,False);return s.m
 
-def skin(view=False):
-    # The view material is the same skin, cut to the arms for the first-person camera.
-    a=Mat('M_PeleVista',blend_mode=u.BlendMode.BLEND_MASKED) if view else Mat('M_Pele');uv=a.node(u.MaterialExpressionTextureCoordinate,-1500)
+def skin():
+    a=Mat('M_Pele');uv=a.node(u.MaterialExpressionTextureCoordinate,-1500)
     face=a.node(u.MaterialExpressionCustom,-1200,code='return float2(UV.x*2,UV.y*2048.0/1344.0);',output_type=u.CustomMaterialOutputType.CMOT_FLOAT2)
     i=u.CustomInput();i.set_editor_property('input_name','UV');face.set_editor_property('inputs',[i]);assert EDIT.connect_material_expressions(uv,'',face,'UV')
     S=a.tex('Pele','T_Pele_M2','COLOR');R=a.tex('Rugosidade','T_Pele_M_RM','MASKS' if False else 'LINEAR_COLOR');N=a.tex('Relevo','T_Pele_M_N','NORMAL')
@@ -80,9 +79,6 @@ return c;'''
     r=a.custom('return clamp(lerp(R,.72,.6*saturate((Ct*OCt+Bd*OBd)*step(UV.x,.5)*step(UV.y,1344.0/2048.0))),.34,.95);',dict(R=(R,'G'),Ct=pins['Ct'],OCt=pins['OCt'],Bd=pins['Bd'],OBd=pins['OBd'],UV=pins['UV']),'CMOT_FLOAT1')
     a.out(r,'',MP.MP_ROUGHNESS);a.out(N,'RGB',MP.MP_NORMAL)
     sp=a.scalar('Especular',.35);a.out(sp,'',MP.MP_SPECULAR)
-    if view:
-        at=a.node(u.MaterialExpressionPreSkinnedPosition,-900);hold=a.node(u.MaterialExpressionVertexInterpolator,-600);assert EDIT.connect_material_expressions(at,'',hold,'')
-        a.out(a.custom('return abs(P.x)>21 && P.z>60;',dict(P=(hold,'')),'CMOT_FLOAT1'),'',MP.MP_OPACITY_MASK)
     return a.done()
 def hair():
     a=Mat('M_Cabelo',two_sided=True,blend_mode=u.BlendMode.BLEND_MASKED,opacity_mask_clip_value=.36)
@@ -120,7 +116,7 @@ def mesh(fbx):
 u.SystemLibrary.execute_console_command(None,'Interchange.FeatureFlags.Import.FBX 0')
 if ONLY in('','tex'):
     for p in sorted((SRC/'out').glob('*.png')):texture(p)
-if ONLY in('','mat','tex'):skin();skin(True);hair();plain()
+if ONLY in('','mat','tex'):skin();hair();plain()
 if ONLY in('','mesh'):
     for p in sorted((SRC/'fbx').glob(os.environ.get('SHADYPORT_RUA_FBX','*.fbx'))):mesh(p)
 u.log('RUA_IMPORT_OK')
