@@ -231,8 +231,9 @@ void AShadyportGameMode::Eliminate(AShadyportCharacter* Victim)
     if (Victim->bKnocked) AShadyportCharacter::RecordKill(*Victim,Victim->DownCredit);
     Victim->DownCredit={};
     if (Victim->Ride) Victim->Dismount(true);
-    if (auto* PC=Cast<AShadyportPlayerController>(Victim->GetController()); PC && PC->bHasBase)
-        PC->LoseGoods(Victim,true);
+    if (auto* PC=Cast<AShadyportPlayerController>(Victim->GetController()); PC &&
+        (PC->bHasBase || (ShadyportAlpha::Equips(GetWorld()) && !ShadyportAlpha::Active(GetWorld()))))
+        PC->LoseGoods(Victim,true,true);
     if (Holder.Get()==Victim) DropCase(false);
     Victim->ReloadUntil=Victim->EquipUntil=Victim->UseStart=0;
     const auto& Block=GetGameState<AShadyportGameState>()->Block;

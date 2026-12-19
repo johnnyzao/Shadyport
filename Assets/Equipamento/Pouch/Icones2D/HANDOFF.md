@@ -9,14 +9,14 @@
 
 ## Como funciona
 
-- Veste-se com um clique e ocupa o lugar próprio no Equipment, por baixo da fila Quick. Só se usa uma de cada vez.
-- Tem 2 espaços na roxa, 4 na vermelha e 6 na dourada, um objeto por espaço. As pilhas contam como um objeto.
-- Leva só objetos de uma célula. Armas, coletes, o relógio, o saco do banco e outras pouches ficam de fora. Os consumíveis pessoais são recusados, porque já não se perdem na morte.
-- Arrasta-se para lá ou usa-se Ctrl + clique com a mochila aberta. O que está dentro não responde às teclas rápidas nem serve para recarregar.
-- Na morte, a pouch vestida fica com o jogador e com tudo lá dentro. Uma pouch guardada na mochila cai com o resto.
-- No cais, os valores de dentro são vendidos com os da mochila. Os restantes objetos ficam.
+- A pouch é uma extensão da mochila só para consumíveis. Veste-se com um clique e fica por baixo da fila Quick. Só se usa uma de cada vez.
+- Tem 2 espaços na roxa, 4 na vermelha e 6 na dourada, uma pilha por espaço. Os kits de duas células da mochila ocupam aqui um só espaço.
+- Aceita munições, cocaína, seringa, ligaduras, kits médicos, conservas, cantil, placas e kits de reparação. Recusa tudo o resto, incluindo dinheiro, seda, relógio, armas, utilitários, coletes, rádio e bússola.
+- O que está dentro usa-se como se estivesse na mochila. Responde às teclas rápidas e ao botão direito, serve para recarregar e a seringa aparece no knock. A recarga gasta primeiro as balas da mochila.
+- Na morte, ficam a pouch vestida e o que está dentro. Os consumíveis da mochila perdem-se, comprados ou encontrados, e caem na caixa do jogador.
 - Não se tira com objetos dentro, nem se troca por uma onde não caibam.
+- Numa sala Alpha-Tester, o kit volta a encher em cada vida e desconta o que ficou na pouch. A solo, no Pátio, o que se perde só volta ao reiniciar o treino.
 
-As regras estão em `MoveToFieldPouch` e `ClearFieldLoot` (`ShadyportFieldInventory.cpp`). O teste em rede é `Tests/AlphaNet.ps1`.
+As regras estão em `FitsPouch` (`ShadyportFieldGrid.cpp`), `MoveToFieldPouch`, `ClearFieldLoot` e `FieldCarried` (`ShadyportFieldInventory.cpp`). Os testes são `Tests/field_inventory.py --pouch` e `Tests/AlphaNet.ps1`.
 
-**Por fazer:** a pouch e o que guarda duram só a sessão, como o resto do inventário de campo. Não tem modelo 3D, preço nem lugar no saque.
+**Por fazer:** a pouch e o que guarda duram só a sessão. Um consumível comprado que fique lá dentro perde-se ao sair da Baía. As armas e o colete iniciais continuam a voltar em cada vida. A pouch não tem modelo 3D, preço nem lugar no saque.

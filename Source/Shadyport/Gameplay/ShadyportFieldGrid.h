@@ -50,7 +50,7 @@ namespace ShadyportFieldGrid
     inline int32 PouchSpaces(uint8 K) { return IsPouch(K) ? 2*(K-PouchBase+1) : 0; }
     // The mount of the pouch in the equipment, after the two weapons and the vest.
     inline constexpr int32 PouchMount=3;
-    // Only objects of one cell go inside.
+    // Only consumables go inside: ammunition and the supplies that are used up.
     bool FitsPouch(uint8 Kind);
     int32 HotbarSize(int32 Pack);
     bool AcceptsShortcut(int32 Cell,uint8 Kind);
@@ -99,6 +99,10 @@ namespace ShadyportFieldGrid
     int32 StackLimit(uint8 Kind);
     // The stack with room for this item: the one under its footprint at Cell, or the first one without a cell.
     int32 FindStack(const TArray<FShadyportFieldItem>& Items,const FShadyportFieldItem& Item,int32 Cell=INDEX_NONE);
+    // The pouch is a row of spaces, one object each whatever its footprint. First free space, or INDEX_NONE.
+    int32 FreePouchSpace(const TArray<FShadyportFieldItem>& Pouch,int32 Spaces);
+    // The stack of the pouch with room for this item, at that space or the first one without a space.
+    int32 FindPouchStack(const TArray<FShadyportFieldItem>& Pouch,const FShadyportFieldItem& Item,int32 Cell=INDEX_NONE);
     // Whether the pouch takes this object at this space: an empty one, a stack with room or, inside the pouch, a swap.
     bool CanPouch(const TArray<FShadyportFieldItem>& Pouch,int32 Spaces,const FShadyportFieldItem& Item,int32 Cell);
     // Adds units to the open stacks first and then to new ones. Nothing changes when they do not all fit.

@@ -469,7 +469,8 @@ bool AShadyportPlayerController::FieldOwnsDesign(uint8 Design) const
 
 bool AShadyportPlayerController::ConsumeFieldSupply(int32 Kind)
 {
-    auto* P=Find(FieldPack,FieldApplying);
+    auto& Holder=Find(FieldPouch,FieldApplying) ? FieldPouch : FieldPack;
+    auto* P=Find(Holder,FieldApplying);
     if (!P || P->Kind!=Kind || P->bPersonal) return false;
     if (P->Count>1)
     {
@@ -478,29 +479,42 @@ bool AShadyportPlayerController::ConsumeFieldSupply(int32 Kind)
         ForceNetUpdate();
         return true;
     }
-    // Cocaine keeps its hotbar slot while another bag is in the pack, so the slot can count down to the next dose.
-    const FShadyportFieldItem* Next=Kind==ShadyportTrade::Cocaine ? FieldPack.FindByPredicate([&](const FShadyportFieldItem& Item)
-        { return Item.Kind==Kind && Item.Id!=FieldApplying && !Item.bPersonal && !FieldShortcuts.Contains(Item.Id); }) : nullptr;
+    // Cocaine keeps its hotbar slot while another bag is carried, so the slot can count down to the next dose.
+    const auto Carried=FieldCarried();
+    const FShadyportFieldItem* Next=Kind==ShadyportTrade::Cocaine ? Carried.FindByPredicate([&](const FShadyportFieldItem& Item)
+        { return Item.Kind==Kind && Item.Id!=FieldApplying && !FieldShortcuts.Contains(Item.Id); }) : nullptr;
     const int32 NextId=Next ? Next->Id : 0;
     for (int32& Key : FieldShortcuts) if (Key==FieldApplying) Key=NextId;
-    Remove(FieldPack,FieldApplying);
+    Remove(Holder,FieldApplying);
     FieldApplying=0;
     ForceNetUpdate();
     return true;
+}
+
+TArray<FShadyportFieldItem> AShadyportPlayerController::FieldCarried() const
+{
+    auto Items=FieldPack;
+    Items.Append(FieldPouch);
+    return Items;
+}
+
+const FShadyportFieldItem* AShadyportPlayerController::FindCarried(int32 Id) const
+{
+    const auto* Item=Find(FieldPack,Id);
+    return Item ? Item : Find(FieldPouch,Id);
 }
 
 int32 AShadyportPlayerController::FieldLootValue() const
 {
     ShadyportTrade::Goods Loot;
     int32 Money=0;
-    for (const auto* Items : {&FieldPack,&FieldPouch})
-        for (const auto& Item : *Items)
-        {
-            if (Item.bPersonal) continue;
-            if (Item.Kind==Silk) ++Loot.Cloth;
-            if (Item.Kind==Watch) ++Loot.Watches;
-            if (Item.Kind==Cash) Money+=Item.Count;
-        }
+    for (const auto& Item : FieldPack)
+    {
+        if (Item.bPersonal) continue;
+        if (Item.Kind==Silk) ++Loot.Cloth;
+        if (Item.Kind==Watch) ++Loot.Watches;
+        if (Item.Kind==Cash) Money+=Item.Count;
+    }
     return Loot.Value()+Money;
 }
 
@@ -595,54 +609,58 @@ int32 AShadyportPlayerController::FieldPouchSpaces() const
     return Worn ? PouchSpaces(Worn->Kind) : 0;
 }
 
-void AShadyportPlayerController::SellFieldPouch()
-{
-    if (HasAuthority() && FieldPouch.RemoveAll([](const FShadyportFieldItem& Item){ return IsValuable(Item.Kind); })) ForceNetUpdate();
-}
-
-// The pouch is a row of spaces: cells 0 to 5 of a grid, limited by the pouch worn.
+// The pouch is a row of spaces, limited by the pouch worn. What is inside belongs to the pouch, not to the wallet.
 void AShadyportPlayerController::MoveToFieldPouch(AShadyportCharacter& Runner,TArray<FShadyportFieldItem>& Source,
     FShadyportFieldItem Item,int32 Cell)
 {
     const int32 Spaces=FieldPouchSpaces();
     const bool bInside=&Source==&FieldPouch;
     if (!Spaces) { CityNotice(TEXT("Equip a pouch first")); return; }
-    if (!FitsPouch(Item.Kind)) { CityNotice(TEXT("The pouch only takes items of one cell")); return; }
-    const bool bStolen=Item.bPersonal && Item.Kind==Silk;
-    if (Item.bPersonal && !bStolen) { CityNotice(TEXT("You already keep this item when you die")); return; }
-    if (Cell<INDEX_NONE || Cell>=Spaces || (bStolen && !Cloth) || (bInside && Cell==INDEX_NONE)) return;
+    if (!FitsPouch(Item.Kind)) { CityNotice(TEXT("The pouch only takes consumables")); return; }
+    if (Cell<INDEX_NONE || Cell>=Spaces || (bInside && Cell==INDEX_NONE)) return;
+    const bool bOwned=Item.bPersonal;
     const int32 Whole=Item.Count;
+    if (bOwned && ShadyportTrade::Amount(Wallet.Carry,Item.Kind)<Whole) return;
     Item.bPersonal=false;
-    for (int32 Stack=FindStack(FieldPouch,Item,Cell);Stack!=INDEX_NONE && Item.Count;
-        Stack=Cell==INDEX_NONE ? FindStack(FieldPouch,Item) : INDEX_NONE)
+    int32 Into=0;
+    for (int32 Stack=FindPouchStack(FieldPouch,Item,Cell);Stack!=INDEX_NONE && Item.Count;
+        Stack=Cell==INDEX_NONE ? FindPouchStack(FieldPouch,Item) : INDEX_NONE)
     {
         const int32 Added=FMath::Min<int32>(Item.Count,StackLimit(Item.Kind)-FieldPouch[Stack].Count);
         FieldPouch[Stack].Count+=Added;
         Item.Count-=Added;
+        Into=FieldPouch[Stack].Id;
     }
     const bool bJoined=Item.Count<Whole;
     if (bJoined)
     {
         if (Item.Count) Find(Source,Item.Id)->Count=Item.Count;
-        else Remove(Source,Item.Id);
+        else
+        {
+            // The key follows the units to the stack that took them.
+            const int32 Key=FieldShortcuts.Contains(Into) ? 0 : Into;
+            for (int32& Slot : FieldShortcuts) if (Slot==Item.Id) Slot=Key;
+            Remove(Source,Item.Id);
+        }
     }
-    if (Item.Count && (!bJoined || Cell==INDEX_NONE))
+    int32 Left=Item.Count;
+    if (Left && (!bJoined || Cell==INDEX_NONE))
     {
-        if (Cell==INDEX_NONE) Cell=FirstFit(FieldPouch,Item);
+        if (Cell==INDEX_NONE) Cell=FreePouchSpace(FieldPouch,Spaces);
+        auto* Other=FieldPouch.FindByPredicate([Cell](const FShadyportFieldItem& Entry){ return Entry.Cell==Cell; });
         if (bInside)
         {
             // Two objects of the pouch trade places.
-            if (auto* Other=FieldPouch.FindByPredicate([Cell](const FShadyportFieldItem& Entry){ return Entry.Cell==Cell; }))
-                Other->Cell=Item.Cell;
+            if (Other) Other->Cell=Item.Cell;
             Find(FieldPouch,Item.Id)->Cell=uint8(Cell);
         }
-        else if (Cell>=0 && Cell<Spaces && CanPlace(FieldPouch,Item,Cell))
+        else if (Cell!=INDEX_NONE && !Other)
         {
-            if (bStolen) --Cloth;
+            // The object keeps its identity and its key.
             Remove(Source,Item.Id);
             Item.Cell=uint8(Cell);
             FieldPouch.Add(Item);
-            Item.Count=0;
+            Left=0;
         }
         else if (!bJoined)
         {
@@ -650,23 +668,30 @@ void AShadyportPlayerController::MoveToFieldPouch(AShadyportCharacter& Runner,TA
             return;
         }
     }
-    // Nothing inside the pouch answers to a hotbar key.
-    if (!bInside && !Item.Count) for (int32& Key : FieldShortcuts) if (Key==Item.Id) Key=0;
-    if (&Source==Stock(FieldTarget.Get()) && IsValuable(Item.Kind))
-        if (auto* Identity=Runner.GetPlayerState<AShadyportPlayerState>(); Identity && Identity->Profile==ShadyportCity::Thief)
-            Identity->bWanted=true;
+    if (bOwned && Whole>Left)
+    {
+        Wallet.Carry-=ShadyportTrade::Unit(Item.Kind)*(Whole-Left);
+        ClientStatement(Wallet.Encode(),-2,0);
+    }
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(Runner);
     if (!bInside) CityNotice(FString::Printf(TEXT("%s · %s"),*Describe(Item.Kind).Name,TEXT("Pouch")));
     ForceNetUpdate();
 }
 
-void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool bDrop)
+void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool bDrop,bool bDeath)
 {
     if (!HasAuthority() || !bFieldReady) return;
     if (Runner) SyncMagazines(*Runner);
     TArray<FShadyportFieldItem> Loss;
     for (const auto& Item : FieldPack)
-        if (!Item.bPersonal && Item.Kind!=Case) Loss.Add(Item);
+        if (Item.Kind!=Case && (!Item.bPersonal || (bDeath && Supplies(Item.Kind)))) Loss.Add_GetRef(Item).bPersonal=false;
+    if (bDeath)
+    {
+        // Supplies are lost like any other object. The next sync takes them out of the backpack.
+        Wallet.Carry=0;
+        FieldPack.RemoveAll([](const FShadyportFieldItem& Item){ return Item.bPersonal && Supplies(Item.Kind); });
+        ClientStatement(Wallet.Encode(),-2,0);
+    }
     // The pouch worn stays on, with everything inside.
     for (const auto& Item : FieldEquipment)
         if (!Item.bPersonal && !IsPouch(Item.Kind))
@@ -741,11 +766,6 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         MoveToFieldPouch(*Runner,*Source,Item,Cell);
         return;
     }
-    if (Zone==EZone::Hotbar && Source==&FieldPouch)
-    {
-        CityNotice(TEXT("Take the item out of the pouch first"));
-        return;
-    }
 
     if (Zone==EZone::Hotbar)
     {
@@ -773,7 +793,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         }
         else
         {
-            if (!CanBindShortcut(FieldShortcuts,FieldPack,FieldEquipment,Item,Cell)) return;
+            if (!CanBindShortcut(FieldShortcuts,FieldCarried(),FieldEquipment,Item,Cell)) return;
             if (Previous!=INDEX_NONE) Swap(FieldShortcuts[Previous],FieldShortcuts[Cell]);
             else FieldShortcuts[Cell]=ItemId;
         }
@@ -941,8 +961,8 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             if (Item.Count) Find(*Source,ItemId)->Count=Item.Count;
             else
             {
-                // Inside the backpack the key follows the units to the stack that took them.
-                const int32 Key=Source==&FieldPack && Destination==&FieldPack && !FieldShortcuts.Contains(Into) ? Into : 0;
+                // Inside the backpack, or from the pouch, the key follows the units to the stack that took them.
+                const int32 Key=(Source==&FieldPack || Source==&FieldPouch) && Destination==&FieldPack && !FieldShortcuts.Contains(Into) ? Into : 0;
                 for (int32& Slot : FieldShortcuts) if (Slot==ItemId) Slot=Key;
                 Remove(*Source,ItemId);
             }
@@ -1037,7 +1057,7 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     if (!bFieldReady || !Bay(GetWorld()) || !Runner || Runner->Out() || Runner->HasCase()) return;
     const FShadyportFieldItem* Item=Find(FieldEquipment,ItemId);
-    if (!Item) Item=Find(FieldPack,ItemId);
+    if (!Item) Item=FindCarried(ItemId);
     if (!Item) return;
     // Knocked: only the syringe.
     if (Runner->Downed() && Item->Kind!=ShadyportTrade::Seringa) return;

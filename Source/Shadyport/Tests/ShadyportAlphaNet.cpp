@@ -139,7 +139,7 @@ FString FShadyportAlphaNet::Fault(const AShadyportPlayerController& PC,const ASh
 {
     TMap<int32,int32> Count,Stacks;
     int32 Weapons=0;
-    for (const auto* Items : {&PC.FieldPack,&PC.FieldEquipment})
+    for (const auto* Items : {&PC.FieldPack,&PC.FieldEquipment,&PC.FieldPouch})
         for (const auto& Item : *Items)
             if (ShadyportFieldGrid::IsWeapon(Item.Kind)) ++Weapons;
             else
@@ -361,7 +361,7 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
         break;
     case 1:
         {
-            // The guest wears a pouch and puts cash inside, all through the server, before the knockout.
+            // The guest wears a pouch and puts the bandages of the kit inside, all through the server, before the knockout.
             using namespace ShadyportFieldGrid;
             static int32 Packed=0;
             const auto IdOf=[&PC](uint8 Kind)
@@ -372,14 +372,13 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
             if (!Packed)
             {
                 PC.ServerAdminItem(FShadyportAdminMenu::PouchItem,0,FString(),TEXT("Pouch"),false);
-                PC.ServerAdminItem(FShadyportAdminMenu::CashStack,5000,FString(),TEXT("Cash"),false);
                 ++Packed;
             }
-            else if (Packed==1 && IdOf(PouchBase) && IdOf(Cash))
+            else if (Packed==1 && IdOf(PouchBase) && IdOf(ShadyportTrade::Dobra))
             {
                 PC.ServerFieldAccess(0,uint8(ShadyportFieldInventoryUI::EMode::Player),nullptr);
                 PC.ServerFieldMove(0,IdOf(PouchBase),uint8(ShadyportFieldInventoryUI::EZone::Equipment),INDEX_NONE);
-                PC.ServerFieldMove(0,IdOf(Cash),uint8(ShadyportFieldInventoryUI::EZone::Pouch),INDEX_NONE);
+                PC.ServerFieldMove(0,IdOf(ShadyportTrade::Dobra),uint8(ShadyportFieldInventoryUI::EZone::Pouch),INDEX_NONE);
                 PC.ServerFieldAccess(0,0,nullptr);
                 ++Packed;
             }
@@ -407,7 +406,7 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
     case 3:
         if (Runner.Out() || Runner.Armor!=100 || !Waited(1.)) return;
         if (const FString Error=Fault(PC,Runner,ShadyportAlpha::Plates); !Error.IsEmpty()) { if (Waited(8.)) Finish(Error); return; }
-        if (PC.FieldPouchSpaces()!=2 || PC.FieldPouch.Num()!=1 || PC.FieldPouch[0].Kind!=ShadyportFieldGrid::Cash || PC.FieldPouch[0].Count!=5000)
+        if (PC.FieldPouchSpaces()!=2 || PC.FieldPouch.Num()!=1 || PC.FieldPouch[0].Kind!=ShadyportTrade::Dobra || PC.FieldPouch[0].Count!=ShadyportAlpha::Bandages)
         { Finish(FString::Printf(TEXT("pouch lost after the knockout: spaces=%d inside=%d"),PC.FieldPouchSpaces(),PC.FieldPouch.Num())); return; }
         Advance(Stage,TEXT("returned-with-pouch"));
         break;

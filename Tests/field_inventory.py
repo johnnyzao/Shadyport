@@ -558,7 +558,15 @@ def exercise_pouch(probe, capture):
         probe.tap("Escape")
     probe.run("house")
     probe.run("pouchuse")
-    print("PASS / pouch: espaços, recusas, pilhas, caixa, morte e venda", flush=True)
+    print("PASS / pouch: espaços, só consumíveis, pilhas, recarga, teclas, caixa e morte", flush=True)
+    time.sleep(1)
+    probe.run("pouchheal 0")
+    time.sleep(3.5)
+    probe.run("pouchheal 1")
+    probe.run("pouchheal 2")
+    time.sleep(5.5)
+    probe.run("pouchheal 3")
+    print("PASS / pouch: ligadura e seringa usadas a partir dela, com a mochila vazia", flush=True)
 
 
 def exercise_casings(probe, capture):
@@ -642,6 +650,7 @@ def main():
     parser.add_argument("--cash", action="store_true", help="Exercise cash stacks and their pictures")
     parser.add_argument("--ammo", action="store_true", help="Exercise ammunition stacks and their pictures")
     parser.add_argument("--pouch", action="store_true", help="Exercise the pouch in its three rarities")
+    parser.add_argument("--yard-death", action="store_true", help="What a death takes in the test zone")
     parser.add_argument("--reload", action="store_true", help="Reload every weapon from the backpack")
     parser.add_argument("--casings", action="store_true", help="Every shot throws out an empty case")
     parser.add_argument("--shop", action="store_true", help="Starting kit and ammunition section in the test zone")
@@ -657,7 +666,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="field-inventory-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
         command = [
-            str(editor), str(ROOT / "Shadyport.uproject"), YARD if args.shop or args.casings else BAIA, "-game", "-RenderOffscreen",
+            str(editor), str(ROOT / "Shadyport.uproject"), YARD if args.shop or args.casings or args.yard_death else BAIA, "-game", "-RenderOffscreen",
             "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended", "-NoSteam",
             "-multiprocess", "-NoAssetRegistryCacheWrite", "-NoSaveConfig",
             "-NoAnalytics", "-NoCrashDialog", "-NoLogTimes", "-forcelogflush",
@@ -701,6 +710,11 @@ def main():
                 exercise_reload(probe)
             elif args.casings:
                 exercise_casings(probe, args.capture)
+            elif args.yard_death:
+                probe.run("state", timeout=180)
+                probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+                probe.run("yarddeath")
+                print("PASS / morte no Pátio: só fica a pouch, o kit volta ao reiniciar", flush=True)
             elif args.shop:
                 exercise_shop(probe, args.capture)
             elif args.fast_move:

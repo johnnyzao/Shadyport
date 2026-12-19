@@ -101,7 +101,8 @@ void AShadyportPlayerController::BeginSyringeHold(AShadyportCharacter& Runner)
     using namespace ShadyportTrade;
     if (!HasAuthority() || GetPawn()!=&Runner || !Runner.Downed() || Runner.Rescuer || Applying || Runner.Consuming) return;
     const bool bPersonal=Amount(Wallet.Carry,Seringa)>0;
-    const auto* Item=FieldPack.FindByPredicate([bPersonal](const FShadyportFieldItem& Entry)
+    const auto Carried=FieldCarried();
+    const auto* Item=Carried.FindByPredicate([bPersonal](const FShadyportFieldItem& Entry)
         { return Entry.Kind==Seringa && (!Entry.bPersonal || bPersonal); });
     if (!Item && !bPersonal) return;
     // While idle after a release, ConsumeEnd is the server time when progress reaches zero.
@@ -250,7 +251,9 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
     Applying=0;
     FinishGesture();
     if (Wear(Id)) { FinishOrder(Id,false); return; }
-    auto* FieldItem=FieldPack.FindByPredicate([this](const FShadyportFieldItem& Item){return Item.Id==FieldApplying;});
+    const auto InUse=[this](const FShadyportFieldItem& Item){return Item.Id==FieldApplying;};
+    auto* FieldItem=FieldPack.FindByPredicate(InUse);
+    if (!FieldItem) FieldItem=FieldPouch.FindByPredicate(InUse);
     const bool bFieldSupply=FieldItem && !FieldItem->bPersonal;
     if (bFieldSupply ? FieldItem->Kind!=Id : !Amount(Wallet.Carry,Id))
     {

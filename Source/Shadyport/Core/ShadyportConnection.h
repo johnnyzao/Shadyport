@@ -107,7 +107,8 @@ public:
     bool EquipPatioItem(AShadyportCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE);
     // Full kit of an Alpha-Tester room, on arrival and after every knockout.
     void EquipAlpha(AShadyportCharacter& Runner);
-    void ClearFieldLoot(AShadyportCharacter* Runner,bool bDrop);
+    // bDeath also takes the supplies of the player. Only the pouch worn and what is inside it stay.
+    void ClearFieldLoot(AShadyportCharacter* Runner,bool bDrop,bool bDeath=false);
     void CloseFieldInventory();
     int32 FieldLootValue() const;
     // Puts cash in the backpack, in stacks of up to ShadyportFieldGrid::CashStack. All of it or none.
@@ -127,8 +128,9 @@ public:
     bool GrantFieldPouch(int32 Pouch);
     // Spaces of the pouch worn, 0 without one.
     int32 FieldPouchSpaces() const;
-    // Takes the valuables out of the pouch once the dock has paid for them.
-    void SellFieldPouch();
+    // The pouch extends the backpack: whatever is used, reloaded or bound to a key can come from either.
+    TArray<FShadyportFieldItem> FieldCarried() const;
+    const FShadyportFieldItem* FindCarried(int32 Id) const;
     bool FieldOwnsDesign(uint8 Design) const;
     bool FieldFitsCase() const;
     bool FieldFitsTradeItem(uint8 Kind) const;
@@ -142,7 +144,7 @@ public:
     ShadyportTrade::Goods Goods() const { return {Cloth,Watches}; }
     void CityReward(uint8 Job,int32 Sale=0,bool Bank=false);
     void TradeTick(AShadyportCharacter* Runner);
-    void LoseGoods(AShadyportCharacter* Runner,bool Drop);
+    void LoseGoods(AShadyportCharacter* Runner,bool Drop,bool bDeath=false);
     void TradeMenu(bool Shop,bool Bag);
     void TradeInput(FKey Key);
     void FinishOrder(int32 Id,bool Store);

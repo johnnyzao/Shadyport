@@ -288,7 +288,6 @@ void AShadyportGameMode::CityTick(float Dt)
     }
     if (PC)
     {
-        PC->SellFieldPouch();
         if (GetNetMode()==NM_ListenServer && PC->IsLocalController()) ResetRunner(Runner);
         PC->CityReward(ShadyportCity::Thief,Sale,true);
     }

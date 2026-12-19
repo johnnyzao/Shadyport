@@ -48,7 +48,7 @@ bool AShadyportCharacter::CarriesSyringe() const
 
 bool AShadyportPlayerController::FieldCarries(uint8 Kind) const
 {
-    return FieldPack.ContainsByPredicate([Kind](const FShadyportFieldItem& Item) { return Item.Kind==Kind; });
+    return FieldCarried().ContainsByPredicate([Kind](const FShadyportFieldItem& Item) { return Item.Kind==Kind; });
 }
 
 void AShadyportCharacter::StopRescue(bool bNotice)

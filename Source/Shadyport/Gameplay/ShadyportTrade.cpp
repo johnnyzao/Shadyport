@@ -112,10 +112,10 @@ void AShadyportPlayerController::CityReward(uint8 Job,int32 Sale,bool Bank)
     ClientStatement(Wallet.Encode(),Job,Paid);
 }
 
-void AShadyportPlayerController::LoseGoods(AShadyportCharacter* Runner,bool Drop)
+void AShadyportPlayerController::LoseGoods(AShadyportCharacter* Runner,bool Drop,bool bDeath)
 {
     if (!HasAuthority()) return;
-    ClearFieldLoot(Runner,Drop);
+    ClearFieldLoot(Runner,Drop,bDeath);
     if (Drop && Goods().Any() && Runner && !Runner->Ride)
     {
         FVector Point=Runner->GetActorLocation();
@@ -222,7 +222,6 @@ void AShadyportGameMode::TradeStep()
         if ((Now-It->SaleStart)*1000<ShadyportRules::CaseState::Hold) continue;
         const int32 Sale=It->Goods().Value()+It->FieldLootValue();
         ClearJob(Runner);
-        It->SellFieldPouch();
         if (GetNetMode()==NM_ListenServer && It->IsLocalController()) ResetRunner(Runner);
         It->CityReward(ShadyportCity::Thief,Sale);
     }

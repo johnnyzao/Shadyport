@@ -86,6 +86,9 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
     Applying=FieldApplying=Meals=Bandages=0;
     Runner.Consuming=0;
     Runner.UtilityReady.Reset();
+    // A room fills the kit again for every life. Alone in the test zone, what a death took stays lost until a restart.
+    const bool bFill=!bFieldReady || ShadyportAlpha::Active(GetWorld());
+    const uint64 Left=Wallet.Carry;
     // This wallet only exists in this session. The player's vault is neither read nor written.
     Wallet={};
     // Lookout: the two-plate vest, so a plate change happens early in every duel.
@@ -98,8 +101,16 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
         Identity->MarketPack=uint8(Calafate);
         Identity->ForceNetUpdate();
     }
-    Wallet.Carry=Unit(Plate)*ShadyportAlpha::Plates+Unit(Dobra)*ShadyportAlpha::Bandages+Unit(Posto)*ShadyportAlpha::Kits+
-        Unit(Seringa)*ShadyportAlpha::Syringes+Unit(Cocaine)*ShadyportAlpha::Cocaines+Unit(Estiva)*ShadyportAlpha::RepairKits;
+    const TPair<int32,int32> Kit[]={{Plate,ShadyportAlpha::Plates},{Dobra,ShadyportAlpha::Bandages},{Posto,ShadyportAlpha::Kits},
+        {Seringa,ShadyportAlpha::Syringes},{Cocaine,ShadyportAlpha::Cocaines},{Estiva,ShadyportAlpha::RepairKits}};
+    Wallet.Carry=Left;
+    if (bFill)
+    {
+        Wallet.Carry=0;
+        // What the pouch kept counts as part of the new kit.
+        for (const auto& Supply : Kit)
+            Wallet.Carry+=Unit(Supply.Key)*FMath::Max(0,Supply.Value-ShadyportFieldGrid::Units(FieldPouch,uint8(Supply.Key)));
+    }
     // Weapons and shortcuts chosen by the player survive a knockout.
     if (!bFieldReady) BeginField(Runner);
     UpdateMarketVest(Runner,Vigia,true);
@@ -109,9 +120,10 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
     for (const uint8 Kind : {uint8(Plate),uint8(Dobra),uint8(Posto)})
     {
         const auto Bound=[&](const FShadyportFieldItem& Item){ return Item.Kind==Kind && FieldShortcuts.Contains(Item.Id); };
-        const auto* Item=FieldPack.FindByPredicate([Kind](const FShadyportFieldItem& Entry){ return Entry.Kind==Kind; });
+        const auto Carried=FieldCarried();
+        const auto* Item=Carried.FindByPredicate([Kind](const FShadyportFieldItem& Entry){ return Entry.Kind==Kind; });
         const int32 Free=ShadyportFieldGrid::FreeShortcut(FieldShortcuts,Kind);
-        if (Item && Free!=INDEX_NONE && !FieldPack.ContainsByPredicate(Bound)) FieldShortcuts[Free]=Item->Id;
+        if (Item && Free!=INDEX_NONE && !Carried.ContainsByPredicate(Bound)) FieldShortcuts[Free]=Item->Id;
     }
     FieldDefaultWeapon(Runner);
     Runner.ForceNetUpdate();
