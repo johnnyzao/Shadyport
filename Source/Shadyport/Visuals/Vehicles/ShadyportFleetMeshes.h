@@ -27,6 +27,7 @@ namespace ShadyportFleetMeshes
     struct FGeometry : FShadyportPanelSource
     {
 
+        TSharedPtr<FGeometry> Steering;
         FName Paint;
         FName BodyModel;
         TArray<FVector3f> Normals;
@@ -48,6 +49,8 @@ namespace ShadyportFleetMeshes
     // The drivable model, raised to the height of its class.
     bool PrepareGarageCar(int32 Variant);
     bool Prepare(int32 Variant,const TCHAR* Slug,const TCHAR* Paint);
+    bool WheelFace(int32 Model,FName Slot,int32 Face);
+    UStaticMesh* BuildSteering(int32 Variant,const TArray<FPart>& Parts);
     bool LoadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts);
     UStaticMesh* Build(const FGeometry& Geometry,const TArray<FVector3f>& Points);
 }

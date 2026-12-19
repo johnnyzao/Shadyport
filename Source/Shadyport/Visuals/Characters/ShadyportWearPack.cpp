@@ -5,6 +5,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "ShadyportCharacter.h"
+#include "ShadyportCar.h"
 
 void ShadyportWearPack::Apply(AShadyportCharacter* Runner,uint8 Id)
 {
@@ -68,6 +69,11 @@ void UShadyportWearPackPart::TickComponent(float DeltaTime,ELevelTick TickType,F
     Super::TickComponent(DeltaTime,TickType,ThisTickFunction);
     const USkeletalMeshComponent* Mesh=Body.Get();
     if (!Mesh || Chest==INDEX_NONE || Pelvis==INDEX_NONE) return;
+    // Stow the pack while driving so it cannot protrude through the seat or cab.
+    const auto* Runner=Cast<AShadyportCharacter>(GetOwner());
+    const bool bStowed=Runner && Runner->Ride && Runner->RideSeat==0;
+    if (bHiddenInGame!=bStowed) SetHiddenInGame(bStowed);
+    if (bStowed) return;
     const TArray<FTransform>& Pose=Mesh->GetComponentSpaceTransforms();
     if (!Pose.IsValidIndex(Chest) || !Pose.IsValidIndex(Pelvis)) return;
     // Where the pelvis sits now in the chest's bind frame (+Y is the front of the body).
