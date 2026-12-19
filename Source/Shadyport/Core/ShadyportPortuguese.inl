@@ -98,6 +98,7 @@
 {TEXT("Binding removed."),TEXT("Atalho removido.")},
 {TEXT("All keys restored to defaults."),TEXT("Todas as teclas voltaram às predefinições.")},
 {TEXT("Mouse sensitivity"),TEXT("Sensibilidade do rato")},
+{TEXT("Scope sensitivity"),TEXT("Sensibilidade da luneta")},
 {TEXT("Master volume"),TEXT("Volume geral")},
 {TEXT("Ambience"),TEXT("Ambiente")},
 {TEXT("Weapons"),TEXT("Armas")},

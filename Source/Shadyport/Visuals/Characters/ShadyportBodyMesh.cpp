@@ -1228,7 +1228,9 @@ void UShadyportBodyMesh::TickComponent(float DeltaTime,ELevelTick TickType,FActo
     // The closed cabin can occlude the driver for many frames (especially
     // the Cais). The steering IK must still run on both network peers.
     const bool bDriving=Runner && Runner->Ride;
-    const bool bRefresh=bDriving || (Runner && Runner->GetLocalRole()==ROLE_SimulatedProxy && Runner->TuckBlend>0.f);
+    // Behind the scope the own body is hidden, but its weapon still sets where the tracer starts.
+    const bool bScoped=Runner && bOwnerNoSee && Runner->IsLocallyControlled();
+    const bool bRefresh=bDriving || bScoped || (Runner && Runner->GetLocalRole()==ROLE_SimulatedProxy && Runner->TuckBlend>0.f);
     if (bRefresh || bWasTuckedProxy)
     {
         bWasTuckedProxy=bRefresh;

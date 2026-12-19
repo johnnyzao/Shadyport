@@ -312,6 +312,7 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | HUD e câmara | HUD and camera |
 | Campo de visão | Field of view |
 | Sensibilidade do rato | Mouse sensitivity |
+| Sensibilidade da luneta | Scope sensitivity |
 | Som de confirmação | Confirmation sound |
 | Volume geral | Master volume |
 | Ambiente | Ambience |

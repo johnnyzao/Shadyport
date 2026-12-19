@@ -18,6 +18,7 @@
 #include "AudioDevice.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "ShadyportCar.h"
 #include "ShadyportBlock.h"
 #include "ShadyportContact.h"
@@ -39,6 +40,11 @@
 
 // Only enabled by -ShadyportWalkthrough, one local player per test process.
 // Each process checks the state it observes through its own local controller.
+struct FShadyportScopeTest
+{
+    static FVector Barrel(const AShadyportCharacter& Runner) { return Runner.MuzzlePoint(); }
+};
+
 namespace ShadyportWalkthrough
 {
     void TickFleetNet(AShadyportCharacter& Runner);
@@ -930,6 +936,7 @@ namespace ShadyportWalkthrough
                 if (Runner.PerspectiveOptions.ShoulderMode!=EShoulderMode::Right) return Finish(false);
                 Tap(EKeys::Left);
                 Tap(EKeys::Tab); Tap(EKeys::Right);
+                Tap(EKeys::Down); Tap(EKeys::Right); // Scope sensitivity, right under the mouse.
                 Tap(EKeys::Tab);
                 for (int32 I=0;I<4;++I) Tap(EKeys::Left);
                 Advance();
@@ -952,8 +959,10 @@ namespace ShadyportWalkthrough
                 const FString Filename=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
                 Saved.Read(Filename);
                 bool bConfirmation=true,bToggle=false,bAutoReloadSaved=true;
-                float SavedSensitivity=0;
+                float SavedSensitivity=0,SavedScope=0;
                 int32 SavedVolume=0,SavedMode=INDEX_NONE;
+                if (!Saved.GetFloat(Section,TEXT("ScopeSensitivity"),SavedScope) || !FMath::IsNearlyEqual(SavedScope,1.05f,.001f))
+                    return Finish(false);
                 if (!Saved.GetFloat(Section,Sensitivity,SavedSensitivity) || !FMath::IsNearlyEqual(SavedSensitivity,.13f,.00001f) ||
                     !Saved.GetBool(Section,Confirmation,bConfirmation) || bConfirmation ||
                     !Saved.GetInt(Section,Volume,SavedVolume) || SavedVolume!=80 ||
@@ -1892,6 +1901,69 @@ namespace ShadyportWalkthrough
                 Photo(TEXT("FalesiaView.png"));
                 break;
             case 10:
+                Key(EKeys::RightMouseButton,true);
+                Changed=Now; ++Step; break;
+            case 11:
+            {
+                // The scope looks from the head, the server shoots from the same lens, and the glass has cleared.
+                if (Now-Changed<.8 || Runner.Aim<.999f) break;
+                FMinimalViewInfo Lens;
+                Runner.CalcCamera(0,Lens);
+                const double Off=FVector::Dist(Lens.Location,Runner.FindComponentByClass<UCameraComponent>()->GetComponentLocation());
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW scope=%d fov=%.1f eye_gap=%.2f look=%.3f"),
+                    Runner.ScopeView(),Lens.FOV,Off,Runner.LookScale());
+                // The scope has its own sensitivity: it scales the glass and leaves the mouse setting alone.
+                const float Mouse=Runner.Sensitivity,Before=Runner.LookScale();
+                const bool bRaised=Runner.AdjustMatchSetting(EShadyportSetting::ScopeSensitivity,1);
+                const float Raised=Runner.LookScale();
+                Runner.AdjustMatchSetting(EShadyportSetting::ScopeSensitivity,-1);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW scope_sensitivity raised=%d ratio=%.3f back=%.3f mouse=%.3f"),
+                    bRaised,Raised/Before,Runner.LookScale()/Before,Runner.Sensitivity);
+                if (!bRaised || !FMath::IsNearlyEqual(Raised/Before,1.05f,.001f) || !FMath::IsNearlyEqual(Runner.LookScale(),Before,.0001f) ||
+                    Runner.Sensitivity!=Mouse) return Finish(false);
+                if (!Runner.ScopeView() || Off>.1 || FMath::Abs(Lens.FOV-30.f)>.1f) return Finish(false);
+                Photo(TEXT("CragScope.png"));
+                break;
+            }
+            case 12:
+            {
+                static int32 Held=0;
+                if (!Held) Held=Runner.Ammo();
+                Key(EKeys::LeftMouseButton,Runner.Ammo()==Held);
+                if (Runner.Ammo()<Held) Photo(TEXT("CragScopeShot.png"));
+                break;
+            }
+            case 13:
+            {
+                // The barrel stays under the lens, standing and crouched, or the tracer would come from above.
+                static int32 Pose=0;
+                Key(EKeys::LeftMouseButton,false);
+                if (Now-Changed<1.6) break;
+                FMinimalViewInfo Lens;
+                Runner.CalcCamera(0,Lens);
+                const double Below=Lens.Location.Z-FShadyportScopeTest::Barrel(Runner).Z;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW scope_barrel crouched=%d below=%.1f height=%.1f"),int32(Runner.bIsCrouched),Below,
+                    Lens.Location.Z-Runner.GetActorLocation().Z+Runner.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+                if (!Runner.ScopeView() || Runner.bIsCrouched!=(Pose>0) || Below<3. || Below>40.) return Finish(false);
+                if (!Pose) { Pose=1; Runner.Crouch(); Changed=Now; break; }
+                Changed=Now; ++Step; break;
+            }
+            case 14:
+            {
+                static int32 Loaded=0;
+                if (!Loaded) Loaded=Runner.Ammo();
+                Key(EKeys::LeftMouseButton,Runner.Ammo()==Loaded);
+                if (Runner.Ammo()<Loaded) Photo(TEXT("CragScopeLow.png"));
+                break;
+            }
+            case 15:
+                Runner.UnCrouch();
+                Key(EKeys::LeftMouseButton,false);
+                Key(EKeys::RightMouseButton,false);
+                if (Runner.Aim>.005f) break;
+                if (Runner.ScopeView() || Runner.LookScale()!=1.f) return Finish(false);
+                Changed=Now; ++Step; break;
+            case 16:
                 if (Now-Changed>.25)
                 {
                     // Key 1 is the rifle slot and would keep Falésia, so Vaga is selected directly.
@@ -1899,12 +1971,12 @@ namespace ShadyportWalkthrough
                     Changed=Now; ++Step;
                 }
                 break;
-            case 11:
+            case 17:
                 if(Now-Changed<.8) break;
                 if(Runner.DesignIndex()!=0) return Finish(false);
                 Photo(TEXT("VagaRest.png"));
                 break;
-            case 12:
+            case 18:
                 if (Now-Changed>.25) Finish(true);
                 break;
             }

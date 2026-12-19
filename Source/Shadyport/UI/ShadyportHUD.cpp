@@ -81,6 +81,7 @@ namespace
 
         TArray<ShadyportCrosshair::FVertex> Points;
         if (State.bAlly) ShadyportCrosshair::BuildWarning(Pixel,Points);
+        else if (P.ScopeView()) return;
         else ShadyportCrosshair::Build(Style,Pixel,Dot,ShadyportCrosshair::Opening(Style,State.Move,ShotAge),Points);
         if (Points.Num()<3) return;
         const FVector2f Centre(Canvas.SizeX*.5f,Canvas.SizeY*.5f);
@@ -110,6 +111,75 @@ namespace
             Icons[Id].Reset(LoadObject<UTexture2D>(nullptr,
                 *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/T_Field_%d.T_Field_%d"),Id,Id)));
         return Icons[Id].Get();
+    }
+
+    // The Crag's scope: a round glass over a dark mask, with its own reticle. The rest of the HUD draws on top.
+    void DrawScope(UCanvas& Canvas,float Blend)
+    {
+        const FVector2D Centre(Canvas.SizeX*.5,Canvas.SizeY*.5);
+        const double R=Canvas.SizeY*.465,Far=Centre.Size()+4.,Px=FMath::Max(1.,Canvas.SizeY/1080.);
+        const FLinearColor Mask(.0035f,.005f,.008f,1.f),Clear=Mask.CopyWithNewOpacity(0.f);
+        FCanvasTriangleItem Glass(FVector2D::ZeroVector,FVector2D::ZeroVector,FVector2D::ZeroVector,GWhiteTexture);
+        Glass.TriangleList.Reset();
+        Glass.BlendMode=SE_BLEND_Translucent;
+        const auto Tri=[&](const FVector2D& A,const FVector2D& B,const FVector2D& C,const FLinearColor& CA,const FLinearColor& CB,const FLinearColor& CC)
+        {
+            FCanvasUVTri& T=Glass.TriangleList.AddDefaulted_GetRef();
+            T.V0_Pos=A; T.V1_Pos=B; T.V2_Pos=C;
+            T.V0_UV=T.V1_UV=T.V2_UV=FVector2D::ZeroVector;
+            T.V0_Color=CA; T.V1_Color=CB; T.V2_Color=CC;
+        };
+        constexpr int32 Sides=128;
+        const auto Ring=[&](double Near,double Out,const FLinearColor& In,const FLinearColor& Edge)
+        {
+            for (int32 I=0;I<Sides;++I)
+            {
+                const double A=2.*UE_DOUBLE_PI*I/Sides,B=2.*UE_DOUBLE_PI*(I+1)/Sides;
+                const FVector2D U(FMath::Cos(A),FMath::Sin(A)),V(FMath::Cos(B),FMath::Sin(B));
+                Tri(Centre+U*Near,Centre+U*Out,Centre+V*Out,In,Edge,Edge);
+                Tri(Centre+U*Near,Centre+V*Out,Centre+V*Near,In,Edge,In);
+            }
+        };
+        // The glass clears as the eye settles, which covers the cut from the shoulder.
+        const float Dark=FMath::Square(1.f-FMath::Clamp(Blend*1.5f,0.f,1.f));
+        if (Dark>.002f) Ring(0.,R,Mask.CopyWithNewOpacity(Dark),Mask.CopyWithNewOpacity(Dark));
+        Ring(R*.80,R*.97,Clear,Mask.CopyWithNewOpacity(.55f));
+        Ring(R*.97,R,Mask.CopyWithNewOpacity(.55f),Mask);
+        Ring(R,Far,Mask,Mask);
+        const auto Bar=[&](double X0,double Y0,double X1,double Y1,const FLinearColor& Color)
+        {
+            const FVector2D A=Centre+FVector2D(X0,Y0),B=Centre+FVector2D(X1,Y1);
+            Tri(A,FVector2D(B.X,A.Y),B,Color,Color,Color);
+            Tri(A,B,FVector2D(A.X,B.Y),Color,Color,Color);
+        };
+        // Dark lines with a pale edge, to read over the sand and in the shade. The middle stays open around the dot.
+        const FLinearColor Line(.004f,.007f,.012f,.95f),Halo(.94f,.96f,1.f,.22f);
+        for (const bool bEdge : {true,false})
+        {
+            const double G=bEdge ? Px : 0.;
+            const FLinearColor& Color=bEdge ? Halo : Line;
+            const double Thin=.75*Px+G,Post=2.5*Px+G,Gap=11.*Px-G,Knee=R*.52,End=R*.985;
+            const double Tick=R*.1;
+            for (const int32 Sign : {-1,1})
+            {
+                const auto Across=[&](double From,double To,double Half) { Bar(Sign>0 ? From : -To,-Half,Sign>0 ? To : -From,Half,Color); };
+                const auto Down=[&](double From,double To,double Half) { Bar(-Half,Sign>0 ? From : -To,Half,Sign>0 ? To : -From,Color); };
+                Across(Gap,Knee,Thin);
+                Across(Knee-G,End,Post);
+                // No post above, and the line stops short of the compass.
+                Down(Gap,Sign>0 ? Knee : R*.8,Thin);
+                if (Sign>0) Down(Knee-G,End,Post);
+                for (int32 I=1;I<=4;++I)
+                {
+                    const double At=Sign*Tick*I,Half=(I==2 || I==4 ? 7. : 4.)*Px+G;
+                    Bar(At-Thin,-Half,At+Thin,Half,Color);
+                    Bar(-Half,At-Thin,Half,At+Thin,Color);
+                }
+            }
+            const double Dot=2.*Px+G;
+            Bar(-Dot,-Dot,Dot,Dot,bEdge ? FLinearColor(.004f,.007f,.012f,.8f) : FLinearColor(1.f,.11f,.05f));
+        }
+        Canvas.DrawItem(Glass);
     }
 
     // Hold-to-exit ring: a faint track that fills clockwise from the top.
@@ -255,6 +325,7 @@ void AShadyportHUD::DrawHUD()
     if (bMenu || !Menu) return;
     const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
     const bool bMap=Menu->MapOpen();
+    if (!bFlashed && !bMap && P->ScopeView()) DrawScope(*Canvas,ShadyportPerspective::ScopeBlend(P->Aim));
     // Under the rest of the HUD: friend and enemy dots, and the stamped name under the crosshair.
     if (!bFlashed && !bInSmoke && !bMap) ShadyportNametags::Draw(Bruma,*PC,*P);
     // A flash can outlast the entire feed entry. Only the feed sits above the occlusion layer.

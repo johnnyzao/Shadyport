@@ -189,3 +189,9 @@ O jogador pediu a rota da M4: «Faz o que fizemos com a m4, mantem as texturas, 
 - O som, ouvido durante uma partida.
 - Rede com dois clientes, FPS, corpos Lean e Slim e o pacote Windows.
 - A preview `.runtime/previews/shadyport-crag-01` ainda mostra o ferrolho à esquerda.
+
+## Luneta · 19-12-2026
+
+Ao apontar, a Crag passa para a vista de luneta, descrita em [Câmara](../../../../Docs/Identidade/Camera.md#luneta-da-crag). `ViewTest -Render` confirmou a vista, a ampliação, o disparo e a saída. `ShoulderTest -Render` passou sem alterações nas outras vistas. Por testar: dois clientes em rede e FPS.
+
+No mesmo dia entrou a **sensibilidade da luneta** (**Definições → Controlos**, 0,10 a 3,00, base 1,00), separada da do rato. A lente passou a acompanhar a altura da arma: agachado, o cano fica 33 cm abaixo dela (7 cm de pé) e o tracer já não sai de cima. `ViewTest -Render` verifica as duas coisas e guarda `CragScopeLow.png`.

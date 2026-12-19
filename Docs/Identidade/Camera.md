@@ -31,6 +31,12 @@ No carro, o condutor e os passageiros usam a vista exterior. Entrar cancela a mi
 
 **Desde 16 de dezembro de 2026.** Ao agachar em terceira pessoa, a câmara desce de 172 para 151 cm do chão, com uma transição de cerca de 150 ms. A apontar sobre o ombro, desce de 164 para 143 cm. São os mesmos 21 cm que a arma desce, para a vista manter a altura sobre ela. Assim, quem se abriga atrás de um carro vê e dispara menos por cima dele. O tiro acompanha a altura da câmara.
 
+## Luneta da Crag
+
+**Desde 19 de dezembro de 2026**, a pedido do jogador, a Crag é a única exceção à vista sobre o ombro. Ao apontar, a câmara aproxima-se primeiro sobre o ombro e, a 90% da aproximação, passa para a cabeça da personagem e mostra a luneta. A lente acompanha a altura da arma, por isso, de pé ou agachado, o tracer sai do cano, por baixo da lente. O campo de visão desce para 30°, uma ampliação de cerca de 4× em relação aos 94° normais. O rato abranda na mesma proporção e multiplica-se por **Sensibilidade da luneta**, em **Definições → Controlos**. Vai de 0,10 a 3,00 e começa em 1,00. A sensibilidade normal do rato não muda. O modo de mira (**Segurar** ou **Alternar**) é o mesmo das outras armas. Largar a mira, recarregar ou trocar de arma devolve a vista sobre o ombro. Não há braços nem arma em primeira pessoa.
+
+Com a luneta, o servidor calcula o tiro a partir da mesma lente, o ponto de onde o jogador vê. A regra está em `ShadyportPerspective::Scoped` e vale para a câmara e para o tiro. `Tests/Walkthrough.ps1 -Scenario ViewTest -Render` confirma a posição, a ampliação e a saída, e guarda `CragScope.png` e `CragScopeShot.png`.
+
 ## Controlos no Unreal
 
 As escolhas aplicam-se à Baía e à Zona de testes. **Trocar de ombro** (N) e a mira (botão direito) reatribuem-se em **Teclas**. O rato continua ativo durante a aproximação da mira e a troca de ombro.

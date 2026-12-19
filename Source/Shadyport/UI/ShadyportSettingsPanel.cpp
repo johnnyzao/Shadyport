@@ -26,7 +26,7 @@ namespace ShadyportSettingsPanel
         constexpr FSection Sections[]={
             {TEXT("General"),{3,4,34,35,-1,-1,-1,-1}},
             {TEXT("VIDEO"),{12,13,14,15,16,-1,-1,-1}},
-            {TEXT("Controls"),{1,4,34,-1,-1,-1,-1,-1}},
+            {TEXT("Controls"),{1,45,4,34,-1,-1,-1,-1}},
             {TEXT("Audio"),{0,5,6,7,8,9,10,3}},
             {TEXT("Keys"),{-1,-1,-1,-1,-1,-1,-1,-1}},
             {TEXT("Crosshair"),{-1,-1,-1,-1,-1,-1,-1,-1}}
@@ -65,6 +65,7 @@ namespace ShadyportSettingsPanel
         static_assert(General[11]==EShadyportSetting::Shoulder && General[12]==EShadyportSetting::Resolution && General[13]==EShadyportSetting::Borderless);
         static_assert(General[34]==EShadyportSetting::AutoReload && General[35]==EShadyportSetting::Language);
         static_assert(General[36]==EShadyportSetting::NametagNames && General[40]==EShadyportSetting::Guild && General[44]==EShadyportSetting::GuildColor);
+        static_assert(General[45]==EShadyportSetting::ScopeSensitivity);
         // Rows drawn as choice buttons: Ombro (Right, Left).
         bool IsChoice(int32 Row)
         {

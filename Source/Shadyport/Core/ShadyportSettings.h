@@ -5,7 +5,7 @@
 
 enum class EShadyportSetting : uint8
 {
-    Fov, Sensitivity, Confirmation, Volume, AimBehavior, Shoulder, AutoReload,
+    Fov, Sensitivity, Confirmation, Volume, AimBehavior, Shoulder, AutoReload, ScopeSensitivity,
     Resolution, Borderless, Language,
     Environment, Weapons, Impacts, Eliminations, Effects, Interface,
     VSync, FrameCap, RenderScale, HudScale, Preset, Texture, Shadow, ViewDistance, Reflection, Shading, VisualEffect, Foliage, PostProcessing, AntiAliasing, Method, Sharpness, Blur, Bloom, Dof, Anisotropy,
@@ -53,6 +53,11 @@ namespace ShadyportSettings
         bool AtLimit(EShadyportSetting Setting,int32 Direction) const;
         static const TCHAR* Label(EShadyportSetting Setting);
     };
+
+    // Mouse multiplier through the Crag's scope. At 1 the mouse slows down exactly as much as the glass zooms.
+    inline constexpr float ScopeLeast=.1f, ScopeMost=3.f, ScopeNotch=.05f;
+    float ScopeSensitivity();
+    bool SetScopeSensitivity(float Value);
 
     void Save();
     // Every window shares one settings file and the engine rewrites all of it on exit.

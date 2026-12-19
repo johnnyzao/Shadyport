@@ -78,6 +78,9 @@ public:
     float Aim = 0;
     // What opens a dynamic crosshair: the movement spread and the time since the last local shot.
     float CrosshairSpread() const { return MovementSpread(); }
+    // Looking through the Crag's scope, and the mouse scale that goes with its zoom.
+    bool ScopeView() const;
+    float LookScale() const;
     double ShotAge() const { return Clock()-LastShotAt; }
     UPROPERTY(Replicated) bool bTucked = false;
     float TuckBlend = 0;
@@ -161,6 +164,7 @@ public:
     friend struct FShadyportStreetRun;
     friend struct FShadyportLowShotTest;
     friend struct FShadyportAimPoseTest;
+    friend struct FShadyportScopeTest;
     friend struct FShadyportPoseMotionTest;
     friend struct FShadyportConsumeTest;
     // Caldeira. Slot zero leaves the previous loadout in the player's hands.

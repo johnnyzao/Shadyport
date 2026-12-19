@@ -426,7 +426,19 @@ FVector AShadyportCharacter::ShoulderCamera(const FVector& Eye,const FRotator& L
     const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
     FRotator Unused;
     return ShadyportPerspective::Place(*GetWorld(),this,Eye,Look,ShoulderAim,Unused,
-        Body->ShoulderHeight()-EyeAboveFeet,Side);
+        Body->ShoulderHeight()-EyeAboveFeet,Side,ShadyportPerspective::Scoped(DesignIndex(),ShoulderAim));
+}
+
+bool AShadyportCharacter::ScopeView() const
+{
+    return OnFootNow() && !Utility && ShadyportPerspective::Scoped(DesignIndex(),Aim);
+}
+
+float AShadyportCharacter::LookScale() const
+{
+    // Through the glass, the same hand movement crosses the same share of the screen, times the player's own scope sensitivity.
+    if (!ScopeView()) return 1.f;
+    return ShadyportSettings::ScopeSensitivity()*FMath::Tan(FMath::DegreesToRadians(ShadyportPerspective::ScopeFov*.5f))/FMath::Tan(FMath::DegreesToRadians(BaseFov*.5f));
 }
 
 void AShadyportCharacter::UpdateShoulder(float DeltaSeconds)
@@ -493,7 +505,7 @@ void AShadyportCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
         View.Location=ShoulderCamera(Eye,Look,Aim,Shoulder.Side());
         // In a tight corner the lens falls back to the eye: hide the own body instead of looking out of the head.
         SetOwnBodyHidden(FVector::DistSquared(View.Location,Eye)<FMath::Square(88.));
-        View.FOV=BaseFov-9.f*Aim;
+        View.FOV=ScopeView() ? FMath::Lerp(45.f,ShadyportPerspective::ScopeFov,ShadyportPerspective::ScopeBlend(Aim)) : BaseFov-9.f*Aim;
         return;
     }
     const FVector Anchor=GetActorLocation();

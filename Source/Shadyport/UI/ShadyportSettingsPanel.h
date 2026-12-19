@@ -51,7 +51,8 @@ namespace ShadyportSettingsPanel
         EShadyportSetting::GuildShape,
         EShadyportSetting::GuildSymbol,
         EShadyportSetting::GuildAccent,
-        EShadyportSetting::GuildColor
+        EShadyportSetting::GuildColor,
+        EShadyportSetting::ScopeSensitivity
     };
     inline constexpr int32 KeyExtras=2;
 
