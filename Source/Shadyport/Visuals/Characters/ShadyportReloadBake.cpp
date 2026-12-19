@@ -32,7 +32,7 @@ namespace
         {7.,21.,-.5,2.6,16.3}, // Salina
         {9.,23.,-4.5,1.2,13.}, // Crag (imported already split beside the art)
         {-5.,5.,-16.,-2.9,17.}, // Duna
-        {-11.,-4.5,-19.,-8.,9.}, // Norte
+        {-4.,6.,-17.,-6.,9.}, // Northwind (imported already split beside the art)
         {14.,32.,-.05,2.,22.}, // Basalto
         {8.,16.,-9.,-1.,9.}, // Riptide (imported already split beside the art)
     };

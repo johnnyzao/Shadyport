@@ -2,9 +2,58 @@
 
 Substitui o modelo da **Norte** (slot e id interno `Norte`, nome no jogo **Northwind**) pela SMG dos conceitos
 `output/concepts/northwind_mp7_concept.jpg` (vista lateral limpa, usada no Tripo) e `icon_mp7_northwind.jpg`.
-**Nada foi integrado**: sem edições em `Source/`, `Config/` ou `Content/`, sem Unreal aberto, sem commits.
+As secções 1 a 7 descrevem o estudo de 18/12, com a malha leve.
 
-Estado: **Validado pelo jogador, pronto para integrar** (18/12/2026, «Podes avançar»). Modelo pronto. Som aprovado pelo jogador a 18/12/2026: disparo **Ferrolho** (`Audio/disparo_ferrolho.wav`) e recarga **Direto 06** (`07-norte.wav`), ver §4. Preview provisória (render Blender).
+Estado: **integrada com a malha original HD a 19/12/2026 e aprovada pelo jogador no jogo.** O que vale está em «Integração no jogo».
+
+## Integração no jogo · malha original HD
+
+Feita a 19/12/2026 a pedido do jogador, com a receita da Breaker, da Ember, da Crag, da Dune e da Riptide. Substitui os valores propostos na secção 3 e no `INTEGRACAO.md`.
+
+**Recursos**
+
+- `acabamento_northwind_hd.py` parte do `Northwind_Tripo_Original.glb` e grava `HD/Northwind.blend` e `Unreal_HD/`. Não reduz a malha: corpo com 458 166 triângulos e carregador com 39 760, ambos fechados, com 0 arestas abertas.
+- O corte do carregador é horizontal, logo abaixo do rebordo do punho (z = -6,67 cm). As duas faces do corte estão tapadas no preto do polímero.
+- **Coronha recolhida:** aberta, entrava 10 a 20 cm no ombro ao apontar (visto pelo jogador a 19/12). Saíram o braço e o esqueleto e a chapa encosta à caixa. A arma passa de 76 para 59 cm. Para voltar atrás, retira o bloco «Coronha recolhida» do `acabamento_northwind_hd.py`.
+- A mira holográfica, as miras rebatíveis, o silenciador e a chapa da coronha ficam no corpo, porque nenhuma ação do jogo os move.
+- `import_northwind.py` importa três malhas com Nanite, o `M_Northwind`, as três texturas originais e os dois sons para `/Game/Shadyport/Equipamento/Armas/Northwind/`.
+- Sons aprovados: disparo Ferrolho e disparo a vazio. A recarga continua a ser a Direto 06 que já estava no jogo.
+
+**Código**
+
+| Ficheiro | Valor |
+| --- | --- |
+| `ShadyportEstaleiro.h` | Índice 5, `Norte`/`Northwind`, acabamento «Light alloy and black» (Liga clara e preto), centro {0,0,0}, Tag {-1,-2.95,7}, ganho do disparo 1. |
+| `BodyGrip` | (2; -1; 2,3) cm e 3,8° para alinhar o cano com a mira, como na Dune e na Riptide. O indicador fica no gatilho. |
+| `ShadyportSupportGrip.cpp`, `ShadyportBodyMesh.cpp` | {17, 20, 10, 0, 6.85, 3.14, 3.1, 30}: ao apontar, a mão de apoio passa a segurar o guarda-mão. |
+| `ShadyportReloadBake.cpp` | Carregador {-4,6,-17,-6,9}. O movimento da recarga não mudou. |
+| `ShadyportAccessories.cpp` | {-2.5, 2, -12.2, 6.5, .36, 4.8}. |
+| `ShadyportKillIcons.h` | Silhueta com a coronha recolhida, gerada por `Tools/kill_icons.cjs` a partir do `SM_Northwind_Silhueta.glb`. |
+
+Dano, cadência (70 ms), abertura, preço (950) e saque ficam iguais.
+
+**Validação a 19/12/2026, na cópia isolada 2, com a coronha recolhida e a pega final**
+
+- `NORTHWIND_IMPORT PASS`, com o PCM igual aos WAV aprovados (±1 passo). Compilação sem erros na cópia e na raiz. `Tests/idiomas.py`: 0 problemas.
+- `-ShadyportPoseMotionTest -PoseWeapon=5`: PASS, 11 ações nos dois ombros, com e sem acessórios. Capturas vistas: coronha à frente do ombro, mão de apoio no guarda-mão, carregador separado na recarga e os três acessórios da opção 2 no sítio.
+- `Shadyport.TestDamageZones`: PASS, 174/174.
+- `Walkthrough ViewTest -Render` (Breaker, Ember e Crag): PASS, sem regressão.
+- Pele contra a malha HD no corpo de rua, penetração máxima em cm:
+
+| Ação | Mão que segura | Outras partes |
+| --- | --- | --- |
+| Porte parado | 1,13 (ombro direito), 1,17 (esquerdo) | — |
+| Corrida e sprint | 0,93 | antebraço 1,24 |
+| Porte a andar | 0,90 | antebraço 1,34 |
+| Mira parada | 1,34 | chapa 2,3 para lá da superfície do ombro |
+| Mira a andar | 1,88 (dedo médio) | igual à mira parada |
+| Recarga | 2,03 (anelar) | chapa sem tocar no corpo |
+
+**Fora do limite de 1,2 cm:** mira, recarga e antebraço. A pose dos dedos é partilhada com as outras armas.
+
+**Por verificar:** rede com dois clientes, FPS, corpos Lean e Slim, as outras opções de acessórios, a rajada ouvida dentro do jogo e o pacote Windows.
+
+**Aprovado pelo jogador a 19/12/2026, visto no jogo:** a pega, a coronha recolhida e o aspeto.
 
 ## 1. Ficheiros
 

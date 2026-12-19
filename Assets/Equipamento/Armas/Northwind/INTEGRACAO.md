@@ -1,5 +1,7 @@
 # Northwind · edições exatas para a integração (preparado a 18/12/2026, não aplicado)
 
+> **Ultrapassado a 19/12/2026.** A integração foi feita com a malha original HD e outros valores. Ver «Integração no jogo» no [HANDOFF](HANDOFF.md).
+
 Só aplicar quando o orquestrador der a vez (depois da Dune). Nada disto foi editado em `Source/` nem `Content/`.
 
 ## 1. `Source/Shadyport/Gameplay/Equipment/ShadyportEstaleiro.h` (linha 41)

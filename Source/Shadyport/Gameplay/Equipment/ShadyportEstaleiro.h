@@ -47,7 +47,11 @@ namespace Estaleiro
             TEXT("/Game/Shadyport/Equipamento/Armas/Dune/SM_Dune"),
             TEXT("/Game/Shadyport/Equipamento/Armas/Dune/Estaleiro_Dune_Disparo"),1.f,
             TEXT("/Game/Shadyport/Equipamento/Armas/Dune/Estaleiro_Dune_Vazio")},
-        {TEXT("Norte"),TEXT("Northwind"),TEXT("Petrol blue"),TEXT("mint"),.72f,.13f,19,{5,0,1},{-6,-2.9,6}},
+        // Northwind: the pivot is the palm on the grip, as in the Breaker.
+        {TEXT("Norte"),TEXT("Northwind"),TEXT("Light alloy and black"),TEXT("mint"),.72f,.13f,19,{0,0,0},{-1,-2.95,7},
+            TEXT("/Game/Shadyport/Equipamento/Armas/Northwind/SM_Northwind"),
+            TEXT("/Game/Shadyport/Equipamento/Armas/Northwind/Estaleiro_Northwind_Disparo"),1.f,
+            TEXT("/Game/Shadyport/Equipamento/Armas/Northwind/Estaleiro_Northwind_Vazio")},
         {TEXT("Basalto"),TEXT("Basalt"),TEXT("Oxide and wood"),TEXT("light"),1.37f,.25f,18,{18,0,5},{-10,-3.2,1}},
         // Riptide: the pivot is on the grip axis, just under the trigger guard.
         {TEXT("Corrente"),TEXT("Riptide"),TEXT("Gunmetal and black"),TEXT("cyan"),.78f,.14f,20,{0,0,0},{12,-3.2,6},
@@ -82,6 +86,12 @@ namespace Estaleiro
         if (Model==4)
         {
             Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(1.4,-1.5,4.1)));
+            Grip.SetRotation(Grip.GetRotation()*FRotator(0,3.8,0).Quaternion());
+        }
+        // Northwind: measured on the street body, with the same turn as the Dune.
+        if (Model==5)
+        {
+            Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(2,-1,2.3)));
             Grip.SetRotation(Grip.GetRotation()*FRotator(0,3.8,0).Quaternion());
         }
         // Riptide: measured on the street body. The fingers close round the grip instead of through it and the

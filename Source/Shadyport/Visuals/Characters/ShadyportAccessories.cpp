@@ -39,11 +39,11 @@ namespace ShadyportAccessories
     }
 
     // Display meshes have no sockets. These art offsets are in the local space of each
-    // approved mesh, shared by all camera views. The pivots of the Breaker, the Ember and the Crag are the palm on the grip.
+    // approved mesh, shared by all camera views. The pivots of the Breaker, the Ember, the Crag and the Northwind are the palm on the grip.
     struct FLayout { double Crown, BaseX, BaseZ, TipZ, Scale, Recess; };
     static constexpr FLayout Layout[Models]={
         {10.8,18.,-7.1,13.4,.40,3.2}, {7,1.6,-9,6.4,.31,1.25}, {-6,-14,-11,4.8,.39,.2},
-        {16.,16.1,-1.,9.,.38,8.1}, {6,18.3,-7.1,6.1,.41,1.8}, {-4,-7,-15,9.5,.36,4.1}, {-9,-5,-5,4.3,.39,.35},
+        {16.,16.1,-1.,9.,.38,8.1}, {6,18.3,-7.1,6.1,.41,1.8}, {-2.5,2.,-12.2,6.5,.36,4.8}, {-9,-5,-5,4.3,.39,.35},
         {11.,11.5,-7.5,10.9,.38,4.3}};
     static FVector DetailScale(int32 Model,int32 Option)
     {

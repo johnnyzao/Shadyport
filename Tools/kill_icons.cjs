@@ -2,7 +2,7 @@ const fs=require('fs')
 let out='#pragma once\n// Generated from the Estaleiro GLBs by Tools/kill_icons.cjs. Coordinates on a 55 x 22 HUD grid.\nnamespace ShadyportKillIcons\n{\n    struct FSpan { uint8 X,Y,W,H; };\n'
 const names=['Vaga','Brasa','Salina','Falesia','Duna','Norte','Basalto','Corrente']
 // Later weapons keep their GLB in their own folder; flip when the barrel points along +X.
-const own={Corrente:{file:'Assets/Equipamento/Armas/Riptide/SM_Riptide.glb',flip:-1}}
+const own={Norte:{file:'Assets/Equipamento/Armas/Northwind/SM_Northwind_Silhueta.glb',flip:-1},Corrente:{file:'Assets/Equipamento/Armas/Riptide/SM_Riptide.glb',flip:-1}}
 for(const name of names){
  const b=fs.readFileSync(own[name]?.file||'Assets/Armas/Estaleiro/Modelos/'+name+'.glb'), end=20+b.readUInt32LE(12), j=JSON.parse(b.toString('utf8',20,end))
  function data(id){const a=j.accessors[id],v=j.bufferViews[a.bufferView],T=({5126:Float32Array,5123:Uint16Array,5125:Uint32Array})[a.componentType];return new T(b.buffer,b.byteOffset+end+8+(v.byteOffset||0)+(a.byteOffset||0),a.count*(a.type=='VEC3'?3:1))}

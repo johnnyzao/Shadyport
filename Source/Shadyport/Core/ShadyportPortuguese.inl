@@ -160,7 +160,7 @@
 {TEXT("Dune"),TEXT("Duna")},
 {TEXT("Wood and steel"),TEXT("Madeira e aço")},
 {TEXT("Northwind"),TEXT("Norte")},
-{TEXT("Petrol blue"),TEXT("Azul-petróleo")},
+{TEXT("Light alloy and black"),TEXT("Liga clara e preto")},
 {TEXT("Basalt"),TEXT("Basalto")},
 {TEXT("Oxide and wood"),TEXT("Óxido e madeira")},
 {TEXT("Riptide"),TEXT("Corrente")},
