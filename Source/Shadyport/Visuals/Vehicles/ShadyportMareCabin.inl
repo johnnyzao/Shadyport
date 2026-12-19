@@ -1,3 +1,4 @@
+#include "ShadyportPassengerPose.h"
 // Fit the existing fleet upholstery and instruments to the GT's lower
 // driving position. Add them to the shared rest mesh so panel contacts,
 // deformations and rendered geometry all see the same cabin.
@@ -92,8 +93,8 @@ namespace MareCabin
                 const auto* V=Donor.Points.GetData()+Index;
                 const auto Centre=(V[0]+V[1]+V[2])/3.f;
                 // Exclude the compact's roof lining, outer trim and rear bench.
-                const bool RearCentre=Slot=="fabric" && Centre.X<-50.f && FMath::Abs(Centre.Y)<15.f && (Index-Begin)>=3120*3;
-                if (Centre.Z>131.f || Centre.Z<60.f || (Centre.X<-38.f && !RearCentre) ||
+                const bool RearPad=Slot=="fabric" && Centre.X<-50.f && FMath::Abs(Centre.Y)<15.f && (Index-Begin)>=3120*3;
+                if (Centre.Z>131.f || Centre.Z<60.f || (Centre.X<-38.f && !RearPad) ||
                     Centre.X>70.f || FMath::Abs(Centre.Y)>65.f) continue;
                 if (Slot=="bluecloth" && FMath::Abs(Centre.Y)>60.f && Centre.X<20.f) continue;
                 // Retain whole cushions, including their seams and headrest posts.
@@ -104,16 +105,27 @@ namespace MareCabin
                 FVector3f P[3],N[3];
                 for (int32 I=0;I<3;++I)
                 {
-                    P[I]=V[I]*Scale+FVector3f(RearCentre ? -11.f : Seat ? -19.f : 10.f,0,-13.f);
+                    P[I]=V[I]*Scale+FVector3f(RearPad ? -11.f : Seat ? -19.f : 10.f,0,-13.f);
                     const int32 Face=(Index-Begin)/3;
+                    const bool PassengerSeat=(Slot=="fabric" && Face>=1740 && Face<2400) ||
+                        (Slot=="bluecloth" && Face>=480 && Face<660) ||
+                        (Slot=="thread" && Face>=240 && Face<360) || (Slot=="rotor" && Face>=444 && Face<516);
                     const bool DriverSeat=(Slot=="fabric" && Face>=240 && Face<900) ||
                         (Slot=="bluecloth" && Face>=60 && Face<240) ||
                         (Slot=="thread" && Face<120) || (Slot=="rotor" && Face>=120 && Face<192);
-                    if (DriverSeat)
+                    if (DriverSeat || PassengerSeat)
                     {
-                        const bool Pan=(Slot=="fabric" && Face<300) || (Slot=="bluecloth" && Face<120);
+                        const bool Pan=(Slot=="fabric" && Face<(PassengerSeat ? 1800 : 300)) || (Slot=="bluecloth" && Face<(PassengerSeat ? 540 : 120));
                         P[I].X=V[I].X-(Pan ? 9.f : 29.f+4.f*FMath::SmoothStep(76.f,90.f,V[I].Z));
                         P[I].Z=float(ShadyportFleetHeight::Restore(0,26.5+(V[I].Z-76.)*(Pan ? 1. : 1.84))-14.);
+                    }
+                    if (PassengerSeat) P[I].X+=float(ShadyportPassengerPose::FrontSlide(0));
+                    if (RearPad)
+                    {
+                        constexpr auto Rear=ShadyportPassengerPose::Fit(0,2);
+                        P[I].X=V[I].X+float(Rear.X+(Face<3180 ? 84. : 74.));
+                        P[I].Y+=float(Rear.Y);
+                        P[I].Z=float(ShadyportFleetHeight::Restore(0,ShadyportPassengerPose::RearTop(0)+V[I].Z-ShadyportPassengerPose::DonorPanTop)-14.);
                     }
                     N[I]=(Donor.Normals[Index+I]/Scale).GetSafeNormal();
                 }

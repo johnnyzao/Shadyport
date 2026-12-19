@@ -10,7 +10,7 @@
 #include "Animation/Skeleton.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportCar.h"
-#include "ShadyportDrivingPose.h"
+#include "ShadyportPassengerPose.h"
 #include "ShadyportBlockShop.h"
 #include "ShadyportImpactRules.h"
 #include "ShadyportRiseClip.h"
@@ -347,6 +347,61 @@ namespace
         const FVector Calf=Pose[End].GetLocation()-Pose[Mid].GetLocation();
         TransformBranch(Pose,Ref,Mid,FQuat::FindBetweenVectors(Calf,Origin+Axis*Distance-Knee),Pose[Mid].GetLocation());
     }
+    void AlignSeatedPalm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 I,
+        FVector Forward,FVector Across,const FVector* RimOutside=nullptr)
+    {
+        const auto& Arm=Arms[I];
+        const int32 Wrist=Ref.FindBoneIndex(Arm.End),Elbow=Ref.FindBoneIndex(Arm.Lower);
+        const int32 Shoulder=Ref.FindBoneIndex(Arm.Upper);
+        if (!Pose.IsValidIndex(Wrist) || !Pose.IsValidIndex(Elbow) || !Pose.IsValidIndex(Shoulder)) return;
+        const int32 Middle=Ref.FindBoneIndex(I==0 ? TEXT("middle_01_l") : TEXT("middle_01_r"));
+        const int32 Index=Ref.FindBoneIndex(I==0 ? TEXT("index_01_l") : TEXT("index_01_r"));
+        const int32 Pinky=Ref.FindBoneIndex(I==0 ? TEXT("pinky_01_l") : TEXT("pinky_01_r"));
+        if (!Pose.IsValidIndex(Middle) || !Pose.IsValidIndex(Index) || !Pose.IsValidIndex(Pinky)) return;
+        const FVector Origin=Pose[Wrist].GetLocation();
+        const FVector Aim=Pose[Middle].GetLocation()-Origin;
+        const FVector Span=Pose[Index].GetLocation()-Pose[Pinky].GetLocation();
+        const FQuat Palm=FRotationMatrix::MakeFromXY(Aim,Span).ToQuat();
+        const FVector Axis=(Origin-Pose[Elbow].GetLocation()).GetSafeNormal();
+        const FVector Neutral=FVector::VectorPlaneProject(Pose[Shoulder].GetLocation()-Pose[Elbow].GetLocation(),Axis).GetSafeNormal();
+        const FVector Thumb=FVector::VectorPlaneProject(Across,Axis).GetSafeNormal();
+        if (!RimOutside)
+        {
+            // Keep the fingers along the thigh, with the thumb towards
+            // the other knee. Limit lateral deviation relative to the arm.
+            const double Deviation=FMath::Asin(FMath::Clamp(Forward|Thumb,-1.,1.));
+            const FVector Sagittal=FVector::VectorPlaneProject(Forward,Thumb).GetSafeNormal();
+            const double Bend=FMath::Atan2(Thumb|(Axis^Sagittal),Axis|Sagittal);
+            const double SideAngle=FMath::Clamp(Deviation,-FMath::DegreesToRadians(24.),FMath::DegreesToRadians(24.));
+            const FVector Pitch=FQuat(Thumb,FMath::Clamp(Bend,-1.15,1.15)).RotateVector(Axis);
+            Forward=Pitch*FMath::Cos(SideAngle)+Thumb*FMath::Sin(SideAngle);
+            Across=Thumb;
+        }
+        const double Roll=FMath::Atan2(Axis|(Neutral^Thumb),Neutral|Thumb);
+        const double MaxRoll=FMath::DegreesToRadians(95.);
+        const FQuat Limit(Axis,FMath::Clamp(Roll,-MaxRoll,MaxRoll)-Roll);
+        Forward=Limit.RotateVector(Forward);
+        Across=Limit.RotateVector(Across);
+        const FQuat Desired=FRotationMatrix::MakeFromXY(Forward,Across).ToQuat();
+        const FQuat Rotate=(Desired*Palm.Inverse()).GetNormalized();
+        // The twist bones are siblings of the wrist, one and two thirds
+        // down the forearm. Share only axial roll, never the wrist bend.
+        const FVector Before=FVector::VectorPlaneProject(Palm.GetAxisY(),Axis).GetSafeNormal();
+        const FVector After=Limit.RotateVector(Thumb);
+        const double Twist=FMath::Clamp(FMath::Atan2(Axis|(Before^After),Before|After),-MaxRoll,MaxRoll);
+        static const FName Twists[2][2]={
+            {TEXT("lowerarm_twist_02_l"),TEXT("lowerarm_twist_01_l")},
+            {TEXT("lowerarm_twist_02_r"),TEXT("lowerarm_twist_01_r")}};
+        for (int32 J=0;J<2;++J)
+        {
+            const int32 Bone=Ref.FindBoneIndex(Twists[I][J]);
+            if (Pose.IsValidIndex(Bone))
+                TransformBranch(Pose,Ref,Bone,FQuat(Axis,Twist*(J+1)/3.),Pose[Bone].GetLocation());
+        }
+        TransformBranch(Pose,Ref,Wrist,Rotate,Origin);
+        if (RimOutside) CloseWheelGrip(Pose,Ref,I,Forward,Across,Limit.RotateVector(-*RimOutside));
+    }
+
     template<class TMemory>
     void HoldWheel(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 I,
         const FWheelGrip& Grip,double Scale)
@@ -355,9 +410,6 @@ namespace
         const int32 Wrist=Ref.FindBoneIndex(Arm.End),Elbow=Ref.FindBoneIndex(Arm.Lower);
         const int32 Collar=Ref.FindBoneIndex(I==0 ? TEXT("clavicle_l") : TEXT("clavicle_r"));
         const int32 Shoulder=Ref.FindBoneIndex(Arm.Upper);
-        const int32 Middle=Ref.FindBoneIndex(I==0 ? TEXT("middle_01_l") : TEXT("middle_01_r"));
-        const int32 Index=Ref.FindBoneIndex(I==0 ? TEXT("index_01_l") : TEXT("index_01_r"));
-        const int32 Pinky=Ref.FindBoneIndex(I==0 ? TEXT("pinky_01_l") : TEXT("pinky_01_r"));
         if (!Pose.IsValidIndex(Wrist) || !Pose.IsValidIndex(Elbow) || !Pose.IsValidIndex(Shoulder)) return;
         // The standing idle pulls one shoulder back. Protract the collar
         // towards the wheel and let it rise slightly with the higher hand.
@@ -407,37 +459,7 @@ namespace
         }
         TMemory Memory;
         Reach(Pose,Ref,Arm,Target,Pole,1.f,0.,0.,Memory,0.,true);
-        if (!Pose.IsValidIndex(Middle) || !Pose.IsValidIndex(Index) || !Pose.IsValidIndex(Pinky)) return;
-        const FVector Origin=Pose[Wrist].GetLocation();
-        const FVector Aim=Pose[Middle].GetLocation()-Origin;
-        const FVector Span=Pose[Index].GetLocation()-Pose[Pinky].GetLocation();
-        const FQuat Palm=FRotationMatrix::MakeFromXY(Aim,Span).ToQuat();
-        const FVector Axis=(Origin-Pose[Elbow].GetLocation()).GetSafeNormal();
-        const FVector Neutral=FVector::VectorPlaneProject(Pose[Shoulder].GetLocation()-Pose[Elbow].GetLocation(),Axis).GetSafeNormal();
-        const FVector Thumb=FVector::VectorPlaneProject(Across,Axis).GetSafeNormal();
-        const double Roll=FMath::Atan2(Axis|(Neutral^Thumb),Neutral|Thumb);
-        const double MaxRoll=FMath::DegreesToRadians(95.);
-        const FQuat Limit(Axis,FMath::Clamp(Roll,-MaxRoll,MaxRoll)-Roll);
-        Forward=Limit.RotateVector(Forward);
-        Across=Limit.RotateVector(Across);
-        const FQuat Desired=FRotationMatrix::MakeFromXY(Forward,Across).ToQuat();
-        const FQuat Rotate=(Desired*Palm.Inverse()).GetNormalized();
-        // The twist bones are siblings of the wrist, one and two thirds
-        // down the forearm. Share only axial roll, never the wrist bend.
-        const FVector Before=FVector::VectorPlaneProject(Palm.GetAxisY(),Axis).GetSafeNormal();
-        const FVector After=Limit.RotateVector(Thumb);
-        const double Twist=FMath::Clamp(FMath::Atan2(Axis|(Before^After),Before|After),-MaxRoll,MaxRoll);
-        static const FName Twists[2][2]={
-            {TEXT("lowerarm_twist_02_l"),TEXT("lowerarm_twist_01_l")},
-            {TEXT("lowerarm_twist_02_r"),TEXT("lowerarm_twist_01_r")}};
-        for (int32 J=0;J<2;++J)
-        {
-            const int32 Bone=Ref.FindBoneIndex(Twists[I][J]);
-            if (Pose.IsValidIndex(Bone))
-                TransformBranch(Pose,Ref,Bone,FQuat(Axis,Twist*(J+1)/3.),Pose[Bone].GetLocation());
-        }
-        TransformBranch(Pose,Ref,Wrist,Rotate,Origin);
-        CloseWheelGrip(Pose,Ref,I,Forward,Across,Limit.RotateVector(-Outside));
+        AlignSeatedPalm(Pose,Ref,I,Forward,Across,&Outside);
     }
 }
 
@@ -1205,7 +1227,7 @@ void UShadyportBodyMesh::TickComponent(float DeltaTime,ELevelTick TickType,FActo
     const auto* Runner=Cast<AShadyportCharacter>(GetOwner());
     // The closed cabin can occlude the driver for many frames (especially
     // the Cais). The steering IK must still run on both network peers.
-    const bool bDriving=Runner && Runner->Ride && Runner->RideSeat==0;
+    const bool bDriving=Runner && Runner->Ride;
     const bool bRefresh=bDriving || (Runner && Runner->GetLocalRole()==ROLE_SimulatedProxy && Runner->TuckBlend>0.f);
     if (bRefresh || bWasTuckedProxy)
     {
@@ -1233,8 +1255,11 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         if (Pose.IsValidIndex(Hips) && Pose.IsValidIndex(HeadIndex))
         {
             const bool bDriver=Runner->RideSeat==0 && ShadyportDrivingPose::HasProfile(Runner->Ride->FleetIndex());
-            if (bDriver) ReclineDriver(Pose,Ref);
-            const auto Fit=bDriver ? ShadyportDrivingPose::Fit(Runner->Ride->FleetIndex()) : ShadyportDrivingPose::FFit{};
+            const int32 Model=Runner->Ride->FleetIndex();
+            const bool bPassenger=ShadyportPassengerPose::HasSeat(Model,Runner->RideSeat);
+            const bool bRear=bPassenger && Runner->RideSeat==2;
+            if (bDriver || bPassenger) ReclineDriver(Pose,Ref);
+            const auto Fit=(bDriver || bPassenger) ? ShadyportPassengerPose::Fit(Model,Runner->RideSeat) : ShadyportDrivingPose::FFit{};
             // Centre the visible face on the same seat anchor used by the server, including on idle frames.
             const auto Bind=FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,HeadIndex);
             const auto SeatMeshBounds=Mesh->GetImportedBounds();
@@ -1242,7 +1267,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             FVector Face=Bind.GetLocation();
             Face.Z=SeatMeshBounds.Origin.Z+SeatMeshBounds.BoxExtent.Z-11.2*Scale;
             const FVector LocalFace=Bind.InverseTransformPosition(Face);
-            if (bDriver) CentreDriver(Pose,Ref,Pose[HeadIndex].TransformPosition(LocalFace),Pose[Hips].GetLocation(),Scale);
+            if (bDriver || bPassenger) CentreDriver(Pose,Ref,Pose[HeadIndex].TransformPosition(LocalFace),Pose[Hips].GetLocation(),Scale);
             const FVector Offset=FVector(0,0,AShadyportCharacter::SeatMeshHeight)-
                 Pose[HeadIndex].TransformPosition(LocalFace);
             const FVector Base=Pose[Hips].GetLocation()+Offset;
@@ -1251,15 +1276,28 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             {
                 FBendMemory Memory;
                 const double Side=Legs[I].Side;
-                const FVector Foot=bDriver ? FVector(Side*14.,Fit.FootForward,Fit.FootHeight) : FVector(Side*14.,69.,-9.)*Scale;
-                Reach(Pose,Ref,Legs[I],Base+Foot,FVector(bDriver ? Side*.36 : 0.,1,1),1.f,0.,0.,Memory,0.);
-                if (!bDriver) Reach(Pose,Ref,Arms[I],Base+FVector(Side*13.,28.,14.)*Scale,
-                    FVector(Side*.5,-.4,-1.),1.f,0.,0.,Memory,0.,true);
-                if (bDriver)
+                const FVector Foot=(bPassenger || bDriver) ? FVector(Side*(bRear ? 8. : 14.),Fit.FootForward,Fit.FootHeight) : FVector(Side*14.,69.,-9.)*Scale;
+                Reach(Pose,Ref,Legs[I],Base+Foot,FVector(bRear ? 0. : Side*.36,1,1),1.f,0.,0.,Memory,0.);
+                if (!bDriver)
+                {
+                    // Rest each wrist beside its thigh. Follow the actual knee
+                    // height instead of using a fixed point above the seat.
+                    const int32 Knee=Ref.FindBoneIndex(Legs[I].Lower);
+                    if (Pose.IsValidIndex(Knee))
+                    {
+                        const FVector Thigh=Pose[Knee].GetLocation()-Base;
+                        const FVector Rest=Base+FVector(Side*(bRear ? 14. : 17.)*Scale,
+                            Thigh.Y*.56,Thigh.Z*.56+14.*Scale);
+                        FBendMemory ArmMemory;
+                        Reach(Pose,Ref,Arms[I],Rest,FVector(Side*.43,-.45,-1.),1.f,0.,0.,ArmMemory,0.,true);
+                        AlignSeatedPalm(Pose,Ref,I,Thigh.GetSafeNormal(),FVector(-Side,0.,0.));
+                    }
+                }
+                if (bDriver || bPassenger)
                 {
                     OrientDriverShoe(Pose,Ref,Legs[I],I==0 ? TEXT("ball_l") : TEXT("ball_r"),
                         FVector(Side*.06,.99,.432));
-                    HoldWheel<FBendMemory>(Pose,Ref,I,WheelGrip(Runner->Ride->FleetIndex(),Runner->Ride->SteeringPose(),Side),Scale);
+                    if (bDriver) HoldWheel<FBendMemory>(Pose,Ref,I,WheelGrip(Runner->Ride->FleetIndex(),Runner->Ride->SteeringPose(),Side),Scale);
                 }
             }
         }
