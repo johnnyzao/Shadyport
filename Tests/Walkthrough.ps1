@@ -171,10 +171,10 @@ try {
         }
         if ((Get-Date) -gt $end) {throw 'Timed out'}
     } until ($passed.Count -eq $sessions.Count)
+    # Match ShadyportFleetNetTest's LastGarageCar + 1, including the base GT.
+    $fleetSize=8
     if ($Scenario -in 'FleetNet','FleetChain') {
         $chain=$Scenario -eq 'FleetChain'
-        # Match ShadyportFleetNetTest's LastGarageCar + 1, including the base GT.
-        $fleetSize=6
         $count=if ($chain) {4} else {$fleetSize*$fleetSize}
         $label=if ($chain) {'chain'} else {'pair'}
         $rows=@{}
@@ -198,7 +198,7 @@ try {
             $rows=@(Select-String -LiteralPath (Join-Path $run.FullName "$role.log") -Pattern 'SHADYPORT_FLEET_LAMPS trial=.*' |
                 ForEach-Object { $_.Matches[0].Value })
             $rows | ForEach-Object { Write-Output "$role $_" }
-            if ($rows.Count -ne 6 -or @($rows | Where-Object { $_ -notmatch ' ok=1 ' }).Count) { throw "Parts left the deformed body on $role" }
+            if ($rows.Count -ne $fleetSize -or @($rows | Where-Object { $_ -notmatch ' ok=1 ' }).Count) { throw "Parts left the deformed body on $role" }
         }
         Write-Output 'FleetLamps: every part follows the deformed body on host and client.'
     }

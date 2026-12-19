@@ -126,6 +126,7 @@ struct FShadyportPanelGeometry
     static constexpr int32 RenderCount=BayStart+9;
     TArray<FVector3f> Rest[RenderCount];
     bool Dented[RenderCount]={};
+    bool Own[RenderCount]={}; // this car already left the shared mesh
     uint32 Damage=0;
     uint64 Folds=0;
 
@@ -251,11 +252,12 @@ void AShadyportCar::UpdateFleetDamage()
 
 void AShadyportCar::DentFleetPart(int32 Part,TFunctionRef<bool(TArray<FVector3f>&,const TArray<FVector3f>&)> Fold)
 {
-    // ApplyFleetVariant builds every part's mesh for this car alone. A blow
-    // only moves vertices, so their positions are rewritten in place: a full
+    // Intact cars of one model share their meshes. The first blow gives the part
+    // a copy of its own; later ones rewrite its positions in place: a full
     // rebuild of the Regent cost hundreds of milliseconds mid-crash.
     const int32 Bay=Part-FShadyportPanelGeometry::BayStart;
-    auto* Mesh=(Bay<0 ? FleetParts[Part] : MotorParts[Bay])->GetStaticMesh().Get();
+    auto* Piece=(Bay<0 ? FleetParts[Part] : MotorParts[Bay]).Get();
+    auto* Mesh=Piece->GetStaticMesh().Get();
     auto* Render=Mesh ? Mesh->GetRenderData() : nullptr;
     if (!Render || Render->LODResources.IsEmpty()) return;
     auto& Buffer=Render->LODResources[0].VertexBuffers.PositionVertexBuffer;
@@ -271,6 +273,14 @@ void AShadyportCar::DentFleetPart(int32 Part,TFunctionRef<bool(TArray<FVector3f>
     TArray<FVector3f> Points;
     const bool Moved=(Crumple || SideFolds) && Fold(Points,Rest);
     if (!Moved && !Panels->Dented[Part]) return;
+    if (!Panels->Own[Part])
+    {
+        auto* Own=ShadyportFleetMeshes::Separate(*Mesh,Points);
+        if (!Own) return;
+        Panels->Own[Part]=Panels->Dented[Part]=true;
+        Piece->SetStaticMesh(Own);
+        return;
+    }
     Panels->Dented[Part]=Moved;
     const TArray<FVector3f>& Shown=Moved ? Points : Rest;
     FMemory::Memcpy(&Buffer.VertexPosition(0),Shown.GetData(),Count*sizeof(FVector3f));

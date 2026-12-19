@@ -802,6 +802,60 @@ UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<
     return Mesh;
 }
 
+UStaticMesh* ShadyportFleetMeshes::Separate(const UStaticMesh& Shared,const TArray<FVector3f>& Positions)
+{
+    check(IsInGameThread());
+    const auto* Source=Shared.GetRenderData();
+    if (!Source || Source->LODResources.IsEmpty()) return nullptr;
+    const auto& From=Source->LODResources[0];
+    const auto& Surface=From.VertexBuffers.StaticMeshVertexBuffer;
+    const auto& Colours=From.VertexBuffers.ColorVertexBuffer;
+    const uint32 Count=From.VertexBuffers.PositionVertexBuffer.GetNumVertices();
+    if (!Count || Count!=uint32(Positions.Num()) || Surface.GetNumVertices()!=Count || Colours.GetNumVertices()!=Count ||
+        !Surface.GetAllowCPUAccess() || !Colours.GetAllowCPUAccess() || !From.IndexBuffer.GetAllowCPUAccess()) return nullptr;
+
+    auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
+    Mesh->GetStaticMaterials()=Shared.GetStaticMaterials();
+    Mesh->bAllowCPUAccess=true;
+    Mesh->NeverStream=true;
+    Mesh->bSupportRayTracing=Shared.bSupportRayTracing;
+    Mesh->SetRenderData(MakeUnique<FStaticMeshRenderData>());
+    auto* Data=Mesh->GetRenderData();
+    Data->AllocateLODResources(1);
+    auto& To=Data->LODResources[0];
+
+    To.VertexBuffers.PositionVertexBuffer.Init(Positions);
+    auto& Copied=To.VertexBuffers.StaticMeshVertexBuffer;
+    Copied.SetUseHighPrecisionTangentBasis(Surface.GetUseHighPrecisionTangentBasis());
+    Copied.SetUseFullPrecisionUVs(Surface.GetUseFullPrecisionUVs());
+    Copied.Init(Count,Surface.GetNumTexCoords());
+    check(Copied.GetTangentSize()==Surface.GetTangentSize() && Copied.GetTexCoordSize()==Surface.GetTexCoordSize());
+    FMemory::Memcpy(Copied.GetTangentData(),Surface.GetTangentData(),Surface.GetTangentSize());
+    FMemory::Memcpy(Copied.GetTexCoordData(),Surface.GetTexCoordData(),Surface.GetTexCoordSize());
+    To.VertexBuffers.ColorVertexBuffer.InitFromColorArray(&Colours.VertexColor(0),Count,Colours.GetStride());
+    To.bHasColorVertexData=From.bHasColorVertexData;
+
+    // The main order alone draws every pass. The depth and reversed orders only save work on the intact mesh.
+    TArray<uint32> Order;
+    From.IndexBuffer.GetCopy(Order);
+    To.IndexBuffer.TrySetAllowCPUAccess(true);
+    To.IndexBuffer.SetIndices(Order,From.IndexBuffer.Is32Bit() ? EIndexBufferStride::Force32Bit : EIndexBufferStride::Force16Bit);
+    To.Sections=From.Sections;
+
+#if WITH_EDITOR
+    Mesh->GetSectionInfoMap().CopyFrom(Shared.GetSectionInfoMap());
+#else
+    if (IsRayTracingAllowed())
+#endif
+    if (Mesh->bSupportRayTracing) Data->InitializeRayTracingRepresentationFromRenderingLODs();
+    Mesh->InitResources();
+    Data->Bounds=Source->Bounds;
+    Data->ScreenSize[0]=Source->ScreenSize[0];
+    Mesh->CalculateExtendedBounds();
+    Mesh->CreateBodySetup();
+    return Mesh;
+}
+
 bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts)
 {
     FScopeLock Guard(&GeometryLock);

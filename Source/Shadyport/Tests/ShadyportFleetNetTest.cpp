@@ -405,7 +405,10 @@ namespace ShadyportWalkthrough
                 !A->BodyMatchesDamage() || !B->BodyMatchesDamage() || !B->GetActorLocation().Equals(Target,2.)) return;
             BeforeA=FleetMeshCRC(*A);
             BeforeB=FleetMeshCRC(*B);
-            if (!BeforeA || !BeforeB || !Observed()) return;
+            if (!BeforeA || !BeforeB) return;
+            // Two repaired cars of one model are the same again. Neither keeps a dent of the other.
+            if (I==J && BeforeA!=BeforeB) return Finish(false);
+            if (!Observed()) return;
             if (!Client)
             {
                 // Coast from a short gap so the normal gameplay sweep resolves a single T-bone.
@@ -420,7 +423,8 @@ namespace ShadyportWalkthrough
         if (!Client && (A->Contacts.Num()!=1 || B->Contacts.Num()!=1 || !A->Contacts[0].Pair ||
             !B->Contacts[0].Pair || A->Contacts[0].Closing<1750.f)) return Finish(false);
         const uint32 MeshA=FleetMeshCRC(*A),MeshB=FleetMeshCRC(*B);
-        if (!MeshA || !MeshB || MeshA==BeforeA || MeshB==BeforeB) return Finish(false);
+        // The front of one car and the side of the other: equal meshes mean they share one.
+        if (!MeshA || !MeshB || MeshA==BeforeA || MeshB==BeforeB || MeshA==MeshB) return Finish(false);
         const float MassA=A->DriveTune().Mass,MassB=B->DriveTune().Mass;
         if ((MassA==MassB && A->Integrity!=B->Integrity) ||
             (MassA!=MassB && (MassA-MassB)*(int(A->Integrity)-int(B->Integrity))<=0)) return Finish(false);
