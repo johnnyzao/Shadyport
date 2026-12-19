@@ -20,6 +20,7 @@ struct FShadyportAdminMenu
         CarOption,
         BuiltInProp,
         AssetMesh,
+        CashStack,
         TestAction
     };
 

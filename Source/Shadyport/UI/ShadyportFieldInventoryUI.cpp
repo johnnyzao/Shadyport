@@ -580,8 +580,8 @@ namespace
             if (Share>0) B.Panel(Track.X,Track.Y,Track.W*Share,Track.H,Cyan,1.5f*S);
         }
         if (I.Wait>0) Cooldown(B,A,I.Wait);
-        if (I.Count>1 && Count.IsEmpty())
-            B.DrawLabel(FString::Printf(TEXT("×%d"),I.Count),Right,MidY,17*S,White,A.W-10*S,2,EFace::Label,20,Shadow);
+        if ((I.Count>1 || I.bCash) && Count.IsEmpty())
+            B.DrawLabel(I.bCash ? Thousands(I.Count) : FString::Printf(TEXT("×%d"),I.Count),Right,MidY,17*S,White,A.W-10*S,2,EFace::Label,20,Shadow);
         if (!Key.IsEmpty())
         {
             const FArea Badge{A.X+5*S,A.Y+5*S,FMath::Max(17.f,8.f+Measure(Key,13))*S,17*S};
@@ -956,6 +956,22 @@ UTexture2D* WeaponCard(int32 Design,uint8 Rarity)
         const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Estaleiro::Designs[Design].Name,int32(Rarity));
         Entry=LoadObject<UTexture2D>(nullptr,
             *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
+    }
+    return Entry.Get();
+}
+
+UTexture2D* CashPicture(int32 Count)
+{
+    static const TCHAR* const Names[]={TEXT("5k"),TEXT("10k"),TEXT("25k"),TEXT("50k")};
+    static TWeakObjectPtr<UTexture2D> Pictures[UE_ARRAY_COUNT(Names)];
+    const int32 Tier=ShadyportFieldGrid::CashTier(Count);
+    auto& Entry=Pictures[Tier];
+    if (!Entry.IsValid())
+    {
+        const FString Asset=FString::Printf(TEXT("T_Cash_%s"),Names[Tier]);
+        Entry=LoadObject<UTexture2D>(nullptr,
+            *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Dinheiro/%s.%s"),*Asset,*Asset),
+            nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
     return Entry.Get();
 }

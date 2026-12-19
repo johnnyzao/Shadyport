@@ -40,6 +40,7 @@ namespace
     };
     static_assert(UE_ARRAY_COUNT(TradeTraits)==ShadyportTrade::Count);
     static_assert(ShadyportTrade::Count<=ShadyportFieldGrid::WeaponBase);
+    static_assert(ShadyportFieldGrid::Cash<ShadyportFieldGrid::UtilityBase);
     static_assert(ShadyportFieldGrid::WeaponBase+Estaleiro::Count<=ShadyportFieldGrid::Silk);
 
     FTraits Traits(uint8 Kind)
@@ -57,6 +58,7 @@ namespace
         case Silk: return {TEXT("Fabric Shop"),1,1,1};
         case Watch: return {TEXT("Jewelry Store"),3,2,1};
         case Case: return {TEXT("Bank valuables"),3,2,2};
+        case Cash: return {TEXT("Banknotes"),1,1,1};
         default: return {TEXT(""),0,0,0};
         }
     }
@@ -144,6 +146,7 @@ ShadyportFieldGrid::FDefinition ShadyportFieldGrid::Describe(uint8 Kind)
         case Silk: Name=TEXT("Silk"); Value=ShadyportTrade::Goods{1,0}.Value(); break;
         case Watch: Name=TEXT("Watch"); Value=ShadyportTrade::Goods{0,1}.Value(); break;
         case Case: Name=TEXT("Bag"); Value=1200; break;
+        case Cash: Name=TEXT("Cash"); Value=1; break;
         }
     }
     return {Name,Shape.Detail,Value,Shape.Rarity,Shape.Width,Shape.Height};
@@ -196,6 +199,7 @@ int32 ShadyportFieldGrid::Used(const TArray<FShadyportFieldItem>& Items)
 
 int32 ShadyportFieldGrid::StackLimit(uint8 Kind)
 {
+    if (Kind==Cash) return CashStack;
     return ShadyportTrade::Valid(Kind) ? ShadyportTrade::Stack(Kind) : 1;
 }
 
@@ -208,6 +212,31 @@ int32 ShadyportFieldGrid::FindStack(const TArray<FShadyportFieldItem>& Items,con
         return Present.Id!=Item.Id && Present.Kind==Item.Kind && Present.bPersonal==Item.bPersonal &&
             Present.Count<StackLimit(Item.Kind) && (Cell==INDEX_NONE || Overlaps(Cell,Shape,Present.Cell,Shape));
     });
+}
+
+bool ShadyportFieldGrid::AddUnits(TArray<FShadyportFieldItem>& Items,uint8 Kind,int32 Units,bool bPersonal,TFunctionRef<int32()> NextId)
+{
+    if (!Valid(Kind) || Units<=0) return false;
+    auto Next=Items;
+    while (Units>0)
+    {
+        FShadyportFieldItem Extra{0,Kind,0,bPersonal};
+        if (const int32 Stack=FindStack(Next,Extra); Stack!=INDEX_NONE)
+        {
+            const int32 Added=FMath::Min(Units,StackLimit(Kind)-Next[Stack].Count);
+            Next[Stack].Count+=Added;
+            Units-=Added;
+            continue;
+        }
+        Extra.Id=1;
+        if (FirstFit(Next,Extra)==INDEX_NONE) return false;
+        Extra.Id=NextId();
+        Extra.Count=FMath::Min(Units,StackLimit(Kind));
+        if (!Insert(Next,Extra)) return false;
+        Units-=Extra.Count;
+    }
+    Items=MoveTemp(Next);
+    return true;
 }
 
 int32 ShadyportFieldGrid::HotbarSize(int32 Pack)
@@ -231,7 +260,7 @@ bool ShadyportFieldGrid::AcceptsShortcut(int32 Cell,uint8 Kind)
     // Slot 1 takes any weapon but a pistol; slot 2 takes pistols only.
     case 0: return IsWeapon(Kind) && !IsPistol(Kind);
     case 1: return IsPistol(Kind);
-    case 2: case 3: return Kind!=Case && !IsWeapon(Kind);
+    case 2: case 3: return Kind!=Case && Kind!=Cash && !IsWeapon(Kind);
     case 4:
         return Kind==UtilityBase+Caldeira::Mist || Kind==UtilityBase+Caldeira::Shock ||
             Kind==UtilityBase+Caldeira::Light || Kind==UtilityBase+Caldeira::Gas ||

@@ -103,12 +103,12 @@ class Probe:
     def press(self, zone, cell, key):
         return self.run(f"press {zone} {cell} {key}")
 
-    def screenshot(self, folder, name):
+    def screenshot(self, folder, name, slate=False):
         if not folder:
             return
         source = self.command_file.with_suffix(".cmd.png")
         source.unlink(missing_ok=True)
-        self.send(f"shot {name}")
+        self.send(f"{'shotui' if slate else 'shot'} {name}")
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             if source.exists() and source.read_bytes()[-8:-4] == b"IEND":
@@ -410,6 +410,21 @@ def exercise_stacks(probe, capture):
     print("PASS / limites, transferência e junção de pilhas", flush=True)
 
 
+def exercise_cash(probe, capture):
+    """Cash from the administrator menu: 50,000 per stack, one picture per tier, in and out of a box."""
+    probe.run("state", timeout=180)
+    probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+    probe.run("house")
+    probe.run("cash")
+    assert probe.tap("B")["view"] == 1
+    probe.screenshot(capture, "Dinheiro")
+    probe.tap("Escape")
+    probe.run("cashmenu")
+    time.sleep(1)
+    probe.screenshot(capture, "Dinheiro-Admin", slate=True)
+    print("PASS / dinheiro: limite, patamares, transferência e menu de administrador", flush=True)
+
+
 def exercise_fast_move(probe):
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
@@ -458,6 +473,7 @@ def main():
     parser.add_argument("--fast-move", action="store_true")
     parser.add_argument("--supply-keys", action="store_true", help="Use each supply with one hotbar key press")
     parser.add_argument("--stacks", action="store_true", help="Exercise stack limits and transfers")
+    parser.add_argument("--cash", action="store_true", help="Exercise cash stacks and their pictures")
     parser.add_argument("--container-hotbar", action="store_true", help="Bind hotbar keys with loot or a boot open")
     args = parser.parse_args()
     editor = (args.editor or engine_editor()).resolve(strict=True)
@@ -504,6 +520,8 @@ def main():
                 exercise_supply_keys(probe)
             elif args.stacks:
                 exercise_stacks(probe, args.capture)
+            elif args.cash:
+                exercise_cash(probe, args.capture)
             elif args.fast_move:
                 exercise_fast_move(probe)
             elif args.consumables:

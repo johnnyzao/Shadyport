@@ -14,7 +14,7 @@ namespace ShadyportStudio
     // What to photograph. The same subject gives the same picture on every page.
     struct FSubject
     {
-        enum EKind : uint8 { None, Mesh, Car, Bag, Safe, Plate };
+        enum EKind : uint8 { None, Mesh, Car, Bag, Safe, Plate, Cash };
         EKind Kind=None;
         FString Path;      // Mesh
         int32 Index=0;     // Car: 0 and 1 are the two Tidal GT, then the garage, as in the administrator menu
@@ -22,6 +22,8 @@ namespace ShadyportStudio
     };
     FSubject Mesh(const FString& Path);
     inline FSubject Car(int32 Index) { return {FSubject::Car,{},Index}; }
+    // The inventory picture of a cash stack of this value. It has no model.
+    inline FSubject Cash(int32 Amount) { return {FSubject::Cash,{},Amount}; }
     FSubject Weapon(int32 Design);
     FSubject Utility(int32 Kind);
     // Backpacks, vests, tools and supplies. None when the item has no model.

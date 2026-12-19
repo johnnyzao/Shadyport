@@ -61,6 +61,7 @@ namespace
         case FShadyportAdminMenu::CaldeiraUtility: return Utility(Entry.Index);
         case FShadyportAdminMenu::TradeItem: return ShadyportStudio::Gear(Entry.Index);
         case FShadyportAdminMenu::DrivableCar: return Car(Entry.Index);
+        case FShadyportAdminMenu::CashStack: return Cash(Entry.Index);
         case FShadyportAdminMenu::CarOption: return Mesh(TEXT("/Game/Shadyport/Art/Mare/SM_MareWheel"));
         case FShadyportAdminMenu::BuiltInProp:
             return {Entry.Index == 0 ? FSubject::Bag : Entry.Index == 1 ? FSubject::Safe : FSubject::Plate};
@@ -71,6 +72,7 @@ namespace
     const TCHAR* Verb(const FShadyportAdminMenu::FEntry& Entry)
     {
         if (Entry.Kind == FShadyportAdminMenu::TestAction) return TEXT("Use");
+        if (Entry.Kind == FShadyportAdminMenu::CashStack) return TEXT("Add");
         return Entry.Kind <= FShadyportAdminMenu::TradeItem || Entry.Kind == FShadyportAdminMenu::CarOption ? TEXT("Equip") : TEXT("Spawn");
     }
 
@@ -202,6 +204,10 @@ void FShadyportAdminMenu::RefreshCatalog()
             Id == ShadyportTrade::Plate ? TEXT("/Game/Shadyport/Equipamento/Carvao/SM_Carvao.SM_Carvao") : TEXT(""),
             Gear, TradeItem, Id});
     }
+
+    // Cash in the backpack: one amount per picture, up to a full stack. Index is the amount.
+    for (const int32 Amount : {5000, 10000, 25000, ShadyportFieldGrid::CashStack})
+        Items.Add({FString::Printf(TEXT("Cash · %d cr"), Amount), TEXT("Banknotes"), {}, Gear, CashStack, Amount});
 
     // 4. Vehicles. The playable catalogue also feeds the garage.
     Items.Add({TEXT("Tidal GT · West"), TEXT("Drivable · Green"), {}, Vehicles, DrivableCar, 0});
@@ -468,6 +474,13 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         Status = Car->bArmouredTyres ? TEXT("Armored tires fitted.") : TEXT("Standard tires fitted.");
         break;
     }
+
+    case CashStack:
+        if (Entry.Index <= 0) return;
+        if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the Bay or the test zone.");
+        else Status = PC.GrantFieldCash(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %d cr"), Entry.Index) :
+            FString(TEXT("No space in backpack"));
+        break;
 
     case TestAction:
         Status = Entry.Index == 0 ? SquadBot(Runner) : TakeHit(Runner);

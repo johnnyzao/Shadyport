@@ -54,6 +54,11 @@ namespace
         const uint8 Rarity=IsWeapon(Item.Kind) ? ClampRarity(Item.Kind-WeaponBase,Item.Rarity) : Def.Rarity;
         FItem Result{Item.Id,Def.Name,Def.Detail,Def.Value,Rarity,Def.Width,Def.Height,Item.Cell,Icon(Item.Kind,Rarity),Item.Kind==Case};
         Result.Count=Item.Count;
+        if (Item.Kind==Cash)
+        {
+            Result.bCash=true;
+            Result.Icon=CashPicture(Item.Count);
+        }
         if (IsUtility(Item.Kind)) Result.UtilityIndex=Item.Kind-UtilityBase;
         if (IsWeapon(Item.Kind)) Result.Cutout=HotbarCutout(Item.Kind-WeaponBase);
         return Result;

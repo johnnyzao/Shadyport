@@ -56,7 +56,13 @@ namespace ShadyportStore
             Pen.Box(X,Y,W,H,RGB(0x142338,Alpha),FMath::Min(6.f,H*.1f));
             UTexture* Image=nullptr;
             const auto State=bLarge ? ShadyportStudio::Portrait(Card.Photo,Image) : ShadyportStudio::Photo(Card.Photo,Image);
-            if (Image) Picture(Pen,Image,X,Y,W,H,6,Alpha);
+            if (Image && Card.Photo.Kind==ShadyportStudio::FSubject::Cash)
+            {
+                // A square picture, unlike the studio prints: keep its shape.
+                const float Side=FMath::Min(W,H)*.92f;
+                Picture(Pen,Image,X+(W-Side)*.5f,Y+(H-Side)*.5f,Side,Side,0,Alpha);
+            }
+            else if (Image) Picture(Pen,Image,X,Y,W,H,6,Alpha);
             else if (State==ShadyportStudio::EState::Waiting)
                 Pen.Wheel({X+W*.5f,Y+H*.5f},bLarge ? 30 : 17,float(Motion().Clock.Time*3),0,.5f*Alpha,0,false);
             else

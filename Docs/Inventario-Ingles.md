@@ -193,6 +193,8 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Épico | Epic |
 | Lendário | Legendary |
 | Seda | Silk |
+| Dinheiro | Cash |
+| Notas | Banknotes |
 | Relógio | Watch |
 | Mala | Bag |
 | Valores do banco | Bank valuables |

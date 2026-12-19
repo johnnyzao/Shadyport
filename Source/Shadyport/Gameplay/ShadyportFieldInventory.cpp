@@ -277,7 +277,7 @@ void AShadyportPlayerController::SyncFieldPack(AShadyportCharacter& Runner)
             if (!FieldPack[I].bPersonal || FieldPack[I].Kind!=Kind) continue;
             const int32 Keep=FMath::Min<int32>(FieldPack[I].Count,Count-Present);
             Present+=Keep;
-            if (Keep>0) { FieldPack[I].Count=uint8(Keep); continue; }
+            if (Keep>0) { FieldPack[I].Count=Keep; continue; }
             for (int32& Key : FieldShortcuts) if (Key==FieldPack[I].Id) Key=0;
             FieldPack.RemoveAt(I);
         }
@@ -287,14 +287,14 @@ void AShadyportPlayerController::SyncFieldPack(AShadyportCharacter& Runner)
             if (const int32 Stack=FindStack(FieldPack,Extra); Stack!=INDEX_NONE)
             {
                 const int32 Added=FMath::Min(Count-Present,StackLimit(Kind)-FieldPack[Stack].Count);
-                FieldPack[Stack].Count+=uint8(Added);
+                FieldPack[Stack].Count+=Added;
                 Present+=Added;
                 continue;
             }
             Extra.Id=1;
             if (FirstFit(FieldPack,Extra)==INDEX_NONE) break;
             Extra=NewItem(*Game,Kind,true);
-            Extra.Count=uint8(FMath::Min(Count-Present,StackLimit(Kind)));
+            Extra.Count=FMath::Min(Count-Present,StackLimit(Kind));
             Insert(FieldPack,Extra);
             Present+=Extra.Count;
         }
@@ -484,13 +484,24 @@ bool AShadyportPlayerController::ConsumeFieldSupply(int32 Kind)
 int32 AShadyportPlayerController::FieldLootValue() const
 {
     ShadyportTrade::Goods Loot;
+    int32 Money=0;
     for (const auto& Item : FieldPack)
     {
         if (Item.bPersonal) continue;
         if (Item.Kind==Silk) ++Loot.Cloth;
         if (Item.Kind==Watch) ++Loot.Watches;
+        if (Item.Kind==Cash) Money+=Item.Count;
     }
-    return Loot.Value();
+    return Loot.Value()+Money;
+}
+
+bool AShadyportPlayerController::GrantFieldCash(int32 Amount)
+{
+    auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
+    if (!Game || !bFieldReady || Amount>CashStack*Capacity ||
+        !AddUnits(FieldPack,Cash,Amount,false,[Game]{return Game->AllocateFieldItem();})) return false;
+    ForceNetUpdate();
+    return true;
 }
 
 void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool bDrop)
@@ -554,7 +565,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     FShadyportFieldItem Item=*Find(*Source,ItemId);
     if (Source==&FieldEquipment && IsVest(Item.Kind)) Item.StoredArmor=Runner->Armor;
     const EZone Zone=static_cast<EZone>(RawZone);
-    if (Source==External && (Item.Kind==Silk || Item.Kind==Watch || Item.Kind==Case))
+    if (Source==External && (IsValuable(Item.Kind) || Item.Kind==Case))
     {
         const auto* Identity=Runner->GetPlayerState<AShadyportPlayerState>();
         if (!Identity || Identity->Profile!=ShadyportCity::Thief)
@@ -698,6 +709,11 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         return;
     }
 
+    const auto MarkWanted=[Runner]
+    {
+        if (auto* Identity=Runner->GetPlayerState<AShadyportPlayerState>(); Identity && Identity->Profile==ShadyportCity::Thief)
+            Identity->bWanted=true;
+    };
     // Equal supplies join: a quick transfer fills the open stacks first, a drop fills the stack under the pointer.
     const bool bGivesUp=Destination==External && Item.bPersonal && Supplies(Item.Kind);
     if (bGivesUp && ShadyportTrade::Amount(Wallet.Carry,Item.Kind)<Item.Count) return;
@@ -712,13 +728,14 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         {
             auto& Open=(*Destination)[Stack];
             const int32 Added=FMath::Min<int32>(Arriving.Count,StackLimit(Item.Kind)-Open.Count);
-            Open.Count+=uint8(Added);
-            Arriving.Count-=uint8(Added);
+            Open.Count+=Added;
+            Arriving.Count-=Added;
             Joined+=Added;
             Into=Open.Id;
         }
         if (Joined)
         {
+            if (Source==External && IsValuable(Item.Kind)) MarkWanted();
             if (bGivesUp)
             {
                 Wallet.Carry-=ShadyportTrade::Unit(Item.Kind)*Joined;
@@ -800,10 +817,8 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         Destination->Add(Item);
         if (Destination==External || (Source==&FieldEquipment && IsWeapon(Item.Kind)))
             for (int32& Key : FieldShortcuts) if (Key==Item.Id) Key=0;
-        if (Source==External && (Item.Kind==Silk || Item.Kind==Watch))
-            if (auto* Identity=Runner->GetPlayerState<AShadyportPlayerState>(); Identity && Identity->Profile==ShadyportCity::Thief)
-                Identity->bWanted=true;
     }
+    if (Source==External && IsValuable(Item.Kind)) MarkWanted();
     if (Source==&FieldEquipment && IsVest(Item.Kind))
     {
         if (Item.bPersonal) UpdateMarketVest(*Runner,0,true);

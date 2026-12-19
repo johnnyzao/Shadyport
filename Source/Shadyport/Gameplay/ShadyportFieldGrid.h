@@ -17,7 +17,7 @@ struct FShadyportFieldItem
     // Per-instance rarity of a weapon (ShadyportFieldGrid::ERarity). Other items take the rarity of their kind.
     UPROPERTY() uint8 Rarity=0;
     // Units in this stack, up to ShadyportFieldGrid::StackLimit.
-    UPROPERTY() uint8 Count=1;
+    UPROPERTY() int32 Count=1;
 
     bool operator==(const FShadyportFieldItem& Other) const
     {
@@ -28,7 +28,9 @@ struct FShadyportFieldItem
 
 namespace ShadyportFieldGrid
 {
-    inline constexpr uint8 WeaponBase=32, Silk=64, Watch=65, Case=66;
+    inline constexpr uint8 WeaponBase=32, Silk=64, Watch=65, Case=66, Cash=67;
+    // Most cash in one cell. Anything above it opens another stack.
+    inline constexpr int32 CashStack=50000;
     inline constexpr int32 Columns=6, Rows=5, Capacity=Columns*Rows;
 
     inline constexpr uint8 UtilityBase=70;
@@ -66,6 +68,10 @@ namespace ShadyportFieldGrid
     // Pistols (Ember, Anchor) go to the secondary mount and hotbar slot 2; every other weapon to slot 1.
     bool IsPistol(uint8 Kind);
     bool IsVest(uint8 Kind);
+    // Loot the thief sells at the dock for credits.
+    inline bool IsValuable(uint8 Kind) { return Kind==Silk || Kind==Watch || Kind==Cash; }
+    // Picture of a cash stack: 0 below 10,000, 1 from 10,000, 2 from 25,000 and 3 for a full stack.
+    constexpr int32 CashTier(int32 Count) { return Count>=CashStack ? 3 : Count>=25000 ? 2 : Count>=10000 ? 1 : 0; }
     // The item keeps its footprint. Internal moves can ignore only the departing item.
     bool CanPlace(const TArray<FShadyportFieldItem>& Items,const FShadyportFieldItem& Item,int32 Cell,int32 IgnoreId=0);
     int32 FirstFit(const TArray<FShadyportFieldItem>& Items,const FShadyportFieldItem& Item,int32 IgnoreId=0);
@@ -75,4 +81,6 @@ namespace ShadyportFieldGrid
     int32 StackLimit(uint8 Kind);
     // The stack with room for this item: the one under its footprint at Cell, or the first one without a cell.
     int32 FindStack(const TArray<FShadyportFieldItem>& Items,const FShadyportFieldItem& Item,int32 Cell=INDEX_NONE);
+    // Adds units to the open stacks first and then to new ones. Nothing changes when they do not all fit.
+    bool AddUnits(TArray<FShadyportFieldItem>& Items,uint8 Kind,int32 Units,bool bPersonal,TFunctionRef<int32()> NextId);
 }

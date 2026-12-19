@@ -20,6 +20,10 @@ namespace ShadyportFieldInventoryUI
     // imported by Tools/import_hotbar_icons.py from Assets/Interface/HUD/Hotbar.
     class UTexture2D* HotbarCutout(int32 Design);
 
+    // Picture of a cash stack by its value: /Game/Shadyport/Art/Barro/HUD/Inventario/Dinheiro/T_Cash_5k, 10k, 25k or 50k,
+    // imported by Tools/import_cash_pictures.py from Assets/Interface/Inventario/Dinheiro.
+    class UTexture2D* CashPicture(int32 Count);
+
     struct FItem
     {
         int32 Id=0;
@@ -39,6 +43,8 @@ namespace ShadyportFieldInventoryUI
         int32 Armor=-1;
         // Units in the stack.
         int32 Count=1;
+        // Cash shows its value in the corner instead of a number of units.
+        bool bCash=false;
     };
 
     struct FView
