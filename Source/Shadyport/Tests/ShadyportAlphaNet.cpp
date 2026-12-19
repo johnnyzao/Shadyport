@@ -198,6 +198,7 @@ void FShadyportAlphaNet::Host(UWorld& World)
     case 0:
         if (!Waited(5.)) return;
         if (!PC->FieldReady()) { Finish(TEXT("host without kit")); return; }
+        if (Own->ShieldUntil<ShadyportAlpha::EntryProtection) { Finish(FString::Printf(TEXT("host protection until %.1f"),Own->ShieldUntil)); return; }
         if (World.GetGameState<AShadyportGameState>()->BotCount!=FShadyportBlock::LabLast-FShadyportBlock::LabFirst+1 ||
             !Yard.RigBots[0].IsValid() || !Yard.RigBots[1].IsValid())
         {
@@ -215,7 +216,7 @@ void FShadyportAlphaNet::Host(UWorld& World)
         // Every tester gets the admin inventory and flight, also on the server's copy of the guest.
         if (!Remote->AdminMode()) { Finish(TEXT("guest without admin")); return; }
         // Give the guest time to see its full kit before the first hit.
-        static double Arrived=0;
+        static double Arrived=0,Controlled=0;
         if (!Arrived)
         {
             Arrived=Rival->Clock();
@@ -223,7 +224,16 @@ void FShadyportAlphaNet::Host(UWorld& World)
             Hit(*Own,*Rival);
             if (Rival->Armor!=100 || Rival->HP!=100) { Finish(TEXT("protection let damage through")); return; }
         }
-        if (Rival->Clock()<Arrived+ShadyportAlpha::EntryProtection+1.) return;
+        // A guest can take longer to load than the protection lasts, so both count from the moment it takes control.
+        if (!Controlled)
+        {
+            if (Remote->AcknowledgedPawn!=Rival) return;
+            Controlled=Rival->Clock();
+            if (const double Left=Rival->ShieldUntil-Controlled; Left<ShadyportAlpha::EntryProtection-1.)
+            { Finish(FString::Printf(TEXT("arrival protection %.1f"),Left)); return; }
+            UE_LOG(LogTemp,Display,TEXT("ALPHA_NET entries loading=%.1f"),Controlled-Arrived);
+        }
+        if (Rival->Clock()<Controlled+ShadyportAlpha::EntryProtection+1.) return;
         if (const FString Error=Duel(); !Error.IsEmpty()) { Finish(Error); return; }
         Hit(*Rival,*Own);
         if (Own->Armor>=100) { Finish(TEXT("guest cannot hurt the host")); return; }
@@ -309,7 +319,8 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
     switch (Stage)
     {
     case 0:
-        if (!Waited(2.) || Runner.Armor!=100) return;
+        // The pawn replicates before the client takes possession, and possession puts it back to walking.
+        if (!Waited(2.) || Runner.Armor!=100 || PC.AcknowledgedPawn!=&Runner) return;
         if (const FString Error=Fault(PC,Runner,ShadyportAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
         if (!Visits)
         {
@@ -328,9 +339,10 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
                 if (!PC.ToggleAdminFlight(Runner)) { Finish(TEXT("flight did not start")); return; }
                 return;
             }
-            if ((!Cars || !Props) && Runner.Clock()<Asked+6.) return;
-            if (!Cars || !Props) { Finish(FString::Printf(TEXT("admin requests cars=%d props=%d"),Cars,Props)); return; }
+            // The flight must hold from the first moment, not only when the car and the bag arrive.
             if (!Runner.GetCharacterMovement()->IsFlying()) { Finish(TEXT("server corrected the flight")); return; }
+            if (Runner.Clock()<Asked+1. || ((!Cars || !Props) && Runner.Clock()<Asked+6.)) return;
+            if (!Cars || !Props) { Finish(FString::Printf(TEXT("admin requests cars=%d props=%d"),Cars,Props)); return; }
             PC.ToggleAdminFlight(Runner);
             UE_LOG(LogTemp,Display,TEXT("ALPHA_NET admin cars=%d props=%d flight=1"),Cars,Props);
         }
