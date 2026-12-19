@@ -96,3 +96,15 @@ Consulta a [garagem e os controlos](../BaiaAberta.md#garagem-da-base), os [perfi
 No lugar do condutor, a tecla E abre e fecha a mala. O Bica, o Vértice e o Regente abrem a 40° e o Tidal GT a 35°. O Cais abre as duas portas laterais da traseira e o Trovão baixa a portinhola da caixa.
 
 Para regenerar os painéis dos cinco modelos além do Tidal, corre `node Tools/export_fleet_panels.mjs`. O Tidal mantém o exportador próprio. Para testar os seis modelos na Baía, cria `output/fleet-boots` e arranca o jogo com `-ShadyportWalkthrough -ShadyportShoulderTest -FleetBootCheck`. Verifica as seis linhas `FLEET_BOOT PASS` e as capturas fechada, a meio e aberta.
+
+## Postura de condução · 18 de dezembro de 2026
+
+A proposta aprovada é a **04 Desportiva**. No GT da garagem, a proposta original recuava o banco 7 cm, baixava-o 4 cm e subia a coluna de direção 7,9 cm. O ajuste no Unreal alinha agora a almofada com a bacia e afasta o encosto do tronco. A coluna do condutor inclina-se mais 12° com compensação no pescoço. O [perfil de cada carro](../../Source/Shadyport/Gameplay/Vehicles/ShadyportDrivingPose.h) posiciona a cabeça e o aro em relação ao chassis e os pés em relação à bacia. Os passageiros conservam os seus lugares. A mochila modular fica oculta enquanto se conduz.
+
+O Lambo usa o volante de base plana do próprio habitáculo. O aro, a marca vermelha, os raios e os comandos rodam em conjunto. O banco do condutor acompanha o novo alinhamento da coluna. A atualização dos ossos do condutor continua ativa quando a carroçaria tapa a personagem, incluindo no cliente do Cais.
+
+Ao reexportar os interiores, verificar os intervalos das peças em ShadyportFleetMeshes.cpp, a orientação lateral do volante, as mãos no aro e a altura dos olhos através da janela. Testar separadamente o GT de estúdio e o da garagem.
+
+Com o volante centrado, as mãos ficam 16° acima das posições das 9 e das 3 horas. Os braços, as palmas e os dedos acompanham a rotação do aro em torno do eixo da coluna. A amplitude visual é de 42° para cada lado. Em movimento segue a direção simulada e, parado, segue o comando do condutor. A inclinação e as dimensões do aro variam com o modelo. O volante e o condutor acompanham a mesma suspensão. O carro conserva o ângulo apresentado até ao fim do fotograma para as mãos usarem o mesmo valor, mesmo quando o cálculo dos ossos termina depois da física.
+
+Para verificar no Unreal em modo de jogo, entra como condutor no Pátio da Foz e imobiliza o carro. Executa separadamente `Shadyport.TestSteering -1`, `Shadyport.TestSteering 0` e `Shadyport.TestSteering 1`. O teste solta automaticamente a tecla de direção. As linhas `STEERING` medem o ângulo, as distâncias dos dedos à pega e a proximidade da malha visível ao aro. Confirma também o contacto com o banco de perfil. No ensaio em rede, repõe o Lambo durante uma curva com a medição ativa. O teste compara a rotação do componente com o ângulo guardado para o fotograma atual. Depois da reposição, o valor da curva anterior já não serve de referência.

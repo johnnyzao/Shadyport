@@ -1,5 +1,6 @@
 #include "ShadyportFleetMeshes.h"
 #include "ShadyportFleetHeight.h"
+#include "ShadyportDrivingPose.h"
 #include "ShadyportTyreMeshes.h"
 
 #include "Async/Async.h"
@@ -231,7 +232,114 @@ namespace
         return true;
     }
 
-    bool ReadGeometry(FName Model,bool HasUV,FMemoryReader& Reader,ShadyportFleetMeshes::FGeometry& Geometry)
+    // Authored face ranges within each Trim material, before degenerate faces
+    // are removed. The GT exporter puts the steering assembly on the right.
+    FVector3f GarageGTOffset(FName Slot,uint32 Face,uint32 Total)
+    {
+        if ((Slot=="Bay12d7bd" && Total==280 && Face>=188) ||
+            (Slot=="leather" && Total==6340 && Face>=4700) ||
+            (Slot=="alloy" && Total==4556 && Face>=4188) ||
+            (Slot=="aluminium" && Total==2064 && Face>=560) ||
+            (Slot=="carbon" && Total==3228 && Face>=2760) ||
+            (Slot=="caliper" && Total==1740 && Face>=1648))
+            return FVector3f(0,-68,7.9f);
+        if ((Slot=="fabric" && Face>=188 && Face<564) ||
+            (Slot=="carbon" && Face<1192) || (Slot=="leather" && Face>=940 && Face<2444) ||
+            (Slot=="brake" && Face<408) || (Slot=="caliper" && Face<824) ||
+            (Slot=="void" && Face>=188 && Face<656) || (Slot=="aluminium" && Face>=188 && Face<280))
+            return FVector3f(-7,0,-7);
+        return FVector3f::ZeroVector;
+    }
+
+    // Keep the seat pan under the pelvis and the lumbar pad behind it.
+    // These landmarks are measured on the upholstery, not on the chassis
+    // boxes. The driver has a separate seat from the front passenger.
+    void FitDriverSeat(int32 Model,ShadyportFleetMeshes::FGeometry& Mesh,double Base)
+    {
+        struct FSeat
+        {
+            int32 Cushion,BaseFace,Posts;
+            double PanX,PanZ,PadX,HeadZ;
+        };
+        static constexpr FSeat Seats[]={
+            {},{240,552,120,-6,76,-15,121},{120,1936,60,43,94,33,152},
+            {180,3344,3520,84,162,72,236},{240,60,120,5,96,-6,143},{240,19852,120,-7,86,-18,133}
+        };
+        const auto& S=Seats[Model];
+        const auto Fit=ShadyportDrivingPose::Fit(Model);
+        // Sport 04 puts the pelvis 7 cm ahead of the face and 72.7 cm below it.
+        const double Pan=Fit.Z-ShadyportDrivingPose::CushionDrop[Model];
+        const double ScaleZ=(Fit.Z+70.-Pan)/(S.HeadZ-S.PanZ);
+        int32 Start=0;
+        bool Cabin=Model!=4;
+        for (const auto& Section:Mesh.Sections)
+        {
+            const FName Slot=Section.Slot;
+            if (Slot=="CabinRoof") Cabin=true;
+            int32 First=0,Count=0;
+            if (Slot==(Model==3 ? TEXT("leather") : TEXT("fabric"))) { First=S.Cushion; Count=660; }
+            else if (Slot==(Model==2 ? TEXT("canvas") : Model==3 ? TEXT("saddle") : TEXT("bluecloth"))) { First=60; Count=180; }
+            else if (Slot=="thread") Count=120;
+            else if (Slot=="rotor") { First=S.Posts; Count=72; }
+            else if (Slot=="gasket") { First=S.BaseFace; Count=60; }
+            const int32 End=Start+3*(First+Count);
+            if (Cabin && Count && End<=Section.End && Mesh.Points[Start+3*First].Y<0)
+            {
+                for (int32 I=Start+3*First;I<End;++I)
+                {
+                    auto& P=Mesh.Points[I];
+                    auto& N=Mesh.Normals[I];
+                    const bool Cushion=Slot=="gasket" || (I<Start+3*(First+60) && Slot!="rotor" && Slot!="thread");
+                    const double Shift=Cushion ? Fit.X+11.-S.PanX : Fit.X-18.-4.*FMath::SmoothStep(0.,24.,double(P.Z)-S.PanZ)-S.PadX;
+                    P.X+=float(Shift-Base);
+                    const double Scale=Cushion ? 1. : ScaleZ;
+                    P.Z=float(ShadyportFleetHeight::Restore(Model,Pan+(P.Z-S.PanZ)*Scale));
+                    const double Stretch=P.Z>ShadyportFleetHeight::Profiles[Model].Start ? ShadyportFleetHeight::Stretch(Model) : 1.;
+                    N.Z*=float(Stretch/Scale);
+                    N.Normalize();
+                }
+            }
+            Start=Section.End;
+        }
+    }
+
+    // Tools/Atelier/LamboCabin.py batches the flat-bottom rim, hub,
+    // spokes, centre badge, switches and top marker by material.
+    bool LamboWheel(FName Slot,uint32 Face)
+    {
+        if (Slot=="onyx") return Face>=1851 && Face<2199;
+        if (Slot=="Bay252D38") return Face>=644 && Face<680;
+        if (Slot=="BayB7252C") return Face>=272 && Face<284;
+        if (Slot=="Bay9EAAB6") return Face>=12 && Face<48;
+        return Slot=="Bay95E6F5" && Face>=180 && Face<204;
+    }
+
+    void FitLamboBucket(FName Slot,uint32 Face,FVector3f& P)
+    {
+        // Keep the seat inserts and the underlying stitched shell together.
+        const bool Insert=(Slot=="Bay414D59" && Face<72) ||
+            (Slot=="Bay252D38" && Face<264) || (Slot=="BayB7252C" && Face<112) ||
+            (Slot=="onyx" && Face>=1683 && Face<1719);
+        float Weight=1.f;
+        if (!Insert)
+        {
+            if (Slot!="Bay242932" || P.Y>=-12.f || P.Y<=-59.f || P.X<=-60.f || P.X>=39.f) return;
+            Weight=FMath::SmoothStep(14.f,22.f,P.Z)*(1.f-FMath::SmoothStep(103.f,107.f,P.Z))*
+                FMath::SmoothStep(12.f,20.f,-P.Y)*(1.f-FMath::SmoothStep(51.f,59.f,-P.Y))*
+                FMath::SmoothStep(-60.f,-41.f,P.X)*(1.f-FMath::SmoothStep(24.f,39.f,P.X));
+            if (P.X>12.f) Weight*=1.f-FMath::SmoothStep(38.f,50.f,P.Z);
+        }
+        const float Cushion=1.f-FMath::SmoothStep(31.f,82.f,P.Z);
+        const float Front=FMath::SmoothStep(2.f,31.f,P.X);
+        P.X-=Weight*(4.f+10.f*Cushion)*(1.f-.7f*Front);
+        P.Y+=3.f*Weight;
+        // The pad's low station in LamboCabin is at Z=28. Raise the centre
+        // to the measured trouser contact and keep the front thigh support.
+        constexpr float Drop=28.f-float(ShadyportDrivingPose::Fit(7).Z-ShadyportDrivingPose::CushionDrop[7]);
+        P.Z-=Weight*Cushion*FMath::Lerp(Drop,8.f,Front);
+    }
+
+    bool ReadGeometry(bool GarageTrim,FName Model,bool HasUV,FMemoryReader& Reader,ShadyportFleetMeshes::FGeometry& Geometry)
     {
         uint32 Sections=0;
         Reader << Sections;
@@ -247,6 +355,7 @@ namespace
             const bool Glass=Slot==TEXT("window") || Slot==TEXT("glass");
             const bool Deck=Geometry.BodyModel=="vertice" && Slot=="paint";
             TArray<FVector3f> Lining,LiningNormals;
+            const int32 MovingStart=Geometry.Steering ? Geometry.Steering->Points.Num() : 0;
             for (uint32 Index=0;Index<Count;Index+=3)
             {
                 FVector3f Position[3], Normal[3];
@@ -260,6 +369,34 @@ namespace
                         if (UV[I].ContainsNaN()) return false;
                     }
                 }
+                bool Moving=false;
+                if (Geometry.BodyModel=="lambo")
+                {
+                    Moving=LamboWheel(Slot,Index/3);
+                    if (!Moving)
+                        for (auto& V:Position) FitLamboBucket(Slot,Index/3,V);
+                }
+                if (HasUV && Model=="Door-1")
+                {
+                    // The padded door insert originally meets the left sleeve.
+                    // Recess its inner surface without moving the hinge or glass.
+                    for (auto& V:Position)
+                        V.Y-=6.f*FMath::SmoothStep(19.f,34.f,V.Y)*(1.f-FMath::SmoothStep(5.f,12.f,V.Z));
+                }
+                if (GarageTrim)
+                {
+                    const auto Shift=GarageGTOffset(Slot,Index/3,Count/3);
+                    Moving=Shift.Y!=0 && !(Slot=="carbon" && Index/3<2852);
+                    for (auto& V:Position)
+                    {
+                        V+=Shift;
+                        if (Shift.X<0)
+                        {
+                            V.X-=13.f*FMath::SmoothStep(29.f,52.f,V.Z);
+                            V.Z-=8.f*(1.f-FMath::SmoothStep(33.f,74.f,V.Z));
+                        }
+                    }
+                }
                 const auto Face=FVector3f::CrossProduct(Position[2]-Position[0],Position[1]-Position[0]);
                 if (Face.SizeSquared()<0.000001f) continue;
                 if (FVector3f::DotProduct(Face,Normal[0]+Normal[1]+Normal[2])<0)
@@ -267,6 +404,17 @@ namespace
                     Swap(Position[1],Position[2]);
                     Swap(Normal[1],Normal[2]);
                     if (HasUV) Swap(UV[1],UV[2]);
+                }
+                if (Moving)
+                {
+                    if (!Geometry.Steering)
+                    {
+                        Geometry.Steering=MakeShared<ShadyportFleetMeshes::FGeometry>();
+                        Geometry.Steering->Paint=Geometry.Paint;
+                    }
+                    if (!AppendFace(*Geometry.Steering,Position,Normal,false,0)) return false;
+                    if (HasUV) Geometry.Steering->UVs.Append(UV,3);
+                    continue;
                 }
                 if (HasUV) Geometry.UVs.Append(UV,3);
                 if (Deck && RecessVerticeDeck(Position,Normal))
@@ -283,6 +431,8 @@ namespace
                 }
                 else if (!AppendFace(Geometry,Position,Normal,Glass,Pane)) return false;
             }
+            if (Geometry.Steering && MovingStart!=Geometry.Steering->Points.Num())
+                Geometry.Steering->Sections.Add({Slot,Geometry.Steering->Points.Num()});
             Geometry.Sections.Add({Slot,Geometry.Points.Num()});
             if (!Lining.IsEmpty())
             {
@@ -611,7 +761,7 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
         // The scissor windows are stored relative to their own hinges.
         const bool SideDoor=Part.Name=="Door-1" || Part.Name=="Door1";
         const FName Model=SideDoor ? Part.Name : Part.Name=="Boot" ? FName(TEXT("Hatch")) : FName(Slug);
-        if (!ReadGeometry(Model,HasUV,Reader,*Part.Geometry)) return false;
+        if (!ReadGeometry(FName(Slug)=="mare" && Part.Name=="Trim",Model,HasUV,Reader,*Part.Geometry)) return false;
         Loaded.Add(Part);
     }
     if (Reader.Tell()!=Reader.TotalSize() || Loaded[0].Name!=TEXT("Body")) return false;
@@ -643,6 +793,99 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     return true;
 }
 
+bool ShadyportFleetMeshes::WheelFace(int32 Model,FName Slot,int32 Face)
+{
+    // Face runs in the unscaled FVC sections. The two donor cabins share
+    // the same rim as their source. Keep the column fixed to the dashboard.
+    if (Model<0 || Model>5) return false;
+    if (Model==0) Model=1;
+    const auto In=[Face](int32 Start,int32 Count){return Face>=Start && Face<Start+Count;};
+    if (Slot==(Model==3 ? TEXT("leather") : TEXT("fabric")))
+        return In(Model==1 ? 3480 : Model==2 ? 1800 : 3420,1084);
+    if (Slot=="gasket")
+    {
+        constexpr int32 Spokes[]={0,1656,2800,0,1164,20956};
+        return Model!=3 && In(Spokes[Model],Model==2 ? 24 : 36);
+    }
+    if (Slot=="rotor") return In(Model==2 ? 2292 : Model==3 ? 6016 : 2616,Model==3 ? 488 : 92);
+    if (Slot=="void")
+    {
+        constexpr int32 Emblem[]={0,882,2192,4850,672,1736};
+        return In(Emblem[Model],Model==3 ? 300 : 180);
+    }
+    if (Model!=4 && Model!=5) return false;
+    return (Slot=="rim" && In(Model==4 ? 70 : 1170,120)) ||
+           (Slot=="mark" && In(Model==4 ? 240 : 1696,360));
+}
+
+namespace
+{
+    using FWheelGeometry=ShadyportFleetMeshes::FGeometry;
+
+    // Rebuild both index lists once at load time. Deformation, panel hits
+    // and the renderer must all use the same stationary face ordering.
+    TSharedPtr<FWheelGeometry> SplitWheel(int32 Model,FWheelGeometry& Source)
+    {
+        auto Wheel=MakeShared<FWheelGeometry>();
+        FWheelGeometry Fixed;
+        Fixed.Paint=Wheel->Paint=Source.Paint;
+        Fixed.BodyModel=Source.BodyModel;
+        int32 Start=0;
+        bool Cabin=Model!=4;
+        for (const auto& Section:Source.Sections)
+        {
+            if (Section.Slot=="CabinRoof") Cabin=true;
+            const int32 Before=Wheel->Points.Num(), Stationary=Fixed.Points.Num();
+            for (int32 I=Start;I<Section.End;I+=3)
+            {
+                const bool Moving=Cabin && ShadyportFleetMeshes::WheelFace(Model,Section.Slot,(I-Start)/3);
+                if (!Moving && !Model) continue;
+                auto& Out=Moving ? *Wheel : Fixed;
+                AppendFace(Out,Source.Points.GetData()+I,Source.Normals.GetData()+I,Source.Glazing[I/3],Source.Pane(I/3));
+                if (Source.UVs.IsValidIndex(I+2)) Out.UVs.Append(Source.UVs.GetData()+I,3);
+                Out.Upholstery.Add(Source.Upholstery[I/3]);
+            }
+            if (Wheel->Points.Num()!=Before) Wheel->Sections.Add({Section.Slot,Wheel->Points.Num()});
+            if (Fixed.Points.Num()!=Stationary) Fixed.Sections.Add({Section.Slot,Fixed.Points.Num()});
+            Start=Section.End;
+        }
+        if (Model) Source=MoveTemp(Fixed);
+        return Wheel;
+    }
+}
+
+UStaticMesh* ShadyportFleetMeshes::BuildSteering(int32 Variant,const TArray<FPart>& Parts)
+{
+    if (!ShadyportDrivingPose::HasProfile(Variant)) return nullptr;
+    static TWeakObjectPtr<UStaticMesh> Cache[UE_ARRAY_COUNT(ShadyportDrivingPose::Profiles)];
+    if (Cache[Variant].IsValid()) return Cache[Variant].Get();
+    TSharedPtr<FGeometry> Wheel;
+    if (!Variant)
+    {
+        TArray<FPart> Donor;
+        if (!Load(TEXT("bica"),TEXT("foam"),Donor)) return nullptr;
+        Wheel=SplitWheel(0,*Donor[0].Geometry);
+    }
+    else for (const auto& Part:Parts)
+        if (Part.Geometry->Steering) { Wheel=Part.Geometry->Steering; break; }
+    if (!Wheel || Wheel->Points.IsEmpty()) return nullptr;
+
+    // Preserve the circular rim instead of stretching it with the roof.
+    // Re-centre around the actual steering shaft, in unraised FVC space.
+    static const FVector3f Centres[]={
+        {11.62f,-33.12f,95.29f},{11.62f,-33.12f,95.29f},{63.64f,-38.71f,118.79f},
+        {106.2f,-49.f,193.5f},{24.08f,-37.3f,116.55f},{14.41f,-37.3f,106.55f},{14.85f,-33.9f,76.25f},{26.f,-35.f,71.f}};
+    static_assert(UE_ARRAY_COUNT(Centres)==UE_ARRAY_COUNT(Cache));
+    TArray<FVector3f> Points=Wheel->Points;
+    for (auto& P:Points)
+    {
+        P-=Centres[Variant];
+        if (Variant==4) P.X/=.88f; // undo the SUV dashboard fit
+    }
+    Cache[Variant]=Build(*Wheel,Points);
+    return Cache[Variant].Get();
+}
+
 static bool ReadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray<ShadyportFleetMeshes::FPart>& Parts)
 {
     using namespace ShadyportFleetMeshes;
@@ -663,6 +906,13 @@ static bool ReadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray
         const double Raised=ShadyportFleetHeight::Raise(Variant,Base);
         // Donor cabins still need the original points.
         auto Geometry=MakeShared<ShadyportFleetMeshes::FGeometry>(*Part.Geometry);
+        if (!FString(Slug).EndsWith(TEXT("Bay")) &&
+            ((Variant>=1 && Variant<=4 && Part.Name=="Body") || (Variant==5 && Part.Name=="Trim")))
+        {
+            FitDriverSeat(Variant,*Geometry,Part.Offset.X);
+            auto Wheel=SplitWheel(Variant,*Geometry);
+            Geometry->Steering=MoveTemp(Wheel);
+        }
         Geometry->Bounds=FBox(ForceInit);
         for (auto& Batch:Geometry->Batches) Batch=FBox(ForceInit);
         for (int32 I=0;I<Geometry->Points.Num();++I)

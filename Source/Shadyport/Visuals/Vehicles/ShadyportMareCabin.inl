@@ -69,12 +69,12 @@ namespace MareCabin
                 AddTriangle(TEXT("rubber"),P,Normals);
             }
         };
-        Lining({-119,-65,30},{-119,65,30},{76,65,30},{76,-65,30});
-        Lining({-119,-65,30},{-115,-63,83},{-115,63,83},{-119,65,30});
-        Lining({76,-65,30},{76,65,30},{68,65,74},{68,-65,74});
+        Lining({-119,-65,3},{-119,65,3},{76,65,3},{76,-65,3});
+        Lining({-119,-65,3},{-115,-63,83},{-115,63,83},{-119,65,3});
+        Lining({76,-65,3},{76,65,3},{68,65,74},{68,-65,74});
         for (float Side:{-1.f,1.f})
         {
-            const FVector3f A(-119,65*Side,30),B(76,65*Side,30),C(68,65*Side,74),D(-115,63*Side,83);
+            const FVector3f A(-119,65*Side,3),B(76,65*Side,3),C(68,65*Side,74),D(-115,63*Side,83);
             if (Side<0) Lining(A,B,C,D); else Lining(D,C,B,A);
         }
         int32 Index=0;
@@ -88,6 +88,7 @@ namespace MareCabin
             for (;Index<Section.End;Index+=3)
             {
                 if (!Cloth && !Metal && !Detail) continue;
+                if (ShadyportFleetMeshes::WheelFace(0,Slot,(Index-Begin)/3)) continue;
                 const auto* V=Donor.Points.GetData()+Index;
                 const auto Centre=(V[0]+V[1]+V[2])/3.f;
                 // Exclude the compact's roof lining, outer trim and rear bench.
@@ -104,6 +105,16 @@ namespace MareCabin
                 for (int32 I=0;I<3;++I)
                 {
                     P[I]=V[I]*Scale+FVector3f(RearCentre ? -11.f : Seat ? -19.f : 10.f,0,-13.f);
+                    const int32 Face=(Index-Begin)/3;
+                    const bool DriverSeat=(Slot=="fabric" && Face>=240 && Face<900) ||
+                        (Slot=="bluecloth" && Face>=60 && Face<240) ||
+                        (Slot=="thread" && Face<120) || (Slot=="rotor" && Face>=120 && Face<192);
+                    if (DriverSeat)
+                    {
+                        const bool Pan=(Slot=="fabric" && Face<300) || (Slot=="bluecloth" && Face<120);
+                        P[I].X=V[I].X-(Pan ? 9.f : 29.f+4.f*FMath::SmoothStep(76.f,90.f,V[I].Z));
+                        P[I].Z=float(ShadyportFleetHeight::Restore(0,26.5+(V[I].Z-76.)*(Pan ? 1. : 1.84))-14.);
+                    }
                     N[I]=(Donor.Normals[Index+I]/Scale).GetSafeNormal();
                 }
                 const FName Colour=Slot=="thread" ? TEXT("sea") : Slot=="brake" ? TEXT("red") :
