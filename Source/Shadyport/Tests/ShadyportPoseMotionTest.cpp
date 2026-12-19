@@ -1,5 +1,6 @@
 #if !UE_BUILD_SHIPPING
 #include "ShadyportPlayerState.h"
+#include "ShadyportRules.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportCar.h"
 #include "ShadyportBodyMesh.h"
@@ -61,7 +62,7 @@ namespace ShadyportPoseSkin
         if (!Lod) return;
         const FSkinWeightVertexBuffer& Weights=*Worn->GetSkinWeightBuffer(0);
         const auto& Ref=Worn->GetSkeletalMeshAsset()->GetRefSkeleton();
-        constexpr uint32 Every=3;
+        const uint32 Every=FCString::Strncmp(Case,TEXT("plate_"),6)==0 ? 1 : 3;
         TArray<FVector3f> Rest;
         ShadyportSkinSample::Bind(*Worn,Rest);
         const FString Base=Folder/TEXT("skin");
@@ -275,8 +276,76 @@ struct FShadyportPoseMotionTest
         FPlatformMisc::RequestExit(false);
     }
 
+    // Forced visual fixture only. Inventory and interruptions are exercised separately.
+    static void PlateTick(AShadyportCharacter& R)
+    {
+        static int32 Pass=0, Frame=0;
+        static double Start=-1.;
+        static FVector Origin;
+        static FString Shots, Skin;
+        static TWeakObjectPtr<ACameraActor> Camera;
+        static bool Valid=true;
+        static const TCHAR* Views[]={TEXT("front"),TEXT("side"),TEXT("shoulder")};
+        auto* PC=Cast<APlayerController>(R.GetController());
+        const double Now=R.GetWorld()->GetTimeSeconds();
+        if (!PC || Now<3. || Pass>=6) return;
+        if (Start<0.)
+        {
+            if (!Pass)
+            {
+                Origin=R.GetActorLocation();
+                FParse::Value(FCommandLine::Get(),TEXT("PoseShots="),Shots);
+                FParse::Value(FCommandLine::Get(),TEXT("PoseSkin="),Skin);
+                Camera=R.GetWorld()->SpawnActor<ACameraActor>();
+                if (!Camera.IsValid()) { FPlatformMisc::RequestExit(false); return; }
+                Camera->GetCameraComponent()->bConstrainAspectRatio=false;
+                Camera->GetCameraComponent()->SetFieldOfView(34.f);
+            }
+            R.SetActorLocationAndRotation(Origin,FRotator::ZeroRotator,false,nullptr,ETeleportType::ResetPhysics);
+            R.GetCharacterMovement()->StopMovementImmediately();
+            PC->SetControlRotation(FRotator::ZeroRotator);
+            Start=Now+.8;
+            Frame=0;
+        }
+        const bool Moving=Pass>=3;
+        const int32 View=Pass%3;
+        Drive(R,Moving ? W : Still);
+        const double Age=Now-Start;
+        R.ConsumeStart=Start;
+        R.ConsumeEnd=Start+ShadyportRules::PlateSeconds;
+        R.Consuming=Age>=0. && Now<R.ConsumeEnd ? uint8(ShadyportTrade::Plate) : 0;
+        if (View!=2 && Camera.IsValid())
+        {
+            const FVector Offset=View ? FVector(0,-320,18) : FVector(320,0,18);
+            Camera->SetActorLocationAndRotation(R.GetActorLocation()+FVector(15,0,24)+Offset,(-Offset).Rotation());
+            if (PC->GetViewTarget()!=Camera.Get()) PC->SetViewTarget(Camera.Get());
+        }
+        else if (PC->GetViewTarget()!=&R) PC->SetViewTarget(&R);
+        if (Age<-.2) return;
+        const FString Case=FString::Printf(TEXT("plate_%s_%s"),Moving ? TEXT("run") : TEXT("idle"),Views[View]);
+        const double Speed=R.GetVelocity().Size2D();
+        if (Age>.2 && Age<1.8 && (Moving ? Speed<10. : Speed>10.)) Valid=false;
+        if (!Shots.IsEmpty())
+            FScreenshotRequest::RequestScreenshot(Shots/FString::Printf(TEXT("%s_%04d.png"),*Case,Frame),false,false);
+        if (!Skin.IsEmpty() && !View)
+            if (auto* Body=Cast<UShadyportBodyMesh>(R.GetMesh()))
+                ShadyportPoseSkin::Dump(R,*Body,Skin,*Case,R.DesignIndex(),Age);
+        UE_LOG(LogTemp,Display,TEXT("POSE_PLATE %s frame=%d t=%.5f speed=%.1f"),*Case,Frame,Age,Speed);
+        ++Frame;
+        if (Age<ShadyportRules::PlateSeconds+.25) return;
+        Valid &= Frame>=20;
+        Start=-1.;
+        if (++Pass==6)
+        {
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s plate_capture"),Valid ? TEXT("PASS") : TEXT("FAIL"));
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+
     static void Tick(AShadyportCharacter& R)
     {
+        static const bool bPlateCapture=FParse::Param(FCommandLine::Get(),TEXT("PosePlate"));
+        if (bPlateCapture) { PlateTick(R); return; }
         // Observe actual controller inputs without replacing the locomotion under test.
         static const bool bThrow=FParse::Param(FCommandLine::Get(),TEXT("PoseThrow"));
         if (bThrow)

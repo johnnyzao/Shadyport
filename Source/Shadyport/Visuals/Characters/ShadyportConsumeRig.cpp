@@ -103,6 +103,7 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
     // Vests are put on with empty hands.
     const float Phase=!Consuming ? .35f : ShadyportConsume::Progress(ConsumeStart,ConsumeEnd,Clock());
     const bool bPlate=Gesture==ShadyportConsume::EGesture::Plate;
+    const bool bArcPlate=bPlate && ShadyportConsume::PlateB();
     const bool bInject=Gesture==ShadyportConsume::EGesture::Inject;
     // Cocaine follows the recorded clip: the bag is out from 0.6 to 1.3 s, the powder from 0.9 to 1.36 s.
     const bool bSnort=Gesture==ShadyportConsume::EGesture::Snort && ShadyportSnortClip::Seconds()>0.;
@@ -111,7 +112,7 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
     FVector PowderInHand;
     const bool bBag=bSnort && ShadyportSnortClip::Bag(SnortAt,BagInHand);
     const bool bPowder=bSnort && Consuming && ShadyportSnortClip::Powder(SnortAt,PowderInHand);
-    const bool bProp=BodySupply->GetStaticMesh()!=nullptr && (!bPlate || ShadyportConsume::PlateMotion(Phase).Held) &&
+    const bool bProp=BodySupply->GetStaticMesh()!=nullptr && (!bPlate || (bArcPlate ? Phase>=.1f : ShadyportConsume::PlateMotion(Phase).Held)) &&
         (!bInject || ShadyportConsume::SyringeHeld(Phase)) && (!bSnort || bBag);
     // Follow the own-body hiding in tight corners, which only walks the components that existed at the time.
     if (BodySupply->bOwnerNoSee!=GetMesh()->bOwnerNoSee) BodySupply->SetOwnerNoSee(GetMesh()->bOwnerNoSee);
@@ -142,13 +143,38 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
                 Socket.GetRotation().Inverse()*ToolFrame);
         }
     }
+    if (bArcPlate && bProp)
+    {
+        // Start on the solved wrist, then hand the plate to the chest as it seats.
+        const auto K=ShadyportConsume::PlateArc(Phase);
+        const auto& Body=*GetMesh();
+        const FVector L=Body.GetSocketLocation(TEXT("upperarm_l")),R=Body.GetSocketLocation(TEXT("upperarm_r"));
+        const FVector Up=GetActorUpVector();
+        const FVector Left=FVector::VectorPlaneProject(L-R,Up).GetSafeNormal();
+        const FVector Forward=(Up^Left).GetSafeNormal();
+        const FVector Centre=(L+R)*.5;
+        const double Align=FMath::SmoothStep(1.04,1.32,K.Time);
+        const double Seat=FMath::SmoothStep(1.34,1.57,K.Time);
+        const double Edge=FMath::SmoothStep(.83,1.04,K.Time)*(1.-FMath::SmoothStep(1.56,1.66,K.Time));
+        const FVector Held=Body.GetSocketLocation(TEXT("hand_r"))+Left*(5.+3.3*Edge)-Forward*(K.Clearance+4.5)-Up*12.7;
+        const FVector Pocket=Centre+Forward*12.+Up*FMath::Lerp(K.Up-12.7,-16.,Seat);
+        const FVector Position=FMath::Lerp(Held,Pocket,Align);
+        const FBox Bounds=BodySupply->GetStaticMesh()->GetBoundingBox();
+        const FVector Size=Bounds.GetSize();
+        const FQuat Facing=FRotationMatrix::MakeFromZX(Up,Size.X<Size.Y ? Forward : -Left).ToQuat();
+        const FQuat Rotation=FQuat(Forward,FMath::DegreesToRadians(-K.Roll))*Facing;
+        const FTransform Socket=Body.GetSocketTransform(BodySupply->GetAttachSocketName());
+        const FVector Origin=Position-Rotation.RotateVector(Bounds.GetCenter()*BodySupply->GetComponentScale());
+        BodySupply->SetRelativeLocationAndRotation(Socket.InverseTransformPosition(Origin),Socket.GetRotation().Inverse()*Rotation);
+    }
     if (bInject && bUsing && bProp) ShadyportConsume::AimSyringe(BodySupply,*GetMesh());
     if (bBag && bUsing && bProp) PlaceInHand(BodySupply,*GetMesh(),TEXT("hand_r"),BagInHand);
     ShowPowder(this,bUsing && bPowder && !bRagdoll,PowderInHand,GetMesh()->bOwnerNoSee);
     if (bUsing)
     {
-        // The weapon is stowed for the whole use and drawn again by the equip clip afterwards.
-        if (OuterProp->IsVisible()) OuterProp->SetVisibility(false,true);
+        // Arco takes the weapon to the sling in UpdateRig.
+        if ((!bArcPlate || bCarry || Utility || Releasing || OuterProp->GetAttachSocketName()!=TEXT("HandGrip_R")) &&
+            OuterProp->IsVisible()) OuterProp->SetVisibility(false,true);
     }
     else OuterProp->SetVisibility(!bCarry,true);
     bSupplyShown=bUsing;

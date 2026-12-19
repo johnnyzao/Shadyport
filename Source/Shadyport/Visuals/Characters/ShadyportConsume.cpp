@@ -1,4 +1,5 @@
 #include "ShadyportConsume.h"
+#include "HAL/IConsoleManager.h"
 #include "ShadyportPlateMotion.h"
 #include "ShadyportTradeRules.h"
 #include "Components/StaticMeshComponent.h"
@@ -89,6 +90,47 @@ float Progress(double Start,double End,double Now)
     return End>Start ? FMath::Clamp(float((Now-Start)/(End-Start)),0.f,1.f) : 1.f;
 }
 
+static TAutoConsoleVariable<int32> PlateVariant(TEXT("Shadyport.PlateB"),0,
+    TEXT("Plate gesture: 0 original, 1 Arco."));
+bool PlateB() { return PlateVariant.GetValueOnAnyThread()!=0; }
+
+FArc PlateArc(float Phase)
+{
+    // Shape-preserving Hermite tangents stop at reversals, not at every key.
+    static constexpr FArc Keys[]={
+        {0.,  -18., 32., -7.,   0., 0.,   0., 0.,.42,0.},
+        {.25,-29.5, 20.,-32.,-21.8, 5.,-2.85,10.,.84,7.9},
+        {.49, -33., 39., -3.,-41.3, 3.,-11.4,4.,.83,5.5},
+        {.83,-19.5, 35., 27.,-28.6, 2.,-8.55,1.,.85,5.2},
+        {1.04,-6.4,25.7, 33., -5.2, 6., -.95,12.,.77,6.6},
+        {1.20,-4.5,24.4, 25.,   0., 6.,   0.,16.,.71,9.4},
+        {1.34,-4.5,23.4, 17.,   0., 5.,   0.,6.,.55,8.6},
+        {1.46,-4.5,23.5, 13.,   0., 7.,   0.,2.,.30,10.2},
+        {1.56, -5.,23.4,  9.,   0., 9.,   0.,5.,.22,12.7},
+        {1.66,-7.7, 26.,  8.,   0., 6.,   0.,1.,.21,5.7},
+        {1.79,-17., 31., -7.,   0., 1.,   0.,0.,.30,0.},
+        {2.,  -18., 32., -7.,   0., 0.,   0.,0.,.42,0.}
+    };
+    const double T=2.*FMath::Clamp(double(Phase),0.,1.);
+    int32 I=0;
+    while (I+2<UE_ARRAY_COUNT(Keys) && T>Keys[I+1].Time) ++I;
+    const double Span=Keys[I+1].Time-Keys[I].Time;
+    const double U=(T-Keys[I].Time)/Span;
+    const auto Curve=[&](double FArc::*Field)
+    {
+        const auto Slope=[&](int32 J){ return (Keys[J+1].*Field-Keys[J].*Field)/(Keys[J+1].Time-Keys[J].Time); };
+        const auto Tangent=[&](int32 J)
+        {
+            if (!J || J+1>=UE_ARRAY_COUNT(Keys)) return 0.;
+            const double A=Slope(J-1),B=Slope(J);
+            return A*B>0. ? 2.*A*B/(A+B) : 0.;
+        };
+        return FMath::CubicInterp(Keys[I].*Field,Span*Tangent(I),Keys[I+1].*Field,Span*Tangent(I+1),U);
+    };
+    return {T,Curve(&FArc::Left),Curve(&FArc::Forward),Curve(&FArc::Up),Curve(&FArc::Roll),
+        Curve(&FArc::Bow),Curve(&FArc::Twist),Curve(&FArc::Look),Curve(&FArc::Grip),Curve(&FArc::Clearance)};
+}
+
 float Blend(double Start,double End,double Now)
 {
     // Short uses (one second drinks) still reach the full pose.
@@ -104,7 +146,22 @@ FBody Body(EGesture Gesture,float Phase,double Age)
     {
     case EGesture::Plate:
     {
-        // Keyframed 2.0 s plate insertion baked from approved Clay Graph study.
+        if (PlateB())
+        {
+            const FArc K=PlateArc(Phase);
+            const double Brace=FMath::SmoothStep(.04,.72,K.Time)*(1.-FMath::SmoothStep(1.66,1.88,K.Time));
+            const double Edge=FMath::SmoothStep(.83,1.04,K.Time)*(1.-FMath::SmoothStep(1.56,1.66,K.Time));
+            Out.Right=FVector(K.Left-3.3*Edge,K.Forward+K.Clearance,K.Up);
+            Out.Left=FMath::Lerp(FVector(17,37,-4),FVector(24,22,10),Brace);
+            Out.Bow=float(K.Bow);
+            Out.Twist=float(K.Twist);
+            Out.HeadPitch=float(K.Look);
+            Out.RightGrip=float(K.Grip);
+            Out.RightFingers=FQuat(FVector::RightVector,FMath::DegreesToRadians(-K.Roll)).RotateVector(FVector(.54,-.1,-.74));
+            Out.LeftFingers=FVector(-.75,-.35,.21);
+            break;
+        }
+        // Original 2 s Clay Graph study.
         const FPlateKey K=SamplePlate(Phase);
         Out.Left=FVector(K.Lx,K.Ly,K.Lz);
         Out.Right=FVector(K.Rx,K.Ry,K.Rz);

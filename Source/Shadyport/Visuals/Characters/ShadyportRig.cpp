@@ -10,6 +10,7 @@
 #include "ShadyportCaldeira.h"
 #include "ShadyportCity.h"
 #include "ShadyportEstaleiro.h"
+#include "ShadyportPlateMotion.h"
 #include "ShadyportWearPack.h"
 #include "ShadyportCarryStudy.h"
 #include "ShadyportRunnerAppearance.h"
@@ -503,6 +504,36 @@ void AShadyportCharacter::UpdateRig(float Dt)
     // The weapon comes back once the runner is up again, not while still on one knee.
     const bool bStow=Downed() || Tumbling() || bReviving || CastChecked<UShadyportBodyMesh>(GetMesh())->IsRising(Clock()+.15);
     UpdateConsume(Carry);
+    // Keep the weapon on the sling during Arco. Restore the canonical socket on
+    // every exit, including a shot, damage, an item switch or a live A/B change.
+    if (GetNetMode()!=NM_DedicatedServer && OuterProp)
+    {
+        static const FName SlingTag(TEXT("PlateArcSling"));
+        const bool Sling=bConsuming && !bReviving && !Carry && !Utility && !Releasing && !bStow &&
+            SupplyInHand()==ShadyportTrade::Plate && ShadyportConsume::PlateB() &&
+            OuterProp->GetAttachSocketName()==TEXT("HandGrip_R") && OuterProp->GetStaticMesh();
+        if (Sling)
+        {
+            const double PlateAge=Now-ConsumeStart;
+            const double Stowed=FMath::SmoothStep(0.,.24,PlateAge)*(1.-FMath::SmoothStep(1.73,2.,PlateAge));
+            const FTransform Socket=GetMesh()->GetSocketTransform(TEXT("HandGrip_R"));
+            const FTransform Grip=Estaleiro::BodyGrip(WorldDesign);
+            const FVector Side=GetActorRightVector();
+            const FVector Anchor=GetMesh()->GetSocketLocation(TEXT("spine_03"))+Side*27.-GetActorForwardVector()*22.;
+            const FQuat SlingTurn=GetActorQuat()*FRotator(-68.,0.,90.).Quaternion();
+            OuterProp->SetRelativeLocationAndRotation(
+                FMath::Lerp(Grip.GetLocation(),Socket.InverseTransformPosition(Anchor),Stowed),
+                FQuat::Slerp(Grip.GetRotation(),Socket.GetRotation().Inverse()*SlingTurn,Stowed));
+            OuterProp->ComponentTags.AddUnique(SlingTag);
+            // The final return is already in this clip. The next carry tick adopts
+            // the equipped model directly instead of starting another draw.
+            Gesture.Initialized=false;
+            if (!OuterProp->IsVisible()) OuterProp->SetVisibility(true,true);
+        }
+        else if (OuterProp->ComponentTags.Remove(SlingTag) && !Utility && !Releasing &&
+            OuterProp->GetAttachSocketName()==TEXT("HandGrip_R"))
+            Estaleiro::AttachModel(OuterProp,WorldDesign,true);
+    }
     if (GetNetMode()!=NM_DedicatedServer)
     {
         auto* Stowing=CastChecked<UShadyportBodyMesh>(GetMesh());

@@ -1,6 +1,7 @@
 // Runs after locomotion and the facet arms, before the sockets and clothing read the final bones.
 // Included by ShadyportBodyMesh.cpp, which supplies Arms, Reach and TransformBranch.
 #include "ShadyportConsume.h"
+#include "ShadyportPlateMotion.h"
 #include "ShadyportCar.h"
 #include "EngineUtils.h"
 #include "Components/CapsuleComponent.h"
@@ -127,11 +128,13 @@ namespace
             Hands.Bow-=Work*(3.*4.*Transfer*(1.-Transfer)+.28*Plane.Z);
             Hands.Twist=FMath::Lerp(double(Hands.Twist),22.-6.*Transfer,.36*Work*(1.-Transfer));
         }
-        if (Gesture==ShadyportConsume::EGesture::Repair && Runner.Consuming && !Runner.bIsCrouched && ShadyportConsume::RepairGASP())
+        const bool Arco=Gesture==ShadyportConsume::EGesture::Plate && ShadyportConsume::PlateB();
+        if ((Arco || (Gesture==ShadyportConsume::EGesture::Repair && ShadyportConsume::RepairGASP())) &&
+            Runner.Consuming && !Runner.bIsCrouched && (!Arco || Runner.GetVelocity().IsNearlyZero()))
         {
-            FVector Shift=ShadyportConsume::RepairShift(ShadyportConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now))*Weight;
+            FVector Shift=Arco ? FVector(0.,0.,-.1*Hands.Bow*Weight) : ShadyportConsume::RepairShift(ShadyportConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now))*Weight;
             // Limit the squat on the staggered stance, especially the rear ankle.
-            Shift.Z*=.24;
+            if (!Arco) Shift.Z*=.24;
             const int32 Hip=Ref.FindBoneIndex(TEXT("pelvis"));
             if (Hip>0 && !Shift.IsNearlyZero())
             {
@@ -173,6 +176,20 @@ namespace
                     TransformBranch(Pose,Ref,Bone,bTurn ? FQuat(FVector::UpVector,Twist*Share[I]) : FQuat(Across,Bow*Share[I]),
                         Pose[Bone].GetLocation());
             }
+        if (Arco)
+        {
+            // Protract and elevate the collar before solving either arm.
+            for (const bool Right:{false,true})
+            {
+                const int32 Bone=Ref.FindBoneIndex(Right ? TEXT("clavicle_r") : TEXT("clavicle_l"));
+                const int32 Upper=Ref.FindBoneIndex(Arms[Right ? 1 : 0].Upper);
+                if (!Pose.IsValidIndex(Bone) || !Pose.IsValidIndex(Upper)) continue;
+                const FVector Pivot=Pose[Bone].GetLocation();
+                const FVector Line=Pose[Upper].GetLocation()-Pivot;
+                const FVector Delta=FVector(0.,Right ? .18 : .14,Right ? .15 : .12)*Hands.Bow*Weight;
+                TransformBranch(Pose,Ref,Bone,FQuat::FindBetweenVectors(Line,Line+Delta),Pivot);
+            }
+        }
         // Glance down toward the chest during two-handed plate insertion.
         if (!FMath::IsNearlyZero(Hands.HeadPitch) || !FMath::IsNearlyZero(Hands.HeadYaw))
         {
@@ -234,6 +251,36 @@ namespace
                 const double Seconds=Runner.Consuming ? 6.*ShadyportConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now) : 0.;
                 CloseRepairHand(Pose,Ref,Wrist,Middle,Weight,Seconds);
                 SupportRepairWrist(Pose,Ref,Wrist,Weight);
+            }
+            else if (Arco)
+            {
+                // Both hands use their own metacarpal plane, including thumb opposition.
+                static const FName Digits[2][5][3]={
+                    {{TEXT("index_01_l"),TEXT("index_02_l"),TEXT("index_03_l")},
+                     {TEXT("middle_01_l"),TEXT("middle_02_l"),TEXT("middle_03_l")},
+                     {TEXT("ring_01_l"),TEXT("ring_02_l"),TEXT("ring_03_l")},
+                     {TEXT("pinky_01_l"),TEXT("pinky_02_l"),TEXT("pinky_03_l")},
+                     {TEXT("thumb_01_l"),TEXT("thumb_02_l"),TEXT("thumb_03_l")}},
+                    {{TEXT("index_01_r"),TEXT("index_02_r"),TEXT("index_03_r")},
+                     {TEXT("middle_01_r"),TEXT("middle_02_r"),TEXT("middle_03_r")},
+                     {TEXT("ring_01_r"),TEXT("ring_02_r"),TEXT("ring_03_r")},
+                     {TEXT("pinky_01_r"),TEXT("pinky_02_r"),TEXT("pinky_03_r")},
+                     {TEXT("thumb_01_r"),TEXT("thumb_02_r"),TEXT("thumb_03_r")}}};
+                static constexpr double Curl[][3]={{34.,52.,39.},{32.,54.,39.},{35.,54.,39.},{34.,50.,36.},{29.,-23.,-19.}};
+                const auto& Bones=Digits[bRight ? 1 : 0];
+                const int32 Index=Ref.FindBoneIndex(Bones[0][0]),Little=Ref.FindBoneIndex(Bones[3][0]);
+                if (!Pose.IsValidIndex(Index) || !Pose.IsValidIndex(Little)) continue;
+                const FVector Along=(Pose[Middle].GetLocation()-Pose[Wrist].GetLocation()).GetSafeNormal();
+                const FVector Hinge=FVector::VectorPlaneProject(Pose[Little].GetLocation()-Pose[Index].GetLocation(),Along).GetSafeNormal()*(bRight ? 1. : -1.);
+                if (Hinge.IsNearlyZero()) continue;
+                const double Grip=Weight*(bRight ? Hands.RightGrip : .52);
+                for (int32 Digit=0;Digit<5;++Digit)
+                    for (int32 Joint=0;Joint<3;++Joint)
+                    {
+                        const int32 Bone=Ref.FindBoneIndex(Bones[Digit][Joint]);
+                        if (Pose.IsValidIndex(Bone))
+                            TransformBranch(Pose,Ref,Bone,FQuat(Hinge,FMath::DegreesToRadians(Curl[Digit][Joint]*Grip)),Pose[Bone].GetLocation());
+                    }
             }
             else if (bRight && Hands.RightGrip>0.01f)
             {

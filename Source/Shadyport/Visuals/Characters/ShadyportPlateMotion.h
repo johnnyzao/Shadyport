@@ -2,6 +2,15 @@
 
 namespace ShadyportConsume
 {
+    bool PlateB();
+
+    // Arco, proposal 02. Shoulder coordinates in cm, seconds and degrees.
+    struct FArc
+    {
+        double Time, Left, Forward, Up, Roll, Bow, Twist, Look, Grip, Clearance;
+    };
+    FArc PlateArc(float Phase);
+
     // One normalized clock for camera arms, replicated body and the held mesh.
     struct FPlateMotion
     {
