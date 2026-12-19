@@ -502,6 +502,11 @@ namespace ShadyportStudio
     EState Photo(const FSubject& Subject,UTexture*& Out)
     {
         Out=nullptr;
+        if (Subject.Kind==FSubject::Pouch)
+        {
+            Out=ShadyportFieldInventoryUI::PouchPicture(Subject.Index);
+            return Out ? EState::Ready : EState::Missing;
+        }
         if (Subject.Kind==FSubject::Cash)
         {
             Out=ShadyportFieldInventoryUI::CashPicture(Subject.Index);
@@ -528,7 +533,8 @@ namespace ShadyportStudio
     {
         // The card is a good stand-in until the larger print is ready.
         const EState State=Photo(Subject,Out);
-        if (State==EState::Missing || Subject.Kind==FSubject::Cash || (Subject.Kind==FSubject::Car &&
+        if (State==EState::Missing || Subject.Kind==FSubject::Cash || Subject.Kind==FSubject::Pouch ||
+            (Subject.Kind==FSubject::Car &&
             (State==EState::Waiting || Cast<UTexture2D>(Out)))) return State;
         auto* S=Open();
         S->Focus=Subject;

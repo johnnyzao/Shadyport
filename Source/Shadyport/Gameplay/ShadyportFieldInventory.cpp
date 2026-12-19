@@ -504,6 +504,15 @@ bool AShadyportPlayerController::GrantFieldCash(int32 Amount)
     return true;
 }
 
+bool AShadyportPlayerController::GrantFieldPouch(int32 Pouch)
+{
+    auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
+    if (!Game || !bFieldReady || Pouch<0 || Pouch>=PouchCount) return false;
+    if (!AddUnits(FieldPack,uint8(PouchBase+Pouch),1,false,[Game]{return Game->AllocateFieldItem();})) return false;
+    ForceNetUpdate();
+    return true;
+}
+
 void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool bDrop)
 {
     if (!HasAuthority() || !bFieldReady) return;

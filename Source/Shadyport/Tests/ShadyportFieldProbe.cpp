@@ -363,6 +363,63 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             }
         }
     }
+    else if (Verb==TEXT("pouch") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        using namespace ShadyportFieldGrid;
+        auto& FieldPack=FShadyportFieldProbeAccess::Pack(Controller);
+        // One pouch per rarity from the administrator menu, into a box and back.
+        auto* Box=AShadyportFieldCache::Nearby(*Runner);
+        const auto Check=[](const TCHAR* Step,bool bPass)
+        {
+            if (!bPass) UE_LOG(LogTemp,Error,TEXT("SHADYPORT_POUCH failed: %s"),Step);
+            return bPass;
+        };
+        bOk=Check(TEXT("box"),Box!=nullptr);
+        if (bOk)
+        {
+            auto& Menu=Controller.AdminMenu();
+            Menu.RefreshCatalog();
+            FieldPack.RemoveAll([](const FShadyportFieldItem& Item){return !IsWeapon(Item.Kind);});
+            const auto* Tile=PouchPicture();
+            bOk&=Check(TEXT("cutout"),Tile && Tile->GetName()==TEXT("T_Pouch"));
+            Controller.ServerFieldAccess(0,0,nullptr);
+            for (int32 Id=0;Id<PouchCount;++Id)
+            {
+                const uint8 Kind=uint8(PouchBase+Id);
+                const uint8 Rarity=uint8(Epic+Id);
+                const auto Same=[Kind](const FShadyportFieldItem& Item){return Item.Kind==Kind;};
+                const auto* Card=PouchPicture(Rarity);
+                bOk&=Check(TEXT("card"),Card && Card->GetName()==FString::Printf(TEXT("T_Pouch_%d"),int32(Rarity)));
+                bOk&=Check(TEXT("rarity"),Describe(Kind).Rarity==Rarity && Describe(Kind).Name==TEXT("Pouch"));
+                bOk&=Check(TEXT("hotbar"),!AcceptsShortcut(2,Kind) && !AcceptsShortcut(3,Kind));
+                const auto* Entry=Menu.Items.FindByPredicate([Id](const FShadyportAdminMenu::FEntry& Item)
+                    { return Item.Kind==FShadyportAdminMenu::PouchItem && Item.Index==Id; });
+                // Twice: pouches never stack.
+                for (int32 Copy=0;Entry && Copy<2;++Copy)
+                    Menu.Apply(Controller,*Runner,FShadyportAdminMenu::FEntry(*Entry),false);
+                bOk&=Check(TEXT("menu"),FieldPack.FilterByPredicate(Same).Num()==2);
+                Controller.ServerFieldAccess(0,uint8(EMode::Loot),Box);
+                Box->Stock.SetNum(2);
+                if (const auto* Item=FieldPack.FindByPredicate(Same))
+                    Controller.ServerFieldMove(0,Item->Id,uint8(EZone::External),INDEX_NONE);
+                bOk&=Check(TEXT("stored"),Box->Stock.ContainsByPredicate(Same) && FieldPack.FilterByPredicate(Same).Num()==1);
+                if (const auto* Item=Box->Stock.FindByPredicate(Same))
+                    Controller.ServerFieldMove(0,Item->Id,uint8(EZone::Pack),INDEX_NONE);
+                bOk&=Check(TEXT("taken"),!Box->Stock.ContainsByPredicate(Same) && FieldPack.FilterByPredicate(Same).Num()==2);
+                Controller.ServerFieldAccess(0,0,nullptr);
+            }
+        }
+    }
+    else if (Verb==TEXT("pouchmenu") && Parts.Num()==2 && !Controller.FieldOpen())
+    {
+        auto& Menu=Controller.AdminMenu();
+        Menu.RefreshCatalog();
+        Menu.Tab=FShadyportAdminMenu::Gear;
+        Menu.Query=TEXT("pouch");
+        Menu.Filter();
+        Menu.SetOpen(Controller,true);
+        bOk=Menu.Visible.Num()==ShadyportFieldGrid::PouchCount;
+    }
     else if (Verb==TEXT("cashmenu") && Parts.Num()==2 && !Controller.FieldOpen())
     {
         auto& Menu=Controller.AdminMenu();

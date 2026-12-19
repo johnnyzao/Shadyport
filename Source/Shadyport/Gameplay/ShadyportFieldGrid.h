@@ -34,6 +34,9 @@ namespace ShadyportFieldGrid
     inline constexpr int32 Columns=6, Rows=5, Capacity=Columns*Rows;
 
     inline constexpr uint8 UtilityBase=70;
+    // The pouch, one kind per rarity: Epic, Covert and Legendary. 80 to 84 are kept for ammunition.
+    inline constexpr uint8 PouchBase=85, PouchCount=3;
+    inline bool IsPouch(uint8 K) { return K>=PouchBase && K<PouchBase+PouchCount; }
     int32 HotbarSize(int32 Pack);
     bool AcceptsShortcut(int32 Cell,uint8 Kind);
     int32 FreeShortcut(const TArray<int32>& Keys,uint8 Kind);

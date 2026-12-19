@@ -21,6 +21,7 @@ struct FShadyportAdminMenu
         BuiltInProp,
         AssetMesh,
         CashStack,
+        PouchItem,
         TestAction
     };
 

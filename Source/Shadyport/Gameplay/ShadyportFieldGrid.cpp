@@ -41,12 +41,15 @@ namespace
     static_assert(UE_ARRAY_COUNT(TradeTraits)==ShadyportTrade::Count);
     static_assert(ShadyportTrade::Count<=ShadyportFieldGrid::WeaponBase);
     static_assert(ShadyportFieldGrid::Cash<ShadyportFieldGrid::UtilityBase);
+    static_assert(ShadyportFieldGrid::UtilityBase+Caldeira::Count<=ShadyportFieldGrid::PouchBase);
+    static_assert(ShadyportFieldGrid::Epic+ShadyportFieldGrid::PouchCount==ShadyportFieldGrid::RarityCount);
     static_assert(ShadyportFieldGrid::WeaponBase+Estaleiro::Count<=ShadyportFieldGrid::Silk);
 
     FTraits Traits(uint8 Kind)
     {
         using namespace ShadyportFieldGrid;
         if (IsUtility(Kind)) return {TEXT("Utility"),2,1,1};
+        if (IsPouch(Kind)) return {TEXT("Equipment"),uint8(Epic+Kind-PouchBase),1,1};
         if (ShadyportTrade::Valid(Kind)) return TradeTraits[Kind];
         if (IsWeapon(Kind))
         {
@@ -127,6 +130,7 @@ ShadyportFieldGrid::FDefinition ShadyportFieldGrid::Describe(uint8 Kind)
     if (!Shape.Width) return {};
 
     if (IsUtility(Kind)) return {Caldeira::Label(Kind-UtilityBase),Shape.Detail,0,Shape.Rarity};
+    if (IsPouch(Kind)) return {TEXT("Pouch"),Shape.Detail,0,Shape.Rarity};
     const TCHAR* Name=TEXT("");
     int32 Value=0;
     if (ShadyportTrade::Valid(Kind))
@@ -260,7 +264,7 @@ bool ShadyportFieldGrid::AcceptsShortcut(int32 Cell,uint8 Kind)
     // Slot 1 takes any weapon but a pistol; slot 2 takes pistols only.
     case 0: return IsWeapon(Kind) && !IsPistol(Kind);
     case 1: return IsPistol(Kind);
-    case 2: case 3: return Kind!=Case && Kind!=Cash && !IsWeapon(Kind);
+    case 2: case 3: return Kind!=Case && Kind!=Cash && !IsPouch(Kind) && !IsWeapon(Kind);
     case 4:
         return Kind==UtilityBase+Caldeira::Mist || Kind==UtilityBase+Caldeira::Shock ||
             Kind==UtilityBase+Caldeira::Light || Kind==UtilityBase+Caldeira::Gas ||

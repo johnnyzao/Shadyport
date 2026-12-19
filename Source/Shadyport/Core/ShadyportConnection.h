@@ -112,6 +112,8 @@ public:
     int32 FieldLootValue() const;
     // Puts cash in the backpack, in stacks of up to ShadyportFieldGrid::CashStack. All of it or none.
     bool GrantFieldCash(int32 Amount);
+    // Puts one pouch in the backpack: 0 Epic, 1 Covert, 2 Legendary.
+    bool GrantFieldPouch(int32 Pouch);
     bool FieldOwnsDesign(uint8 Design) const;
     bool FieldFitsCase() const;
     bool FieldFitsTradeItem(uint8 Kind) const;

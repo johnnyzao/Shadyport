@@ -29,6 +29,7 @@ namespace
     UTexture2D* Icon(uint8 Kind,uint8 Rarity)
     {
         if (IsWeapon(Kind)) return WeaponCard(Kind-WeaponBase,Rarity);
+        if (IsPouch(Kind)) return PouchPicture();
         if (!ShadyportTrade::Valid(Kind) && Kind!=Silk && Kind!=Watch && Kind!=Case)
             return nullptr;
         static TMap<uint8,TWeakObjectPtr<UTexture2D>> Textures;

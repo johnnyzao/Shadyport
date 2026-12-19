@@ -960,6 +960,20 @@ UTexture2D* WeaponCard(int32 Design,uint8 Rarity)
     return Entry.Get();
 }
 
+UTexture2D* PouchPicture(int32 CardRarity)
+{
+    static TMap<int32,TWeakObjectPtr<UTexture2D>> Pictures;
+    auto& Entry=Pictures.FindOrAdd(CardRarity);
+    if (!Entry.IsValid())
+    {
+        const FString Asset=CardRarity==INDEX_NONE ? FString(TEXT("T_Pouch")) : FString::Printf(TEXT("T_Pouch_%d"),CardRarity);
+        Entry=LoadObject<UTexture2D>(nullptr,
+            *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Pouch/%s.%s"),*Asset,*Asset),
+            nullptr,LOAD_NoWarn|LOAD_Quiet);
+    }
+    return Entry.Get();
+}
+
 UTexture2D* CashPicture(int32 Count)
 {
     static const TCHAR* const Names[]={TEXT("5k"),TEXT("10k"),TEXT("25k"),TEXT("50k")};

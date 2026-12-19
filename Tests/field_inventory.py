@@ -425,6 +425,23 @@ def exercise_cash(probe, capture):
     print("PASS / dinheiro: limite, patamares, transferência e menu de administrador", flush=True)
 
 
+def exercise_pouch(probe, capture):
+    """The pouch from the administrator menu in its three rarities, in and out of a box."""
+    probe.run("state", timeout=180)
+    probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+    probe.run("house")
+    probe.run("pouch")
+    assert probe.tap("B")["view"] == 1
+    probe.point("pack", 29)  # Away from the pictures, so no tooltip covers them.
+    time.sleep(.5)
+    probe.screenshot(capture, "Pouch")
+    probe.tap("Escape")
+    probe.run("pouchmenu")
+    time.sleep(1)
+    probe.screenshot(capture, "Pouch-Admin", slate=True)
+    print("PASS / pouch: raridades, ícones, transferência e menu de administrador", flush=True)
+
+
 def exercise_fast_move(probe):
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
@@ -474,6 +491,7 @@ def main():
     parser.add_argument("--supply-keys", action="store_true", help="Use each supply with one hotbar key press")
     parser.add_argument("--stacks", action="store_true", help="Exercise stack limits and transfers")
     parser.add_argument("--cash", action="store_true", help="Exercise cash stacks and their pictures")
+    parser.add_argument("--pouch", action="store_true", help="Exercise the pouch in its three rarities")
     parser.add_argument("--container-hotbar", action="store_true", help="Bind hotbar keys with loot or a boot open")
     args = parser.parse_args()
     editor = (args.editor or engine_editor()).resolve(strict=True)
@@ -522,6 +540,8 @@ def main():
                 exercise_stacks(probe, args.capture)
             elif args.cash:
                 exercise_cash(probe, args.capture)
+            elif args.pouch:
+                exercise_pouch(probe, args.capture)
             elif args.fast_move:
                 exercise_fast_move(probe)
             elif args.consumables:

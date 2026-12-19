@@ -24,6 +24,10 @@ namespace ShadyportFieldInventoryUI
     // imported by Tools/import_cash_pictures.py from Assets/Interface/Inventario/Dinheiro.
     class UTexture2D* CashPicture(int32 Count);
 
+    // The pouch: /Game/Shadyport/Art/Barro/HUD/Inventario/Pouch/T_Pouch, a cutout for the tiles, or T_Pouch_<Rarity>, its
+    // card for the administrator menu. Imported by Tools/import_pouch_pictures.py from Assets/Equipamento/Pouch/Icones2D.
+    class UTexture2D* PouchPicture(int32 CardRarity=INDEX_NONE);
+
     struct FItem
     {
         int32 Id=0;
