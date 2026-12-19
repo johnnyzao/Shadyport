@@ -74,7 +74,6 @@ if (!$usePackage) {
         if (-not $EngineRoot) { $EngineRoot=Join-Path $env:ProgramFiles "Epic Games/UE_$version" }
     }
     $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor.exe'
-    $build=Join-Path $EngineRoot 'Engine/Build/BatchFiles/Build.bat'
     $uat=Join-Path $EngineRoot 'Engine/Build/BatchFiles/RunUAT.bat'
     $vswhere=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
     $vs=if(Test-Path -LiteralPath $vswhere) { & $vswhere -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -latest -property installationPath }
@@ -95,7 +94,7 @@ if (!$usePackage) {
     if (!$framework) { throw 'The Unreal Editor build requires the .NET Framework SDK (4.8 recommended).' }
 }
 function Build-ShadyportEditor {
-    & $build ShadyportEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE
+    & (Join-Path $PSScriptRoot 'Compilar.ps1') -Project $project -EngineRoot $EngineRoot
     if ($LASTEXITCODE) {throw "UnrealBuildTool: $LASTEXITCODE"}
     # The Niagara template stays in the developer's engine installation.
     $effect=Join-Path $root 'Content/Shadyport/Effects/NS_Ricochet.uasset'

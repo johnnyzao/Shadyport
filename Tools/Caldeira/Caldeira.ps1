@@ -16,7 +16,7 @@ $cmd=Join-Path $ue Binaries/Win64/UnrealEditor-Cmd.exe
 $editor=Join-Path $ue Binaries/Win64/UnrealEditor.exe
 $flags=@('-multiprocess','-NoLiveCoding','-NoSteam','-NoAnalytics','-nosplash','-nop4','-ModelContextProtocolPort=18662')
 if($Acao -eq 'Compilar'){
-    & "$ue/Build/BatchFiles/Build.bat" CaldeiraEditor Win64 Development "-Project=$pr" -WaitMutex -NoHotReloadFromIDE -MaxParallelActions=3
+    & (Join-Path $PSScriptRoot '../Compilar.ps1') -Project $pr -Target CaldeiraEditor -EngineRoot $EngineRoot -Actions 3
     if($LASTEXITCODE){throw 'Falha ao compilar.'}
     return
 }
