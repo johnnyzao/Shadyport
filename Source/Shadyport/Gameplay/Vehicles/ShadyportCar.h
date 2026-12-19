@@ -110,6 +110,9 @@ public:
 #endif
     void Follow(float Dt,struct FShadyportCarLook& Look,FMinimalViewInfo& View);
     int32 Seats() const;
+    // Seat 0 is the wheel, 1 the front passenger and 2 the back (ShadyportSeats.cpp).
+    int32 SeatCount() const;
+    AShadyportCharacter* Occupant(int32 Seat) const;
     bool SelectFleetCar(int32 Variant);
     const TCHAR* FleetName() const;
     static const TCHAR* FleetName(int32 Variant);
@@ -215,6 +218,7 @@ private:
     void ReleaseGTBonnet();
     bool HoodOpen=false;
     bool DoorOccupied[2]={};
+    int32 DoorRiders=0;
     float DoorTime[2]={};
     void MoveFleetParts(float Dt);
     // Resting hub in body space, before any flat.

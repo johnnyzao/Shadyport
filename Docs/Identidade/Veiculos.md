@@ -91,6 +91,14 @@ A Regente mede 3,164 m entre eixos. A garagem e a Baía usam o identificador 5. 
 
 Consulta a [garagem e os controlos](../BaiaAberta.md#garagem-da-base), os [perfis de condução](../../Source/Shadyport/Gameplay/Vehicles/ShadyportDriving.h) e o [catálogo da frota](../../Source/Shadyport/Gameplay/Vehicles/ShadyportPlayableFleet.cpp).
 
+## Lugares e troca de lugar
+
+Quando o condutor sai, o volante fica vazio e os passageiros mantêm o lugar. Dentro do carro, **Q** (a ação de alternar a arma, reatribuível em **Teclas**) abre um mini HUD com os lugares do carro. Os lugares livres escolhem-se com **1**, **2** e **3** ou com o rato e um clique. Q ou Esc fecham sem mudar. O servidor recusa os lugares ocupados. Se o condutor mudar de lugar em andamento, o carro segue a rolar sem condutor.
+
+O mini HUD segue o inventário: o mesmo véu, os cartões com a cor a subir da base e as teclas no rodapé. Verde é livre, dourado é o teu lugar e os ocupados ficam apagados com o nome de quem lá vai. As imagens saem de [model_seats.py](../../Assets/Interface/HUD/Seats/model_seats.py) e importam-se com `Tools/import_seat_pictures.py`.
+
+De fora, F ocupa o primeiro lugar livre, a começar pelo volante. O código está em [ShadyportSeats.cpp](../../Source/Shadyport/Gameplay/Vehicles/ShadyportSeats.cpp) e o teste de rede corre com `python Tests/lugares_rede.py`.
+
 ## Bagageiras no jogo
 
 No lugar do condutor, a tecla E abre e fecha a mala. O Bica, o Vértice e o Regente abrem a 40° e o Tidal GT a 35°. O Cais abre as duas portas laterais da traseira e o Trovão baixa a portinhola da caixa.

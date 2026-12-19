@@ -1378,7 +1378,7 @@ namespace ShadyportWalkthrough
                         const bool Blocked=Kmh>30;
                         if (!!Runner.Ride!=Blocked || Runner.HP!=100)
                             return Fail(TEXT("exit gate or health"));
-                        if (!Blocked && ((Runner.GetActorLocation().Y>StartOnRoad.Y)!=(Seat==1) ||
+                        if (!Blocked && ((Runner.GetActorLocation().Y>StartOnRoad.Y)!=(Seat>0) ||
                             !User->GetControlRotation().Equals(FRotator(-8,67,0),.1) ||
                             !Runner.GetActorRotation().Equals(FRotator(0,67,0),.1)))
                             return Fail(TEXT("exit side or view"));

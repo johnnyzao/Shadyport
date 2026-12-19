@@ -11,6 +11,7 @@
 #include "ShadyportBlock.h"
 #include "ShadyportAlpha.h"
 #include "Components/StaticMeshComponent.h"
+#include "ShadyportSeats.h"
 #include "ShadyportCar.h"
 #include "ShadyportFleetHeight.h"
 #include "ShadyportPassengerPose.h"
@@ -382,7 +383,8 @@ void AShadyportCharacter::UpdateState(float Dt)
         {
             float DX=0,DY=0;
             LocalPC->GetInputMouseDelta(DX,DY);
-            if (!ShadyportKeys::Down(LocalPC,EShadyportAction::LookBack))
+            const float Pointer=ShadyportSeats::PointerScale(Sensitivity);
+            if (!MoveSeatPointer(DX*Pointer,DY*Pointer) && !ShadyportKeys::Down(LocalPC,EShadyportAction::LookBack))
                 CarLook.Update(DX,DY,Sensitivity);
         }
         if (IsLocallyControlled() && Ride->Driver==this && Now>=SendAt)

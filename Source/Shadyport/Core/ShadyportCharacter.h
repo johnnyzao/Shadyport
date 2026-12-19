@@ -198,6 +198,10 @@ public:
     void ReleaseCar();
     void CarHoldTick();
     float CarHoldFraction() const;
+    // Seat picker (ShadyportSeats.cpp). True when the key or the mouse movement belongs to it.
+    bool SeatInput(const struct FKey& Key);
+    bool MoveSeatPointer(float DX,float DY);
+    UFUNCTION(Server,Reliable) void ServerChangeSeat(uint8 Seat);
     static constexpr double CarHoldSeconds = .55;
     void Pass();
     void ReleaseUse();

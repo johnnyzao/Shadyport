@@ -205,7 +205,7 @@ void FShadyportBlock::Traffic(AShadyportGameMode& GM,bool Force)
     for (int32 I=0;I<2;++I)
     {
         auto* C=Cars[I].Get();
-        if (C->Driver || GS->Cargo==C || FVector::Dist2D(Parking(I),Player->GetActorLocation())<325 ||
+        if (C->Seats() || GS->Cargo==C || FVector::Dist2D(Parking(I),Player->GetActorLocation())<325 ||
             (Cars[2].IsValid() && FVector::Dist2D(Parking(I),Cars[2]->GetActorLocation())<500) ||
             (!Force && (FVector::Dist2D(Player->GetActorLocation(),C->GetActorLocation())<420 ||
                         FMath::Abs(C->GetActorLocation().Y-Origin.Y+1150)>350)))
@@ -287,7 +287,7 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
     if (Now<StepAt) return;
     StepAt=Now+.1;
     for (int32 I=0;I<3;++I)
-        if (auto* C=Cars[I].Get(); C && !C->Driver && FVector::Dist2D(C->GetActorLocation(),Origin)>18000)
+        if (auto* C=Cars[I].Get(); C && !C->Seats() && FVector::Dist2D(C->GetActorLocation(),Origin)>18000)
             ReturnCar(*C,I);
     if (!bCollision && Cars[0].IsValid() && Cars[1].IsValid() &&
         Cars[0]->Integrity<100 && Cars[1]->Integrity<100 && FVector::Dist2D(Cars[0]->GetActorLocation(),Cars[1]->GetActorLocation())<700)

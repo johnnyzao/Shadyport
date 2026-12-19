@@ -6,6 +6,7 @@
 #include "ShadyportTradeRules.h"
 #include "ShadyportFieldGrid.h"
 #include "ShadyportEstaleiro.h"
+#include "ShadyportSeats.h"
 #include "Engine/Texture2D.h"
 
 namespace ShadyportFieldInventoryUI
@@ -875,6 +876,73 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
         Frame(Board,{X-182,Y,364,34},Paint(0xffc01a,.75f),Deep,1,6);
         Board.Note(View.Notice,X,Y+17,16,White,344,true);
     }
+}
+
+void DrawSeats(const ShadyportHUDCanvas::FClay& B,const TArray<FSeat>& Seats,float X,float Y)
+{
+    // Pictures by seat: /Game/Shadyport/Art/HUD/Seats, rendered by Assets/Interface/HUD/Seats/model_seats.py.
+    static const TCHAR* const Names[]={TEXT("Wheel"),TEXT("Front"),TEXT("Back")};
+    static TWeakObjectPtr<UTexture2D> Pictures[UE_ARRAY_COUNT(Names)];
+    const float S=Study::Zoom, High=ShadyportSeats::Height(Seats.Num());
+    FLayout L{FView(),1600,900};
+    L.S=S;
+    L.FootY=Y+High-ShadyportSeats::Foot;
+    const FArea Panel{X,Y,ShadyportSeats::Width,High};
+    const float Left=X+ShadyportSeats::Pad, Right=X+Panel.W-ShadyportSeats::Pad;
+    Veil(B,L,Panel);
+
+    int32 Taken=0;
+    for (const auto& Seat:Seats) Taken+=!Seat.bFree;
+    const float HeadY=Y+ShadyportSeats::Head*.5f;
+    B.DrawLabel(Caps(TEXT("Change seat")),Left,HeadY,22*S,White,Panel.W*.7f,0,EFace::Title,0,Paint(0x060d18,.5f));
+    B.DrawLabel(FString::Printf(TEXT("%d / %d"),Taken,Seats.Num()),Right,HeadY,19*S,Pale,0,2,EFace::Label,60);
+
+    const int32 Under=ShadyportSeats::Pointed(Seats.Num());
+    const auto Shadow=Paint(0x060d18,.9f);
+    for (int32 N=0;N<Seats.Num() && N<int32(UE_ARRAY_COUNT(Names));++N)
+    {
+        const auto& Seat=Seats[N];
+        const FBox2D Box=ShadyportSeats::Tile(N);
+        const FArea A{X+float(Box.Min.X),Y+float(Box.Min.Y),float(Box.GetSize().X),float(Box.GetSize().Y)};
+        const bool bOpen=Seat.bFree || Seat.bMine, bHover=Seat.bFree && Under==N;
+        const auto C=Seat.bMine ? Gold : Lime;
+        if (bOpen)
+        {
+            // As an inventory tile: the colour rises from the bottom edge.
+            B.Panel(A.X,A.Y,A.W,A.H,C.CopyWithNewOpacity(.16f),3*S);
+            FadePanel(B,{A.X,A.Y+A.H*.28f,A.W,A.H*.72f},C.CopyWithNewOpacity(0),C.CopyWithNewOpacity(.42f),3*S);
+            Outline(B,A,C.CopyWithNewOpacity(.34f),1,3*S);
+            B.Panel(A.X+1.5f*S,A.Y+A.H-2*S,A.W-3*S,2*S,C,S);
+        }
+        else EmptyCell(B,L,A,false);
+        if (bHover)
+        {
+            B.Panel(A.X,A.Y,A.W,A.H,Paint(0xffffff,.07f),3*S);
+            Outline(B,A,Gold,2*S,3*S);
+        }
+
+        if (!Pictures[N].IsValid())
+        {
+            const FString Asset=FString::Printf(TEXT("T_Seat_%s"),Names[N]);
+            Pictures[N]=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Seats/%s.%s"),*Asset,*Asset),
+                nullptr,LOAD_NoWarn|LOAD_Quiet);
+        }
+        Fit(B,Pictures[N].Get(),{A.X+8*S,A.Y+A.H*.17f,A.W-16*S,A.H*.64f},FLinearColor(1,1,1,bOpen ? 1.f : .32f));
+
+        const FArea Badge{A.X+5*S,A.Y+5*S,FMath::Max(19.f,8.f+Measure(Seat.Key,15))*S,19*S};
+        B.Panel(Badge.X,Badge.Y,Badge.W,Badge.H,Paint(0x060d18,.69f),3*S);
+        B.Label(Seat.Key,Badge.CX(),Badge.CY(),15*S,bOpen ? White : Pale,Badge.W,true);
+        B.DrawLabel(Caps(Seat.Place),A.X+A.W-7*S,Badge.CY(),14*S,bOpen ? White : Pale,A.W-Badge.W-18*S,2,EFace::Label,60,Shadow);
+        B.DrawLabel(bOpen ? Caps(Seat.Rider) : Seat.Rider,A.CX(),A.Y+A.H-12*S,16*S,bOpen ? C : White,A.W-12*S,1,EFace::Label,40,Shadow);
+    }
+
+    KeyCap(B,L,Left,ShadyportKeys::Name(EShadyportAction::Swap),TEXT("Close"),false);
+    const FString Pick=TEXT("Choose");
+    KeyCap(B,L,Right-(26+9)*S-Measure(Caps(Pick),16*S)-4*S,TEXT("1×"),Pick,Under!=INDEX_NONE && Seats.IsValidIndex(Under) && Seats[Under].bFree);
+
+    const FVector2D Cursor=ShadyportSeats::Pointer();
+    B.Shape(X+float(Cursor.X),Y+float(Cursor.Y),5.5f,false,Night);
+    B.Shape(X+float(Cursor.X),Y+float(Cursor.Y),4,false,White);
 }
 
 UTexture2D* WeaponCard(int32 Design,uint8 Rarity)

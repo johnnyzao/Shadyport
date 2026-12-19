@@ -388,7 +388,7 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Disparar | Fire |
 | Mirar | Aim |
 | Recarregar | Reload |
-| Alternar com Brasa | Swap with Ember |
+| Alternar Brasa · mudar de lugar | Swap Ember · change seat |
 | Alternar perspetiva | Switch perspective |
 | Trocar de ombro | Switch shoulder |
 | Interagir | Interact |
@@ -540,6 +540,10 @@ A bússola passa de N, NE, E, SE, S, **SO, O, NO** para N, NE, E, SE, S, **SW, W
 | Mala a bordo | Bag on board |
 | Tampa aberta | Trunk open |
 | Passageiro | Passenger |
+| Mudar de lugar | Change seat |
+| Condutor | Driver |
+| Atrás | Rear seat |
+| Livre | Free |
 | Mala   ·   Convés  2 s | Bag   ·   Deck  2 s |
 | Suspensa | Paused |
 | Simulação | Simulation |

@@ -151,7 +151,7 @@ bool ShadyportFleetMeshes::PrepareGarageCar(int32 Variant)
 
 bool AShadyportCar::SelectFleetCar(int32 Variant)
 {
-    if (!HasAuthority() || Driver || FMath::Abs(Speed)>25.f ||
+    if (!HasAuthority() || Seats() || FMath::Abs(Speed)>25.f ||
         Variant<0 || Variant>=UE_ARRAY_COUNT(Variants)) return false;
     if (Variant==FleetVariant) return true;
     if (!ApplyFleetVariant(Variant)) return false;
@@ -205,6 +205,7 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
     FleetDoors.Reset();
     DoorOccupied[0]=DoorOccupied[1]=false;
     DoorTime[0]=DoorTime[1]=0.f;
+    DoorRiders=0;
     const FVector Extent=FleetExtent(Variant);
     BootDistance=Entry.Boot;
     Hull->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -321,10 +322,14 @@ void AShadyportCar::MoveFleetParts(float Dt)
     // independently of the boot, so each client can play the entry/exit cycle.
     if (FleetVariant==7 && FleetParts.Num()==8)
     {
-        const bool Occupied[]={Driver!=nullptr,Seats()>(Driver ? 1 : 0)};
+        const bool Occupied[]={Occupant(0)!=nullptr,Occupant(1)!=nullptr};
+        // Changing seat inside the cabin opens no door.
+        const int32 Riders=int32(Occupied[0])+int32(Occupied[1]);
+        const bool bDoorUsed=Riders!=DoorRiders;
+        DoorRiders=Riders;
         for (int32 I=0;I<2;++I)
         {
-            if (Occupied[I]!=DoorOccupied[I]) DoorTime[I]=1.f;
+            if (bDoorUsed && Occupied[I]!=DoorOccupied[I]) DoorTime[I]=1.f;
             DoorOccupied[I]=Occupied[I];
             DoorTime[I]=FMath::Max(0.f,DoorTime[I]-Dt);
             const float Lift=FMath::Sin(PI*DoorTime[I]);
