@@ -444,6 +444,9 @@ namespace
                         A.W-10*U,2,EFace::Label,0,Paint(0x000000,.85f));
                 }
                 if (I->Wait>0) Cooldown(B,A,I->Wait);
+                if (I->Count>1)
+                    B.DrawLabel(FString::Printf(TEXT("×%d"),I->Count),A.X+A.W-5*U,A.Y+A.H-11*U,13.5f*U,White,
+                        A.W-10*U,2,EFace::Label,0,Paint(0x000000,.85f));
             }
             else if (UTexture2D* Silhouette=N>=0 ? Ghost(N) : nullptr)
             {
@@ -576,6 +579,8 @@ namespace
             if (Share>0) B.Panel(Track.X,Track.Y,Track.W*Share,Track.H,Cyan,1.5f*S);
         }
         if (I.Wait>0) Cooldown(B,A,I.Wait);
+        if (I.Count>1 && Count.IsEmpty())
+            B.DrawLabel(FString::Printf(TEXT("×%d"),I.Count),Right,MidY,17*S,White,A.W-10*S,2,EFace::Label,20,Shadow);
         if (!Key.IsEmpty())
         {
             const FArea Badge{A.X+5*S,A.Y+5*S,FMath::Max(17.f,8.f+Measure(Key,13))*S,17*S};
@@ -594,7 +599,7 @@ namespace
     int32 Worth(const TArray<FItem>& Items)
     {
         int32 Total=0;
-        for (const auto& I:Items) if (I.Id) Total+=I.Value;
+        for (const auto& I:Items) if (I.Id) Total+=I.Value*I.Count;
         return Total;
     }
 
@@ -799,7 +804,7 @@ namespace
         else Figure=FString::Printf(TEXT("%s %d × %d"),*ShadyportText::Show(TEXT("Size")),int32(I->Width),int32(I->Height));
         B.DrawLabel(Figure,A.X+16*S,Row,16*S,F(Pale),Inner*.6f,0,EFace::Label,30);
         B.DrawLabel(TEXT("cr"),A.X+A.W-16*S,Row,16*S,F(Pale),0,2,EFace::Label,0);
-        B.DrawLabel(Thousands(I->Value),A.X+A.W-16*S-22*S,Row,16*S,F(White),0,2,EFace::Label,0);
+        B.DrawLabel(Thousands(I->Value*I->Count),A.X+A.W-16*S-22*S,Row,16*S,F(White),0,2,EFace::Label,0);
         Row+=8*S+9*S+6.5f*S;
         FString Hint=Caps(TEXT("Click transfer"));
         if (I->Ammo.Capacity>0 || I->Armor>=0 || I->Cutout) Hint+=TEXT(" · ")+Caps(TEXT("Drag to equip"));

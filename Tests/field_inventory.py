@@ -398,6 +398,18 @@ def exercise_container_hotbar(probe):
         print(f"PASS / hotbar com contentor aberto ({place})", flush=True)
 
 
+def exercise_stacks(probe, capture):
+    """Stack limits, whole stacks in and out of a box, and one stack dropped on another."""
+    probe.run("state", timeout=180)
+    probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+    probe.run("house")
+    probe.run("stacks")
+    assert probe.tap("B")["view"] == 1
+    probe.screenshot(capture, "Pilhas")
+    probe.tap("Escape")
+    print("PASS / limites, transferência e junção de pilhas", flush=True)
+
+
 def exercise_fast_move(probe):
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
@@ -445,6 +457,7 @@ def main():
     parser.add_argument("--dual", action="store_true")
     parser.add_argument("--fast-move", action="store_true")
     parser.add_argument("--supply-keys", action="store_true", help="Use each supply with one hotbar key press")
+    parser.add_argument("--stacks", action="store_true", help="Exercise stack limits and transfers")
     parser.add_argument("--container-hotbar", action="store_true", help="Bind hotbar keys with loot or a boot open")
     args = parser.parse_args()
     editor = (args.editor or engine_editor()).resolve(strict=True)
@@ -485,10 +498,12 @@ def main():
                 assert probe.run("state")["pawn_speed"] > 100
                 probe.key("W", False)
                 print("PASS / dual slots, reload, inventory and movement")
-            elif args.supply_keys:
-                exercise_supply_keys(probe)
             elif args.container_hotbar:
                 exercise_container_hotbar(probe)
+            elif args.supply_keys:
+                exercise_supply_keys(probe)
+            elif args.stacks:
+                exercise_stacks(probe, args.capture)
             elif args.fast_move:
                 exercise_fast_move(probe)
             elif args.consumables:

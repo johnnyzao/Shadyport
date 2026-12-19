@@ -422,14 +422,15 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         {
             const int32 Have = ShadyportTrade::Amount(Kit.Carry, Entry.Index);
             const int32 MaxStack = Entry.Index <= ShadyportTrade::Norteiro ? 1 : ShadyportTrade::MaxLoad;
-            const int32 Need = ShadyportTrade::Size[Entry.Index - ShadyportTrade::Escuta];
+            auto Next = Kit;
+            if (Have < MaxStack) Next.Carry += ShadyportTrade::Unit(Entry.Index);
             if (Have >= MaxStack)
                 Status = FString::Printf(TEXT("You already have the maximum of %s."), *Entry.Name);
-            else if (ShadyportAlpha::Active(World) ? !PC.FieldFitsTradeItem(uint8(Entry.Index)) : Kit.Used() + Need > Kit.Capacity())
+            else if (ShadyportAlpha::Active(World) ? !PC.FieldFitsTradeItem(uint8(Entry.Index)) : Next.Used() > Next.Capacity())
                 Status = FString::Printf(TEXT("No space in backpack (%d/%d). Equip a larger backpack."), Kit.Used(), Kit.Capacity());
             else
             {
-                Kit.Carry += ShadyportTrade::Unit(Entry.Index);
+                Kit.Carry = Next.Carry;
                 Status = FString::Printf(TEXT("Added to cargo: %s"), *Entry.Name);
             }
         }

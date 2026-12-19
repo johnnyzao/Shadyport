@@ -20,7 +20,7 @@ Mantém a pasta `Windows` completa. Abre `Shadyport.exe`, escolhe **Jogar** e se
 
 ## Alpha-Tester
 
-A sala do Pátio da Foz aceita até quatro jogadores. Os dois primeiros ficam em lados opostos. Recebes o mesmo equipamento da Zona de Testes, incluindo duas armas equipadas, duas na mochila, colete cheio, placas, consumíveis e material de reparação. O cofre e a base ficam fora da partida.
+A sala do Pátio da Foz aceita até quatro jogadores. Os dois primeiros ficam em lados opostos. Recebes o mesmo kit da Zona de Testes: duas armas equipadas, duas na mochila, colete cheio, 5 placas, 5 ligaduras, 3 kits médicos, 3 kits de reparação, 10 doses de cocaína e 1 seringa. Na sala, a espingarda (Breaker) e a pistola (Ember) equipadas são lendárias. O kit é reposto a cada regresso. O cofre e a base ficam fora da partida.
 
 **Treino na sala** (teclas predefinidas)
 

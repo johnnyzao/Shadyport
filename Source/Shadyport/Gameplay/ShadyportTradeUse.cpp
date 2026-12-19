@@ -250,7 +250,7 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
     Applying=0;
     FinishGesture();
     if (Wear(Id)) { FinishOrder(Id,false); return; }
-    const auto* FieldItem=FieldPack.FindByPredicate([this](const FShadyportFieldItem& Item){return Item.Id==FieldApplying;});
+    auto* FieldItem=FieldPack.FindByPredicate([this](const FShadyportFieldItem& Item){return Item.Id==FieldApplying;});
     const bool bFieldSupply=FieldItem && !FieldItem->bPersonal;
     if (bFieldSupply ? FieldItem->Kind!=Id : !Amount(Wallet.Carry,Id))
     {
@@ -280,6 +280,12 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
         return;
     }
     Wallet.Carry-=Unit(Id);
+    if (FieldItem && FieldItem->Count>1)
+    {
+        // The rest of the stack keeps its cell and its key.
+        --FieldItem->Count;
+        FieldApplying=0;
+    }
     if (FieldApplying)
     {
         int32 Next=0;

@@ -220,6 +220,62 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             bOk=Controller.Wallet.Check();
         }
     }
+    else if (Verb==TEXT("stacks") && Parts.Num()==2 && !Controller.Applying && !Controller.FieldOpen())
+    {
+        using namespace ShadyportTrade;
+        auto* Box=AShadyportFieldCache::Nearby(*Runner);
+        // Units per stack of one supply, largest first.
+        const auto Counts=[](const TArray<FItem>& Items,int32 Kind)
+        {
+            TArray<int32> Result;
+            for (const auto& Item : Items) if (Item.Name==ItemName(Kind)) Result.Add(Item.Count);
+            Result.Sort(TGreater<>());
+            return Result;
+        };
+        const auto Expect=[&](const TCHAR* Step,const TArray<int32>& Found,const TArray<int32>& Wanted)
+        {
+            if (Found==Wanted) return true;
+            UE_LOG(LogTemp,Error,TEXT("SHADYPORT_STACKS %s found=%s"),Step,
+                *FString::JoinBy(Found,TEXT(","),[](int32 N){return FString::FromInt(N);}));
+            return false;
+        };
+        if (Box && Controller.FieldReady())
+        {
+            Controller.Wallet.Owned|=1<<Calafate;
+            Controller.Wallet.Pack=Calafate;
+            Controller.Wallet.Carry=Unit(Plate)*7+Unit(Seringa)*2+Unit(Cocaine)*10;
+            Controller.FieldTick(*Runner);
+            Controller.ServerFieldAccess(0,uint8(EMode::Loot),Box);
+            const auto Stored=[Box](int32 Kind)
+            {
+                TArray<int32> Result;
+                for (const auto& Item : Box->Stock) if (Item.Kind==Kind) Result.Add(Item.Count);
+                Result.Sort(TGreater<>());
+                return Result;
+            };
+            const auto Pack=[&](int32 Kind){ return Counts(Controller.FieldView().Pack,Kind); };
+            bOk=Expect(TEXT("plates"),Pack(Plate),{5,2}) && Expect(TEXT("syringes"),Pack(Seringa),{1,1}) &&
+                Expect(TEXT("cocaine"),Pack(Cocaine),{10});
+            const auto Move=[&](int32 Kind,int32 Units)
+            {
+                const auto View=Controller.FieldView();
+                if (const auto* Item=View.Pack.FindByPredicate([&](const FItem& Entry){return Entry.Name==ItemName(Kind) && Entry.Count==Units;}))
+                    Controller.ServerFieldMove(0,Item->Id,uint8(EZone::External),INDEX_NONE);
+            };
+            Move(Plate,2);
+            bOk&=Expect(TEXT("stored two"),Stored(Plate),{2}) && Amount(Controller.Wallet.Carry,Plate)==5;
+            Move(Plate,5);
+            bOk&=Expect(TEXT("stored seven"),Stored(Plate),{5,2}) && !Amount(Controller.Wallet.Carry,Plate) && Pack(Plate).IsEmpty();
+            for (const auto Item : TArray<FShadyportFieldItem>(Box->Stock))
+                if (Item.Kind==Plate) Controller.ServerFieldMove(0,Item.Id,uint8(EZone::Pack),INDEX_NONE);
+            bOk&=Expect(TEXT("taken back"),Pack(Plate),{5,2}) && Stored(Plate).IsEmpty();
+            // Dropping one bandage on another inside the box joins them.
+            const auto Loose=Box->Stock.FilterByPredicate([](const FShadyportFieldItem& Item){return Item.Kind==Dobra;});
+            if (Loose.Num()==2) Controller.ServerFieldMove(0,Loose[0].Id,uint8(EZone::External),Loose[1].Cell);
+            bOk&=Expect(TEXT("joined"),Stored(Dobra),{2});
+            Controller.ServerFieldAccess(0,0,nullptr);
+        }
+    }
     else if (Verb==TEXT("health") && Parts.Num()==3)
     {
         Runner->HP=FMath::Clamp(FCString::Atoi(*Parts[2]),1,100);

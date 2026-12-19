@@ -221,7 +221,7 @@ void ShadyportTrade::Page(const AShadyportPlayerController& User,ShadyportStore:
         Card.Tint=Tints[Rarity[Id]];
         Card.Body=ShadyportText::Show(Info[Id]);
         if (Id>=Lota && Id<=Ribeira) Card.Body+=TEXT(". ")+ShadyportText::Show(Walk(Id) ? TEXT("You can put it on while walking") : TEXT("Stop to put on the vest"));
-        if (Id>=Escuta) Card.Body+=TEXT(". ")+ShadyportText::Show(FString::Printf(TEXT("%d slots each   ·   Carrying %d"),Size[Id-Escuta],Amount(A.Carry,Id)));
+        if (Id>=Escuta) Card.Body+=TEXT(". ")+ShadyportText::Show(FString::Printf(TEXT("%d slots per stack of %d   ·   Carrying %d"),Size[Id-Escuta],Stack(Id),Amount(A.Carry,Id)));
         if (!Shop) Card.Price=FString::Printf(TEXT("× %d"),Amount(A.Carry,Id));
         else if (!A.Has(Id) && !Amount(A.Reserve,Id)) Card.Price=FString::Printf(TEXT("%d cr"),Price[Id]);
         if (Shop) Card.Mark=Worn ? FString(TEXT("Equipped")) : A.Has(Id) ? FString(TEXT("Purchased")) : Amount(A.Reserve,Id) ?

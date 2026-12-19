@@ -698,7 +698,7 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | Mercadoria | Goods |
 | Podes vestir a andar | You can put it on while walking |
 | Para para vestir o colete | Stop to put on the vest |
-| %d esp. por unidade   ·   Levas %d | %d slots each   ·   Carrying %d |
+| %d esp. por pilha de %d   ·   Levas %d | %d slots per stack of %d   ·   Carrying %d |
 | Seda × %d     Relógios × %d | Silk × %d     Watches × %d |
 | Venda no cais   ·   %d cr | Dock sale   ·   %d cr |
 | Equipamento pessoal protegido | Personal equipment is protected |

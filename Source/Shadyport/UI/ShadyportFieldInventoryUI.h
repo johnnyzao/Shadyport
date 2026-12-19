@@ -37,6 +37,8 @@ namespace ShadyportFieldInventoryUI
         float Wait=0;
         // Vests only: protection left, 0 to 100. -1 for anything else.
         int32 Armor=-1;
+        // Units in the stack.
+        int32 Count=1;
     };
 
     struct FView

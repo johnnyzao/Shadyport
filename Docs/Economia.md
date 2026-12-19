@@ -36,7 +36,9 @@ Sem mala na mão, **G** larga a mercadoria. Se o jogador cair a pé, a mercadori
 | Mareta | 8 | 15 000 cr |
 | Calafate | 5 | 40 000 cr |
 
-A primeira Estiva ocupa só um espaço na Calafate. O Lota acrescenta um à capacidade de qualquer conjunto. Se a carga exceder a capacidade da nova combinação, a troca fica bloqueada. Guarda artigos no balcão ou vende o saque. Uma peça comprada volta a ser equipada sem novo pagamento. Levantar uma unidade na reserva tem prioridade sobre adquirir outra.
+Os consumíveis iguais empilham e cada pilha ocupa o espaço de uma unidade, tanto na grelha como na carga: 5 placas, 5 ligaduras (Dobra), 3 kits médicos (Posto), 3 kits de reparação (Estiva) e 10 doses de cocaína. A seringa e os restantes artigos não empilham. Podes levar até 10 unidades de cada consumível.
+
+A primeira pilha de Estivas ocupa só um espaço na Calafate. O Lota acrescenta um à capacidade de qualquer conjunto. Se a carga exceder a capacidade da nova combinação, a troca fica bloqueada. Guarda artigos no balcão ou vende o saque. Uma peça comprada volta a ser equipada sem novo pagamento. Levantar uma unidade na reserva tem prioridade sobre adquirir outra.
 
 Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os restantes preços são valores iniciais para testar no Shadyport. A tabela usada pelo servidor está em [ShadyportTradeRules.h](../Source/Shadyport/Gameplay/ShadyportTradeRules.h).
 
@@ -48,7 +50,7 @@ Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os resta
 
 ### Proteção dos coletes
 
-Todos os coletes dão até 100 pontos de proteção, separados da vida. A raridade determina quantas aplicações precisas de completar para encher um colete vazio. A mesma placa serve em todos os modelos e ocupa um espaço de carga.
+Todos os coletes dão até 100 pontos de proteção, separados da vida. A raridade determina quantas aplicações precisas de completar para encher um colete vazio. A mesma placa serve em todos os modelos e cada pilha de até cinco ocupa um espaço de carga.
 
 | Raridade | Colete | Placas | Custo para encher |
 | --- | --- | ---: | ---: |

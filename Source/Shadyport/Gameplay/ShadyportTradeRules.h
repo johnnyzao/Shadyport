@@ -22,7 +22,13 @@ namespace ShadyportTrade
     // Drawing the weapon again after the sniff, as long as the equip clip.
     constexpr double CocaineDraw=.47;
     constexpr int Limit=2000000000;
-    constexpr int MaxLoad=9;
+    // Most units of one supply a player can carry, a full cocaine stack. Four bits hold up to 15.
+    constexpr int MaxLoad=10;
+    // Units of one supply that share the same space, in the grid and in the cargo. One means it never stacks.
+    constexpr int Stack(int Id)
+    {
+        return Id==Cocaine ? 10 : Id==Plate || Id==Dobra ? 5 : Id==Posto || Id==Estiva ? 3 : 1;
+    }
     // Four bits per supply. Plate is the first slot above the old 32-bit stock.
     constexpr int StockBits=4*(Count-Escuta);
     static_assert(StockBits<64);
@@ -57,7 +63,7 @@ namespace ShadyportTrade
         constexpr int Used() const
         {
             int Total=0;
-            for (int I=Escuta;I<Count;++I) Total+=Size[I-Escuta]*Amount(Carry,I);
+            for (int I=Escuta;I<Count;++I) Total+=Size[I-Escuta]*((Amount(Carry,I)+Stack(I)-1)/Stack(I));
             return Total-((Pack==Calafate && Amount(Carry,Estiva)) ? 2 : 0);
         }
         constexpr bool Check() const

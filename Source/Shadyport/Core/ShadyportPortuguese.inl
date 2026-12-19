@@ -709,7 +709,7 @@
 {TEXT("Reserve × %d"),TEXT("Reserva × %d")},
 {TEXT("You can put it on while walking"),TEXT("Podes vestir a andar")},
 {TEXT("Stop to put on the vest"),TEXT("Para para vestir o colete")},
-{TEXT("%d slots each   ·   Carrying %d"),TEXT("%d esp. por unidade   ·   Levas %d")},
+{TEXT("%d slots per stack of %d   ·   Carrying %d"),TEXT("%d esp. por pilha de %d   ·   Levas %d")},
 {TEXT("Silk × %d     Watches × %d"),TEXT("Seda × %d     Relógios × %d")},
 {TEXT("Dock sale   ·   %d cr"),TEXT("Venda no cais   ·   %d cr")},
 {TEXT("Personal equipment is protected"),TEXT("Equipamento pessoal protegido")},

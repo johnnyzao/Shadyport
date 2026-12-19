@@ -135,12 +135,23 @@ void FShadyportAlphaNet::Menu(AShadyportGallery& Gallery)
 
 FString FShadyportAlphaNet::Fault(const AShadyportPlayerController& PC,const AShadyportCharacter& Runner,int32 Plates)
 {
-    TMap<int32,int32> Count;
+    TMap<int32,int32> Count,Stacks;
     int32 Weapons=0;
     for (const auto* Items : {&PC.FieldPack,&PC.FieldEquipment})
         for (const auto& Item : *Items)
             if (ShadyportFieldGrid::IsWeapon(Item.Kind)) ++Weapons;
-            else ++Count.FindOrAdd(Item.Kind);
+            else
+            {
+                Count.FindOrAdd(Item.Kind)+=Item.Count;
+                ++Stacks.FindOrAdd(Item.Kind);
+            }
+    // Every supply of the kit fits in one stack; the rifle and the pistol come at the top rarity.
+    for (const int32 Kind : {int32(ShadyportTrade::Plate),int32(ShadyportTrade::Dobra),int32(ShadyportTrade::Posto),
+        int32(ShadyportTrade::Seringa),int32(ShadyportTrade::Cocaine),int32(ShadyportTrade::Estiva)})
+        if (Stacks.FindRef(Kind)!=1) return FString::Printf(TEXT("supply %d in %d stacks"),Kind,Stacks.FindRef(Kind));
+    for (const auto& Item : PC.FieldEquipment)
+        if (ShadyportFieldGrid::IsWeapon(Item.Kind) && Item.Rarity!=ShadyportFieldGrid::Legendary)
+            return FString::Printf(TEXT("weapon %d rarity %d"),Item.Kind,Item.Rarity);
     int32 Keys=0;
     for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
     if (Weapons==2+ShadyportAlpha::ReserveWeapons && Count.FindRef(ShadyportTrade::Plate)==Plates && Keys==5 && PC.FieldShortcuts.Num()==6 &&
@@ -327,7 +338,7 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
         break;
     case 1:
         if (Runner.Armor>=100 || Runner.Armor<=0 || !Waited(1.)) return;
-        if (PC.FieldPack.FilterByPredicate([](const FShadyportFieldItem& Item){ return Item.Kind==ShadyportTrade::Plate; }).Num()<ShadyportAlpha::Plates)
+        if (PC.FieldPack.ContainsByPredicate([](const FShadyportFieldItem& Item){ return Item.Kind==ShadyportTrade::Plate && Item.Count<ShadyportAlpha::Plates; }))
         { Advance(Stage,TEXT("plate-used")); return; }
         if (!PC.Applying)
             if (const auto* Plate=PC.FieldPack.FindByPredicate([](const FShadyportFieldItem& Item){ return Item.Kind==ShadyportTrade::Plate; }))

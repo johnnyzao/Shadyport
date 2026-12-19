@@ -53,6 +53,7 @@ namespace
         const auto Def=Describe(Item.Kind);
         const uint8 Rarity=IsWeapon(Item.Kind) ? ClampRarity(Item.Kind-WeaponBase,Item.Rarity) : Def.Rarity;
         FItem Result{Item.Id,Def.Name,Def.Detail,Def.Value,Rarity,Def.Width,Def.Height,Item.Cell,Icon(Item.Kind,Rarity),Item.Kind==Case};
+        Result.Count=Item.Count;
         if (IsUtility(Item.Kind)) Result.UtilityIndex=Item.Kind-UtilityBase;
         if (IsWeapon(Item.Kind)) Result.Cutout=HotbarCutout(Item.Kind-WeaponBase);
         return Result;
@@ -208,7 +209,10 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
             if (Target.Zone==EZone::Pack || Target.Zone==EZone::External)
             {
                 const auto& Dest=Target.Zone==EZone::Pack ? FieldPack : FieldExternal;
-                V.bCanDrop=Cell>=0 && CanPlace(Dest,*Item,Cell,Item->Id);
+                // Whatever goes into a container stops being personal, so it joins the stacks there.
+                FShadyportFieldItem Moving=*Item;
+                if (Target.Zone==EZone::External) Moving.bPersonal=false;
+                V.bCanDrop=Cell>=0 && (CanPlace(Dest,*Item,Cell,Item->Id) || FindStack(Dest,Moving,Cell)!=INDEX_NONE);
             }
             // Equipping only works with the backpack alone (the server refuses it with a container open).
             else if (Target.Zone==EZone::Equipment)

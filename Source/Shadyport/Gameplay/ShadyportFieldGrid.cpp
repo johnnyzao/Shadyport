@@ -194,6 +194,22 @@ int32 ShadyportFieldGrid::Used(const TArray<FShadyportFieldItem>& Items)
     return Total;
 }
 
+int32 ShadyportFieldGrid::StackLimit(uint8 Kind)
+{
+    return ShadyportTrade::Valid(Kind) ? ShadyportTrade::Stack(Kind) : 1;
+}
+
+int32 ShadyportFieldGrid::FindStack(const TArray<FShadyportFieldItem>& Items,const FShadyportFieldItem& Item,int32 Cell)
+{
+    const FTraits Shape=Traits(Item.Kind);
+    if (Cell!=INDEX_NONE && !Fits(Cell,Shape)) return INDEX_NONE;
+    return Items.IndexOfByPredicate([&](const FShadyportFieldItem& Present)
+    {
+        return Present.Id!=Item.Id && Present.Kind==Item.Kind && Present.bPersonal==Item.bPersonal &&
+            Present.Count<StackLimit(Item.Kind) && (Cell==INDEX_NONE || Overlaps(Cell,Shape,Present.Cell,Shape));
+    });
+}
+
 int32 ShadyportFieldGrid::HotbarSize(int32 Pack)
 {
     using namespace ShadyportTrade;
@@ -251,5 +267,5 @@ bool ShadyportFieldGrid::CanTakeToShortcut(const TArray<int32>& Keys,const TArra
     const FShadyportFieldItem& Item,int32 Cell)
 {
     return Keys.IsValidIndex(Cell) && !IsWeapon(Item.Kind) && AcceptsShortcut(Cell,Item.Kind) &&
-        FirstFit(Pack,Item)!=INDEX_NONE;
+        (FindStack(Pack,Item)!=INDEX_NONE || FirstFit(Pack,Item)!=INDEX_NONE);
 }
