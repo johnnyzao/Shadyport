@@ -54,8 +54,8 @@ namespace
         // Independent expected losses for the 17 m fixture. The torso surface
         // is at 16.6 m, the sides at ~16.75 m and the head near 17 m.
         constexpr int Values[][5]={{35,30,25,25,22},{27,20,17,17,15},{5,5,4,4,3},
-            {100,95,73,73,62},{35,28,24,24,21},{21,14,12,12,11},{24,18,15,15,13}};
-        for (int Model=0;Model<7;++Model)
+            {100,95,73,73,62},{35,28,24,24,21},{21,14,12,12,11},{24,18,15,15,13},{18,12,10,10,9}};
+        for (int Model=0;Model<8;++Model)
             for (int Zone=0;Zone<5;++Zone) Out.Add(FDamageCase{Model,Zone,Values[Model][Zone]});
         Out.Add(FDamageCase{2,1,84,100,true});
         Out.Add(FDamageCase{6,1,54,100,true});
@@ -187,7 +187,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
             const FVector Points[]={Other->GetActorLocation()+FVector(0,0,70)};
             int32 TestWeapon=0;
             FParse::Value(FCommandLine::Get(),TEXT("KillWeapon="),TestWeapon);
-            TestWeapon=FMath::Clamp(TestWeapon,0,6);
+            TestWeapon=FMath::Clamp(TestWeapon,0,7);
             const auto OldPrimary=Runner.PrimaryDesign;
             const bool OldCompact=Runner.bCompact;
             Runner.PrimaryDesign=TestWeapon==1 ? 0 : TestWeapon;

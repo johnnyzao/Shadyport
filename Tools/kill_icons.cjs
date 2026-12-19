@@ -1,10 +1,20 @@
 const fs=require('fs')
 let out='#pragma once\n// Generated from the Estaleiro GLBs by Tools/kill_icons.cjs. Coordinates on a 55 x 22 HUD grid.\nnamespace ShadyportKillIcons\n{\n    struct FSpan { uint8 X,Y,W,H; };\n'
-const names=['Vaga','Brasa','Salina','Falesia','Duna','Norte','Basalto']
+const names=['Vaga','Brasa','Salina','Falesia','Duna','Norte','Basalto','Corrente']
+// Later weapons keep their GLB in their own folder; flip when the barrel points along +X.
+const own={Corrente:{file:'Assets/Equipamento/Armas/Riptide/SM_Riptide.glb',flip:-1}}
 for(const name of names){
- const b=fs.readFileSync('Assets/Armas/Estaleiro/Modelos/'+name+'.glb'), end=20+b.readUInt32LE(12), j=JSON.parse(b.toString('utf8',20,end))
+ const b=fs.readFileSync(own[name]?.file||'Assets/Armas/Estaleiro/Modelos/'+name+'.glb'), end=20+b.readUInt32LE(12), j=JSON.parse(b.toString('utf8',20,end))
  function data(id){const a=j.accessors[id],v=j.bufferViews[a.bufferView],T=({5126:Float32Array,5123:Uint16Array,5125:Uint32Array})[a.componentType];return new T(b.buffer,b.byteOffset+end+8+(v.byteOffset||0)+(a.byteOffset||0),a.count*(a.type=='VEC3'?3:1))}
  const meshes=j.meshes.flatMap(m=>m.primitives).map(p=>[data(p.attributes.POSITION),data(p.indices)])
+ if(own[name]){
+  meshes.length=0
+  for(const n of j.nodes)if(n.mesh!=null)for(const p of j.meshes[n.mesh].primitives){
+   const v=Float32Array.from(data(p.attributes.POSITION)),o=n.translation||[0,0,0]
+   for(let i=0;i<v.length;i++)v[i]=(v[i]+o[i%3])*(i%3?1:own[name].flip)
+   meshes.push([v,data(p.indices)])
+  }
+ }
  let l=Infinity,r=-Infinity,t=-Infinity,d=Infinity
  for(const [v] of meshes)for(let i=0;i<v.length;i+=3){l=Math.min(l,v[i]);r=Math.max(r,v[i]);t=Math.max(t,v[i+1]);d=Math.min(d,v[i+1])}
  const s=Math.min(55/(r-l),22/(t-d)),grid=Array.from({length:22},()=>Array(55).fill(0))

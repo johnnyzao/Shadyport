@@ -1,8 +1,65 @@
-# Riptide · HANDOFF (estudo 01, não integrado)
+# Riptide · HANDOFF (integrada a 19/12/2026)
 
-- **Nome no jogo:** Riptide. **Id interno proposto:** `Corrente`. SMG num slot novo, sem modelo anterior.
-- **Estado:** Validado artisticamente no som (Ferrolho em tudo, 18/12/2026); modelo e mãos em revisão. Não toquei em `Source/`, `Config/` nem `Content/`, não abri o Unreal e não fiz commits.
+- **Nome no jogo:** Riptide. **Id interno:** `Corrente`, índice 7. SMG num slot novo, sem modelo anterior.
+- **Estado:** no jogo com a malha original HD do Tripo e o som Ferrolho aprovado. Ver [Integração no jogo](#integração-no-jogo--malha-original-hd). Pega e valores de jogo aprovados pelo jogador a 19/12/2026.
 - **Preview:** [`.runtime/previews/shadyport-riptide-01/index.html`](../../../../.runtime/previews/shadyport-riptide-01/index.html#riptide/disparo/direto/parede). Render do Blender, **provisório** até ser renderizado no Unreal.
+
+## Integração no jogo · malha original HD
+
+Feita a 19/12/2026 a pedido do jogador, com a receita da Ember, da Breaker, da Crag e da Dune. Substitui as propostas de pega, anatomia e pendências escritas abaixo para o estudo.
+
+**Recursos**
+
+- `acabamento_riptide_hd.py` parte do `Riptide_Tripo_Original.glb` e grava `HD/Riptide.blend` e `Unreal_HD/`. Não reduz a malha: corpo com 900 776 triângulos e carregador com 63 390, ambos fechados, com 0 arestas abertas.
+- O corte do carregador segue o plano inclinado do lábio do poço. As duas faces do corte estão tapadas no preto do polímero.
+- A manivela e o silenciador ficam no corpo, porque nenhuma ação do jogo os move.
+- `import_riptide.py` importa três malhas com Nanite, o `M_Riptide`, as três texturas e os três sons para `/Game/Shadyport/Equipamento/Armas/Riptide/`.
+
+**Código**
+
+| Ficheiro | Valor |
+| --- | --- |
+| `ShadyportEstaleiro.h` | Índice 7, `Corrente`/`Riptide`, acabamento «Gunmetal and black», rasto ciano, Tag {12,-3.2,6}, ganho do disparo 0,85. Campo novo `Reload` para uma arma trazer a sua própria recarga. |
+| `BodyGrip` | (0,2; -1,1; 1,3) cm e 3,8° para alinhar o cano com a mira, como na Dune. O indicador fica no gatilho. |
+| `ShadyportCadence.h`, `ShadyportFpsRules.h` | Automática, 60 ms (1000 tiros/min), abertura 0,038. |
+| `ShadyportRules.h` | 19 / 13 / 11 / 9, com curva própria até aos 150 m. Ver [DanoPorZona](../../../../Docs/DanoPorZona.md). |
+| `ShadyportBlockShop.cpp` | Preço 1 050 (a Northwind custa 950). |
+| `ShadyportSupportGrip.cpp` | {35, 20, 10, 0, 11.65, 2.97, 2.87, 30}: a mão de apoio segura o guarda-mão à frente do batente. |
+| `ShadyportReloadBake.cpp`, `ShadyportReloadView.cpp` | Carregador {8,16,-9,-1,9} e o movimento da Breaker. |
+| `ShadyportAccessories.cpp` | {11, 11.5, -7.5, 10.9, .38, 4.3}. |
+| `ShadyportKillIcons.h` | Silhueta gerada por `Tools/kill_icons.cjs`. |
+
+**Validação, na cópia isolada 1**
+
+- `RIPTIDE_IMPORT PASS`, com o PCM igual aos WAV aprovados (±1 passo). Compilação sem erros. `Tests/idiomas.py`: 0 problemas.
+- `-ShadyportPoseMotionTest -PoseWeapon=7`: PASS, com 11 ações nos dois ombros. `-PoseWeapon=<índice>` é novo e testa só uma arma.
+- `Shadyport.TestDamageZones`: PASS, 174/174. `DamageBalance.cpp` e `rules.cpp`: PASS.
+- `Walkthrough ViewTest -Render` (Breaker, Ember e Crag): PASS, sem regressão.
+- Som da recarga: o encaixe cai aos 0,945 s e a animação aos 0,937 s.
+- Pele contra a malha HD no corpo de rua, penetração máxima em cm:
+
+| Ação | Mão que segura | Outras partes |
+| --- | --- | --- |
+| Mira, parada e a andar | 1,18 (ombro direito), 1,21 (esquerdo) | ombro na coronha 1,31 |
+| Corrida e sprint | 1,13 e 1,29 | antebraço 1,35 |
+| Porte | 1,51 e 1,57 | — |
+| Recarga, ombro direito | 1,71 | braço 0,91 |
+
+**Testes que falham por motivos anteriores à Riptide**
+
+- `DamageNet.ps1` (três processos) para no caso 0, com a Breaker. A mesma falha está num registo de 18/12 às 20:47.
+- `Walkthrough ViewTest -Pair` passa na Breaker e na Ember e para na Brine, que já não troca pela tecla.
+- `-ShadyportGestoTest` saca, troca e guarda as oito armas (máscara 255), mas dá um erro de altura em todas, porque ainda exige o porte baixo retirado a 18/12.
+
+Por isso a Riptide **ainda não está confirmada em rede**.
+
+**Live Coding:** uma arma nova aumenta tabelas fixas e o Live Coding mantém as antigas. A 19/12 isso fez cair uma sessão aberta (`ShadyportFieldGrid::IsPistol`). Para juntar armas é preciso reiniciar o jogo.
+
+**Fora do limite de 1,2 cm:** porte, recarga, encosto da coronha e antebraço na corrida. A pose dos dedos é partilhada com as outras armas. O `Tests/amplitudes.py` dá os mesmos ângulos da Breaker, por isso os desvios que aponta já vinham das poses.
+
+**Por verificar:** FPS, corpos Lean e Slim, acessórios um a um na Riptide, audição dentro do jogo e o pacote Windows.
+
+**Aprovado pelo jogador a 19/12/2026:** cadência, dano, preço, abertura, ganho do disparo e o aspeto no jogo.
 
 ## Ficheiros
 
@@ -41,7 +98,7 @@ Medidas úteis (cm, a partir do pivot):
 - **Punho:** inclinado cerca de 20° da vertical (a Norte tem 10°), com 9,6 cm de comprimento.
 - **Linha de mira:** ≈ 17,8 cm acima do pivot. Na Norte o ponto vermelho fica a 16,8 cm acima do encaixe.
 
-## Pegas e offsets propostos (por escrever no código)
+## Pegas e offsets propostos no estudo (substituídos pela integração)
 
 Calculados contra `ShadyportEstaleiro.h`, `ShadyportViewHandling.h`, `ShadyportViewArms.cpp`, `ShadyportReloadView.cpp` e `ShadyportReloadBake.cpp`, sem editar nenhum.
 
@@ -116,7 +173,7 @@ Propostas na preview (detalhe em `Audio/CREDITOS.md`):
 
 Gastaram-se 32 créditos do ElevenLabs em 4 tomadas, 2 por gesto, sem repetir gerações. Não se geraram recargas novas, porque o gesto é o da Norte. Só se justificam se a recarga a vazio passar a puxar a manivela.
 
-## Riscos e pendências
+## Riscos e pendências do estudo
 
 1. A malha do Tripo tem superfícies onduladas na guarda e no superior. Lê bem a distância de jogo, mas em primeira pessoa pode pedir um normal map mais limpo ou retopologia manual da guarda.
 2. **Mãos:** ver a secção Anatomia.

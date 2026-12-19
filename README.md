@@ -44,7 +44,7 @@ The handling is arcade, with drifting, dents and damage. You start with the Bica
 
 | Type | Names |
 | --- | --- |
-| **Weapons** | Breaker (rifle), Ember (pistol), Brine (shotgun), Crag (precision), Dune (burst carbine), Northwind (SMG), Basalt (triple pulse) |
+| **Weapons** | Breaker (rifle), Ember (pistol), Brine (shotgun), Crag (precision), Dune (burst carbine), Northwind (SMG), Riptide (suppressed SMG), Basalt (triple pulse) |
 | **Utilities** | Mist (smoke), Tremor (HE), Glare (flash), Pitch (molotov), Beacon (signal), Kelp (gas), Echo (decoy) |
 
 ### Where to go from the menu

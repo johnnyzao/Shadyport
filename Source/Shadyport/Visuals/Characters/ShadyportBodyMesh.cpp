@@ -1980,14 +1980,15 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             if (!bMotionFree) PlaceHeldModel(Bones,Ref);
         }
     }
-    // The support hand takes the Breaker's, the Crag's and the Dune's handguard when the sights come up.
+    // The support hand takes the Breaker's, the Crag's, the Dune's and the Riptide's handguard when the sights come up.
     const float SupportWeight=ShootWeight*float(1.-SlidePose);
-    const bool bSupportGrip=Runner && (Runner->DesignIndex()==0 || Runner->DesignIndex()==3 || Runner->DesignIndex()==4);
+    const bool bSupportGrip=Runner && (Runner->DesignIndex()==0 || Runner->DesignIndex()==3 ||
+        Runner->DesignIndex()==4 || Runner->DesignIndex()==7);
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && bSupportGrip && SupportWeight>0.f &&
         MirrorWeight<1.f && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
     {
         // Raised weapon: the left hand closes round the handguard, as in the camera arms (ShadyportSupportGrip).
-        // Only the Breaker, the Crag and the Dune for now; the other weapons keep the clip's hand.
+        // Only the Breaker, the Crag, the Dune and the Riptide for now; the other weapons keep the clip's hand.
         static const FName GripName(TEXT("HandGrip_R"));
         const FReferenceSkeleton& Ref=Mesh->GetRefSkeleton();
         const USkeletalMeshSocket* Socket=Mesh->FindSocket(GripName);

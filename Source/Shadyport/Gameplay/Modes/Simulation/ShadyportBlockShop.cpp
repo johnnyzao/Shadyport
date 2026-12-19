@@ -23,8 +23,8 @@
 namespace ShadyportDockStore
 {
     constexpr int32 ShopItemCount=Estaleiro::Count;
-    constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900};
-    static_assert(ShopItemCount==7 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
+    constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900,1050};
+    static_assert(ShopItemCount==8 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
     FString Digit(int32 I) { return ShadyportKeys::Name(ShadyportKeys::Slot(I)); }
     int32 Shortcut(const FKey& Key)
     {

@@ -13,6 +13,7 @@ Os valores abaixo são decisões de equilíbrio do Shadyport para personagens co
 | Duna | Espingarda automática, 400 tiros/min | 35 | 28 | 24 | 21 | 1 |
 | Norte | SMG convencional | 22 | 15 | 13 | 11 | 1 |
 | Basalto | Shotgun de tiro único | 10 | 9 | 8 | 7 | até 7 |
+| Corrente (Riptide) | SMG silenciada, 1000 tiros/min | 19 | 13 | 11 | 9 | 1 |
 
 Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Sete contactos da Salina no tronco somam 84. Na Basalto, sete contactos somam 63 no tronco e chegam ao teto de 70 na cabeça. Basta um contacto na cabeça para a confirmação indicar cabeça. A confirmação usa a perda efetiva de colete e vida. O X da mira mantém sempre o tamanho e a espessura da cruz branca. Fica laranja nos tiros na cabeça e vermelho no tiro que elimina o adversário, mesmo que acerte na cabeça. O dano absorvido pelo colete aparece a azul e o dano na vida a branco. Quando o mesmo tiro esgota o colete e tira vida, os dois valores aparecem separados por um sinal de soma, primeiro o colete e depois a vida. A quebra exata mostra só o número azul. A prioridade dos sons mantém-se.
 
@@ -53,6 +54,8 @@ A interpolação é linear entre pontos. Braços e pernas seguem a proporção d
 
 A Duna mantém o dano até 100 m e conserva 83% aos 200 m. A Brasa e a Basalto mantêm o dano até 18 m e descem até 50% aos 45 m e 35% aos 40 m, respetivamente. A Salina desce de 100% aos 6 m para 20% aos 20 m. A Salina conserva o teto de 90 por evento e alvo. A Basalto tem teto de 70. As duas lançam sete bagos em cone, um ao centro e seis num anel de 0,065 rad, e a Basalto dá entre 60 e 70 à queima-roupa (17 de dezembro de 2026). A Falésia mantém o dano a todas as distâncias.
 
+A Corrente (valores aprovados a 19 de dezembro de 2026) dispara a cada 60 ms. No tronco faz 13 até aos 10 m, 12 aos 20, 10 aos 35, 8 aos 50, 7 aos 75, 5 aos 100 e 4 a partir dos 150. Ao perto precisa de oito acertos, ou seja 420 ms, o mesmo tempo teórico da Norte com menos dano por tiro.
+
 ## Referências anteriores à V2 para futuros modelos
 
 Os exemplos históricos abaixo precisam de revisão antes de serem usados.
@@ -89,7 +92,7 @@ Em terceira pessoa, o servidor reconstrói a vista com a orientação enviada no
 
 O ensaio `Tests/DamageNet.ps1` compara a vida no servidor, a confirmação no HUD e a vida replicada em dois clientes. Inclui alvos parados a 5, 44, 46, 80 e 120 m, desníveis e falhas laterais. O parâmetro `-LagMs` pede latência simulada ao Unreal.
 
-Ao acrescentar um modelo, registar o perfil em [ShadyportRules.h](../Source/Shadyport/Gameplay/ShadyportRules.h) pela ordem do Estaleiro e atualizar o [teste no motor](../Source/Shadyport/Tests/ShadyportDamageZonesTest.cpp). Abrir o Pátio em desenvolvimento numa sessão local isolada com `/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1 -game` e executar `Shadyport.TestDamageZones`. O resultado esperado é `SHADYPORT_DAMAGE PASS checks=154/154`. O teste usa 200 pontos temporários para medir o dano bruto de 150 e testa a limitação pela vida restante separadamente.
+Ao acrescentar um modelo, registar o perfil em [ShadyportRules.h](../Source/Shadyport/Gameplay/ShadyportRules.h) pela ordem do Estaleiro e atualizar o [teste no motor](../Source/Shadyport/Tests/ShadyportDamageZonesTest.cpp). Abrir o Pátio em desenvolvimento numa sessão local isolada com `/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1 -game` e executar `Shadyport.TestDamageZones`. O resultado esperado é `SHADYPORT_DAMAGE PASS checks=174/174`. O teste usa 200 pontos temporários para medir o dano bruto de 150 e testa a limitação pela vida restante separadamente.
 
 ## Vidros dos veículos
 

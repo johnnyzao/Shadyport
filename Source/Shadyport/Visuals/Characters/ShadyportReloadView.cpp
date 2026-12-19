@@ -4,7 +4,7 @@
 
 namespace
 {
-    constexpr int32 Vaga=0, Falesia=ShadyportBolt::Design, Norte=5;
+    constexpr int32 Vaga=0, Falesia=ShadyportBolt::Design, Norte=5, Corrente=7;
     constexpr double ExchangeRelease=.23, NorteReturn=.38, ExchangeSeat=.71;
     constexpr double FalesiaFinishStart=.78;
     const FVector NortePull(4.5,-11.,-.6);
@@ -132,7 +132,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         const double Lift=1.-Smooth(.47,ExchangeSeat);
         Pose=About(Pivot,NorteReturnFrom*Lift,FRotator(-8*Lift,12*Lift,5*Lift));
     }
-    else if (Design==Vaga)
+    else if (Design==Vaga || Design==Corrente)
     {
         // Hold the broad face and constant scale through the final approach.
         const double Lift=1.-Smooth(.46,ExchangeSeat);
@@ -168,7 +168,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         const auto Offset=Slide ? FVector(18,-60,161) : Design==Norte ? FVector(7,-55,-13) : FVector(8,-26,-44);
         const auto Point=DropStart.TransformPosition(Start+Offset*Fall)-FVector(0,0,475*Fall*Fall);
         const auto Turn=DropStart.GetRotation()*FRotator(-5+Fall*210,Fall*95,Fall*(Slide?800.:153.)).Quaternion();
-        const auto Scale=Slide ? FVector(.021,.021,.055) : Design==Vaga || Design==Norte ?
+        const auto Scale=Slide ? FVector(.021,.021,.055) : Design==Vaga || Design==Norte || Design==Corrente ?
             DropStart.GetScale3D() : FVector::OneVector;
         Loose->SetWorldTransform(FTransform(Turn,Slide ? Point : Point-Turn.RotateVector(Pivot*Scale),Scale));
     }

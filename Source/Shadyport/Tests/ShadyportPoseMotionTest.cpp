@@ -269,7 +269,10 @@ struct FShadyportPoseMotionTest
             {TEXT("flip_wd"),W|(D<<8)},{TEXT("flip_aim_ad"),A|Aim|((D|Aim)<<8)},{TEXT("flip_aim_ws"),W|Aim|((S|Aim)<<8)},
             {TEXT("flip_sprint_ad"),A|Sprint|((D|Sprint)<<8)}};
         static const bool Catalog=FParse::Param(FCommandLine::Get(),TEXT("PoseCatalog")) && FParse::Param(FCommandLine::Get(),TEXT("PoseLayerAB"));
-        const int32 Profiles=Catalog ? Estaleiro::Count+int32(Caldeira::Count) : 2;
+        // -PoseWeapon=<design>: only that weapon, e.g. while fitting a new model to the hands.
+        static int32 Only=INDEX_NONE;
+        static const bool bOnly=FParse::Value(FCommandLine::Get(),TEXT("PoseWeapon="),Only) && Only>=0 && Only<Estaleiro::Count;
+        const int32 Profiles=bOnly ? 1 : Catalog ? Estaleiro::Count+int32(Caldeira::Count) : 2;
         const int32 Poses=UE_ARRAY_COUNT(Cases)*2*Profiles, Total=Poses+UE_ARRAY_COUNT(Flips);
         static const FVector Start(-14200,-11500,3598);
         static const TCHAR* const Joints[]={TEXT("pelvis"),TEXT("spine_05"),TEXT("clavicle_l"),TEXT("clavicle_r"),
@@ -362,9 +365,9 @@ struct FShadyportPoseMotionTest
             return;
         }
         const bool Flip=Step>=Poses;
-        const int32 Profile=Flip ? 0 : (Step/UE_ARRAY_COUNT(Cases))%Profiles;
+        const int32 Profile=bOnly ? Only : Flip ? 0 : (Step/UE_ARRAY_COUNT(Cases))%Profiles;
         const int32 Design=Profile<Estaleiro::Count ? Profile : 1;
-        if (Catalog)
+        if (Catalog || bOnly)
         {
             // Use the yard's real equipment slot. Setting PrimaryDesign alone
             // would leave the character empty-handed for a stored weapon.
@@ -378,10 +381,13 @@ struct FShadyportPoseMotionTest
                     return;
                 }
             }
-            R.Utility=Profile<Estaleiro::Count ? 0 : Profile-Estaleiro::Count+1;
-            if (auto* Identity=R.GetPlayerState<AShadyportPlayerState>()) Identity->MarketPack=1+Profile%5;
-            R.Pendant=Profile%3;
-            R.AccessorySet=uint64(21*(1+Profile%3))<<(6*Design);
+            if (Catalog)
+            {
+                R.Utility=Profile<Estaleiro::Count ? 0 : Profile-Estaleiro::Count+1;
+                if (auto* Identity=R.GetPlayerState<AShadyportPlayerState>()) Identity->MarketPack=1+Profile%5;
+                R.Pendant=Profile%3;
+                R.AccessorySet=uint64(21*(1+Profile%3))<<(6*Design);
+            }
         }
         const bool Left=!Flip && int32(Step/UE_ARRAY_COUNT(Cases))>=Profiles;
         R.PerspectiveOptions.ShoulderMode=Left ? ShadyportSettings::EShoulderMode::Left : ShadyportSettings::EShoulderMode::Right;

@@ -163,6 +163,8 @@
 {TEXT("Petrol blue"),TEXT("Azul-petróleo")},
 {TEXT("Basalt"),TEXT("Basalto")},
 {TEXT("Oxide and wood"),TEXT("Óxido e madeira")},
+{TEXT("Riptide"),TEXT("Corrente")},
+{TEXT("Gunmetal and black"),TEXT("Cinza-metal e preto")},
 {TEXT("No charm"),TEXT("Sem pendente")},
 {TEXT("Lighthouse"),TEXT("Farol")},
 {TEXT("Tide"),TEXT("Maré")},

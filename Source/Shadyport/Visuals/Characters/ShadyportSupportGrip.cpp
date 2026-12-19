@@ -15,11 +15,13 @@ namespace
     bool Grip(int32 Design,FSupportGrip& Out)
     {
         // Breaker (final M4: quad rail X 26..40, Y +-3.7, Z 9.8..17.3), Crag (stock X 29..40, Y +-3.1,
-        // Z 3.3..9.9, behind the bipod) and Dune hold the handguard;
+        // Z 3.3..9.9, behind the bipod), Dune and Riptide (handguard Y +-3, Z 8.8..14.5, ahead of the hand stop)
+        // hold the handguard;
         // an empty entry (A=0) leaves the support hand free.
         static const FSupportGrip Grips[]={{33.3,20.,10.,.09,13.52,3.7,3.76,30.},{},{},
             {33.,20.,10.,0.,6.6,3.1,3.3,30.},
-            {31.,20.,10.,0.,5.52,3.01,3.1,30.}};
+            {31.,20.,10.,0.,5.52,3.01,3.1,30.},{},{},
+            {35.,20.,10.,0.,11.65,2.97,2.87,30.}};
         if (Design<0 || Design>=UE_ARRAY_COUNT(Grips) || Grips[Design].A<=0) return false;
         Out=Grips[Design];
 #if !UE_BUILD_SHIPPING

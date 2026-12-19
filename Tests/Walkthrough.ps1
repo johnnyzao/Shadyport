@@ -83,7 +83,7 @@ function Start-ShadyportTest([string]$Role,[string]$Travel) {
     if ($Accessories) {
         # Distinct local preferences. A remote mesh must use the other player's selection.
         $selection=if ($Role -eq 'host') {63} else {42}
-        $profile=@('Vaga','Brasa','Salina','Falesia','Duna','Norte','Basalto') | ForEach-Object {"[Shadyport.Estaleiro]:$_=$selection"}
+        $profile=@('Vaga','Brasa','Salina','Falesia','Duna','Norte','Basalto','Corrente') | ForEach-Object {"[Shadyport.Estaleiro]:$_=$selection"}
         $flags+=' -ShadyportEquippedTest -ini:GameUserSettings:'+($profile -join ',')
     }
     if ($DebugGame) { $flags+=' -Multiprocess' }

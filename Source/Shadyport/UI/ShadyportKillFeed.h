@@ -81,7 +81,7 @@ namespace ShadyportHUDCanvas
             Emblem(K.VictimLook,K.VictimTag,K.VictimJob,Right-16-VN-VT-MarkGap-Mark*.5f);
             X+=A+H+9;
             const auto White=Paint(0xffffff,Alpha);
-            static_assert(Estaleiro::Count==7,"Add a kill icon for each new weapon");
+            static_assert(Estaleiro::Count==8,"Add a kill icon for each new weapon");
             for (const auto& R:ShadyportKillIcons::Weapon(K.WeaponId))
                 B.Box(X+R.X,Y+6.5f+R.Y,R.W,R.H,White);
             // Utility damage can arrive long after the thrower changed weapons.

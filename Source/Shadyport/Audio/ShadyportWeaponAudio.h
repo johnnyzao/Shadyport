@@ -19,7 +19,7 @@ namespace ShadyportWeaponAudio
     {
         if (bEmpty && Design==2) return 7;
         if (bEmpty && Design==6) return 8;
-        return Design;
+        return Design<7 ? Design : INDEX_NONE; // Later designs bring their own take (FDesign::Reload).
     }
 
     inline float ReloadAccent(int32 Design) { return Design==2 || Design==6 ? .66f : .71f; }

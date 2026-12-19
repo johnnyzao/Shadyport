@@ -60,6 +60,8 @@ namespace ShadyportRules
     inline constexpr DamagePoint VagaCurve[]={{150,32,27},{200,30,25}};
     inline constexpr DamagePoint NorteCurve[]={
         {20,20,14},{35,17,12},{50,14,10},{75,11,8},{100,9,6},{150,8,5}};
+    inline constexpr DamagePoint CorrenteCurve[]={
+        {20,18,12},{35,15,10},{50,12,8},{75,9,7},{100,8,5},{150,7,4}};
 
     struct DamageProfile
     {
@@ -103,7 +105,8 @@ namespace ShadyportRules
         {{150,95,73,62},50,150,1.},  // Falesia · precision rifle
         {{35,28,24,21},100,200,.83},    // Duna · automatic rifle (Dune, 400 rpm)
         {{22,15,13,11},10,150,5./15.,0,NorteCurve,sizeof(NorteCurve)/sizeof(DamagePoint)},    // Norte · compact automatic
-        {{10,9,8,7},18,40,.35,70}        // Basalto · single shot, seven pellets in a cone: 63 torso, 70 head up close
+        {{10,9,8,7},18,40,.35,70},       // Basalto · single shot, seven pellets in a cone: 63 torso, 70 head up close
+        {{19,13,11,9},10,150,4./13.,0,CorrenteCurve,sizeof(CorrenteCurve)/sizeof(DamagePoint)} // Corrente · compact automatic (Riptide, 1000 rpm)
     };
 
     constexpr int AfterHit(int hp, bool friendly, bool protectedNow, int damage)

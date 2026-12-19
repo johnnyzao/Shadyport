@@ -9,11 +9,11 @@ int main()
     using namespace ShadyportRules;
     constexpr int expected[][4]={
         {35,30,25,22},{27,20,17,15},{13,12,10,8},{150,95,73,62},
-        {35,28,24,21},{22,15,13,11},{10,9,8,7}};
-    static_assert(sizeof(Designs)/sizeof(Designs[0])==7);
+        {35,28,24,21},{22,15,13,11},{10,9,8,7},{19,13,11,9}};
+    static_assert(sizeof(Designs)/sizeof(Designs[0])==8);
     constexpr int armorLevels[]={0,25,33,50,67,75,100};
     int cases=0;
-    for(int i=0;i<7;++i)
+    for(int i=0;i<8;++i)
     for(int j=0;j<4;++j)
     for(int armor:armorLevels)
     {

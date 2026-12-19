@@ -23,7 +23,7 @@ namespace ShadyportGestoTest
         const double Now=P.GetWorld()->GetTimeSeconds();
         if (Start<0) Start=Now;
         if (Step<0 && Now-Start<2.) return;
-        constexpr int32 Route[]={0,-1,0,1,-1,1,2,3,4,5,6,0};
+        constexpr int32 Route[]={0,-1,0,1,-1,1,2,3,4,5,6,7,0};
         static int32 InMotion=0;
         if (Step>=0)
         {
@@ -31,7 +31,7 @@ namespace ShadyportGestoTest
             static double Peak=-1000.,Raised=-1000.;
             static bool Held=false;
             const double Age=Now-Start;
-            const bool AimTrial=Step==5 || Step==11;
+            const bool AimTrial=Step==5 || Step==12;
             const bool WantAim=AimTrial && Age>=(Step==5 ? .25 : 1.15) && Age<1.53;
             if (Held!=WantAim)
             {

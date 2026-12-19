@@ -152,7 +152,7 @@ struct FShadyportDamageTest
         // Independent expected HP deltas in documentation order, with both arms.
         constexpr int Expected[][5]={
             {35,30,25,25,22},{27,20,17,17,15},{13,12,10,10,8},{150,95,73,73,62},
-            {35,28,24,24,21},{22,15,13,13,11},{10,9,8,8,7}
+            {35,28,24,24,21},{22,15,13,13,11},{10,9,8,8,7},{19,13,11,11,9}
         };
         int Passed=0;
         for (const float Half : {92.f,ShadyportLocomotion::CrouchHalfHeight})
@@ -160,7 +160,7 @@ struct FShadyportDamageTest
             Target->GetCapsuleComponent()->SetCapsuleHalfHeight(Half);
             const FVector Points[]={{0,0,.8*Half},{0,0,0},{0,-30,0},{0,30,0},{0,0,-.5*Half}};
             for (int Bot=0;Bot<2;++Bot)
-            for (int Profile=0;Profile<7;++Profile)
+            for (int Profile=0;Profile<8;++Profile)
             {
                 Source->bCompact=Profile==1;
                 Source->PrimaryDesign=Profile==1 ? 0 : Profile;
@@ -355,7 +355,7 @@ struct FShadyportDamageTest
         if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
         Source->StartLife(Centre+FVector(500,0,0),Facing);
         if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DAMAGE %s checks=%d/154"),Passed==154 && ShoulderPassed && BodyOnly && ThroughVest && Digits && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DAMAGE %s checks=%d/174"),Passed==174 && ShoulderPassed && BodyOnly && ThroughVest && Digits && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
         // Drive the same server path as regular play, away from level geometry.
         const FVector Garage=Centre+FVector(2500,0,0);
         auto* Car=World->SpawnActor<AShadyportCar>(Garage,FRotator::ZeroRotator);

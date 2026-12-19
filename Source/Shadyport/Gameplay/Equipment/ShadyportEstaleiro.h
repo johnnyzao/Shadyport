@@ -17,6 +17,7 @@ namespace Estaleiro
         const TCHAR* Shot=nullptr; // Approved single shot take beside the art; otherwise the two Estalo takes.
         float ShotGain=1.f;        // Playback level of that take in the game mix; the asset stays at unity gain.
         const TCHAR* Dry=nullptr;  // Dry fire on a fresh trigger press with an empty magazine; silent when unset.
+        const TCHAR* Reload=nullptr; // Approved reload take beside the art; otherwise the Polpa take of its slot.
         FString MeshPath() const { return Mesh ? FString(Mesh) : FString(TEXT("/Game/Shadyport/Estaleiro/SM_"))+Asset; }
         // The fixed body and the removable piece of the reload, beside the art or baked into Estaleiro/Recarga.
         FString ReloadPath(const TCHAR* Suffix) const
@@ -47,7 +48,13 @@ namespace Estaleiro
             TEXT("/Game/Shadyport/Equipamento/Armas/Dune/Estaleiro_Dune_Disparo"),1.f,
             TEXT("/Game/Shadyport/Equipamento/Armas/Dune/Estaleiro_Dune_Vazio")},
         {TEXT("Norte"),TEXT("Northwind"),TEXT("Petrol blue"),TEXT("mint"),.72f,.13f,19,{5,0,1},{-6,-2.9,6}},
-        {TEXT("Basalto"),TEXT("Basalt"),TEXT("Oxide and wood"),TEXT("light"),1.37f,.25f,18,{18,0,5},{-10,-3.2,1}}
+        {TEXT("Basalto"),TEXT("Basalt"),TEXT("Oxide and wood"),TEXT("light"),1.37f,.25f,18,{18,0,5},{-10,-3.2,1}},
+        // Riptide: the pivot is on the grip axis, just under the trigger guard.
+        {TEXT("Corrente"),TEXT("Riptide"),TEXT("Gunmetal and black"),TEXT("cyan"),.78f,.14f,20,{0,0,0},{12,-3.2,6},
+            TEXT("/Game/Shadyport/Equipamento/Armas/Riptide/SM_Riptide"),
+            TEXT("/Game/Shadyport/Equipamento/Armas/Riptide/Estaleiro_Riptide_Disparo"),.85f,
+            TEXT("/Game/Shadyport/Equipamento/Armas/Riptide/Estaleiro_Riptide_Vazio"),
+            TEXT("/Game/Shadyport/Equipamento/Armas/Riptide/Estaleiro_Riptide_Recarga")}
     };
     inline constexpr int32 Count=UE_ARRAY_COUNT(Designs);
     inline const TCHAR* Tags[]={TEXT("No charm"),TEXT("Lighthouse"),TEXT("Tide")};
@@ -75,6 +82,13 @@ namespace Estaleiro
         if (Model==4)
         {
             Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(1.4,-1.5,4.1)));
+            Grip.SetRotation(Grip.GetRotation()*FRotator(0,3.8,0).Quaternion());
+        }
+        // Riptide: measured on the street body. The fingers close round the grip instead of through it and the
+        // turn cancels the same 3.8 degrees as on the Dune.
+        if (Model==7)
+        {
+            Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(.2,-1.1,1.3)));
             Grip.SetRotation(Grip.GetRotation()*FRotator(0,3.8,0).Quaternion());
         }
         return Grip;

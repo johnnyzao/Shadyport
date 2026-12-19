@@ -211,7 +211,13 @@ void AShadyportCharacter::LoadRig()
                 for (int32 Take=0;Take<EstaloTakeCount;++Take) EstaloShots.Add(Wave);
             }
             else LoadEstaloTakes(EstaloShots,FString::Printf(TEXT("shot%d"),Design));
-            LoadEstaloTakes(EstaloReloads,FString::Printf(TEXT("reload%d"),Design));
+            if (const TCHAR* Reload=Estaleiro::Designs[Design].Reload)
+            {
+                auto* Wave=LoadObject<USoundWave>(nullptr,Reload,nullptr,LOAD_NoWarn);
+                ShadyportSfx::Route(Wave);
+                for (int32 Take=0;Take<EstaloTakeCount;++Take) EstaloReloads.Add(Wave);
+            }
+            else LoadEstaloTakes(EstaloReloads,FString::Printf(TEXT("reload%d"),Design));
         }
         for (const TCHAR* Key : ShadyportWeaponAudio::PolpaReloads)
             PolpaReloads.Add(ShadyportSfx::Load(Key));

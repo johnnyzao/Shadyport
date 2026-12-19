@@ -53,6 +53,14 @@ namespace ShadyportKillIcons
         {1,10,52,1},{0,11,31,1},{35,11,12,1},{0,12,18,1},{0,13,9,1},{14,13,4,1},
         {0,14,6,1},{15,14,3,1},{0,15,3,1}
     };
+    inline constexpr FSpan Corrente[]={
+        {18,1,1,1},{42,1,1,2},{18,2,2,2},{42,3,2,1},{15,4,30,1},{2,5,10,1},
+        {14,5,31,1},{46,5,9,1},{0,6,3,1},{4,6,1,1},{8,6,1,1},{12,6,43,1},
+        {0,7,2,4},{5,7,2,1},{14,7,31,1},{46,7,9,1},{4,8,1,1},{15,8,12,1},
+        {32,8,2,1},{3,9,2,1},{16,9,11,1},{4,10,1,1},{16,10,5,2},{23,10,4,1},
+        {1,11,1,1},{23,11,3,1},{1,12,3,3},{15,12,4,1},{21,12,1,1},{15,13,3,1},
+        {23,13,3,1},{14,14,4,2},{22,14,4,4},{15,16,2,1},{22,18,3,2},{21,20,4,1}
+    };
     inline TConstArrayView<FSpan> Weapon(uint8 Id)
     {
         switch (Id)
@@ -64,6 +72,7 @@ namespace ShadyportKillIcons
         case 4: return MakeArrayView(Duna);
         case 5: return MakeArrayView(Norte);
         case 6: return MakeArrayView(Basalto);
+        case 7: return MakeArrayView(Corrente);
         default: return {};
         }
     }

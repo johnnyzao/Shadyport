@@ -38,6 +38,7 @@ Levantado do código em `Source/Shadyport/` (sem os testes), dos letreiros do ma
 | Verde-oliva | Olive green |
 | Azul-petróleo | Petrol blue |
 | Óxido e madeira | Oxide and wood |
+| Cinza-metal e preto | Gunmetal and black |
 
 ### 2.2 Pendentes e acessórios de arma
 
