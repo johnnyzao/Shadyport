@@ -151,6 +151,9 @@ namespace
         const FView View=PC.FieldView();
         const FItem* Candidate=Named(View.Pack,Estaleiro::Designs[2].Name);
         const FItem* Primary=View.Equipment.FindByPredicate([](const FItem& Item){return Item.Cell==0;});
+        const FItem* Grenade=View.Pack.FindByPredicate([](const FItem& Item){return Item.UtilityIndex==0;});
+        const FItem* GrenadeOut=View.External.FindByPredicate([](const FItem& Item){return Item.UtilityIndex==0;});
+        const FItem* Hot5=View.Hotbar.FindByPredicate([](const FItem& Item){return Item.Cell==4;});
         const FItem* Hot3=View.Hotbar.FindByPredicate([](const FItem& Item){return Item.Cell==2;});
         const FItem* PackWide=Named(View.Pack,TEXT("Carry-On"));
         const FItem* ExternalWide=Named(View.External,TEXT("Carry-On"));
@@ -168,7 +171,7 @@ namespace
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d dobra=%d dobra_cell=%d ")
             TEXT("hp=%d armor=%d applying=%d gesture=%d meshes=%d zoom=%d stock=%d supply=%d cell=%d ")
-            TEXT("cocaine=%d water=%d meals=%d integrity=%d"),
+            TEXT("cocaine=%d water=%d meals=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d"),
             Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
             int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
             FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.Sliding()),int32(Runner.bIsCrouched),
@@ -182,7 +185,8 @@ namespace
             int32(Runner.HP),int32(Runner.Armor),PC.Applying,int32(Runner.Consuming),Props,
             FMath::RoundToInt(Runner.Aim*100.f),
             ShadyportTrade::Amount(PC.Wallet.Carry,SupplyKind),Id(Supply),At(Supply),
-            int32(PC.CocaineUntil>Runner.Clock()),int32(PC.bWaterUsed),PC.Meals,TestCar.IsValid() ? int32(TestCar->Integrity) : -1);
+            int32(PC.CocaineUntil>Runner.Clock()),int32(PC.bWaterUsed),PC.Meals,TestCar.IsValid() ? int32(TestCar->Integrity) : -1,
+            Id(Grenade),At(Grenade),Id(GrenadeOut),At(GrenadeOut),Id(Hot5));
     }
 }
 
@@ -292,6 +296,13 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             bOk&=Controller.FieldView().UtilityCount==Initial.UtilityCapacity;
         }
     }
+    else if (Verb==TEXT("largepack") && Parts.Num()==2 && Controller.FieldReady())
+    {
+        Controller.Wallet.Owned|=1<<ShadyportTrade::Calafate;
+        Controller.Wallet.Pack=ShadyportTrade::Calafate;
+        Controller.FieldTick(*Runner);
+        bOk=Controller.FieldView().SlotCount==6;
+    }
     else if (Verb==TEXT("vest") && Parts.Num()==2 && Controller.HasAuthority())
     {
         Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);
@@ -372,6 +383,17 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         {
             SendKey(Controller,*Client->Viewport,Direction,true);
             SendKey(Controller,*Client->Viewport,Direction,false);
+        }
+    }
+    else if (Verb==TEXT("press") && Parts.Num()==5)
+    {
+        // Point and tap in one command, so the pointer cannot drift in between.
+        const FKey Key=KeyByName(Parts[4]);
+        bOk=Key.IsValid() && PointAt(Controller,ZoneByName(Parts[2]),FCString::Atoi(*Parts[3]));
+        if (bOk)
+        {
+            SendKey(Controller,*Client->Viewport,Key,true);
+            SendKey(Controller,*Client->Viewport,Key,false);
         }
     }
     else if (Verb==TEXT("pointer") && Parts.Num()==5)

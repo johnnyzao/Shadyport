@@ -100,6 +100,9 @@ class Probe:
         self.run(f"pointer {zone} {cell} on")
         return self.run(f"pointer {zone} {cell} off")
 
+    def press(self, zone, cell, key):
+        return self.run(f"press {zone} {cell} {key}")
+
     def screenshot(self, folder, name):
         if not folder:
             return
@@ -364,6 +367,37 @@ def exercise_supply_keys(probe):
         print(f"PASS / one key press, supply {kind}", flush=True)
 
 
+def exercise_container_hotbar(probe):
+    """Bind hotbar keys while a loot box or a car boot is open."""
+    probe.run("state", timeout=180)
+    probe.until(lambda s: s["ready"] and s["view"] == 0, "inventory ready")
+    probe.run("largepack")
+    for place, view in (("house", 2), ("car", 3)):
+        probe.run(place)
+        state = probe.tap("E")
+        assert state["view"] == view and state["grenade"] and not state["hot5"], state
+        grenade = state["grenade"]
+        # From the backpack.
+        hover, state = probe.drag("pack", state["grenade_cell"], "hotbar", 4)
+        assert hover["dragged"] == grenade and hover["can_drop"], hover
+        assert state["hot5"] == state["grenade"] == grenade, state
+        # A weapon that is not equipped stays refused.
+        hover, state = probe.drag("pack", state["weapon_cell"], "hotbar", 2)
+        assert hover["dragged"] and not hover["can_drop"] and not state["hot3"], (hover, state)
+        # Removed with the right button, then bound again with the key under the pointer.
+        assert not probe.press("hotbar", 4, "right")["hot5"]
+        assert probe.press("pack", state["grenade_cell"], "Five")["hot5"] == grenade
+        if view == 2:
+            # Any other object straight from the container: taken to the backpack and bound.
+            item, count = state["dobra"], state["pack"]
+            hover, state = probe.drag("external", state["dobra_cell"], "hotbar", 2)
+            assert hover["can_drop"] and state["hot3"] == item and state["pack"] == count + 1, (hover, state)
+            assert not probe.press("hotbar", 2, "right")["hot3"]
+        assert not probe.press("hotbar", 4, "right")["hot5"]
+        probe.tap("Escape")
+        print(f"PASS / hotbar com contentor aberto ({place})", flush=True)
+
+
 def exercise_fast_move(probe):
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
@@ -411,6 +445,7 @@ def main():
     parser.add_argument("--dual", action="store_true")
     parser.add_argument("--fast-move", action="store_true")
     parser.add_argument("--supply-keys", action="store_true", help="Use each supply with one hotbar key press")
+    parser.add_argument("--container-hotbar", action="store_true", help="Bind hotbar keys with loot or a boot open")
     args = parser.parse_args()
     editor = (args.editor or engine_editor()).resolve(strict=True)
     if args.capture:
@@ -452,6 +487,8 @@ def main():
                 print("PASS / dual slots, reload, inventory and movement")
             elif args.supply_keys:
                 exercise_supply_keys(probe)
+            elif args.container_hotbar:
+                exercise_container_hotbar(probe)
             elif args.fast_move:
                 exercise_fast_move(probe)
             elif args.consumables:

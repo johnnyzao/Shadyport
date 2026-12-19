@@ -210,11 +210,12 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
                 const auto& Dest=Target.Zone==EZone::Pack ? FieldPack : FieldExternal;
                 V.bCanDrop=Cell>=0 && CanPlace(Dest,*Item,Cell,Item->Id);
             }
-            // Equipping and shortcuts only work with the backpack alone (the server refuses them with a container open).
+            // Equipping only works with the backpack alone (the server refuses it with a container open).
             else if (Target.Zone==EZone::Equipment)
                 V.bCanDrop=V.Mode==EMode::Player && (Target.Cell==2 ? IsVest(Item->Kind) : IsWeapon(Item->Kind));
             else if (Target.Zone==EZone::Hotbar)
-                V.bCanDrop=V.Mode==EMode::Player && CanBindShortcut(FieldShortcuts,FieldPack,FieldEquipment,*Item,Target.Cell);
+                V.bCanDrop=Find(FieldExternal,FieldPressed) ? CanTakeToShortcut(FieldShortcuts,FieldPack,*Item,Target.Cell) :
+                    CanBindShortcut(FieldShortcuts,FieldPack,FieldEquipment,*Item,Target.Cell);
         }
     }
     return V;
@@ -361,7 +362,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         if (Press && FieldShortcuts.IsValidIndex(I))
         {
             if (!FieldOpen() && FieldShortcuts[I]) SelectFieldItem(FieldShortcuts[I]);
-            else if (FieldLocalMode==Mode(EMode::Player))
+            else if (FieldOpen())
             {
                 // The key binds the object under the pointer; without one, the last object clicked.
                 int32 Chosen=FieldSelected;
@@ -370,7 +371,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
                 if (FieldMouse(Point,Width,Height))
                 {
                     const FHit Over=Hit(FieldView(),Width,Height,Point);
-                    if (Over.Id && (Over.Zone==EZone::Pack || Over.Zone==EZone::Equipment)) Chosen=Over.Id;
+                    if (Over.Id && (Over.Zone==EZone::Pack || Over.Zone==EZone::Equipment || Over.Zone==EZone::External)) Chosen=Over.Id;
                 }
                 if (Chosen) ServerFieldMove(FieldRequest,Chosen,Zone(EZone::Hotbar),I);
             }
@@ -440,7 +441,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         {
             // A drop into another zone sounds like a click transfer; a move inside the same grid stays quiet.
             const EZone From=Find(FieldPack,Pressed) ? EZone::Pack : Find(FieldEquipment,Pressed) ? EZone::Equipment : EZone::External;
-            if (From!=Target.Zone && Target.Zone!=EZone::Hotbar) TransferCue(this);
+            if (From!=Target.Zone && (Target.Zone!=EZone::Hotbar || From==EZone::External)) TransferCue(this);
             ServerFieldMove(FieldRequest,Pressed,Zone(Target.Zone),Cell);
         }
         return true;

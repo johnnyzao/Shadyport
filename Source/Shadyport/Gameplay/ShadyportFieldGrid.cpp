@@ -246,3 +246,10 @@ bool ShadyportFieldGrid::CanBindShortcut(const TArray<int32>& Keys,const TArray<
     if (!Bound) Bound=Equipment.FindByPredicate(Other);
     return Bound && AcceptsShortcut(Previous,Bound->Kind);
 }
+
+bool ShadyportFieldGrid::CanTakeToShortcut(const TArray<int32>& Keys,const TArray<FShadyportFieldItem>& Pack,
+    const FShadyportFieldItem& Item,int32 Cell)
+{
+    return Keys.IsValidIndex(Cell) && !IsWeapon(Item.Kind) && AcceptsShortcut(Cell,Item.Kind) &&
+        FirstFit(Pack,Item)!=INDEX_NONE;
+}

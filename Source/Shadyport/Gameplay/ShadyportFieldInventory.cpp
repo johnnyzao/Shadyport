@@ -543,7 +543,13 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
 
     if (Zone==EZone::Hotbar)
     {
-        if (FieldAuthorityMode!=Mode(EMode::Player) || Source==External || Item.Kind==Case) return;
+        if (Item.Kind==Case) return;
+        if (Source==External)
+        {
+            if (!CanTakeToShortcut(FieldShortcuts,FieldPack,Item,Cell)) return;
+            ServerFieldMove_Implementation(Request,ItemId,uint8(EZone::Pack),INDEX_NONE);
+            if (!Find(FieldPack,ItemId)) return;
+        }
         const int32 Previous=FieldShortcuts.IndexOfByKey(ItemId);
         if (Cell==INDEX_NONE)
         {

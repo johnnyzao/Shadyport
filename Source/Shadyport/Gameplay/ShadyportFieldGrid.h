@@ -35,6 +35,9 @@ namespace ShadyportFieldGrid
     int32 FreeShortcut(const TArray<int32>& Keys,uint8 Kind);
     bool CanBindShortcut(const TArray<int32>& Keys,const TArray<FShadyportFieldItem>& Pack,
         const TArray<FShadyportFieldItem>& Equipment,const FShadyportFieldItem& Item,int32 Cell);
+    // An item still inside an open container: it goes to the backpack first, then takes the key. Weapons must be equipped.
+    bool CanTakeToShortcut(const TArray<int32>& Keys,const TArray<FShadyportFieldItem>& Pack,
+        const FShadyportFieldItem& Item,int32 Cell);
     inline bool IsUtility(uint8 K) { return K>=UtilityBase && K<UtilityBase+7; }
 
     // Worst to best. Weapons can drop in several rarities; the rarity changes the damage, not the model.
