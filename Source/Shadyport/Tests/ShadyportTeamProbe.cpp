@@ -220,6 +220,7 @@ void AShadyportPlayerController::Probe()
                         const FVector Base=GS->Block ? FShadyportBlock::Origin+FVector(-2180,0,100) : FVector(14800,0,100);
                         It->StartLife(Base+FVector(Host ? 0 : 675,Host ? 0 : 75,0),FRotator::ZeroRotator);
                         It->ShieldUntil=0;
+                        It->Armor=0;
                         It->UtilityReady.Init(0.,Caldeira::Count);
                         if (auto* C=It->GetController()) C->SetControlRotation(FRotator(Host?-9:0,Host?0:180,0));
                     }
@@ -235,6 +236,23 @@ void AShadyportPlayerController::Probe()
                             }
                     }
                 }
+                // Drop at a measured offset to separate effect range from throw distance.
+                if (Arg.StartsWith(TEXT("drop ")) && HasAuthority())
+                {
+                    auto* Runner=CastChecked<AShadyportCharacter>(GetPawn());
+                    int32 Type=INDEX_NONE, Distance=0;
+                    if (FParse::Value(*Arg,TEXT("type="),Type) && Caldeira::IsActive(Type) &&
+                        FParse::Value(*Arg,TEXT("cm="),Distance) && Distance>=0 && Distance<=2000)
+                    {
+                        FActorSpawnParameters Params;
+                        Params.Instigator=Runner;
+                        const FVector At=Runner->GetActorLocation()+FVector(Distance,0,-70);
+                        if (auto* Cloud=World->SpawnActor<AShadyportCloud>(At,FRotator::ZeroRotator,Params))
+                            Cloud->Launch(*Runner,uint8(Type),FVector::ZeroVector);
+                    }
+                }
+                if (Arg.StartsWith(TEXT("select ")))
+                    CastChecked<AShadyportCharacter>(GetPawn())->ServerUtility(uint8(FCString::Atoi(*Arg.Mid(7))));
                 if (Arg.StartsWith(TEXT("look"))) SetControlRotation(FRotator(-9,0,0));
                 if (Arg.StartsWith(TEXT("back"))) SetControlRotation(FRotator(-10,180,0));
                 if (Arg==TEXT("high")) SetControlRotation(FRotator(42,180,0));
@@ -610,7 +628,7 @@ void AShadyportPlayerController::Probe()
                 if (It->BlastAt>0)Blast++;
             }
             const FVector Eye=P->GetPawnViewLocation();
-            FString Detail=FString::Printf(TEXT(" mist=%.2f"),MistAge);
+            FString Detail=FString::Printf(TEXT(" mist=%.2f remaining=%.2f"),MistAge,FMath::Max(0.,P->BlindUntil-Now));
             if (const auto* D=GS->Block.Get())
                 for (int32 I=1;I<=3;++I)
                     if (const auto* Bot=D->Agents[I].Pawn.Get())

@@ -380,7 +380,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         {
             RemoteTag->SetStaticMesh(nullptr);
             OuterProp->SetStaticMesh(Releasing ? nullptr : Caldeira::Model(Utility-1));
-            OuterProp->SetRelativeLocationAndRotation(GrenadeGrip.GetLocation(),GrenadeRotation);
+            OuterProp->SetRelativeTransform(GrenadeGrip);
         }
         if (GetNetMode()!=NM_DedicatedServer)
             ShadyportAccessories::Apply(OuterProp,WorldDesign,WorldKit);
@@ -485,7 +485,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
             else
             {
                 OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
-                Estaleiro::AttachModel(OuterProp,WorldDesign,true);
+                if (Utility || Releasing) OuterProp->SetRelativeTransform(GrenadeGrip);
+                else Estaleiro::AttachModel(OuterProp,WorldDesign,true);
             }
         }
         Body->SetAim(FRotator::NormalizeAxis(GetBaseAimRotation().Pitch)*(1.f-TuckBlend),bReady ? 1.f : 0.f,

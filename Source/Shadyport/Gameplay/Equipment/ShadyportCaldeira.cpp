@@ -29,7 +29,7 @@ namespace
     const double Recharge[]={12,16,14,16,10,16,10};
     // Time since activation. The same envelope drives the material and game rules.
     constexpr double Lifetime[]={30.,3.4,5.4,10.,12.,10.,9.};
-    constexpr double Radius[]={245.,540.,1250.,260.,0.,270.,1800.};
+    constexpr double Radius[]={245.,720.,1750.,260.,0.,320.,1800.};
     static_assert(UE_ARRAY_COUNT(Lifetime)==Caldeira::Count && UE_ARRAY_COUNT(Radius)==Caldeira::Count);
     constexpr double Fade=1.2;
     constexpr double Spread=1.35;
@@ -44,12 +44,13 @@ namespace
         static bool Requested=false;
         if (Requested || !FApp::CanEverRender()) return;
         TArray<FSoftObjectPath> Paths;
-        for (auto Id:IDs)
+        for (auto K:Caldeira::Active)
         {
-            Paths.Emplace(AssetPath(Id));
+            const auto Id=IDs[K];
+            Paths.Emplace(AssetPath(FString(Id)+TEXT("_HD")));
             Paths.Emplace(AssetPath(FString(TEXT("S_"))+Id));
         }
-        for (auto Id:{TEXT("M_MareDensa"),TEXT("M_Brilho"),TEXT("S_Corte"),TEXT("S_Voo")})
+        for (auto Id:{TEXT("M_MareDensa_HD"),TEXT("M_Brilho"),TEXT("S_Corte"),TEXT("S_Voo")})
             Paths.Emplace(AssetPath(Id));
         Requested=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths),
             FStreamableDelegate(),FStreamableManager::DefaultAsyncLoadPriority,true).IsValid();
@@ -112,7 +113,10 @@ FLinearColor Caldeira::Color(int32 Kind)
         FColor(255,112,137),FColor(195,229,93),FColor(205,166,255)};
     return FLinearColor::FromSRGBColor(Tints[Kind]);
 }
-UStaticMesh* Caldeira::Model(int32 Kind){return Resource<UStaticMesh>(IDs[Kind]);}
+UStaticMesh* Caldeira::Model(int32 Kind){
+    if (!IsActive(Kind)) return nullptr;
+    return Resource<UStaticMesh>(FString(IDs[Kind])+TEXT("_HD"));
+}
 
 void AShadyportCharacter::UtilityInput()
 {
@@ -128,15 +132,20 @@ void AShadyportCharacter::UtilityInput()
     else if (Utility)
     {
         LastUtility=Utility;
-        for (int32 I=0;I<Caldeira::Count;I++)
-            if (ShadyportKeys::Pressed(PC,ShadyportKeys::Slot(I))) { ServerUtility(I+1); return; }
-        if (ShadyportKeys::Pressed(PC,EShadyportAction::NextItem)) ServerUtility(Utility%7+1);
-        if (ShadyportKeys::Pressed(PC,EShadyportAction::PreviousItem)) ServerUtility((Utility+5)%7+1);
+        constexpr int32 N=UE_ARRAY_COUNT(Caldeira::Active);
+        int32 Index=0;
+        for (int32 I=0;I<N;I++)
+        {
+            if (Utility==Caldeira::Active[I]+1) Index=I;
+            if (ShadyportKeys::Pressed(PC,ShadyportKeys::Slot(I))) { ServerUtility(Caldeira::Active[I]+1); return; }
+        }
+        if (ShadyportKeys::Pressed(PC,EShadyportAction::NextItem)) ServerUtility(Caldeira::Active[(Index+1)%N]+1);
+        if (ShadyportKeys::Pressed(PC,EShadyportAction::PreviousItem)) ServerUtility(Caldeira::Active[(Index+N-1)%N]+1);
     }
 }
 void AShadyportCharacter::ServerUtility_Implementation(uint8 Slot)
 {
-    if (Slot>Caldeira::Count || Slot==Utility) return;
+    if ((Slot && !Caldeira::IsActive(Slot-1)) || Slot==Utility) return;
     const double Now=Clock();
     if (WindingUp()) return;
     if (Slot && (!Eligible(*this) || Now<ThrowAt+.48 || (!Utility && EquipUntil>Now) || Now<UtilitySwitch+.075)) return;
@@ -158,7 +167,7 @@ namespace
     FVector CastVelocity(const AShadyportCharacter& P,FVector Direction)
     {
         const double Lift=FMath::SmoothStep(0.,.70710678,Direction.Z);
-        return Direction*(1620.+300.*Lift)+FVector(0,0,180)+P.GetVelocity()*.45;
+        return Direction*(2450.+300.*Lift)+FVector(0,0,180)+P.GetVelocity()*.45;
     }
     double FlightLimit(const UWorld& World,const FVector& Velocity)
     {
@@ -219,14 +228,14 @@ namespace
 }
 void AShadyportCharacter::ServerPrepareThrow_Implementation(uint8 Slot)
 {
-    PreparedUtility=(Slot && Slot==Utility && Eligible(*this)) ? Slot : 0;
+    PreparedUtility=(Caldeira::IsActive(Slot-1) && Slot==Utility && Eligible(*this)) ? Slot : 0;
     ForceNetUpdate();
 }
 
 void AShadyportCharacter::ServerHoldUtility_Implementation(uint8 Slot)
 {
     if (WindingUp()) return;
-    if (Slot && Slot==Utility && Slot<=Caldeira::Count && Eligible(*this) && UtilityHandReady())
+    if (Slot && Slot==Utility && Caldeira::IsActive(Slot-1) && Eligible(*this) && UtilityHandReady())
     {
         if (!HoldingThrow()) HoldStarted=Clock();
         HeldUtility=Slot;
@@ -245,7 +254,7 @@ void AShadyportCharacter::ServerCast_Implementation(uint8 Slot)
     if (!HoldingThrow() || Slot!=HeldUtility || WindingUp()) return;
     HeldUtility=0;
     ForceNetUpdate();
-    if (Slot>Caldeira::Count || !Eligible(*this) || Now<EquipUntil || Now<ThrowAt+.6) return;
+    if (!Caldeira::IsActive(Slot-1) || !Eligible(*this) || Now<EquipUntil || Now<ThrowAt+.6) return;
     if (UtilityReady.Num()!=Caldeira::Count) UtilityReady.Init(0.,Caldeira::Count);
     if (Now<UtilityReady[Slot-1] || WindingUp()) return;
     // A quick tap still plays the pullback. A held grenade is already cocked.
@@ -289,7 +298,7 @@ void AShadyportCharacter::UtilityTick()
     if (IsLocallyControlled() && (HeldUtility || PreparedUtility) &&
         ((HeldUtility && HeldUtility!=Utility) || (PreparedUtility && PreparedUtility!=Utility) || !Eligible(*this)))
         StopFire();
-    if ((PreparingThrow() || HoldingThrow() || WindingUp()) && Utility && Utility<=Caldeira::Count && IsLocallyControlled() && IsPlayerControlled() && UtilityHandReady() && Eligible(*this) && FApp::CanEverRender())
+    if ((PreparingThrow() || HoldingThrow() || WindingUp()) && Utility && Caldeira::IsActive(Utility-1) && IsLocallyControlled() && IsPlayerControlled() && UtilityHandReady() && Eligible(*this) && FApp::CanEverRender())
         ShowFlight(*this,Utility-1);
     if (!HasAuthority()) return;
     if (Utility && !Eligible(*this)) {Utility=0;PreparedUtility=HeldUtility=0;ForceNetUpdate();}
@@ -299,7 +308,7 @@ void AShadyportCharacter::UtilityTick()
     if (ThrowReleaseAt>=0. && (!Utility || (Clock()>=ThrowReleaseAt && ThrowSwing>=.999f)))
     {
         ThrowReleaseAt=-1.;
-        if (Utility && Utility<=Caldeira::Count && UtilityHandReady())
+        if (Utility && Caldeira::IsActive(Utility-1) && UtilityHandReady())
             ReleaseUtility(Utility);
         ForceNetUpdate();
     }
@@ -496,13 +505,13 @@ void AShadyportCloud::Affect()
             if (Look>.0 || D<310)
             {
                 const double Duration=1.1+4.1*(1.-D/Radius[Light])*(Look>0. ? 1. : .50);
-                if (Now+Duration>P.BlindUntil) P.FlashSource=Source;
-                P.BlindUntil=FMath::Max(P.BlindUntil,Now+Duration);
+                P.FlashSource=Source;
+                P.BlindUntil=FMath::Max(double(P.BlindUntil),Now)+Duration;
                 P.ForceNetUpdate();
             }
         }
         if (Kind==Shock)
-            P.UtilityDamage(FMath::RoundToInt(125.*FMath::Clamp((Radius[Shock]-D)/(Radius[Shock]-85.),0.,1.)),Source,Center,Kind);
+            P.UtilityDamage(FMath::RoundToInt(165.*FMath::Clamp((Radius[Shock]-D)/(Radius[Shock]-85.),0.,1.)),Source,Center,Kind);
         if (Kind==Fire && Now-P.LastBurnTick>=.24)
         {
             P.BurnUntil=Now+.45; P.LastBurnTick=Now;
@@ -511,7 +520,7 @@ void AShadyportCloud::Affect()
         if (Kind==Gas && Now-P.LastGasTick>=.49)
         {
             P.GasUntil=Now+.8; P.LastGasTick=Now;
-            P.UtilityDamage(4,Source,Center,Kind);
+            P.UtilityDamage(6,Source,Center,Kind);
         }
     }
 }
@@ -645,11 +654,11 @@ void AShadyportCloud::Present(double Now)
         Volume->SetStaticMesh(Cube);
         Volume->SetWorldLocationAndRotation(Origin+FVector(0,0,190),FRotator::ZeroRotator);
         Volume->SetWorldScale3D(FVector(8.20,8.20,3.86));
-        Material=Volume->CreateDynamicMaterialInstance(0,Resource<UMaterialInterface>(TEXT("M_MareDensa")));
+        Material=Volume->CreateDynamicMaterialInstance(0,Resource<UMaterialInterface>(TEXT("M_MareDensa_HD")));
         if (!Material){ Volume->SetVisibility(false);return; }
         Material->SetScalarParameterValue(TEXT("Kind"),Kind);
         Material->SetScalarParameterValue(TEXT("Lifetime"),float(Lifetime[Kind]));
-        Material->SetScalarParameterValue(TEXT("Spread"),Kind==Caldeira::Mist ? float(Spread) : 1.25f);
+        Material->SetScalarParameterValue(TEXT("Spread"),Kind==Mist || Kind==Gas ? float(Spread) : 1.25f);
         Material->SetVectorParameterValue(TEXT("GroundOrigin"),FLinearColor(Origin.X,Origin.Y,Origin.Z));
         Glow->SetWorldLocation(Origin+FVector(0,0,75));
         Glow->SetLightColor(Kind==Decoy ? Color(Kind) : Kind==Light ? FLinearColor(1,.86f,.54f) : FLinearColor(1,Kind==Flare?.035f:.22f,.017f));
@@ -692,7 +701,7 @@ void AShadyportCloud::Present(double Now)
     {
         const double Angle=Seed.FRandRange(0.f,6.283f);
         const FVector Axis(FMath::Cos(Angle),FMath::Sin(Angle),0);
-        const double Speed=Seed.FRandRange(80.f,440.f);
+        const double Speed=Seed.FRandRange(80.f,440.f)*(Kind==Shock ? Radius[Shock]/540. : 1.);
         FVector P,D;
         double Length;
         if (Kind==Shock)

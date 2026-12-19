@@ -124,6 +124,7 @@ void AShadyportGameMode::SpawnFieldCaches()
 
 bool AShadyportPlayerController::CanSelectUtility(uint8 Slot) const
 {
+    if (!Caldeira::IsActive(Slot-1)) return false;
     if (!bFieldReady || AdminMode()) return true;
     for (const auto& Item:FieldPack)
         if (Item.Kind==UtilityBase+Slot-1)
@@ -145,8 +146,8 @@ void AShadyportPlayerController::ResetPatioInventory(AShadyportCharacter& Runner
         EquipAlpha(Runner);
         return;
     }
-    for (uint8 K=UtilityBase;IsUtility(K);++K)
-        Insert(FieldPack,NewItem(*GetWorld()->GetAuthGameMode<AShadyportGameMode>(),K,true));
+    for (const auto Grenade:Caldeira::Active)
+        Insert(FieldPack,NewItem(*GetWorld()->GetAuthGameMode<AShadyportGameMode>(),UtilityBase+Grenade,true));
     bFieldReady=true;
     SyncFieldPack(Runner);
 }
@@ -231,8 +232,8 @@ void AShadyportPlayerController::BeginField(AShadyportCharacter& Runner)
     const auto* Identity=Runner.GetPlayerState<AShadyportPlayerState>();
     if (!Game || !Identity) return;
     FieldShortcuts.Init(0,HotbarSize(Wallet.Pack));
-    for (uint8 K=UtilityBase;IsUtility(K);++K)
-        Insert(FieldPack,NewItem(*GetWorld()->GetAuthGameMode<AShadyportGameMode>(),K,true));
+    for (const auto Grenade:Caldeira::Active)
+        Insert(FieldPack,NewItem(*GetWorld()->GetAuthGameMode<AShadyportGameMode>(),UtilityBase+Grenade,true));
     if (Identity->Profile!=ShadyportCity::Civil)
     {
         FShadyportFieldItem Primary=NewItem(*Game,WeaponBase+StartRifle,true);

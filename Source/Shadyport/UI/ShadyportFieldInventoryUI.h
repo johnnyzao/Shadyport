@@ -27,6 +27,8 @@ namespace ShadyportFieldInventoryUI
     // Picture of a calibre (ShadyportFieldGrid::EAmmo): /Game/Shadyport/Art/Barro/HUD/Inventario/Municoes/T_Ammo_<Name>, a
     // cutout for the tiles, or T_Ammo_<Name>_Card, the neutral card of the administrator menu. Both imported by
     // Tools/import_ammo_pictures.py from Assets/Equipamento/Municoes/Icones2D.
+    FString GrenadePicturePath(int32 Kind,bool bCard);
+    class UTexture2D* GrenadePicture(int32 Kind);
     class UTexture2D* AmmoPicture(int32 Ammo,bool bCard=false);
 
     // The pouch: /Game/Shadyport/Art/Barro/HUD/Inventario/Pouch/T_Pouch, a cutout for the tiles, or T_Pouch_<Rarity>, its

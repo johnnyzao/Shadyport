@@ -20,6 +20,7 @@ root = Path(__file__).resolve().parents[1]
 cli = argparse.ArgumentParser()
 cli.add_argument('--port', type=int, default=18734)
 cli.add_argument('--capture', type=capture_directory)
+cli.add_argument('--hd', action='store_true',help='Four-grenade boundary and stacking tests in the Patio')
 cli.add_argument('--solo', action='store_true')
 cli.add_argument('--dock', action='store_true',help='Use Doca 09 and three staged NPCs')
 cli.add_argument('--mist', action='store_true',help='Solo: aim inside smoke and check that the HUD stays')
@@ -54,7 +55,7 @@ def start(who, url, *flags):
     opts = [str(editor),str(root/'Shadyport.uproject'),url,'-game','-multiprocess','-NoLiveCoding','-NoSound',
             '-unattended','-NoSteam','-NoAnalytics','-NoCrashDialog','-nosplash','-nop4','-NoLogTimes',
             '-forcelogflush','-windowed','-ResX=1152','-ResY=720','-ExecCmds=t.MaxFPS 40',
-            '-CaldeiraTest','-NoAssetRegistryCacheWrite','-NoShaderWorker','-NoSaveConfig',
+            '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384','-CaldeiraTest','-DockShopTest','-NoAssetRegistryCacheWrite','-NoShaderWorker','-NoSaveConfig',
             f'-ShadyportBayProbe={tmp/who}.cmd',f'-abslog={tmp/who}.log',
             f'-UserDir={tmp/who}',f'-ModelContextProtocolPort={args.port+30+len(processes)}',
             '-RenderOffscreen' if out else '-nullrhi',*flags]
@@ -133,7 +134,7 @@ def damage_border(path):
 def equip(n,who='a'):
     send('kit 0',who)
     check(who,'slot=[1-7]')
-    send('kit '+str(n),who)
+    send('kit '+str(4 if n==6 else n),who)
     check(who,'slot='+str(n))
     time.sleep(.25)
 
@@ -149,13 +150,12 @@ def stage(n,low=False):
     if not args.solo: send('kit back','b',.31)
 
 def dock():
-    start('a','/Game/Shadyport/Maps/Baia?Admin?Simulacao?Profile=0')
+    start('a','/Game/Shadyport/Maps/Patio?Admin?Simulacao?Profile=0')
     check('a','n2=',420)
     verify_module('a')
     for kind,pattern,tag in [
         (1,'n2=100/0/0/0/0','doca-fumo'),
         (3,'n2=100/0/1/0/0','doca-flash'),
-        (7,'n2=100/0/0/1/1','doca-isco'),
         (2,r'n1=100/0/0/0/1 n2=\d{1,2}/[01]/0/0/1 n3=100/0/0/0/1','doca-impacto')]:
         send('kit reset '+str(kind),delay=.6)
         send('kit look')
@@ -178,7 +178,7 @@ def dock():
     print('CALDEIRA_DOCA_OK',flush=True)
 
 def mist():
-    start('a','/Game/Shadyport/Maps/Baia?Profile=0')
+    start('a','/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=0')
     check('a','slot=',420)
     verify_module('a')
     stage(8)
@@ -194,7 +194,55 @@ def mist():
     check('a','fog=1')
     print('CALDEIRA_MIST_OK',flush=True)
 
+def hd():
+    start('a','/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=0')
+    check('a','slot=',420)
+    verify_module('a')
+    stage(1)
+    if out:
+        send('tap bag open',delay=.8)
+        snap('inventory')
+        send('tap bag close')
+        send('shop key K',delay=.8)
+        send('tap tab',delay=.5)
+        snap('admin')
+        send('shop key K')
+    for slot in (4,5,7):
+        send(f'kit select {slot}')
+        check('a','slot=0')
+    for slot,tag in [(1,'mist'),(2,'he'),(3,'flash'),(6,'gas')]:
+        stage(slot)
+        send(f'kit select {slot}',delay=.8)
+        check('a',f'slot={slot}')
+        snap(tag+'-held')
+        send('kit click on',delay=.5)
+        snap(tag+'-prepared')
+        send('kit click off',delay=.15)
+        check('a','slot=0')
+        line=check('a',f'cloud={1<<(slot-1)} ')
+        snap(tag+'-burst')
+        print('LANDING',tag,line,flush=True)
+    stage(11)
+    send('kit drop type=1 cm=600')
+    check('a',r'hp=[1-9]\d? .*cloud=2 ')
+    stage(12)
+    send('kit drop type=2 cm=1400')
+    check('a','blind=1')
+    check('a','blind=0')
+    for distance in (100,110):
+        send(f'kit drop type=2 cm={distance}',delay=.25)
+    check('a',r'remaining=[6-9]\.')
+    stage(13)
+    send('kit drop type=5 cm=290')
+    check('a',r'hp=94 .*gas=1')
+    check('a',r'hp=88 .*gas=1')
+    print('CALDEIRA_HD_OK',flush=True)
+
 def run():
+    if args.hd:
+        args.solo=True
+        hd()
+        return
     if args.mist:
         mist()
         return
@@ -203,7 +251,7 @@ def run():
         return
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
         sock.bind(('127.0.0.1',args.port))
-    start('a','/Game/Shadyport/Maps/Baia?listen?Profile=0',f'-port={args.port}','-MULTIHOME=127.0.0.1')
+    start('a','/Game/Shadyport/Maps/Patio?Admin?Parque?listen?Profile=0',f'-port={args.port}','-MULTIHOME=127.0.0.1')
     check('a','players=1',420)
     verify_module('a')
     if not args.solo:
@@ -254,34 +302,11 @@ def run():
     check('a','blind=1')
     snap('lume')
     check('a','blind=0',12)
-    stage(4,True)
-    equip(4)
-    cast()
-    check('a',r'hp=\d{1,2} .*fire=1')
-    snap('breu')
-    stage(5)
-    equip(5)
-    cast()
-    check('a','cloud=16 ')
-    snap('farol')
     stage(6,True)
     equip(6)
     cast()
     check('a',r'hp=\d{1,2} .*gas=1')
     snap('alga')
-    stage(7)
-    who='a' if args.solo else 'b'
-    equip(7,who)
-    cast(who)
-    check('a','cloud=64 ')
-    if not args.solo:check('b','cloud=64 ')
-    snap('eco')
-    equip(7,who)
-    send('kit click on',who)
-    send('kit click off',who)
-    check(who,'slot=7')
-    send('kit cancel',who)
-    check(who,'slot=0')
     stage(8,True)
     equip(1)
     cast()
@@ -300,7 +325,7 @@ def run():
         cast()
         check('b','blind=1')
         check('b','blind=0',12)
-        for n,state in [(4,'fire'),(6,'gas')]:
+        for n,state in [(6,'gas')]:
             stage(10+n)
             equip(n)
             cast()

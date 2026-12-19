@@ -348,16 +348,13 @@ int32 ShadyportFieldGrid::HotbarSize(int32 Pack)
 bool ShadyportFieldGrid::AcceptsShortcut(int32 Cell,uint8 Kind)
 {
     using namespace ShadyportTrade;
+    if (Kind>=UtilityBase && Kind<UtilityBase+Caldeira::Count) return IsUtility(Kind) && Cell>=2 && Cell<=4;
     switch (Cell)
     {
     // Slot 1 takes any weapon but a pistol; slot 2 takes pistols only.
     case 0: return IsWeapon(Kind) && !IsPistol(Kind);
     case 1: return IsPistol(Kind);
     case 2: case 3: return Kind!=Case && Kind!=Cash && !IsAmmo(Kind) && !IsPouch(Kind) && !IsWeapon(Kind);
-    case 4:
-        return Kind==UtilityBase+Caldeira::Mist || Kind==UtilityBase+Caldeira::Shock ||
-            Kind==UtilityBase+Caldeira::Light || Kind==UtilityBase+Caldeira::Gas ||
-            Kind==UtilityBase+Caldeira::Decoy;
     case 5: return Kind==Dobra || Kind==Posto || Kind==Conserva;
     default: return false;
     }

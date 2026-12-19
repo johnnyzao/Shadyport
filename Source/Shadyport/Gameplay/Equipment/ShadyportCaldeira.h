@@ -11,6 +11,9 @@ class UPointLightComponent;
 namespace Caldeira
 {
     enum EKind : uint8 { Mist, Shock, Light, Fire, Flare, Gas, Decoy, Count };
+    // Keep legacy wire, inventory and shader IDs stable.
+    inline constexpr EKind Active[]={Mist,Shock,Light,Gas};
+    inline constexpr bool IsActive(int32 K) { return K==Mist || K==Shock || K==Light || K==Gas; }
     const TCHAR* Label(int32 Kind);
     FLinearColor Color(int32 Kind);
     UStaticMesh* Model(int32 Kind);

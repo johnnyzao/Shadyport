@@ -85,7 +85,7 @@ if not os.environ.get('CALDEIRA_VFX_ONLY'):
     prop(m,shading_model=u.MaterialShadingModel.MSM_UNLIT)
     output(node(u.MaterialExpressionVectorParameter,-450,0,parameter_name='Tint'),P.MP_EMISSIVE_COLOR)
     save(m)
-m=material('M_MareDensa')
+m=material('M_MareDensa_HD')
 prop(m,blend_mode=u.BlendMode.BLEND_TRANSLUCENT,shading_model=u.MaterialShadingModel.MSM_UNLIT,
      two_sided=True,disable_depth_test=True)
 params={

@@ -424,7 +424,7 @@ struct FShadyportPoseMotionTest
         // -PoseWeapon=<design>: only that weapon, e.g. while fitting a new model to the hands.
         static int32 Only=INDEX_NONE;
         static const bool bOnly=FParse::Value(FCommandLine::Get(),TEXT("PoseWeapon="),Only) && Only>=0 && Only<Estaleiro::Count;
-        const int32 Profiles=bOnly ? 1 : Catalog ? Estaleiro::Count+int32(Caldeira::Count) : 2;
+        const int32 Profiles=bOnly ? 1 : Catalog ? Estaleiro::Count+int32(UE_ARRAY_COUNT(Caldeira::Active)) : 2;
         const int32 Poses=UE_ARRAY_COUNT(Cases)*2*Profiles, Total=Poses+UE_ARRAY_COUNT(Flips);
         static const FVector Start(-14200,-11500,3598);
         static const TCHAR* const Joints[]={TEXT("pelvis"),TEXT("spine_05"),TEXT("clavicle_l"),TEXT("clavicle_r"),
@@ -535,7 +535,7 @@ struct FShadyportPoseMotionTest
             }
             if (Catalog)
             {
-                R.Utility=Profile<Estaleiro::Count ? 0 : Profile-Estaleiro::Count+1;
+                R.Utility=Profile<Estaleiro::Count ? 0 : Caldeira::Active[Profile-Estaleiro::Count]+1;
                 if (auto* Identity=R.GetPlayerState<AShadyportPlayerState>()) Identity->MarketPack=1+Profile%5;
                 R.Pendant=Profile%3;
                 R.AccessorySet=uint64(21*(1+Profile%3))<<(6*Design);

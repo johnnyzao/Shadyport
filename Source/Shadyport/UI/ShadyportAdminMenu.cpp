@@ -192,7 +192,7 @@ void FShadyportAdminMenu::RefreshCatalog()
     }
 
     // 2. Utilities (Caldeira) — automatically reflects every registered utility.
-    for (int32 I = 0; I < Caldeira::Count; ++I)
+    for (const int32 I : Caldeira::Active)
     {
         Items.Add({Caldeira::Label(I), TEXT("Caldera · Equip with no cooldown"), {}, Utilities, CaldeiraUtility, I});
     }
@@ -269,7 +269,8 @@ void FShadyportAdminMenu::LoadObjects()
         const FString Pkg = Asset.PackageName.ToString();
         // Already listed as trade items: the plate and the cocaine bag.
         if (Pkg == TEXT("/Game/Shadyport/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine")) continue;
-        if (Pkg.StartsWith(TEXT("/Game/Shadyport/Estaleiro/"))) continue;
+        if (Pkg.StartsWith(TEXT("/Game/Shadyport/Estaleiro/")) ||
+            Pkg.StartsWith(TEXT("/Game/Shadyport/Caldeira/"))) continue;
         FString Nice = Asset.AssetName.ToString();
         Nice.RemoveFromStart(TEXT("SM_"));
         Nice.RemoveFromStart(TEXT("SKM_"));

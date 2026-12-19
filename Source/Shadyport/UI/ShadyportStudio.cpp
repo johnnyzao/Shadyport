@@ -482,8 +482,8 @@ namespace ShadyportStudio
 
     FSubject Utility(int32 Kind)
     {
-        const auto* Model=Kind>=0 && Kind<Caldeira::Count ? Caldeira::Model(Kind) : nullptr;
-        return Model ? Mesh(Model->GetPathName()) : FSubject();
+        const FString Path=ShadyportFieldInventoryUI::GrenadePicturePath(Kind,true);
+        return Path.IsEmpty() ? FSubject() : Card(Path);
     }
 
     FSubject Gear(int32 Id)

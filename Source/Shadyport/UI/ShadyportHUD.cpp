@@ -452,7 +452,7 @@ void AShadyportHUD::DrawHUD()
                 }
     }
 
-    if (P->Utility && P->Utility<=Caldeira::Count && !bDriving && !bOwn && !bMap && !Menu->FieldOpen())
+    if (Caldeira::IsActive(P->Utility-1) && !bDriving && !bOwn && !bMap && !Menu->FieldOpen())
     {
         const int32 Slot=P->Utility-1;
         const float T=Height-193;

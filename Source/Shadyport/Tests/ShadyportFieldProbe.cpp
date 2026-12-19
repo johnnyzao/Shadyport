@@ -925,14 +925,19 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             const TArray<FShadyportFieldItem> Pack={{1,UtilityBase},{2,Plate}};
             const TArray<int32> Keys={0,0,2,0,1,0};
             bOk&=!CanBindShortcut(Keys,Pack,{},Pack[0],2) && CanBindShortcut(Keys,Pack,{},Pack[0],3);
-            const TArray<FShadyportFieldItem> Decoys={{3,UtilityBase+Caldeira::Decoy}};
+            for (const auto Retired : {Caldeira::Fire,Caldeira::Flare,Caldeira::Decoy})
+            {
+                const uint8 K=UtilityBase+Retired;
+                bOk&=!IsUtility(K) && !ShadyportFieldGrid::Valid(K) && FreeShortcut(Keys,K)==INDEX_NONE;
+            }
+            const TArray<FShadyportFieldItem> GasItems={{3,UtilityBase+Caldeira::Gas}};
             for (const int32 Backpack : {int32(Mareta),int32(Calafate)})
             {
                 TArray<int32> Slots;
                 Slots.Init(0,HotbarSize(Backpack));
-                bOk&=FreeShortcut(Slots,Decoys[0].Kind)==4 &&
-                    CanBindShortcut(Slots,Decoys,{},Decoys[0],4) &&
-                    !CanBindShortcut(Slots,Decoys,{},Decoys[0],5);
+                bOk&=FreeShortcut(Slots,GasItems[0].Kind)==4 &&
+                    CanBindShortcut(Slots,GasItems,{},GasItems[0],4) &&
+                    !CanBindShortcut(Slots,GasItems,{},GasItems[0],5);
             }
             bOk&=Bind()==Initial.UtilityCapacity;
             Controller.ServerFieldUse(Ids[0]);

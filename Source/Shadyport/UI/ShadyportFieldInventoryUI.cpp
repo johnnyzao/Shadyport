@@ -362,8 +362,6 @@ namespace
         B.HUD.DrawTexture(Texture,(A.CX()-W*.5f)*B.Scale,(A.CY()-H*.5f)*B.Scale,W*B.Scale,H*B.Scale,0,0,1,1,Tint,BLEND_Translucent);
     }
 
-    // Item picture. The closed hotbar keeps the lettered grenades it was approved with; the open inventory draws
-    // the grenade body only, like the study.
     void Art(const FClay& B,const FItem& I,const FArea& A,bool bLetters=true)
     {
         if (I.bMissionCase && B.BrumaIcon(EBrumaIcon::Luggage,A.CX(),A.CY(),FMath::Min(A.W,A.H))) return;
@@ -373,20 +371,7 @@ namespace
             return;
         }
 
-        if (I.UtilityIndex!=INDEX_NONE)
-        {
-            static const TCHAR* const Tags[]={TEXT("SM"),TEXT("HE"),TEXT("FL"),TEXT("FI"),TEXT("SI"),TEXT("GA"),TEXT("DE")};
-            const float S=FMath::Min(A.W,A.H)/32.f;
-            const float X=A.CX(),Y=A.CY();
-            const auto Tint=Caldeira::Color(I.UtilityIndex);
-            B.Panel(X-5*S,Y-14*S,10*S,6*S,Tint,2*S);
-            B.Line(X,Y-14*S,X+10*S,Y-14*S,Tint,2*S);
-            B.Line(X+10*S,Y-14*S,X+13*S,Y-2*S,Tint,2*S);
-            B.Panel(X-10*S,Y-9*S,20*S,23*S,Tint,7*S);
-            if (bLetters && I.UtilityIndex<int32(UE_ARRAY_COUNT(Tags)))
-                B.Label(Tags[I.UtilityIndex],X,Y+2*S,10*S,Deep,18*S,true);
-            return;
-        }
+        if (I.UtilityIndex!=INDEX_NONE) return;
 
         // Stable fallback for an item whose texture is not available yet.
         const float R=FMath::Min(A.W,A.H)*.31f;
@@ -1048,6 +1033,31 @@ UTexture2D* CashPicture(int32 Count)
             *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Dinheiro/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
+    return Entry.Get();
+}
+
+FString GrenadePicturePath(int32 Kind,bool bCard)
+{
+    const TCHAR* Name=nullptr;
+    switch (Kind)
+    {
+        case Caldeira::Mist: Name=TEXT("Nevoa"); break;
+        case Caldeira::Shock: Name=TEXT("Sismo"); break;
+        case Caldeira::Light: Name=TEXT("Lume"); break;
+        case Caldeira::Gas: Name=TEXT("Alga"); break;
+        default: return {};
+    }
+    const FString Asset=FString::Printf(TEXT("T_Grenade_%s%s"),Name,bCard ? TEXT("_Card") : TEXT(""));
+    return FString::Printf(TEXT("/Game/Shadyport/Caldeira/Icones2D/%s.%s"),*Asset,*Asset);
+}
+
+UTexture2D* GrenadePicture(int32 Kind)
+{
+    if (!Caldeira::IsActive(Kind)) return nullptr;
+    static TWeakObjectPtr<UTexture2D> Pictures[Caldeira::Count];
+    auto& Entry=Pictures[Kind];
+    if (!Entry.IsValid())
+        Entry=LoadObject<UTexture2D>(nullptr,*GrenadePicturePath(Kind,false),nullptr,LOAD_NoWarn|LOAD_Quiet);
     return Entry.Get();
 }
 

@@ -80,8 +80,8 @@ if (smoke || he || fire || flare) {
    float d=0;
    if(smoke && size>.001){
      float3 q=p-wind;
-     q.z-=size*(gas?.49:1.04*heightFactor);
-     float3 metric=float3(.49/Spread,.48/Spread,gas?1.26:.67);
+     q.z-=size*(gas?.90:1.04*heightFactor);
+     float3 metric=float3(.49/Spread,.48/Spread,gas?.76:.67);
      float radial=length(q*metric/max(float3(widthFactor,widthFactor,heightFactor),.001));
      if(gas)radial=length(q*metric);
      // A rising jet connects the nozzle to a rolling, widening cap.
@@ -104,7 +104,7 @@ if (smoke || he || fire || flare) {
      if(!gas)v.z-=1.85*emission*jetWeight;
      float n=m.clouds(v+float3(sin(v.y+t*.5),0,cos(v.x))*.32);
      float depth=size*(.52+n*.91)-radial;
-     d=smoothstep(-.08,.24,depth)*(gas?.32:.75);
+     d=smoothstep(-.08,.24,depth)*(gas?.62:.75);
      if(!gas){
        d=max(d,smoothstep(-.04,.10,size*1.04-radial))*smoothstep(0.,.018,widthFactor);
        d=max(d,jet);
@@ -125,7 +125,7 @@ if (smoke || he || fire || flare) {
    }
    if((he||smoke) && pop>=0 && pop<2.1){
      float3 q=p-float3(-.32,-.32,.32+pop*.76);
-     float r=length(q)/(he?1.34:1.);
+     float r=length(q)/(he?1.79:1.);
      if(r<2.5){
        float n=m.clouds(q*2.1-float3(0,0,pop*2.));
        float edge=(1.-exp(-12.*pop))*(.2+1.92*n)-r;
