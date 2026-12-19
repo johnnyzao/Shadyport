@@ -11,7 +11,6 @@ from foz_anel import travessia
 from foz_cais import equipar
 from foz_vida import Ambiente, LOTES
 
-MAP = "/Game/Shadyport/Maps/Foz"
 BRIDGE = 80
 RIVER = 495
 HEADING = degrees(atan2(100, 280))
