@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "ShadyportDriving.h"
 #include "ShadyportFieldGrid.h"
+#include "ShadyportMotorGears.h"
 #include "ShadyportCar.generated.h"
 class AShadyportCharacter;
 class UBoxComponent;
@@ -91,6 +92,7 @@ public:
     void UpdateHood(float Dt, bool Toggle=false, float Cycle=-1.f);
     UPROPERTY(Replicated) bool bRepairHood=false;
     double RepairHeightOffset() const;
+    bool IsMotorcycle() const { return FleetVariant==8 || FleetVariant==9; }
     int32 FleetIndex() const { return FleetVariant; }
     FVector CollisionExtent() const { return FleetExtent(FleetVariant); }
     static bool IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query);
@@ -208,7 +210,18 @@ private:
     UPROPERTY() TObjectPtr<class UAudioComponent> Motor;
     UPROPERTY() TObjectPtr<class UAudioComponent> RoadAudio;
     UPROPERTY() TObjectPtr<class UAudioComponent> SlipAudio;
+    UPROPERTY() TObjectPtr<class UAudioComponent> IgnitionAudio;
+    UPROPERTY() TObjectPtr<class UAudioComponent> DriveAudio;
+    UPROPERTY() TObjectPtr<class UAudioComponent> BassAudio;
+    UPROPERTY() TObjectPtr<class UAudioComponent> ExhaustAudio;
+    UPROPERTY() TObjectPtr<class UAudioComponent> IntakeAudio;
+    UPROPERTY() TObjectPtr<class UAudioComponent> ShiftAudio;
+    int32 AudioVariant=INDEX_NONE;
+    bool bAudioPowered=false;
+    float StartRemaining=0.f;
+    FShadyportMotorGears MotorGears;
     float AudioLoad=0.f;
+    float MotorDistanceGain=-1.f;
     float AudioSlide=0.f;
     UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Paint;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Bonnet;

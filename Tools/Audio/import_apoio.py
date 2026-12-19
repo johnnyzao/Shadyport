@@ -23,6 +23,7 @@ V3 = "-shadyportsupportv3" in ue.SystemLibrary.get_command_line().lower()
 LAMPS = "-shadyportcarlamps" in ue.SystemLibrary.get_command_line().lower()
 TYRES = "-shadyportcartyres" in ue.SystemLibrary.get_command_line().lower()
 PANELS = TYRES or "-shadyportcarpanels" in ue.SystemLibrary.get_command_line().lower()
+MOTORS = "-fleetmotors" in ue.SystemLibrary.get_command_line().lower()
 REBITE = "-shadyportrebite" in ue.SystemLibrary.get_command_line().lower()
 COCAINE = "-shadyportcocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-shadyportscrewdriver" in ue.SystemLibrary.get_command_line().lower()
@@ -32,6 +33,10 @@ if SCREWDRIVER:
 elif COCAINE:
     BANK = BANK.with_name("Cocaine")
     NAMES = ["Cocaine_32_A", "Cocaine_32_B"]
+elif MOTORS:
+    BANK = ROOT / "Assets/Veiculos/Audio/Motores"
+    NAMES = [f"{car}_{cue}" for car in "Tidal_GT Bica Wharf Thunder Apex Regent Lambo".split() for cue in ("Start", "Idle", "Torque", "Bass", "Exhaust", "Intake", "Shift")]
+    LOOPS = {name for name in NAMES if not name.endswith("_Start")}
 elif REBITE:
     BANK = ROOT / "Assets/Veiculos/Audio/Rebite"
     NAMES = ["Engine", "Road", "Slip"]
@@ -61,6 +66,8 @@ def destination(name):
         return DEST + '/Screwdriver'
     if COCAINE:
         return DEST + "/Cocaine"
+    if MOTORS:
+        return DEST + "/Motores"
     if REBITE:
         return DEST + "/Rebite"
     if MATERIAIS11:
@@ -110,7 +117,7 @@ def verify(sound, expected, folder):
 
 def run():
     verify_only = "-shadyportverifysupport" in ue.SystemLibrary.get_command_line().lower()
-    files = {path.stem: path for path in BANK.glob("*.wav")}
+    files = {path.stem: path for path in BANK.glob("*.wav") if not (MOTORS and path.stem.endswith("_Power"))}
     if PANELS and not (RECORTE or MATERIAIS11):
         files = {k: v for k, v in files.items() if k.startswith("Tyre") == TYRES}
     if set(files) != set(NAMES):
@@ -151,7 +158,7 @@ def run():
                 sound.set_editor_property("looping", name in LOOPS)
                 sound.set_editor_property("volume", 1.0)
                 sound.set_editor_property("pitch", 1.0)
-                if REBITE or name not in LOOPS:
+                if MOTORS or REBITE or name not in LOOPS:
                     sound.set_sound_asset_compression_type(ue.SoundAssetCompressionType.PCM)
                     sound.set_editor_property("loading_behavior", ue.SoundWaveLoadingBehavior.FORCE_INLINE)
             verify(sound, expected[name], Path(temp))

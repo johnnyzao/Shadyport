@@ -15,6 +15,7 @@
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/AnimationAsset.h"
 #include "Audio.h"
+#include "Components/AudioComponent.h"
 #include "AudioDevice.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -1499,6 +1500,146 @@ namespace ShadyportWalkthrough
                         Finish(true);
                     }
                 }
+            }
+            return;
+        }
+        if (World->GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FleetMotorTest")))
+        {
+            static TWeakObjectPtr<AShadyportCar> Subject;
+            static int32 Model=0;
+            static int32 Stage=0;
+            static double Since=0.;
+            if (GS->Elapsed()<200) return;
+            if (!Subject.IsValid())
+            {
+                const FVector Point=PatioRoad+FVector(2094,0,73);
+                Subject=PutTestCar(*World,Point);
+                if (!Subject.IsValid()) return Finish(false);
+                Runner.StartLife(Point+FVector(-300,0,32),FRotator::ZeroRotator);
+                Since=Now;
+                return;
+            }
+            auto* Vehicle=Subject.Get();
+            const double Age=Now-Since;
+            const bool CaptureMotor=FParse::Param(Args,TEXT("FleetMixTest"));
+            const bool Echo=CaptureMotor && FParse::Param(Args,TEXT("FleetEchoTest"));
+            if (Echo && Stage<3)
+                World->GetFirstPlayerController()->SetAudioListenerOverride(nullptr,
+                    Vehicle->GetActorLocation()+FVector(400,0,100),FRotator::ZeroRotator);
+            if (Age>(CaptureMotor ? 13. : 7.))
+            {
+                UE_LOG(LogTemp,Error,TEXT("Fleet motor timeout model=%d stage=%d"),Model,Stage);
+                return Finish(false);
+            }
+            if (Stage==0 && Age>.35)
+            {
+                Vehicle->Driver=&Runner;
+                Runner.Ride=Vehicle;
+                Runner.RideSeat=0;
+                Stage=1;
+                Since=Now;
+                return;
+            }
+            TInlineComponentArray<UAudioComponent*> Voices(Vehicle);
+            auto Playing=[&](const TCHAR* Suffix)
+            {
+                const FString Expected=FString(Vehicle->FleetName()).Replace(TEXT(" "),TEXT("_"))+Suffix;
+                for (auto* Voice : Voices)
+                    if (Voice->GetSound() && Voice->GetSound()->GetName()==Expected && Voice->IsPlaying()) return true;
+                return false;
+            };
+            if (Stage==1 && Playing(TEXT("_Start"))) Stage=2;
+            if (Stage==2 && !Playing(TEXT("_Start")) && Playing(TEXT("_Idle")))
+            {
+                if (CaptureMotor)
+                {
+                    auto Device=World->GetAudioDevice();
+                    if (!Device.IsValid()) return Finish(false);
+                    Device->StartRecording(nullptr,12.f);
+                }
+                Stage=3;
+                Since=Now;
+                return;
+            }
+            if (Stage==3)
+            {
+                Vehicle->Gas=1.f;
+                Vehicle->InputTime=World->TimeSeconds;
+                if (CaptureMotor)
+                {
+                    // Same speed sweep for repeatable before/after mixes, using the live voices.
+                    const float Ratio=FMath::Clamp(float(Age<7. ? (Age-.5)/6.5 : 1.-(Age-7.)/3.),0.f,1.f);
+                    Vehicle->Gas=Age>.5 && Age<7. ? 1.f : 0.f;
+                    Vehicle->Speed=Ratio*Vehicle->DriveTune().ForwardSpeed;
+                    Vehicle->SetActorLocation(PatioRoad+FVector(2094,0,73));
+                    if (Echo)
+                    {
+                        Vehicle->Gas=1.f;
+                        Vehicle->Speed=.65f*Vehicle->DriveTune().ForwardSpeed;
+                        const FVector Ear=Vehicle->GetActorLocation()+FVector(-400,(Age-4.5)*3750,100);
+                        World->GetFirstPlayerController()->SetAudioListenerOverride(nullptr,Ear,FRotator::ZeroRotator);
+                        // Headless runs have no viewport to forward the override to the mixer.
+                        auto Mixer=World->GetAudioDevice();
+                        if (Mixer.IsValid()) Mixer->SetListener(World,0,FTransform(Ear),World->GetDeltaSeconds());
+                    }
+                    if (Age<10.4) return;
+                    if (Echo) World->GetFirstPlayerController()->ClearAudioListenerOverride();
+                    auto Device=World->GetAudioDevice();
+                    if (!Device.IsValid()) return Finish(false);
+                    float Channels=0,Hz=0;
+                    const auto& Samples=Device->StopRecording(nullptr,Channels,Hz);
+                    UE_LOG(LogTemp,Display,TEXT("Fleet capture %d samples %.0f channels %.0f Hz"),Samples.Num(),Channels,Hz);
+                    if (Channels<1 || Hz<1 || Samples.Num()<Channels*Hz*5) return Finish(false);
+                    TArray<int16> PcmData;
+                    PcmData.Reserve(Samples.Num());
+                    for (float Sample : Samples) PcmData.Add(int16(FMath::Clamp(Sample,-1.f,1.f)*32767.f));
+                    TArray<uint8> WavData;
+                    SerializeWaveFile(WavData,reinterpret_cast<const uint8*>(PcmData.GetData()),PcmData.Num()*2,int32(Channels),int32(Hz));
+                    const FString File=FPaths::ProjectDir()/TEXT("output")/(Echo ? FString::Printf(TEXT("FleetEcho_%d.wav"),Model) : FString::Printf(TEXT("FleetMix_%d.wav"),Model));
+                    if (!FFileHelper::SaveArrayToFile(WavData,*File)) return Finish(false);
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK recorded %s %.2fs"),Vehicle->FleetName(),Samples.Num()/Channels/Hz);
+                }
+                else if (FParse::Param(Args,TEXT("FleetGearTest")))
+                {
+                    // Hold either side of the first shift and measure the actual mixer component.
+                    static float BeforeShift=0.f;
+                    static bool HeardShift=false;
+                    if (Age<.5) HeardShift=false;
+                    HeardShift|=Playing(TEXT("_Shift"));
+                    const float Limit=FShadyportMotorGears::Profile(Model).Limits[0];
+                    Vehicle->Speed=Vehicle->DriveTune().ForwardSpeed*Limit*(Age<.8 ? .87f : 1.09f);
+                    float CurrentPitch=0.f;
+                    for (auto* Voice : Voices)
+                        if (Voice->IsPlaying() && Voice->GetSound() && Voice->GetSound()->GetName().EndsWith(TEXT("_Torque")))
+                            CurrentPitch=Voice->PitchMultiplier;
+                    if (Age<.8) BeforeShift=CurrentPitch;
+                    if (Age<1.38) return;
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK GEAR_1_2 %s pitch=%.3f->%.3f"),Vehicle->FleetName(),BeforeShift,CurrentPitch);
+                    if (!HeardShift || !Playing(TEXT("_Bass")) || !Playing(TEXT("_Exhaust")) ||
+                        !Playing(TEXT("_Intake"))) return Finish(false);
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK V4 %s Bass Exhaust Intake Shift"),Vehicle->FleetName());
+                    if (BeforeShift<.9f || CurrentPitch<.48f || CurrentPitch>BeforeShift-.075f) return Finish(false);
+                }
+                if (!CaptureMotor && !Playing(TEXT("_Torque"))) return;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK FLEET_MOTOR PASS %d %s Start Idle Torque"),Model,Vehicle->FleetName());
+                Runner.Ride=nullptr;
+                if (Echo) Vehicle->Speed=0.f; // The pass ends at cruise speed. Stop before changing model.
+                Vehicle->ReleaseDriver(false);
+                Vehicle->ResetMotion();
+                Stage=4;
+                Since=Now;
+            }
+            else if (Stage==4 && Age>.25)
+            {
+                if (Playing(TEXT("_Torque")) || Playing(TEXT("_Idle")) || Playing(TEXT("_Start")) ||
+                    Playing(TEXT("_Bass")) || Playing(TEXT("_Exhaust")) || Playing(TEXT("_Intake")) ||
+                    Playing(TEXT("_Shift"))) return Finish(false);
+                if (++Model==8) return Finish(true);
+                if (FParse::Param(Args,TEXT("FleetGearTest")))
+                    Vehicle->SetActorLocation(PatioRoad+FVector(2094,0,73));
+                if (!Vehicle->SelectFleetCar(Model)) return Finish(false);
+                Stage=0;
+                Since=Now;
             }
             return;
         }

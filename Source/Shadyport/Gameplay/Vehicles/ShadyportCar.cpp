@@ -1,4 +1,8 @@
 #include "ShadyportCar.h"
+#include "AudioDeviceManager.h"
+#include "Sound/SoundAttenuation.h"
+#include "Sound/SoundSubmix.h"
+#include "SubmixEffects/AudioMixerSubmixEffectReverb.h"
 #include "ShadyportSeats.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/Engine.h"
@@ -40,6 +44,33 @@ USceneComponent* AShadyportCar::CabinFrame() const
     return Body.Get();
 }
 
+// One wet return shared by all engines. The direct signal stays positional.
+static void SendMotorEcho(UAudioComponent* Voice,float Amount)
+{
+    auto* Manager=GEngine ? GEngine->GetAudioDeviceManager() : nullptr;
+    if (!Manager) return;
+    static TStrongObjectPtr<USoundSubmix> Bus;
+    if (!Bus.IsValid())
+    {
+        Bus.Reset(NewObject<USoundSubmix>(GetTransientPackage(),NAME_None,RF_Transient));
+        auto* Reverb=NewObject<USubmixEffectReverbPreset>(Bus.Get());
+        FSubmixEffectReverbSettings R;
+        R.ReflectionsDelay=.072f;
+        R.ReflectionsGain=1.1f;
+        R.LateDelay=.085f;
+        R.DecayTime=1.45f;
+        R.GainHF=.82f;
+        R.DecayHFRatio=.72f;
+        R.Gain=.85f;
+        R.WetLevel=1.f;
+        R.DryLevel=0.f;
+        Reverb->SetSettings(R);
+        Bus->SubmixEffectChain.Add(Reverb);
+        Manager->RegisterSoundSubmix(Bus.Get());
+    }
+    Voice->SetSubmixSend(Bus.Get(),Amount);
+}
+
 AShadyportCar::AShadyportCar()
 {
     bReplicates=true;
@@ -65,7 +96,14 @@ AShadyportCar::AShadyportCar()
     Motor=CreateDefaultSubobject<UAudioComponent>(TEXT("Motor"));
     RoadAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("Rolling"));
     SlipAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("Skidding"));
-    for (UAudioComponent* Layer : {Motor.Get(),RoadAudio.Get(),SlipAudio.Get()})
+    IgnitionAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("IgnitionAudio"));
+    DriveAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("DriveAudio"));
+    BassAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("BassAudio"));
+    ExhaustAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("ExhaustAudio"));
+    IntakeAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("IntakeAudio"));
+    ShiftAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("ShiftAudio"));
+    for (UAudioComponent* Layer : {Motor.Get(),RoadAudio.Get(),SlipAudio.Get(),IgnitionAudio.Get(),DriveAudio.Get(),
+        BassAudio.Get(),ExhaustAudio.Get(),IntakeAudio.Get(),ShiftAudio.Get()})
     {
         Layer->SetupAttachment(Hull);
         Layer->bAutoActivate=false;
@@ -570,17 +608,89 @@ void AShadyportCar::Tick(float Dt)
     ImpactAge=FMath::Min(1.f,ImpactAge+Dt);
     Body->SetWorldLocationAndRotation((Precise ? GetActorLocation() : Smooth)-FVector(0,0,59.+TyreHeave),BodyAngle);
     auto* PC=GetWorld()->GetFirstPlayerController();
-    const float Distance=PC && PC->GetPawn() ? FVector::Distance(PC->GetPawn()->GetActorLocation(),GetActorLocation()) : 1e5;
-    if (!Motor->GetSound()) return;
-    const float Near=FMath::Clamp(1.f-Distance/3200.f,0.f,1.f);
+    if (!Motor->GetSound() || !PC) return;
+    FVector Listener,Front,Right;
+    PC->GetAudioListenerPosition(Listener,Front,Right);
+    const float Distance=FVector::Distance(Listener,GetActorLocation());
+    const float Close=FMath::Clamp(1.f-Distance/3200.f,0.f,1.f);
     const float V=FMath::Min(K,1.f);
     const bool Powered=Running() && Driver!=nullptr;
     AudioLoad=FMath::FInterpTo(AudioLoad,Powered ? FMath::Abs(Gas) : 0.f,Dt,12.f);
+    // Fleet selection can replicate after BeginPlay. Rebind once per model change.
+    if (AudioVariant!=FleetVariant)
+    {
+        AudioVariant=FleetVariant;
+        MotorDistanceGain=-1.f;
+        bAudioPowered=false;
+        StartRemaining=0.f;
+        MotorGears={};
+        for (auto* Voice : {Motor.Get(),IgnitionAudio.Get(),DriveAudio.Get(),
+            BassAudio.Get(),ExhaustAudio.Get(),IntakeAudio.Get(),ShiftAudio.Get()})
+        {
+            Voice->Stop();
+            Voice->SetSound(nullptr);
+            Voice->bAllowSpatialization=!IsMotorcycle();
+            FSoundAttenuationSettings Spatial;
+            Spatial.bSpatialize=!IsMotorcycle();
+            Spatial.bAttenuate=false; // Distance gain is applied once below.
+            Spatial.NonSpatializedRadiusStart=2700.f;
+            Spatial.NonSpatializedRadiusEnd=600.f;
+            Spatial.bEnableReverbSend=false;
+            Voice->AdjustAttenuation(Spatial);
+        }
+        USoundWave* Idle=nullptr;
+        USoundWave* Start=nullptr;
+        USoundWave* Drive=nullptr;
+        if (!IsMotorcycle())
+        {
+            const FString Model=FString(FleetName()).Replace(TEXT(" "),TEXT("_"));
+            auto LoadCue=[&Model](const TCHAR* Cue)
+            {
+                const FString Name=Model+TEXT("_")+Cue;
+                auto* Wave=LoadObject<USoundWave>(nullptr,*(TEXT("/Game/Shadyport/Audio/Motores/")+Name+TEXT(".")+Name));
+                ShadyportSfx::Route(Wave);
+                return Wave;
+            };
+            Idle=LoadCue(TEXT("Idle"));
+            Start=LoadCue(TEXT("Start"));
+            Drive=LoadCue(TEXT("Torque"));
+            BassAudio->SetSound(LoadCue(TEXT("Bass")));
+            ExhaustAudio->SetSound(LoadCue(TEXT("Exhaust")));
+            IntakeAudio->SetSound(LoadCue(TEXT("Intake")));
+            ShiftAudio->SetSound(LoadCue(TEXT("Shift")));
+        }
+        if (!Idle || !Start || !Drive)
+        {
+            Idle=LoadObject<USoundWave>(nullptr,TEXT("/Game/Shadyport/Audio/Rebite/Engine.Engine"));
+            ShadyportSfx::Route(Idle);
+            Start=Drive=nullptr;
+        }
+        Motor->SetSound(Idle);
+        IgnitionAudio->SetSound(Start);
+        DriveAudio->SetSound(Drive);
+    }
     const float Slide=FMath::Clamp((FMath::Abs(Slip)-7.f)/19.f,0.f,1.f);
     AudioSlide=FMath::FInterpTo(AudioSlide,Slide*FMath::Min(1.f,V*4.f),Dt,16.f);
-    auto Mix=[Near](UAudioComponent* Layer,float Gain,float Pitch)
+    // Short reach at idle, full projection on the move or under load.
+    const float Power=FMath::Clamp(V*4.f+AudioLoad,0.f,1.f);
+    const float Range=FMath::Lerp(6500.f,15000.f,Power);
+    // Round the peak at closest approach. Smooth only propagation, so gear
+    // changes and throttle transients keep their timing on every layer.
+    const float TargetGain=(1.f-FMath::SmoothStep(.58f*Range,Range,Distance))/
+        FMath::Sqrt(1.f+FMath::Square(Distance/2450.f));
+    if (MotorDistanceGain<0.f || !Powered || Distance>=15000.f)
+        MotorDistanceGain=TargetGain;
+    else
     {
-        if (Gain*Near<.001f)
+        const float Tau=TargetGain>MotorDistanceGain ? .075f : .155f;
+        MotorDistanceGain+=(TargetGain-MotorDistanceGain)*(1.f-FMath::Exp(-Dt/Tau));
+    }
+    const float Near=MotorDistanceGain;
+    auto Mix=[this,Near,Close](UAudioComponent* Layer,float Gain,float Pitch,float Echo=0.f)
+    {
+        const float Falloff=Layer==RoadAudio || Layer==SlipAudio || IsMotorcycle() ? Close : Near;
+        if (!Layer->GetSound()) return;
+        if (Gain*Falloff<.001f)
         {
             if (Layer->IsPlaying())
             {
@@ -589,19 +699,74 @@ void AShadyportCar::Tick(float Dt)
             }
             return;
         }
-        Layer->SetVolumeMultiplier(Gain*Near);
+        Layer->SetVolumeMultiplier(Gain*Falloff);
         Layer->SetPitchMultiplier(Pitch);
         if (!Layer->IsPlaying())
         {
+            if (Echo>0.f) SendMotorEcho(Layer,Echo);
             Layer->Play();
             UE_LOG(LogTemp,Verbose,TEXT("Rebite start %s playing=%d gain=%.3f pitch=%.3f"),
-                *GetNameSafe(Layer->GetSound()),int32(Layer->IsPlaying()),Gain*Near,Pitch);
+                *GetNameSafe(Layer->GetSound()),int32(Layer->IsPlaying()),Gain*Falloff,Pitch);
         }
     };
-    Mix(Motor,Powered ? (.35f+.30f*V)*(.77f+.52f*AudioLoad) : 0.f,
-        .97f+1.07f*V+.48f*AudioLoad+.21f*FMath::Frac(3.f*V));
+    if (auto* Start=IgnitionAudio->GetSound())
+    {
+        if (Powered && !bAudioPowered && Near>.001f && V<.04f)
+        {
+            StartRemaining=Start->GetDuration();
+            IgnitionAudio->SetVolumeMultiplier(.34f*Near);
+            SendMotorEcho(IgnitionAudio,.27f);
+            IgnitionAudio->Play();
+        }
+        bAudioPowered=Powered;
+        if (!Powered || Near<=.001f)
+        {
+            StartRemaining=0.f;
+            if (IgnitionAudio->IsPlaying()) IgnitionAudio->Stop();
+        }
+        StartRemaining=FMath::Max(0.f,StartRemaining-Dt);
+        const float Throttle=FMath::Clamp(AudioLoad,0.f,1.f);
+        const float RunningGain=Powered ? FMath::Max(1.f-FMath::Clamp(StartRemaining/.20f,0.f,1.f),
+            FMath::Min(1.f,V*12.f)) : 0.f;
+        if (IgnitionAudio->IsPlaying())
+            IgnitionAudio->SetVolumeMultiplier(.34f*Near*(1.f-.8f*RunningGain));
+        if (Powered)
+        {
+            const bool bReverse=Speed<-5.f;
+            const float Ratio=bReverse ? -Speed/DriveTune().ReverseSpeed : V;
+            const float Pedal=Gas*Speed<0.f && FMath::Abs(Speed)>50.f ? 0.f : Throttle;
+            MotorGears.Update(FleetVariant,Ratio,Pedal,bReverse,Dt);
+        }
+        else MotorGears={};
+        const float Rev=MotorGears.Rev;
+        const float Load=MotorGears.Load;
+        // Leave headroom for the master compressor. The power and exhaust
+        // tracks share a phase reference, so keep them running together on lift.
+        const float Rate=.31f+.82f*Rev;
+        const float RpmGain=.31f+.21f*Rev;
+        const float Detail=RunningGain*(1.f-FMath::SmoothStep(2600.f,4800.f,Distance));
+        const float Pull=Load*(.66f+.34f*Rev);
+        const float Coast=.105f*Rev;
+        const float Dip=1.f-.26f*MotorGears.Cut;
+        const float EngineGain=RunningGain*RpmGain*Dip;
+        const float LayerGain=Detail*RpmGain*Dip;
+        Mix(Motor,RunningGain*(.24f-.21f*Rev)*(1.f-FMath::SmoothStep(3500.f,6500.f,Distance)),1.f+.88f*Rev,.15f);
+        Mix(DriveAudio,EngineGain*(1.35f*Coast+.60f*Pull+.008f),Rate,.40f);
+        Mix(ExhaustAudio,LayerGain*(.012f+.135f*Rev*(1.f-.57f*Load)),Rate);
+        const float Harmonics=.010f+.015f*Pull+.021f*Rev+.009f*MotorGears.Blip;
+        Mix(BassAudio,LayerGain*4.f*Harmonics*FMath::Min(1.f,Rev*4.f),.248f+1.752f*Rev);
+        const float Air=.007f*Pull+.015f*Pull*Rev+.002f*Rev+.007f*MotorGears.Cut;
+        Mix(IntakeAudio,EngineGain*10.f*Air*(1.f-FMath::SmoothStep(8000.f,12000.f,Distance)),1.f);
+        Mix(ShiftAudio,Detail*.034f*MotorGears.Impact,1.f);
+    }
+    else
+    {
+        Mix(Motor,Powered ? (.35f+.30f*V)*(.77f+.52f*AudioLoad) : 0.f,
+            .97f+1.07f*V+.48f*AudioLoad+.21f*FMath::Frac(3.f*V));
+    }
     // Tyres still roll when the driver jumps out of a moving car.
-    Mix(RoadAudio,.25f*FMath::Sqrt(V),.32f+1.5f*V);
+    const float RoadGain=IgnitionAudio->GetSound() ? .075f : .25f;
+    Mix(RoadAudio,RoadGain*FMath::Sqrt(V),.32f+1.5f*V);
     // Only rubber squeals.
     const auto Lost=TyreFlats();
     Mix(SlipAudio,.33f*AudioSlide*(1.f-.5f*(Lost.Front()+Lost.Rear())),1.f);
