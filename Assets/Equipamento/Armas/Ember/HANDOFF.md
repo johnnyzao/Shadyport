@@ -1,6 +1,6 @@
 # Ember (id interno `Brasa`, Compact, Model==1) · entrega do estudo 01 · 18-12-2026
 
-Estado: **som Validado pelo jogador a 18-12-2026 (proposta Direto em tudo)**; modelo e pegas em revisão. Não está integrado no jogo: nada foi alterado em `Source/`, `Config/` nem `Content/`, e o Unreal não foi aberto.
+Estado: **integrada no jogo a 19-12-2026 com a malha original do Tripo (HD, Nanite)** e **aprovada pelo jogador no mesmo dia**. O que está no jogo é a secção «Integração no jogo», no fim. As secções anteriores descrevem o estudo com a versão leve.
 Preview: `.runtime/previews/shadyport-ember-01/index.html` (Chrome desktop). O ensaio de pegas abre-se com `?ensaio=pegas`.
 
 ## Ficheiros
@@ -96,3 +96,49 @@ Ao importar, verifica de novo a correspondência amostra a amostra com estes WAV
 6. O disparo a vazio aprovado é sintético (escolha do jogador). O ferrolho do disparo cai aos ~50 ms, e o recuo da corrediça tem de coincidir.
 7. Ensaio web com o corpo do Ladrão e deslocamento rígido: valida no Lean/Slim, em primeira e terceira pessoa.
 8. Registo no Menu de Administrador: a Ember ocupa o id `Brasa`, por isso já aparece quando o modelo for substituído. Atualiza o nome visível e a tradução PT-PT, se for o caso.
+
+## Integração no jogo · malha original HD · 19-12-2026
+
+**Estado: no jogo e aprovada pelo jogador a 19-12-2026.** O jogador pediu a rota da M4: «segue o que fizemos com a m4! Ficheiro original dentro». Substitui a versão leve de 16 032 triângulos.
+
+**Passos para refazer**
+1. Descodificar o `Ember_Tripo_Original.glb` (`npx -y @gltf-transform/cli@4 copy <entrada> <saída>`).
+2. `blender -b --factory-startup -P acabamento_ember_hd.py -- <descodificado>` → `HD/Ember.blend` e `Unreal_HD/` (três FBX e texturas `T_Ember_HD_*` de 2K, tal como vêm do Tripo).
+3. `import_ember.py` por commandlet → `Content/Shadyport/Equipamento/Armas/Ember/`, com Nanite nas três malhas e os dois sons em PCM inline.
+
+**Peças:** corpo com 919 274 triângulos (corrediça e silenciador incluídos) e talão do carregador com 54 166. A malha não foi reduzida. Só o talão está separado, porque é a única peça que o jogo move. Os dois cortes levam tampa. A corrediça não recua no disparo, como na Brasa.
+
+**Código**
+
+| Ficheiro | Valor |
+| --- | --- |
+| `ShadyportEstaleiro.h` | Slot 1: Centre {0,0,0} (pivot na palma), Tag {6,-2.5,5}, malha, disparo a ganho 1 e disparo a vazio da Ember. Acabamento «Blackened steel» / «Aço enegrecido». |
+| `ShadyportEstaleiro.h`, `BodyGrip` | A arma fica (0,8; -0,4; 1,6) cm deslocada na mão, medido no corpo de rua. Sem isto os dedos entravam no punho. |
+| `ShadyportAccessories.cpp` | `Layout[1]` {7,1.6,-9,6.4,.31,1.25}: ótica na corrediça entre as miras, carregador no fundo do punho e boca na ponta do silenciador. |
+| `ShadyportReloadBake.cpp` | Ilha do talão {-3,5,-9,-6.7,8}. |
+| `ShadyportReloadView.cpp` | Corpo do carregador inclinado -12° (o ângulo do punho da Ember) e centrado nele. |
+
+O disparo toca a ganho 1: o pico de 50 ms fica em -12,4 dBFS, entre a Breaker (-13,9 já com ganho) e a Brasa anterior (-10,7). O sacar não mudou. A primeira pessoa saiu do jogo, por isso a compensação de mira deste documento deixou de se aplicar.
+
+**Validação, sem abrir janela do jogo**
+- `EMBER_IMPORT PASS`: Nanite nas três malhas e PCM igual aos WAV aprovados (±1 passo). `Tools/Shadyport.ps1 Build` sem erros e `Tests/idiomas.py` com 0 problemas.
+- `Walkthrough ViewTest -Render`: PASS, com a arma na mão em terceira pessoa. `-ShadyportPoseMotionTest`: PASS.
+- Pele contra a malha (1606 fotogramas, 11 ações, os dois ombros, corpo de rua com a Mochila05). Foi usado o critério do `Tests/pele.py`, com a distância calculada por árvore BVH:
+
+| Mão que segura | Antes do ajuste | Depois |
+| --- | --- | --- |
+| Mira | 1,8 cm, 32 vértices acima de 1,2 cm | 1,3 cm, 2 vértices |
+| Porte | 1,9 cm, 70 vértices | 1,6 cm, 12 vértices |
+| Recarga | 2,0 cm, 111 vértices | 1,9 cm, 70 vértices |
+
+**Fora do limite**
+- Porte e recarga continuam acima de 1,2 cm. É preciso afinar os dedos por arma.
+- No porte para cima os dedos ficam abertos à volta do punho. A Breaker mostra o mesmo, porque a pose é partilhada.
+- O `Tests/amplitudes.py` falha nos punhos, tornozelos, ancas e ombros. Vem das poses da pistola e do corpo, que a integração não alterou.
+- Também vêm das poses as colisões do corpo consigo próprio e com a Mochila05 (até 8,6 cm na mira).
+
+**Por verificar**
+- Som, recarga e disparo a vazio, vistos e ouvidos no jogo pelo jogador.
+- Acessórios montados: as posições só foram vistas no Blender.
+- Rede com dois clientes, FPS, e os corpos Lean e Slim.
+- Pacote Windows: só mostra a Ember nova depois de ser refeito.

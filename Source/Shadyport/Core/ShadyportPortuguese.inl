@@ -151,7 +151,7 @@
 {TEXT("Breaker"),TEXT("Vaga")},
 {TEXT("Graphite and steel"),TEXT("Grafite e aço")},
 {TEXT("Ember"),TEXT("Brasa")},
-{TEXT("Charcoal and walnut"),TEXT("Carvão e nogueira")},
+{TEXT("Blackened steel"),TEXT("Aço enegrecido")},
 {TEXT("Brine"),TEXT("Salina")},
 {TEXT("Sand and basalt"),TEXT("Areia e basalto")},
 {TEXT("Crag"),TEXT("Falésia")},

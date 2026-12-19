@@ -4,7 +4,7 @@ from pathlib import Path
 import struct
 import sys
 
-MODELS = 'SM_Breaker SM_Brasa SM_Salina SM_Falesia SM_Dune SM_Norte SM_Basalto Nevoa Sismo Lume Breu Farol Alga Eco'.split()
+MODELS = 'SM_Breaker SM_Ember SM_Salina SM_Falesia SM_Dune SM_Norte SM_Basalto Nevoa Sismo Lume Breu Farol Alga Eco'.split()
 CASES = {name + suffix for name in ('idle','run','sprint','aim','aim_fwd') for suffix in ('','_l')}
 KITS = ('Boia DobraCais Concha', 'VigiaFarol EstivaDupla Rebojo', 'Astrolabio PorDoSol BrumaBaixa')
 

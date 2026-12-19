@@ -142,7 +142,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
     const bool FalesiaFinish=Design==Falesia && T>FalesiaFinishStart && T<FalesiaFinishEnd && Insert->GetStaticMesh();
     Insert->SetHiddenInGame(!BrasaInsert && !FalesiaFinish);
     if (BrasaInsert)
-        Insert->SetRelativeTransform(FTransform(FRotator(12,0,0),Pivot+FVector(1,0,4.6),FVector(.048,.031,.091))*Pose);
+        Insert->SetRelativeTransform(FTransform(FRotator(-12,0,0),Pivot+FVector(.7,0,4.6),FVector(.048,.031,.091))*Pose);
     else if (FalesiaFinish)
     {
         const double Sweep=Smooth(FalesiaFinishStart,.86)-Smooth(FalesiaFinishAccent,FalesiaFinishEnd);

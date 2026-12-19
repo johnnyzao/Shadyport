@@ -25,7 +25,7 @@ def frames(folder, enabled):
             name, design, age, _, count = struct.unpack('<16s4f', header)
             case = name.rstrip(b'\0').decode()
             props = [source.read(72)[:32].rstrip(b'\0') for _ in range(int(count))]
-            if not any(b'Breaker' in p or b'Brasa' in p for p in props):
+            if not any(b'Breaker' in p or b'Ember' in p for p in props):
                 raise ValueError(f'{case}: expected a weapon')
             source.seek(int(struct.unpack('<f', source.read(4))[0]) * 12, 1)
             n = int(struct.unpack('<f', source.read(4))[0])
