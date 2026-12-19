@@ -266,7 +266,6 @@ void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source
     const ShadyportRules::Protection After=ShadyportRules::ApplyDamage(Before,false,false,Amount);
     HP=After.HP;
     Armor=After.Armor;
-    HealAt=Clock()+4;
     UseStart=0;
     React((GetActorLocation()-Origin).GetSafeNormal());
     if (!HP)

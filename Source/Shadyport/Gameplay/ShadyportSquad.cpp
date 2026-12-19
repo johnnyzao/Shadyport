@@ -152,7 +152,6 @@ void AShadyportCharacter::StandUp(int32 Health)
     DownHP=0;
     BleedCarry=0;
     HP=FMath::Clamp(Health,1,100);
-    HealAt=Clock()+4;
     UseStart=0;
     ForceNetUpdate();
 }

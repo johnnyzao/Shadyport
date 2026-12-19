@@ -21,7 +21,6 @@ void AShadyportCharacter::ApplyImpactLoss(int32 Loss)
     auto* Mode = GetWorld()->GetAuthGameMode<AShadyportGameMode>();
     if (!Mode) return;
     HP = FMath::Max(0, HP - Loss);
-    HealAt = Clock() + 4;
     UseStart = 0;
     React(FVector::UpVector);
     if (!HP) Mode->Fall(this);

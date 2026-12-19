@@ -8,6 +8,8 @@ A prioridade é uma decisão antes de sair da base. Uma bolsa pequena chega para
 
 ## O que já existe e o que estamos a testar
 
+**Atualização de 19 de dezembro de 2026.** A recuperação automática de vida descrita abaixo foi retirada de todo o jogo. A vida só volta com itens de cura, ao ser reanimado ou ao renascer. As placas só voltam ao aplicar outra ou ao renascer com o kit.
+
 - A [Baía aberta](../BaiaAberta.md) tem três perfis independentes. As combinações do simulador são exemplos editáveis. Os objetos de missão continuam fora da contagem. Extrair exige embarcar a pé com a mala, pela entrada do cais, e ficar dois segundos na faixa interior.
 - [Vida atual](../../Source/Shadyport/Gameplay/Equipamento/ShadyportCombat.cpp) até 100, com recuperação a pé de 5 em 5 a cada 0,25 s após 4 s sem novo dano. A primeira recuperação acontece aos 4 s. De 40 a 100 demora cerca de 6,75 s. **Hipótese de teste** — limitar a recuperação gratuita a 30, sem reduzir a vida de quem está acima desse valor. Na comparação isolamos cada tratamento, sem regeneração simultânea, e avaliamos o que sobra se for interrompido aos 3 s. Se continuar a compensar esperar em quase todas as situações, rever tempos antes de ajustar a raridade.
 - [Corrida atual](../../Source/Shadyport/Gameplay/ShadyportCharacter.cpp) de 860 cm/s. A referência que o jogador deu foi um impulso curto como no PvP de FiveM. O aumento de 8% e a espera de 60 s são propostas próprias. Durante 15 s, em linha reta à velocidade máxima, são 139,32 m contra 129 m. Se a vantagem tornar o café essencial em todas as saídas, testar 5% pelo mesmo tempo. O simulador apresenta as distâncias teóricas e ignora aceleração, colisões e inclinação.

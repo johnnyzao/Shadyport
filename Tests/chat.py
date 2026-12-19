@@ -159,7 +159,6 @@ def check_orbits():
     capture("remote-revive", "Ines")
     time.sleep(3.5)
     capture("up")
-    # Sample during the four-second regeneration delay following a revive.
     command(host, "orbit critical")
     critical = capture("critical")
     command(host, "orbit down")

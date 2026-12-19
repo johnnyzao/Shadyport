@@ -228,7 +228,6 @@ private:
     double NextPingAt = 0.0;
     double ThinkAt = 0;
     double BotFireAt = 0;
-    double HealAt = 0;
     double SendAt = 0;
     FVector Goal = FVector::ZeroVector;
     FVector AimBot = FVector::ZeroVector;

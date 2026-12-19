@@ -151,7 +151,6 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                     Fired=true;
                     Other->Armor=0;
                     Other->HP=Type==Caldeira::Shock ? 100 : Type==Caldeira::Fire ? 18 : 8;
-                    Other->HealAt=Other->Clock()+15;
                     Other->ForceNetUpdate();
                     auto* Grenade=World->SpawnActor<AShadyportCloud>(Base+FVector(1590,0,-30),FRotator::ZeroRotator,Params);
                     Grenade->Launch(Runner,uint8(Type),FVector(0,0,-World->GetGravityZ()*.78));
@@ -432,7 +431,6 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
             Runner.Charge=Runner.SpareCharge=10;
             Runner.ReloadUntil=Runner.EquipUntil=Runner.ServerReady=0;
             Target->HP=C.Life;
-            Target->HealAt=Target->Clock()+15;
             if (C.Shield) Target->ShieldUntil=Target->Clock()+15;
             Before=Target->HP+Target->Armor;
             Signal(TEXT("setup"));

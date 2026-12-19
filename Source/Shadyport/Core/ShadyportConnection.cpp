@@ -191,7 +191,7 @@ void AShadyportPlayerController::ServerYardPractice_Implementation(EShadyportYar
         if (auto* Game=World->GetAuthGameMode<AShadyportGameMode>())
         {
             if (Runner->GetCharacterMovement()->IsFlying()) ApplyAdminFlight(*Runner,false);
-            Game->ResetRunner(Runner);
+            Game->ResetRunner(Runner,true);
             ResetPatioInventory(*Runner);
             Yard.Shop.ClearDeliveredCars(*this);
             CityNotice(TEXT("Rivermouth Yard   /   Free practice"));

@@ -172,7 +172,6 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
     RunnerImpact(FVector_NetQuantize10(Point),Head,uint8(FMath::RandRange(0,1)));
     Other->HP=After.HP;
     Other->Armor=After.Armor;
-    Other->HealAt=Clock()+4;
     Other->UseStart=0;
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
     if (!After.HP)
@@ -280,14 +279,6 @@ void AShadyportCharacter::UpdateState(float Dt)
     if (!GS) return;
     if (HasAuthority() && Out() && ReturnAt<=Now)
         GetWorld()->GetAuthGameMode<AShadyportGameMode>()->ResetRunner(this);
-    const auto* Customer=Cast<AShadyportPlayerController>(Controller);
-    if (HasAuthority() && OnFootNow() && HP<100 && Now>=HealAt &&
-        !(Customer && (Customer->Meals || Customer->Applying==ShadyportTrade::Posto ||
-            Customer->Applying==ShadyportTrade::Dobra || Customer->Applying==ShadyportTrade::Conserva)))
-    {
-        HP=FMath::Min(100,HP+5);
-        HealAt=Now+.25;
-    }
     if (Out()!=bRagdoll || bSeated!=(Ride!=nullptr))
     {
         if (bSeated && !Ride && !Out() && IsLocallyControlled() && !HasAuthority() && Controller && CarLook.bInitialized)

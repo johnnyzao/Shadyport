@@ -902,30 +902,47 @@ void AShadyportGameMode::Interact(AShadyportCharacter* Player,int32 ExpectedRevi
     }
 }
 
-void AShadyportGameMode::ResetRunner(AShadyportCharacter* Player)
+void AShadyportGameMode::ResetRunner(AShadyportCharacter* Player,bool bNewLife)
 {
     if (!Player) return;
+    const bool bKeep=!bNewLife && !Player->Out() && (Player->HP>0 || Player->bKnocked);
+    const int32 HP=Player->HP,Armor=Player->Armor,DownHP=Player->DownHP;
+    const bool bKnocked=Player->bKnocked;
+    if (bKeep) Player->StopRescue(false);
+    const auto Begin=[&](const FVector& Where,const FRotator& Facing)
+    {
+        Player->StartLife(Where,Facing);
+        auto* Tester=Cast<AShadyportPlayerController>(Player->GetController());
+        if (Tester && (!bKeep || !Tester->FieldReady())) Tester->EquipAlpha(*Player);
+        if (!bKeep) return;
+        Player->HP=HP;
+        Player->Armor=Armor;
+        Player->bKnocked=bKnocked;
+        Player->DownHP=DownHP;
+        Player->ForceNetUpdate();
+    };
     if (GetGameState<AShadyportGameState>()->bCity) ClearJob(Player);
     if (Player->Ride) Player->Dismount(true);
     if (Holder.Get()==Player) DropCase(true);
     if (auto* GS=GetGameState<AShadyportGameState>(); GS->Block && (Player->IsBot() || GetNetMode()==NM_Standalone))
     {
-        Player->StartLife(GS->Block->Spawn(Player->BotNumber),GS->Block->Shop.bLab && Player->IsBot() ? FRotator(0,180,0) : FRotator::ZeroRotator);
+        Begin(GS->Block->Spawn(Player->BotNumber),GS->Block->Shop.bLab && Player->IsBot() ? FRotator(0,180,0) : FRotator::ZeroRotator);
         if (auto* PC=Player->GetController()) PC->SetControlRotation(FRotator::ZeroRotator);
-        if (auto* Tester=Cast<AShadyportPlayerController>(Player->GetController())) Tester->EquipAlpha(*Player);
         return;
     }
     if (AController* PC = Player->GetController())
     {
-        if (AActor* Spawn = ChoosePlayerStart(PC))
+        AActor* Spawn = ChoosePlayerStart(PC);
+        // Waiting out of play for a free entrance would turn a living runner's move into a new life.
+        if (!Spawn && bKeep) Spawn = Super::ChoosePlayerStart_Implementation(PC);
+        if (Spawn)
         {
-            Player->StartLife(Spawn->GetActorLocation(),Spawn->GetActorRotation());
+            Begin(Spawn->GetActorLocation(),Spawn->GetActorRotation());
             PC->SetControlRotation(Spawn->GetActorRotation());
             if (auto* LocalPC=Cast<APlayerController>(PC))
                 LocalPC->ClientSetRotation(Spawn->GetActorRotation(),true);
-            if (auto* Tester=Cast<AShadyportPlayerController>(PC)) Tester->EquipAlpha(*Player);
         }
-        else if (GetGameState<AShadyportGameState>()->bCity)
+        else if (!bKeep && GetGameState<AShadyportGameState>()->bCity)
         {
             Player->ReturnAt=Player->Clock()+1.;
             Player->ForceNetUpdate();

@@ -38,7 +38,9 @@ public:
     virtual void Logout(AController* Exiting) override;
     virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
     void Interact(AShadyportCharacter* Player, int32 ExpectedRevision, bool bDrop);
-    void ResetRunner(AShadyportCharacter* Player);
+    // Back to an entrance. A runner who is still alive keeps health, plates, knock and supplies:
+    // only a death or an explicit practice restart (bNewLife) begins a new life.
+    void ResetRunner(AShadyportCharacter* Player,bool bNewLife=false);
     void Eliminate(AShadyportCharacter* Victim);
     // Health reached zero from damage: knocked when a squad mate stands or the runner carries a syringe.
     void Fall(AShadyportCharacter* Victim);

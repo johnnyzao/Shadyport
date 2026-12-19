@@ -113,7 +113,7 @@ void FShadyportBlock::BuildBots(AShadyportGameMode& GM,bool bOneTarget)
         Movement->SetMovementMode(MOVE_Walking);
         Bot->FinishSpawning(T);
         Agents[I].Pawn=Bot;
-        if (Shop.bLab) GM.ResetRunner(Bot);
+        if (Shop.bLab) GM.ResetRunner(Bot,true);
         ++GM.GetGameState<AShadyportGameState>()->BotCount;
     }
     if (Shop.bLab)
@@ -158,9 +158,9 @@ void FShadyportBlock::Reset(AShadyportGameMode& GM,bool Cycle)
         }
         Shop.ClearFleet();
         Shop.Reset(*PC,*P);
-        GM.ResetRunner(P);
+        GM.ResetRunner(P,true);
         PC->ResetPatioInventory(*P);
-        for (auto& Agent:Agents) if (Agent.Pawn.IsValid()) GM.ResetRunner(Agent.Pawn.Get());
+        for (auto& Agent:Agents) if (Agent.Pawn.IsValid()) GM.ResetRunner(Agent.Pawn.Get(),true);
         ResetRig(GM);
         Falls=0;
         bReady=true;
@@ -174,14 +174,14 @@ void FShadyportBlock::Reset(AShadyportGameMode& GM,bool Cycle)
     P->SuspendMatchInput();
     Shop.Reset(*PC,*P);
     P->KOs=0;
-    GM.ResetRunner(P);
+    GM.ResetRunner(P,true);
     for (int32 I=1;I<=8;++I)
     {
         auto& A=Agents[I];
         if (!A.Pawn.IsValid()) continue;
         A.NextAction=A.NextReport=0;
         A.Pawn->KOs=0;
-        GM.ResetRunner(A.Pawn.Get());
+        GM.ResetRunner(A.Pawn.Get(),true);
     }
     for (int32 I=0;I<3;++I)
         if (Cars[I].IsValid()) ReturnCar(*Cars[I],I);

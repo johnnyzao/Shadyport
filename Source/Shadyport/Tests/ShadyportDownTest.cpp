@@ -127,8 +127,31 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         Mark=Now+3.4;
         return;
     case 3:
-        Check(!P->bKnocked && P->HP>=ShadyportDown::ReviveHealth && P->HP<ShadyportDown::ReviveHealth+5 && !B->Patient,
-            TEXT("revived_75"),State(*P));
+        Check(!P->bKnocked && P->HP==ShadyportDown::ReviveHealth && !B->Patient,TEXT("revived_75"),State(*P));
+        P->Armor=10;
+        Step=30;
+        Mark=Now+6;
+        return;
+    case 30:
+        // Health and plates only come back through items, however long the runner stays out of a fight.
+        Check(P->HP==ShadyportDown::ReviveHealth && P->Armor==10,TEXT("no_passive_recovery"),
+            State(*P)+FString::Printf(TEXT(" armor=%d"),P->Armor));
+        // Falling out of the map moves a living runner back, it does not heal.
+        P->SetActorLocation(P->GetActorLocation()-FVector(0,0,600),false,nullptr,ETeleportType::TeleportPhysics);
+        Next(.5);
+        return;
+    case 31:
+        Check(P->GetActorLocation().Z>-180 && P->HP==ShadyportDown::ReviveHealth && P->Armor==10,TEXT("return_keeps_health"),
+            State(*P)+FString::Printf(TEXT(" armor=%d z=%.0f"),P->Armor,P->GetActorLocation().Z));
+        P->Knock();
+        P->DownHP=60;
+        P->SetActorLocation(P->GetActorLocation()-FVector(0,0,600),false,nullptr,ETeleportType::TeleportPhysics);
+        Next(.5);
+        return;
+    case 32:
+        Check(P->GetActorLocation().Z>-180 && P->Downed() && !P->HP && P->DownHP>50 && P->DownHP<=60,TEXT("return_keeps_knock"),State(*P));
+        P->StandUp(ShadyportDown::ReviveHealth);
+        Step=3;
         P->HP=0;
         Mode.Fall(P);
         Mode.Eliminate(B);
