@@ -25,6 +25,18 @@ namespace ShadyportDockStore
     constexpr int32 ShopItemCount=Estaleiro::Count;
     constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900,1050};
     static_assert(ShopItemCount==8 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
+    // One full stack of each calibre, in the order of ShadyportFieldGrid::EAmmo.
+    constexpr int32 AmmoPrices[]={60,140,180,225,120};
+    static_assert(UE_ARRAY_COUNT(AmmoPrices)==ShadyportFieldGrid::AmmoCount);
+    const TCHAR* const Sections[]={TEXT("Weapons"),TEXT("Ammo")};
+    // The weapons that fire a calibre, for the panel of its card.
+    FString Users(int32 Ammo)
+    {
+        FString Text;
+        for (int32 I=0;I<Estaleiro::Count;++I)
+            if (ShadyportFieldGrid::AmmoOf(I)==ShadyportFieldGrid::AmmoBase+Ammo) Text+=(Text.IsEmpty() ? TEXT("") : TEXT("   ·   "))+FString(Estaleiro::Designs[I].Name);
+        return Text;
+    }
     FString Digit(int32 I) { return ShadyportKeys::Name(ShadyportKeys::Slot(I)); }
     int32 Shortcut(const FKey& Key)
     {
@@ -207,6 +219,7 @@ void FShadyportBlockShop::SetView(AShadyportPlayerController& PC,EView Next)
     if (Open())
     {
         if (auto* P=Cast<AShadyportCharacter>(PC.GetPawn())) P->SuspendMatchInput();
+        Tab=0;
         Row=View==EView::Cars ? 0 : FMath::Max(0,View==EView::Shop ? Selected : Slots.IndexOfByKey(Selected));
     }
     PC.FlushPressedKeys();
@@ -307,10 +320,18 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
     }
 
     const bool Buying=View==EView::Shop;
+    const auto Section=[&](int32 Wanted)
+    {
+        if (Wanted==Tab) return;
+        Tab=Wanted;
+        Row=0;
+        ShadyportSfx::Menu(&PC,ShadyportSfx::EMenu::Tab);
+    };
+    if (bLab && Buying && Key==EKeys::Tab) { Section(1-Tab); return true; }
     if (Key==EKeys::Escape || ShadyportKeys::Is(EShadyportAction::Use,Key) ||
         ShadyportKeys::Is(EShadyportAction::Inventory,Key) || (Buying && !bLab && !Near(*P)))
         SetView(PC,EView::Closed);
-    else if (Browse(PC,Key,Row,ShopItemCount)) return true;
+    else if (Browse(PC,Key,Row,SellsAmmo() ? int32(ShadyportFieldGrid::AmmoCount) : ShopItemCount)) return true;
     else if (Slot!=INDEX_NONE && !bLab)
     {
         if (Buying)
@@ -326,8 +347,19 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
         {
             const auto Hit=Press(PC,*this);
             if (Hit.Is(ShadyportStore::EZone::Back)) { SetView(PC,EView::Closed); return true; }
+            if (Hit.Is(ShadyportStore::EZone::Tab)) { Section(Hit.Index); return true; }
             if (Hit.Is(ShadyportStore::EZone::Card)) Row=Hit.Index;
             else if (!Hit.Is(ShadyportStore::EZone::Action)) return true;
+        }
+        if (SellsAmmo())
+        {
+            if (PC.BuyPatioAmmo(Row))
+            {
+                ShadyportStore::Fire();
+                ShadyportSfx::PurchaseCue(&PC);
+            }
+            else PC.CityNotice(TEXT("No space in backpack"));
+            return true;
         }
         const bool bNewPurchase=Buying && !Slots.Contains(Row);
         if (bLab)
@@ -357,7 +389,7 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
 {
     using namespace ShadyportDockStore;
     Out.Row=Row;
-    Out.Hints.Add({TEXT("Enter"),View==EView::Inventory || (View==EView::Shop && Slots.Contains(Row)) ? TEXT("Equip") : TEXT("Buy")});
+    Out.Hints.Add({TEXT("Enter"),View==EView::Inventory || (!SellsAmmo() && View==EView::Shop && Slots.Contains(Row)) ? TEXT("Equip") : TEXT("Buy")});
     if (View==EView::Cars)
     {
         ShadyportFleetMeshes::PrepareGarageCar(Row);
@@ -379,6 +411,29 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
     Out.Note=bLab ? TEXT("Buying equips the item and stores the previous one in your backpack.") :
         Buying && Slots.Contains(Row) && Slots.Num()>1 ? TEXT("To move the highlighted item, press the key of another occupied slot.") :
         Buying ? TEXT("Each purchase takes the next free shortcut.") : TEXT("To buy more items, visit the shop on the right, past the car.");
+    if (bLab && Buying)
+    {
+        Out.Tab=Tab;
+        for (const auto* Name:Sections) Out.Tabs.Add(Name);
+        Out.Hints.Add({TEXT("Tab"),TEXT("Section")});
+    }
+    if (SellsAmmo())
+    {
+        Out.Note=TEXT("Each purchase puts one full stack in your backpack.");
+        for (int32 I=0;I<ShadyportFieldGrid::AmmoCount;++I)
+        {
+            const uint8 Kind=uint8(ShadyportFieldGrid::AmmoBase+I);
+            auto& Card=Out.Cards.AddDefaulted_GetRef();
+            Card.Photo=ShadyportStudio::Ammo(I);
+            Card.Name=ShadyportFieldGrid::Describe(Kind).Name;
+            Card.Detail=FString::Printf(TEXT("Ammunition · ×%d"),ShadyportFieldGrid::StackLimit(Kind));
+            Card.Price=FString::Printf(TEXT("%d cr"),AmmoPrices[I]);
+            Card.Body=Users(I);
+        }
+        Out.Action=[](int32) { return FString(TEXT("Buy")); };
+        Out.Hints.Add({ShadyportKeys::Name(EShadyportAction::YardShop),TEXT("Close")});
+        return;
+    }
     const auto Held=[this,&PC](int32 Id) { return bLab ? PC.FieldOwnsDesign(Id) : Id==Selected; };
     for (int32 I=0;I<ShopItemCount;++I)
     {

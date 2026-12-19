@@ -24,6 +24,11 @@ namespace ShadyportFieldInventoryUI
     // imported by Tools/import_cash_pictures.py from Assets/Interface/Inventario/Dinheiro.
     class UTexture2D* CashPicture(int32 Count);
 
+    // Picture of a calibre (ShadyportFieldGrid::EAmmo): /Game/Shadyport/Art/Barro/HUD/Inventario/Municoes/T_Ammo_<Name>, a
+    // cutout for the tiles, or T_Ammo_<Name>_Card, the neutral card of the administrator menu. Both imported by
+    // Tools/import_ammo_pictures.py from Assets/Equipamento/Municoes/Icones2D.
+    class UTexture2D* AmmoPicture(int32 Ammo,bool bCard=false);
+
     // The pouch: /Game/Shadyport/Art/Barro/HUD/Inventario/Pouch/T_Pouch, a cutout for the tiles, or T_Pouch_<Rarity>, its
     // card for the administrator menu. Imported by Tools/import_pouch_pictures.py from Assets/Equipamento/Pouch/Icones2D.
     class UTexture2D* PouchPicture(int32 CardRarity=INDEX_NONE);

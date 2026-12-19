@@ -195,6 +195,15 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Seda | Silk |
 | Dinheiro | Cash |
 | Notas | Banknotes |
+| Munição | Ammunition |
+| Balas | Ammo |
+| Sem balas para esta arma | No ammo for this weapon |
+| Cada compra põe uma pilha cheia na mochila. | Each purchase puts one full stack in your backpack. |
+| Balas de Pistola | Pistol Ammo |
+| Balas de SMG | SMG Ammo |
+| Balas de Rifle | Rifle Ammo |
+| Balas de Sniper | Sniper Ammo |
+| Cartuchos de Shotgun | Shotgun Shells |
 | Relógio | Watch |
 | Mala | Bag |
 | Valores do banco | Bank valuables |

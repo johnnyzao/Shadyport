@@ -15,11 +15,6 @@ namespace ShadyportAccessories
         const int32 Shift=6*Model+Row*2;
         return (Value & ~(uint64(3)<<Shift)) | (uint64(Option)<<Shift);
     }
-    inline constexpr int32 Capacity(int32 Base,uint8 Bits)
-    {
-        const int32 Level=Pick(Bits,1);
-        return Base+(Level==3 ? (Base+1)/2 : Level==2 ? (Base+3)/4 : 0);
-    }
     inline constexpr float Gain(uint8 Bits) { return Pick(Bits,2)==3 ? .48f : 1.f; }
     inline constexpr float Zoom(uint8 Bits) { return Pick(Bits,0)==3 ? 5.f : Pick(Bits,0)==2 ? 2.f : 0.f; }
     const TCHAR* Name(int32 Row,int32 Column);
@@ -30,4 +25,6 @@ namespace ShadyportAccessories
     float Top(int32 Model,uint8 Bits,float Base);
     // World position of the visible barrel tip, including a fitted muzzle piece.
     FVector Muzzle(const UStaticMeshComponent& Display,int32 Model);
+    // World position of the ejection port: the right side of the receiver, at bore height.
+    FVector Port(const UStaticMeshComponent& Display,int32 Model);
 }

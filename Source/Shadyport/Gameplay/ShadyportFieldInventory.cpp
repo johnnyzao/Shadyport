@@ -10,6 +10,7 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportCar.h"
 #include "ShadyportEstaleiro.h"
+#include "ShadyportFpsRules.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 
@@ -19,6 +20,8 @@ namespace
     using ShadyportFieldInventoryUI::EMode;
     using ShadyportFieldInventoryUI::EZone;
     constexpr int32 MissionId=MAX_int32;
+    // Everyone starts with the Dune and the Ember. Other weapons come from the shop, loot or the administrator.
+    constexpr uint8 StartRifle=4, StartPistol=1;
     constexpr uint8 Mode(EMode Value) { return static_cast<uint8>(Value); }
 
     FShadyportFieldItem NewItem(AShadyportGameMode& Game,uint8 Kind,bool bPersonal=false)
@@ -173,6 +176,7 @@ bool AShadyportPlayerController::EquipPatioItem(AShadyportCharacter& Runner,int3
     }
 #endif
     if (!Allowed || !bFieldReady) return false;
+    SyncMagazines(Runner);
     const uint8 Kind=WeaponBase+Design;
     const auto Same=[Kind](const FShadyportFieldItem& Item){return Item.Kind==Kind;};
     // A requested rarity (admin menu) applies to the equipped copy; the shop keeps the copy's own rarity.
@@ -194,6 +198,8 @@ bool AShadyportPlayerController::EquipPatioItem(AShadyportCharacter& Runner,int3
             if (!AdminMode() || Same(*Old) || !Old->bPersonal || !IsWeapon(Old->Kind) || Find(FieldPack,Next.Id)) return false;
             Next=*Old;
             Next.Kind=Kind;
+            Next.Loaded=INDEX_NONE;
+            MagazineItem[Next.Cell]=0;
             Next.Rarity=LowestRarity(Design);
             Grade(Next);
         }
@@ -214,6 +220,7 @@ bool AShadyportPlayerController::EquipPatioItem(AShadyportCharacter& Runner,int3
     if (Runner.Utility) Runner.ServerUtility(0);
     Runner.ReloadUntil=Runner.EquipUntil=0;
     Runner.SelectDesign(Design);
+    SyncMagazines(Runner);
     return true;
 }
 
@@ -227,17 +234,13 @@ void AShadyportPlayerController::BeginField(AShadyportCharacter& Runner)
         Insert(FieldPack,NewItem(*GetWorld()->GetAuthGameMode<AShadyportGameMode>(),K,true));
     if (Identity->Profile!=ShadyportCity::Civil)
     {
-        FShadyportFieldItem Primary=NewItem(*Game,WeaponBase,true);
-        FShadyportFieldItem Secondary=NewItem(*Game,WeaponBase+1,true);
+        FShadyportFieldItem Primary=NewItem(*Game,WeaponBase+StartRifle,true);
+        FShadyportFieldItem Secondary=NewItem(*Game,WeaponBase+StartPistol,true);
         Secondary.Cell=1;
-        // An Alpha-Tester room hands out the rifle and the pistol at the top rarity.
-        if (ShadyportAlpha::Active(GetWorld())) Primary.Rarity=Secondary.Rarity=Legendary;
+        Primary.Rarity=Secondary.Rarity=Legendary;
         FieldEquipment={Primary,Secondary};
         FieldShortcuts[0]=Primary.Id;
         FieldShortcuts[1]=Secondary.Id;
-        const int32 Designs=ShadyportAlpha::Equips(GetWorld()) ? 2+ShadyportAlpha::ReserveWeapons : Estaleiro::Count;
-        for (uint8 Design=2; Design<Designs; ++Design)
-            Insert(FieldPack,NewItem(*Game,WeaponBase+Design,true));
     }
     if (Wallet.Vest)
     {
@@ -247,6 +250,9 @@ void AShadyportPlayerController::BeginField(AShadyportCharacter& Runner)
     }
     bFieldReady=true;
     SyncFieldPack(Runner);
+    RestockFieldAmmo();
+    Runner.ReloadUntil=Runner.EquipUntil=0;
+    FieldDefaultWeapon(Runner);
     ForceNetUpdate();
 }
 
@@ -365,6 +371,7 @@ void AShadyportPlayerController::FieldTick(AShadyportCharacter& Runner)
     if (!bFieldReady) BeginField(Runner);
     if (!bFieldReady) return;
     SyncFieldPack(Runner);
+    SyncMagazines(Runner);
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(Runner);
     else if (FieldAuthorityMode && Runner.Out())
     {
@@ -506,6 +513,73 @@ bool AShadyportPlayerController::GrantFieldCash(int32 Amount)
     return true;
 }
 
+bool AShadyportPlayerController::GrantFieldAmmo(int32 Ammo)
+{
+    auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
+    if (!Game || !bFieldReady || Ammo<0 || Ammo>=AmmoCount) return false;
+    const uint8 Kind=uint8(AmmoBase+Ammo);
+    if (!AddUnits(FieldPack,Kind,StackLimit(Kind),false,[Game]{return Game->AllocateFieldItem();})) return false;
+    ForceNetUpdate();
+    return true;
+}
+
+bool AShadyportPlayerController::BuyPatioAmmo(int32 Ammo)
+{
+    const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
+    if (!State || !State->Block || !AdminMode() || !bFieldReady || Ammo<0 || Ammo>=AmmoCount) return false;
+    if (HasAuthority()) return GrantFieldAmmo(Ammo);
+    ServerYardAmmo(Ammo);
+    return true;
+}
+
+int32 AShadyportPlayerController::FieldReserve(int32 Design) const
+{
+    return Units(FieldPack,AmmoOf(Design))+Units(FieldPouch,AmmoOf(Design));
+}
+
+int32 AShadyportPlayerController::TakeFieldAmmo(int32 Design,int32 Rounds)
+{
+    if (!HasAuthority()) return 0;
+    // The rounds at risk go first. The pouch only gives what the backpack does not have.
+    int32 Taken=TakeUnits(FieldPack,AmmoOf(Design),Rounds);
+    Taken+=TakeUnits(FieldPouch,AmmoOf(Design),Rounds-Taken);
+    if (Taken) ForceNetUpdate();
+    return Taken;
+}
+
+void AShadyportPlayerController::SyncMagazines(AShadyportCharacter& Runner)
+{
+    if (!HasAuthority() || !bFieldReady) return;
+    for (int32 Cell=0;Cell<2;++Cell)
+    {
+        const int32 Design=Cell ? 1 : Runner.PrimaryDesign;
+        int32& Pool=Cell ? Runner.SpareCharge : Runner.Charge;
+        auto* Item=FieldEquipment.FindByPredicate([&](const FShadyportFieldItem& Entry)
+            { return Entry.Cell==Cell && Entry.Kind==WeaponBase+Design; });
+        if (!Item) { MagazineItem[Cell]=0; continue; }
+        if (MagazineItem[Cell]!=Item->Id)
+        {
+            const int32 Limit=ShadyportFps::Magazine(Design);
+            MagazineItem[Cell]=Item->Id;
+            Pool=Item->Loaded<0 ? Limit : FMath::Min(Item->Loaded,Limit);
+        }
+        Item->Loaded=Pool;
+    }
+}
+
+void AShadyportPlayerController::RestockFieldAmmo()
+{
+    auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
+    if (!Game || !bFieldReady) return;
+    for (const auto& Item : FieldEquipment)
+    {
+        if (!IsWeapon(Item.Kind)) continue;
+        const uint8 Kind=AmmoOf(Item.Kind-WeaponBase);
+        AddUnits(FieldPack,Kind,StackLimit(Kind)-FieldReserve(Item.Kind-WeaponBase),false,[Game]{return Game->AllocateFieldItem();});
+    }
+    ForceNetUpdate();
+}
+
 bool AShadyportPlayerController::GrantFieldPouch(int32 Pouch)
 {
     auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
@@ -589,6 +663,7 @@ void AShadyportPlayerController::MoveToFieldPouch(AShadyportCharacter& Runner,TA
 void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool bDrop)
 {
     if (!HasAuthority() || !bFieldReady) return;
+    if (Runner) SyncMagazines(*Runner);
     TArray<FShadyportFieldItem> Loss;
     for (const auto& Item : FieldPack)
         if (!Item.bPersonal && Item.Kind!=Case) Loss.Add(Item);
@@ -610,8 +685,9 @@ void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool
                 PlayerState ? PlayerState->GetPlayerName() : TEXT("Operator"),Loss);
     }
     for (int32& Key : FieldShortcuts) if (Find(Loss,Key)) Key=0;
-    // A sale or a new job takes the goods, not a spare pouch. Only a knockout drops it.
-    FieldPack.RemoveAll([bDrop](const FShadyportFieldItem& Item){ return !Item.bPersonal && (bDrop || !IsPouch(Item.Kind)); });
+    // A sale or a new job takes the goods, not the ammunition or a spare pouch. Only a knockout drops them.
+    FieldPack.RemoveAll([bDrop](const FShadyportFieldItem& Item)
+        { return !Item.bPersonal && (bDrop || (!IsAmmo(Item.Kind) && !IsPouch(Item.Kind))); });
     if (Runner && FieldEquipment.ContainsByPredicate([](const FShadyportFieldItem& Item)
         { return !Item.bPersonal && IsVest(Item.Kind); }))
         Runner->SetPlateVest(0,true);
@@ -641,6 +717,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     }
     if (Applying && FieldApplying==ItemId) { CityNotice(TEXT("Item in use")); return; }
     SyncFieldPack(*Runner);
+    SyncMagazines(*Runner);
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
     auto* External=Stock(FieldTarget.Get());
     auto* Source=Find(FieldPack,ItemId) ? &FieldPack : Find(FieldEquipment,ItemId) ? &FieldEquipment :
@@ -812,7 +889,13 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
                 if (Free!=INDEX_NONE) FieldShortcuts[Free]=Item.Id;
             }
         }
-        if (IsWeapon(Item.Kind)) Runner->SelectDesign(Item.Kind-WeaponBase);
+        if (IsWeapon(Item.Kind))
+        {
+            // A swap cancels the reload of the weapon that leaves, or its rounds would go into the new one.
+            if (Source!=Destination) Runner->ReloadUntil=Runner->EquipUntil=0;
+            Runner->SelectDesign(Item.Kind-WeaponBase);
+            SyncMagazines(*Runner);
+        }
         ForceNetUpdate();
         return;
     }

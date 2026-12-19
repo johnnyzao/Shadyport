@@ -112,6 +112,17 @@ public:
     int32 FieldLootValue() const;
     // Puts cash in the backpack, in stacks of up to ShadyportFieldGrid::CashStack. All of it or none.
     bool GrantFieldCash(int32 Amount);
+    // Puts one full stack of a calibre (ShadyportFieldGrid::EAmmo) in the backpack. All of it or none.
+    bool GrantFieldAmmo(int32 Ammo);
+    // The same stack from the yard shop. A guest asks the server.
+    bool BuyPatioAmmo(int32 Ammo);
+    // Rounds in the backpack and the pouch for a weapon design, and the ones a finished reload takes out.
+    int32 FieldReserve(int32 Design) const;
+    int32 TakeFieldAmmo(int32 Design,int32 Rounds);
+    // Keeps the rounds inside each equipped weapon with that weapon when it is swapped, stored or dropped.
+    void SyncMagazines(AShadyportCharacter& Runner);
+    // Every life starts with at least one stack for each equipped weapon.
+    void RestockFieldAmmo();
     // Puts one pouch in the backpack: 0 Epic, 1 Covert, 2 Legendary.
     bool GrantFieldPouch(int32 Pouch);
     // Spaces of the pouch worn, 0 without one.
@@ -157,6 +168,7 @@ public:
     UFUNCTION(Client,Reliable) void ClientAdminStatus(const FString& Status,int32 Spawned);
     // Purchases at the yard desks of a shared room run on the server.
     UFUNCTION(Server,Reliable) void ServerYardEquip(int32 Design,int32 Rarity);
+    UFUNCTION(Server,Reliable) void ServerYardAmmo(int32 Ammo);
     UFUNCTION(Server,Reliable) void ServerYardCar(int32 Model);
     UFUNCTION(Server,Reliable) void ServerYardPractice(EShadyportYardPractice Action);
     bool ControlsOpen() const { return SettingsPanel.OnKeys(); }
@@ -176,6 +188,8 @@ private:
     void ProcessTrade(int32 Id,bool Store,bool Use,int32 ItemId);
     UPROPERTY(Replicated)
     bool bFieldReady=false;
+    // Item whose rounds are in the primary pool and in the pistol pool of the character. Server only.
+    int32 MagazineItem[2]={0,0};
     UPROPERTY(Replicated)
     TArray<FShadyportFieldItem> FieldPack;
     UPROPERTY(Replicated)

@@ -40,7 +40,22 @@ As únicas categorias que a implementação anterior distinguia na partida eram 
 
 Cada modelo guarda a sua carga, reserva e tempo de espera na sessão local. A recarga transfere apenas o que falta e o que a reserva permite. A animação e a barra começam em R, a pista de manuseamento entra aos 24% de cada ciclo e a carga muda no fim. Repetir R durante o ciclo é ignorado. A carga cheia e a reserva vazia impedem o arranque. Ao trocar de modelo, abrir a pausa ou entrar em mira, a parte inacabada é cancelada. As unidades já transferidas ficam no modelo. Na Salina e no Basalto o clique também interrompe o ciclo se já houver uma unidade disponível e a recuperação tiver terminado. Em vazio, usa R. A pausa trava o tempo do treino.
 
-A Baía conserva os dois espaços replicados, o principal de 24 e a Brasa de 10 na configuração de origem. As seis escolhas principais partilham a mesma carga. O servidor valida o ritmo, os contactos e a recarga. As trajetórias de uma mesma ação chegam juntas ao observador, com um evento sonoro. O mesmo ator conta uma vez por ação. A Doca inicia o padrão de dispersão a cada pressão. Na Baía o índice vem da carga usada no espaço partilhado. Os tempos de recarga e as reservas acima são os da Doca.
+Cada arma tem o seu carregador e gasta balas da mochila (19/12/2026). O servidor retira-as no fim da recarga, começando pela pilha mais pequena.
+
+| Tipo | Armas | Carregador | Pilha na mochila |
+| --- | --- | --- | --- |
+| Rifle | Dune, Breaker | 30 | 120 |
+| SMG | Northwind, Riptide | 24 | 144 |
+| Pistola | Ember | 12 | 60 |
+| Shotgun | Basalt (automática) | 12 | 24 |
+| Shotgun | Brine (bomba) | 6 | 24 |
+| Sniper | Crag | 1 | 15 |
+
+As balas de cada arma ficam nela quando a guardas, trocas ou largas. Uma troca a meio cancela a recarga sem gastar nada. Cada vida começa com a Dune e a Ember lendárias, carregadas, e pelo menos uma pilha para cada arma equipada. Na Zona de Testes, o balcão de equipamento (**F3**) tem a secção **Balas**. Na Baía ainda não há balas no saque nem na loja. Ao cair, o jogador larga as que tem. Ao vender no cais, fica com elas. Os bots e os modos sem mochila não gastam reserva. As tabelas estão em `ShadyportFps::Magazines` e em `ShadyportFieldGrid.cpp`. O teste é `Tests/field_inventory.py --reload` e `--shop`.
+
+Cada tiro larga a cápsula vazia do calibre da arma, com as cores dos ícones de munição. São cilindros simples, desenhados em cada ecrã a partir de `RemotePulse`, sem dados novos na rede. Há no máximo 48 ao mesmo tempo, a menos de 30 m da câmara, e desaparecem ao fim de 3,5 segundos. O aspeto está em `ShadyportCasings.cpp` e o ponto de saída em `ShadyportAccessories::Port`, que usa o `Layout` de cada modelo. O teste é `Tests/field_inventory.py --casings`.
+
+A Baía conserva os dois espaços replicados, o da arma principal e o da pistola. O servidor valida o ritmo, os contactos e a recarga. As trajetórias de uma mesma ação chegam juntas ao observador, com um evento sonoro. O mesmo ator conta uma vez por ação. A Doca inicia o padrão de dispersão a cada pressão. Na Baía o índice vem da carga usada no espaço partilhado. Os tempos de recarga e as reservas acima são os da Doca.
 
 ### Manuseamento e acessórios · revisão B
 
@@ -56,7 +71,7 @@ Na Doca 07 escolhe um modelo com **1–7**. Usa **K** ou abre **Tab** e clica em
 | Carregador | Dobra do Cais | Estiva Dupla | Pôr do Sol |
 | Boca | Concha | Rebojo | Bruma Baixa |
 
-A Vigia do Farol e o Astrolábio aproximam mais a vista no jogo. A Bruma Baixa baixa o volume da ação local e remota. Os carregadores épico e lendário dão mais espaço. Usa **R** para enchê-lo. A troca nunca concede carga gratuita. Na Doca, remover uma peça devolve o excesso à reserva. Na Baía, mudar para um modelo principal com menos capacidade limita a carga partilhada à capacidade desse modelo.
+A Vigia do Farol e o Astrolábio aproximam mais a vista no jogo. A Bruma Baixa baixa o volume da ação local e remota. Os carregadores épico e lendário mudam só o aspeto. A capacidade de cada arma é o máximo. A troca nunca concede carga gratuita.
 
 A seleção é guardada em GameUserSettings, na secção Shadyport.Estaleiro. A personagem comunica-a ao servidor quando entra em jogo. Cada jogador vê os acessórios do outro. O servidor aplica os limites do catálogo. Os ficheiros aprovados estão em [Models](../Assets/Armas/Estaleiro/Modelos/Acessorios), [Arte](../Assets/Armas/Estaleiro/Arte/Acessorios) e [Content](../Content/Shadyport/Estaleiro/Acessorios). O importador é [import_estaleiro_acessorios.py](../Tools/import_estaleiro_acessorios.py). A galeria documenta o desenho e as decisões locais do estudo, sem escrever no perfil do jogo.
 
@@ -143,7 +158,7 @@ python -B Tests/measure_range.py $destino.FullName
 
 O treino anterior tratava os sete modelos com o mesmo evento por clique, guardava pontuação e não possuía um estado de recarga. As imagens dos modelos mudavam, mas a prova anterior podia passar sem nunca comparar as respostas a uma pressão contínua. R repunha a pontuação. A luva era composta por volumes separados, o botão direito alterava o campo de visão e o desenho no ecrã, e os sete WAV vinham do gerador de síntese.
 
-Na Baía, `bCompact` distingue dois espaços de jogo. `Charge` pertence ao principal, partilhado pelos seis modelos. `SpareCharge` pertence à Brasa. São carregadores replicados ao respetivo dono. O servidor repõe a capacidade no fim do ciclo, sem contabilizar uma reserva finita adicional. A nova função comum calcula a quantidade transferível. A Doca fornece-lhe a reserva restante, a Baía mantém o limite anterior. A apresentação usa o mesmo catálogo, encaixe, esqueleto e animações de base.
+Na Baía, `bCompact` distingue dois espaços de jogo. `Charge` pertence à arma principal equipada. `SpareCharge` pertence à Brasa. São carregadores replicados ao respetivo dono. `SyncMagazines` guarda as balas no próprio item (`Loaded`) e `TakeFieldAmmo` retira-as da mochila no fim do ciclo. A apresentação usa o mesmo catálogo, encaixe, esqueleto e animações de base.
 
 O centro da câmara permanece estável no treino. O impulso e o retorno são aplicados ao conjunto de mãos e modelo e à abertura do cursor. A mira aproxima e recentra o modelo abaixo da placa, com um marcador digital. A Falésia continua com a lente opaca na malha original. A ampliação não simula uma lente ótica transparente. A Doca reutiliza o trabalho de contacto da equipa de física, incluindo as amostras de quatro materiais fora das pistas. Os acabamentos e as texturas originais foram conservados.
 

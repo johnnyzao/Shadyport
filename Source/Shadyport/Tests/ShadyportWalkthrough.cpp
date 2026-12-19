@@ -552,7 +552,9 @@ namespace ShadyportWalkthrough
     static bool EquipPatioWeapon(AShadyportCharacter& Runner,int32 Design)
     {
         auto* Controller=Cast<AShadyportPlayerController>(Runner.GetController());
-        return Controller && Controller->EquipPatioItem(Runner,Design);
+        if (!Controller || !Controller->EquipPatioItem(Runner,Design)) return false;
+        if (!Runner.Reserve()) Controller->GrantFieldAmmo(ShadyportFieldGrid::AmmoOf(Design)-ShadyportFieldGrid::AmmoBase);
+        return true;
     }
 
     // Study only: photographs the live third-person framing next to candidate shoulder rigs, firing from the hip
@@ -1817,7 +1819,7 @@ namespace ShadyportWalkthrough
                 const bool Equipped=FParse::Param(FCommandLine::Get(),TEXT("ShadyportEquippedTest"));
                 if (Equipped)
                 {
-                    const int32 LocalLimit=bObserver ? (Index==1 ? 15 : 36) : (Index==1 ? 13 : 30);
+                    const int32 LocalLimit=ShadyportFps::Magazine(Runner.DesignIndex()); // Accessories do not enlarge it.
                     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW kit=%d peer=%d capacity=%d"),int32(Runner.ActiveKit()),
                         int32(Other->ActiveKit()),Runner.Capacity());
                     if (Runner.ActiveKit()!=(bObserver ? 63 : 42) || Other->ActiveKit()!=(bObserver ? 42 : 63) ||
@@ -2042,7 +2044,7 @@ namespace ShadyportWalkthrough
                     Advance();
                 }
             }
-            else if (Step==4 && Runner.Aim>.98f && Runner.Ammo()==10)
+            else if (Step==4 && Runner.Aim>.98f && Runner.Ammo()==Runner.Capacity())
             {
                 Key(EKeys::RightMouseButton,false);
                 Key(EKeys::LeftShift,true);

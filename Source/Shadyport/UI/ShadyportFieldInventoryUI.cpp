@@ -463,8 +463,8 @@ namespace
                 if (Weapon && Active)
                 {
                     const auto& Ammo=I->Ammo;
-                    const auto Color=Ammo.Reload>=0 ? Paint(0xa8bdd0) : Ammo.Loaded<=3 ? Paint(0xff6b3d) : White;
-                    B.DrawLabel(FString::Printf(TEXT("%d|%d"),Ammo.Loaded,Ammo.Capacity),A.X+A.W-5*U,A.Y+A.H-11*U,13.5f*U,Color,
+                    const auto Color=Ammo.Reload>=0 ? Paint(0xa8bdd0) : Ammo.Low() ? Paint(0xff6b3d) : White;
+                    B.DrawLabel(FString::Printf(TEXT("%d|%d"),Ammo.Loaded,Ammo.Behind()),A.X+A.W-5*U,A.Y+A.H-11*U,13.5f*U,Color,
                         A.W-10*U,2,EFace::Label,0,Paint(0x000000,.85f));
                 }
                 if (I->Wait>0) Cooldown(B,A,I->Wait);
@@ -1027,6 +1027,23 @@ UTexture2D* CashPicture(int32 Count)
         const FString Asset=FString::Printf(TEXT("T_Cash_%s"),Names[Tier]);
         Entry=LoadObject<UTexture2D>(nullptr,
             *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Dinheiro/%s.%s"),*Asset,*Asset),
+            nullptr,LOAD_NoWarn|LOAD_Quiet);
+    }
+    return Entry.Get();
+}
+
+UTexture2D* AmmoPicture(int32 Ammo,bool bCard)
+{
+    static const TCHAR* const Names[]={TEXT("Pistol"),TEXT("SMG"),TEXT("Rifle"),TEXT("Sniper"),TEXT("Shotgun")};
+    static_assert(UE_ARRAY_COUNT(Names)==ShadyportFieldGrid::AmmoCount);
+    static TWeakObjectPtr<UTexture2D> Pictures[UE_ARRAY_COUNT(Names)][2];
+    if (Ammo<0 || Ammo>=ShadyportFieldGrid::AmmoCount) return nullptr;
+    auto& Entry=Pictures[Ammo][bCard];
+    if (!Entry.IsValid())
+    {
+        const FString Asset=FString::Printf(TEXT("T_Ammo_%s%s"),Names[Ammo],bCard ? TEXT("_Card") : TEXT(""));
+        Entry=LoadObject<UTexture2D>(nullptr,
+            *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Municoes/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
     return Entry.Get();

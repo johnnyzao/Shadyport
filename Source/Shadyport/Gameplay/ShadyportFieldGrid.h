@@ -18,11 +18,13 @@ struct FShadyportFieldItem
     UPROPERTY() uint8 Rarity=0;
     // Units in this stack, up to ShadyportFieldGrid::StackLimit.
     UPROPERTY() int32 Count=1;
+    // Rounds inside this weapon. INDEX_NONE is a full magazine. The character owns the number while it is equipped.
+    UPROPERTY() int32 Loaded=INDEX_NONE;
 
     bool operator==(const FShadyportFieldItem& Other) const
     {
         return Id==Other.Id && Kind==Other.Kind && Cell==Other.Cell && bPersonal==Other.bPersonal &&
-            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity && Count==Other.Count;
+            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity && Count==Other.Count && Loaded==Other.Loaded;
     }
 };
 
@@ -34,6 +36,12 @@ namespace ShadyportFieldGrid
     inline constexpr int32 Columns=6, Rows=5, Capacity=Columns*Rows;
 
     inline constexpr uint8 UtilityBase=70;
+    // Ammunition, one kind per calibre. A reload takes the rounds from these stacks.
+    inline constexpr uint8 AmmoBase=80;
+    enum EAmmo : uint8 { PistolAmmo, SMGAmmo, RifleAmmo, SniperAmmo, ShotgunShells, AmmoCount };
+    inline bool IsAmmo(uint8 K) { return K>=AmmoBase && K<AmmoBase+AmmoCount; }
+    // Item kind of the ammunition a weapon design fires.
+    uint8 AmmoOf(int32 Design);
     // The pouch, one kind per rarity: Epic, Covert and Legendary. 80 to 84 are kept for ammunition.
     inline constexpr uint8 PouchBase=85, PouchCount=3;
     inline bool IsPouch(uint8 K) { return K>=PouchBase && K<PouchBase+PouchCount; }
@@ -95,4 +103,7 @@ namespace ShadyportFieldGrid
     bool CanPouch(const TArray<FShadyportFieldItem>& Pouch,int32 Spaces,const FShadyportFieldItem& Item,int32 Cell);
     // Adds units to the open stacks first and then to new ones. Nothing changes when they do not all fit.
     bool AddUnits(TArray<FShadyportFieldItem>& Items,uint8 Kind,int32 Units,bool bPersonal,TFunctionRef<int32()> NextId);
+    int32 Units(const TArray<FShadyportFieldItem>& Items,uint8 Kind);
+    // Takes up to this many units, smallest stack first so cells free up. Returns how many there were.
+    int32 TakeUnits(TArray<FShadyportFieldItem>& Items,uint8 Kind,int32 Wanted);
 }

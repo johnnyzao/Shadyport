@@ -638,7 +638,9 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         if (!HasCase())
         {
             int32& Loaded=bCompact ? SpareCharge : Charge;
-            Loaded+=ShadyportFps::ReloadAmount(Loaded,Capacity(),Capacity());
+            const int32 Rounds=ShadyportFps::ReloadAmount(Loaded,Capacity(),Reserve());
+            auto* Shooter=Cast<AShadyportPlayerController>(GetController());
+            Loaded+=Shooter && Shooter->FieldReady() ? Shooter->TakeFieldAmmo(DesignIndex(),Rounds) : Rounds;
         }
         ReloadUntil=0;
         ForceNetUpdate();
@@ -753,7 +755,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
                     ShadyportSfx::Route(Cue);
                     UGameplayStatics::PlaySound2D(this,Cue,.9f);
                 }
-            if (bAutoReload)
+            if (bAutoReload && (FreshPress || Reserve()>0))
             {
                 Reload();
                 NextAutoReload=Now+.25;
@@ -762,7 +764,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         NextAttempt=Continuing ? ShadyportFps::NextRepeat(Now,NextAttempt,Pattern.Interval) :
             Now+(BurstLeft ? ShadyportFps::BurstInterval : Pattern.Interval);
     }
-    if (bAutoReload && Ammo()==0 && !ReloadUntil && Now>=EquipUntil && Now>=NextAutoReload &&
+    if (bAutoReload && Ammo()==0 && Reserve()>0 && !ReloadUntil && Now>=EquipUntil && Now>=NextAutoReload &&
         bCanLook && !bHolstered && !Utility && !HasCase() && !FShadyportBlockShop::EmptyHands(*this) &&
         !(Identity && Identity->Profile==ShadyportCity::Civil) && !ShadyportTrade::Wear(Consuming) &&
         Now-LastShotAt>=FMath::Min(Pattern.Interval,.22))
@@ -840,6 +842,7 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
     }
     static_assert(UE_ARRAY_COUNT(ShadyportRules::Designs)==Estaleiro::Count);
     static_assert(UE_ARRAY_COUNT(ShadyportFps::Patterns)==Estaleiro::Count);
+    static_assert(UE_ARRAY_COUNT(ShadyportFps::Magazines)==Estaleiro::Count);
     struct FContacts
     {
         AShadyportCharacter* Runner;

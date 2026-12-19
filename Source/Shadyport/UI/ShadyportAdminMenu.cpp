@@ -62,6 +62,7 @@ namespace
         case FShadyportAdminMenu::TradeItem: return ShadyportStudio::Gear(Entry.Index);
         case FShadyportAdminMenu::DrivableCar: return Car(Entry.Index);
         case FShadyportAdminMenu::CashStack: return Cash(Entry.Index);
+        case FShadyportAdminMenu::AmmoStack: return Ammo(Entry.Index);
         case FShadyportAdminMenu::PouchItem: return Pouch(ShadyportFieldGrid::Epic + Entry.Index);
         case FShadyportAdminMenu::CarOption: return Mesh(TEXT("/Game/Shadyport/Art/Mare/SM_MareWheel"));
         case FShadyportAdminMenu::BuiltInProp:
@@ -73,7 +74,8 @@ namespace
     const TCHAR* Verb(const FShadyportAdminMenu::FEntry& Entry)
     {
         if (Entry.Kind == FShadyportAdminMenu::TestAction) return TEXT("Use");
-        if (Entry.Kind == FShadyportAdminMenu::CashStack || Entry.Kind == FShadyportAdminMenu::PouchItem) return TEXT("Add");
+        if (Entry.Kind == FShadyportAdminMenu::CashStack || Entry.Kind == FShadyportAdminMenu::AmmoStack ||
+            Entry.Kind == FShadyportAdminMenu::PouchItem) return TEXT("Add");
         return Entry.Kind <= FShadyportAdminMenu::TradeItem || Entry.Kind == FShadyportAdminMenu::CarOption ? TEXT("Equip") : TEXT("Spawn");
     }
 
@@ -209,6 +211,14 @@ void FShadyportAdminMenu::RefreshCatalog()
     // Cash in the backpack: one amount per picture, up to a full stack. Index is the amount.
     for (const int32 Amount : {5000, 10000, 25000, ShadyportFieldGrid::CashStack})
         Items.Add({FString::Printf(TEXT("Cash · %d cr"), Amount), TEXT("Banknotes"), {}, Gear, CashStack, Amount});
+
+    // Ammunition: one full stack of each calibre, straight from the field inventory table.
+    for (int32 Id = 0; Id < ShadyportFieldGrid::AmmoCount; ++Id)
+    {
+        const uint8 Kind = uint8(ShadyportFieldGrid::AmmoBase + Id);
+        Items.Add({ShadyportFieldGrid::Describe(Kind).Name, FString::Printf(TEXT("Ammunition · ×%d"), ShadyportFieldGrid::StackLimit(Kind)),
+            {}, Gear, AmmoStack, Id});
+    }
 
     // The pouch, once per rarity, best first like the weapons.
     for (int32 Id = ShadyportFieldGrid::PouchCount - 1; Id >= 0; --Id)
@@ -397,8 +407,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
                 Shop->Slots.AddUnique(Design);
                 Shop->Selected = Design;
             }
-            Runner.Charge = Runner.Capacity();
-            Runner.SpareCharge = 10;
+            (Runner.bCompact ? Runner.SpareCharge : Runner.Charge) = Runner.Capacity();
             Runner.ReloadUntil = 0;
             Runner.EquipUntil = 0;
             Status = FString::Printf(TEXT("Equipped: %s (Space spawns it on the ground)"), *Entry.Name);
@@ -487,6 +496,13 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         if (Entry.Index <= 0) return;
         if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the Bay or the test zone.");
         else Status = PC.GrantFieldCash(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %d cr"), Entry.Index) :
+            FString(TEXT("No space in backpack"));
+        break;
+
+    case AmmoStack:
+        if (Entry.Index < 0 || Entry.Index >= ShadyportFieldGrid::AmmoCount) return;
+        if (!PC.FieldReady()) Status = TEXT("Ammunition needs the backpack of the Bay or the test zone.");
+        else Status = PC.GrantFieldAmmo(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
             FString(TEXT("No space in backpack"));
         break;
 

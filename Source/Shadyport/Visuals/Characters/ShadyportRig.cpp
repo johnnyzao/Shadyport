@@ -6,6 +6,7 @@
 #include "ShadyportBlockShop.h"
 #include "ShadyportTradeRules.h"
 #include "ShadyportAccessories.h"
+#include "ShadyportCasings.h"
 #include "ShadyportCaldeira.h"
 #include "ShadyportCity.h"
 #include "ShadyportEstaleiro.h"
@@ -123,8 +124,8 @@ void AShadyportCharacter::RefreshPractice()
     bHolstered=false;
     ReloadUntil=EquipUntil=ServerReady=0;
     ResetLowMove();
-    Charge=ShadyportAccessories::Capacity(ShadyportFps::Primary.Capacity,ShadyportAccessories::Kit(AccessorySet,PrimaryDesign));
-    SpareCharge=ShadyportAccessories::Capacity(ShadyportFps::Compact.Capacity,ShadyportAccessories::Kit(AccessorySet,1));
+    Charge=ShadyportFps::Magazine(PrimaryDesign);
+    SpareCharge=ShadyportFps::Magazine(1);
 }
 void AShadyportCharacter::Swap(){ ServerSwap(); }
 void AShadyportCharacter::Reload(){ ServerReload(); }
@@ -177,8 +178,12 @@ void AShadyportCharacter::ServerPendant_Implementation()
 void AShadyportCharacter::ServerReload_Implementation()
 {
     if (Utility || FShadyportBlockShop::EmptyHands(*this)) return;
-    if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil ||
-        !ShadyportFps::ReloadAmount(Ammo(),Capacity(),Capacity())) return;
+    if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
+    if (!Reserve())
+    {
+        if (auto* PC=Cast<AShadyportPlayerController>(GetController())) PC->CityNotice(TEXT("No ammo for this weapon"));
+        return;
+    }
     ReloadUntil=Clock()+ShadyportFps::MatchSlot(bCompact).ReloadSeconds;
     ForceNetUpdate();
 }
@@ -625,6 +630,7 @@ void AShadyportCharacter::RemotePulse_Implementation(const TArray<FVector_NetQua
             // Start at the barrel in the body's hands, as everyone sees it.
             const FVector Origin=MuzzlePoint();
             for (const auto& EndPoint:EndPoints) State->ShowTrail(Origin,EndPoint,DesignIndex());
+            ShadyportCasings::Eject(*this,ShadyportAccessories::Port(*OuterProp,DesignIndex()),OuterProp->GetRightVector(),DesignIndex());
         }
     }
     if (Local) return;

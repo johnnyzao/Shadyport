@@ -17,6 +17,7 @@ from shadyport_output import OUTPUT, capture_directory
 ROOT = Path(__file__).resolve().parents[1]
 # The boot scenario needs a garage vehicle in the city.
 BAIA = "/Game/Shadyport/Maps/Baia?Profile=0?Garagem=1"
+YARD = "/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit"
 PROBE_LINE = "SHADYPORT_FIELD_PROBE "
 
 
@@ -111,9 +112,12 @@ class Probe:
         self.send(f"{'shotui' if slate else 'shot'} {name}")
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
-            if source.exists() and source.read_bytes()[-8:-4] == b"IEND":
-                shutil.copyfile(source, folder / f"{name}.png")
-                return
+            try:
+                if source.exists() and source.read_bytes()[-8:-4] == b"IEND":
+                    shutil.copyfile(source, folder / f"{name}.png")
+                    return
+            except PermissionError:
+                pass  # Unreal is still writing it.
             time.sleep(.05)
         raise TimeoutError(f"screenshot {name}")
 
@@ -150,6 +154,8 @@ def exercise(probe, capture):
     probe.key("left", False)
     print("PASS / corrida, inventário não modal e clique imediato", flush=True)
 
+    probe.run("arm 2 -1 48")  # The kit has no spare weapon: take a Brine and go back to the Dune.
+    probe.run("arm 4 -1 120")
     state = probe.tap("B")
     weapon, old_primary = state["weapon"], state["primary"]
     assert state["view"] == 1 and weapon > 0 and old_primary > 0, state
@@ -372,6 +378,8 @@ def exercise_container_hotbar(probe):
     probe.run("state", timeout=180)
     probe.until(lambda s: s["ready"] and s["view"] == 0, "inventory ready")
     probe.run("largepack")
+    probe.run("arm 2 -1 48")  # The kit has no spare weapon: keep a Brine in the backpack.
+    probe.run("arm 4 -1 120")
     for place, view in (("house", 2), ("car", 3)):
         probe.run(place)
         state = probe.tap("E")
@@ -425,6 +433,92 @@ def exercise_cash(probe, capture):
     print("PASS / dinheiro: limite, patamares, transferência e menu de administrador", flush=True)
 
 
+def exercise_ammo(probe, capture):
+    """Ammunition from the administrator menu: five calibres, their pictures and stacks, in and out of a box."""
+    probe.run("state", timeout=180)
+    probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+    probe.run("house")
+    probe.run("ammo")
+    assert probe.tap("B")["view"] == 1
+    probe.point("pack", 17)  # Away from the pictures, so no tooltip covers them.
+    time.sleep(.5)
+    probe.screenshot(capture, "Municoes")
+    probe.tap("Escape")
+    probe.run("ammomenu")
+    time.sleep(1)
+    probe.screenshot(capture, "Municoes-Admin", slate=True)
+    print("PASS / munições: ícones, pilhas, transferência e menu de administrador", flush=True)
+
+
+MAGAZINES = (30, 12, 6, 1, 30, 24, 12, 24)
+
+
+def exercise_reload(probe):
+    """A reload takes its rounds from the backpack, for every weapon, and stops when there are none."""
+    probe.run("state", timeout=180)
+    probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+    probe.run("road")
+    probe.run("start")
+
+    def reload(design, inside, spare):
+        probe.run(f"arm {design} {inside} {spare}")
+        time.sleep(.6)  # The draw ends before the reload is accepted.
+        probe.tap("R")
+        time.sleep(1.7)
+        return probe.run("state")
+
+    for design, size in enumerate(MAGAZINES):
+        state = reload(design, 0, size + 5)
+        assert (state["design"], state["capacity"], state["ammo"], state["reserve"]) == (design, size, size, 5), state
+    for design, inside, spare, expected in ((4, 20, 120, (30, 110)), (4, 2, 7, (9, 0)), (4, 0, 0, (0, 0)), (4, 30, 50, (30, 50))):
+        state = reload(design, inside, spare)
+        assert (state["ammo"], state["reserve"]) == expected, (design, inside, spare, state)
+    print("PASS / cada arma enche o carregador e gasta a mochila; poucas balas, nenhuma e carregador cheio", flush=True)
+
+    # The rounds stay inside a weapon that goes to the backpack.
+    probe.run("arm 4 11 0")
+    assert probe.run("arm 2 3 0")["ammo"] == 3
+    assert probe.run("arm 4 -1 0")["ammo"] == 11
+    assert probe.run("arm 2 -1 0")["ammo"] == 3
+    print("PASS / cada arma guarda as suas balas ao trocar", flush=True)
+
+    # A swap in the middle of a reload cancels it and spends nothing.
+    probe.run("arm 4 0 60")
+    time.sleep(.6)
+    assert probe.tap("R")["reloading"]
+    probe.run("arm 2 1 10")
+    time.sleep(1.7)
+    state = probe.run("state")
+    assert (state["ammo"], state["reserve"]) == (1, 10), state
+
+    # Firing the last round reloads by itself while there are rounds left.
+    probe.run("arm 4 1 4")
+    time.sleep(.6)
+    probe.key("left", True)
+    probe.key("left", False)
+    probe.until(lambda state: (state["ammo"], state["reserve"]) == (4, 0), "automatic reload")
+    print("PASS / troca a meio cancela e a última bala recarrega sozinha", flush=True)
+
+
+def exercise_shop(probe, capture):
+    """The ammunition section of the yard shop and the starting kit of the test zone."""
+    probe.run("state", timeout=180)
+    probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+    probe.run("start")
+    probe.screenshot(capture, "Kit")
+    if capture:
+        # The spent shell leaves the Brine during the reload.
+        probe.run("arm 2 1 48")
+        time.sleep(.6)
+        probe.tap("R")
+        for frame in range(8):
+            probe.screenshot(capture, f"Brine-{frame}")
+    probe.run("shop")
+    time.sleep(1)
+    probe.screenshot(capture, "Loja-Balas", slate=True)
+    print("PASS / kit inicial e balas na loja", flush=True)
+
+
 def exercise_pouch(probe, capture):
     """The pouch in its three rarities: menu, box, spaces, what it refuses, and what it keeps after a death."""
     probe.run("state", timeout=180)
@@ -465,6 +559,36 @@ def exercise_pouch(probe, capture):
     probe.run("house")
     probe.run("pouchuse")
     print("PASS / pouch: espaços, recusas, pilhas, caixa, morte e venda", flush=True)
+
+
+def exercise_casings(probe, capture):
+    """Every shot of every weapon throws out one empty case, which leaves the screen by itself."""
+    probe.run("state", timeout=180)
+    probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+    probe.run("casings 0")
+    for design, size in enumerate(MAGAZINES):
+        probe.run(f"arm {design} {size} 0")
+        for _ in range(8):  # A slow machine is still drawing the weapon on the first click.
+            time.sleep(.6)
+            probe.key("left", True)
+            if probe.key("left", False)["ammo"] < size:
+                break
+        probe.until(lambda state: state["ammo"] < size, f"shot {design}")
+        probe.run("casings 1")
+        for frame in range(3):
+            probe.screenshot(capture, f"Capsula-{design}-{frame}")
+    # A long burst stays inside the pool and then clears.
+    probe.run("arm 4 30 0")
+    time.sleep(.9)
+    probe.key("left", True)
+    probe.until(lambda state: state["ammo"] <= 20, "burst of ten", 8)
+    probe.run("casings 8")
+    probe.screenshot(capture, "Capsulas-rajada")
+    probe.key("left", False)
+    probe.until(lambda state: state["ammo"] < 30, "burst")
+    time.sleep(5)
+    probe.run("casings 0")
+    print("PASS / cada tiro das oito armas larga uma cápsula, que desaparece sozinha", flush=True)
 
 
 def exercise_fast_move(probe):
@@ -516,7 +640,11 @@ def main():
     parser.add_argument("--supply-keys", action="store_true", help="Use each supply with one hotbar key press")
     parser.add_argument("--stacks", action="store_true", help="Exercise stack limits and transfers")
     parser.add_argument("--cash", action="store_true", help="Exercise cash stacks and their pictures")
+    parser.add_argument("--ammo", action="store_true", help="Exercise ammunition stacks and their pictures")
     parser.add_argument("--pouch", action="store_true", help="Exercise the pouch in its three rarities")
+    parser.add_argument("--reload", action="store_true", help="Reload every weapon from the backpack")
+    parser.add_argument("--casings", action="store_true", help="Every shot throws out an empty case")
+    parser.add_argument("--shop", action="store_true", help="Starting kit and ammunition section in the test zone")
     parser.add_argument("--container-hotbar", action="store_true", help="Bind hotbar keys with loot or a boot open")
     args = parser.parse_args()
     editor = (args.editor or engine_editor()).resolve(strict=True)
@@ -529,7 +657,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="field-inventory-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
         command = [
-            str(editor), str(ROOT / "Shadyport.uproject"), BAIA, "-game", "-RenderOffscreen",
+            str(editor), str(ROOT / "Shadyport.uproject"), YARD if args.shop or args.casings else BAIA, "-game", "-RenderOffscreen",
             "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended", "-NoSteam",
             "-multiprocess", "-NoAssetRegistryCacheWrite", "-NoSaveConfig",
             "-NoAnalytics", "-NoCrashDialog", "-NoLogTimes", "-forcelogflush",
@@ -565,8 +693,16 @@ def main():
                 exercise_stacks(probe, args.capture)
             elif args.cash:
                 exercise_cash(probe, args.capture)
+            elif args.ammo:
+                exercise_ammo(probe, args.capture)
             elif args.pouch:
                 exercise_pouch(probe, args.capture)
+            elif args.reload:
+                exercise_reload(probe)
+            elif args.casings:
+                exercise_casings(probe, args.capture)
+            elif args.shop:
+                exercise_shop(probe, args.capture)
             elif args.fast_move:
                 exercise_fast_move(probe)
             elif args.consumables:

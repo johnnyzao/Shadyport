@@ -12,13 +12,17 @@ namespace ShadyportFps
 
     struct FMatchSlot
     {
-        int32 Capacity;
         double ReloadSeconds;
     };
 
-    // Two replicated pools in the city. The gallery keeps its own numbered stock.
-    inline constexpr FMatchSlot Primary{24,1.32};
-    inline constexpr FMatchSlot Compact{10,1.05};
+    // Two replicated pools: the primary weapon and the pistol.
+    inline constexpr FMatchSlot Primary{1.32};
+    inline constexpr FMatchSlot Compact{1.05};
+
+    // Most rounds each design holds, in the order of Estaleiro::Designs. Rifles 30, pistol 12, pump shotgun 6,
+    // drum shotgun 12, sniper 1 and SMGs 24. The calibre of each one is ShadyportFieldGrid::AmmoOf.
+    inline constexpr int32 Magazines[]={30,12,6,1,30,24,12,24};
+    inline constexpr int32 Magazine(int32 Design) { return Magazines[Design]; }
     inline constexpr const FMatchSlot& MatchSlot(bool bCompact) { return bCompact ? Compact : Primary; }
 
     enum class ETrigger : uint8 { Tap, Repeat, Burst };

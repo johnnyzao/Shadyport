@@ -1,0 +1,50 @@
+{
+  "_nota": "Munições 2D do Shadyport (19/12/2026). Sem raridades (cartão quadrado neutro estilo Sombra, sem contagem gravada — o código desenha o stack real por cima). Os recortes PNG transparentes ficam em recortes/ e os cartões em cartoes/sombra/.",
+  "municoes": [
+    {
+      "id": "pistol",
+      "conceito": "icon_ammo_pistol.jpg",
+      "nome": "Pistol Ammo",
+      "nome_pt": "Balas de Pistola",
+      "armas": "Ember, Anchor",
+      "calibre": "Latão dourado · ogiva redonda de cobre",
+      "stack_exemplo": 36
+    },
+    {
+      "id": "smg",
+      "conceito": "icon_ammo_smg.jpg",
+      "nome": "SMG Ammo",
+      "nome_pt": "Balas de SMG",
+      "armas": "Riptide, Northwind",
+      "calibre": "Aço niquelado · colar cobre · ponta escura tática",
+      "stack_exemplo": 60
+    },
+    {
+      "id": "rifle",
+      "conceito": "icon_ammo_rifle.jpg",
+      "nome": "Rifle Ammo",
+      "nome_pt": "Balas de Rifle",
+      "armas": "Dune, Breaker",
+      "calibre": "Latão com têmpera · ogiva cobre · ponta verde-azeitona",
+      "stack_exemplo": 60
+    },
+    {
+      "id": "sniper",
+      "conceito": "icon_ammo_sniper.jpg",
+      "nome": "Sniper Ammo",
+      "nome_pt": "Balas de Sniper",
+      "armas": "Crag",
+      "calibre": "Magnum bronze-escuro · ogiva longa · ponta AP negra",
+      "stack_exemplo": 15
+    },
+    {
+      "id": "shotgun",
+      "conceito": "icon_ammo_shotgun.jpg",
+      "nome": "Shotgun Shells",
+      "nome_pt": "Cartuchos de Shotgun",
+      "armas": "Brine, Basalt",
+      "calibre": "Cartucho vermelho estriado 12 GA · culatra de latão",
+      "stack_exemplo": 24
+    }
+  ]
+}

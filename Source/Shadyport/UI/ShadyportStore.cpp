@@ -57,7 +57,7 @@ namespace ShadyportStore
             UTexture* Image=nullptr;
             const auto State=bLarge ? ShadyportStudio::Portrait(Card.Photo,Image) : ShadyportStudio::Photo(Card.Photo,Image);
             if (Image && (Card.Photo.Kind==ShadyportStudio::FSubject::Cash ||
-                Card.Photo.Kind==ShadyportStudio::FSubject::Pouch))
+                Card.Photo.Kind==ShadyportStudio::FSubject::Ammo || Card.Photo.Kind==ShadyportStudio::FSubject::Pouch))
             {
                 // A square picture, unlike the studio prints: keep its shape.
                 const float Side=FMath::Min(W,H)*.92f;

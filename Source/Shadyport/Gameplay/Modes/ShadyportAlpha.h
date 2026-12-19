@@ -14,8 +14,6 @@ namespace ShadyportAlpha
     // One full stack of each supply on every life: five plates, five bandages, three medkits, three repair kits,
     // ten cocaine bags and one syringe. The solo test zone hands out the same kit.
     inline constexpr int32 Plates=5, Bandages=5, Kits=3, Syringes=1, Cocaines=10, RepairKits=3;
-    // Two spare weapons travel in the backpack, so the repair kits fit in the field grid.
-    inline constexpr int32 ReserveWeapons=2;
     // Everyone starts and returns inside one circle between the car and equipment counters, facing the delivery bays.
     inline constexpr int32 EntryCount=6;
     inline constexpr double EntryRadius=330;

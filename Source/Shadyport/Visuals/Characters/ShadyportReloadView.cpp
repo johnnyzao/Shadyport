@@ -48,7 +48,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         if (Showing())
         {
             Model.SetHiddenInGame(false);
-            for (auto P:{Fixed,Piece,Loose,Insert}) if (P.IsValid()) P->SetHiddenInGame(true);
+            for (auto P:{Fixed,Piece,Loose,Insert,Brass}) if (P.IsValid()) P->SetHiddenInGame(true);
             if (Style.IsValid())
             {
                 if (Design==Current) Style->SetRelativeTransform(StyleBind);
@@ -72,6 +72,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
             Piece=Layer(Model);
             Loose=Layer(Model);
             Insert=Layer(Model);
+            Brass=Layer(Model);
         }
         Insert->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Design==Falesia ?
             *Art.ReloadPath(TEXT("_Bolt")) : TEXT("/Game/Shadyport/Art/Barro/SM_Bevel")));
@@ -89,7 +90,10 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         }
         Loose->SetStaticMesh(Slide ? LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder")) : B);
         Loose->EmptyOverrideMaterials();
-        if (Slide) Loose->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Estaleiro/MI_brass")));
+        // The shotguns throw out a shell like the one of the inventory: red hull and brass head, two plain cylinders.
+        if (Slide) Loose->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Estaleiro/MI_red")));
+        Brass->SetStaticMesh(Slide ? Loose->GetStaticMesh() : nullptr);
+        Brass->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Estaleiro/MI_brass")));
         Current=Design;
     }
     // Load and register the component layers as soon as the item is equipped.
@@ -161,6 +165,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
     const double Fall=T-Release;
     const bool Drop=Fall>=0 && Fall<(Design==Norte ? .32 : .55);
     Loose->SetHiddenInGame(!Drop);
+    Brass->SetHiddenInGame(!Drop || !Slide);
     if (Drop)
     {
         if (LastPhase<Release || Phase<LastPhase) DropStart=Model.GetComponentTransform();
@@ -171,6 +176,8 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         const auto Scale=Slide ? FVector(.021,.021,.055) : Design==Vaga || Design==Norte || Design==Corrente ?
             DropStart.GetScale3D() : FVector::OneVector;
         Loose->SetWorldTransform(FTransform(Turn,Slide ? Point : Point-Turn.RotateVector(Pivot*Scale),Scale));
+        // The head closes the lower end of the hull, slightly wider.
+        if (Slide) Brass->SetWorldTransform(FTransform(Turn,Point-Turn.GetUpVector()*2.6,FVector(.0235,.0235,.017)));
     }
     LastPhase=Phase;
 }

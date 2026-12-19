@@ -170,6 +170,13 @@ void AShadyportPlayerController::ServerYardEquip_Implementation(int32 Design,int
     if (!EquipPatioItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("No space in backpack"));
 }
 
+void AShadyportPlayerController::ServerYardAmmo_Implementation(int32 Ammo)
+{
+    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    if (!Runner || !FShadyportBlockShop::Available(*Runner)) return;
+    if (!BuyPatioAmmo(Ammo)) CityNotice(TEXT("No space in backpack"));
+}
+
 void AShadyportPlayerController::ServerYardCar_Implementation(int32 Model)
 {
     auto* State=GetWorld()->GetGameState<AShadyportGameState>();

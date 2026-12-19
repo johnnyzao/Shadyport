@@ -1,6 +1,8 @@
 #include "ShadyportAccessories.h"
 #include "ShadyportEstaleiro.h"
 #include "ShadyportCharacter.h"
+#include "ShadyportConnection.h"
+#include "ShadyportFpsRules.h"
 #include "ShadyportSettings.h"
 #include "Misc/ConfigCacheIni.h"
 
@@ -77,6 +79,12 @@ namespace ShadyportAccessories
             FVector(Original->GetBoundingBox().Max.X,0,Layout[Model].TipZ));
     }
 
+    FVector Port(const UStaticMeshComponent& Display,int32 Model)
+    {
+        if (Model<0 || Model>=Models) return Display.GetComponentLocation();
+        return Display.GetComponentTransform().TransformPosition(FVector(Layout[Model].Crown,2.5,Layout[Model].TipZ));
+    }
+
     bool Apply(UStaticMeshComponent* Parent,int32 Model,uint8 Bits)
     {
         if (!Parent || Model<0 || Model>=Models) return false;
@@ -128,7 +136,13 @@ namespace ShadyportAccessories
 uint8 AShadyportCharacter::ActiveKit() const { return ShadyportAccessories::Kit(AccessorySet,DesignIndex()); }
 int32 AShadyportCharacter::Capacity() const
 {
-    return ShadyportAccessories::Capacity(ShadyportFps::MatchSlot(bCompact).Capacity,ActiveKit());
+    // The magazine is the maximum: accessories change its looks only.
+    return ShadyportFps::Magazine(DesignIndex());
+}
+int32 AShadyportCharacter::Reserve() const
+{
+    const auto* PC=Cast<AShadyportPlayerController>(GetController());
+    return PC && PC->FieldReady() ? PC->FieldReserve(DesignIndex()) : Capacity();
 }
 
 void AShadyportCharacter::ServerAccessorySet_Implementation(uint64 Selection)
@@ -136,6 +150,5 @@ void AShadyportCharacter::ServerAccessorySet_Implementation(uint64 Selection)
     if (bKitLocked || (Selection&~ShadyportAccessories::Mask) || IsBot()) return;
     bKitLocked=true;
     AccessorySet=Selection;
-    // A profile may increase the next refill, but cannot create extra charges in play.
     ForceNetUpdate();
 }

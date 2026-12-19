@@ -52,10 +52,28 @@ namespace
     static_assert(UE_ARRAY_COUNT(PouchDetails)==ShadyportFieldGrid::PouchCount);
     static_assert(ShadyportFieldGrid::WeaponBase+Estaleiro::Count<=ShadyportFieldGrid::Silk);
 
+    struct FAmmo
+    {
+        const TCHAR* Name;
+        int32 Stack;
+    };
+
+    // Approved pictures: Assets/Equipamento/Municoes/Icones2D/municoes.json. Stack sizes set by the player.
+    constexpr FAmmo Ammunition[]={
+        {TEXT("Pistol Ammo"),60},
+        {TEXT("SMG Ammo"),144},
+        {TEXT("Rifle Ammo"),120},
+        {TEXT("Sniper Ammo"),15},
+        {TEXT("Shotgun Shells"),24}
+    };
+    static_assert(UE_ARRAY_COUNT(Ammunition)==ShadyportFieldGrid::AmmoCount);
+    static_assert(ShadyportFieldGrid::UtilityBase+Caldeira::Count<=ShadyportFieldGrid::AmmoBase);
+
     FTraits Traits(uint8 Kind)
     {
         using namespace ShadyportFieldGrid;
         if (IsUtility(Kind)) return {TEXT("Utility"),2,1,1};
+        if (IsAmmo(Kind)) return {TEXT("Ammunition"),Common,1,1};
         if (IsPouch(Kind)) return {PouchDetails[Kind-PouchBase],uint8(Epic+Kind-PouchBase),1,1};
         if (ShadyportTrade::Valid(Kind)) return TradeTraits[Kind];
         if (IsWeapon(Kind))
@@ -86,6 +104,14 @@ namespace
         const int32 AX=A%Columns,AY=A/Columns,BX=B%Columns,BY=B/Columns;
         return AX<BX+ShapeB.Width && BX<AX+ShapeA.Width && AY<BY+ShapeB.Height && BY<AY+ShapeA.Height;
     }
+}
+
+uint8 ShadyportFieldGrid::AmmoOf(int32 Design)
+{
+    // Same order as Estaleiro::Designs.
+    static constexpr EAmmo Calibres[]={RifleAmmo,PistolAmmo,ShotgunShells,SniperAmmo,RifleAmmo,SMGAmmo,ShotgunShells,SMGAmmo};
+    static_assert(UE_ARRAY_COUNT(Calibres)==Estaleiro::Count);
+    return Design>=0 && Design<Estaleiro::Count ? uint8(AmmoBase+Calibres[Design]) : 0;
 }
 
 uint8 ShadyportFieldGrid::LowestRarity(int32 Design)
@@ -137,6 +163,7 @@ ShadyportFieldGrid::FDefinition ShadyportFieldGrid::Describe(uint8 Kind)
     if (!Shape.Width) return {};
 
     if (IsUtility(Kind)) return {Caldeira::Label(Kind-UtilityBase),Shape.Detail,0,Shape.Rarity};
+    if (IsAmmo(Kind)) return {Ammunition[Kind-AmmoBase].Name,Shape.Detail,0,Shape.Rarity};
     if (IsPouch(Kind)) return {TEXT("Pouch"),Shape.Detail,0,Shape.Rarity};
     const TCHAR* Name=TEXT("");
     int32 Value=0;
@@ -211,6 +238,7 @@ int32 ShadyportFieldGrid::Used(const TArray<FShadyportFieldItem>& Items)
 int32 ShadyportFieldGrid::StackLimit(uint8 Kind)
 {
     if (Kind==Cash) return CashStack;
+    if (IsAmmo(Kind)) return Ammunition[Kind-AmmoBase].Stack;
     return ShadyportTrade::Valid(Kind) ? ShadyportTrade::Stack(Kind) : 1;
 }
 
@@ -266,6 +294,30 @@ bool ShadyportFieldGrid::AddUnits(TArray<FShadyportFieldItem>& Items,uint8 Kind,
     return true;
 }
 
+int32 ShadyportFieldGrid::Units(const TArray<FShadyportFieldItem>& Items,uint8 Kind)
+{
+    int32 Total=0;
+    for (const auto& Item : Items) if (Item.Kind==Kind) Total+=Item.Count;
+    return Total;
+}
+
+int32 ShadyportFieldGrid::TakeUnits(TArray<FShadyportFieldItem>& Items,uint8 Kind,int32 Wanted)
+{
+    int32 Taken=0;
+    while (Taken<Wanted)
+    {
+        int32 Smallest=INDEX_NONE;
+        for (int32 I=0;I<Items.Num();++I)
+            if (Items[I].Kind==Kind && (Smallest==INDEX_NONE || Items[I].Count<Items[Smallest].Count)) Smallest=I;
+        if (Smallest==INDEX_NONE) break;
+        const int32 Part=FMath::Min(Wanted-Taken,Items[Smallest].Count);
+        Taken+=Part;
+        Items[Smallest].Count-=Part;
+        if (Items[Smallest].Count<=0) Items.RemoveAt(Smallest);
+    }
+    return Taken;
+}
+
 int32 ShadyportFieldGrid::HotbarSize(int32 Pack)
 {
     using namespace ShadyportTrade;
@@ -287,7 +339,7 @@ bool ShadyportFieldGrid::AcceptsShortcut(int32 Cell,uint8 Kind)
     // Slot 1 takes any weapon but a pistol; slot 2 takes pistols only.
     case 0: return IsWeapon(Kind) && !IsPistol(Kind);
     case 1: return IsPistol(Kind);
-    case 2: case 3: return Kind!=Case && Kind!=Cash && !IsPouch(Kind) && !IsWeapon(Kind);
+    case 2: case 3: return Kind!=Case && Kind!=Cash && !IsAmmo(Kind) && !IsPouch(Kind) && !IsWeapon(Kind);
     case 4:
         return Kind==UtilityBase+Caldeira::Mist || Kind==UtilityBase+Caldeira::Shock ||
             Kind==UtilityBase+Caldeira::Light || Kind==UtilityBase+Caldeira::Gas ||

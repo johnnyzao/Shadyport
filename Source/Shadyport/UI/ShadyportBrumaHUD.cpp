@@ -26,16 +26,17 @@
 FShadyportAmmoCard FShadyportAmmoCard::For(const AShadyportCharacter& Player,int32 Design)
 {
     if (Design<0 || Design>=Estaleiro::Count) return {};
-    // Match play shares one primary pool. Selecting another design caps it to that kit.
     const bool Compact=Design==1;
     const auto& Slot=ShadyportFps::MatchSlot(Compact);
-    const int32 Limit=ShadyportAccessories::Capacity(Slot.Capacity,ShadyportAccessories::Kit(Player.AccessorySet,Design));
+    const int32 Limit=ShadyportFps::Magazine(Design);
     FShadyportAmmoCard Card{FMath::Min(Compact ? Player.SpareCharge : Player.Charge,Limit),Limit};
     if (Design==Player.DesignIndex() && Player.ReloadUntil>0)
     {
         const double Left=Player.ReloadUntil-Player.Clock();
         if (Left>0) Card.Reload=FMath::Clamp(1.f-float(Left/Slot.ReloadSeconds),0.f,1.f);
     }
+    if (const auto* PC=Cast<AShadyportPlayerController>(Player.GetController()); PC && PC->FieldReady())
+        Card.Reserve=PC->FieldReserve(Design);
     return Card;
 }
 
@@ -48,8 +49,8 @@ void FShadyportAmmoCard::Draw(const ShadyportHUDCanvas::FClay& Board,const FStri
     const float Right=X+Width-(Wide ? 6 : 4)*Scale;
     const float Mid=Bottom-12*Scale;
     if (Wide) B.Say(Name,X+6*Scale,Mid,12*Scale,Active ? Sand : Paper,Width-62*Scale);
-    B.Say(FString::FromInt(Loaded),Right-25*Scale,Mid,17*Scale,Loaded<=3 ? Alarm : Paper,22*Scale,2);
-    B.Say(FString::Printf(TEXT("/%d"),Capacity),Right,Mid+Scale,12*Scale,Haze,24*Scale,2);
+    B.Say(FString::FromInt(Loaded),Right-25*Scale,Mid,17*Scale,Low() ? Alarm : Paper,22*Scale,2);
+    B.Say(FString::Printf(TEXT("/%d"),Behind()),Right,Mid+Scale,12*Scale,Haze,24*Scale,2);
     if (Active && Reload>=0)
     {
         B.Box(X+2,Bottom-4*Scale,Width-4,3*Scale,Night);

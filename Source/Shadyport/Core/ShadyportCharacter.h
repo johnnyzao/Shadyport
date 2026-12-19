@@ -70,6 +70,8 @@ public:
     UPROPERTY(Replicated) double EquipUntil = 0;
     int32 Capacity() const;
     int32 Ammo() const { return bCompact ? SpareCharge : Charge; }
+    // Rounds left to reload with. Bots and modes without a backpack never run out.
+    int32 Reserve() const;
     double Clock() const;
     bool Sliding() const;
     int32 Cleared = 0;
@@ -390,6 +392,7 @@ private:
     void ToggleGuide();
     void ToggleSound();
     friend struct FShadyportDownTest;
+    friend struct FShadyportAlphaNet;
     void GiveUpInput(bool bHeld);
     void TryPickup();
     void LeaveCase();

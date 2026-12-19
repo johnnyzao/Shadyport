@@ -29,6 +29,7 @@ namespace
     UTexture2D* Icon(uint8 Kind,uint8 Rarity)
     {
         if (IsWeapon(Kind)) return WeaponCard(Kind-WeaponBase,Rarity);
+        if (IsAmmo(Kind)) return AmmoPicture(Kind-AmmoBase);
         if (IsPouch(Kind)) return PouchPicture();
         if (!ShadyportTrade::Valid(Kind) && Kind!=Silk && Kind!=Watch && Kind!=Case)
             return nullptr;
@@ -163,7 +164,13 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         for (int32 I=0;I<Cards.Num() && I<Items.Num();++I)
         {
             const auto& Item=Items[I];
-            if (Runner && IsWeapon(Item.Kind)) Cards[I].Ammo=FShadyportAmmoCard::For(*Runner,int32(Item.Kind)-WeaponBase);
+            if (Runner && IsWeapon(Item.Kind))
+            {
+                auto& Ammo=Cards[I].Ammo;
+                Ammo=FShadyportAmmoCard::For(*Runner,int32(Item.Kind)-WeaponBase);
+                // A stored weapon keeps its own rounds.
+                if (!bWorn) { Ammo.Loaded=Item.Loaded<0 ? Ammo.Capacity : Item.Loaded; Ammo.Reload=-1.f; }
+            }
             if (IsVest(Item.Kind)) Cards[I].Armor=bWorn && Runner ? Runner->Armor : Item.StoredArmor;
         }
     };

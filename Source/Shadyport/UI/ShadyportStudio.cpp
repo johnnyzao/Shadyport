@@ -512,6 +512,11 @@ namespace ShadyportStudio
             Out=ShadyportFieldInventoryUI::CashPicture(Subject.Index);
             return Out ? EState::Ready : EState::Missing;
         }
+        if (Subject.Kind==FSubject::Ammo)
+        {
+            Out=ShadyportFieldInventoryUI::AmmoPicture(Subject.Index,true);
+            return Out ? EState::Ready : EState::Missing;
+        }
         if (Subject.Kind==FSubject::Car)
         {
             const auto State=GaragePhoto(Subject.Index,Out);
@@ -533,8 +538,8 @@ namespace ShadyportStudio
     {
         // The card is a good stand-in until the larger print is ready.
         const EState State=Photo(Subject,Out);
-        if (State==EState::Missing || Subject.Kind==FSubject::Cash || Subject.Kind==FSubject::Pouch ||
-            (Subject.Kind==FSubject::Car &&
+        if (State==EState::Missing || Subject.Kind==FSubject::Cash || Subject.Kind==FSubject::Ammo ||
+            Subject.Kind==FSubject::Pouch || (Subject.Kind==FSubject::Car &&
             (State==EState::Waiting || Cast<UTexture2D>(Out)))) return State;
         auto* S=Open();
         S->Focus=Subject;

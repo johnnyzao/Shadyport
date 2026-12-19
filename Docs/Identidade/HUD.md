@@ -61,7 +61,7 @@ O servidor só envia a voz a jogadores a menos de 25 metros, incluindo colegas d
 
 À esquerda, cada aliado tem nome, ponto de cor, vida e estado de regresso. A cruz identifica a vida do jogador. O grupo indica quantos estão ativos. O escudo surge durante a proteção de regresso e a exclamação indica que o jogador é procurado. Na Baía, a moeda mostra o saldo e o café indica o bónus de movimento enquanto dura.
 
-À direita, o nome e as munições partilham o rodapé do cartão. Nos espaços compactos, a contagem tem prioridade sobre o nome. Se a arma equipada perder o atalho, o seu cartão continua visível junto à mochila. O inventário de campo apresenta dois espaços largos e três compactos. A mochila mostra as células ocupadas na grelha pessoal de 24 células. A linha junto à zona da cidade continua a indicar a capacidade comercial. Na Doca 07, o segundo número do contador é a reserva. Na Baía, é a capacidade com os acessórios aplicados. A Brasa tem uma contagem própria. Os modelos principais partilham a carga da posição principal, limitada à capacidade de cada modelo.
+À direita, o nome e as munições partilham o rodapé do cartão. Nos espaços compactos, a contagem tem prioridade sobre o nome. Se a arma equipada perder o atalho, o seu cartão continua visível junto à mochila. O inventário de campo apresenta dois espaços largos e três compactos. A mochila mostra as células ocupadas na grelha pessoal de 24 células. A linha junto à zona da cidade continua a indicar a capacidade comercial. O primeiro número do contador são as balas no carregador e o segundo são as que tens na mochila para essa arma. Cada arma guarda as suas balas.
 
 [Avaliação de funções para o Shadyport](HUD-Funcoes.md)
 
