@@ -464,7 +464,7 @@ namespace ShadyportStudio
 
     FString FSubject::Key() const
     {
-        return Kind==Mesh ? Path : FString::Printf(TEXT("#%d.%d"),int32(Kind),Index);
+        return Kind==Mesh || Kind==Card ? Path : FString::Printf(TEXT("#%d.%d"),int32(Kind),Index);
     }
 
     FSubject Mesh(const FString& Path)
@@ -491,12 +491,17 @@ namespace ShadyportStudio
         if (Id==Plate) return Mesh(TEXT("/Game/Shadyport/Equipamento/Carvao/SM_Carvao.SM_Carvao"));
         if (Id==Seringa) return Mesh(TEXT("/Game/Shadyport/Equipamento/Seringa/SM_Seringa.SM_Seringa"));
         if (Id==Cocaine) return Mesh(TEXT("/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine.SM_Cocaine"));
+        if (Id>=Bica && Id<=Calafate)
+        {
+            const int32 Rarity=ShadyportFieldGrid::Describe(uint8(Id)).Rarity;
+            return Card(FString::Printf(TEXT("/Game/Shadyport/Equipamento/Saco/T_Duffel_%d.T_Duffel_%d"),Rarity,Rarity));
+        }
         // In the order of the shop. The originals are the approved pieces of Assets/Equipamento.
-        constexpr const TCHAR* Models[]={TEXT(""),TEXT("Bica"),TEXT("Vazante"),TEXT("Giro"),TEXT("Mareta"),TEXT("Calafate"),
-            TEXT("Lota"),TEXT("Barra"),TEXT("Turno"),TEXT("Cabrestante"),TEXT("Azulejo"),
+        constexpr const TCHAR* Models[]={TEXT("Lota"),TEXT("Barra"),TEXT("Turno"),TEXT("Cabrestante"),TEXT("Azulejo"),
             TEXT("Fonia"),TEXT("Navegante"),TEXT("Macaco"),TEXT("Cantaro"),TEXT("Penso"),TEXT("Lata"),TEXT("Socorro"),TEXT("Bule")};
-        if (Id<1 || Id>=UE_ARRAY_COUNT(Models)) return {};
-        return Mesh(FString::Printf(TEXT("/Game/Shadyport/Equipamento/SM_%s.SM_%s"),Models[Id],Models[Id]));
+        const int32 At=Id-Lota;
+        if (At<0 || At>=UE_ARRAY_COUNT(Models)) return {};
+        return Mesh(FString::Printf(TEXT("/Game/Shadyport/Equipamento/SM_%s.SM_%s"),Models[At],Models[At]));
     }
 
     EState Photo(const FSubject& Subject,UTexture*& Out)
@@ -515,6 +520,14 @@ namespace ShadyportStudio
         if (Subject.Kind==FSubject::Ammo)
         {
             Out=ShadyportFieldInventoryUI::AmmoPicture(Subject.Index,true);
+            return Out ? EState::Ready : EState::Missing;
+        }
+        if (Subject.Kind==FSubject::Card)
+        {
+            static TMap<FString,TWeakObjectPtr<UTexture2D>> Cards;
+            auto& Entry=Cards.FindOrAdd(Subject.Path);
+            if (!Entry.IsValid()) Entry=LoadObject<UTexture2D>(nullptr,*Subject.Path,nullptr,LOAD_NoWarn|LOAD_Quiet);
+            Out=Entry.Get();
             return Out ? EState::Ready : EState::Missing;
         }
         if (Subject.Kind==FSubject::Car)
@@ -539,7 +552,7 @@ namespace ShadyportStudio
         // The card is a good stand-in until the larger print is ready.
         const EState State=Photo(Subject,Out);
         if (State==EState::Missing || Subject.Kind==FSubject::Cash || Subject.Kind==FSubject::Ammo ||
-            Subject.Kind==FSubject::Pouch || (Subject.Kind==FSubject::Car &&
+            Subject.Kind==FSubject::Pouch || Subject.Kind==FSubject::Card || (Subject.Kind==FSubject::Car &&
             (State==EState::Waiting || Cast<UTexture2D>(Out)))) return State;
         auto* S=Open();
         S->Focus=Subject;

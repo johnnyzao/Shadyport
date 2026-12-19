@@ -17,11 +17,12 @@ namespace
     // Dimensions are explicit per item. The old market capacity still uses ShadyportTrade::Kit.
     constexpr FTraits TradeTraits[]={
         {TEXT(""),0,0,0},
-        {TEXT("Waterproof backpack"),0,2,1},
-        {TEXT("Messenger bag"),1,1,2},
-        {TEXT("Hiking backpack"),2,2,2},
-        {TEXT("Saddlebag"),3,2,2},
-        {TEXT("Travel backpack"),5,2,1},
+        // One bag, five levels. The rarity tells them apart.
+        {TEXT("Backpack"),0,2,1},
+        {TEXT("Backpack"),1,2,1},
+        {TEXT("Backpack"),2,2,2},
+        {TEXT("Backpack"),3,2,2},
+        {TEXT("Backpack"),5,2,1},
         {TEXT("Work vest"),0,2,2},
         {TEXT("Flotation vest"),0,2,2},
         {TEXT("Cargo vest"),2,2,2},

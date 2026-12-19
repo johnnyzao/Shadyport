@@ -39,8 +39,7 @@ namespace
         {
             if (Kind>=ShadyportTrade::Bica && Kind<=ShadyportTrade::Calafate)
             {
-                const FString Path=FString::Printf(TEXT("/Game/Shadyport/Pessoas/Ladrao1024/Cais/T_Mochila%02d"),Kind);
-                Entry=LoadObject<UTexture2D>(nullptr,*Path);
+                Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/T_Duffel_Icon2D.T_Duffel_Icon2D"));
                 return Entry.Get();
             }
             const auto Asset=FString::Printf(TEXT("T_Field_%d"),Kind);

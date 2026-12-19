@@ -16,7 +16,7 @@ namespace
     const TCHAR* const Tabs[]={TEXT("Backpacks"),TEXT("Vests"),TEXT("Utilities"),TEXT("Consumables")};
     const TCHAR* const Info[]={
         TEXT("Two pockets available."),TEXT("4 slots · First Wrap in 1.5 s"),
-        TEXT("5 slots · Messenger bag"),TEXT("6 slots · Hiking backpack"),
+        TEXT("5 slots"),TEXT("6 slots"),
         TEXT("8 slots · Above 6, using items takes 0.5 s longer"),
         TEXT("5 slots · The first Dockhand takes only 1"),
         TEXT("Common · full protection with 4 plates"),TEXT("Common · full protection with 4 plates"),
@@ -60,7 +60,7 @@ namespace
 const TCHAR* ShadyportTrade::ItemName(int Id)
 {
     static const TCHAR* const Names[]={
-        TEXT("Pockets"),TEXT("Drybag"),TEXT("Courier"),TEXT("Expedition"),TEXT("Saddle"),TEXT("Carry-On"),
+        TEXT("Pockets"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),
         TEXT("Fishmarket"),TEXT("Harbor"),TEXT("Shift##vest"),TEXT("Lookout"),TEXT("Riverside"),
         TEXT("Comms"),TEXT("Pathfinder"),TEXT("Dockhand"),TEXT("Spring"),TEXT("Wrap"),
         TEXT("Tin"),TEXT("Station 9"),TEXT("Cocaine"),TEXT("Armor plate"),TEXT("Syringe")

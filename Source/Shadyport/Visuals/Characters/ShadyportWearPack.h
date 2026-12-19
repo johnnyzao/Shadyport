@@ -11,25 +11,22 @@ namespace ShadyportWearPack
     void Apply(AShadyportCharacter* Runner, uint8 Id);
 }
 
-// The backpack hangs from the shoulders: it follows the chest (spine_05) and swings its bottom
-// back on a hinge across the top of the straps when the hips come back towards it (crouch, aim),
-// so the pelvis and thighs never pass through it.
+// The duffel bag: worn across the body, with its strap over the left shoulder and under the right arm.
+// The bag is fixed to one bone, like the ends of the strap, so the clips never leave it.
+// The strap is a skinned part with one shape per street body. Assets/Equipamento/Mochilas/Duffel.
 UCLASS()
-class UShadyportWearPackPart : public UStaticMeshComponent
+class UShadyportDuffelPart : public UStaticMeshComponent
 {
     GENERATED_BODY()
 public:
-    UShadyportWearPackPart();
-    void Bind(USkeletalMeshComponent* InBody);
+    static constexpr const TCHAR* Mount=TEXT("spine_04");
+    UShadyportDuffelPart();
+    void Dress(USkeletalMeshComponent& InBody);
     virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-    // Hinge angle (degrees) for the pelvis offset along the back axis, in the chest frame.
-    static float SwingFor(float PelvisBack);
-
 private:
+    void Fit(USkeletalMeshComponent& Driver);
+
     TWeakObjectPtr<USkeletalMeshComponent> Body;
-    int32 Chest=INDEX_NONE;
-    int32 Pelvis=INDEX_NONE;
-    FTransform ChestRef;
-    FVector PelvisRef=FVector::ZeroVector;
+    TWeakObjectPtr<USkeletalMeshComponent> Strap;
 };

@@ -14,9 +14,9 @@ namespace ShadyportStudio
     // What to photograph. The same subject gives the same picture on every page.
     struct FSubject
     {
-        enum EKind : uint8 { None, Mesh, Car, Bag, Safe, Plate, Cash, Ammo, Pouch };
+        enum EKind : uint8 { None, Mesh, Car, Bag, Safe, Plate, Cash, Ammo, Pouch, Card };
         EKind Kind=None;
-        FString Path;      // Mesh
+        FString Path;      // Mesh and Card
         int32 Index=0;     // Car: 0 and 1 are the two Tidal GT, then the garage, as in the administrator menu
         FString Key() const;
     };
@@ -28,6 +28,8 @@ namespace ShadyportStudio
     inline FSubject Ammo(int32 Id) { return {FSubject::Ammo,{},Id}; }
     // The inventory card of the pouch at this rarity. It has no model.
     inline FSubject Pouch(int32 Rarity) { return {FSubject::Pouch,{},Rarity}; }
+    // A ready-made card in its rarity colour, shown instead of a photo of the model.
+    inline FSubject Card(const FString& Texture) { return {FSubject::Card,Texture,0}; }
     FSubject Weapon(int32 Design);
     FSubject Utility(int32 Kind);
     // Backpacks, vests, tools and supplies. None when the item has no model.

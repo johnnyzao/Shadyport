@@ -6,6 +6,9 @@
 #include "Engine/StaticMesh.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportCar.h"
+#include "ShadyportStreet.h"
+#include "ShadyportTradeRules.h"
+#include "Animation/MorphTarget.h"
 
 void ShadyportWearPack::Apply(AShadyportCharacter* Runner,uint8 Id)
 {
@@ -14,14 +17,12 @@ void ShadyportWearPack::Apply(AShadyportCharacter* Runner,uint8 Id)
     const auto Children=Body->GetAttachChildren();
     for (USceneComponent* Child : Children)
         if (IsValid(Child) && Child->ComponentHasTag(TEXT("ShadyportWearPack"))) Child->DestroyComponent();
-    constexpr uint8 Packs=5;
-    if (!Id || Id>Packs || !Body->GetSkeletalMeshAsset()) return;
-    const FName Bone(TEXT("spine_05"));
-    const auto& Skeleton=Body->GetSkeletalMeshAsset()->GetRefSkeleton();
-    const int32 Index=Skeleton.FindBoneIndex(Bone);
-    auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Pessoas/Ladrao1024/Cais/SM_Mochila%02d"),Id));
-    if (!Mesh || Index==INDEX_NONE) return;
-    auto* Part=NewObject<UShadyportWearPackPart>(Runner);
+    // The five levels share the bag. Only the rarity of their card changes.
+    if (!Id || Id>ShadyportTrade::Calafate || !Body->GetSkeletalMeshAsset()) return;
+    auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/SM_Duffel"));
+    const FName Bone(UShadyportDuffelPart::Mount);
+    if (!Mesh || Body->GetBoneIndex(Bone)==INDEX_NONE) return;
+    auto* Part=NewObject<UShadyportDuffelPart>(Runner);
     Part->ComponentTags.Add(TEXT("ShadyportWearPack"));
     Part->SetMobility(EComponentMobility::Movable);
     Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -32,56 +33,106 @@ void ShadyportWearPack::Apply(AShadyportCharacter* Runner,uint8 Id)
     Part->SetVisibility(Body->IsVisible());
     Part->SetStaticMesh(Mesh);
     Part->SetupAttachment(Body,Bone);
-    // Every pack shares the bind-space origin of the character.
-    Part->SetRelativeTransform(FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton,Index).Inverse());
-    Part->Bind(Body);
     Part->RegisterComponent();
+    Part->Dress(*Body);
 }
 
-UShadyportWearPackPart::UShadyportWearPackPart()
+UShadyportDuffelPart::UShadyportDuffelPart()
 {
     PrimaryComponentTick.bCanEverTick=true;
     PrimaryComponentTick.bStartWithTickEnabled=true;
     PrimaryComponentTick.TickGroup=TG_PostUpdateWork;
 }
 
-void UShadyportWearPackPart::Bind(USkeletalMeshComponent* InBody)
+namespace
 {
-    Body=InBody;
-    const auto& Skeleton=InBody->GetSkeletalMeshAsset()->GetRefSkeleton();
-    Chest=Skeleton.FindBoneIndex(TEXT("spine_05"));
-    Pelvis=Skeleton.FindBoneIndex(TEXT("pelvis"));
-    if (Chest!=INDEX_NONE) ChestRef=FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton,Chest);
-    if (Pelvis!=INDEX_NONE) PelvisRef=FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton,Pelvis).GetLocation();
-    AddTickPrerequisiteComponent(InBody);
+    // Duffel.json, written by Tools/Atelier/Duffel.py: distance to the back of each street body (cm).
+    struct FDuffelBody { const TCHAR* Shape; float Back; };
+    constexpr FDuffelBody Men[]={{TEXT("athletic"),19.858f},{TEXT("slim"),16.660f},{TEXT("lean"),18.514f},{TEXT("bulky"),21.668f},{TEXT("heavy"),22.545f}};
+    constexpr FDuffelBody Women[]={{TEXT("athletic"),15.517f},{TEXT("slim"),13.533f},{TEXT("lean"),14.584f},{TEXT("strong"),16.867f},{TEXT("curvy"),16.155f}};
+    constexpr float ManHeight=95.125f, WomanHeight=91.033f;
+    // At full size the arms go through the corners while running and reloading.
+    constexpr float ManSize=0.9f, WomanSize=0.795f;
 }
 
-float UShadyportWearPackPart::SwingFor(float PelvisBack)
+void UShadyportDuffelPart::Dress(USkeletalMeshComponent& InBody)
 {
-    // Measured on every street body with the skin checker: about 3 deg standing, 8 deg aiming,
-    // 22 deg in the crouch walk, where the hips sit 15 cm further back under the chest.
-    const float Degrees=PelvisBack>3.f ? 1.6f*(9.5f-PelvisBack) : 10.4f+.9f*(3.f-PelvisBack);
-    return FMath::Clamp(Degrees,0.f,30.f);
+    Body=&InBody;
+    AddTickPrerequisiteComponent(&InBody);
+    auto* Part=NewObject<USkeletalMeshComponent>(GetOwner());
+    Part->ComponentTags.Add(TEXT("ShadyportWearPack"));
+    Part->SetMobility(EComponentMobility::Movable);
+    Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Part->SetGenerateOverlapEvents(false);
+    Part->SetCanEverAffectNavigation(false);
+    Part->SetOwnerNoSee(InBody.bOwnerNoSee);
+    Part->SetOnlyOwnerSee(InBody.bOnlyOwnerSee);
+    Part->SetVisibility(InBody.IsVisible());
+    Part->SetupAttachment(&InBody);
+    Part->bUseBoundsFromLeaderPoseComponent=true;
+    Part->RegisterComponent();
+    Strap=Part;
+    // The bag rides on its bone. The tick only looks for a change of body.
+    SetComponentTickInterval(.5f);
+    Fit(InBody);
 }
 
-void UShadyportWearPackPart::TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* ThisTickFunction)
+void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
+{
+    USkeletalMeshComponent* Street=nullptr;
+    for (USceneComponent* Child : Driver.GetAttachChildren())
+        if (IsValid(Child) && Child->ComponentHasTag(TEXT("ShadyportStreet"))) Street=Cast<USkeletalMeshComponent>(Child);
+    const USkeletalMesh* Shown=Street ? Street->GetSkeletalMeshAsset() : nullptr;
+    const bool bWoman=Shown && Shown->GetName().EndsWith(TEXT("_F"));
+    // The active body shape. The base mesh, with every shape at zero, is the athletic one.
+    const TArrayView<const FDuffelBody> Bodies=bWoman ? MakeArrayView(Women) : MakeArrayView(Men);
+    const FDuffelBody* Shape=&Bodies[0];
+    if (Shown)
+        for (const UMorphTarget* Morph : Shown->GetMorphTargets())
+        {
+            const FString Name=Morph ? Morph->GetName() : FString();
+            const int32 At=Name.Find(TEXT("Corpo_"));
+            if (At==INDEX_NONE || Street->GetMorphTarget(Morph->GetFName())<.5f) continue;
+            for (const FDuffelBody& Candidate : Bodies) if (Name.Mid(At+6)==Candidate.Shape) Shape=&Candidate;
+        }
+    // The body moves from its own joints with the driver's rest rotation (ShadyportStreet::Align). So does the bag.
+    const auto& Lead=Driver.GetSkeletalMeshAsset()->GetRefSkeleton();
+    const int32 LeadBone=Lead.FindBoneIndex(Mount);
+    if (LeadBone==INDEX_NONE) return;
+    FTransform Rest=FAnimationRuntime::GetComponentSpaceTransformRefPose(Lead,LeadBone);
+    if (Shown)
+    {
+        const auto& Own=Shown->GetRefSkeleton();
+        const int32 OwnBone=Own.FindRawBoneIndex(Mount);
+        if (OwnBone!=INDEX_NONE) Rest.SetLocation(FAnimationRuntime::GetComponentSpaceTransformRefPose(Own,OwnBone).GetLocation());
+    }
+    const FTransform Worn(FQuat::Identity,FVector(0.,-Shape->Back,bWoman ? WomanHeight : ManHeight),FVector(bWoman ? WomanSize : ManSize));
+    SetRelativeTransform(Worn*Rest.Inverse());
+
+    auto* Band=Strap.Get();
+    if (!Band) return;
+    auto* Mesh=LoadObject<USkeletalMesh>(nullptr,bWoman ? TEXT("/Game/Shadyport/Equipamento/Saco/SK_Duffel_Strap_F") :
+        TEXT("/Game/Shadyport/Equipamento/Saco/SK_Duffel_Strap_M"));
+    if (!Mesh) return;
+    if (Band->GetSkeletalMeshAsset()!=Mesh) Band->SetSkeletalMesh(Mesh);
+    ShadyportStreet::Follow(*Band,Driver);
+    for (const UMorphTarget* Morph : Mesh->GetMorphTargets())
+        if (Morph) Band->SetMorphTarget(Morph->GetFName(),Morph->GetName().EndsWith(FString(TEXT("Corpo_"))+Shape->Shape) ? 1.f : 0.f);
+}
+
+void UShadyportDuffelPart::TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* ThisTickFunction)
 {
     Super::TickComponent(DeltaTime,TickType,ThisTickFunction);
-    const USkeletalMeshComponent* Mesh=Body.Get();
-    if (!Mesh || Chest==INDEX_NONE || Pelvis==INDEX_NONE) return;
-    // Stow the pack while seated so it cannot protrude through the seat or cab.
+    auto* Driver=Body.Get();
+    if (!Driver || !Driver->GetSkeletalMeshAsset()) return;
+    // Stow the bag while seated so it cannot protrude through the seat or cab.
     const auto* Runner=Cast<AShadyportCharacter>(GetOwner());
     const bool bStowed=Runner && Runner->Ride;
-    if (bHiddenInGame!=bStowed) SetHiddenInGame(bStowed);
+    if (bHiddenInGame!=bStowed)
+    {
+        SetHiddenInGame(bStowed);
+        if (auto* Band=Strap.Get()) Band->SetHiddenInGame(bStowed);
+    }
     if (bStowed) return;
-    const TArray<FTransform>& Pose=Mesh->GetComponentSpaceTransforms();
-    if (!Pose.IsValidIndex(Chest) || !Pose.IsValidIndex(Pelvis)) return;
-    // Where the pelvis sits now in the chest's bind frame (+Y is the front of the body).
-    const FTransform ChestSkin=ChestRef.Inverse()*Pose[Chest];
-    const float PelvisBack=float((ChestSkin.InverseTransformPosition(Pose[Pelvis].GetLocation())-PelvisRef).Y);
-    // Hinge across the top of the straps, plus 2 cm of clearance off the back.
-    const FVector Pivot(0.,0.,140.), Clear(0.,2.,0.);
-    const FQuat Swing(FVector::XAxisVector,-FMath::DegreesToRadians(SwingFor(PelvisBack)));
-    const FTransform Hinge(Swing,Pivot-Swing.RotateVector(Pivot+Clear));
-    SetRelativeTransform(Hinge*ChestRef.Inverse());
+    Fit(*Driver);
 }

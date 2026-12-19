@@ -1,4 +1,4 @@
-"""An observing civil renders the equipped remote player in all five approved packs."""
+"""An observing civil renders the equipped remote player with the bag in its five levels."""
 import socket
 import tempfile
 import time
@@ -26,7 +26,7 @@ if __name__ == "__main__":
             bay.send("thief","place observer")
             bay.use("customer")
             state("shop=1","customer")
-            for i, name in enumerate(["Estanque","Correio","Expedicao","Sela","Cabine"],1):
+            for i, name in enumerate(["Common","Uncommon","Rare","Epic","Legendary"],1):
                 if i>1:
                     bay.send("customer",f"tap right{i}")
                 bay.send("customer",f"tap enter{i}")
@@ -43,7 +43,7 @@ if __name__ == "__main__":
             bay.send("customer","tap left")
             bay.send("customer","tap enter7")
             state("credits=5050 pack=5 vest=6 used=1 cap=6","customer")
-            print("PASS / five purchased models visible to an observer, Lota and Cabine capacity")
+            print("PASS / five purchased levels visible to an observer, Lota and Legendary capacity")
         finally:
             for process in bay.sessions.values():
                 if process.poll() is None:

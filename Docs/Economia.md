@@ -30,15 +30,17 @@ Sem mala na mão, **G** larga a mercadoria. Se o jogador cair a pé, a mercadori
 
 | Mochila | Espaços totais | Compra |
 | --- | ---: | ---: |
-| Bica | 4 | 1 200 cr |
-| Vazante | 5 | 5 000 cr |
-| Giro | 6 | 9 000 cr |
-| Mareta | 8 | 15 000 cr |
-| Calafate | 5 | 40 000 cr |
+| Common (`Bica`) | 4 | 1 200 cr |
+| Uncommon (`Vazante`) | 5 | 5 000 cr |
+| Rare (`Giro`) | 6 | 9 000 cr |
+| Epic (`Mareta`) | 8 | 15 000 cr |
+| Legendary (`Calafate`) | 5 | 40 000 cr |
 
 Os consumíveis iguais empilham e cada pilha ocupa o espaço de uma unidade, tanto na grelha como na carga: 5 placas, 5 ligaduras (Dobra), 3 kits médicos (Posto), 3 kits de reparação (Estiva) e 10 doses de cocaína. A seringa e os restantes artigos não empilham. Podes levar até 10 unidades de cada consumível.
 
-A primeira pilha de Estivas ocupa só um espaço na Calafate. O Lota acrescenta um à capacidade de qualquer conjunto. Se a carga exceder a capacidade da nova combinação, a troca fica bloqueada. Guarda artigos no balcão ou vende o saque. Uma peça comprada volta a ser equipada sem novo pagamento. Levantar uma unidade na reserva tem prioridade sobre adquirir outra.
+Desde 19 de dezembro de 2026, os cinco níveis são a mesma mala, a [Duffel bag](../Assets/Equipamento/Mochilas/Duffel/README.md), e distinguem-se pela cor da raridade. Os preços, os espaços e os identificadores são os de sempre. Os modelos antigos saíram do jogo.
+
+A primeira pilha de Estivas ocupa só um espaço na Legendary. O Lota acrescenta um à capacidade de qualquer conjunto. Se a carga exceder a capacidade da nova combinação, a troca fica bloqueada. Guarda artigos no balcão ou vende o saque. Uma peça comprada volta a ser equipada sem novo pagamento. Levantar uma unidade na reserva tem prioridade sobre adquirir outra.
 
 Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os restantes preços são valores iniciais para testar no Shadyport. A tabela usada pelo servidor está em [ShadyportTradeRules.h](../Source/Shadyport/Gameplay/ShadyportTradeRules.h).
 
@@ -83,7 +85,7 @@ As regras e os preços atuais estão nesta página. Os estudos guardam a evoluç
 
 **No jogo** · [Mapa](Economia/Mapa.png) · [Fachada da Casa da Maré](Economia/Fachada.png) · [Loja](Economia/Loja.png) · [Carga](Economia/Carga.png) · [Recibo](Economia/Recibo.png)
 
-**Mochilas vistas por outro jogador** · [Bica](Economia/Bica.png) · [Vazante](Economia/Vazante.png) · [Giro](Economia/Giro.png) · [Mareta](Economia/Mareta.png) · [Calafate](Economia/Calafate.png)
+**Mochilas antigas, retiradas a 19 de dezembro de 2026** · [Bica](Economia/Bica.png) · [Vazante](Economia/Vazante.png) · [Giro](Economia/Giro.png) · [Mareta](Economia/Mareta.png) · [Calafate](Economia/Calafate.png)
 
 O [guia do jogador](Economia/Guia.md) e o [arquivo da entrega](Historico/FUGA-Economia-2026-12-12.zip) registam a versão de 12 de dezembro de 2026. O [importador do Unreal](../Tools/import_equipamento.py) lê o kit da revisão 03 guardado neste projeto.
 

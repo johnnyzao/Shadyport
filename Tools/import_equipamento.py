@@ -22,11 +22,6 @@ staging = project / ".artifacts" / "equipamento-import"
 staging.mkdir(parents=True, exist_ok=True)
 destination = "/Game/Shadyport/Equipamento"
 packs = {
-    "bica": "Bica",
-    "vazante": "Vazante",
-    "giro": "Giro",
-    "mareta": "Mareta",
-    "oficina": "Calafate",
     "lota": "Lota",
     "barra": "Barra",
     "turno": "Turno",

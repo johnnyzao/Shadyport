@@ -55,15 +55,17 @@ namespace ShadyportSkinSample
         return Bone;
     }
 
-    // Deformed positions of every Every-th vertex, in the worn component's space.
-    inline void Skin(const USkeletalMeshComponent& Worn,const TArray<FVector3f>& Rest,TArray<FVector3f>& Out,uint32 Every)
+    // Deformed positions of every Every-th vertex, in the worn component's space. bDrawn takes the matrices of the
+    // renderer: CacheRefToLocalMatrices assumes that a part has the same bones, in the same order, as its leader.
+    inline void Skin(const USkeletalMeshComponent& Worn,const TArray<FVector3f>& Rest,TArray<FVector3f>& Out,uint32 Every,bool bDrawn=false)
     {
         Out.Reset();
         const FSkeletalMeshLODRenderData* Data=Lod(Worn);
         const FSkinWeightVertexBuffer* Weights=Worn.GetSkinWeightBuffer(0);
         if (!Data || !Weights || Rest.Num()!=int32(Data->GetNumVertices())) return;
         TArray<FMatrix44f> Spaces;
-        Worn.CacheRefToLocalMatrices(Spaces);
+        if (bDrawn) Worn.GetCurrentRefToLocalMatrices(Spaces,0);
+        else Worn.CacheRefToLocalMatrices(Spaces);
         for (uint32 V=0;V<uint32(Rest.Num());V+=Every)
         {
             int32 Section=0, Local=0;

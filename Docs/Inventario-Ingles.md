@@ -105,11 +105,7 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Loja PT | Loja EN | Inventário PT | Inventário EN |
 | --- | --- | --- | --- |
 | Bolsos | Pockets | – | – |
-| Estanque | Drybag | Mochila impermeável | Waterproof backpack |
-| Correio | Courier | Mala de correio | Messenger bag |
-| Expedição | Expedition | Mochila de caminhada | Hiking backpack |
-| Sela | Saddle | Mala de sela | Saddlebag |
-| Cabine | Carry-On | Mochila de viagem | Travel backpack |
+| Saco de viagem (cinco níveis) | Duffel bag | Mochila | Backpack |
 | Lota | Fishmarket | Colete de trabalho | Work vest |
 | Barra | Harbor | Colete de flutuação | Flotation vest |
 | Turno | Shift | Colete de carga | Cargo vest |

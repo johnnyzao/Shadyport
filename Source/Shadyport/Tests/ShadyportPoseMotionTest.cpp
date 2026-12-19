@@ -77,7 +77,10 @@ namespace ShadyportPoseSkin
         TArray<FMatrix44f> Spaces;
         Worn->CacheRefToLocalMatrices(Spaces);
         TArray<FVector3f> Skin;
-        ShadyportSkinSample::Skin(*Worn,Rest,Skin,Every);
+        // -PoseDrawn records the body exactly as rendered. Without it the skin can be off by up to 1.7 cm, because
+        // the default matrices ignore the rest pose that the street body takes from its driver.
+        static const bool bDrawn=FParse::Param(FCommandLine::Get(),TEXT("PoseDrawn"));
+        ShadyportSkinSample::Skin(*Worn,Rest,Skin,Every,bDrawn);
         const FTransform Frame=Worn->GetComponentTransform();
         // The capsule hovers a little above the walkable floor; the skin is measured against the floor itself.
         const auto* Walk=R.GetCharacterMovement();
@@ -114,6 +117,22 @@ namespace ShadyportPoseSkin
         Floats({float(Spaces.Num())});
         for (const FMatrix44f& M : Spaces) for (int32 Row=0;Row<4;++Row) for (int32 Col=0;Col<3;++Col) Floats({M.M[Row][Col]});
         FFileHelper::SaveArrayToFile(Bytes,*(Base+TEXT(".bin")),&IFileManager::Get(),FILEWRITE_Append);
+        // A skinned part of the backpack (the duffel strap), as drawn. Read by Tests/duffel.py.
+        for (USceneComponent* Part : Parts)
+        {
+            auto* Band=Cast<USkeletalMeshComponent>(Part);
+            if (!Band || !Band->ComponentHasTag(TEXT("ShadyportWearPack")) || !Band->IsVisible() || !ShadyportSkinSample::Lod(*Band)) continue;
+            TArray<FVector3f> Bound, Drawn;
+            ShadyportSkinSample::Bind(*Band,Bound);
+            ShadyportSkinSample::Skin(*Band,Bound,Drawn,1,true);
+            const FTransform3f Place(Band->GetComponentTransform().GetRelativeTransform(Frame));
+            for (FVector3f& P : Drawn) P=Place.TransformPosition(P);
+            TArray<uint8> Strap;
+            const float Count=float(Drawn.Num());
+            Strap.Append(reinterpret_cast<const uint8*>(&Count),sizeof(float));
+            Strap.Append(reinterpret_cast<const uint8*>(Drawn.GetData()),Drawn.Num()*sizeof(FVector3f));
+            FFileHelper::SaveArrayToFile(Strap,*(Folder/TEXT("strap.bin")),&IFileManager::Get(),FILEWRITE_Append);
+        }
     }
 }
 

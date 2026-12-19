@@ -23,7 +23,7 @@ def inspect(folder):
             samples[key].add(tick)
             props = {source.read(72)[:32].rstrip(b'\0').decode() for _ in range(int(count))}
             meshes[i].update(props)
-            expected = {MODELS[i], f'SM_Mochila{1+i%5:02}'}
+            expected = {MODELS[i], 'SM_Duffel'}
             if i < 8:
                 expected.update('SM_'+part for part in KITS[i%3].split())
                 if i%3: expected.add(('','SM_TagFarol','SM_TagMare')[i%3])

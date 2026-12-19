@@ -432,6 +432,12 @@ void Hide(USkeletalMeshComponent& Leader)
     Leader.VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 }
 
+void Follow(USkeletalMeshComponent& Part,USkeletalMeshComponent& Leader)
+{
+    Part.SetLeaderPoseComponent(&Leader);
+    Align(Part,Leader);
+}
+
 void Wear(USkeletalMeshComponent& Leader,const FLook& Look)
 {
     if (!Available() || !Leader.GetOwner()) return;

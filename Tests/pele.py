@@ -254,7 +254,7 @@ for case, design, age, floor, items, P, M in frames():
         for s_ in set(vseg[idx][depth > TOL]): put(s_ + '->' + name, depth[vseg[idx] == s_].max())
         hand = vseg[idx] == ('mao_l' if case.endswith('_l') else 'mao_r')
         # Attachments participate in collisions but are not the palm contact.
-        if 'Mochila' not in name and name not in accessories and hand.any():
+        if name != 'SM_Duffel' and name not in accessories and hand.any():
             gap = np.where(ins[hand], 0, dist[hand]).min()
             key = (case, design, name)
             grips[key] = max(grips.get(key, 0), gap)

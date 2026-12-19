@@ -145,6 +145,12 @@ namespace
         return Items.FindByPredicate([Name](const FItem& Item){return Item.Name==Name;});
     }
 
+    // Every level of the bag has the same name. This is the legendary one.
+    const FItem* Bag(const TArray<FItem>& Items)
+    {
+        return Items.FindByPredicate([](const FItem& Item){return Item.Name==TEXT("Duffel bag") && Item.Rarity==ShadyportFieldGrid::Legendary;});
+    }
+
     int32 Id(const FItem* Item) { return Item ? Item->Id : 0; }
     int32 At(const FItem* Item) { return Item ? Item->Cell : INDEX_NONE; }
 
@@ -172,8 +178,8 @@ namespace
         const FItem* GrenadeOut=View.External.FindByPredicate([](const FItem& Item){return Item.UtilityIndex==0;});
         const FItem* Hot5=View.Hotbar.FindByPredicate([](const FItem& Item){return Item.Cell==4;});
         const FItem* Hot3=View.Hotbar.FindByPredicate([](const FItem& Item){return Item.Cell==2;});
-        const FItem* PackWide=Named(View.Pack,TEXT("Carry-On"));
-        const FItem* ExternalWide=Named(View.External,TEXT("Carry-On"));
+        const FItem* PackWide=Bag(View.Pack);
+        const FItem* ExternalWide=Bag(View.External);
         const FItem* Dobra=Named(View.External,TEXT("Wrap"));
         const auto* Wide=PackWide ? PackWide : ExternalWide;
         const auto* Boot=PC.FieldNearbyBoot(Runner);
