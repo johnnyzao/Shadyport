@@ -40,6 +40,9 @@ namespace
         constexpr float TipW=262, Top=53, PanelTop=70, PanelH=794;
         // Keys 1 and 2 belong to the weapon mounts; the Quick row shows keys 3 to 6.
         constexpr int32 QuickFirst=2, QuickCount=MaxKeys-QuickFirst;
+        // The pouch under the Quick row: its mount, then three columns of two spaces.
+        constexpr float PouchCell=54;
+        constexpr int32 PouchColumns=ShadyportFieldGrid::PouchCapacity/2;
     }
 
     struct FArea
@@ -59,6 +62,7 @@ namespace
     {
         if (const auto* Item=Find(V.Pack,Id)) return Item;
         if (const auto* Item=Find(V.Equipment,Id)) return Item;
+        if (const auto* Item=Find(V.Pouch,Id)) return Item;
         if (V.Mode!=EMode::Player)
             if (const auto* Item=Find(V.External,Id)) return Item;
         return Find(V.Hotbar,Id);
@@ -111,8 +115,8 @@ namespace
     struct FLayout
     {
         // S: canvas units per study pixel. G: gutter between cells.
-        float S=1, G=Gap, FootY=0, QuickY=0;
-        FArea Pack,External,Equipment,PackGrid,ExternalGrid,Tabs,Mounts[4],Keys[MaxKeys],Actions[2];
+        float S=1, G=Gap, FootY=0, QuickY=0, PouchY=0;
+        FArea Pack,External,Equipment,PackGrid,ExternalGrid,Tabs,Mounts[4],Keys[MaxKeys],Actions[2],Pouch,Spaces[ShadyportFieldGrid::PouchCapacity];
 
         FLayout(const FView& V,float Width,float Height)
         {
@@ -166,6 +170,18 @@ namespace
             QuickY=Mounts[2].Y+Mount*S;
             for (int32 I=QuickFirst;I<MaxKeys;++I)
                 Keys[I]={MX+(I-QuickFirst)*(QuickSide+QuickGap)*S,QuickY+SubH*S,QuickSide*S,QuickSide*S};
+            // Each rarity opens one more column, from left to right.
+            PouchY=QuickY+(SubH+QuickSide)*S;
+            const float Wide=PouchColumns*PouchCell+(PouchColumns-1)*CellGap, Tall=2*PouchCell+CellGap;
+            Pouch={MX,PouchY+SubH*S,(Inner-Wide-MountGap)*S,Tall*S};
+            for (int32 I=0;I<ShadyportFieldGrid::PouchCapacity;++I)
+                Spaces[I]={MX+(Inner-Wide+(I/2)*(PouchCell+CellGap))*S,Pouch.Y+(I%2)*(PouchCell+CellGap)*S,PouchCell*S,PouchCell*S};
+        }
+
+        // Mounts[3] is the backpack worn, which is not an equipment slot.
+        const FArea& Slot(int32 Cell) const
+        {
+            return Cell==ShadyportFieldGrid::PouchMount ? Pouch : Mounts[FMath::Clamp(Cell,0,2)];
         }
 
         FHit Locate(const FView& V,FVector2D Point) const
@@ -179,8 +195,14 @@ namespace
             if (V.Mode==EMode::Closed) return {};
             for (int32 I=0;I<2;++I)
                 if (Actions[I].Contains(Point)) return {EZone::Action,I,0};
-            for (int32 I=0;I<3;++I)
-                if (Mounts[I].Contains(Point))
+            for (int32 I=0;I<V.PouchSpaces && I<ShadyportFieldGrid::PouchCapacity;++I)
+                if (Spaces[I].Contains(Point))
+                {
+                    const auto* P=AtSlot(V.Pouch,I);
+                    return {EZone::Pouch,I,P ? P->Id : 0};
+                }
+            for (int32 I=0;I<=ShadyportFieldGrid::PouchMount;++I)
+                if (Slot(I).Contains(Point))
                 {
                     const auto* P=AtSlot(V.Equipment,I);
                     return {EZone::Equipment,I,P ? P->Id : 0};
@@ -198,7 +220,8 @@ namespace
         {
             if (Find(V.Pack,I.Id)) return CellArea(PackGrid,I.Cell,G,I.Width,I.Height);
             if (V.Mode!=EMode::Player && Find(V.External,I.Id)) return CellArea(ExternalGrid,I.Cell,G,I.Width,I.Height);
-            if (Find(V.Equipment,I.Id)) return Mounts[FMath::Clamp(I.Cell,0,2)];
+            if (Find(V.Equipment,I.Id)) return Slot(I.Cell);
+            if (Find(V.Pouch,I.Id)) return Spaces[FMath::Clamp(I.Cell,0,ShadyportFieldGrid::PouchCapacity-1)];
             return Keys[FMath::Clamp(I.Cell,0,MaxKeys-1)];
         }
     };
@@ -723,6 +746,15 @@ namespace
             FString::Printf(TEXT("%d / %d"),V.UsedCells,Columns*Rows));
         else Empty(L.Mounts[3],Caps(Names[3]),false);
 
+        const auto Locked=[&](const FArea& A)
+        {
+            B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.25f),3*S);
+            const auto C=Paint(0xa8bdd0,.42f);
+            const float Arm=5.4f*S;
+            B.Line(A.CX()-Arm,A.CY()-Arm,A.CX()+Arm,A.CY()+Arm,C,1.7f*S);
+            B.Line(A.CX()+Arm,A.CY()-Arm,A.CX()-Arm,A.CY()+Arm,C,1.7f*S);
+        };
+
         // Quick row: keys 3 to 6. Those the backpack has not unlocked are crossed out.
         const float SubY=L.QuickY+18*S+8.5f*S;
         B.DrawLabel(Caps(TEXT("Quick")),L.Mounts[0].X,SubY,17*S,White,L.Mounts[0].W*.6f,0,EFace::Title,0);
@@ -732,17 +764,26 @@ namespace
         {
             const auto& A=L.Keys[N];
             const bool Hover=!V.Dragged && Over.Zone==EZone::Hotbar && Over.Cell==N;
-            if (N>=V.SlotCount)
-            {
-                B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.25f),3*S);
-                const auto C=Paint(0xa8bdd0,.42f);
-                const float Arm=5.4f*S;
-                B.Line(A.CX()-Arm,A.CY()-Arm,A.CX()+Arm,A.CY()+Arm,C,1.7f*S);
-                B.Line(A.CX()+Arm,A.CY()-Arm,A.CX()-Arm,A.CY()+Arm,C,1.7f*S);
-            }
+            if (N>=V.SlotCount) Locked(A);
             else if (const auto* I=AtSlot(V.Hotbar,N)) Tile(B,V,L,A,*I,Hover,true);
             else Plain(A,Hover);
             B.Label(ShadyportKeys::Name(ShadyportKeys::Slot(N)),A.X+6*S,A.Y+13.5f*S,13*S,Paint(0xa8bdd0,.6f),A.W*.5f);
+        }
+
+        // The pouch worn and what it protects. The spaces this pouch does not have are crossed out.
+        const float PouchSub=L.PouchY+18*S+8.5f*S;
+        B.DrawLabel(Caps(TEXT("Pouch")),L.Mounts[0].X,PouchSub,17*S,White,L.Mounts[0].W*.6f,0,EFace::Title,0);
+        B.DrawLabel(FString::Printf(TEXT("%d / %d"),Occupied(V.Pouch),V.PouchSpaces),L.Mounts[0].X+L.Mounts[0].W,PouchSub,
+            15*S,Pale,0,2,EFace::Label,60);
+        const bool PouchHover=!V.Dragged && Over.Zone==EZone::Equipment && Over.Cell==ShadyportFieldGrid::PouchMount;
+        if (const auto* I=AtSlot(V.Equipment,ShadyportFieldGrid::PouchMount)) Tile(B,V,L,L.Pouch,*I,PouchHover,true);
+        else Empty(L.Pouch,Caps(TEXT("Empty")),PouchHover);
+        for (int32 N=0;N<ShadyportFieldGrid::PouchCapacity;++N)
+        {
+            const bool SpaceHover=!V.Dragged && Over.Zone==EZone::Pouch && Over.Cell==N;
+            if (N>=V.PouchSpaces) Locked(L.Spaces[N]);
+            else if (const auto* I=AtSlot(V.Pouch,N)) Tile(B,V,L,L.Spaces[N],*I,SpaceHover,true);
+            else Plain(L.Spaces[N],SpaceHover);
         }
 
         const bool Hover=Over.Zone==EZone::Action && Over.Cell==1;
@@ -826,7 +867,8 @@ namespace
         const auto* I=Visible(V,V.Dragged);
         if (!I) return;
         if (Over.Zone==EZone::Hotbar) Highlight(B,L,L.Keys[Over.Cell],V.bCanDrop);
-        else if (Over.Zone==EZone::Equipment) Highlight(B,L,L.Mounts[Over.Cell],V.bCanDrop);
+        else if (Over.Zone==EZone::Equipment) Highlight(B,L,L.Slot(Over.Cell),V.bCanDrop);
+        else if (Over.Zone==EZone::Pouch) Highlight(B,L,L.Spaces[Over.Cell],V.bCanDrop);
         else if (Over.Zone==EZone::Pack || Over.Zone==EZone::External)
         {
             const auto& Grid=Over.Zone==EZone::Pack ? L.PackGrid : L.ExternalGrid;

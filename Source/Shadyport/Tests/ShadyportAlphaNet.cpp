@@ -8,6 +8,7 @@
 #include "ShadyportBlock.h"
 #include "ShadyportConnection.h"
 #include "ShadyportEstaleiro.h"
+#include "ShadyportFieldInventoryUI.h"
 #include "ShadyportGallery.h"
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
@@ -351,6 +352,40 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
         Advance(Stage,TEXT("kit"));
         break;
     case 1:
+        {
+            // The guest wears a pouch and puts cash inside, all through the server, before the knockout.
+            using namespace ShadyportFieldGrid;
+            static int32 Packed=0;
+            const auto IdOf=[&PC](uint8 Kind)
+            {
+                const auto* Item=PC.FieldPack.FindByPredicate([Kind](const FShadyportFieldItem& Entry){ return Entry.Kind==Kind; });
+                return Item ? Item->Id : 0;
+            };
+            if (!Packed)
+            {
+                PC.ServerAdminItem(FShadyportAdminMenu::PouchItem,0,FString(),TEXT("Pouch"),false);
+                PC.ServerAdminItem(FShadyportAdminMenu::CashStack,5000,FString(),TEXT("Cash"),false);
+                ++Packed;
+            }
+            else if (Packed==1 && IdOf(PouchBase) && IdOf(Cash))
+            {
+                PC.ServerFieldAccess(0,uint8(ShadyportFieldInventoryUI::EMode::Player),nullptr);
+                PC.ServerFieldMove(0,IdOf(PouchBase),uint8(ShadyportFieldInventoryUI::EZone::Equipment),INDEX_NONE);
+                PC.ServerFieldMove(0,IdOf(Cash),uint8(ShadyportFieldInventoryUI::EZone::Pouch),INDEX_NONE);
+                PC.ServerFieldAccess(0,0,nullptr);
+                ++Packed;
+            }
+            if (Packed==2 && PC.FieldPouch.Num()==1 && PC.FieldPouchSpaces()==2)
+            {
+                UE_LOG(LogTemp,Display,TEXT("ALPHA_NET pouch worn and filled"));
+                ++Packed;
+            }
+            if (Packed<3)
+            {
+                if (Waited(12.)) Finish(FString::Printf(TEXT("pouch step=%d inside=%d"),Packed,PC.FieldPouch.Num()));
+                return;
+            }
+        }
         if (Runner.Armor>=100 || Runner.Armor<=0 || !Waited(1.)) return;
         if (PC.FieldPack.ContainsByPredicate([](const FShadyportFieldItem& Item){ return Item.Kind==ShadyportTrade::Plate && Item.Count<ShadyportAlpha::Plates; }))
         { Advance(Stage,TEXT("plate-used")); return; }
@@ -364,7 +399,9 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
     case 3:
         if (Runner.Out() || Runner.Armor!=100 || !Waited(1.)) return;
         if (const FString Error=Fault(PC,Runner,ShadyportAlpha::Plates); !Error.IsEmpty()) { if (Waited(8.)) Finish(Error); return; }
-        Advance(Stage,TEXT("returned"));
+        if (PC.FieldPouchSpaces()!=2 || PC.FieldPouch.Num()!=1 || PC.FieldPouch[0].Kind!=ShadyportFieldGrid::Cash || PC.FieldPouch[0].Count!=5000)
+        { Finish(FString::Printf(TEXT("pouch lost after the knockout: spaces=%d inside=%d"),PC.FieldPouchSpaces(),PC.FieldPouch.Num())); return; }
+        Advance(Stage,TEXT("returned-with-pouch"));
         break;
     case 4:
         // By now the host has sent a statement with free equipment. The vault must stay closed.

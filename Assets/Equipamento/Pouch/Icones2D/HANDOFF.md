@@ -7,4 +7,16 @@
 - No código são os tipos 85 a 87 de `ShadyportFieldGrid` (`PouchBase`). Ocupa uma célula, não empilha e não vai para a barra rápida.
 - O teste é `Tests/field_inventory.py --pouch`.
 
-**Por fazer:** a pouch ainda não guarda itens nem os protege na morte. Não tem modelo 3D, preço nem lugar no saque.
+## Como funciona
+
+- Veste-se com um clique e ocupa o lugar próprio no Equipment, por baixo da fila Quick. Só se usa uma de cada vez.
+- Tem 2 espaços na roxa, 4 na vermelha e 6 na dourada, um objeto por espaço. As pilhas contam como um objeto.
+- Leva só objetos de uma célula. Armas, coletes, o relógio, o saco do banco e outras pouches ficam de fora. Os consumíveis pessoais são recusados, porque já não se perdem na morte.
+- Arrasta-se para lá ou usa-se Ctrl + clique com a mochila aberta. O que está dentro não responde às teclas rápidas nem serve para recarregar.
+- Na morte, a pouch vestida fica com o jogador e com tudo lá dentro. Uma pouch guardada na mochila cai com o resto.
+- No cais, os valores de dentro são vendidos com os da mochila. Os restantes objetos ficam.
+- Não se tira com objetos dentro, nem se troca por uma onde não caibam.
+
+As regras estão em `MoveToFieldPouch` e `ClearFieldLoot` (`ShadyportFieldInventory.cpp`). O teste em rede é `Tests/AlphaNet.ps1`.
+
+**Por fazer:** a pouch e o que guarda duram só a sessão, como o resto do inventário de campo. Não tem modelo 3D, preço nem lugar no saque.

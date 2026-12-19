@@ -43,13 +43,20 @@ namespace
     static_assert(ShadyportFieldGrid::Cash<ShadyportFieldGrid::UtilityBase);
     static_assert(ShadyportFieldGrid::UtilityBase+Caldeira::Count<=ShadyportFieldGrid::PouchBase);
     static_assert(ShadyportFieldGrid::Epic+ShadyportFieldGrid::PouchCount==ShadyportFieldGrid::RarityCount);
+
+    constexpr const TCHAR* PouchDetails[]={
+        TEXT("Protects 2 items on death"),
+        TEXT("Protects 4 items on death"),
+        TEXT("Protects 6 items on death")
+    };
+    static_assert(UE_ARRAY_COUNT(PouchDetails)==ShadyportFieldGrid::PouchCount);
     static_assert(ShadyportFieldGrid::WeaponBase+Estaleiro::Count<=ShadyportFieldGrid::Silk);
 
     FTraits Traits(uint8 Kind)
     {
         using namespace ShadyportFieldGrid;
         if (IsUtility(Kind)) return {TEXT("Utility"),2,1,1};
-        if (IsPouch(Kind)) return {TEXT("Equipment"),uint8(Epic+Kind-PouchBase),1,1};
+        if (IsPouch(Kind)) return {PouchDetails[Kind-PouchBase],uint8(Epic+Kind-PouchBase),1,1};
         if (ShadyportTrade::Valid(Kind)) return TradeTraits[Kind];
         if (IsWeapon(Kind))
         {
@@ -216,6 +223,22 @@ int32 ShadyportFieldGrid::FindStack(const TArray<FShadyportFieldItem>& Items,con
         return Present.Id!=Item.Id && Present.Kind==Item.Kind && Present.bPersonal==Item.bPersonal &&
             Present.Count<StackLimit(Item.Kind) && (Cell==INDEX_NONE || Overlaps(Cell,Shape,Present.Cell,Shape));
     });
+}
+
+bool ShadyportFieldGrid::FitsPouch(uint8 Kind)
+{
+    const FTraits Shape=Traits(Kind);
+    return Shape.Width==1 && Shape.Height==1 && !IsPouch(Kind);
+}
+
+bool ShadyportFieldGrid::CanPouch(const TArray<FShadyportFieldItem>& Pouch,int32 Spaces,const FShadyportFieldItem& Item,int32 Cell)
+{
+    // Personal supplies already survive a knockout. Stolen silk is the one personal object at risk.
+    if (Cell<0 || Cell>=Spaces || !FitsPouch(Item.Kind) || (Item.bPersonal && Item.Kind!=Silk)) return false;
+    if (Pouch.ContainsByPredicate([&Item](const FShadyportFieldItem& Present){ return Present.Id==Item.Id; })) return true;
+    FShadyportFieldItem Arriving=Item;
+    Arriving.bPersonal=false;
+    return CanPlace(Pouch,Arriving,Cell) || FindStack(Pouch,Arriving,Cell)!=INDEX_NONE;
 }
 
 bool ShadyportFieldGrid::AddUnits(TArray<FShadyportFieldItem>& Items,uint8 Kind,int32 Units,bool bPersonal,TFunctionRef<int32()> NextId)

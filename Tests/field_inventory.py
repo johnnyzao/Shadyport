@@ -426,7 +426,7 @@ def exercise_cash(probe, capture):
 
 
 def exercise_pouch(probe, capture):
-    """The pouch from the administrator menu in its three rarities, in and out of a box."""
+    """The pouch in its three rarities: menu, box, spaces, what it refuses, and what it keeps after a death."""
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
     probe.run("house")
@@ -440,6 +440,31 @@ def exercise_pouch(probe, capture):
     time.sleep(1)
     probe.screenshot(capture, "Pouch-Admin", slate=True)
     print("PASS / pouch: raridades, ícones, transferência e menu de administrador", flush=True)
+    for grade, name in enumerate(("Roxa", "Vermelha", "Dourada")):
+        spaces = 2 * (grade + 1)
+        probe.run(f"pouchkit {grade}")
+        assert probe.tap("B")["view"] == 1
+        probe.click("pack", 0)  # One click wears it.
+        probe.run(f"pouchcount {spaces} 0")
+        hover, _ = probe.drag("pack", 1, "pouch", 1)
+        assert hover["dragged"] and hover["can_drop"], hover
+        probe.run(f"pouchcount {spaces} 1")
+        # Ctrl + click sends an object in and out.
+        probe.key("LeftControl", True)
+        probe.click("pack", 2)
+        probe.run(f"pouchcount {spaces} 2")
+        probe.click("pouch", 0)
+        probe.key("LeftControl", False)
+        probe.run(f"pouchcount {spaces} 1")
+        probe.drag("pack", 0, "pouch", 0)
+        probe.run(f"pouchcount {spaces} 2")
+        probe.point("pack", 29)
+        time.sleep(.5)
+        probe.screenshot(capture, f"Pouch-{name}")
+        probe.tap("Escape")
+    probe.run("house")
+    probe.run("pouchuse")
+    print("PASS / pouch: espaços, recusas, pilhas, caixa, morte e venda", flush=True)
 
 
 def exercise_fast_move(probe):

@@ -114,6 +114,10 @@ public:
     bool GrantFieldCash(int32 Amount);
     // Puts one pouch in the backpack: 0 Epic, 1 Covert, 2 Legendary.
     bool GrantFieldPouch(int32 Pouch);
+    // Spaces of the pouch worn, 0 without one.
+    int32 FieldPouchSpaces() const;
+    // Takes the valuables out of the pouch once the dock has paid for them.
+    void SellFieldPouch();
     bool FieldOwnsDesign(uint8 Design) const;
     bool FieldFitsCase() const;
     bool FieldFitsTradeItem(uint8 Kind) const;
@@ -176,6 +180,9 @@ private:
     TArray<FShadyportFieldItem> FieldPack;
     UPROPERTY(Replicated)
     TArray<FShadyportFieldItem> FieldEquipment;
+    // Inside the pouch worn. Cell is the space.
+    UPROPERTY(Replicated)
+    TArray<FShadyportFieldItem> FieldPouch;
     UPROPERTY(Replicated)
     TArray<int32> FieldShortcuts;
     UPROPERTY(Replicated)
@@ -206,6 +213,7 @@ private:
     bool FieldMouse(FVector2D& Position,float& Width,float& Height) const;
     void FieldButton(int32 Action);
     void FieldDefaultWeapon(AShadyportCharacter& Runner);
+    void MoveToFieldPouch(AShadyportCharacter& Runner,TArray<FShadyportFieldItem>& Source,FShadyportFieldItem Item,int32 Cell);
     bool bAdminMode=false;
     float FlightWalkAcceleration=0.f;
     void ApplyAdminFlight(AShadyportCharacter& Runner,bool bFly);

@@ -222,6 +222,7 @@ void AShadyportGameMode::TradeStep()
         if ((Now-It->SaleStart)*1000<ShadyportRules::CaseState::Hold) continue;
         const int32 Sale=It->Goods().Value()+It->FieldLootValue();
         ClearJob(Runner);
+        It->SellFieldPouch();
         if (GetNetMode()==NM_ListenServer && It->IsLocalController()) ResetRunner(Runner);
         It->CityReward(ShadyportCity::Thief,Sale);
     }

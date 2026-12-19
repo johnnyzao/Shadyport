@@ -11,6 +11,7 @@
 #include "ShadyportEstaleiro.h"
 #include "ShadyportFieldCache.h"
 #include "ShadyportFieldInventoryUI.h"
+#include "ShadyportGameMode.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportTrade.h"
 #include "Engine/GameViewportClient.h"
@@ -24,6 +25,8 @@
 struct FShadyportFieldProbeAccess
 {
     static TArray<FShadyportFieldItem>& Pack(AShadyportPlayerController& PC) { return PC.FieldPack; }
+    static TArray<FShadyportFieldItem>& Equipment(AShadyportPlayerController& PC) { return PC.FieldEquipment; }
+    static TArray<FShadyportFieldItem>& Pouch(AShadyportPlayerController& PC) { return PC.FieldPouch; }
 };
 
 namespace
@@ -53,6 +56,7 @@ namespace
         if (Name==TEXT("external")) return EZone::External;
         if (Name==TEXT("equipment")) return EZone::Equipment;
         if (Name==TEXT("hotbar")) return EZone::Hotbar;
+        if (Name==TEXT("pouch")) return EZone::Pouch;
         if (Name==TEXT("action")) return EZone::Action;
         return EZone::None;
     }
@@ -409,6 +413,142 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
                 Controller.ServerFieldAccess(0,0,nullptr);
             }
         }
+    }
+    else if (Verb==TEXT("pouchkit") && Parts.Num()==3 && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        // A backpack for the pointer: the pouch asked for in cell 0, then cash and silk.
+        using namespace ShadyportFieldGrid;
+        auto& Pack=FShadyportFieldProbeAccess::Pack(Controller);
+        Controller.AdminMenu().SetOpen(Controller,false);
+        Controller.Wallet.Carry=0;
+        Pack.Reset();
+        FShadyportFieldProbeAccess::Pouch(Controller).Reset();
+        FShadyportFieldProbeAccess::Equipment(Controller).RemoveAll([](const FShadyportFieldItem& Item){return IsPouch(Item.Kind);});
+        int32 Next=900000;
+        bOk=Controller.GrantFieldPouch(FCString::Atoi(*Parts[2])) && Controller.GrantFieldCash(12000) &&
+            AddUnits(Pack,Silk,2,false,[&Next]{return ++Next;});
+    }
+    else if (Verb==TEXT("pouchcount") && Parts.Num()==4)
+        bOk=Controller.FieldPouchSpaces()==FCString::Atoi(*Parts[2]) &&
+            FShadyportFieldProbeAccess::Pouch(Controller).Num()==FCString::Atoi(*Parts[3]);
+    else if (Verb==TEXT("pouchuse") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        using namespace ShadyportFieldGrid;
+        auto& Pack=FShadyportFieldProbeAccess::Pack(Controller);
+        auto& Worn=FShadyportFieldProbeAccess::Equipment(Controller);
+        auto& Pouch=FShadyportFieldProbeAccess::Pouch(Controller);
+        auto* Game=World->GetAuthGameMode<AShadyportGameMode>();
+        auto* Box=AShadyportFieldCache::Nearby(*Runner);
+        bOk=true;
+        const auto Check=[&bOk](const TCHAR* Step,bool bPass)
+        {
+            if (!bPass) UE_LOG(LogTemp,Error,TEXT("SHADYPORT_POUCH failed: %s"),Step);
+            bOk&=bPass;
+        };
+        Check(TEXT("box"),Box!=nullptr);
+        const auto IdOf=[](const TArray<FShadyportFieldItem>& Items,int32 Kind)
+        {
+            const auto* Item=Items.FindByPredicate([Kind](const FShadyportFieldItem& Entry){return Entry.Kind==Kind;});
+            return Item ? Item->Id : 0;
+        };
+        const auto Move=[&Controller](int32 Item,EZone To,int32 Cell=INDEX_NONE){ Controller.ServerFieldMove(0,Item,uint8(To),Cell); };
+        int32 Next=910000;
+        const auto Give=[&Next](TArray<FShadyportFieldItem>& Items,uint8 Kind,int32 Amount,bool bPersonal=false)
+            { return AddUnits(Items,Kind,Amount,bPersonal,[&Next]{return ++Next;}); };
+        Controller.Wallet.Carry=0;
+        Pack.Reset();
+        Pouch.Reset();
+        Worn.RemoveAll([](const FShadyportFieldItem& Item){return IsPouch(Item.Kind);});
+        Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);
+        Give(Pack,Silk,1);
+        Move(IdOf(Pack,Silk),EZone::Pouch);
+        Check(TEXT("no pouch"),Pouch.IsEmpty() && Pack.Num()==1);
+        for (int32 Grade=0;Grade<PouchCount;++Grade)
+        {
+            const uint8 Kind=uint8(PouchBase+Grade);
+            const int32 Spaces=2*(Grade+1);
+            Pack.Reset();
+            Controller.GrantFieldPouch(Grade);
+            Give(Pack,Silk,Spaces+1);
+            Move(IdOf(Pack,Kind),EZone::Equipment);
+            Check(TEXT("worn"),IdOf(Worn,Kind) && Controller.FieldPouchSpaces()==Spaces);
+            for (int32 I=Pouch.Num();I<=Spaces;++I) Move(IdOf(Pack,Silk),EZone::Pouch);
+            Check(TEXT("spaces"),Pouch.Num()==Spaces && IdOf(Pack,Silk));
+            Move(IdOf(Worn,Kind),EZone::Pack);
+            Check(TEXT("full pouch stays on"),IdOf(Worn,Kind) && Pouch.Num()==Spaces);
+        }
+        // A smaller pouch is refused until its objects fit, and then closes up the gaps.
+        Pack.Reset();
+        Controller.GrantFieldPouch(0);
+        Move(IdOf(Pack,PouchBase),EZone::Equipment);
+        Check(TEXT("too small"),IdOf(Worn,PouchBase+2) && Pouch.Num()==6);
+        for (int32 I=0;I<4 && Pouch.Num();++I) Move(Pouch[0].Id,EZone::Pack);
+        Move(IdOf(Pack,PouchBase),EZone::Equipment);
+        Check(TEXT("smaller"),IdOf(Worn,PouchBase) && IdOf(Pack,PouchBase+2) && Pouch.Num()==2 &&
+            Pouch[0].Cell+Pouch[1].Cell==1);
+        // Refused: a pouch, objects of more than one cell and what the player keeps anyway.
+        Pouch.Reset();
+        Pack.Reset();
+        Controller.GrantFieldPouch(1);
+        Give(Pack,Watch,1);
+        Give(Pack,UtilityBase,1,true);
+        for (const int32 Kind : {int32(PouchBase+1),int32(Watch),int32(UtilityBase)}) Move(IdOf(Pack,Kind),EZone::Pouch);
+        Check(TEXT("refused"),Pouch.IsEmpty() && Pack.Num()==3);
+        // Stacks join inside, two objects trade places and nothing inside takes a key.
+        Pack.Reset();
+        Give(Pack,Cash,CashStack+20000);
+        Move(IdOf(Pack,Cash),EZone::Pouch,1);
+        Check(TEXT("cash in"),Pouch.Num()==1 && Pouch[0].Cell==1 && Pouch[0].Count==CashStack);
+        if (Pouch.Num()) Pouch[0].Count=40000;
+        Move(IdOf(Pack,Cash),EZone::Pouch,1);
+        Check(TEXT("cash joined"),Pouch.Num()==1 && Pouch[0].Count==CashStack && Pack.Num()==1 && Pack[0].Count==10000);
+        Move(IdOf(Pack,Cash),EZone::Pouch);
+        Check(TEXT("second stack"),Pouch.Num()==2 && Pack.IsEmpty());
+        if (Pouch.Num()==2)
+        {
+            Pouch[1].Count=CashStack;
+            const int32 Moved=Pouch[0].Id;
+            Move(Moved,EZone::Pouch,0);
+            Check(TEXT("traded places"),Pouch[0].Cell==0 && Pouch[1].Cell==1);
+            Move(Moved,EZone::Pouch,2);
+            Check(TEXT("outside the spaces"),Pouch[0].Cell==0);
+            Move(Moved,EZone::Hotbar,2);
+            Check(TEXT("no key"),!Controller.FieldView().Hotbar.ContainsByPredicate([Moved](const FItem& Item){return Item.Id==Moved;}));
+        }
+        Controller.ServerFieldAccess(0,0,nullptr);
+        if (Box)
+        {
+            // Straight from a box, and back into it.
+            Pouch.Reset();
+            Controller.ServerFieldAccess(0,uint8(EMode::Loot),Box);
+            Box->Stock.Reset();
+            Give(Box->Stock,ShadyportTrade::Dobra,1);
+            Move(IdOf(Box->Stock,ShadyportTrade::Dobra),EZone::Pouch);
+            Check(TEXT("from the box"),Pouch.Num()==1 && Box->Stock.IsEmpty());
+            if (Pouch.Num()) Move(Pouch[0].Id,EZone::External);
+            Check(TEXT("to the box"),Pouch.IsEmpty() && Box->Stock.Num()==1);
+            Controller.ServerFieldAccess(0,0,nullptr);
+        }
+        // A knockout drops the backpack, with a spare pouch. The pouch worn stays, through the respawn too.
+        Pouch.Reset();
+        Pack.Reset();
+        Give(Pack,Silk,2);
+        Give(Pack,Cash,9000);
+        Controller.GrantFieldPouch(2);
+        Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);
+        Move(IdOf(Pack,Silk),EZone::Pouch);
+        Move(IdOf(Pack,Cash),EZone::Pouch);
+        Controller.ServerFieldAccess(0,0,nullptr);
+        Check(TEXT("value"),Controller.FieldLootValue()==9000+ShadyportTrade::Goods{2,0}.Value());
+        Game->Eliminate(Runner);
+        Check(TEXT("death"),Runner->Out() && IdOf(Worn,PouchBase) && Pouch.Num()==2 && !IdOf(Pack,Silk) && !IdOf(Pack,PouchBase+2));
+        Game->ResetRunner(Runner,true);
+        Check(TEXT("respawn"),!Runner->Out() && IdOf(Worn,PouchBase) && Pouch.Num()==2);
+        // The dock pays for the valuables inside once. Anything else stays.
+        Pouch.SetNum(FMath::Min(Pouch.Num(),1));
+        Give(Pouch,ShadyportTrade::Dobra,1);
+        Controller.SellFieldPouch();
+        Check(TEXT("sale"),!Controller.FieldLootValue() && Pouch.Num()==1);
     }
     else if (Verb==TEXT("pouchmenu") && Parts.Num()==2 && !Controller.FieldOpen())
     {

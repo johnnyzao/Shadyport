@@ -149,6 +149,8 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
 
     for (const auto& Item : FieldPack) V.Pack.Add(Card(Item));
     for (const auto& Item : FieldEquipment) V.Equipment.Add(Card(Item));
+    for (const auto& Item : FieldPouch) V.Pouch.Add(Card(Item));
+    V.PouchSpaces=FieldPouchSpaces();
     if (V.Mode!=EMode::Player)
         for (const auto& Item : FieldExternal) V.External.Add(Card(Item));
     V.SourceName=FieldTitle;
@@ -182,20 +184,21 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     const auto* InPack=Find(FieldPack,FieldSelected);
     const auto* Equipped=Find(FieldEquipment,FieldSelected);
     const auto* InSource=Find(FieldExternal,FieldSelected);
-    const auto* Selected=InPack ? InPack : Equipped ? Equipped : InSource;
+    const auto* Pouched=Find(FieldPouch,FieldSelected);
+    const auto* Selected=InPack ? InPack : Equipped ? Equipped : Pouched ? Pouched : InSource;
     if (Selected)
     {
         V.Selected=Selected->Id;
-        V.bSelectedEquippable=IsWeapon(Selected->Kind) || IsVest(Selected->Kind);
+        V.bSelectedEquippable=IsWeapon(Selected->Kind) || IsVest(Selected->Kind) || IsPouch(Selected->Kind);
         V.bSelectedBound=FieldShortcuts.Contains(Selected->Id);
         if (V.Mode==EMode::Loot) V.PrimaryAction=InPack ? TEXT("Return") : TEXT("Take");
         else if (V.Mode==EMode::Vehicle) V.PrimaryAction=InPack ? TEXT("Load") : TEXT("Remove");
-        else if (Equipped) V.PrimaryAction=TEXT("Store");
+        else if (Equipped || Pouched) V.PrimaryAction=TEXT("Store");
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
         else if (IsUtility(Selected->Kind)) V.PrimaryAction=TEXT("Use");
         else if (Selected->Kind>=ShadyportTrade::Escuta && Selected->Kind<ShadyportTrade::Count &&
             Selected->Kind!=ShadyportTrade::Estiva) V.PrimaryAction=TEXT("Use");
-        if (V.Mode==EMode::Player && Selected->Kind!=Case &&
+        if (V.Mode==EMode::Player && Selected->Kind!=Case && !Pouched &&
             (V.bSelectedBound || ((!IsWeapon(Selected->Kind) || Equipped) && FreeShortcut(FieldShortcuts,Selected->Kind)!=INDEX_NONE)))
             V.SecondaryAction=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
     }
@@ -208,6 +211,7 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         const FHit Target=Hit(V,Width,Height,V.Cursor);
         const auto* Item=Find(FieldPack,FieldPressed);
         if (!Item) Item=Find(FieldEquipment,FieldPressed);
+        if (!Item) Item=Find(FieldPouch,FieldPressed);
         if (!Item) Item=Find(FieldExternal,FieldPressed);
         if (Item)
         {
@@ -222,7 +226,9 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
             }
             // Equipping only works with the backpack alone (the server refuses it with a container open).
             else if (Target.Zone==EZone::Equipment)
-                V.bCanDrop=V.Mode==EMode::Player && (Target.Cell==2 ? IsVest(Item->Kind) : IsWeapon(Item->Kind));
+                V.bCanDrop=V.Mode==EMode::Player && (Target.Cell==2 ? IsVest(Item->Kind) :
+                    Target.Cell==PouchMount ? IsPouch(Item->Kind) : IsWeapon(Item->Kind));
+            else if (Target.Zone==EZone::Pouch) V.bCanDrop=CanPouch(FieldPouch,V.PouchSpaces,*Item,Target.Cell);
             else if (Target.Zone==EZone::Hotbar)
                 V.bCanDrop=Find(FieldExternal,FieldPressed) ? CanTakeToShortcut(FieldShortcuts,FieldPack,*Item,Target.Cell) :
                     CanBindShortcut(FieldShortcuts,FieldPack,FieldEquipment,*Item,Target.Cell);
@@ -268,6 +274,7 @@ void AShadyportPlayerController::FieldButton(int32 Action)
     const auto* Item=Find(FieldPack,FieldSelected);
     const bool InPack=Item!=nullptr;
     if (!Item) Item=Find(FieldEquipment,FieldSelected);
+    if (!Item) Item=Find(FieldPouch,FieldSelected);
     if (!Item && FieldLocalMode!=Mode(EMode::Player)) Item=Find(FieldExternal,FieldSelected);
     if (!Item) return;
     if (Action==1)
@@ -288,7 +295,7 @@ void AShadyportPlayerController::FieldButton(int32 Action)
         TransferCue(this);
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Pack),INDEX_NONE);
     }
-    else if (IsWeapon(Item->Kind) || IsVest(Item->Kind))
+    else if (IsWeapon(Item->Kind) || IsVest(Item->Kind) || IsPouch(Item->Kind))
     {
         TransferCue(this);
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Equipment),INDEX_NONE);
@@ -323,7 +330,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
     const FKey& Key=Args.Key;
     const bool Press=Args.Event==IE_Pressed || Args.Event==IE_DoubleClick;
     if (FieldSelected && !Find(FieldPack,FieldSelected) && !Find(FieldEquipment,FieldSelected) &&
-        !Find(FieldExternal,FieldSelected)) FieldSelected=0;
+        !Find(FieldPouch,FieldSelected) && !Find(FieldExternal,FieldSelected)) FieldSelected=0;
     const bool DirectMove=FieldLocalMode>Mode(EMode::Player) &&
         (Key.IsMouseButton() || Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown) &&
         ShadyportKeys::Is(EShadyportAction::FastMove,Key);
@@ -400,8 +407,11 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
     if (!FieldMouse(Position,Width,Height)) { bFieldPointerDown=false; return true; }
     const FView V=FieldView();
     const FHit Target=Hit(V,Width,Height,Position);
-    if (Press && FieldLocalMode>Mode(EMode::Player) && !bFieldPointerDown &&
-        Target.Id && (Target.Zone==EZone::Pack || Target.Zone==EZone::External))
+    // With only the backpack open, the fast move goes in and out of the pouch.
+    const bool bPouchMove=Target.Zone==EZone::Pouch ||
+        (FieldLocalMode==Mode(EMode::Player) && Target.Zone==EZone::Pack && V.PouchSpaces>0);
+    if (Press && !bFieldPointerDown && Target.Id && (bPouchMove || (FieldLocalMode>Mode(EMode::Player) &&
+        (Target.Zone==EZone::Pack || Target.Zone==EZone::External))))
     {
         for (bool Alt : {false,true})
         {
@@ -410,7 +420,8 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
             const bool Direct=Shortcut.IsMouseButton() || Shortcut==EKeys::MouseScrollUp || Shortcut==EKeys::MouseScrollDown;
             if (Direct ? Key!=Shortcut : (Key!=EKeys::LeftMouseButton || !IsInputKeyDown(Shortcut))) continue;
             FieldSelected=FieldPressed=0;
-            const EZone Destination=Target.Zone==EZone::Pack ? EZone::External : EZone::Pack;
+            const EZone Destination=Target.Zone!=EZone::Pack ? EZone::Pack : bPouchMove ? EZone::Pouch : EZone::External;
+            if (bPouchMove) TransferCue(this);
             ServerFieldMove(FieldRequest,Target.Id,Zone(Destination),INDEX_NONE);
             return true;
         }
@@ -419,7 +430,8 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         ServerFieldMove(FieldRequest,Target.Id,Zone(EZone::Hotbar),INDEX_NONE);
     // The right button runs the object's own action: use a consumable or a utility, or the same move as a click.
     else if (Key==EKeys::RightMouseButton && Press && !bFieldPointerDown && Target.Id &&
-        (Target.Zone==EZone::Pack || Target.Zone==EZone::External || Target.Zone==EZone::Equipment))
+        (Target.Zone==EZone::Pack || Target.Zone==EZone::External || Target.Zone==EZone::Equipment ||
+        Target.Zone==EZone::Pouch))
     {
         FieldSelected=Target.Id;
         FieldButton(0);
@@ -450,7 +462,8 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         if (Cell>=0)
         {
             // A drop into another zone sounds like a click transfer; a move inside the same grid stays quiet.
-            const EZone From=Find(FieldPack,Pressed) ? EZone::Pack : Find(FieldEquipment,Pressed) ? EZone::Equipment : EZone::External;
+            const EZone From=Find(FieldPack,Pressed) ? EZone::Pack : Find(FieldEquipment,Pressed) ? EZone::Equipment :
+                Find(FieldPouch,Pressed) ? EZone::Pouch : EZone::External;
             if (From!=Target.Zone && (Target.Zone!=EZone::Hotbar || From==EZone::External)) TransferCue(this);
             ServerFieldMove(FieldRequest,Pressed,Zone(Target.Zone),Cell);
         }
@@ -476,7 +489,8 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         // selected, for Enter, the right button or a shortcut key.
         FieldSelected=Target.Id;
         const auto* Packed=Find(FieldPack,Target.Id);
-        const bool Moves=FieldLocalMode!=Mode(EMode::Player) || !Packed || IsWeapon(Packed->Kind) || IsVest(Packed->Kind);
+        const bool Moves=FieldLocalMode!=Mode(EMode::Player) || !Packed || IsWeapon(Packed->Kind) || IsVest(Packed->Kind) ||
+            IsPouch(Packed->Kind);
         if (Moves && Target.Zone!=EZone::Hotbar)
         {
             FieldButton(0);

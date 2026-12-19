@@ -9,7 +9,7 @@ namespace ShadyportHUDCanvas { struct FClay; }
 namespace ShadyportFieldInventoryUI
 {
     enum class EMode : uint8 { Closed, Player, Loot, Vehicle };
-    enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action };
+    enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch };
 
     // Loot card of a weapon design at a rarity (ShadyportFieldGrid::ERarity), loaded by the design's English
     // name: /Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_<Name>_<Rarity>. A design added to
@@ -54,7 +54,9 @@ namespace ShadyportFieldInventoryUI
     struct FView
     {
         EMode Mode=EMode::Closed;
-        TArray<FItem> Pack, External, Equipment, Hotbar;
+        TArray<FItem> Pack, External, Equipment, Hotbar, Pouch;
+        // Spaces of the pouch worn, 0 without one.
+        int32 PouchSpaces=0;
         FString SourceName, SourceDetail, Notice;
         // Owner of the open container (a garage car): guild tag and player name.
         FString SourceOwnerTag, SourceOwner;

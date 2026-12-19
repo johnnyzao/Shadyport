@@ -32,6 +32,7 @@ void AShadyportPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProp
     DOREPLIFETIME(AShadyportPlayerController,bFieldReady);
     DOREPLIFETIME(AShadyportPlayerController,FieldPack);
     DOREPLIFETIME(AShadyportPlayerController,FieldEquipment);
+    DOREPLIFETIME(AShadyportPlayerController,FieldPouch);
     DOREPLIFETIME(AShadyportPlayerController,FieldShortcuts);
     DOREPLIFETIME(AShadyportPlayerController,FieldExternal);
     DOREPLIFETIME(AShadyportPlayerController,FieldTitle);
@@ -287,6 +288,7 @@ void AShadyportGameMode::CityTick(float Dt)
     }
     if (PC)
     {
+        PC->SellFieldPouch();
         if (GetNetMode()==NM_ListenServer && PC->IsLocalController()) ResetRunner(Runner);
         PC->CityReward(ShadyportCity::Thief,Sale,true);
     }

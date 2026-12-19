@@ -133,6 +133,7 @@ void AShadyportPlayerController::ResetPatioInventory(AShadyportCharacter& Runner
     CloseFieldInventory();
     FieldPack.Reset();
     FieldEquipment.Reset();
+    FieldPouch.Reset();
     FieldShortcuts.Init(0,HotbarSize(Wallet.Pack));
     if (ShadyportAlpha::Equips(GetWorld()))
     {
@@ -485,13 +486,14 @@ int32 AShadyportPlayerController::FieldLootValue() const
 {
     ShadyportTrade::Goods Loot;
     int32 Money=0;
-    for (const auto& Item : FieldPack)
-    {
-        if (Item.bPersonal) continue;
-        if (Item.Kind==Silk) ++Loot.Cloth;
-        if (Item.Kind==Watch) ++Loot.Watches;
-        if (Item.Kind==Cash) Money+=Item.Count;
-    }
+    for (const auto* Items : {&FieldPack,&FieldPouch})
+        for (const auto& Item : *Items)
+        {
+            if (Item.bPersonal) continue;
+            if (Item.Kind==Silk) ++Loot.Cloth;
+            if (Item.Kind==Watch) ++Loot.Watches;
+            if (Item.Kind==Cash) Money+=Item.Count;
+        }
     return Loot.Value()+Money;
 }
 
@@ -513,14 +515,86 @@ bool AShadyportPlayerController::GrantFieldPouch(int32 Pouch)
     return true;
 }
 
+int32 AShadyportPlayerController::FieldPouchSpaces() const
+{
+    const auto* Worn=FieldEquipment.FindByPredicate([](const FShadyportFieldItem& Item){ return IsPouch(Item.Kind); });
+    return Worn ? PouchSpaces(Worn->Kind) : 0;
+}
+
+void AShadyportPlayerController::SellFieldPouch()
+{
+    if (HasAuthority() && FieldPouch.RemoveAll([](const FShadyportFieldItem& Item){ return IsValuable(Item.Kind); })) ForceNetUpdate();
+}
+
+// The pouch is a row of spaces: cells 0 to 5 of a grid, limited by the pouch worn.
+void AShadyportPlayerController::MoveToFieldPouch(AShadyportCharacter& Runner,TArray<FShadyportFieldItem>& Source,
+    FShadyportFieldItem Item,int32 Cell)
+{
+    const int32 Spaces=FieldPouchSpaces();
+    const bool bInside=&Source==&FieldPouch;
+    if (!Spaces) { CityNotice(TEXT("Equip a pouch first")); return; }
+    if (!FitsPouch(Item.Kind)) { CityNotice(TEXT("The pouch only takes items of one cell")); return; }
+    const bool bStolen=Item.bPersonal && Item.Kind==Silk;
+    if (Item.bPersonal && !bStolen) { CityNotice(TEXT("You already keep this item when you die")); return; }
+    if (Cell<INDEX_NONE || Cell>=Spaces || (bStolen && !Cloth) || (bInside && Cell==INDEX_NONE)) return;
+    const int32 Whole=Item.Count;
+    Item.bPersonal=false;
+    for (int32 Stack=FindStack(FieldPouch,Item,Cell);Stack!=INDEX_NONE && Item.Count;
+        Stack=Cell==INDEX_NONE ? FindStack(FieldPouch,Item) : INDEX_NONE)
+    {
+        const int32 Added=FMath::Min<int32>(Item.Count,StackLimit(Item.Kind)-FieldPouch[Stack].Count);
+        FieldPouch[Stack].Count+=Added;
+        Item.Count-=Added;
+    }
+    const bool bJoined=Item.Count<Whole;
+    if (bJoined)
+    {
+        if (Item.Count) Find(Source,Item.Id)->Count=Item.Count;
+        else Remove(Source,Item.Id);
+    }
+    if (Item.Count && (!bJoined || Cell==INDEX_NONE))
+    {
+        if (Cell==INDEX_NONE) Cell=FirstFit(FieldPouch,Item);
+        if (bInside)
+        {
+            // Two objects of the pouch trade places.
+            if (auto* Other=FieldPouch.FindByPredicate([Cell](const FShadyportFieldItem& Entry){ return Entry.Cell==Cell; }))
+                Other->Cell=Item.Cell;
+            Find(FieldPouch,Item.Id)->Cell=uint8(Cell);
+        }
+        else if (Cell>=0 && Cell<Spaces && CanPlace(FieldPouch,Item,Cell))
+        {
+            if (bStolen) --Cloth;
+            Remove(Source,Item.Id);
+            Item.Cell=uint8(Cell);
+            FieldPouch.Add(Item);
+            Item.Count=0;
+        }
+        else if (!bJoined)
+        {
+            CityNotice(FieldPouch.Num()>=Spaces ? TEXT("The pouch is full") : TEXT("The item does not fit there"));
+            return;
+        }
+    }
+    // Nothing inside the pouch answers to a hotbar key.
+    if (!bInside && !Item.Count) for (int32& Key : FieldShortcuts) if (Key==Item.Id) Key=0;
+    if (&Source==Stock(FieldTarget.Get()) && IsValuable(Item.Kind))
+        if (auto* Identity=Runner.GetPlayerState<AShadyportPlayerState>(); Identity && Identity->Profile==ShadyportCity::Thief)
+            Identity->bWanted=true;
+    if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(Runner);
+    if (!bInside) CityNotice(FString::Printf(TEXT("%s · %s"),*Describe(Item.Kind).Name,TEXT("Pouch")));
+    ForceNetUpdate();
+}
+
 void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool bDrop)
 {
     if (!HasAuthority() || !bFieldReady) return;
     TArray<FShadyportFieldItem> Loss;
     for (const auto& Item : FieldPack)
         if (!Item.bPersonal && Item.Kind!=Case) Loss.Add(Item);
+    // The pouch worn stays on, with everything inside.
     for (const auto& Item : FieldEquipment)
-        if (!Item.bPersonal)
+        if (!Item.bPersonal && !IsPouch(Item.Kind))
         {
             FShadyportFieldItem Dropped=Item;
             if (Runner && IsVest(Item.Kind)) Dropped.StoredArmor=Runner->Armor;
@@ -536,11 +610,12 @@ void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool
                 PlayerState ? PlayerState->GetPlayerName() : TEXT("Operator"),Loss);
     }
     for (int32& Key : FieldShortcuts) if (Find(Loss,Key)) Key=0;
-    FieldPack.RemoveAll([](const FShadyportFieldItem& Item){ return !Item.bPersonal; });
+    // A sale or a new job takes the goods, not a spare pouch. Only a knockout drops it.
+    FieldPack.RemoveAll([bDrop](const FShadyportFieldItem& Item){ return !Item.bPersonal && (bDrop || !IsPouch(Item.Kind)); });
     if (Runner && FieldEquipment.ContainsByPredicate([](const FShadyportFieldItem& Item)
         { return !Item.bPersonal && IsVest(Item.Kind); }))
         Runner->SetPlateVest(0,true);
-    FieldEquipment.RemoveAll([](const FShadyportFieldItem& Item){ return !Item.bPersonal; });
+    FieldEquipment.RemoveAll([](const FShadyportFieldItem& Item){ return !Item.bPersonal && !IsPouch(Item.Kind); });
     FieldApplying=0;
     if (Runner) FieldDefaultWeapon(*Runner);
     ForceNetUpdate();
@@ -569,7 +644,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
     auto* External=Stock(FieldTarget.Get());
     auto* Source=Find(FieldPack,ItemId) ? &FieldPack : Find(FieldEquipment,ItemId) ? &FieldEquipment :
-        External && Find(*External,ItemId) ? External : nullptr;
+        Find(FieldPouch,ItemId) ? &FieldPouch : External && Find(*External,ItemId) ? External : nullptr;
     if (!Source) return;
     FShadyportFieldItem Item=*Find(*Source,ItemId);
     if (Source==&FieldEquipment && IsVest(Item.Kind)) Item.StoredArmor=Runner->Armor;
@@ -582,6 +657,17 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             CityNotice(TEXT("Only the thief can collect valuables to extract"));
             return;
         }
+    }
+
+    if (Zone==EZone::Pouch)
+    {
+        MoveToFieldPouch(*Runner,*Source,Item,Cell);
+        return;
+    }
+    if (Zone==EZone::Hotbar && Source==&FieldPouch)
+    {
+        CityNotice(TEXT("Take the item out of the pouch first"));
+        return;
     }
 
     if (Zone==EZone::Hotbar)
@@ -646,10 +732,11 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         if (Cell==INDEX_NONE)
         {
             if (IsVest(Item.Kind)) Cell=2;
+            else if (IsPouch(Item.Kind)) Cell=PouchMount;
             else Cell=IsPistol(Item.Kind) ? 1 : 0;
         }
         // Primary mount: any weapon but a pistol. Secondary mount: pistols only.
-        if ((Cell!=2 || !IsVest(Item.Kind)) && (!IsWeapon(Item.Kind) || Cell!=(IsPistol(Item.Kind) ? 1 : 0)))
+        if ((Cell!=2 || !IsVest(Item.Kind)) && (Cell!=PouchMount || !IsPouch(Item.Kind)) && (!IsWeapon(Item.Kind) || Cell!=(IsPistol(Item.Kind) ? 1 : 0)))
         {
             CityNotice(TEXT("Incompatible equipment slot"));
             return;
@@ -657,6 +744,11 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         if (Item.Cell==Cell && Source==Destination) return;
         const auto* Identity=Runner->GetPlayerState<AShadyportPlayerState>();
         if (!Identity || (Identity->Profile==ShadyportCity::Civil && IsWeapon(Item.Kind))) return;
+        if (IsPouch(Item.Kind) && FieldPouch.Num()>PouchSpaces(Item.Kind))
+        {
+            CityNotice(TEXT("Your items do not fit in that pouch"));
+            return;
+        }
         auto* Occupied=FieldEquipment.FindByPredicate([Cell](const FShadyportFieldItem& P){return P.Cell==Cell;});
         int32 ReplacedWeapon=0;
         if (Occupied)
@@ -689,6 +781,13 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             Item.Cell=uint8(Cell);
             FieldEquipment.Add(Item);
         }
+        if (IsPouch(Item.Kind))
+        {
+            // A smaller pouch closes up the gaps between the objects.
+            const int32 Spaces=PouchSpaces(Item.Kind);
+            if (FieldPouch.ContainsByPredicate([Spaces](const FShadyportFieldItem& P){return P.Cell>=Spaces;}))
+                for (int32 I=0;I<FieldPouch.Num();++I) FieldPouch[I].Cell=uint8(I);
+        }
         if (IsVest(Item.Kind))
         {
             // Keep the moved item and its identity, including for personal vests.
@@ -718,6 +817,11 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         return;
     }
 
+    if (Source==&FieldEquipment && IsPouch(Item.Kind) && FieldPouch.Num())
+    {
+        CityNotice(TEXT("Empty the pouch before taking it off"));
+        return;
+    }
     const auto MarkWanted=[Runner]
     {
         if (auto* Identity=Runner->GetPlayerState<AShadyportPlayerState>(); Identity && Identity->Profile==ShadyportCity::Thief)

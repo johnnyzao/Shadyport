@@ -37,6 +37,13 @@ namespace ShadyportFieldGrid
     // The pouch, one kind per rarity: Epic, Covert and Legendary. 80 to 84 are kept for ammunition.
     inline constexpr uint8 PouchBase=85, PouchCount=3;
     inline bool IsPouch(uint8 K) { return K>=PouchBase && K<PouchBase+PouchCount; }
+    // Spaces of a worn pouch, one object each: 2, 4 and 6. What is inside, and the pouch worn, survive a knockout.
+    inline constexpr int32 PouchCapacity=2*PouchCount;
+    inline int32 PouchSpaces(uint8 K) { return IsPouch(K) ? 2*(K-PouchBase+1) : 0; }
+    // The mount of the pouch in the equipment, after the two weapons and the vest.
+    inline constexpr int32 PouchMount=3;
+    // Only objects of one cell go inside.
+    bool FitsPouch(uint8 Kind);
     int32 HotbarSize(int32 Pack);
     bool AcceptsShortcut(int32 Cell,uint8 Kind);
     int32 FreeShortcut(const TArray<int32>& Keys,uint8 Kind);
@@ -84,6 +91,8 @@ namespace ShadyportFieldGrid
     int32 StackLimit(uint8 Kind);
     // The stack with room for this item: the one under its footprint at Cell, or the first one without a cell.
     int32 FindStack(const TArray<FShadyportFieldItem>& Items,const FShadyportFieldItem& Item,int32 Cell=INDEX_NONE);
+    // Whether the pouch takes this object at this space: an empty one, a stack with room or, inside the pouch, a swap.
+    bool CanPouch(const TArray<FShadyportFieldItem>& Pouch,int32 Spaces,const FShadyportFieldItem& Item,int32 Cell);
     // Adds units to the open stacks first and then to new ones. Nothing changes when they do not all fit.
     bool AddUnits(TArray<FShadyportFieldItem>& Items,uint8 Kind,int32 Units,bool bPersonal,TFunctionRef<int32()> NextId);
 }
