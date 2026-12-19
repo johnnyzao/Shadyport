@@ -4,6 +4,8 @@ Ctrl agacha enquanto estiver premido. Agachado é a postura mais baixa. A veloci
 
 Para deslizar, prime Ctrl durante o sprint no chão, já a pelo menos 640 cm/s. A trajetória determina se o deslize é frontal ou lateral. Dura até 0,54 s. Mantém Ctrl para terminar agachado ou larga para te levantares se houver espaço.
 
+**Disparar a correr.** Um novo clique de disparo com a tecla de correr premida cancela o sprint e dispara logo, no chão ou a meio de um salto. No ar conserva-se o balanço. No chão a velocidade passa à de corrida normal enquanto disparas. Com a tecla ainda premida, o sprint volta 0,45 s depois do último tiro. Voltar a premir a tecla de correr durante o disparo larga o gatilho e retoma o sprint.
+
 **Agachar** e **Deslizar** são ações separadas em **Definições → Teclas**. Partilham Ctrl por defeito e podem ter a mesma tecla. Com teclas diferentes, a de agachar nunca desliza, mesmo em corrida, e a de deslizar só atua durante o sprint e termina de pé, salvo se a tecla de agachar estiver premida ou faltar espaço. Para as voltar a juntar, atribui a mesma tecla às duas. Os perfis antigos conservam nas duas ações a tecla que tinham.
 
 O ensaio `Tests/Walkthrough.ps1 -Scenario LocomotionTest -Render -Fps 60 -NoCapture` verifica Ctrl em repouso com e sem Shift, deslocação agachada e deslizes em corrida. Para rede, acrescenta `-Pair -LagMs 50` e repete com `-ClientLocomotion`.

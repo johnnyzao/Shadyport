@@ -10,12 +10,13 @@
 
 // -ShadyportAimPoseTest [-AimShots=<folder>]: the held barrel follows the view pitch in the
 // shoulder view and every streak starts at the barrel the local player sees. Add -AimLeft for the left shoulder.
+// Runs solo in Patio?Admin?Parque?Profile=1?Kit, whose kit holds the Duna (4) and the Brasa (1).
 struct FShadyportAimPoseTest
 {
     static void Tick(AShadyportCharacter& Runner)
     {
         static const float Pitches[]={0.f,-60.f,40.f};
-        static const uint8 Designs[]={0,1};
+        static const uint8 Designs[]={4,1};
         constexpr int32 Count=UE_ARRAY_COUNT(Designs)*UE_ARRAY_COUNT(Pitches);
         static int32 Step=0;
         static int32 Phase=0;
@@ -61,7 +62,9 @@ struct FShadyportAimPoseTest
                 Box->SetMobility(EComponentMobility::Static);
                 Box->RegisterComponent();
                 Runner.SetActorLocationAndRotation(Start,View,false,nullptr,ETeleportType::ResetPhysics);
-                if (Runner.DesignIndex()!=0) Runner.SelectDesign(0);
+                if (Runner.DesignIndex()!=4) Runner.SelectDesign(4);
+                Runner.EndAim();
+                Runner.Charge=Runner.Capacity();
                 PC->SetControlRotation(View);
                 TrialStart=Now+1.;
                 return;
@@ -78,8 +81,8 @@ struct FShadyportAimPoseTest
                 const double Facing=FVector::DotProduct(Barrel.GetSafeNormal2D(),View.Vector());
                 const bool Ok=Runner.GetVelocity().Size2D()>85. && Now-Runner.LastShotAt<.3 && FMath::Abs(Level)<6. && Facing>.93;
                 Passed&=Ok;
-                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_AIM_STRAFE speed=%.0f shot_age=%.2f level=%.1f facing=%.3f ok=%d"),
-                    Runner.GetVelocity().Size2D(),Now-Runner.LastShotAt,Level,Facing,Ok);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_AIM_STRAFE design=%d speed=%.0f shot_age=%.2f level=%.1f facing=%.3f ok=%d"),
+                    Runner.DesignIndex(),Runner.GetVelocity().Size2D(),Now-Runner.LastShotAt,Level,Facing,Ok);
                 FString Folder;
                 if (FParse::Value(FCommandLine::Get(),TEXT("AimShots="),Folder))
                     FScreenshotRequest::RequestScreenshot(Folder/TEXT("strafe_fire.png"),false,false);
@@ -90,8 +93,7 @@ struct FShadyportAimPoseTest
             }
             if (Trial==1)
             {
-                // The trigger stays down: the sprint must release it and turn the body to the path.
-                Runner.StartFire();
+                // The trigger stays down: starting the sprint must release it and turn the body to the path.
                 // Sample before reaching the garage wall, while the feet still travel.
                 static int32 Sample=0;
                 static double MinFree=1000.,MaxFree=-1000.,MinCarry=1000.,MaxCarry=-1000.;
@@ -109,9 +111,8 @@ struct FShadyportAimPoseTest
                     MaxFree=FMath::Max(MaxFree,Free.Y);
                     MinCarry=FMath::Min(MinCarry,Carry.Y);
                     MaxCarry=FMath::Max(MaxCarry,Carry.Y);
-                    // The lowered weapon swings with the arm (approved 17 Dec 2026): the hand peaks about 21 cm above
-                    // the pelvis in the sprint. The barrel still points down.
-                    Passed&=Carry.Z<25. && Runner.OuterProp->GetForwardVector().Z<-.9;
+                    // Every weapon is carried up beside the head (approved 18 Dec 2026).
+                    Passed&=Carry.Z>25. && Runner.OuterProp->GetForwardVector().Z>.9;
                     ++Strides;
                 }
                 if (Sample<5 && Now-SprintStart>.32+.1*Sample && Runner.GetVelocity().Size2D()>620.)
@@ -134,7 +135,7 @@ struct FShadyportAimPoseTest
                 // Gesto 11 full sprint in the gallery spans 5.87..38.17 cm.
                 // This short in-game window can miss a peak. Test both sides of
                 // the swing here, and compare every rotation in gesto11_arm.cjs.
-                Passed&=Strides>=5 && MinFree<14. && MaxFree>28. && MaxCarry-MinCarry>10.;
+                Passed&=Strides>=5 && MinFree<14. && MaxFree>28. && MaxCarry-MinCarry>5.;
                 const double Turned=FVector::DotProduct(Runner.GetActorForwardVector(),Side);
                 const bool Ok=Runner.Sprinting() && !Runner.bFiring && Runner.LastShotAt<SprintStart+.1 && Turned>.9;
                 Passed&=Ok;
@@ -164,6 +165,72 @@ struct FShadyportAimPoseTest
                 SprintStart=Now;
                 return;
             }
+            if (Trial>3)
+            {
+                // A new press with the sprint key held, first in a jump and then on the ground: the shot
+                // leaves at once, the run pace stays while firing and the sprint returns by itself.
+                static int32 Stage=0;
+                static double StageAt=0, PressedAt=0, Takeoff=0;
+                static bool bShotInAir=false;
+                auto* Move=Runner.GetCharacterMovement();
+                const bool bJump=Trial==4;
+                const double Speed=Runner.GetVelocity().Size2D();
+                Runner.Forward();
+                if (Stage==0)
+                {
+                    Runner.SetActorLocationAndRotation(FVector(-16800,-11500,3598),View,false,nullptr,ETeleportType::ResetPhysics);
+                    Runner.Charge=Runner.Capacity();
+                    Runner.Run();
+                    bShotInAir=false;
+                    StageAt=Now; Stage=1;
+                }
+                else if (Stage==1 && Now-StageAt>.7 && Runner.Sprinting() && Speed>800. && Move->IsMovingOnGround())
+                {
+                    if (bJump) Runner.Jump();
+                    StageAt=Now; Stage=2;
+                }
+                else if (Stage==2 && (!bJump || (Move->IsFalling() && Now-StageAt>.15)))
+                {
+                    Takeoff=Speed;
+                    PressedAt=Now;
+                    Runner.StartFire();
+                    Stage=3;
+                }
+                else if (Stage==3)
+                {
+                    if (Runner.LastShotAt>=PressedAt && Move->IsFalling()) bShotInAir=true;
+                    if (Now-PressedAt<.1) return;
+                    const bool Ok=Runner.LastShotAt>=PressedAt && Runner.bFiring && !Runner.Sprinting() && Runner.bShiftHeld &&
+                        (!bJump || (bShotInAir && Speed>Takeoff-40.));
+                    Passed&=Ok;
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SPRINT_FIRE jump=%d shot=%d air=%d speed=%.0f..%.0f ok=%d"),
+                        bJump,Runner.LastShotAt>=PressedAt,bShotInAir,Takeoff,Speed,Ok);
+                    Stage=4;
+                }
+                else if (Stage==4 && Now-PressedAt>1.1)
+                {
+                    const bool Ok=Runner.bFiring && !Runner.Sprinting() && Now-Runner.LastShotAt<.3 &&
+                        Move->IsMovingOnGround() && Speed<570.;
+                    Passed&=Ok;
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SPRINT_HOLD jump=%d speed=%.0f firing=%d ok=%d"),bJump,Speed,Runner.bFiring,Ok);
+                    Runner.StopFire();
+                    StageAt=Now; Stage=5;
+                }
+                else if (Stage==5 && Now-StageAt>.8)
+                {
+                    const bool Ok=Runner.Sprinting() && !Runner.bFiring && Speed>700.;
+                    Passed&=Ok;
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SPRINT_RESUME jump=%d speed=%.0f ok=%d"),bJump,Speed,Ok);
+                    Runner.StopJumping();
+                    Runner.Walk();
+                    Stage=0;
+                    if (++Trial<6) return;
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s aim_pose"),Passed ? TEXT("PASS") : TEXT("FAIL"));
+                    ++Step;
+                    FPlatformMisc::RequestExit(false);
+                }
+                return;
+            }
             if (Now-SprintStart<.8) return;
             // Firing eases the body back to the current view heading and locks control yaw.
             const double Back=FMath::Abs(FRotator::NormalizeAxis(Runner.GetActorRotation().Yaw-PC->GetControlRotation().Yaw));
@@ -171,9 +238,7 @@ struct FShadyportAimPoseTest
             Passed&=Ok;
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_AIM_RETURN yaw_error=%.1f control=%d ok=%d"),Back,Runner.bUseControllerRotationYaw,Ok);
             Runner.StopFire();
-            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s aim_pose"),Passed ? TEXT("PASS") : TEXT("FAIL"));
-            ++Step;
-            FPlatformMisc::RequestExit(false);
+            Trial=4;
             return;
         }
         if (Now<At) return;

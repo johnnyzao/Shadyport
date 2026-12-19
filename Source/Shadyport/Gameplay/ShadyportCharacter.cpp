@@ -257,7 +257,7 @@ void AShadyportCharacter::DuckOrSlide()
     Duck();
 }
 void AShadyportCharacter::Stand(){ bDuckHeld=false; if (LowMove.Kind==EShadyportLowMove::None) UnCrouch(); }
-void AShadyportCharacter::Run(){ bShiftHeld=true; UpdatePace(); }
+void AShadyportCharacter::Run(){ bShiftHeld=true; bFireBreaksSprint=false; UpdatePace(); }
 void AShadyportCharacter::Walk(){ bShiftHeld=false; UpdatePace(); }
 float AShadyportCharacter::SprintSpeed() const
 {
@@ -275,7 +275,7 @@ float AShadyportCharacter::ApplyPaceLimit(uint8 Mode)
 }
 void AShadyportCharacter::UpdatePace()
 {
-    const uint8 Mode=bSlowHeld || (bShiftHeld && bAiming) ? 3 : bAiming ? 2 : bShiftHeld ? 1 : 0;
+    const uint8 Mode=bSlowHeld || (bShiftHeld && bAiming) ? 3 : bAiming ? 2 : bShiftHeld && !bFireBreaksSprint ? 1 : 0;
     PaceMode=Mode;
     auto* Move=GetCharacterMovement();
     const float PreviousSpeed=Move->MaxWalkSpeed;
@@ -391,7 +391,9 @@ void AShadyportCharacter::StartFire()
         return;
     }
     if (!OnFootNow() || HasCase()) return;
-    if (bFiring || ReloadUntil || Clock()<EquipUntil || Sprinting()) return;
+    if (bFiring || ReloadUntil || Clock()<EquipUntil) return;
+    // A new press wins over a held sprint, on the ground or in a jump. The pace drops this tick.
+    bFireBreaksSprint=bShiftHeld;
     bFiring=true;
     PressModel=DesignIndex();
     bPressPending=Clock()>=NextAttempt && !BurstLeft;
@@ -718,13 +720,17 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     if (bRunDown && !bShiftHeld) bRecoveredRun=bShiftHeld=true;
     if (!bRunDown && bRecoveredRun) bRecoveredRun=bShiftHeld=false;
     bSlowHeld=PC && !PC->SettingsOpen() && ShadyportKeys::Down(PC,EShadyportAction::Slow);
+    const bool bTriggerBlocked=bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || ReloadUntil || Now<EquipUntil ||
+        ShadyportTrade::Wear(Consuming) || (Identity && Identity->Profile==ShadyportCity::Civil) || (PC && PC->SettingsOpen());
+    // A sprint key still held takes over again once the shots and their held pose are over.
+    if (bTriggerBlocked || (!bFiring && !bPressPending && !BurstLeft && Now-LastShotAt>=ShadyportFps::ShotHold))
+        bFireBreaksSprint=false;
     UpdatePace();
     MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
     Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);
     const auto& Pattern=ShadyportFps::Patterns[DesignIndex()];
-    // Walking keeps the trigger. A sprint releases it; the player presses again after the sprint.
-    if (bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || ReloadUntil || Now<EquipUntil || Sprinting() || ShadyportTrade::Wear(Consuming) ||
-        (Identity && Identity->Profile==ShadyportCity::Civil) || (PC && PC->SettingsOpen()))
+    // Walking keeps the trigger. Starting a sprint releases it; a new press breaks the sprint.
+    if (bTriggerBlocked || Sprinting())
     {
         bFiring=false;
         bPressPending=false;
