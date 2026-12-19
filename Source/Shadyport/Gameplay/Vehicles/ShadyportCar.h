@@ -73,7 +73,13 @@ public:
     void RegisterPulse(uint64 Anchor,bool CountDamage=true);
     int32 CriticalCount() const { return MotorHits+ReserveHits; }
     bool ReadPit(uint64 Anchor,FVector& Point,FVector& Normal,bool& Glass) const;
-    float Turn = 0;
+    // Replicate steering input even at rest, when the physics rack is centred.
+    UPROPERTY(Replicated) float Turn = 0;
+    // The animation task can finish on either side of the PostPhysics tick.
+    // Keep the angle sent to the wheel available until the frame ends.
+    float Handwheel=0;
+    float SteeringPose() const { return SteeringFrame==GFrameCounter ? RenderedHandwheel : Handwheel; }
+    USceneComponent* CabinFrame() const;
     UPROPERTY(Replicated) float Gas = 0;
     bool Brake = false;
     double InputTime = 0;
@@ -174,6 +180,7 @@ private:
     UPROPERTY() TObjectPtr<class UBoxComponent> Hull;
     UPROPERTY() TArray<TObjectPtr<UBoxComponent>> FleetCollision;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Body;
+    UPROPERTY() TObjectPtr<class UStaticMeshComponent> SteeringWheel;
     UPROPERTY() TObjectPtr<class UStaticMesh> OriginalBody;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Lenses;
     UPROPERTY() TObjectPtr<class UStaticMesh> OriginalGlass;
@@ -267,4 +274,6 @@ private:
 
     FVector Smooth=FVector::ZeroVector;
     float SmoothYaw=0;
+    float RenderedHandwheel=0;
+    uint64 SteeringFrame=MAX_uint64;
 };
