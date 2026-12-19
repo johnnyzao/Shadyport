@@ -17,6 +17,7 @@
 #include "ShadyportImpactRules.h"
 #include "ShadyportRiseClip.h"
 #include "ShadyportSnortClip.h"
+#include "ShadyportMedkit.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/IConsoleManager.h"
 
@@ -1918,7 +1919,10 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         const bool bSnort=ShadyportConsume::For(Runner->SupplyInHand())==ShadyportConsume::EGesture::Snort;
         const double Snort=ShadyportSnortClip::Seconds();
         const double At=Runner->Consuming ? Snort*ShadyportConsume::Progress(Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock()) : .8;
-        if (!bSnort || !ShadyportSnortClip::Apply(*Mesh,GetEditableComponentSpaceTransforms(),At,1.))
+        const bool bCostelas=ShadyportConsume::For(Runner->SupplyInHand())==ShadyportConsume::EGesture::Kit &&
+            ShadyportMedkit::Apply(*Mesh,GetEditableComponentSpaceTransforms(),
+                ShadyportConsume::Progress(Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock()),Runner->GetVelocity().Size2D());
+        if (!bCostelas && (!bSnort || !ShadyportSnortClip::Apply(*Mesh,GetEditableComponentSpaceTransforms(),At,1.)))
             ApplyConsumeArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner);
     }
     // A clip that starts or ends in one frame (the end of a reload, a weapon swap, a new crouch clip) would

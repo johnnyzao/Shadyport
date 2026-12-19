@@ -5,6 +5,7 @@
 #include "ShadyportTradeRules.h"
 #include "ShadyportBodyMesh.h"
 #include "ShadyportSnortClip.h"
+#include "ShadyportMedkit.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/UObjectHash.h"
@@ -80,6 +81,9 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
     const uint8 Item=ShowConsumeGesture() ? SupplyInHand() : 0;
     const auto Gesture=ShadyportConsume::For(Item);
     const bool bUsing=Gesture!=ShadyportConsume::EGesture::None;
+    const bool bKit=Gesture==ShadyportConsume::EGesture::Kit && !bRagdoll && OnFootNow();
+    const bool bCostelas=(bKit || bSupplyShown) && ShadyportMedkit::Props(*this,bKit,
+        bKit ? ShadyportConsume::Progress(ConsumeStart,ConsumeEnd,Clock()) : 0.);
     if (!bUsing && !bSupplyShown)
     {
         // Parent visibility changes propagate to children when switching poses.
@@ -116,7 +120,7 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
         (!bInject || ShadyportConsume::SyringeHeld(Phase)) && (!bSnort || bBag);
     // Follow the own-body hiding in tight corners, which only walks the components that existed at the time.
     if (BodySupply->bOwnerNoSee!=GetMesh()->bOwnerNoSee) BodySupply->SetOwnerNoSee(GetMesh()->bOwnerNoSee);
-    BodySupply->SetVisibility(bUsing && bProp && !bRagdoll);
+    BodySupply->SetVisibility(bUsing && bProp && !bRagdoll && !bCostelas);
     if (Gesture==ShadyportConsume::EGesture::Repair && bUsing && bProp &&
         BodySupply->GetStaticMesh()->GetFName()==TEXT("SM_Estiva"))
     {

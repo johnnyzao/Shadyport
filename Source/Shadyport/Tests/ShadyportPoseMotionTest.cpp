@@ -62,7 +62,7 @@ namespace ShadyportPoseSkin
         if (!Lod) return;
         const FSkinWeightVertexBuffer& Weights=*Worn->GetSkinWeightBuffer(0);
         const auto& Ref=Worn->GetSkeletalMeshAsset()->GetRefSkeleton();
-        const uint32 Every=FCString::Strncmp(Case,TEXT("plate_"),6)==0 ? 1 : 3;
+        const uint32 Every=(FCString::Strcmp(Case,TEXT("medkit"))==0 || FCString::Strncmp(Case,TEXT("plate_"),6)==0) ? 1 : 3;
         TArray<FVector3f> Rest;
         ShadyportSkinSample::Bind(*Worn,Rest);
         const FString Base=Folder/TEXT("skin");
@@ -344,6 +344,47 @@ struct FShadyportPoseMotionTest
 
     static void Tick(AShadyportCharacter& R)
     {
+        static const bool bMedkit=FParse::Param(FCommandLine::Get(),TEXT("PoseMedkit"));
+        if (bMedkit)
+        {
+            static double Start=-1.;
+            static FString Skin,Shots;
+            static int32 Shot=0,Speed=0;
+            const double Now=R.Clock();
+            if (!R.GetController() || R.GetWorld()->GetTimeSeconds()<2.) return;
+            if (Start<0.)
+            {
+                FParse::Value(FCommandLine::Get(),TEXT("PoseSkin="),Skin);
+                FParse::Value(FCommandLine::Get(),TEXT("PoseShots="),Shots);
+                FParse::Value(FCommandLine::Get(),TEXT("MedkitSpeed="),Speed);
+                Start=Now+.6;
+            }
+            const double Duration=FParse::Param(FCommandLine::Get(),TEXT("MedkitHeavy")) ? 5.5 : 5.;
+            const double Age=Now-Start;
+            R.ConsumeStart=Start;
+            R.ConsumeEnd=Start+Duration;
+            R.Consuming=Age>=0. && Age<Duration ? uint8(ShadyportTrade::Posto) : 0;
+            if (Speed>0)
+            {
+                R.GetCharacterMovement()->MaxWalkSpeed=Speed;
+                R.AddMovementInput(R.GetActorForwardVector(),1.,true);
+            }
+            if (Age>=0. && Age<Duration && !Skin.IsEmpty())
+                ShadyportPoseSkin::Dump(R,*R.GetMesh(),Skin,TEXT("medkit"),0,Age);
+            static constexpr double Keys[]={.35,.85,1.55,2.1,2.8,3.55,4.27,4.75,5.25};
+            if (Shot<UE_ARRAY_COUNT(Keys) && Age>=Keys[Shot]*Duration/5.)
+            {
+                int32 Visible=0;
+                TInlineComponentArray<UStaticMeshComponent*> Parts(&R);
+                for (auto* Part:Parts)
+                    if (Part->GetName().StartsWith(TEXT("Posto")) && Part->IsVisible() && !Part->bHiddenInGame) ++Visible;
+                UE_LOG(LogTemp,Display,TEXT("POSE_MEDKIT shot=%d age=%.3f speed=%.1f props=%d"),Shot,Age,R.GetVelocity().Size2D(),Visible);
+                if (!Shots.IsEmpty()) FScreenshotRequest::RequestScreenshot(Shots/FString::Printf(TEXT("medkit_%02d.png"),Shot),false,false);
+                ++Shot;
+            }
+            if (Age>Duration+.6) FPlatformMisc::RequestExit(false);
+            return;
+        }
         static const bool bPlateCapture=FParse::Param(FCommandLine::Get(),TEXT("PosePlate"));
         if (bPlateCapture) { PlateTick(R); return; }
         // Observe actual controller inputs without replacing the locomotion under test.
