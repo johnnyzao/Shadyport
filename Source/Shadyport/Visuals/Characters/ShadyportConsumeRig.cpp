@@ -61,9 +61,7 @@ namespace
 
 uint8 AShadyportCharacter::SupplyInHand() const
 {
-    if (Consuming) return Consuming;
-    const auto* PC=Cast<AShadyportPlayerController>(GetController());
-    return PC && IsLocallyControlled() && !Out() && !HasCase() ? PC->HeldSupply() : 0;
+    return Consuming;
 }
 
 bool AShadyportCharacter::ShowConsumeGesture() const
@@ -71,7 +69,6 @@ bool AShadyportCharacter::ShowConsumeGesture() const
     if (Out() || !SupplyInHand()) return false;
     // Knocked: only the legendary syringe, injected even while crawling.
     if (Downed() && SupplyInHand()!=ShadyportTrade::Seringa) return false;
-    if (!Consuming) return true;
     const double Now=Clock();
     // Give attacks the hands without changing the replicated application timer.
     return Now<ConsumeEnd && Now-(IsLocallyControlled() ? LastShotAt : RemoteAt)>.3;

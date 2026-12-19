@@ -15,7 +15,7 @@ def exercise(probe):
     probe.tap("Three")
     probe.tap("Escape")
     assert probe.tap("Three")["gesture"] == 19
-    active = probe.until(lambda s: s["meshes"] == 2, "plate in hands")
+    active = probe.until(lambda s: s["meshes"] == 1, "plate in hands")
     hit = probe.run("health 55")
     stopped = probe.until(lambda s: not any(s[k] for k in ("applying", "gesture", "meshes")), "interruption")
     assert min(hit["hp"], stopped["hp"]) < active["hp"], stopped
