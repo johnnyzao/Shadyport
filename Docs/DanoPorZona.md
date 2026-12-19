@@ -10,7 +10,7 @@ Os valores abaixo são decisões de equilíbrio do Shadyport para personagens co
 | Brasa | Pistola convencional | 27 | 20 | 17 | 15 | 1 |
 | Salina | Shotgun convencional | 13 | 12 | 10 | 8 | até 7 |
 | Falésia | Sniper convencional | 150 | 95 | 73 | 62 | 1 |
-| Duna | Carabina de rajada | 35 | 28 | 24 | 21 | 1 por evento da série |
+| Duna | Espingarda automática, 400 tiros/min | 35 | 28 | 24 | 21 | 1 |
 | Norte | SMG convencional | 22 | 15 | 13 | 11 | 1 |
 | Basalto | Shotgun de tiro único | 10 | 9 | 8 | 7 | até 7 |
 

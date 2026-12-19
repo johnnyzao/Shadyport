@@ -1957,13 +1957,14 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             if (!bMotionFree) PlaceHeldModel(Bones,Ref);
         }
     }
-    // The support hand takes the Breaker's and the Crag's handguard when the sights come up.
+    // The support hand takes the Breaker's, the Crag's and the Dune's handguard when the sights come up.
     const float SupportWeight=ShootWeight*float(1.-SlidePose);
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && (Runner->DesignIndex()==0 || Runner->DesignIndex()==3) && SupportWeight>0.f &&
+    const bool bSupportGrip=Runner && (Runner->DesignIndex()==0 || Runner->DesignIndex()==3 || Runner->DesignIndex()==4);
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && bSupportGrip && SupportWeight>0.f &&
         MirrorWeight<1.f && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
     {
         // Raised weapon: the left hand closes round the handguard, as in the camera arms (ShadyportSupportGrip).
-        // Only the Breaker and the Crag for now; the other weapons keep the clip's hand.
+        // Only the Breaker, the Crag and the Dune for now; the other weapons keep the clip's hand.
         static const FName GripName(TEXT("HandGrip_R"));
         const FReferenceSkeleton& Ref=Mesh->GetRefSkeleton();
         const USkeletalMeshSocket* Socket=Mesh->FindSocket(GripName);
@@ -1972,6 +1973,14 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         if (Pose.IsValidIndex(Grip))
             ShadyportSupportGrip::Apply(Pose,Ref,HeldGrip*(Socket ? Socket->GetSocketLocalTransform() : FTransform::Identity)*Pose[Grip],
                 Runner->DesignIndex(),SupportWeight*(1.f-MirrorWeight));
+    }
+    // On the left shoulder the right hand is the support one, and closes round the model where it was placed.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && bSupportGrip && SupportWeight*MirrorWeight>0.f &&
+        Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
+    {
+        if (const auto* Held=HeldModel.Get(); Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None)
+            ShadyportSupportGrip::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),
+                Runner->DesignIndex(),SupportWeight*MirrorWeight,true);
     }
     // Crag: once the magazine is in, the right hand works the bolt while the model stays where it was held.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->DesignIndex()==ShadyportBolt::Design &&

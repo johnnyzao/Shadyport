@@ -1,7 +1,13 @@
 # Dune · handoff para integração (18/12/2026)
 
 A nova **Dune** (rifle automático de madeira e aço, conceito `output/concepts/icon_ak47.jpg`) substitui o modelo da arma com o id interno **`Duna`**. O id e o slot mantêm-se.
-**Estado: validado pelo jogador a 18/12/2026** (modelo, materiais e som). A integração no jogo está autorizada. Nada foi integrado. `Source/`, `Config/` e `Content/` não foram tocados e o Unreal não foi aberto. A preview é **provisória**, porque usa o render do browser e não do Unreal. Falta validar no motor.
+**Estado: integrada na `main` (commit 78c5349, 18/12/2026) e aprovada pelo jogador a 19/12/2026.** A 19/12/2026 o jogador pediu menos cadência: passou de 600 para **400 tiros por minuto** (`DunaInterval=.150`), com o mesmo dano. A menos de 100 m dá cerca de 233 de dano por segundo, contra 240 da Breaker.
+
+**Medição das mãos a 19/12/2026** (malha visível, captura `carry-catalog-control` de 18/12, cinco poses em cada ombro, 7 fotogramas por caso, um vértice em cada três; tolerância de 1,2 cm):
+- Pega corrigida a 19/12 em `Estaleiro::BodyGrip` (deslocamento `1.4, -1.5, 4.1` e 3,8° de guinada) e mão de apoio ligada em `ShadyportBodyMesh.cpp`, com `B 3.1` na tabela de `ShadyportSupportGrip.cpp`. O jogador aprovou os dois ombros a 19/12.
+- Medido no Pátio depois da correção, numa cópia isolada da `main` (limite 1,2 cm): a apontar no ombro direito, a mão de apoio fecha no guarda-mão e entra 1,0 cm no máximo. Fora da recarga e do sacar, a mão da arma entra 1,1 a 1,4 cm (antes 2,4 a 2,6). Parado, o antebraço entra 0,1 cm (antes 2,4).
+- Por corrigir: o antebraço na coronha em corrida e sprint (até 2,4 cm), agachado a andar (até 2,8 cm) e ao sacar (até 2,8 cm). No ombro esquerdo, a mão de apoio já fecha como no direito (`ShadyportSupportGrip::Apply` com `bRight`, para a Breaker, a Crag e a Dune). Nas sete armas, a diferença entre ombros a apontar é de 0,3 cm no máximo.
+- Da recarga só foi medido o último meio segundo (mão da arma até 1,8 cm).
 
 > **A regra de tiro muda:** a Duna é hoje de rajada (`FpsRules {Burst, 0.58 s, 1, 0.015}`, `BurstInterval 0.103 s`). A Dune passa a **automática a 600 rpm (0,1 s)**. **Aprovada pelo jogador a 18/12/2026.** Proposta: `Repeat` a 0,1 s, como a Vaga em `Repeat` a 0,146 s. O carregador de 24 balas e a recarga de 1,32 s ficam como estão.
 
@@ -40,7 +46,7 @@ Ids do Tripo: tarefa de imagem para modelo `01a2887e-6331-7ce4-9306-f58f8a50e06b
 | Origem | Centro da bbox e cano em −X no GLB | No punho, com o cano em +X |
 | Peças | Peça móvel recortada no bake (`ReloadBake`) | Carregador e alavanca já separados na malha |
 
-## Pegas e offsets (valores para `ShadyportEstaleiro.h` e `ShadyportViewArms.cpp`, ainda por aplicar)
+## Pegas e offsets (valores para `ShadyportEstaleiro.h` e `ShadyportViewArms.cpp`, já aplicados)
 
 - **`Centre` (ModelGrip):** a Duna usa `{18, 0, 4}` com origem no centro da bbox. Para a Dune:
   - com o pivot no punho deste FBX: **`Centre = {1, 0, 0}`**;

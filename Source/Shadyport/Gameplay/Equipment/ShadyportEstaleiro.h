@@ -70,6 +70,13 @@ namespace Estaleiro
         // Crag: measured on the street body. The hand closes lower and further back on the grip, the index
         // reaches the trigger and the butt rests on the shoulder.
         if (Model==3) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(4.4,-2.25,3.85)));
+        // Dune: measured on the street body. The hand comes down from the receiver to the grip, the forearm
+        // clears the stock and the turn cancels the 3.8 degrees the barrel had off the line of aim.
+        if (Model==4)
+        {
+            Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(1.4,-1.5,4.1)));
+            Grip.SetRotation(Grip.GetRotation()*FRotator(0,3.8,0).Quaternion());
+        }
         return Grip;
     }
     inline void AttachModel(UStaticMeshComponent* Item,int32 Model,bool bBody=false)

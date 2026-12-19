@@ -1,4 +1,4 @@
-# Dune · edições de integração (preparadas a 18/12/2026, por aplicar)
+# Dune · edições de integração (preparadas e aplicadas a 18/12/2026, commit 78c5349)
 
 Aprovado pelo jogador: modelo e materiais, passagem a **automático a 600 rpm**, disparo **Fundição na tomada A**, vazio **Fundição** e recarga **Direto 06**.
 Atualizado depois de a Breaker terminar: o patch mínimo é a **linha da Duna (1)**, a **cadência automática (3 e 4)** e a **pega da mão de apoio (6)**. A 2 (tradução) e a 5 (comentário) acompanham estas edições, e a 8 (acessórios) é opcional. Aplica-as **em cima do que a Breaker deixou**. A coluna «antes» é o estado lido às 10:55 e pode ter mudado entretanto. Antes de cada edição, confirma a linha da **Duna**, que é sempre a do índice 4.
