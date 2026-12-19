@@ -15,6 +15,16 @@ namespace ShadyportBolt
     double Hand(double Phase);
 }
 
+// The Brine's fore-end slides on the magazine tube during the reload and the support hand goes with it.
+namespace ShadyportPump
+{
+    inline constexpr int32 Design=2;
+    // How far back the fore-end is, in centimetres. Seven would touch the barrel's collar.
+    double Back(double Phase);
+    // How far the support hand has closed on the fore-end, 0..1.
+    double Hand(double Phase);
+}
+
 // Cosmetic layers. The authoritative timers never wait for the presentation.
 struct FShadyportReloadView
 {

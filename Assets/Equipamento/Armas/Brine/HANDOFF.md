@@ -1,6 +1,58 @@
 # Brine · nova espingarda de bomba · entrega de estudo (18/12/2026)
 
-Substitui o modelo da **Brine** (id interno `Salina`, design 2) pela espingarda de bomba do conceito `output/concepts/icon_pump_shotgun.jpg`. **Estado: Em revisão.** Nada está integrado: não se editou `Source/`, `Config/` nem `Content/`, o Unreal não foi aberto e não há commits.
+Substitui o modelo da **Brine** (id interno `Salina`, design 2) pela espingarda de bomba do conceito `output/concepts/icon_pump_shotgun.jpg`. **Estado: Em revisão.** A 19/12/2026 passou para o Unreal com a malha HD original. Está integrada no jogo.
+
+## Integração no jogo · malha original HD
+
+Feita a 19/12/2026 a pedido do jogador, com a receita das outras armas. Substitui a secção «Integração no Unreal (proposta, não aplicada)».
+
+**Recursos**
+
+- `acabamento_brine_hd.py` parte do `Brine_Tripo_Original.glb` e grava `HD/Brine.blend` e `Unreal_HD/`, sem reduzir a malha: corpo com 821 515 triângulos e fuste com 150 242. O cano e o tubo do carregador foram fechados por trás do fuste, para não se ver o interior quando ele recua.
+- `import_brine.py` importa três malhas com Nanite, o `M_Brine`, as três texturas e os dois sons para `/Game/Shadyport/Equipamento/Armas/Brine/`.
+- Sons aprovados: disparo `disparo_02.wav` e disparo a vazio `vazio_01.wav`. A bombada e a recarga continuam a ser as da Direto 06.
+
+**Código**
+
+| Ficheiro | Valor |
+| --- | --- |
+| `ShadyportEstaleiro.h` | Índice 2, `Salina`/`Brine`, acabamento «Walnut and steel» (Nogueira e aço), centro {0,0,0}, Tag {12,-3,2.5}, ganho do disparo 1. `BodyGrip` (7; -4,5; 1,5) cm e 3,8°. `StockGrip` (1,75; -4,75; 3,5) cm, com a mão inclinada 25°. |
+| `ShadyportSupportGrip.h/.cpp` | Fuste {35.5, 20, 10, 0, -.2, 3.53, 3.2, 30}. `Stock` fecha a mão direita no punho da coronha. Parâmetros novos, todos a zero nas outras armas: recuo do fuste, saída por fora, rotação do braço e falta de alcance. |
+| `ShadyportReloadView.h/.cpp` | `ShadyportPump`: o fuste recua 6,6 cm. O cartucho vermelho sai de (15, 3, 1,5). |
+| `ShadyportBodyMesh.h/.cpp` | A mão de apoio faz a bombada nos dois ombros. Se o braço não chegar, a clavícula avança até 9° e a arma recua o que faltar. No fim da recarga a mão larga o fuste por fora, em 0,28 s. |
+| `ShadyportRig.cpp` | A arma fica onde foi colocada enquanto a mão vai à coronha. |
+| `ShadyportReloadBake.cpp` | Fuste {32,51,-3.6,3.2,19}. |
+| `ShadyportAccessories.cpp` | {15,-14,-11,3.45,.38,.6}. |
+| `ShadyportKillIcons.h` | Silhueta nova, gerada por `Tools/kill_icons.cjs`. |
+
+Dano, cadência, abertura, preço e saque ficam iguais.
+
+**Validação a 19/12/2026, na cópia isolada 3**
+
+- `BRINE_IMPORT PASS`. Compilação sem erros na cópia.
+- `-ShadyportPoseMotionTest -PoseWeapon=2`: PASS, nos dois ombros. Fotografias vistas na mira, na recarga, no porte e com os acessórios da opção 42.
+- `Shadyport.TestDamageZones`: PASS, 174/174.
+- `Tests/field_inventory.py --casings`: PASS com a versão da `origin/main`: as oito armas largam a cápsula e a rajada da Dune conta bem. A primeira corrida falhou na rajada, com uma versão anterior do teste.
+- `Walkthrough ViewTest -Render`: **FAIL no passo 9, o da Crag**. Falha no mesmo passo na raiz, sem a Brine.
+- Pele contra a malha HD no corpo de rua, penetração máxima em cm:
+
+| Ação | Mão que segura | Mão de apoio | Tronco |
+| --- | --- | --- | --- |
+| Porte parado e agachado | 0,7 | — | — |
+| Corrida | 0,4 | — | — |
+| Mira parada | 0,9 | 0,9 | 2,7 |
+| Recarga | 0,4 | 1,2 (polegar) | 3,0 |
+
+**Fora dos limites:**
+
+- Coronha no ombro: 2,7 cm ao apontar e 3,0 na recarga. O braço direito chega a 2,6 cm na recarga.
+- Recarga: antebraço esquerdo com 112° de torção num instante (limite 95°), punho esquerdo com 32° de desvio e direito com 33° (limite 25°).
+
+**Por verificar:** rede com dois clientes, FPS, corpos Lean e Slim, as outras opções de acessórios, o som ouvido dentro do jogo e o pacote Windows.
+
+**Na raiz, a 19/12/2026:** compilação sem erros, `Tests/idiomas.py` com 0 problemas, poses e cápsulas PASS. As medidas da pele e o teste de dano são da cópia 3.
+
+**Aprovada pelo jogador para a `main` a 19/12/2026**, com os limites acima em aberto.
 
 ## Ficheiros
 

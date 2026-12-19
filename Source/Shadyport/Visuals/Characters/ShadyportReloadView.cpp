@@ -41,6 +41,16 @@ double ShadyportBolt::Hand(double Phase)
     return FMath::SmoothStep(.64,.79,Phase)-FMath::SmoothStep(.955,1.,Phase);
 }
 
+double ShadyportPump::Back(double Phase)
+{
+    return 6.6*(FMath::SmoothStep(.09,.36,Phase)-FMath::SmoothStep(.49,.78,Phase));
+}
+
+double ShadyportPump::Hand(double Phase)
+{
+    return FMath::SmoothStep(0.,.10,Phase);
+}
+
 void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float Phase)
 {
     if (Phase<0 || Design!=Current)
@@ -122,8 +132,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
     FTransform Pose=FTransform::Identity;
     if (Slide)
     {
-        const double Sweep=Smooth(.09,.36)-Smooth(.49,.78);
-        Pose.SetTranslation(FVector(-(Design==2 ? 10. : 8.)*Sweep,0,0));
+        Pose.SetTranslation(FVector(Design==ShadyportPump::Design ? -ShadyportPump::Back(T) : -8.*(Smooth(.09,.36)-Smooth(.49,.78)),0,0));
     }
     else if (T<Release)
     {
@@ -169,7 +178,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
     if (Drop)
     {
         if (LastPhase<Release || Phase<LastPhase) DropStart=Model.GetComponentTransform();
-        const auto Start=Slide ? FVector(-4.,-3.,5.) : Pivot+PullOffset;
+        const auto Start=Design==ShadyportPump::Design ? FVector(15.,3.,1.5) : Slide ? FVector(-4.,-3.,5.) : Pivot+PullOffset;
         const auto Offset=Slide ? FVector(18,-60,161) : Design==Norte ? FVector(7,-55,-13) : FVector(8,-26,-44);
         const auto Point=DropStart.TransformPosition(Start+Offset*Fall)-FVector(0,0,475*Fall*Fall);
         const auto Turn=DropStart.GetRotation()*FRotator(-5+Fall*210,Fall*95,Fall*(Slide?800.:153.)).Quaternion();

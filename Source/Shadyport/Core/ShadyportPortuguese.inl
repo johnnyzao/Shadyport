@@ -154,7 +154,7 @@
 {TEXT("Ember"),TEXT("Brasa")},
 {TEXT("Blackened steel"),TEXT("Aço enegrecido")},
 {TEXT("Brine"),TEXT("Salina")},
-{TEXT("Sand and basalt"),TEXT("Areia e basalto")},
+{TEXT("Walnut and steel"),TEXT("Nogueira e aço")},
 {TEXT("Crag"),TEXT("Falésia")},
 {TEXT("Olive green"),TEXT("Verde-oliva")},
 {TEXT("Dune"),TEXT("Duna")},

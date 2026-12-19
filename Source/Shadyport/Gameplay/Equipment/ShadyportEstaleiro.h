@@ -36,7 +36,11 @@ namespace Estaleiro
             TEXT("/Game/Shadyport/Equipamento/Armas/Ember/SM_Ember"),
             TEXT("/Game/Shadyport/Equipamento/Armas/Ember/Estaleiro_Ember_Disparo"),1.f,
             TEXT("/Game/Shadyport/Equipamento/Armas/Ember/Estaleiro_Ember_Vazio")},
-        {TEXT("Salina"),TEXT("Brine"),TEXT("Sand and basalt"),TEXT("foam"),.92f,.19f,24,{1,0,5},{-11,-3.6,3}},
+        // Brine: the pivot is the palm on the wrist of the stock.
+        {TEXT("Salina"),TEXT("Brine"),TEXT("Walnut and steel"),TEXT("foam"),.92f,.19f,24,{0,0,0},{12,-3,2.5},
+            TEXT("/Game/Shadyport/Equipamento/Armas/Brine/SM_Brine"),
+            TEXT("/Game/Shadyport/Equipamento/Armas/Brine/Estaleiro_Brine_Disparo"),1.f,
+            TEXT("/Game/Shadyport/Equipamento/Armas/Brine/Estaleiro_Brine_Vazio")},
         // Crag: the pivot is the palm on the grip, as in the Breaker.
         {TEXT("Falesia"),TEXT("Crag"),TEXT("Olive green"),TEXT("cyan"),1.28f,.27f,39,{0,0,0},{12,-3.3,5},
             TEXT("/Game/Shadyport/Equipamento/Armas/Crag/SM_Crag"),
@@ -78,6 +82,13 @@ namespace Estaleiro
         if (Model==0) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(0,-1.65,0)));
         // Ember: measured on the street body, the fingers close round the grip instead of through it.
         if (Model==1) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(.8,-.4,1.6)));
+        // Brine: measured on the street body, with the same turn as the Dune. The butt rests on the shoulder and
+        // the hand goes to the stock on its own (StockGrip).
+        if (Model==2)
+        {
+            Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(7,-4.5,1.5)));
+            Grip.SetRotation(Grip.GetRotation()*FRotator(0,3.8,0).Quaternion());
+        }
         // Crag: measured on the street body. The hand closes lower and further back on the grip, the index
         // reaches the trigger and the butt rests on the shoulder.
         if (Model==3) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(4.4,-2.25,3.85)));
@@ -102,6 +113,16 @@ namespace Estaleiro
             Grip.SetRotation(Grip.GetRotation()*FRotator(0,3.8,0).Quaternion());
         }
         return Grip;
+    }
+    // The Brine has a straight stock instead of a pistol grip: the hand that holds it leans down 25 degrees and
+    // closes round the wrist of the stock. False for the models the shared grip already fits.
+    inline bool StockGrip(int32 Model,FTransform& Grip)
+    {
+        if (Model!=2) return false;
+        Grip=ModelGrip(Model);
+        Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(1.75,-4.75,3.5)));
+        Grip.SetRotation(Grip.GetRotation()*FRotator(25,3.8,0).Quaternion());
+        return true;
     }
     inline void AttachModel(UStaticMeshComponent* Item,int32 Model,bool bBody=false)
     {

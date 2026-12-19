@@ -8,7 +8,15 @@ namespace ShadyportSupportGrip
 {
     // Closes the left hand round the handguard of Design held at Weapon (component space) on any body.
     // bRight closes the right hand instead, for a weapon held on the left shoulder. Weight 0..1. False when the design has no handguard grip.
-    bool Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight=false);
+    // Back takes the grip that many centimetres towards the stock, with a sliding fore-end.
+    // Away bows the way out of the hand by that many centimetres, clear of the near side.
+    // Lift turns the arm that many degrees about its own length, so the forearm twists less.
+    // Miss receives how far the weapon would have to come back for the arm to reach, in centimetres.
+    bool Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight=false,double Back=0.,double Away=0.,double Lift=0.,double* Miss=nullptr);
+    // Moves the hand that holds the weapon from where the shared pose has it to a stock without a pistol grip, and
+    // closes its fingers there. Fist is where that hand would hold the model at Weapon (both in component space).
+    void Stock(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FTransform& Fist,
+        double Weight,bool bRight);
     // Takes the right fist off the grip to a bolt knob at Knob (model space), rolled over by Roll degrees.
     // Weapon is where the model is; Fist is where the right hand would hold that model (both in component space).
     void Bolt(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FTransform& Fist,

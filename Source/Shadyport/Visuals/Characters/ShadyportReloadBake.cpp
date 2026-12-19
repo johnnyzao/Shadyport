@@ -29,7 +29,7 @@ namespace
     constexpr FMovingIsland Moving[]={
         {12.,24.,-11.,1.,12.}, // Breaker (imported already split beside the art)
         {-3.,5.,-9.,-6.7,8.}, // Ember talão (imported already split beside the art)
-        {7.,21.,-.5,2.6,16.3}, // Salina
+        {32.,51.,-3.6,3.2,19.}, // Brine (imported already split beside the art)
         {9.,23.,-4.5,1.2,13.}, // Crag (imported already split beside the art)
         {-5.,5.,-16.,-2.9,17.}, // Duna
         {-4.,6.,-17.,-6.,9.}, // Northwind (imported already split beside the art)

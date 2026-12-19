@@ -9,6 +9,7 @@
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
 #include "ShadyportCharacter.h"
+#include "ShadyportEstaleiro.h"
 #include "ShadyportCar.h"
 #include "ShadyportPassengerPose.h"
 #include "ShadyportBlockShop.h"
@@ -1981,8 +1982,38 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
     }
     // The support hand takes the Breaker's, the Crag's, the Dune's, the Northwind's and the Riptide's handguard when the sights come up.
-    const float SupportWeight=ShootWeight*float(1.-SlidePose);
-    const bool bSupportGrip=Runner && (Runner->DesignIndex()==0 || Runner->DesignIndex()==3 ||
+    // The Brine keeps it on the fore-end through the reload as well, and works the pump with it.
+    const bool bPump=Runner && Runner->DesignIndex()==ShadyportPump::Design && Runner->ReloadUntil>Runner->Clock() && !Runner->HasCase();
+    const double PumpPhase=bPump ? 1.-(Runner->ReloadUntil-Runner->Clock())/ShadyportFps::MatchSlot(Runner->bCompact).ReloadSeconds : 1.;
+    const double PumpBack=ShadyportPump::Back(PumpPhase);
+    // Afterwards it lets go outwards, instead of crossing the weapon on its way back to the clip.
+    constexpr double LetGo=.28;
+    if (bPump) PumpDone=Runner->Clock();
+    const double Since=!bPump && PumpDone>=0. && Runner && Runner->DesignIndex()==ShadyportPump::Design && !Runner->Utility &&
+        !Runner->HasCase() && (Gesto.Model==INDEX_NONE || Gesto.Model==ShadyportPump::Design) ? Runner->Clock()-PumpDone : LetGo;
+    const double PumpHand=bPump ? ShadyportPump::Hand(PumpPhase) : Since>=0. && Since<LetGo ? 1.-Since/LetGo : 0.;
+    if (!bPump && PumpHand<=0.) PumpDone=-1.;
+    const double PumpAway=bPump || ShootWeight>=PumpHand ? 0. : 9.;
+    const float SupportWeight=FMath::Max(ShootWeight,float(PumpHand))*float(1.-SlidePose);
+    const auto PumpArm=[&](TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,FTransform Weapon,double Weight,bool bRight)
+    {
+        auto* Held=HeldModel.Get();
+        if (PumpHand<=0. || !Held)
+        {
+            ShadyportSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight);
+            return;
+        }
+        // The clip pushes the weapon further out than the arm reaches: bring it back by what is missing.
+        double Miss=0.;
+        TArray<FTransform> Before=Pose;
+        if (!ShadyportSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight,PumpBack,PumpAway,50.*PumpHand,&Miss) || Miss<=0.) return;
+        const FVector Pull=Weapon.GetRotation().RotateVector(FVector(-Miss,0.,0.));
+        Weapon.AddToTranslation(Pull);
+        Held->SetRelativeLocation(Held->GetRelativeLocation()+Pull);
+        Pose=MoveTemp(Before);
+        ShadyportSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight,PumpBack,PumpAway,50.*PumpHand);
+    };
+    const bool bSupportGrip=Runner && (Runner->DesignIndex()==0 || Runner->DesignIndex()==2 || Runner->DesignIndex()==3 ||
         Runner->DesignIndex()==4 || Runner->DesignIndex()==5 || Runner->DesignIndex()==7);
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && bSupportGrip && SupportWeight>0.f &&
         MirrorWeight<1.f && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
@@ -1995,16 +2026,33 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         const int32 Grip=Ref.FindBoneIndex(Socket ? Socket->BoneName : GripName);
         auto& Pose=GetEditableComponentSpaceTransforms();
         if (Pose.IsValidIndex(Grip))
-            ShadyportSupportGrip::Apply(Pose,Ref,HeldGrip*(Socket ? Socket->GetSocketLocalTransform() : FTransform::Identity)*Pose[Grip],
-                Runner->DesignIndex(),SupportWeight*(1.f-MirrorWeight));
+            PumpArm(Pose,Ref,HeldGrip*(Socket ? Socket->GetSocketLocalTransform() : FTransform::Identity)*Pose[Grip],SupportWeight*(1.f-MirrorWeight),false);
     }
     // On the left shoulder the right hand is the support one, and closes round the model where it was placed.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && bSupportGrip && SupportWeight*MirrorWeight>0.f &&
         Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
     {
         if (const auto* Held=HeldModel.Get(); Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None)
-            ShadyportSupportGrip::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),
-                Runner->DesignIndex(),SupportWeight*MirrorWeight,true);
+            PumpArm(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),SupportWeight*MirrorWeight,true);
+    }
+    // Brine: the hand that holds it goes from the shared grip to the wrist of the stock. The model stays where it was placed.
+    if (FTransform Stock; bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !Runner->Utility &&
+        Estaleiro::StockGrip(Gesto.Model==INDEX_NONE ? Runner->DesignIndex() : Gesto.Model,Stock) &&
+        Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() && !Runner->ShowConsumeGesture() && !IsSimulatingPhysics())
+    {
+        const auto* Held=HeldModel.Get();
+        auto& Pose=GetEditableComponentSpaceTransforms();
+        if (Held && Held->GetVisibleFlag() && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None && Pose.IsValidIndex(GripBone))
+        {
+            if (MirrorWeight<1.f)
+                ShadyportSupportGrip::Stock(Pose,Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),Stock*GripRight*Pose[GripBone],1.-MirrorWeight,true);
+            if (MirrorWeight>0.f && Pose.IsValidIndex(GripPartner))
+            {
+                FTransform Left(FScaleMatrix(FVector(1,-1,1))*Stock.ToMatrixWithScale()*GripLeft);
+                Left.NormalizeRotation();
+                ShadyportSupportGrip::Stock(Pose,Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),Left*Pose[GripPartner],MirrorWeight,false);
+            }
+        }
     }
     // Crag: once the magazine is in, the right hand works the bolt while the model stays where it was held.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->DesignIndex()==ShadyportBolt::Design &&
