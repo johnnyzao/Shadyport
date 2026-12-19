@@ -906,6 +906,7 @@
 {TEXT("A squad mate is reviving you"),TEXT("Um colega de esquadra está a reanimar-te")},
 {TEXT("Hold %s to use the syringe"),TEXT("Mantém %s para usar a seringa")},
 {TEXT("Crawl to cover and wait for your squad"),TEXT("Rasteja para um abrigo e espera pela tua esquadra")},
+{TEXT("Taking the bag"),TEXT("A apanhar a mala")},
 {TEXT("Being revived"),TEXT("A ser reanimado")},
 {TEXT("Injecting"),TEXT("A injetar")},
 {TEXT("Reviving"),TEXT("A reanimar")},

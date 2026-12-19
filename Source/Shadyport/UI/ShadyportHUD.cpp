@@ -102,6 +102,16 @@ namespace
         Canvas.DrawItem(Item);
     }
 
+    UTexture2D* SupplyIcon(int32 Id)
+    {
+        static TStrongObjectPtr<UTexture2D> Icons[ShadyportTrade::Count];
+        if (!ShadyportTrade::Valid(Id)) return nullptr;
+        if (!Icons[Id].IsValid())
+            Icons[Id].Reset(LoadObject<UTexture2D>(nullptr,
+                *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/T_Field_%d.T_Field_%d"),Id,Id)));
+        return Icons[Id].Get();
+    }
+
     // Hold-to-exit ring: a faint track that fills clockwise from the top.
     void DrawHoldRing(UCanvas& Canvas,float Fraction)
     {
@@ -253,8 +263,12 @@ void AShadyportHUD::DrawHUD()
     const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr;
     const bool bTransport=bDriving && GS->Cargo==P->Ride;
 
+    // One bar for every timed action on foot or in a seat: supplies, plates, the repair kit, gear and the bag.
+    const bool bUsing=!P->Downed() && P->Consuming && P->ConsumeEnd>P->ConsumeStart;
+    const bool bTaking=!P->Downed() && !bUsing && P->UseStart>0;
     const auto Offer=[&](const FString& What)
     {
+        if (bUsing || bTaking) return;
         FTambor{{Board}}.Band(CX,CY+46,400,36);
         Board.Label(What,CX,CY+64,17,Ivory,230,true);
     };
@@ -317,6 +331,27 @@ void AShadyportHUD::DrawHUD()
             Progress(CY+60,FString::Printf(TEXT("Reviving %s"),Down->GetPlayerState() ? *Down->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
                 Down->RescueStart,Down->RescueEnd,Ivory);
         }
+        else if (bUsing)
+        {
+            if (!Menu->FieldOpen() && !Menu->Trading())
+            {
+                const int32 Id=P->Consuming;
+                const float Top=CY+60,Left=CX-122,Long=292;
+                const double Remaining=FMath::Max(0.,P->ConsumeEnd-Now);
+                const FTambor Strip{{Board}};
+                Strip.Band(CX,Top,620,58,.82f);
+                Strip.Panel(CX-172,Top+8,42,42,Steel,3);
+                if (UTexture2D* Icon=SupplyIcon(Id))
+                    DrawTexture(Icon,(CX-169)*Scale,(Top+11)*Scale,36*Scale,36*Scale,0,0,1,1,FLinearColor::White,BLEND_Translucent);
+                Strip.Say(ShadyportTrade::ItemName(Id),Left,Top+20,17,Ivory,Long-58);
+                Strip.Say(FString::Printf(TEXT("%.1f s"),Remaining),Left+Long,Top+20,17,Ivory,54,2);
+                // Cyan is left to the armour, gold is the focus.
+                Board.Bar(Left,Top+36,Long,6,float((Now-P->ConsumeStart)/(P->ConsumeEnd-P->ConsumeStart)),
+                    Id==ShadyportTrade::Plate ? Shield : Sand);
+            }
+        }
+        // The server waits two seconds at the vault and one at a boot (AShadyportGameMode::Interact).
+        else if (bTaking) Progress(CY+60,TEXT("Taking the bag"),P->UseStart,P->UseStart+(GS->bLocked ? 2. : 1.),Sand);
         else if (P->OnFootNow() && P->SquadId())
         {
             // Match the server's nearest eligible squad mate.

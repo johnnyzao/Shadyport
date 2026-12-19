@@ -13,6 +13,14 @@
 
 - **Avisos.** As ações e as mensagens usam faixas escuras que se desvanecem nas pontas, sem caixas. O centro continua livre.
 
+### Barra de utilização
+
+Pedida pelo jogador a 19 de dezembro de 2026. Enquanto dura uma ação com tempo, aparece por baixo da mira uma faixa com o ícone, o nome, os segundos que faltam e uma barra que se enche. Cobre as placas, os consumíveis, o estojo de reparação, as mochilas e os coletes que se vestem na loja. Ao retirar a mala do cofre ou da bagageira aparece a mesma barra, sem ícone nem segundos.
+
+- O ciano fica para a placa do colete. As restantes ações usam o dourado.
+- A barra lê `Consuming`, `ConsumeStart` e `ConsumeEnd`, replicados pelo servidor. Se a ação for interrompida, desaparece logo. Um consumível novo em `ShadyportTrade` aparece sem mais código, desde que tenha o ícone `T_Field_<id>`.
+- Esconde-se com o mapa, o inventário ou a loja abertos, e tapa os convites como «Abrir bagageira» enquanto dura. A reanimação e a seringa mantêm as barras próprias.
+
 ### Lojas e inventário de administrador
 
 ![Casa da Maré](Tambor/Loja.jpg)
