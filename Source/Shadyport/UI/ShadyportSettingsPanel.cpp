@@ -24,7 +24,7 @@ namespace ShadyportSettingsPanel
             int32 Rows[8]={-1,-1,-1,-1,-1,-1,-1,-1};
         };
         constexpr FSection Sections[]={
-            {TEXT("General"),{3,4,34,35,-1,-1,-1,-1}},
+            {TEXT("General"),{3,4,34,35,46,-1,-1,-1}},
             {TEXT("VIDEO"),{12,13,14,15,16,-1,-1,-1}},
             {TEXT("Controls"),{1,45,4,34,-1,-1,-1,-1}},
             {TEXT("Audio"),{0,5,6,7,8,9,10,3}},
@@ -192,7 +192,7 @@ namespace ShadyportSettingsPanel
     {
         if (Row<0 || Row>=SettingCount) return false;
         const EShadyportSetting Setting=General[Row];
-        return Setting==EShadyportSetting::Confirmation || Setting==EShadyportSetting::AimBehavior ||
+        return Setting==EShadyportSetting::ConfirmDelete || Setting==EShadyportSetting::Confirmation || Setting==EShadyportSetting::AimBehavior ||
             Setting==EShadyportSetting::AutoReload || Setting==EShadyportSetting::Borderless ||
             Setting==EShadyportSetting::VSync || Setting==EShadyportSetting::Bloom || Setting==EShadyportSetting::Dof ||
             Setting==EShadyportSetting::NametagNames;

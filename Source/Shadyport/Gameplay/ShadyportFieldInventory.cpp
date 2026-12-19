@@ -731,6 +731,62 @@ void AShadyportPlayerController::FieldDefaultWeapon(AShadyportCharacter& Runner)
         Runner.SelectDesign(Weapon->Kind-WeaponBase);
 }
 
+void AShadyportPlayerController::ServerFieldDelete_Implementation(int32 Request,int32 ItemId)
+{
+    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    if (!ItemId || Request!=FieldAuthorityRequest || !FieldAuthorityMode || !Runner || Runner->Out() ||
+        !bFieldReady || !Bay(GetWorld())) return;
+    SyncFieldPack(*Runner);
+    SyncMagazines(*Runner);
+    auto* Source=Find(FieldPack,ItemId) ? &FieldPack : Find(FieldEquipment,ItemId) ? &FieldEquipment :
+        Find(FieldPouch,ItemId) ? &FieldPouch : nullptr;
+    if (!Source) return;
+    const auto Item=*Find(*Source,ItemId);
+    const bool Worn=Source==&FieldEquipment;
+    if (FieldApplying==ItemId)
+    {
+        Applying=FieldApplying=0;
+        Runner->ConsumeEnd=0;
+    }
+    if (Item.Kind==Case)
+    {
+        if (auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>()) Game->RecoverInventoryCase(Runner);
+    }
+    if (Item.bPersonal)
+    {
+        if (Item.Kind==Silk && Cloth) --Cloth;
+        else if (Item.Kind==Watch && Watches) --Watches;
+        else if (Item.Kind>=ShadyportTrade::Escuta && Item.Kind<ShadyportTrade::Count)
+        {
+            const int32 UnitsHeld=ShadyportTrade::Amount(Wallet.Carry,Item.Kind);
+            Wallet.Carry-=ShadyportTrade::Unit(Item.Kind)*FMath::Min<int32>(UnitsHeld,Item.Count);
+        }
+    }
+    Remove(*Source,ItemId);
+    for (int32& Slot : FieldShortcuts) if (Slot==ItemId) Slot=0;
+    if (IsUtility(Item.Kind) && Runner->Utility==Item.Kind-UtilityBase+1) Runner->ServerUtility(0);
+    if (Worn && IsPouch(Item.Kind))
+    {
+        // Keep overflow available when another pouch is equipped.
+        for (int32 I=FieldPouch.Num()-1;I>=0;--I)
+            if (Insert(FieldPack,FieldPouch[I])) FieldPouch.RemoveAt(I);
+    }
+    if (Worn && IsVest(Item.Kind))
+    {
+        Wallet.Vest=0;
+        Runner->SetPlateVest(0,true);
+    }
+    if (Worn && IsWeapon(Item.Kind) && Runner->DesignIndex()==Item.Kind-WeaponBase)
+    {
+        Runner->bHolstered=true;
+        Runner->ReloadUntil=Runner->EquipUntil=0;
+        FieldDefaultWeapon(*Runner);
+        Runner->ForceNetUpdate();
+    }
+    ClientStatement(Wallet.Encode(),-2,0);
+    ForceNetUpdate();
+}
+
 void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell)
 {
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());

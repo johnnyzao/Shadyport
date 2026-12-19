@@ -97,6 +97,7 @@ bool AShadyportPlayerController::FieldMouse(FVector2D& Position,float& Width,flo
 ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
 {
     FView V;
+    V.PendingDelete=FieldPendingDelete;
     V.Mode=static_cast<EMode>(FieldLocalMode);
     if (!bFieldReady) return V;
     if (GetWorld()->GetTimeSeconds()<MessageUntil && FieldOpen()) V.Notice=CityMessage;
@@ -253,7 +254,7 @@ void AShadyportPlayerController::SetFieldMode(uint8 ModeValue)
 {
     if (FieldLocalMode==ModeValue) return;
     FieldLocalMode=ModeValue;
-    FieldPressed=FieldSelected=0;
+    FieldPendingDelete=FieldPressed=FieldSelected=0;
     bFieldPointerDown=false;
     bShowMouseCursor=FieldOpen();
     if (FieldOpen())
@@ -339,6 +340,19 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
     const bool Press=Args.Event==IE_Pressed || Args.Event==IE_DoubleClick;
     if (FieldSelected && !Find(FieldPack,FieldSelected) && !Find(FieldEquipment,FieldSelected) &&
         !Find(FieldPouch,FieldSelected) && !Find(FieldExternal,FieldSelected)) FieldSelected=0;
+    if (FieldPendingDelete && !Find(FieldPack,FieldPendingDelete) && !Find(FieldEquipment,FieldPendingDelete) &&
+        !Find(FieldPouch,FieldPendingDelete)) FieldPendingDelete=0;
+    if (FieldPendingDelete && FieldOpen())
+    {
+        const bool Confirm=Key==EKeys::E && Args.Event==IE_Pressed;
+        if (Confirm || (Press && (Key==EKeys::Escape || Key==EKeys::RightMouseButton || Key==EKeys::LeftMouseButton)))
+        {
+            if (Confirm) ServerFieldDelete(FieldRequest,FieldPendingDelete);
+            FieldPendingDelete=FieldSelected=0;
+            ShadyportSfx::Menu(this,Confirm ? ShadyportSfx::EMenu::Fire : ShadyportSfx::EMenu::Back);
+        }
+        return true;
+    }
     const bool DirectMove=FieldLocalMode>Mode(EMode::Player) &&
         (Key.IsMouseButton() || Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown) &&
         ShadyportKeys::Is(EShadyportAction::FastMove,Key);
@@ -468,6 +482,20 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
     if (Pressed && FVector2D::Distance(Position,FieldPressPoint)>5)
     {
         FieldSelected=Pressed;
+        if (Target.Zone==EZone::Ground && (Find(FieldPack,Pressed) || Find(FieldEquipment,Pressed) || Find(FieldPouch,Pressed)))
+        {
+            if (Runner.bConfirmDelete)
+            {
+                FieldPendingDelete=Pressed;
+                ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Latch);
+            }
+            else
+            {
+                ServerFieldDelete(FieldRequest,Pressed);
+                FieldSelected=0;
+            }
+            return true;
+        }
         const int32 Cell=TargetCell(Target,FieldGrabOffset);
         if (Cell>=0)
         {

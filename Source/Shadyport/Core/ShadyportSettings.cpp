@@ -171,6 +171,7 @@ void ShadyportSettings::FValues::Load()
     if (UseMatchSettingsConfig())
     {
         GConfig->GetFloat(Section,ShadyportSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
+        GConfig->GetBool(Section,ConfirmDelete,bConfirmDelete,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirm,GGameUserSettingsIni);
         GConfig->GetInt(Section,ShadyportSettings::Volume,Volume,GGameUserSettingsIni);
         GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
@@ -191,6 +192,7 @@ const TCHAR* ShadyportSettings::FValues::Label(EShadyportSetting Setting)
     case EShadyportSetting::Fov: return TEXT("Field of view");
     case EShadyportSetting::Sensitivity: return TEXT("Mouse sensitivity");
     case EShadyportSetting::ScopeSensitivity: return TEXT("Scope sensitivity");
+    case EShadyportSetting::ConfirmDelete: return TEXT("Confirm item deletion");
     case EShadyportSetting::Confirmation: return TEXT("Confirmation sound");
     case EShadyportSetting::Volume: return TEXT("Master volume");
     case EShadyportSetting::Environment: return TEXT("Ambience");
@@ -215,6 +217,7 @@ bool ShadyportSettings::FValues::Enabled(EShadyportSetting Setting) const
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Enabled(Setting);
     if (Setting==EShadyportSetting::Borderless) return ShadyportDisplay::Borderless();
     if (Setting==EShadyportSetting::AutoReload) return bAutoReload;
+    if (Setting==EShadyportSetting::ConfirmDelete) return bConfirmDelete;
     return Setting==EShadyportSetting::Confirmation && bConfirm;
 }
 
@@ -375,6 +378,11 @@ bool ShadyportSettings::FValues::Step(EShadyportSetting Setting,int32 Direction,
         Value=FString::SanitizeFloat(Sensitivity);
         break;
     }
+    case EShadyportSetting::ConfirmDelete:
+        bConfirmDelete=!bConfirmDelete;
+        Name=ConfirmDelete;
+        Value=bConfirmDelete ? TEXT("True") : TEXT("False");
+        break;
     case EShadyportSetting::Confirmation:
         bConfirm=!bConfirm;
         Name=Confirmation;
@@ -431,6 +439,7 @@ void AShadyportCharacter::LoadMatchSettings()
     if (UseMatchSettingsConfig())
     {
         GConfig->GetFloat(Section,ShadyportSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
+        GConfig->GetBool(Section,ConfirmDelete,bConfirmDelete,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
         GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
         GConfig->GetBool(Section,AutoReload,bAutoReload,GGameUserSettingsIni);
@@ -466,6 +475,11 @@ bool AShadyportCharacter::AdjustMatchSetting(EShadyportSetting Setting,int32 Dir
         Value=FString::SanitizeFloat(Sensitivity);
         break;
     }
+    case EShadyportSetting::ConfirmDelete:
+        bConfirmDelete=!bConfirmDelete;
+        Name=ConfirmDelete;
+        Value=bConfirmDelete ? TEXT("True") : TEXT("False");
+        break;
     case EShadyportSetting::Confirmation:
         bConfirmSound=!bConfirmSound;
         Name=Confirmation;
@@ -702,6 +716,7 @@ ShadyportSettings::FValues AShadyportPlayerController::MatchPrefs() const
     {
         Prefs.Fov=Runner->BaseFov;
         Prefs.Sensitivity=Runner->Sensitivity;
+        Prefs.bConfirmDelete=Runner->bConfirmDelete;
         Prefs.bConfirm=Runner->bConfirmSound;
         Prefs.Volume=Runner->MasterVolume;
         Prefs.bAimToggle=Runner->PerspectiveOptions.bAimToggle;

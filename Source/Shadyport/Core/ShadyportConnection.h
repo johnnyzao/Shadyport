@@ -138,6 +138,7 @@ public:
     bool FieldCarries(uint8 Kind) const;
     bool ConsumeFieldSupply(int32 Kind);
     UFUNCTION(Server,Reliable) void ServerFieldAccess(int32 Request,uint8 Mode,AActor* Target);
+    UFUNCTION(Server,Reliable) void ServerFieldDelete(int32 Request,int32 Item);
     UFUNCTION(Server,Reliable) void ServerFieldMove(int32 Request,int32 Item,uint8 Zone,int32 Cell);
     UFUNCTION(Server,Reliable) void ServerFieldUse(int32 Item);
     UFUNCTION(Client,Reliable) void ClientFieldAccess(int32 Request,uint8 Mode);
@@ -216,6 +217,7 @@ private:
     int32 FieldRequest=0,FieldAuthorityRequest=0;
     uint8 FieldLocalMode=0,FieldAuthorityMode=0;
     TWeakObjectPtr<AActor> FieldTarget;
+    int32 FieldPendingDelete=0;
     int32 FieldSelected=0,FieldPressed=0,FieldApplying=0;
     FVector2D FieldPressPoint=FVector2D::ZeroVector;
     FIntPoint FieldGrabOffset=FIntPoint::ZeroValue;

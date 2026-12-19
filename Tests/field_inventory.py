@@ -520,6 +520,34 @@ def exercise_shop(probe, capture):
     print("PASS / kit inicial e balas na loja", flush=True)
 
 
+def exercise_delete(probe):
+    probe.run("state", timeout=180)
+    probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
+    state = probe.tap("B")
+    assert state["view"] == 1 and state["confirm_delete"] and state["primary"], state
+    weapon = state["primary"]
+    for key in ("Escape", "right", "left"):
+        hover, state = probe.drag("equipment", 0, "ground", -2)
+        assert hover["dragged"] == state["pending"] == weapon
+        state = probe.tap(key)
+        assert not state["pending"] and state["primary"] == weapon and state["view"] == 1
+    _, state = probe.drag("hotbar", 0, "ground", -2)
+    assert state["pending"] == weapon
+    assert not probe.tap("E")["pending"]
+    probe.run(f"unbound {weapon}")
+    assert not probe.run("toggledelete")["confirm_delete"]
+    def saved(value):
+        return any(f"confirminventorydelete={value}" in path.read_text(encoding="utf-8-sig").lower()
+                   for path in probe.log_file.parent.rglob("GameUserSettings.ini"))
+    assert saved("false"), "confirmation off was not saved in the isolated profile"
+    hover, state = probe.drag("equipment", 1, "ground", -2)
+    assert hover["dragged"] and not state["pending"]
+    probe.run(f'unbound {hover["dragged"]}')
+    assert probe.run("toggledelete")["confirm_delete"]
+    assert saved("true"), "confirmation on was not saved in the isolated profile"
+    print("PASS / inventory deletion, cancellation, hotbar and equipped weapons")
+
+
 def exercise_pouch(probe, capture):
     """The pouch in its three rarities: menu, box, spaces, what it refuses, and what it keeps after a death."""
     probe.run("state", timeout=180)
@@ -652,6 +680,7 @@ def main():
     parser.add_argument("--ammo", action="store_true", help="Exercise ammunition stacks and their pictures")
     parser.add_argument("--pouch", action="store_true", help="Exercise the pouch in its three rarities")
     parser.add_argument("--yard-death", action="store_true", help="What a death takes in the test zone")
+    parser.add_argument("--delete-items", action="store_true")
     parser.add_argument("--reload", action="store_true", help="Reload every weapon from the backpack")
     parser.add_argument("--casings", action="store_true", help="Every shot throws out an empty case")
     parser.add_argument("--shop", action="store_true", help="Starting kit and ammunition section in the test zone")
@@ -667,7 +696,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="field-inventory-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
         command = [
-            str(editor), str(ROOT / "Shadyport.uproject"), YARD if args.shop or args.casings or args.yard_death else BAIA, "-game", "-RenderOffscreen",
+            str(editor), str(ROOT / "Shadyport.uproject"), YARD if args.shop or args.casings or args.yard_death or args.delete_items else BAIA, "-game", "-RenderOffscreen",
+            "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
             "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended", "-NoSteam",
             "-multiprocess", "-NoAssetRegistryCacheWrite", "-NoSaveConfig",
             "-NoAnalytics", "-NoCrashDialog", "-NoLogTimes", "-forcelogflush",
@@ -675,6 +705,9 @@ def main():
             f"-ModelContextProtocolPort={probe_port}", f"-UserDir={folder / 'user'}",
             f"-abslog={folder / 'field.log'}", f"-ShadyportBayProbe={folder / 'field.cmd'}", "-ShadyportFieldTest",
         ]
+        if args.delete_items:
+            command.remove("-NoSaveConfig")
+            command.append(f"-GameUserSettingsINI={folder / 'GameUserSettings.ini'}")
         if args.dual:
             command.append("-ShadyportKeys")
         process = launch_game(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -711,6 +744,8 @@ def main():
                 exercise_reload(probe)
             elif args.casings:
                 exercise_casings(probe, args.capture)
+            elif args.delete_items:
+                exercise_delete(probe)
             elif args.yard_death:
                 probe.run("state", timeout=180)
                 probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")

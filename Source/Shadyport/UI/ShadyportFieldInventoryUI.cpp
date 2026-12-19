@@ -208,7 +208,11 @@ namespace
                     return {EZone::Equipment,I,P ? P->Id : 0};
                 }
             const bool InPack=PackGrid.Contains(Point);
-            if (!InPack && !ExternalGrid.Contains(Point)) return {};
+            if (!InPack && !ExternalGrid.Contains(Point))
+            {
+                if (Equipment.Contains(Point) || Pack.Contains(Point) || External.Contains(Point)) return {};
+                return {EZone::Ground,INDEX_NONE,0};
+            }
             const int32 Index=CellUnder(InPack ? PackGrid : ExternalGrid,Point,G);
             if (Index==INDEX_NONE || (!InPack && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") && Index>=Columns)) return {};
             const auto* P=AtCell(InPack ? V.Pack : V.External,Index);
@@ -908,6 +912,20 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
         DrawEquipment(Board,View,Layout,Over);
         DrawGrid(Board,View,Layout,EZone::Pack,Over);
         if (View.Mode!=EMode::Player) DrawGrid(Board,View,Layout,EZone::External,Over);
+        if (View.PendingDelete)
+        {
+            const auto* Item=Visible(View,View.PendingDelete);
+            if (!Item) return;
+            const float X=Width*.5f,Y=Height*.5f,S=Layout.S;
+            Board.Panel(0,0,Width,Height,Paint(0x060d18,.76f),0);
+            Frame(Board,{X-250*S,Y-104*S,500*S,208*S},Paint(0x488eff),Deep,2*S,8*S);
+            Board.DrawLabel(Caps(TEXT("Permanently delete this item?")),X,Y-60*S,21*S,White,460*S,1,EFace::Title,0);
+            Board.Note(Caps(Item->Name)+FString::Printf(TEXT(" × %d"),Item->Count),X,Y-6*S,22*S,Pale,454*S,true);
+            Board.Panel(X-214*S,Y+35*S,200*S,46*S,Paint(0x184cc0),5*S);
+            Board.Note(Caps(TEXT("E  Delete")),X-114*S,Y+58*S,17*S,White,190*S,true);
+            Board.Note(Caps(TEXT("Esc  Cancel")),X+114*S,Y+58*S,17*S,White,190*S,true);
+            return;
+        }
         DrawTip(Board,View,Layout,Over,Width,Height);
         if (View.Dragged) DrawDrag(Board,View,Layout,Over);
     }

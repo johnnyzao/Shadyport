@@ -50,6 +50,7 @@ public:
     bool bLastCleared = false, bHeadMarker = false;
     bool bShowGuide = true;
     bool bConfirmSound = true;
+    bool bConfirmDelete = true;
     bool bAutoReload = true;
     float Pulse = 0;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;

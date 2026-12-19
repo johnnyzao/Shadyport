@@ -13,6 +13,10 @@ class AShadyportGameMode : public AGameModeBase
 {
     GENERATED_BODY()
 public:
+    void RecoverInventoryCase(AShadyportCharacter* Player)
+    {
+        if (Holder.Get()==Player) DropCase(true);
+    }
     AShadyportGameMode();
     virtual void InitGameState() override;
     // Every rename (login, setname) keeps the 3 to 10 character rule of the nametags.

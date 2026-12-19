@@ -6,7 +6,7 @@
 enum class EShadyportSetting : uint8
 {
     Fov, Sensitivity, Confirmation, Volume, AimBehavior, Shoulder, AutoReload, ScopeSensitivity,
-    Resolution, Borderless, Language,
+    ConfirmDelete, Resolution, Borderless, Language,
     Environment, Weapons, Impacts, Eliminations, Effects, Interface,
     VSync, FrameCap, RenderScale, HudScale, Preset, Texture, Shadow, ViewDistance, Reflection, Shading, VisualEffect, Foliage, PostProcessing, AntiAliasing, Method, Sharpness, Blur, Bloom, Dof, Anisotropy,
     // Nametags and the guild emblem (UI/ShadyportNametags.cpp), General page.
@@ -20,6 +20,7 @@ namespace ShadyportSettings
     // Everyone plays at the same field of view (17 Dec 2026); the old saved value is ignored.
     inline constexpr float FixedFov=94.f;
     inline constexpr TCHAR Sensitivity[]=TEXT("MouseSensitivity");
+    inline constexpr TCHAR ConfirmDelete[]=TEXT("ConfirmInventoryDelete");
     inline constexpr TCHAR Confirmation[]=TEXT("ConfirmationSound");
     inline constexpr TCHAR Volume[]=TEXT("MasterVolume");
     inline constexpr TCHAR AimToggle[]=TEXT("ToggleAim");
@@ -36,6 +37,7 @@ namespace ShadyportSettings
     {
         float Fov=94.f;
         float Sensitivity=.12f;
+        bool bConfirmDelete=true;
         bool bConfirm=true;
         int32 Volume=100;
         bool bAimToggle=false;

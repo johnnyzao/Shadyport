@@ -1,4 +1,5 @@
 #include "ShadyportFieldProbe.h"
+#include "ShadyportSettings.h"
 
 #if !UE_BUILD_SHIPPING
 #include "ShadyportBlock.h"
@@ -64,6 +65,7 @@ namespace
         if (Name==TEXT("hotbar")) return EZone::Hotbar;
         if (Name==TEXT("pouch")) return EZone::Pouch;
         if (Name==TEXT("action")) return EZone::Action;
+        if (Name==TEXT("ground")) return EZone::Ground;
         return EZone::None;
     }
 
@@ -78,6 +80,7 @@ namespace
         const auto Match=[&](FVector2D Pt)
         {
             const FHit Result=Hit(View,Width/Scale,Height/Scale,Pt/Scale);
+            if (Zone==EZone::Ground) return Result.Zone==Zone && Pt.X<24 && Pt.Y<24;
             return Result.Zone==Zone && Result.Cell==Cell;
         };
         FIntPoint First(-1,-1),Last(-1,-1);
@@ -190,7 +193,7 @@ namespace
                 Part->GetStaticMesh()) ++Props;
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FIELD_PROBE seq=%d ok=%d ready=%d view=%d cursor=%d ")
             TEXT("w=%d shift=%d pawn_speed=%d sliding=%d crouched=%d vz=%d ride=%d car_speed=%d driver=%d boot_open=%d ammo=%d design=%d ")
-            TEXT("pack=%d external=%d weapon=%d weapon_cell=%d primary=%d hot3=%d selected=%d dragged=%d can_drop=%d ")
+            TEXT("pending=%d confirm_delete=%d pack=%d external=%d weapon=%d weapon_cell=%d primary=%d hot3=%d selected=%d dragged=%d can_drop=%d ")
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d dobra=%d dobra_cell=%d ")
             TEXT("hp=%d armor=%d applying=%d gesture=%d meshes=%d zoom=%d stock=%d supply=%d cell=%d ")
@@ -201,7 +204,7 @@ namespace
             FMath::RoundToInt32(Runner.GetVelocity().Z),int32(Runner.Ride!=nullptr),
             Runner.Ride ? FMath::RoundToInt(Runner.Ride->Speed) : 0,int32(Runner.Ride && Runner.Ride->Driver==&Runner),
             int32(Boot && Boot->bOpen),Runner.Ammo(),int32(Runner.DesignIndex()),
-            View.Pack.Num(),View.External.Num(),Id(Candidate),At(Candidate),Id(Primary),Id(Hot3),View.Selected,
+            View.PendingDelete,int32(Runner.bConfirmDelete),View.Pack.Num(),View.External.Num(),Id(Candidate),At(Candidate),Id(Primary),Id(Hot3),View.Selected,
             View.Dragged,int32(View.bCanDrop),Id(PackWide),At(PackWide),Id(ExternalWide),At(ExternalWide),
             Wide ? int32(Wide->Width) : 0,Wide ? int32(Wide->Height) : 0,
             FreePair(View.Pack),FreePair(View.External),Id(Dobra),At(Dobra),
@@ -264,6 +267,16 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     if (!Controller.HasAuthority()) return;
     bool bOk=false;
     if (Verb==TEXT("state") && Parts.Num()==2) bOk=true;
+    else if (Verb==TEXT("toggledelete") && Parts.Num()==2)
+        bOk=Runner->AdjustMatchSetting(EShadyportSetting::ConfirmDelete,1);
+    else if (Verb==TEXT("unbound") && Parts.Num()==3)
+    {
+        const int32 Id=FCString::Atoi(*Parts[2]);
+        const auto View=Controller.FieldView();
+        const auto Same=[Id](const FItem& Entry){return Entry.Id==Id;};
+        bOk=Id && !View.Hotbar.ContainsByPredicate(Same) && !View.Equipment.ContainsByPredicate(Same) &&
+            !View.Pack.ContainsByPredicate(Same) && !View.Pouch.ContainsByPredicate(Same);
+    }
     else if (Verb==TEXT("supply") && Parts.Num()==3 && !Controller.Applying && !Controller.FieldOpen())
     {
         using namespace ShadyportTrade;

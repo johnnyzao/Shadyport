@@ -9,7 +9,7 @@ namespace ShadyportHUDCanvas { struct FClay; }
 namespace ShadyportFieldInventoryUI
 {
     enum class EMode : uint8 { Closed, Player, Loot, Vehicle };
-    enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch };
+    enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch, Ground };
 
     // Loot card of a weapon design at a rarity (ShadyportFieldGrid::ERarity), loaded by the design's English
     // name: /Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_<Name>_<Rarity>. A design added to
@@ -70,6 +70,7 @@ namespace ShadyportFieldInventoryUI
         FString PackName;
         FItem Unbound;
         int32 SlotCount=2, UsedCells=0, UtilityCount=0, UtilityCapacity=0;
+        int32 PendingDelete=0;
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;
         FIntPoint GrabOffset=FIntPoint::ZeroValue;
         FVector2D Cursor=FVector2D::ZeroVector;
