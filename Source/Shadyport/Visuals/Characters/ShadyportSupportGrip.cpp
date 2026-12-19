@@ -14,9 +14,11 @@ namespace
     struct FSupportGrip { double X, Yaw, Roll, Y, Z, A, B, Swing; };
     bool Grip(int32 Design,FSupportGrip& Out)
     {
-        // Breaker (final M4: quad rail X 26..40, Y +-3.7, Z 9.8..17.3) and Dune hold the handguard;
+        // Breaker (final M4: quad rail X 26..40, Y +-3.7, Z 9.8..17.3), Crag (stock X 29..40, Y +-3.1,
+        // Z 3.3..9.9, behind the bipod) and Dune hold the handguard;
         // an empty entry (A=0) leaves the support hand free.
-        static const FSupportGrip Grips[]={{33.3,20.,10.,.09,13.52,3.7,3.76,30.},{},{},{},
+        static const FSupportGrip Grips[]={{33.3,20.,10.,.09,13.52,3.7,3.76,30.},{},{},
+            {33.,20.,10.,0.,6.6,3.1,3.3,30.},
             {31.,20.,10.,0.,5.52,3.01,1.98,30.}};
         if (Design<0 || Design>=UE_ARRAY_COUNT(Grips) || Grips[Design].A<=0) return false;
         Out=Grips[Design];
@@ -85,6 +87,25 @@ namespace
         TurnBranch(Pose,Ref,Mid,FQuat::FindBetweenNormals((NowWrist-Bend).GetSafeNormal(),(Reached-Bend).GetSafeNormal()));
     }
 
+    // Share the wrist's turn about the forearm with the twist bones, so the wrist keeps its width.
+    void ShareTwist(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Mid,int32 Hand)
+    {
+        const FVector Axis=(Pose[Hand].GetLocation()-Pose[Mid].GetLocation()).GetSafeNormal();
+        const auto& Bind=Ref.GetRefBonePose();
+        const FQuat Rest=Pose[Mid].GetRotation()*FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Mid).GetRotation().Inverse()*
+            FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Hand).GetRotation();
+        FQuat Swing,Twist;
+        (Pose[Hand].GetRotation()*Rest.Inverse()).GetNormalized().ToSwingTwist(Axis,Swing,Twist);
+        for (int32 I=0;I<Ref.GetNum();++I)
+        {
+            if (Ref.GetParentIndex(I)!=Mid || !Ref.GetBoneName(I).ToString().Contains(TEXT("twist"))) continue;
+            const double Share=FMath::Clamp((Pose[I].GetLocation()-Pose[Mid].GetLocation()).Size()/
+                FMath::Max(1.,(Pose[Hand].GetLocation()-Pose[Mid].GetLocation()).Size()),0.,1.);
+            const FQuat Plain=Pose[Mid].GetRotation()*Bind[I].GetRotation();
+            Pose[I].SetRotation((FQuat::Slerp(FQuat::Identity,Twist,Share)*Plain).GetNormalized());
+        }
+    }
+
     struct FChain { int32 Bones[3]; };
 
     void Close(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Top,int32 Mid,int32 Hand,
@@ -129,23 +150,7 @@ namespace
         }
         Reach(Pose,Ref,Top,Mid,Hand,FMath::Lerp(Wrist,Target,W),G.Swing*W);
         TurnBranch(Pose,Ref,Hand,FQuat::Slerp(FQuat::Identity,NewHand*Pose[Hand].GetRotation().Inverse(),W).GetNormalized());
-        // Share the wrist's turn about the forearm with the twist bones, so the wrist keeps its width.
-        {
-            const FVector Axis=(Pose[Hand].GetLocation()-Pose[Mid].GetLocation()).GetSafeNormal();
-            const auto& Bind=Ref.GetRefBonePose();
-            const FQuat Rest=Pose[Mid].GetRotation()*FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Mid).GetRotation().Inverse()*
-                FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Hand).GetRotation();
-            FQuat Swing,Twist;
-            (Pose[Hand].GetRotation()*Rest.Inverse()).GetNormalized().ToSwingTwist(Axis,Swing,Twist);
-            for (int32 I=0;I<Ref.GetNum();++I)
-            {
-                if (Ref.GetParentIndex(I)!=Mid || !Ref.GetBoneName(I).ToString().Contains(TEXT("twist"))) continue;
-                const double Share=FMath::Clamp((Pose[I].GetLocation()-Pose[Mid].GetLocation()).Size()/
-                    FMath::Max(1.,(Pose[Hand].GetLocation()-Pose[Mid].GetLocation()).Size()),0.,1.);
-                const FQuat Plain=Pose[Mid].GetRotation()*Bind[I].GetRotation();
-                Pose[I].SetRotation((FQuat::Slerp(FQuat::Identity,Twist,Share)*Plain).GetNormalized());
-            }
-        }
+        ShareTwist(Pose,Ref,Mid,Hand);
         // Fingers: laid straight along the hand, then each joint bends towards the palm until its segment
         // rests on the guard. The thumb runs forward along the near side.
         const FTransform ToModel=Weapon.Inverse();
@@ -241,4 +246,24 @@ bool ShadyportSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSke
     if (!bFound) return false;
     Close(Pose,Ref,Top,Mid,Hand,Fingers,Weapon,G,FMath::SmoothStep(0.,1.,FMath::Clamp(Weight,0.,1.)));
     return true;
+}
+
+void ShadyportSupportGrip::Bolt(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FTransform& Fist,
+    const FVector& Knob,double Roll,double Weight)
+{
+    const int32 Top=Ref.FindBoneIndex(TEXT("upperarm_r")), Mid=Ref.FindBoneIndex(TEXT("lowerarm_r")), Hand=Ref.FindBoneIndex(TEXT("hand_r"));
+    const double W=FMath::Clamp(Weight,0.,1.);
+    if (W<=0. || !Pose.IsValidIndex(Top) || !Pose.IsValidIndex(Mid) || !Pose.IsValidIndex(Hand)) return;
+    // The hollow of the closed fist, below the index finger, in the held model's own space.
+    static const FVector Hollow(-4.,-1.,-1.);
+    const FQuat Turn(FVector::ForwardVector,FMath::DegreesToRadians(Roll));
+    const FTransform Held(Weapon.GetRotation()*Turn,Weapon.TransformPosition(Knob-Turn.RotateVector(Hollow)));
+    const FTransform Now=Pose[Hand];
+    const FTransform Goal=Now.GetRelativeTransform(Fist)*Held;
+    // Swing out to the right on the way, clear of the stock.
+    const FVector Out=Weapon.TransformVectorNoScale(FVector::RightVector)*(10.*W*(1.-W));
+    Reach(Pose,Ref,Top,Mid,Hand,FMath::Lerp(Now.GetLocation(),Goal.GetLocation(),W)+Out,0.);
+    const FQuat Wanted=FQuat::Slerp(Now.GetRotation(),Goal.GetRotation(),W).GetNormalized();
+    TurnBranch(Pose,Ref,Hand,(Wanted*Pose[Hand].GetRotation().Inverse()).GetNormalized());
+    ShareTwist(Pose,Ref,Mid,Hand);
 }

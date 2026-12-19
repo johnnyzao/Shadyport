@@ -155,7 +155,7 @@
 {TEXT("Brine"),TEXT("Salina")},
 {TEXT("Sand and basalt"),TEXT("Areia e basalto")},
 {TEXT("Crag"),TEXT("Falésia")},
-{TEXT("Walnut and steel"),TEXT("Nogueira e aço")},
+{TEXT("Olive green"),TEXT("Verde-oliva")},
 {TEXT("Dune"),TEXT("Duna")},
 {TEXT("Wood and steel"),TEXT("Madeira e aço")},
 {TEXT("Northwind"),TEXT("Norte")},

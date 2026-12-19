@@ -35,7 +35,6 @@ Levantado do código em `Source/Shadyport/` (sem os testes), dos letreiros do ma
 | Grafite e aço | Graphite and steel |
 | Aço enegrecido | Blackened steel |
 | Areia e basalto | Sand and basalt |
-| Nogueira e aço | Walnut and steel |
 | Verde-oliva | Olive green |
 | Azul-petróleo | Petrol blue |
 | Óxido e madeira | Oxide and wood |

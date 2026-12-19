@@ -1,6 +1,6 @@
 # Crag · estudo 01 · entrega para integração
 
-Estado: **Em revisão**. O som está aprovado (Direto). A anatomia ainda exige as correções da secção Anatomia. Ainda não está integrado no jogo. Não toquei em `Source/`, `Config/` ou `Content/`, não abri o Unreal e não fiz commits.
+Estado: **no jogo e aprovada pelo jogador a 19-12-2026**. Ver [Integração no jogo](#integração-no-jogo--malha-original-hd--19-12-2026), no fim. O som está aprovado (Direto). As secções até lá descrevem a versão leve de 18-12-2026, com o ferrolho à esquerda, e ficam como registo.
 Substitui o modelo da Crag (id interno `Falesia`, `Estaleiro::Designs[3]`, precisão) pela sniper de ferrolho com luneta do conceito `output/concepts/icon_awp.jpg`.
 Preview com ações: `.runtime/previews/shadyport-crag-01/index.html`. Abre com duplo clique (`file://`) no Chrome de desktop: o modelo e os sons vão embutidos em `offline/*.js` e o código em `crag.bundle.js`. A fonte é o `crag.js`, empacotado com esbuild (`--bundle --format=iife --alias:three=./three.module.min.js`).
 
@@ -145,11 +145,47 @@ Não foi verificado: o Unreal, a primeira pessoa, a clavícula e os corpos Lean 
 4. Aplicar as propostas 1 a 4 acima e verificar a mira, a recarga e o ferrolho em primeira e terceira pessoa com `Tools/Shadyport.ps1 Live -Patio`.
 5. Importar os WAV aprovados de `Audio/Aprovado/` e verificá-los amostra a amostra.
 
-## Pendente (18/12/2026, sessão interrompida pelo limite de uso)
+## Integração no jogo · malha original HD · 19-12-2026
 
-- **Decisão do jogador:** o ferrolho passa para a **direita**, com um gesto novo da mão direita. As medidas, o `Crag_Bolt` do `.blend`, os exports, a preview e o banco ainda têm o ferrolho à esquerda.
-- **Por fazer, no `Crag.blend`:**
-  - espelhar o `Crag_Bolt` em Y à volta do pivô (8,2, 0, 9,1), deixando a bola a (7,48, −6,52, 6,52);
-  - modelar a cheek riser de +3,0 a 3,5 cm sobre a crista da coronha. Pela primeira medição, a crista está a Z ≈ 9,35, entre X −26 e −13, mas convém confirmar;
-  - voltar a exportar o glb, os fbx e o Spec e regenerar o `offline/modelos.js` da preview, invertendo o sentido da rotação do ferrolho no `crag.js`.
-- **Por fazer, no banco `Anatomia/`:** um gesto novo do ferrolho com a mão direita, a pega nova da mão esquerda no carregador, o contacto do gatilho a (1,4, 0, −1,5), o talão afastado 0,5 a 2,5 cm, o alcance ao guarda-mão e os dedos sem penetrações, até nenhuma pose falhar no `anatomia.js`.
+O jogador pediu a rota da M4: «Faz o que fizemos com a m4, mantem as texturas, originais». A malha do Tripo não foi reduzida e as texturas são as originais, de 2K.
+
+**Passos para refazer**
+1. `blender -b --factory-startup -P acabamento_crag_hd.py -- Tripo/Crag_Tripo_Original.fbx` (as texturas saem do `Tripo/Crag_Tripo_Original.glb`) → `HD/Crag.blend` e `Unreal_HD/`. O FBX foi exportado do Tripo porque o GLB usa EXT_meshopt.
+2. `import_crag.py` por commandlet → `Content/Shadyport/Equipamento/Armas/Crag/`, com Nanite nas quatro malhas e os dois sons em PCM inline.
+
+**Peças:** corpo com 956 760 triângulos, carregador com 24 386 e ferrolho com 1 400. O original só trazia o ferrolho em relevo, por isso a alavanca é nova, à direita, e usa o aço da própria textura. O carregador foi cortado por baixo da coronha e os dois lados levam tampa.
+
+**Código**
+
+| Ficheiro | Valor |
+| --- | --- |
+| `ShadyportEstaleiro.h` | Slot 3: Centre {0,0,0}, Tag {12,-3.3,5}, malha, disparo a ganho 1 e disparo a vazio da Crag. Acabamento «Olive green» / «Verde-oliva». |
+| `ShadyportEstaleiro.h`, `BodyGrip` | (4,4; -2,25; 3,85) cm, medido no corpo de rua. |
+| `ShadyportSupportGrip.cpp` | Na mira, a mão esquerda fecha no guarda-mão {33,20,10,0,6.6,3.1,3.3,30}. `Bolt` leva a mão direita à bola do ferrolho. |
+| `ShadyportReloadView.cpp` | `ShadyportBolt`: levanta 50°, puxa 9 cm, fecha e baixa, entre 79 % e 96 % da recarga. |
+| `ShadyportAccessories.cpp` | `Layout[3]` {16,16.1,-1,9,.38,8.1}. |
+| `ShadyportReloadBake.cpp` | Ilha do carregador {9,23,-4.5,1.2,13}. |
+
+**Validação**
+- `CRAG_IMPORT PASS`: Nanite nas quatro malhas e PCM igual aos WAV aprovados (±1 passo).
+- Build Development sem erros numa cópia isolada com a mesma `Source/`. `Tests/idiomas.py` com 0 problemas. Live Coding aplicado sem erros na janela do jogador (Menu).
+- `-ShadyportPoseMotionTest` só com a Crag: PASS, com 11 ações nos dois ombros e a recarga fotografada. Também passou na Breaker, porque a partilha da torção do pulso foi extraída para uma função comum. `Walkthrough ViewTest -Render`: capturas completas.
+- Acessórios vistos no jogo com o conjunto Boia, DobraCais e Concha: assentam no trilho, no carregador e na boca.
+- Pele contra a malha da arma, medida em amostras de fotogramas com o corpo de rua (vértices a mais de 1,2 cm de profundidade):
+
+| Mão que segura (direita) | Antes do ajuste | Depois |
+| --- | --- | --- |
+| Mira | 3,1 cm, 1 028 vértices | 2,1 cm, 352 vértices |
+| Porte | 3,1 cm, 1 544 vértices | 2,1 cm, 192 vértices |
+
+**Fora do limite**
+- A mão direita continua acima de 1,2 cm (até 2,5 cm na recarga), a coronha entra 3,1 cm no ombro e a mão esquerda chega a 1,7 cm na mira. Os dedos seguem a pose partilhada. É preciso afiná-los por arma.
+- O `Tests/amplitudes.py` falha nos punhos, tornozelos e ancas. Vem sobretudo das poses partilhadas. No gesto novo do ferrolho, o desvio do punho direito chega a 39° (limite de 25°).
+- No ombro esquerdo, a mão de apoio usa a pose do clip e não fecha no guarda-mão (polegar até 2,9 cm).
+- O carregador novo sobe por uma curva própria e não fica preso à mão, como nas outras armas.
+- O poço do carregador mostra riscas de brilho enquanto o carregador está fora.
+
+**Por verificar**
+- O som, ouvido durante uma partida.
+- Rede com dois clientes, FPS, corpos Lean e Slim e o pacote Windows.
+- A preview `.runtime/previews/shadyport-crag-01` ainda mostra o ferrolho à esquerda.

@@ -30,7 +30,7 @@ namespace
         {12.,24.,-11.,1.,12.}, // Breaker (imported already split beside the art)
         {-3.,5.,-9.,-6.7,8.}, // Ember talão (imported already split beside the art)
         {7.,21.,-.5,2.6,16.3}, // Salina
-        {-8.5,-2.7,-12.,-6.8,10.}, // Falésia
+        {9.,23.,-4.5,1.2,13.}, // Crag (imported already split beside the art)
         {-5.,5.,-16.,-2.9,17.}, // Duna
         {-11.,-4.5,-19.,-8.,9.}, // Norte
         {14.,32.,-.05,2.,22.}, // Basalto

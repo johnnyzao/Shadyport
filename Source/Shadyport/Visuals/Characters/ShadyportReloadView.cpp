@@ -4,9 +4,9 @@
 
 namespace
 {
-    constexpr int32 Vaga=0, Falesia=3, Norte=5;
+    constexpr int32 Vaga=0, Falesia=ShadyportBolt::Design, Norte=5;
     constexpr double ExchangeRelease=.23, NorteReturn=.38, ExchangeSeat=.71;
-    constexpr double FalesiaFinishStart=.78, FalesiaFinishAccent=.89, FalesiaFinishEnd=.96;
+    constexpr double FalesiaFinishStart=.78;
     const FVector NortePull(4.5,-11.,-.6);
     const FVector NorteReturnFrom(7.,-13.,-2.8);
 
@@ -27,6 +27,18 @@ namespace
     {
         return FTransform(Rotation,Pivot+Delta-Rotation.RotateVector(Pivot));
     }
+}
+
+FTransform ShadyportBolt::At(double Phase)
+{
+    const auto Ease=[Phase](double A,double B){ return FMath::SmoothStep(A,B,Phase); };
+    const double Lift=Ease(.79,.83)-Ease(.92,.96), Pull=Ease(.82,.875)-Ease(.885,.93);
+    return About(FVector(8.2,0,9.1),FVector(-9.*Pull,0,0),FRotator(FQuat(FVector::ForwardVector,FMath::DegreesToRadians(50.*Lift))));
+}
+
+double ShadyportBolt::Hand(double Phase)
+{
+    return FMath::SmoothStep(.64,.79,Phase)-FMath::SmoothStep(.955,1.,Phase);
 }
 
 void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float Phase)
@@ -60,11 +72,11 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
             Piece=Layer(Model);
             Loose=Layer(Model);
             Insert=Layer(Model);
-            Insert->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Art/Barro/SM_Bevel")));
         }
-        if (Design==1 || Design==Falesia)
-            Insert->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,Design==Falesia ?
-                TEXT("/Game/Shadyport/Estaleiro/MI_steel") : TEXT("/Game/Shadyport/Estaleiro/MI_coal")));
+        Insert->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Design==Falesia ?
+            *Art.ReloadPath(TEXT("_Bolt")) : TEXT("/Game/Shadyport/Art/Barro/SM_Bevel")));
+        Insert->EmptyOverrideMaterials();
+        if (Design==1) Insert->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Estaleiro/MI_coal")));
         Fixed->SetStaticMesh(A);
         Piece->SetStaticMesh(B);
         Fixed->EmptyOverrideMaterials();
@@ -73,6 +85,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         {
             Fixed->SetMaterial(SlotIndex,Model.GetMaterial(SlotIndex));
             Piece->SetMaterial(SlotIndex,Model.GetMaterial(SlotIndex));
+            if (Design==Falesia) Insert->SetMaterial(SlotIndex,Model.GetMaterial(SlotIndex));
         }
         Loose->SetStaticMesh(Slide ? LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder")) : B);
         Loose->EmptyOverrideMaterials();
@@ -139,20 +152,11 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         Style->SetHiddenInGame(Piece->bHiddenInGame);
     }
     const bool BrasaInsert=Design==1 && T>=.18 && T<=.72 && !Piece->bHiddenInGame;
-    const bool FalesiaFinish=Design==Falesia && T>FalesiaFinishStart && T<FalesiaFinishEnd && Insert->GetStaticMesh();
-    Insert->SetHiddenInGame(!BrasaInsert && !FalesiaFinish);
+    // The body of the Crag comes without its bolt, so the bolt shows through the whole reload.
+    Insert->SetHiddenInGame(!BrasaInsert && Design!=Falesia);
     if (BrasaInsert)
         Insert->SetRelativeTransform(FTransform(FRotator(-12,0,0),Pivot+FVector(.7,0,4.6),FVector(.048,.031,.091))*Pose);
-    else if (FalesiaFinish)
-    {
-        const double Sweep=Smooth(FalesiaFinishStart,.86)-Smooth(FalesiaFinishAccent,FalesiaFinishEnd);
-        constexpr double AccentTravel=3.8;
-        const FBox Bounds=Insert->GetStaticMesh()->GetBoundingBox();
-        const FVector Scale=FVector(2.4,2.1+AccentTravel*Sweep,1.9)/Bounds.GetSize();
-        const FRotator Turn(0,-11.*Sweep,8.*Sweep);
-        const FVector Centre(-5.4-6.7*Sweep,-2.6-AccentTravel*.5*Sweep,3.4+.25*Sweep);
-        Insert->SetRelativeTransform(FTransform(Turn,Centre-Turn.RotateVector(Bounds.GetCenter()*Scale),Scale));
-    }
+    else if (Design==Falesia) Insert->SetRelativeTransform(ShadyportBolt::At(T));
     // Detached pieces fall in world space even if the camera turns.
     const double Fall=T-Release;
     const bool Drop=Fall>=0 && Fall<(Design==Norte ? .32 : .55);

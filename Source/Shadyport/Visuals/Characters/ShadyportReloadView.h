@@ -3,6 +3,18 @@
 
 class UStaticMeshComponent;
 
+// The Crag's bolt sits on the right of the weapon and the right hand works it at the end of the reload.
+namespace ShadyportBolt
+{
+    inline constexpr int32 Design=3;
+    // The knob at rest, in the model's own space (X along the barrel, Y right, Z up).
+    inline const FVector Knob(7.48,6.52,6.52);
+    // The bolt's transform in the model's own space: lift, pull, push and close.
+    FTransform At(double Phase);
+    // How far the right hand has left the grip for the knob, 0..1.
+    double Hand(double Phase);
+}
+
 // Cosmetic layers. The authoritative timers never wait for the presentation.
 struct FShadyportReloadView
 {

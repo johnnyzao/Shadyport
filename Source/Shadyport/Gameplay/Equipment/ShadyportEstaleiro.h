@@ -36,7 +36,11 @@ namespace Estaleiro
             TEXT("/Game/Shadyport/Equipamento/Armas/Ember/Estaleiro_Ember_Disparo"),1.f,
             TEXT("/Game/Shadyport/Equipamento/Armas/Ember/Estaleiro_Ember_Vazio")},
         {TEXT("Salina"),TEXT("Brine"),TEXT("Sand and basalt"),TEXT("foam"),.92f,.19f,24,{1,0,5},{-11,-3.6,3}},
-        {TEXT("Falesia"),TEXT("Crag"),TEXT("Walnut and steel"),TEXT("cyan"),1.28f,.27f,39,{22,0,6},{-10,-3.3,0}},
+        // Crag: the pivot is the palm on the grip, as in the Breaker.
+        {TEXT("Falesia"),TEXT("Crag"),TEXT("Olive green"),TEXT("cyan"),1.28f,.27f,39,{0,0,0},{12,-3.3,5},
+            TEXT("/Game/Shadyport/Equipamento/Armas/Crag/SM_Crag"),
+            TEXT("/Game/Shadyport/Equipamento/Armas/Crag/Estaleiro_Crag_Disparo"),1.f,
+            TEXT("/Game/Shadyport/Equipamento/Armas/Crag/Estaleiro_Crag_Vazio")},
         // Dune: the pivot is on the grip axis; one centimetre forward keeps the hand off the magazine.
         {TEXT("Duna"),TEXT("Dune"),TEXT("Wood and steel"),TEXT("ochre"),1.16f,.21f,21,{1,0,0},{7,-4.2,9},
             TEXT("/Game/Shadyport/Equipamento/Armas/Dune/SM_Dune"),
@@ -63,6 +67,9 @@ namespace Estaleiro
         if (Model==0) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(0,-1.65,0)));
         // Ember: measured on the street body, the fingers close round the grip instead of through it.
         if (Model==1) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(.8,-.4,1.6)));
+        // Crag: measured on the street body. The hand closes lower and further back on the grip, the index
+        // reaches the trigger and the butt rests on the shoulder.
+        if (Model==3) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(4.4,-2.25,3.85)));
         return Grip;
     }
     inline void AttachModel(UStaticMeshComponent* Item,int32 Model,bool bBody=false)

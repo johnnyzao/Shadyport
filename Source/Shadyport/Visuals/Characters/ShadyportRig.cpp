@@ -409,6 +409,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
         Body->SetHandMirror(LeftHold,Dt,false);
         // While mirrored the body places the model itself (see UShadyportBodyMesh::HeldModel).
         bool bPlaced=LeftHold>0.f || Body->HandMirror()>0.f;
+        // The Crag stays put while the right hand leaves the grip to work the bolt.
+        bPlaced|=bGun && Action==2 && WorldDesign==ShadyportBolt::Design;
 #if !UE_BUILD_SHIPPING
         // The study calibrates both grips on the final pose, including the
         // right shoulder which normally bypasses PlaceHeldModel via its socket.
