@@ -1,5 +1,6 @@
 """Local Unreal test for fixed pings in the training simulation and team delivery over LAN."""
 from pathlib import Path
+from shadyport_editor import launch_game
 import argparse
 import re
 import socket
@@ -14,7 +15,7 @@ ARGS.add_argument('--executable', type=Path, help='Packaged Shadyport/Binaries/W
 ARGS.add_argument('--dock', action='store_true', help='Exercise the Doca 09 training simulation')
 OPT = ARGS.parse_args()
 LAUNCH = ([OPT.executable.resolve(strict=True)] if OPT.executable else
-          [OPT.engine/'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe', ROOT/'Shadyport.uproject'])
+          [OPT.engine/'Engine/Binaries/Win64/UnrealEditor-Cmd.exe', ROOT/'Shadyport.uproject'])
 
 
 def run(folder):
@@ -30,7 +31,7 @@ def run(folder):
             address = '/Game/Shadyport/Maps/Patio?Admin?Parque?listen' if i == 0 else f'127.0.0.1:{port}'
             address += f"?Profile={int(i != 1)}"
             flags = [f'-port={port}', '-MULTIHOME=127.0.0.1'] if i == 0 else []
-        processes.append(subprocess.Popen([
+        processes.append(launch_game([
             *LAUNCH, address, *flags, '-game', '-nullrhi', '-NoSound',
             '-multiprocess','-NoAssetRegistryCacheWrite','-NoShaderWorker','-NoSaveConfig',
             '-NoLiveCoding','-NoSteam','-NoAnalytics','-NoCrashDialog','-unattended','-nosplash','-nop4',

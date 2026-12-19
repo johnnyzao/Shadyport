@@ -473,7 +473,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
 
     case DrivableCar:
     {
-        const FVector At = SpawnPointInFront(Runner, 460.f, 65.f);
+        const FVector At = SpawnPointInFront(Runner, 460.f, Entry.Index > AShadyportCar::LastFourWheelVariant + 1 ? 73.f : 65.f);
         const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 90.f, 0.f);
         if (auto* Car = World->SpawnActor<AShadyportCar>(At, Facing))
         {

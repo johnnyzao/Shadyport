@@ -8,7 +8,7 @@ A pé e nos veículos, o Shadyport joga-se só em terceira pessoa. A vista sobre
 
 Na Baía, move o rato sem carregar em nenhum botão para olhar em redor do carro. Podes rodar a vista 360° e ajustar a altura sem mudar a direção do veículo. A câmara usa a sensibilidade do rato definida nos controlos.
 
-**Desde 16 de dezembro de 2026**, a câmara segue o carro como no GTA V e no FiveM. Com o carro em andamento e o rato parado, a vista alinha-se atrás dele e acompanha as curvas com um ligeiro atraso. Numa derrapagem, roda em parte para o lado do movimento. O rato tem sempre prioridade: enquanto o moves, a vista é tua, e só volta para trás do carro 1,5 s depois de o largares. Com o carro parado, fica onde a deixaste. O condutor e os passageiros têm o mesmo comportamento.
+Desde 19 de dezembro de 2026, a vista começa atrás do carro. Só o rato altera a orientação e a inclinação, mesmo em curvas e derrapagens. A regra vale para o condutor e os passageiros.
 
 Ao saíres do carro, a personagem vira-se para onde estavas a olhar e a vista mantém a inclinação, mesmo durante uma derrapagem.
 
@@ -46,7 +46,7 @@ As escolhas aplicam-se à Baía e à Zona de testes. **Trocar de ombro** (N) e a
 1. Na Baía, manter a orientação do rato ao atravessar uma silhueta com o retículo, ao disparar e ao entrar e sair da mira. A deslocação lateral da câmara produz paralaxe natural nos objetos próximos. Repetir junto a uma parede, sem atravessar a fachada nem ver o interior da personagem.
 2. Na Baía ou na Zona de testes, verificar que o botão esquerdo sozinho dispara com o campo de visão normal e que o botão direito aproxima a câmara sobre o ombro (85°) e a devolve ao largar.
 3. Experimentar **Alternar** com dois toques e **Segurar** com o botão premido.
-4. Entrar no carro sem mira e a meio da aproximação. Verificar condutor e passageiros, incluindo a saída em andamento e o regresso à vista sobre o ombro. Confirmar que a vista volta para trás do carro com o rato parado, que o rato tem prioridade em andamento e que a vista não roda com o carro parado.
+4. Entrar no carro sem mira e a meio da aproximação. Verificar condutor e passageiros, incluindo a saída em andamento e o regresso à vista sobre o ombro. Confirmar que a vista mantém a orientação e a inclinação com o rato parado, em repouso e em andamento, até voltar a mexer o rato.
 5. Confirmar que a câmara arranca sobre o ombro direito e se mantém desse lado junto a uma parede, sem trocar automaticamente. Trocar de ombro com **N** a pé, a correr e com a mira ativa, e confirmar que **Direito** e **Esquerdo** em **Definições** fixam o lado escolhido. Confirmar que a arma muda para a mão do lado da câmara, parado, a andar, a correr e a deslizar, e que outro cliente vê a mesma mão.
 
 ## Ensaios no Unreal 5.9

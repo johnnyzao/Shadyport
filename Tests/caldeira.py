@@ -4,6 +4,7 @@ Only setup and cleanup use fixtures. Use --capture to see native HUD and effects
 import argparse
 import hashlib
 from pathlib import Path
+from shadyport_editor import launch_game
 import tempfile
 import re
 import time
@@ -12,7 +13,6 @@ import os
 import winreg
 import shutil
 import socket
-import json
 from statistics import median
 from shadyport_output import OUTPUT, capture_directory
 
@@ -29,10 +29,8 @@ engine = os.environ.get('UE_ROOT')
 if not engine:
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\EpicGames\Unreal Engine\5.9') as k:
         engine = winreg.QueryValueEx(k,'InstalledDirectory')[0]
-editor = Path(engine)/'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe'
-manifest = root/'Binaries/Win64/UnrealEditor-Win64-DebugGame.modules'
-module = manifest.parent/json.loads(manifest.read_text(encoding="utf-8-sig"))["Modules"]["Shadyport"]
-fingerprint = hashlib.sha256(module.read_bytes()).hexdigest().upper()
+editor = Path(engine)/'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
+module = fingerprint = None
 processes = {}
 out = args.capture
 if out: out.mkdir(parents=True,exist_ok=True)
@@ -52,6 +50,7 @@ def verify_module(who):
     raise RuntimeError(f'{who}: missing Shadyport module in the Unreal log')
 
 def start(who, url, *flags):
+    global module, fingerprint
     opts = [str(editor),str(root/'Shadyport.uproject'),url,'-game','-multiprocess','-NoLiveCoding','-NoSound',
             '-unattended','-NoSteam','-NoAnalytics','-NoCrashDialog','-nosplash','-nop4','-NoLogTimes',
             '-forcelogflush','-windowed','-ResX=1152','-ResY=720','-ExecCmds=t.MaxFPS 40',
@@ -59,7 +58,10 @@ def start(who, url, *flags):
             f'-ShadyportBayProbe={tmp/who}.cmd',f'-abslog={tmp/who}.log',
             f'-UserDir={tmp/who}',f'-ModelContextProtocolPort={args.port+30+len(processes)}',
             '-RenderOffscreen' if out else '-nullrhi',*flags]
-    processes[who]=subprocess.Popen(opts, cwd=root, creationflags=subprocess.CREATE_NO_WINDOW)
+    processes[who] = launch_game(opts, cwd=root, creationflags=subprocess.CREATE_NO_WINDOW)
+    if module is None:
+        module = processes[who].shadyport_module
+        fingerprint = hashlib.sha256(module.read_bytes()).hexdigest().upper()
 
 def log(who):
     path=tmp/(who+'.log')

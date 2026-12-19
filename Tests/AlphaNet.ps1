@@ -14,7 +14,7 @@ if (!$EngineRoot -and !$Executable) {
 }
 if ($Executable) { $exe=(Resolve-Path -LiteralPath $Executable).Path; $prefix='' }
 else {
-    $name=if ($Configuration -eq 'DebugGame') { 'UnrealEditor-Win64-DebugGame-Cmd.exe' } else { 'UnrealEditor-Cmd.exe' }
+    $name='UnrealEditor-Cmd.exe'
     $exe=Join-Path $EngineRoot "Engine/Binaries/Win64/$name"
     $prefix='"'+$project+'" '
 }
@@ -30,7 +30,7 @@ function Start-AlphaPeer([string]$role) {
     if ($role -eq 'host') { $options+=" -port=$Port" }
     if ($Mismatch -and $role -eq 'guest') { $options+=' -ini:Game:[/Script/EngineSettings.GeneralProjectSettings]:ProjectVersion=9.9.9' }
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
-    $jobs[$role]=Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList ($prefix+'/Game/Shadyport/Maps/Menu '+$options) -WindowStyle Hidden -PassThru
+    $jobs[$role]=& (Join-Path $PSScriptRoot '../Tools/Invoke-ShadyportEditor.ps1') -FilePath $exe -ArgumentList ($prefix+'/Game/Shadyport/Maps/Menu '+$options)
 }
 function Wait-AlphaLine([string]$role,[string]$pattern,[int]$seconds) {
     $end=(Get-Date).AddSeconds($seconds)

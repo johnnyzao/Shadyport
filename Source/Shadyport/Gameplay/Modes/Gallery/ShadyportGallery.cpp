@@ -443,9 +443,9 @@ void AShadyportGallery::UpdateCamera(float Dt)
         if (bBase && GarageCar.IsValid())
         {
             const FVector CarAt=GarageCar->GetActorLocation();
-            const double Frame=FMath::Max(1.,GarageCar->GetComponentsBoundingBox(true).GetSize().Size2D()/570.);
+            const double Frame=GarageCar->IsMotorcycle() ? .64 : FMath::Max(1.,GarageCar->GetComponentsBoundingBox(true).GetSize().Size2D()/570.);
             const FVector GarageEye=CarAt+(Eye-Centre)*Frame+FVector(0,0,85);
-            const FVector GarageTarget=CarAt+FVector(0,0,32);
+            const FVector GarageTarget=CarAt+FVector(0,0,GarageCar->IsMotorcycle() ? -8. : 32.);
             auto GarageAim=(GarageTarget-GarageEye).Rotation();
             GarageAim.Yaw-=11;
             Cam->SetFieldOfView(61);

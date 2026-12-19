@@ -210,7 +210,7 @@ namespace
             const bool InPack=PackGrid.Contains(Point);
             if (!InPack && !ExternalGrid.Contains(Point)) return {};
             const int32 Index=CellUnder(InPack ? PackGrid : ExternalGrid,Point,G);
-            if (Index==INDEX_NONE) return {};
+            if (Index==INDEX_NONE || (!InPack && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") && Index>=Columns)) return {};
             const auto* P=AtCell(InPack ? V.Pack : V.External,Index);
             return {InPack ? EZone::Pack : EZone::External,Index,P ? P->Id : 0};
         }
@@ -664,7 +664,8 @@ namespace
         Heading(B,L,Panel,Title,Worth(Items),true,Personal,V.Cursor);
         if (!Personal) DrawTabs(B,V,L);
 
-        for (int32 N=0;N<Columns*Rows;++N)
+        const int32 VisibleRows=!Personal && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") ? 1 : Rows;
+        for (int32 N=0;N<Columns*VisibleRows;++N)
         {
             const auto* I=AtCell(Items,N);
             if (!I) EmptyCell(B,L,CellArea(Grid,N,L.G),false);
@@ -680,7 +681,7 @@ namespace
         {
             const float Pitch=(Study::Cell+Study::CellGap)*S, Side=Study::Cell*S;
             const auto Cross=Paint(0xa8bdd0,.30f);
-            for (float Y=Grid.Y+Grid.H+L.G;Y+Side<=L.FootY-4*S;Y+=Pitch)
+            for (float Y=Grid.Y+Pitch*VisibleRows;Y+Side<=L.FootY-4*S;Y+=Pitch)
                 for (int32 X=0;X<Columns;++X)
                 {
                     const FArea A{Grid.X+X*Pitch,Y,Side,Side};

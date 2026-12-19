@@ -5,13 +5,14 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
+from shadyport_editor import launch_game
 from shadyport_output import OUTPUT
 
 ROOT = OUTPUT.parent
 parser = argparse.ArgumentParser()
 parser.add_argument("--engine", type=Path, default=Path("E:/EpicGames/UE_5.9"))
 parser.add_argument("--render", action="store_true")
-parser.add_argument("--orbits", action="store_true", help="Capture squad HUD on the host and a remote member (DebugGame)")
+parser.add_argument("--orbits", action="store_true", help="Capture squad HUD on the host and a remote member (Development)")
 players = {}
 
 
@@ -52,7 +53,7 @@ def start(name, host=False):
     render = (host or name=="Ines") if args.orbits else host and args.render
     if voice:
         render = host or (name=="Ines" and args.render)
-    binary = "UnrealEditor" if getattr(args, "microphone", False) or getattr(args, "development", False) else "UnrealEditor-Win64-DebugGame"
+    binary = "UnrealEditor"
     binary += ".exe" if render else "-Cmd.exe"
     flags = ["-RenderOffscreen", "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
              "-windowed", "-ResX=1600" if host else "-ResX=1280", "-ResY=900" if host else "-ResY=720"] if render else ["-NullRHI"]
@@ -74,7 +75,7 @@ def start(name, host=False):
     elif voice:
         flags.append("-VoiceTest")
     flags.append(f"-ModelContextProtocolPort={(19380 if voice else 19370)+len(players)}")
-    players[name] = subprocess.Popen(
+    players[name] = launch_game(
         [str(args.engine / "Engine/Binaries/Win64" / binary), str(ROOT / "Shadyport.uproject"),
          url, "-game", *([] if mic_host else ["-NoSound"]), "-NoSteam", "-NoAnalytics", "-unattended",
          "-nosplash", "-nop4", "-NoLiveCoding", "-NoCrashDialog", "-forcelogflush", "-multiprocess",

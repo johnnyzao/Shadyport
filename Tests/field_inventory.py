@@ -3,6 +3,7 @@
 import argparse
 import os
 from pathlib import Path
+from shadyport_editor import launch_game
 import re
 import shutil
 import socket
@@ -26,7 +27,7 @@ def engine_editor():
     if not root:
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\EpicGames\Unreal Engine\5.9") as key:
             root = winreg.QueryValueEx(key, "InstalledDirectory")[0]
-    return Path(root) / "Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe"
+    return Path(root) / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
 
 
 class Probe:
@@ -676,7 +677,7 @@ def main():
         ]
         if args.dual:
             command.append("-ShadyportKeys")
-        process = subprocess.Popen(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
+        process = launch_game(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
         probe = Probe(process, folder)
         try:
             if args.dual:

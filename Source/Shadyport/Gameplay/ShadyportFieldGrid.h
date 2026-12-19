@@ -81,6 +81,10 @@ namespace ShadyportFieldGrid
     };
 
     FDefinition Describe(uint8 Kind);
+    inline bool FitsUnderSeat(uint8 Kind,int32 Cell)
+    {
+        return Cell>=0 && Cell<Columns && Kind!=Case && Describe(Kind).Height==1;
+    }
     bool Valid(uint8 Kind);
     bool IsWeapon(uint8 Kind);
     // Pistols (Ember, Anchor) go to the secondary mount and hotbar slot 2; every other weapon to slot 1.

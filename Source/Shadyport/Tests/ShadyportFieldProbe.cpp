@@ -217,8 +217,7 @@ namespace
 void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FString& Command)
 {
     auto* World=Controller.GetWorld();
-    if (!World || !Controller.HasAuthority() || World->GetNetMode()!=NM_Standalone ||
-        !FParse::Param(FCommandLine::Get(),TEXT("ShadyportFieldTest"))) return;
+    if (!World || !FParse::Param(FCommandLine::Get(),TEXT("ShadyportFieldTest"))) return;
     auto* Runner=Cast<AShadyportCharacter>(Controller.GetPawn());
     auto* Client=World->GetGameViewport();
     if (!Runner || !Client || !Client->Viewport) return;
@@ -227,6 +226,42 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     if (Parts.Num()<2) return;
 
     const FString& Verb=Parts[1];
+    if (World->GetNetMode()!=NM_Standalone)
+    {
+        if (!Controller.IsLocalController() || !FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")) ||
+            !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+        FString BindAddress;
+        if (World->GetNetMode()==NM_ListenServer)
+        {
+            if (!FParse::Value(FCommandLine::Get(),TEXT("MULTIHOME="),BindAddress) ||
+                BindAddress!=TEXT("127.0.0.1")) return;
+        }
+        else if (World->GetNetMode()!=NM_Client || World->URL.Host!=TEXT("127.0.0.1")) return;
+        if (Verb==TEXT("strafeTest") && Parts.Num()==4 && World->GetNetMode()==NM_Client)
+        {
+            const FKey Direction=Parts[2]==TEXT("A") ? EKeys::A : Parts[2]==TEXT("D") ? EKeys::D : EKeys::S;
+            if ((Parts[2]==TEXT("S") || Direction!=EKeys::S) && (Parts[3]==TEXT("on") || Parts[3]==TEXT("off")))
+                SendKey(Controller,*Client->Viewport,Direction,Parts[3]==TEXT("on"));
+            return;
+        }
+        if (Verb==TEXT("observe"))
+        {
+            for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+            {
+                if (*It==Runner || It->IsBot() || !It->GetPlayerState()) continue;
+                const auto* Mesh=It->GetMesh();
+                const FVector Hand=Mesh->GetSocketTransform(TEXT("hand_r"),RTS_Component).GetLocation()-
+                    Mesh->GetSocketTransform(TEXT("upperarm_r"),RTS_Component).GetLocation();
+                UE_LOG(LogTemp,Display,TEXT("GRENADE_OBS seq=%s slot=%d aim=%d hold=%d winding=%d cast=%.3f speed=%.1f hand=%s"),
+                    *Parts[0],int(It->Utility),int(It->PreparingThrow()),int(It->HoldingThrow()),int(It->WindingUp()),It->ThrowAt,
+                    It->GetVelocity().Size2D(),*Hand.ToString());
+            }
+            return;
+        }
+        if (!Controller.HasAuthority() || (Verb!=TEXT("state") && Verb!=TEXT("supply") &&
+            Verb!=TEXT("utilities") && Verb!=TEXT("key"))) return;
+    }
+    if (!Controller.HasAuthority()) return;
     bool bOk=false;
     if (Verb==TEXT("state") && Parts.Num()==2) bOk=true;
     else if (Verb==TEXT("supply") && Parts.Num()==3 && !Controller.Applying && !Controller.FieldOpen())
@@ -848,27 +883,6 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         TestCar=AShadyportCar::Near(Runner);
         if (TestCar.IsValid()) { TestCar->Integrity=45; bOk=true; }
     }
-    else if (Verb==TEXT("backward") && Runner->Utility && !Runner->PreparingThrow())
-    {
-        Runner->SetActorRotation(FRotator(0.,Controller.GetControlRotation().Yaw+180.,0.));
-        bOk=FVector::DotProduct(Runner->GetActorForwardVector(),Controller.GetControlRotation().Vector())<0.;
-    }
-    else if (Verb==TEXT("turnaim") && Runner->PreparingThrow())
-    {
-        Controller.SetControlRotation(Controller.GetControlRotation()+FRotator(0.,120.,0.));
-        bOk=true;
-    }
-    else if (Verb==TEXT("held"))
-    {
-        const auto* Mesh=Runner->GetMesh();
-        const FVector Delta=Mesh->GetSocketTransform(TEXT("hand_r"),RTS_Component).GetLocation()-
-            Mesh->GetSocketTransform(TEXT("upperarm_r"),RTS_Component).GetLocation();
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_THROW pull=%.2f wrist=%s"),Runner->ThrowPull,*Delta.ToString());
-        bOk=FMath::Abs(FRotator::NormalizeAxis(Runner->GetActorRotation().Yaw-Controller.GetControlRotation().Yaw))<1. &&
-            Runner->PreparingThrow() && Runner->ThrowPull>.95f && Delta.Y< -10. && Delta.Z>10.;
-    }
-    else if (Verb==TEXT("idle")) bOk=Runner->Utility!=0 && !Runner->PreparingThrow();
-    else if (Verb==TEXT("thrown")) bOk=!Runner->Utility && !Runner->PreparingThrow() && Runner->UtilityReady.Num()>0;
     else if (Verb==TEXT("utilities") && Controller.FieldReady())
     {
         Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);

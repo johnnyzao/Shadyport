@@ -15,6 +15,10 @@
 #include "TimerManager.h"
 #include "EngineUtils.h"
 #include "Misc/CommandLine.h"
+namespace ShadyportPoseSkin
+{
+    void Dump(AShadyportCharacter&,USkeletalMeshComponent&,const FString&,const TCHAR*,int32,double);
+}
 
 namespace
 {
@@ -30,14 +34,14 @@ namespace
         for (const USceneComponent* Child:Mesh->GetAttachChildren())
             if (const auto* Part=Cast<USkeletalMeshComponent>(Child); Part && Part->ComponentHasTag(TEXT("ShadyportStreet")))
                 Worn=Part;
-        if (!ShadyportDrivingPose::HasProfile(Car->FleetIndex()) || !Wheel || !Wheel->GetStaticMesh())
+        if (!ShadyportDrivingPose::HasProfile(Car->FleetIndex()) || (!Car->IsMotorcycle() && (!Wheel || !Wheel->GetStaticMesh())))
         {
             UE_LOG(LogTemp,Error,TEXT("STEERING UNSUPPORTED variant=%d profile=%d wheel=%d"),Car->FleetIndex(),int32(ShadyportDrivingPose::HasProfile(Car->FleetIndex())),int32(Wheel && Wheel->GetStaticMesh()));
             return;
         }
         const int32 Model=Car->FleetIndex();
         const auto Fit=ShadyportDrivingPose::Fit(Model);
-        const auto Expected=ShadyportDrivingPose::WheelRotation(Model,Direction);
+
         TArray<FVector3f> Rest,Points;
         if (!ShadyportSkinSample::Bind(*Worn,Rest))
         {
@@ -46,6 +50,33 @@ namespace
         }
         ShadyportSkinSample::Skin(*Worn,Rest,Points,1);
         const auto Cabin=Worn->GetComponentTransform().GetRelativeTransform(Car->CabinFrame()->GetComponentTransform());
+        if (Car->IsMotorcycle())
+        {
+            static FString Folder;
+            static const bool Save=FParse::Value(FCommandLine::Get(),TEXT("RiderSkin="),Folder);
+            if (Save && (Runner.IsLocallyControlled() || FParse::Param(FCommandLine::Get(),TEXT("RiderRemoteSkin"))))
+                ShadyportPoseSkin::Dump(Runner,*Mesh,Folder,Model==8 ? TEXT("Vento") : TEXT("Faisca"),Model,Runner.GetWorld()->GetTimeSeconds());
+            // Approved GLB control sleeve in cm, independent of the IK targets.
+            double Gaps[2]={100.,100.};
+            for (const auto& Vertex:Points)
+            {
+                const FVector V=Cabin.TransformPosition(FVector(Vertex));
+                if (V.Z<80. || V.Z>115. || V.X<23. || V.X>65.) continue;
+                const FVector BarStart(50.6,25.07,98.24), BarDelta(-7.935,20.01,-.345);
+                const FVector LocalPoint(V.X,FMath::Abs(V.Y),V.Z);
+                const double U=((LocalPoint-BarStart)|BarDelta)/BarDelta.SizeSquared();
+                if (U<.275 || U>.931) continue;
+                const double Clearance=FVector::Distance(LocalPoint,BarStart+U*BarDelta)-2.185;
+                double& Closest=Gaps[V.Y>0 ? 1 : 0];
+                Closest=FMath::Min(Closest,Clearance);
+            }
+            const bool Contact=FMath::Abs(Gaps[0])<=1.2 && FMath::Abs(Gaps[1])<=1.2;
+            UE_LOG(LogTemp,Display,TEXT("RIDER %s model=%d frame=%llu local=%d bank=%.3f pitch=%.3f speed=%.1f rack=%.3f gap=%.3f,%.3f dt=%.5f"),
+                Contact ? TEXT("PASS") : TEXT("FAIL"),Model,uint64(GFrameCounter),int32(Runner.IsLocallyControlled()),
+                Car->RiderBank(),Car->RiderPitch(),Car->Speed,Car->Rack,Gaps[0],Gaps[1],Car->GetWorld()->GetDeltaSeconds());
+            return;
+        }
+        const auto Expected=ShadyportDrivingPose::WheelRotation(Model,Direction);
         const auto Local=Worn->GetComponentTransform().GetRelativeTransform(Wheel->GetComponentTransform());
         const double Tilt=FMath::DegreesToRadians(ShadyportDrivingPose::WheelTilt(Model));
         const FVector Axis(FMath::Cos(Tilt),0,FMath::Sin(Tilt));
@@ -93,6 +124,7 @@ namespace
         auto* PC=World->GetFirstPlayerController();
         if (!PC || !PC->GetPawn()) return;
         const bool Client=World->GetNetMode()==NM_Client;
+        const bool Solo=World->GetNetMode()==NM_Standalone;
         if (!Client && Mode.IsNumeric())
         {
             const int32 Model=FCString::Atoi(*Mode);
@@ -100,7 +132,7 @@ namespace
             for (auto It=World->GetPlayerControllerIterator();It;++It)
             {
                 auto* Remote=It->Get();
-                if (!Remote || Remote->IsLocalController()) continue;
+                if (!Remote || (!Solo && Remote->IsLocalController())) continue;
                 auto* Driver=Cast<AShadyportCharacter>(Remote->GetPawn());
                 if (!Driver) continue;
                 static TWeakObjectPtr<AShadyportCar> TestCar;
@@ -119,7 +151,7 @@ namespace
                 }
                 else Car->Driver=Driver;
                 Car->ForceNetUpdate();
-                PC->GetPawn()->SetActorLocation(Start+FVector(600,-750,25));
+                if (!Solo) PC->GetPawn()->SetActorLocation(Start+FVector(600,-750,25));
                 PC->SetControlRotation(FRotator(0,90,0));
                 UE_LOG(LogTemp,Display,TEXT("ROAD staged %d driver=%d"),Model,int32(Car->Driver==Driver));
                 return;
@@ -130,14 +162,16 @@ namespace
         for (TActorIterator<AShadyportCar> It(World);It;++It)
         {
             auto* Driver=It->Driver.Get();
-            if (!Driver || Driver->Ride!=*It || Driver->IsLocallyControlled()!=Client || (!Driver->IsPlayerControlled() && !Client)) continue;
+            if (!Driver || Driver->Ride!=*It || Driver->IsLocallyControlled()!=(Client || Solo) || (!Driver->IsPlayerControlled() && !Client)) continue;
+            const bool Fast=It->IsMotorcycle() && FParse::Param(FCommandLine::Get(),TEXT("RiderSlalom"));
+            if (Fast && !Client) It->Speed=100.f/.036f;
             const double Start=World->GetTimeSeconds();
             FTimerHandle Handle;
             World->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(Driver,
-                [Driver,PC,World,Start,Client]()
+                [Driver,PC,World,Start,Client,Solo,Fast]()
                 {
                     const double T=World->GetTimeSeconds()-Start;
-                    if (Client)
+                    if (Client || Solo)
                     {
                         const auto Key=[PC](EShadyportAction Action,bool Down)
                         {
@@ -146,14 +180,14 @@ namespace
                                 PC->InputKey(FInputKeyEventArgs::CreateSimulated(K,Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f));
                         };
                         Key(EShadyportAction::Forward,T<2.8);
-                        Key(EShadyportAction::Left,T>.85 && T<1.53);
-                        Key(EShadyportAction::Right,T>1.65 && T<2.55);
+                        Key(EShadyportAction::Left,T>(Fast ? .18 : .85) && T<(Fast ? .83 : 1.53));
+                        Key(EShadyportAction::Right,T>(Fast ? .83 : 1.65) && T<(Fast ? 1.65 : 2.55));
                         Key(EShadyportAction::Jump,T>=2.8 && T<3.6);
                     }
                     // Park can reset steering between samples, even on the same car.
                     // Compare the actual component against this frame's latched pose.
                     if (!Driver->Ride) return;
-                    if (FMath::Abs(Driver->Ride->Speed)>50)
+                    if (Driver->Ride->IsMotorcycle() || FMath::Abs(Driver->Ride->Speed)>50)
                         InspectGrip(*Driver,Driver->Ride->SteeringPose());
                 }),.001f,FTimerManagerTimerParameters{.bLoop=true,.bMaxOncePerFrame=true});
             FTimerHandle End;
@@ -170,7 +204,7 @@ namespace
     {
         if (World && Args.Num()==2 && Args[0]==TEXT("road") && World->GetMapName().EndsWith(TEXT("Patio")) &&
             FParse::Param(FCommandLine::Get(),TEXT("RenderOffscreen")) &&
-            (World->GetNetMode()==NM_ListenServer || World->GetNetMode()==NM_Client))
+            (World->GetNetMode()==NM_Standalone || World->GetNetMode()==NM_ListenServer || World->GetNetMode()==NM_Client))
         {
             RoadTrial(World,Args[1]);
             return;

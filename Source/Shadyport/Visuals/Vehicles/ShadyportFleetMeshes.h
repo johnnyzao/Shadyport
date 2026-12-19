@@ -28,6 +28,7 @@ namespace ShadyportFleetMeshes
     {
 
         TSharedPtr<FGeometry> Steering;
+        TArray<TSharedPtr<FGeometry>> Brakes;
         FName Paint;
         FName BodyModel;
         TArray<FVector3f> Normals;
@@ -52,6 +53,7 @@ namespace ShadyportFleetMeshes
     bool WheelFace(int32 Model,FName Slot,int32 Face);
     UStaticMesh* BuildSteering(int32 Variant,const TArray<FPart>& Parts);
     bool LoadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts);
+    UStaticMesh* BuildDentable(const FGeometry& Geometry);
     // Intact meshes are shared by every car of a model: never write to them.
     UStaticMesh* Build(const FGeometry& Geometry,const TArray<FVector3f>& Points);
     // A dented car's own mesh: the finished buffers of the shared one with new positions, in buffer order.

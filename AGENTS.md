@@ -109,6 +109,12 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 
 ## Desenvolvimento e entrega
 
+- Todos os agentes usam a mesma fila de compilação de ShadyportEditor, incluindo para DLL com sufixo e cópias de teste. Não uses `-NoMutex` nem chames o UnrealBuildTool diretamente. O lançador acrescenta `-WaitMutex`, verifica as dependências dos objetos ligados e repete uma vez se os fontes mudarem durante a compilação. Se a validação falhar, deixa terminar as edições e volta a compilar pela fila. Nunca apagues o marcador `Intermediate/ShadyportEditor.pending` para conseguir abrir o jogo. Ao preparar uma cópia isolada, leva os três scripts `Invoke-ShadyportEditor.ps1`, `Wait-ShadyportModule.ps1` e `Test-ShadyportObjects.ps1` de `Tools/`.
+
+- Em Python, lança o jogo com `from shadyport_editor import launch_game` a partir de `Tests/`. Usa `launch_game(argumentos, cwd=ROOT, ...)` em vez de `subprocess.Popen`, incluindo para cada cliente de rede. O processo devolvido já confirmou a DLL em memória. Os testes de pacote usam Shadyport.exe.
+
+- Nos testes em Development, incluindo scripts temporários da Bica e do Pátio, lança cada processo com `$p = & .\Tools\Invoke-ShadyportEditor.ps1 -FilePath $editor -ArgumentList $opts` na raiz. Devolve o processo após confirmar a DLL em memória. Compila com `Tools/Shadyport.ps1 Build` ou, para argumentos próprios, `& .\Tools\Invoke-ShadyportEditor.ps1 -Build -FilePath $build -ArgumentList $buildArgs`. O arranque e a compilação partilham o mesmo bloqueio. Não invoques diretamente UnrealEditor, UnrealEditor-Cmd ou Build.bat nos testes do jogo.
+
 - Segue a [organização do projeto](Docs/Organizacao-FUGA.md). Guarda os originais em `Assets/` por família e o código em `Source/Shadyport/` por responsabilidade. Mantém só `Play Shadyport` na raiz. Os atalhos técnicos são opcionais e pertencem a `Tools/Atalhos/`.
 
 - Abre sempre o jogo para o utilizador em **Development**, incluindo pelo **Play Shadyport** e em todas as sessões que iniciares manualmente. Usa `Tools/Shadyport.ps1 Live` com o destino pedido e confirma Development no título da janela. Nunca uses DebugGame como alternativa, mesmo que a DLL esteja bloqueada ou desatualizada.

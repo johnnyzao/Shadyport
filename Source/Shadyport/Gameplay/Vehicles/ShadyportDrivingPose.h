@@ -7,7 +7,7 @@
 namespace ShadyportDrivingPose
 {
     // Vertical clearance from the driving anchor to the cushion, in cm.
-    inline constexpr double CushionDrop[]={13.5,14.,15.,15.6,14.6,14.1,13.7,11.2};
+    inline constexpr double CushionDrop[]={13.5,14.,15.,15.6,14.6,14.1,13.7,11.2,13.,13.};
 
     struct FFit
     {
@@ -24,8 +24,12 @@ namespace ShadyportDrivingPose
         {-11,-37,83,   25,57,1.9,     68,-27}, // Vertice, Regent trim
         {-14,-37,72,   21.5,47,1.9,   70,-23}, // Regente
         {-33,-34,51,   15,16.2,1.7, 72.9,-18.8}, // Garage GT
-        {-13,-32,28,  26,-2,2.,    72,2} // Lambo
+        {-13,-32,28,  26,-2,2.,    72,2}, // Lambo
+        {.5,0,103.1, 45.89,39.01,2.185, 0,-60.0}, // Vento RS
+        {.5,0,103.8, 45.89,39.01,2.185, 0,-60.7} // Faisca 600
     };
+
+    constexpr bool IsRider(int32 Model) { return Model==8 || Model==9; }
 
     constexpr bool HasProfile(int32 Model)
     {
@@ -40,12 +44,12 @@ namespace ShadyportDrivingPose
     // to the centre of the grip tube, before the cabin height adjustment.
     constexpr double Radius(int32 Model)
     {
-        constexpr double Cm[]={14.47,14.47,16.91,21.4,16.29,16.29,16.4,16.};
+        constexpr double Cm[]={14.47,14.47,16.91,21.4,16.29,16.29,16.4,16.,37.03,37.03};
         return Cm[Model];
     }
     constexpr double WheelTilt(int32 Model)
     {
-        constexpr double Degrees[]={-23.44,-23.44,-22.02,-18.78,-26.17,-26.17,-11.32,-11.86};
+        constexpr double Degrees[]={-23.44,-23.44,-22.02,-18.78,-26.17,-26.17,-11.32,-11.86,0.,0.};
         return Degrees[Model];
     }
     inline FQuat WheelRotation(int32 Model,double Input)

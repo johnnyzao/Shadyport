@@ -19,7 +19,7 @@ function Start-TyrePeer([string]$role,[string]$travel) {
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     $arguments='"'+$project+'" '+$travel+' '+$options
-    $jobs[$role]=Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList $arguments -WindowStyle Hidden -PassThru
+    $jobs[$role]=& (Join-Path $PSScriptRoot '../Tools/Invoke-ShadyportEditor.ps1') -FilePath $exe -ArgumentList $arguments
 }
 function Wait-TyreLine([string]$role,[string]$pattern,[int]$seconds) {
     $end=(Get-Date).AddSeconds($seconds)

@@ -225,10 +225,11 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
             if (Target.Zone==EZone::Pack || Target.Zone==EZone::External)
             {
                 const auto& Dest=Target.Zone==EZone::Pack ? FieldPack : FieldExternal;
+                const bool Seat=Target.Zone==EZone::External && V.Mode==EMode::Vehicle && FieldTitle==TEXT("Underseat storage");
                 // Whatever goes into a container stops being personal, so it joins the stacks there.
                 FShadyportFieldItem Moving=*Item;
                 if (Target.Zone==EZone::External) Moving.bPersonal=false;
-                V.bCanDrop=Cell>=0 && (CanPlace(Dest,*Item,Cell,Item->Id) || FindStack(Dest,Moving,Cell)!=INDEX_NONE);
+                V.bCanDrop=Cell>=0 && (!Seat || FitsUnderSeat(Item->Kind,Cell)) && (CanPlace(Dest,*Item,Cell,Item->Id) || FindStack(Dest,Moving,Cell)!=INDEX_NONE);
             }
             // Equipping only works with the backpack alone (the server refuses it with a container open).
             else if (Target.Zone==EZone::Equipment)

@@ -103,6 +103,18 @@ namespace
                     SidePanels[Side][Panel]=DentAmount(Damage.SideFolds,Side*PanelsPerSide+Panel);
         }
 
+        // Conservative bounds for the same creases as Evaluate. The oblique
+        // folds can reach farther inwards than the longitudinal compression.
+        bool Affects(const FBox& Box) const
+        {
+            if (!Box.IsValid) return true;
+            const FVector Lo=(Box.Min-Centre)/Extent,Hi=(Box.Max-Centre)/Extent;
+            return (Front && (Hi.X>=.47 || Hi.X+.045*Hi.Y>=.36)) ||
+                   (Rear && (Lo.X<=-.5 || Lo.X-.11*Hi.Y<=-.586)) ||
+                   (LeftSide && Lo.Y<=-.63) || (RightSide && Hi.Y>=.63) ||
+                   (Lo.Z<=.59 && ((HasPanels[0] && Lo.Y<=-.26) || (HasPanels[1] && Hi.Y>=.26)));
+        }
+
         FVector Evaluate(FVector P) const
         {
             const FVector Local=(P-Centre)/Extent;
@@ -111,6 +123,11 @@ namespace
                 const double T=FMath::Clamp((V-Begin)/(End-Begin),0.,1.);
                 return T*T*(3.-2.*T);
             };
+            // Reject untouched vertices before evaluating the creases.
+            if (!(Front && (Local.X>.47 || FMath::Abs(Local.X-.66+.045*Local.Y)<.30)) &&
+                !(Rear && (Local.X<-.5 || FMath::Abs(Local.X+.756-.11*Local.Y)<.17)) &&
+                !(LeftSide && Local.Y<-.63) && !(RightSide && Local.Y>.63) &&
+                !(HasPanels[Local.Y<0. ? 0 : 1] && FMath::Abs(Local.Y)>.26 && Local.Z<.59)) return P;
             const double Height=1.-.88*Fold(Local.Z,.33,.79);
             const double Nose=Fold(Local.X,.47,1.)*Front*Height;
             const double Tail=Fold(-Local.X,.5,1.)*Rear*Height;
@@ -526,9 +543,30 @@ void FShadyportDents::Bend(TArray<FVector3f>& Points,const UStaticMesh& Body,uin
     Bend(Points,RaisedBounds(Body),Packed,SideFolds);
 }
 
-void FShadyportDents::Bend(TArray<FVector3f>& Points,const FBox& Bounds,uint32 Packed,uint64 SideFolds)
+void FShadyportDents::Bend(TArray<FVector3f>& Points,const FBox& Bounds,uint32 Packed,uint64 SideFolds,
+    TConstArrayView<FBox> Batches,int32 BatchVertices)
 {
     const FDeformation Shape{Bounds.GetCenter(),Bounds.GetExtent().ComponentMax(FVector(1.)),{Packed,SideFolds}};
+    // Client work is already parallel across parts. Keep each part on one
+    // worker instead of dispatching another set of jobs for the same buffer.
+    if (!IsInGameThread())
+    {
+        int32 Start=0;
+        if (BatchVertices>0)
+        {
+            for (const FBox& Box:Batches)
+            {
+                if (Start>=Points.Num()) break;
+                const int32 End=FMath::Min(Start+BatchVertices,Points.Num());
+                if (Shape.Affects(Box))
+                    for (int32 I=Start;I<End;++I) Points[I]=FVector3f(Shape.Evaluate(FVector(Points[I])));
+                Start=End;
+            }
+        }
+        // Unindexed parts and the cabin liner must still be folded.
+        for (int32 I=Start;I<Points.Num();++I) Points[I]=FVector3f(Shape.Evaluate(FVector(Points[I])));
+        return;
+    }
     // The Regent's body and trim hold over half a million vertices. Fold them
     // across the worker threads so a crash does not stall the frame.
     constexpr int32 Batch=8192;

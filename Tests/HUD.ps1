@@ -12,7 +12,7 @@ if (!$EngineRoot) {
     $version=(Get-Content -Raw -LiteralPath $project | ConvertFrom-Json).EngineAssociation
     $EngineRoot=(Get-ItemProperty -LiteralPath "HKLM:/SOFTWARE/EpicGames/Unreal Engine/$version").InstalledDirectory
 }
-$exe=if ($DebugGame) {'UnrealEditor-Win64-DebugGame-Cmd.exe'} else {'UnrealEditor-Cmd.exe'}
+$exe='UnrealEditor-Cmd.exe'
 . (Join-Path $PSScriptRoot 'Output.ps1')
 $dest=Resolve-ShadyportTestOutput $CaptureDirectory
 $run=New-Item -ItemType Directory -Path (Join-Path $root ('output/hud-'+[guid]::NewGuid().ToString('N')))
@@ -54,7 +54,7 @@ try {
     if ($City) { $opts=$opts.Replace('/Maps/Patio?Admin?Parque?Profile=1 -game','/Maps/Baia?Profile=0 -game') }
     $probeFlag='ShadyportBayProbe'
     $opts+=" -Multiprocess -MultiprocessSaveConfig -NoAssetRegistryCacheWrite -ResX=$Width -ResY=$Height -$probeFlag=`"$probe`" -abslog=`"$log`" -UserDir=`"$($run.FullName)`""
-    $game=Start-Process -FilePath (Join-Path $EngineRoot "Engine/Binaries/Win64/$exe") -ArgumentList $opts -WorkingDirectory $root -WindowStyle Hidden -PassThru
+    $game=& (Join-Path $PSScriptRoot '../Tools/Invoke-ShadyportEditor.ps1') -FilePath (Join-Path $EngineRoot "Engine/Binaries/Win64/$exe") -ArgumentList $opts
     if ($City) { Wait-HUD 'SHADYPORT_HUD .*city=1' 150 }
     else {
         Wait-HUD 'SHADYPORT_PATIO_STATE .*bots=12 .*ms=[1-9][0-9]{2,}' 150

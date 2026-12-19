@@ -95,7 +95,11 @@ O banco mantém o trabalho civil. O limite configurado de 24 ligações é provi
 
 O atalho [Shadyport - Caldeira na Baia](Organizacao-FUGA.md#atalhos-técnicos) abre a Doca 09 como ladrão no projeto principal. A [sala Caldeira](Organizacao-FUGA.md#atalhos-técnicos) preserva o estudo original para comparar os modelos e os efeitos.
 
-Na Baía ou na Doca 09, a pé e de mãos livres, **U** abre a seleção de utilitários. Usa **1–7** ou a roda para escolher, o botão esquerdo para lançar e o direito, **Q** ou **U** para guardar. Cada peça tem o seu próprio tempo de recuperação. Depois do lançamento, a personagem volta ao equipamento do Estaleiro. O perfil civil mantém o trabalho e as denúncias.
+Na seleção de utilitários, usa **U** para equipar ou guardar e **1–7** ou a roda para escolher. Com o inventário de campo ativo, usa o atalho atribuído à granada.
+
+O botão direito aproxima a mira sobre o ombro. Mantém o esquerdo premido para preparar a granada e larga-o para lançar. Podes largar o direito antes do esquerdo sem perder a preparação. Um clique rápido também lança ao largar. A trajetória vermelha aparece ao mirar ou preparar o lançamento. A personagem vira-se para lançar mesmo quando corre de lado ou para trás. A granada sai da mão no fim do avanço do braço.
+
+Cada peça tem o seu próprio tempo de recuperação. Depois do lançamento, a personagem volta ao equipamento do Estaleiro. O perfil civil mantém o trabalho e as denúncias.
 
 | Tecla | Peça | Efeito na partida |
 | --- | --- | --- |

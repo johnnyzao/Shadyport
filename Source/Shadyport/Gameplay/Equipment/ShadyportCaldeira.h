@@ -25,12 +25,14 @@ class AShadyportCloud : public AActor
     GENERATED_BODY()
 public:
     AShadyportCloud();
+    virtual void PostNetInit() override;
     void Launch(AShadyportCharacter& Player,uint8 Type,FVector Velocity);
     virtual void Tick(float Dt) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UPROPERTY(Replicated) uint8 Kind=0;
     UPROPERTY(Replicated) double ActiveAt=-1;
     UPROPERTY(Replicated) FVector_NetQuantize10 Origin;
+    UPROPERTY(Replicated) double ReleasedAt=-1.;
     UPROPERTY(Replicated) double ShotAt=-10;
     UPROPERTY(Replicated) double BlastAt=-10;
     UPROPERTY(Replicated) FVector_NetQuantize10 CutPoint;
@@ -45,6 +47,10 @@ private:
     UPROPERTY() TObjectPtr<UPointLightComponent> Glow;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Sparks;
     FVector Travel=FVector::ZeroVector;
+    double FlightRemainder=0;
+    double FlightTimeout=1.8;
+    TOptional<FVector> PreviousTrailPoint;
+    FVector VisualOffset=FVector::ZeroVector;
     double Elapsed=0,NextPulse=0,LastCut=-10;
     double LocalBurstAt=-1;
     bool bSawFlight=false;

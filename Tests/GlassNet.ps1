@@ -8,7 +8,7 @@ if (!$EngineRoot) {
     $version=(Get-Content -Raw -LiteralPath $project | ConvertFrom-Json).EngineAssociation
     $EngineRoot=(Get-ItemProperty -LiteralPath "HKLM:/SOFTWARE/EpicGames/Unreal Engine/$version").InstalledDirectory
 }
-$binary=if ($DebugGame) { 'UnrealEditor-Win64-DebugGame-Cmd.exe' } else { 'UnrealEditor-Cmd.exe' }
+$binary='UnrealEditor-Cmd.exe'
 $exe=Join-Path $EngineRoot "Engine/Binaries/Win64/$binary"
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing Unreal executable $exe" }
 $mutex=[Threading.Mutex]::new($false,'Local\FUGA-Unreal-20261213')
@@ -22,7 +22,7 @@ function Start-DamagePeer([string]$role,[string]$travel) {
     if ($AllPanes) { $options+=' -ShadyportAllPanes' }
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
     $arguments='"'+$project+'" '+$travel+' '+$options
-    $jobs[$role]=Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList $arguments -WindowStyle Hidden -PassThru
+    $jobs[$role]=& (Join-Path $PSScriptRoot '../Tools/Invoke-ShadyportEditor.ps1') -FilePath $exe -ArgumentList $arguments
 }
 try {
     try { $held=$mutex.WaitOne(900000) } catch [Threading.AbandonedMutexException] { $held=$true }

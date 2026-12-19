@@ -317,15 +317,14 @@ void AShadyportCharacter::UpdateFacing()
     if (IsBot() || (!HasAuthority() && !IsLocallyControlled())) return;
     auto* Move=GetCharacterMovement();
     const double Now=Clock();
-    // Throwing follows the view even when running away from the target.
-    if (Controller && OnFootNow() && (PreparingThrow() || (Now>=ThrowAt && Now-ThrowAt<.36)))
+    if (Controller && OnFootNow() && (PreparingThrow() || HoldingThrow() || WindingUp() || (Now>=ThrowAt && Now-ThrowAt<.36)))
     {
         Move->bOrientRotationToMovement=false;
         Move->bUseControllerDesiredRotation=false;
         bUseControllerRotationYaw=true;
-        const double Heading=GetBaseAimRotation().Yaw;
-        if (FMath::Abs(FRotator::NormalizeAxis(GetActorRotation().Yaw-Heading))>.01)
-            SetActorRotation(FRotator(0.,Heading,0.));
+        const double Yaw=GetBaseAimRotation().Yaw;
+        if (FMath::Abs(FRotator::NormalizeAxis(GetActorRotation().Yaw-Yaw))>.01)
+            SetActorRotation(FRotator(0.,Yaw,0.));
         return;
     }
     const bool bFiringNow=IsLocallyControlled() ? (bFiring || bPressPending || BurstLeft>0) : (ServerBurstLeft>0);
@@ -380,13 +379,11 @@ void AShadyportCharacter::StartFire()
     if (FShadyportBlockShop::EmptyHands(*this)) return;
     if (Utility)
     {
-        // Left click throws, with or without the trajectory shown by the right button.
-        if (UtilityHandReady())
+        if (UtilityHandReady() && !WindingUp() && !HoldingThrow())
         {
-            const uint8 Slot=Utility;
+            if (!HasAuthority()) HeldUtility=Utility;
+            ServerHoldUtility(Utility);
             UpdateFacing();
-            StopFire();
-            ServerCast(Slot);
         }
         return;
     }
@@ -400,8 +397,17 @@ void AShadyportCharacter::StartFire()
 }
 void AShadyportCharacter::ReleaseFire()
 {
-    // Releasing the left button keeps the right-button trajectory up.
-    if (Utility) { bFiring=false; return; }
+    if (Utility)
+    {
+        bFiring=false;
+        if (HoldingThrow() && !WindingUp())
+        {
+            const auto* PC=Cast<AShadyportPlayerController>(Controller);
+            if (!UtilityHandReady() || (PC && PC->FieldOpen())) { StopFire(); return; }
+            ServerCast(Utility);
+        }
+        return;
+    }
     StopFire();
 }
 bool AShadyportCharacter::UtilityHandReady() const
@@ -419,9 +425,15 @@ void AShadyportCharacter::PrepareThrow()
 }
 void AShadyportCharacter::StopFire()
 {
+    if (HeldUtility && IsLocallyControlled() && !HasAuthority()) ServerHoldUtility(0);
+    HeldUtility=0;
+    StopPreparingThrow();
+    bFiring=false;
+}
+void AShadyportCharacter::StopPreparingThrow()
+{
     if (PreparedUtility && IsLocallyControlled() && !HasAuthority()) ServerPrepareThrow(0);
     PreparedUtility=0;
-    bFiring=false;
 }
 void AShadyportCharacter::StartAim()
 {
@@ -429,8 +441,8 @@ void AShadyportCharacter::StartAim()
     if (FShadyportBlockShop::EmptyHands(*this)) return;
     if (Utility)
     {
-        // Right button shows the trajectory: held by default, or toggled with Alternar.
-        if (PerspectiveOptions.bAimToggle && PreparingThrow()) StopFire();
+        // Right button zooms over the shoulder: held by default, or toggled with Alternar.
+        if (PerspectiveOptions.bAimToggle && PreparingThrow()) StopPreparingThrow();
         else PrepareThrow();
         return;
     }
@@ -448,7 +460,7 @@ void AShadyportCharacter::StartAim()
 void AShadyportCharacter::ReleaseAim()
 {
     if (PerspectiveOptions.bAimToggle) return;
-    if (Utility) { if (PreparingThrow()) StopFire(); return; }
+    if (Utility) { if (PreparingThrow()) StopPreparingThrow(); return; }
     if (bAiming && Clock()-LastShotAt<ShadyportFps::ShotAimLock) bAimReleasePending=true;
     else EndAim();
 }
@@ -692,7 +704,6 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         PC->SetControlRotation(FRotator(
             FMath::ClampAngle(PC->GetControlRotation().Pitch + Y*Turn,-84.f,84.f),
             PC->GetControlRotation().Yaw + X*Turn,0));
-        if (PreparingThrow()) UpdateFacing();
     }
     const auto* Identity=GetPlayerState<AShadyportPlayerState>();
     if (Utility || HasCase() || (Identity && Identity->Profile==ShadyportCity::Civil))

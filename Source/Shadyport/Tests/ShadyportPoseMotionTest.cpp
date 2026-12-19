@@ -49,11 +49,14 @@ namespace ShadyportPoseSkin
         for (int32 I=0;I+2<Index.Num();I+=3) Text+=FString::Printf(TEXT("f %d %d %d\n"),Index[I],Index[I+1],Index[I+2]);
         FFileHelper::SaveStringToFile(Text,*Path);
     }
-    static void Dump(AShadyportCharacter& R,USkeletalMeshComponent& Body,const FString& Folder,const TCHAR* Case,int32 Design,double Age)
+    void Dump(AShadyportCharacter& R,USkeletalMeshComponent& Body,const FString& Folder,const TCHAR* Case,int32 Design,double Age)
     {
-        USkeletalMeshComponent* Worn=nullptr;
+        USkeletalMeshComponent* Worn=R.Ride && R.Ride->IsMotorcycle() ? &Body : nullptr;
         for (USceneComponent* Child : Body.GetAttachChildren())
             if (auto* Part=Cast<USkeletalMeshComponent>(Child); Part && Part->ComponentHasTag(TEXT("ShadyportStreet")) && Part->GetSkeletalMeshAsset()) Worn=Part;
+        // Projects without the optional street skins render SK_Ladrao directly.
+        if (!Worn && Body.IsVisible() && Body.GetSkeletalMeshAsset() &&
+            FParse::Param(FCommandLine::Get(),TEXT("PoseThrow"))) Worn=&Body;
         const FSkeletalMeshLODRenderData* Lod=Worn ? ShadyportSkinSample::Lod(*Worn) : nullptr;
         if (!Lod) return;
         const FSkinWeightVertexBuffer& Weights=*Worn->GetSkinWeightBuffer(0);
@@ -274,6 +277,26 @@ struct FShadyportPoseMotionTest
 
     static void Tick(AShadyportCharacter& R)
     {
+        // Observe actual controller inputs without replacing the locomotion under test.
+        static const bool bThrow=FParse::Param(FCommandLine::Get(),TEXT("PoseThrow"));
+        if (bThrow)
+        {
+            static FString Folder;
+            if (Folder.IsEmpty() && !FParse::Value(FCommandLine::Get(),TEXT("PoseSkin="),Folder)) return;
+            // UpdateRig runs before the skeletal update. The readable buffer
+            // still contains the previous tick, including its held prop.
+            static TWeakObjectPtr<AShadyportCharacter> Owner;
+            static const TCHAR* Phase=nullptr;
+            static double SampleTime=0.;
+            if (Phase && Owner.Get()==&R && R.GetMesh())
+                ShadyportPoseSkin::Dump(R,*R.GetMesh(),Folder,Phase,R.DesignIndex(),SampleTime);
+            Owner=&R;
+            const double Now=R.Clock();
+            Phase=R.WindingUp() ? TEXT("windup") : R.PreparingThrow() ? TEXT("aim") :
+                R.Utility ? TEXT("hold") : Now-R.ThrowAt<.45 ? TEXT("release") : nullptr;
+            SampleTime=R.WindingUp() ? Now-R.ThrowReleaseAt : Now-R.ThrowAt;
+            return;
+        }
         static const bool bRepair=FParse::Param(FCommandLine::Get(),TEXT("PoseRepair"));
         if (bRepair) { RepairTick(R); return; }
         // -PosePack=<1..5> wears a backpack for the whole run, as the market does.

@@ -8,7 +8,7 @@ if ($Panels -or $Cabin -or $Tyres) { $Inspect=$true }
 if ($Reference -or $RegentReference -or $CloseUp) { $Inspect=$true }
 $job='lambo-'+(Get-Date -Format 'yyyyMMdd-HHmmssfff')
 $out=New-Item -ItemType Directory -Path (Join-Path $root "output/$job")
-$exe=if($DebugGame){'UnrealEditor-Win64-DebugGame-Cmd.exe'}else{'UnrealEditor-Cmd.exe'}
+$exe='UnrealEditor-Cmd.exe'
 $log=Join-Path $out.FullName 'game.log'
 $flags='"'+$root+'\Shadyport.uproject" /Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1 -game -ShadyportWalkthrough -LamboCheck -LamboShots='+$job
 if ($Inspect) { $flags=$flags.Replace('-LamboCheck -LamboShots=', '-LamboInspect=') }
@@ -20,7 +20,7 @@ if ($Tyres) { $flags+=' -LamboTyres' }
 if ($Cabin) { $flags+=' -LamboCabin' }
 $flags+=' -ModelContextProtocolPort=18628 -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -ResX=1280 -ResY=720 -windowed -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics -NoSteam -unattended -NoCrashDialog -Multiprocess -forcelogflush -ExecCmds="t.MaxFPS 45"'
 $flags+=' -UserDir="'+$out.FullName+'\Profile" -abslog="'+$log+'"'
-$proc=Start-Process -FilePath (Join-Path $EngineRoot "Engine/Binaries/Win64/$exe") -ArgumentList $flags -WindowStyle Hidden -PassThru
+$proc=& (Join-Path $PSScriptRoot '../Tools/Invoke-ShadyportEditor.ps1') -FilePath (Join-Path $EngineRoot "Engine/Binaries/Win64/$exe") -ArgumentList $flags
 Write-Output $log
 if (!$proc.WaitForExit(180000)) {
     $proc.Kill()

@@ -8,6 +8,7 @@
 #include "UObject/StrongObjectPtr.h"
 #include "Misc/CoreDelegates.h"
 #include "Engine/StaticMesh.h"
+#include "StaticMeshResources.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -406,7 +407,8 @@ namespace
         P.Z-=Weight*Cushion*FMath::Lerp(Drop,8.f,Front);
     }
 
-    bool ReadGeometry(bool GarageTrim,FName Model,bool HasUV,FMemoryReader& Reader,ShadyportFleetMeshes::FGeometry& Geometry)
+    bool ReadGeometry(bool GarageTrim,FName Model,bool HasUV,FMemoryReader& Reader,ShadyportFleetMeshes::FGeometry& Geometry,
+                      ShadyportFleetMeshes::FGeometry& Mirrors)
     {
         uint32 Sections=0;
         Reader << Sections;
@@ -490,6 +492,14 @@ namespace
                     }
                     if (!AppendFace(*Geometry.Steering,Position,Normal,false,0)) return false;
                     if (HasUV) Geometry.Steering->UVs.Append(UV,3);
+                    continue;
+                }
+                // FVC2 stores both mirror assemblies on the shell. Preserve
+                // their seams and normals until the door hinges are known.
+                if (HasUV && Geometry.BodyModel=="lambo" && Slot=="Bay192138")
+                {
+                    if (!AppendFace(Mirrors,Position,Normal,false,0)) return false;
+                    Mirrors.UVs.Append(UV,3);
                     continue;
                 }
                 if (HasUV) Geometry.UVs.Append(UV,3);
@@ -759,6 +769,56 @@ namespace
         return Mesh->BuildFromMeshDescriptions({&Description},Params);
     }
 }
+UStaticMesh* ShadyportFleetMeshes::BuildDentable(const FGeometry& Geometry)
+{
+    auto* Source=Build(Geometry,Geometry.Points);
+    if (!Source) return nullptr;
+    // Fleet parts are single-LOD transient meshes with CPU buffers. Preserve
+    // their exact vertex order so the first fold can be uploaded directly.
+    const auto* Original=Source->GetRenderData();
+    if (!Original || Original->LODResources.Num()!=1) return nullptr;
+    const auto& Src=Original->LODResources[0];
+    const auto& Attributes=Src.VertexBuffers.StaticMeshVertexBuffer;
+    const auto& Colors=Src.VertexBuffers.ColorVertexBuffer;
+    if (Attributes.GetNumVertices()!=Src.VertexBuffers.PositionVertexBuffer.GetNumVertices() || !Src.IndexBuffer.GetAllowCPUAccess()) return nullptr;
+
+    auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
+    Mesh->GetStaticMaterials()=Source->GetStaticMaterials();
+    Mesh->bAllowCPUAccess=true;
+    Mesh->NeverStream=true;
+    Mesh->bDoFastBuild=true;
+    Mesh->CreateBodySetup();
+    Mesh->SetRenderData(MakeUnique<FStaticMeshRenderData>());
+    auto* Data=Mesh->GetRenderData();
+    Data->AllocateLODResources(1);
+    Data->Bounds=Original->Bounds;
+    Data->ScreenSize[0]=Original->ScreenSize[0];
+    auto& Dst=Data->LODResources[0];
+    Dst.Sections=Src.Sections;
+    Dst.VertexBuffers.PositionVertexBuffer.Init(Src.VertexBuffers.PositionVertexBuffer);
+    auto& Copy=Dst.VertexBuffers.StaticMeshVertexBuffer;
+    Copy.SetUseFullPrecisionUVs(Attributes.GetUseFullPrecisionUVs());
+    Copy.SetUseHighPrecisionTangentBasis(Attributes.GetUseHighPrecisionTangentBasis());
+    Copy.Init(Attributes.GetNumVertices(),Attributes.GetNumTexCoords(),true);
+    FMemory::Memcpy(Copy.GetTangentData(),Attributes.GetTangentData(),Copy.GetTangentSize());
+    FMemory::Memcpy(Copy.GetTexCoordData(),Attributes.GetTexCoordData(),Copy.GetTexCoordSize());
+    if (Colors.GetNumVertices())
+    {
+        Dst.VertexBuffers.ColorVertexBuffer.InitFromColorArray(&Colors.VertexColor(0),Colors.GetNumVertices(),Colors.GetStride());
+        Dst.bHasColorVertexData=Src.bHasColorVertexData;
+    }
+    // Standard indices also serve depth and reverse-culling passes.
+    TArray<uint32> Indices;
+    Src.IndexBuffer.GetCopy(Indices);
+    Dst.IndexBuffer.TrySetAllowCPUAccess(true);
+    Dst.IndexBuffer.SetIndices(Indices,EIndexBufferStride::AutoDetect);
+    if (Mesh->bSupportRayTracing && (WITH_EDITOR || IsRayTracingAllowed()))
+        Data->InitializeRayTracingRepresentationFromRenderingLODs();
+    Mesh->CalculateExtendedBounds();
+    Mesh->InitResources();
+    return Mesh;
+}
+
 UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<FVector3f>& Points)
 {
     check(IsInGameThread());
@@ -875,8 +935,10 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     Reader.Seek(4);
     uint32 Count=0;
     Reader << Count;
-    if (Count<5 || Count>(FString(Slug).EndsWith(TEXT("Bay")) ? 9u : 8u)) return false;
+    const bool Bike=FName(Slug)=="vento" || FName(Slug)=="faisca";
+    if ((Bike ? (Count!=3 && Count!=4) : Count<5) || Count>(FString(Slug).EndsWith(TEXT("Bay")) ? 9u : 8u)) return false;
     TArray<FPart> Loaded;
+    FGeometry Mirrors;
     for (uint32 I=0;I<Count;++I)
     {
         FPart Part;
@@ -891,10 +953,25 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
         // The scissor windows are stored relative to their own hinges.
         const bool SideDoor=Part.Name=="Door-1" || Part.Name=="Door1";
         const FName Model=SideDoor ? Part.Name : Part.Name=="Boot" ? FName(TEXT("Hatch")) : FName(Slug);
-        if (!ReadGeometry(FName(Slug)=="mare" && Part.Name=="Trim",Model,HasUV,Reader,*Part.Geometry)) return false;
+        if (!ReadGeometry(FName(Slug)=="mare" && Part.Name=="Trim",Model,HasUV,Reader,*Part.Geometry,Mirrors)) return false;
+        if (SideDoor && !Mirrors.Points.IsEmpty())
+        {
+            auto& Door=*Part.Geometry;
+            for (int32 J=0;J<Mirrors.Points.Num();J+=3)
+            {
+                if ((Mirrors.Points[J].Y>0)!=(Offset.Y>0)) continue;
+                FVector3f P[3];
+                for (int32 K=0;K<3;++K) P[K]=Mirrors.Points[J+K]-Offset;
+                if (!AppendFace(Door,P,Mirrors.Normals.GetData()+J,false,0)) return false;
+                Door.UVs.Append(Mirrors.UVs.GetData()+J,3);
+            }
+            Door.Sections.Add({FName(TEXT("Bay192138")),Door.Points.Num()});
+        }
         Loaded.Add(Part);
     }
     if (Reader.Tell()!=Reader.TotalSize() || Loaded[0].Name!=TEXT("Body")) return false;
+    // New motorcycles append a boot after the two wheels.
+    if (Bike && Count==4 && Loaded[3].Name!=TEXT("Boot")) return false;
     if (FName(Slug)=="vertice" && !FitVerticeCabin(*Loaded[0].Geometry)) return false;
     for (auto& Part:Loaded)
     {
@@ -986,8 +1063,8 @@ namespace
 
 UStaticMesh* ShadyportFleetMeshes::BuildSteering(int32 Variant,const TArray<FPart>& Parts)
 {
-    if (!ShadyportDrivingPose::HasProfile(Variant)) return nullptr;
-    static TWeakObjectPtr<UStaticMesh> Cache[UE_ARRAY_COUNT(ShadyportDrivingPose::Profiles)];
+    if (!ShadyportDrivingPose::HasProfile(Variant) || ShadyportDrivingPose::IsRider(Variant)) return nullptr;
+    static TWeakObjectPtr<UStaticMesh> Cache[8];
     if (Cache[Variant].IsValid()) return Cache[Variant].Get();
     TSharedPtr<FGeometry> Wheel;
     if (!Variant)
@@ -1014,6 +1091,68 @@ UStaticMesh* ShadyportFleetMeshes::BuildSteering(int32 Variant,const TArray<FPar
     }
     Cache[Variant]=Build(*Wheel,Points);
     return Cache[Variant].Get();
+}
+
+// These FVC bodies include the stationary brake hardware. Split before raising
+// the cabin so the calipers retain their original clearance inside the rims.
+static void SplitBrakes(ShadyportFleetMeshes::FGeometry& Source,const FVector& Origin,
+                        const TArray<ShadyportFleetMeshes::FPart>& Parts,bool Truck)
+{
+    ShadyportFleetMeshes::FGeometry Fixed;
+    Fixed.Paint=Source.Paint;
+    Fixed.BodyModel=Source.BodyModel;
+    Fixed.Steering=Source.Steering;
+    TArray<FVector3f> Hubs;
+    for (const auto& Part:Parts)
+        if (Part.Name.ToString().StartsWith(TEXT("Roda_")))
+        {
+            Hubs.Emplace(Part.Offset-Origin);
+            Fixed.Brakes.Add_GetRef(MakeShared<ShadyportFleetMeshes::FGeometry>())->Paint=Source.Paint;
+        }
+    int32 Start=0;
+    for (const auto& Section:Source.Sections)
+    {
+        const FName Slot=Section.Slot;
+        // The truck's "disc" section spans the axle. Its rotor is already on the wheel.
+        const bool Candidate=Truck ? (Slot=="caliper" || Slot=="gasket") : Slot=="brake";
+        const int32 Before=Fixed.Points.Num();
+        for (int32 I=Start;I<Section.End;I+=3)
+        {
+            const auto* P=Source.Points.GetData()+I;
+            const auto* N=Source.Normals.GetData()+I;
+            int32 Hub=INDEX_NONE;
+            if (Candidate)
+                Hub=Hubs.IndexOfByPredicate([&](const FVector3f& H)
+                {
+                    const float Radius=.94f*(H.Z+float(Origin.Z));
+                    for (int32 J=0;J<3;++J)
+                    {
+                        const FVector3f D=P[J]-H;
+                        if (FMath::Abs(D.Y)>=24.f || D.X*D.X+D.Z*D.Z>=Radius*Radius) return false;
+                    }
+                    return true;
+                });
+            if (Hub==INDEX_NONE)
+            {
+                AppendFace(Fixed,P,N,Source.Glazing[I/3],Source.Pane(I/3));
+                Fixed.Upholstery.Add(Source.Upholstery[I/3]);
+            }
+            else
+            {
+                const auto H=Hubs[Hub];
+                const FVector3f Local[]={P[0]-H,P[1]-H,P[2]-H};
+                auto& Brake=*Fixed.Brakes[Hub];
+                AppendFace(Brake,Local,N,false,0);
+                Brake.Upholstery.Add(false);
+            }
+        }
+        if (Fixed.Points.Num()>Before) Fixed.Sections.Add({Slot,Fixed.Points.Num()});
+        if (Candidate) for (auto& Brake:Fixed.Brakes)
+            if (Brake->Points.Num()>(Brake->Sections.IsEmpty()?0:Brake->Sections.Last().End))
+                Brake->Sections.Add({Slot,Brake->Points.Num()});
+        Start=Section.End;
+    }
+    Source=MoveTemp(Fixed);
 }
 
 static bool ReadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray<ShadyportFleetMeshes::FPart>& Parts)
@@ -1046,6 +1185,9 @@ static bool ReadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray
         if (!FString(Slug).EndsWith(TEXT("Bay")) &&
             ((Variant==2 && Part.Name=="Body") || (Variant==6 && Part.Name=="Trim")) &&
             !AddRearSeat(Variant,*Geometry,FVector(Part.Offset))) return false;
+        const FName Model(Slug);
+        if (Part.Name=="Body" && (Model=="vertice" || Model=="regente" || Model=="trovao"))
+            SplitBrakes(*Geometry,Part.Offset,Loaded,Model=="trovao");
         Geometry->Bounds=FBox(ForceInit);
         for (auto& Batch:Geometry->Batches) Batch=FBox(ForceInit);
         for (int32 I=0;I<Geometry->Points.Num();++I)
@@ -1099,6 +1241,7 @@ bool ShadyportFleetMeshes::Prepare(int32 Variant,const TCHAR* Slug,const TCHAR* 
         for (const FString& Key:{Model,Model+TEXT("Bay")})
         {
             TArray<FPart> Parts;
+            if (Variant>=8 && Key!=Model) break;
             if (!ReadRaised(Variant,*Key,*Colour,Parts)) break;
             for (const auto& Part:Parts)
                 PrepareLayout(*Part.Geometry,Part.Geometry->Points,Result.FindOrAdd(Part.Geometry.Get()));

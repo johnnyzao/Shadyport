@@ -33,6 +33,7 @@
 #include "InputKeyEventArgs.h"
 #include "Misc/FileHelper.h"
 #include "UnrealClient.h"
+#include "TimerManager.h"
 
 // Local test process only. No RPC, URL option or replicated field enables fixtures.
 void AShadyportPlayerController::Probe()
@@ -236,6 +237,22 @@ void AShadyportPlayerController::Probe()
                 }
                 if (Arg.StartsWith(TEXT("look"))) SetControlRotation(FRotator(-9,0,0));
                 if (Arg.StartsWith(TEXT("back"))) SetControlRotation(FRotator(-10,180,0));
+                if (Arg==TEXT("high")) SetControlRotation(FRotator(42,180,0));
+                if (Arg==TEXT("level")) SetControlRotation(FRotator(0,180,0));
+                if (Arg==TEXT("film") && World->GetNetMode()==NM_Client && World->URL.Host==TEXT("127.0.0.1") &&
+                    FParse::Param(FCommandLine::Get(),TEXT("GrenadeFilm")))
+                {
+                    const FString Prefix=ProbePath+TEXT(".");
+                    const double Start=FPlatformTime::Seconds();
+                    TSharedRef<FTimerHandle> Handle=MakeShared<FTimerHandle>();
+                    World->GetTimerManager().SetTimer(*Handle,FTimerDelegate::CreateWeakLambda(this,[this,Handle,Prefix,Start]()
+                    {
+                        const double T=FPlatformTime::Seconds();
+                        if (T-Start>3.6) { GetWorld()->GetTimerManager().ClearTimer(*Handle); return; }
+                        if (!FScreenshotRequest::IsScreenshotRequested())
+                            FScreenshotRequest::RequestScreenshot(Prefix+FString::Printf(TEXT("%.6f.png"),T),false,false);
+                    }),.032f,true);
+                }
                 if (Arg.StartsWith(TEXT("low"))) SetControlRotation(FRotator(-82,0,0));
                 if (Arg.StartsWith(TEXT("flat"))) SetControlRotation(FRotator(0,0,0));
                 const FKey Buttons[]={EKeys::U,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven};

@@ -1,5 +1,6 @@
-"""Test the open bay in DebugGame or a packaged Windows build using viewport input."""
+"""Test the open bay in Development or a packaged Windows build using viewport input."""
 from pathlib import Path
+from shadyport_editor import launch_game
 import argparse
 import os
 import re
@@ -26,7 +27,7 @@ else:
     if not engine:
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\EpicGames\Unreal Engine\5.9") as key:
             engine = winreg.QueryValueEx(key, "InstalledDirectory")[0]
-    editor = "UnrealEditor-Cmd.exe" if args.development else "UnrealEditor-Win64-DebugGame-Cmd.exe"
+    editor = "UnrealEditor-Cmd.exe"
     launch = [Path(engine) / "Engine/Binaries/Win64" / editor,
               ROOT / "Shadyport.uproject"]
 endpoint = f"127.0.0.1:{args.port}"
@@ -40,7 +41,7 @@ def start(who, url, *extra, render=False):
                f"-ModelContextProtocolPort={18671+len(sessions)}", f"-UserDir={folder/who}",
                f"-abslog={folder/who}.log", f"-ShadyportBayProbe={folder/who}.cmd",
                "-RenderOffscreen" if render or (args.capture and who == "thief") else "-nullrhi"]
-    sessions[who] = subprocess.Popen([*launch, url, *extra, *options],
+    sessions[who] = launch_game([*launch, url, *extra, *options],
                                      cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
 
 

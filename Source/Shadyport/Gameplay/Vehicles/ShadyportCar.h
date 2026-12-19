@@ -3,8 +3,8 @@
 #include "Engine/NetSerialization.h"
 #include "GameFramework/Actor.h"
 #include "ShadyportDriving.h"
-#include "ShadyportFieldGrid.h"
 #include "ShadyportMotorGears.h"
+#include "ShadyportFieldGrid.h"
 #include "ShadyportCar.generated.h"
 class AShadyportCharacter;
 class UBoxComponent;
@@ -12,6 +12,11 @@ class UBoxComponent;
 struct FShadyportCarShape
 {
     FVector Centre, Extent;
+};
+
+struct FShadyportWheelSpring
+{
+    double Displacement=0, Velocity=0, PreviousRate=0;
 };
 
 // Last contacts in the authority's chassis frame. The replicated folds below
@@ -37,6 +42,13 @@ public:
     UPROPERTY(Replicated) bool bOpen = false;
     UPROPERTY(Replicated) TObjectPtr<AShadyportCharacter> Driver;
     UPROPERTY(Replicated) float Speed = 0;
+    UPROPERTY(Replicated) float SuspensionTravel=0;
+    // Signed displacement in cm, in the same order as WheelHub.
+    UPROPERTY(Replicated) TArray<float> WheelTravel;
+    UPROPERTY(Replicated) FVector2D SuspensionTilt=FVector2D::ZeroVector;
+    float WheelStroke(int32 Index) const { return WheelTravel.IsValidIndex(Index) ? WheelTravel[Index] : 0.f; }
+    bool IsAirborne() const { return bAirborne; }
+    bool IsOverturned() const { return FMath::Abs(GetActorRotation().Roll)>90.; }
     UPROPERTY(Replicated) float Slip = 0;
     UPROPERTY(Replicated) float Rack = 0;
     UPROPERTY(Replicated) uint8 Integrity=100;
@@ -79,12 +91,14 @@ public:
     // The animation task can finish on either side of the PostPhysics tick.
     // Keep the angle sent to the wheel available until the frame ends.
     float Handwheel=0;
+    float RiderBank() const { return LeanRoll; }
+    float RiderPitch() const { return LeanPitch; }
     float SteeringPose() const { return SteeringFrame==GFrameCounter ? RenderedHandwheel : Handwheel; }
     USceneComponent* CabinFrame() const;
     UPROPERTY(Replicated) float Gas = 0;
     bool Brake = false;
     double InputTime = 0;
-    FVector Boot() const { return GetActorLocation()-GetActorForwardVector()*BootDistance+FVector(0,0,45); }
+    FVector Boot() const { return GetActorLocation()-GetActorForwardVector()*BootDistance+FVector(0,0,IsMotorcycle() ? 82 : 45); }
     FVector Home() const { return GarageHome.IsSet() ? GarageHome.GetValue() : FVector(-13500,(bEast ? 11500 : -11500)+590,73); }
     void SetGarageHome(const FVector& Location) { GarageHome=Location; }
     void ReleaseGarageOwner();
@@ -92,7 +106,6 @@ public:
     void UpdateHood(float Dt, bool Toggle=false, float Cycle=-1.f);
     UPROPERTY(Replicated) bool bRepairHood=false;
     double RepairHeightOffset() const;
-    bool IsMotorcycle() const { return FleetVariant==8 || FleetVariant==9; }
     int32 FleetIndex() const { return FleetVariant; }
     FVector CollisionExtent() const { return FleetExtent(FleetVariant); }
     static bool IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query);
@@ -110,15 +123,19 @@ public:
 #if !UE_BUILD_SHIPPING
     float TrialSpeed=0;
 #endif
-    void Follow(float Dt,struct FShadyportCarLook& Look,FMinimalViewInfo& View);
+    float CameraHeading() const { return SmoothYaw; }
+    void PlaceCamera(const struct FShadyportCarLook& Look,FMinimalViewInfo& View) const;
     int32 Seats() const;
+    void UseSideDoor(int32 Seat, const FVector& Position, bool bExit);
     // Seat 0 is the wheel, 1 the front passenger and 2 the back (ShadyportSeats.cpp).
     int32 SeatCount() const;
     AShadyportCharacter* Occupant(int32 Seat) const;
     bool SelectFleetCar(int32 Variant);
     const TCHAR* FleetName() const;
     static const TCHAR* FleetName(int32 Variant);
-    static constexpr int32 FirstGarageCar=1, LastGarageCar=7;
+    static constexpr int32 FirstGarageCar=1, LastGarageCar=9;
+    bool IsMotorcycle() const { return FleetVariant==8 || FleetVariant==9; }
+    static constexpr int32 LastFourWheelVariant=7;
     static int32 GarageSelection(int32 Variant)
     {
         return Variant>=FirstGarageCar && Variant<=LastGarageCar ? Variant : FirstGarageCar;
@@ -126,11 +143,32 @@ public:
     ShadyportDriving::Tune DriveTune() const;
     static AShadyportCar* Near(AActor* Player,bool Rear=false);
 private:
+    friend struct FShadyportDoorTest;
+    UFUNCTION(NetMulticast, Unreliable)
+    void AnimateSideDoor(uint8 Door, bool bExit);
+    void TickSideDoors(float Dt);
+    void ResetSideDoors();
+    TSharedPtr<struct FShadyportSideDoors> SideDoorVisual;
+    struct FDoorMotion
+    {
+        float Age = 0.f;
+        float Initial = 0.f;
+        float Angle = 0.f;
+        bool bExit = false;
+        bool bActive = false;
+    };
+    FDoorMotion SideMotion[4];
+    uint32 DoorCrumple = 0;
+    uint64 DoorFolds = 0;
+    int32 DoorPitCount = 0;
+    uint8 DoorPanes = 0;
+    bool bSideDoorMoving = false;
     friend class AShadyportGameMode;
     static TConstArrayView<FShadyportCarShape> CollisionShapes(int32 Variant);
     ShadyportDriving::Body CollisionBody() const;
     FVector SweepDrive(const FVector& From,const FVector& To,FRotator& Facing,const FVector& DriveDirection,
                        float Step);
+    int32 CollisionRemainder=0;
     void ResetDamage();
     void DamageBody(const FVector& Outward,int32 Amount,bool Ignition,float Along);
     void ApplyIntegrity(uint8 Next,bool Ignition);
@@ -146,7 +184,7 @@ private:
     bool PitsDirty=false;
     int32 DisplayedPits=0;
     void RecordCollision(const FVector& Outward,const FVector& Arm,const FVector& Impulse,
-                         float Closing,bool Pair,bool Pane=false);
+                         float Closing,bool Pair,bool Pane=false,float OtherMass=0.f);
     void UpdateBodyDamage(float Dt);
     void ReceivePush(FVector Velocity,const FVector& Arm,const FVector& Impulse);
     float RotatePush(float Step);
@@ -230,9 +268,6 @@ private:
     float HoodPhase=0;
     void ReleaseGTBonnet();
     bool HoodOpen=false;
-    bool DoorOccupied[2]={};
-    int32 DoorRiders=0;
-    float DoorTime[2]={};
     void MoveFleetParts(float Dt);
     // Resting hub in body space, before any flat.
     FVector WheelHub(int32 Wheel) const;
@@ -259,10 +294,13 @@ private:
     bool bTyresShown=false,bShownArmour=false;
     void PrepareFleetPanels(const TArray<TSharedPtr<struct FShadyportPanelSource>>& Sources);
     void UpdateFleetDamage();
-    void DentFleetPart(int32 Part,TFunctionRef<bool(TArray<FVector3f>&,const TArray<FVector3f>&)> Fold);
+    void PublishFleetPart(int32 Part,bool Moved,TArray<FVector3f>&& Points,TFunctionRef<bool(TArray<FVector3f>&,const TArray<FVector3f>&)> Fold);
+    bool FleetFoldsReady() const;
+    void DentFleetPart(int32 Part,TFunction<bool(TArray<FVector3f>&,const TArray<FVector3f>&)> Fold);
     UPROPERTY() TObjectPtr<class UStaticMesh> FleetOriginal;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetParts;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetWheels;
+    UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetBrakes;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetDoors;
     UPROPERTY(ReplicatedUsing=OnRep_FleetVariant) int32 FleetVariant=0;
     UFUNCTION() void OnRep_FleetVariant();
@@ -291,6 +329,29 @@ private:
 
     FVector Smooth=FVector::ZeroVector;
     float SmoothYaw=0;
+    bool bAirborne=false;
+    double VerticalSpeed=0;
+    double EdgeRollRate=0; // degrees/s, carried from asymmetric support
+    bool bSpringsMoving=false, bSplitSupport=false;
+    FVector TumbleMomentum=FVector::ZeroVector; // world angular momentum / mass
+    FVector TumbleVelocity=FVector::ZeroVector;
+    FVector TumbleInertia=FVector::OneVector;
+    FVector TumbleCentre=FVector::ZeroVector;
+    double TumbleRest=0.;
+#if !UE_BUILD_SHIPPING
+public:
+    FVector RollMomentumForTest() const { return TumbleMomentum; }
+    uint8 RollContactsForTest=0;
+private:
+#endif
+    bool bTumbling=false, bOnRoof=false;
+    void CheckRollover(TConstArrayView<FVector2D> Roads);
+    void AdvanceRollover(float Step);
+    TArray<FShadyportWheelSpring,TInlineAllocator<6>> Springs;
+    void ResetSuspension();
+    void AdvanceSuspension(float Step,const FRotator& Pose,double PivotZ,
+        TConstArrayView<FVector2D> Roads,double LandingRate);
+    FVector LastRoadPosition=FVector::ZeroVector;
     float RenderedHandwheel=0;
     uint64 SteeringFrame=MAX_uint64;
 };

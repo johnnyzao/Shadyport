@@ -1,4 +1,5 @@
 #include "ShadyportCar.h"
+#include "Async/Async.h"
 #include "ShadyportGlassBurst.h"
 #include "ShadyportContact.h"
 #include "ShadyportDents.h"
@@ -111,6 +112,12 @@ struct FShadyportPanelGeometry
     TSharedPtr<FShadyportPanelSource> Shapes[8];
     uint8 Broken=0;
     bool Fleet=false;
+    bool HasSource(int32 Part) const
+    {
+        // GT wheels share one mesh, but each still has its own deformation slot.
+        return Part>=0 && Part<int32(UE_ARRAY_COUNT(Shapes)) &&
+            Shapes[Fleet ? Part : FMath::Min(WheelPart,Part)].IsValid();
+    }
     const FShadyportPanelSource& Source(int32 Part) const
     {
         return *Shapes[Fleet ? Part : FMath::Min(WheelPart,Part)];
@@ -125,13 +132,31 @@ struct FShadyportPanelGeometry
     static constexpr int32 BayStart=UE_ARRAY_COUNT(Shapes);
     static constexpr int32 RenderCount=BayStart+9;
     TArray<FVector3f> Rest[RenderCount];
+    // Contact faces index the prefix of the render mesh, before any cabin lining.
+    // The positions are immutable after publication and owned per car.
+    bool ContactPrefix[BayStart]={};
+    TSharedPtr<const TArray<FVector3f>,ESPMode::ThreadSafe> Published[BayStart];
+
+    void InitRest(int32 Part,const FPositionVertexBuffer& Buffer)
+    {
+        auto& Positions=Rest[Part];
+        Positions.Append(&Buffer.VertexPosition(0),Buffer.GetNumVertices());
+        if (Part<BayStart && HasSource(Part))
+        {
+            const auto& Original=Source(Part).Points;
+            ContactPrefix[Part]=Positions.Num()>=Original.Num() &&
+                !FMemory::Memcmp(Positions.GetData(),Original.GetData(),Original.NumBytes());
+        }
+    }
     bool Dented[RenderCount]={};
-    bool Own[RenderCount]={}; // this car already left the shared mesh
+    uint64 Revision=0;
+    int32 Pending=0;
     uint32 Damage=0;
     uint64 Folds=0;
 
     const TArray<FVector3f>& Vertices(int32 Part) const
     {
+        if (Published[Part]) return *Published[Part];
         if (!Bent[Part].IsEmpty()) return Bent[Part];
         return Source(Part).Points;
     }
@@ -186,21 +211,44 @@ void AShadyportCar::PrepareFleetPanels(const TArray<TSharedPtr<FShadyportPanelSo
 {
     Panels.Reset();
     PitsDirty=true;
-    if (Sources.IsEmpty()) return;
+    if (Sources.IsEmpty() || Sources.Num()>FShadyportPanelGeometry::BayStart) return;
     Panels=MakeShared<FShadyportPanelGeometry>();
     Panels->Fleet=true;
     for (int32 I=0;I<Sources.Num();++I) Panels->Shapes[I]=Sources[I];
+    // Warm large immutable inputs while assembling the car. A first hit should
+    // only schedule the fold, even when both cars have a high vertex count.
+    if (GetNetMode()!=NM_Client) return;
+    auto Warm=[&](int32 Index,UStaticMeshComponent* Piece)
+    {
+        auto* Mesh=Piece ? Piece->GetStaticMesh().Get() : nullptr;
+        auto* Data=Mesh ? Mesh->GetRenderData() : nullptr;
+        if (!Data || Data->LODResources.IsEmpty()) return;
+        const auto& Buffer=Data->LODResources[0].VertexBuffers.PositionVertexBuffer;
+        if (Buffer.GetNumVertices()>=8192 && Buffer.GetAllowCPUAccess() && Buffer.GetStride()==sizeof(FVector3f))
+            Panels->InitRest(Index,Buffer);
+    };
+    for (int32 I=0;I<FleetParts.Num();++I)
+        if (!FleetWheels.Contains(FleetParts[I])) Warm(I,FleetParts[I].Get());
+    for (int32 I=0;I<MotorParts.Num();++I)
+        Warm(FShadyportPanelGeometry::BayStart+I,MotorParts[I].Get());
+}
+
+bool AShadyportCar::FleetFoldsReady() const
+{
+    return !Panels || !Panels->Pending;
 }
 
 void AShadyportCar::UpdateFleetDamage()
 {
-    if (!Panels || !Panels->Fleet || FleetParts.IsEmpty() ||
+    if (!Panels || !Panels->Fleet || FleetParts.IsEmpty() || !Panels->HasSource(0) ||
         (Panels->Damage==Crumple && Panels->Folds==SideFolds && Panels->Broken==BrokenPanes)) return;
     const uint8 Changed=Panels->Broken^BrokenPanes;
     Panels->Broken=BrokenPanes;
     if (Changed && FleetOriginal)
         for (auto& Part:FleetParts) ShadyportFleetMeshes::ShowPanes(*Part,BrokenPanes);
     if (Panels->Damage==Crumple && Panels->Folds==SideFolds) return;
+    ++Panels->Revision;
+    Panels->Pending=0;
     Panels->Damage=Crumple;
     Panels->Folds=SideFolds;
     // Trim, lamps and doors are separate parts on some models. They share the
@@ -222,26 +270,39 @@ void AShadyportCar::UpdateFleetDamage()
         if (Bay>=0 && Bay<5) Mount=HoodAnchors[Bay];
         else if (Bay>=5 && Piece->GetAttachParent()!=Body.Get()) Mount+=Piece->GetAttachParent()->GetRelativeLocation();
         const FVector3f Shift(Mount-Origin);
-        const auto Fold=[&](TArray<FVector3f>& Points,const TArray<FVector3f>& Rest)
+        // The worker retains Panels, including the immutable source batches.
+        TConstArrayView<FBox> Batches;
+        const int32 BatchVertices=3*FShadyportPanelSource::BatchSize;
+        if (Bay<0 && Panels->ContactPrefix[Part] && Shift.IsZero())
         {
+            const auto& Source=Panels->Source(Part);
+            // A partial final batch may share its range with render-only vertices.
+            Batches=MakeArrayView(Source.Batches).Left(FMath::Min(Source.Batches.Num(),Source.Points.Num()/BatchVertices));
+        }
+        const auto Fold=[Shift,Bay,Bounds=Shell.Bounds,Packed=Crumple,Sides=SideFolds,Batches,BatchVertices](TArray<FVector3f>& Points,const TArray<FVector3f>& Rest)
+        {
+            if (Shift.IsZero() && Bay!=0)
+            {
+                Points=Rest;
+                FShadyportDents::Bend(Points,Bounds,Packed,Sides,Batches,BatchVertices);
+                for (int32 I=0;I<Points.Num();++I)
+                    if (!Points[I].Equals(Rest[I],.01f)) return true;
+                return false;
+            }
             Points.Reset(Rest.Num());
             for (const auto& P:Rest) Points.Add(P+Shift);
-            FShadyportDents::Bend(Points,Shell.Bounds,Crumple,SideFolds);
+            FShadyportDents::Bend(Points,Bounds,Packed,Sides);
             bool Moved=false;
             for (int32 I=0;I<Points.Num();++I)
             {
                 Points[I]-=Shift;
                 // The engine compresses under the bonnet but cannot buckle upwards with the sheet metal.
-                if (Bay==0 && (Crumple&255u) && Rest[I].X+Shift.X>Shell.Bounds.GetCenter().X)
+                if (Bay==0 && (Packed&255u) && Rest[I].X+Shift.X>Bounds.GetCenter().X)
                     Points[I].Z=FMath::Min(Points[I].Z,Rest[I].Z);
                 Moved|=!Points[I].Equals(Rest[I],.01f);
             }
             return Moved;
         };
-        // Contact queries read the folded panel geometry.
-        if (Bay>=0) { DentFleetPart(Part,Fold); continue; }
-        auto& Points=Panels->Bent[Part];
-        if (!(Crumple || SideFolds) || !Fold(Points,Panels->Source(Part).Points)) Points.Reset();
         DentFleetPart(Part,Fold);
     }
 #if !UE_BUILD_SHIPPING
@@ -250,45 +311,89 @@ void AShadyportCar::UpdateFleetDamage()
 #endif
 }
 
-void AShadyportCar::DentFleetPart(int32 Part,TFunctionRef<bool(TArray<FVector3f>&,const TArray<FVector3f>&)> Fold)
+void AShadyportCar::DentFleetPart(int32 Part,TFunction<bool(TArray<FVector3f>&,const TArray<FVector3f>&)> Fold)
 {
-    // Intact cars of one model share their meshes. The first blow gives the part
-    // a copy of its own; later ones rewrite its positions in place: a full
-    // rebuild of the Regent cost hundreds of milliseconds mid-crash.
+    // The part already has private buffers before registration.
     const int32 Bay=Part-FShadyportPanelGeometry::BayStart;
-    auto* Piece=(Bay<0 ? FleetParts[Part] : MotorParts[Bay]).Get();
+    // Headless peers still need contact geometry without render resources.
+    auto UpdateContacts=[&]()
+    {
+        if (Bay>=0) return;
+        Panels->Published[Part].Reset();
+        auto& Bent=Panels->Bent[Part];
+        if (!(Crumple || SideFolds) || !Fold(Bent,Panels->Source(Part).Points)) Bent.Reset();
+    };
+    auto* Piece=Bay<0 ? FleetParts[Part].Get() : MotorParts[Bay].Get();
+    auto* Mesh=Piece->GetStaticMesh().Get();
+    auto* Render=Mesh ? Mesh->GetRenderData() : nullptr;
+    if (!Render || Render->LODResources.IsEmpty()) return UpdateContacts();
+    auto& Buffer=Render->LODResources[0].VertexBuffers.PositionVertexBuffer;
+    const uint32 Count=Buffer.GetNumVertices();
+    if (!Count || !Buffer.GetAllowCPUAccess() || Buffer.GetStride()!=sizeof(FVector3f)) return UpdateContacts();
+    auto& Rest=Panels->Rest[Part];
+    if (Rest.Num()!=int32(Count))
+    {
+        // Smaller parts are copied lazily. Never resize input used by a worker.
+        if (!ensure(Rest.IsEmpty())) return;
+        Panels->InitRest(Part,Buffer);
+    }
+    // Keep authoritative contacts synchronous. Large client meshes use only
+    // immutable rest positions on the worker. Superseded jobs never publish.
+    if (GetNetMode()==NM_Client && (Crumple || SideFolds) && Count>=8192)
+    {
+        ++Panels->Pending;
+        Async(EAsyncExecution::ThreadPool,[Weak=TWeakObjectPtr<AShadyportCar>(this),State=Panels,
+            Revision=Panels->Revision,Part,Fold=MoveTemp(Fold)]()
+        {
+            TArray<FVector3f> Result;
+            const bool Moved=Fold(Result,State->Rest[Part]);
+            AsyncTask(ENamedThreads::GameThread,[Weak,State,Revision,Part,Moved,Result=MoveTemp(Result),Fold]() mutable
+            {
+                auto* Car=Weak.Get();
+                if (!Car || Car->Panels!=State || State->Revision!=Revision) return;
+                --State->Pending;
+                Car->PublishFleetPart(Part,Moved,MoveTemp(Result),Fold);
+            });
+        });
+        return;
+    }
+    TArray<FVector3f> Points;
+    const bool Moved=(Crumple || SideFolds) && Fold(Points,Rest);
+    PublishFleetPart(Part,Moved,MoveTemp(Points),Fold);
+}
+
+void AShadyportCar::PublishFleetPart(int32 Part,bool Moved,TArray<FVector3f>&& Points,
+    TFunctionRef<bool(TArray<FVector3f>&,const TArray<FVector3f>&)> Fold)
+{
+    const int32 Bay=Part-FShadyportPanelGeometry::BayStart;
+    const auto& Rest=Panels->Rest[Part];
+    if (Bay<0)
+    {
+        Panels->Published[Part].Reset();
+        auto& Bent=Panels->Bent[Part];
+        Bent.Reset();
+        if (!Panels->ContactPrefix[Part] && (Crumple || SideFolds) &&
+            !Fold(Bent,Panels->Source(Part).Points)) Bent.Reset();
+    }
+    if (!Moved && !Panels->Dented[Part]) return;
+    auto* Piece=Bay<0 ? FleetParts[Part].Get() : MotorParts[Bay].Get();
     auto* Mesh=Piece->GetStaticMesh().Get();
     auto* Render=Mesh ? Mesh->GetRenderData() : nullptr;
     if (!Render || Render->LODResources.IsEmpty()) return;
     auto& Buffer=Render->LODResources[0].VertexBuffers.PositionVertexBuffer;
-    const uint32 Count=Buffer.GetNumVertices();
-    if (!Count || !Buffer.GetAllowCPUAccess() || Buffer.GetStride()!=sizeof(FVector3f)) return;
-    auto& Rest=Panels->Rest[Part];
-    if (Rest.Num()!=int32(Count))
-    {
-        // Still the intact mesh: the first fold of this car's part.
-        Rest.SetNumUninitialized(Count);
-        FMemory::Memcpy(Rest.GetData(),&Buffer.VertexPosition(0),Count*sizeof(FVector3f));
-    }
-    TArray<FVector3f> Points;
-    const bool Moved=(Crumple || SideFolds) && Fold(Points,Rest);
-    if (!Moved && !Panels->Dented[Part]) return;
-    if (!Panels->Own[Part])
-    {
-        auto* Own=ShadyportFleetMeshes::Separate(*Mesh,Points);
-        if (!Own) return;
-        Panels->Own[Part]=Panels->Dented[Part]=true;
-        Piece->SetStaticMesh(Own);
-        return;
-    }
+    if (!Moved) Points=Rest;
+    if (Buffer.GetNumVertices()!=uint32(Points.Num()) || !Buffer.GetAllowCPUAccess()) return;
     Panels->Dented[Part]=Moved;
-    const TArray<FVector3f>& Shown=Moved ? Points : Rest;
-    FMemory::Memcpy(&Buffer.VertexPosition(0),Shown.GetData(),Count*sizeof(FVector3f));
-    ENQUEUE_RENDER_COMMAND(ShadyportDentFleet)([Target=&Buffer,Data=Shown](FRHICommandListImmediate& RHICmdList)
+    // Keep one snapshot alive for both the contact queries and the queued GPU
+    // upload. A subsequent impact can replace it before the render thread runs.
+    const auto Snapshot=MakeShared<TArray<FVector3f>,ESPMode::ThreadSafe>(MoveTemp(Points));
+    if (Bay<0 && Moved && Panels->ContactPrefix[Part]) Panels->Published[Part]=Snapshot;
+    FMemory::Memcpy(&Buffer.VertexPosition(0),Snapshot->GetData(),Snapshot->NumBytes());
+    ENQUEUE_RENDER_COMMAND(ShadyportDentFleet)([Target=&Buffer,Snapshot](FRHICommandListImmediate& RHICmdList)
     {
-        if (!Target->VertexBufferRHI || Target->GetNumVertices()!=uint32(Data.Num())) return;
-        void* Mapped=RHICmdList.LockBuffer(Target->VertexBufferRHI,0,Data.NumBytes(),RLM_WriteOnly);
-        FMemory::Memcpy(Mapped,Data.GetData(),Data.NumBytes());
+        if (!Target->VertexBufferRHI || Target->GetNumVertices()!=uint32(Snapshot->Num())) return;
+        void* Mapped=RHICmdList.LockBuffer(Target->VertexBufferRHI,0,Snapshot->NumBytes(),RLM_WriteOnly);
+        FMemory::Memcpy(Mapped,Snapshot->GetData(),Snapshot->NumBytes());
         RHICmdList.UnlockBuffer(Target->VertexBufferRHI);
     });
 }
@@ -296,7 +401,7 @@ void AShadyportCar::DentFleetPart(int32 Part,TFunctionRef<bool(TArray<FVector3f>
 void AShadyportCar::PreparePanels()
 {
     if (FleetVariant) { UpdateFleetDamage(); return; }
-    if (!Panels)
+    if (!Panels || Panels->Fleet)
     {
         Panels=MakeShared<FShadyportPanelGeometry>();
         Panels->Shapes[0]=GTSource(0,OriginalBody);
@@ -314,6 +419,7 @@ bool AShadyportCar::TestPaneAnchor(uint8 Bit,uint64& Anchor)
     if (!Bit || !Panels) return false;
     for (int32 Part=0;Part<(FleetVariant ? FleetParts.Num() : 1);++Part)
     {
+        if (!Panels->HasSource(Part)) continue;
         const auto& Source=Panels->Source(Part);
         int32 Face=INDEX_NONE;
         double Area=0;
@@ -422,7 +528,7 @@ float AShadyportCar::PartDrift(FString& Worst)
 
 ShadyportTyres::State AShadyportCar::PanelTyre(int32 Part) const
 {
-    if (!TyreHits || !Panels || !Panels->Source(Part).Tyre) return ShadyportTyres::State::Sound;
+    if (!TyreHits || !Panels || !Panels->HasSource(Part) || !Panels->Source(Part).Tyre) return ShadyportTyres::State::Sound;
     return TyreState(TyreIndex(ContactPart(Part)));
 }
 
@@ -431,7 +537,7 @@ UStaticMesh* AShadyportCar::WornWheel(int32 Wheel) const
     if (TyreState(Wheel)==ShadyportTyres::State::Sound) return nullptr;
     if (!FleetVariant) return OriginalWheel ? ShadyportTyreMeshes::GT(*OriginalWheel,*GTSource(WheelPart,OriginalWheel)) : nullptr;
     const int32 Part=FleetParts.IndexOfByKey(FleetWheels[Wheel]);
-    return Panels && Part!=INDEX_NONE
+    return Panels && Panels->HasSource(Part)
         ? ShadyportTyreMeshes::Fleet(static_cast<const ShadyportFleetMeshes::FGeometry&>(Panels->Source(Part))) : nullptr;
 }
 
@@ -440,7 +546,7 @@ float AShadyportCar::WheelRim(int32 Wheel)
     if (!FleetVariant && OriginalWheel)
         if (const auto& Tyre=GTSource(WheelPart,OriginalWheel)->Tyre) return Tyre->Rim;
     const int32 Part=FleetVariant ? FleetParts.IndexOfByKey(FleetWheels[Wheel]) : INDEX_NONE;
-    if (Panels && Part!=INDEX_NONE && Panels->Source(Part).Tyre) return Panels->Source(Part).Tyre->Rim;
+    if (Panels && Panels->HasSource(Part) && Panels->Source(Part).Tyre) return Panels->Source(Part).Tyre->Rim;
     return float(WheelHub(Wheel).Z+14.)*.75f;
 }
 
@@ -449,9 +555,10 @@ bool AShadyportCar::PanelContact(const FVector& Start,const FVector& End,FHitRes
     const FVector Ray=End-Start;
     if (Ray.IsNearlyZero()) return false;
     double Best=Hit.bBlockingHit ? Ray.Dot(Hit.ImpactPoint-Start)/Ray.SizeSquared() : 1.;
-    if (!FleetVariant && (!OriginalBody || !Lid || Wheels.IsEmpty() ||
+    if (!FleetVariant && (!Body || !OriginalBody || !Lid || Wheels.IsEmpty() ||
         !FMath::LineBoxIntersection(Body->Bounds.GetBox().ExpandBy(130.),Start,Start+Ray*Best,Ray*Best))) return false;
     PreparePanels();
+    if (!Panels || Panels->Fleet!=(FleetVariant!=0)) return false;
     int32 Closest=INDEX_NONE;
     // Seats and trim do not stop a shot that came in through an open window.
     // They are kept apart until the nearest open pane on the ray is known.
@@ -461,12 +568,14 @@ bool AShadyportCar::PanelContact(const FVector& Start,const FVector& End,FHitRes
     const int32 Count=FleetVariant ? FleetParts.Num() : WheelPart+Wheels.Num();
     for (int32 Part=0;Part<Count;++Part)
     {
-        const FTransform& Pose=ContactPart(Part)->GetComponentTransform();
+        const auto* Piece=ContactPart(Part);
+        if (!IsValid(Piece) || !Panels->HasSource(Part)) continue;
+        const FTransform& Pose=Piece->GetComponentTransform();
         const auto& Shape=Panels->Source(Part);
         if (Shape.Faces.IsEmpty()) continue;
         const FVector Local=Pose.InverseTransformPosition(Start),Delta=Pose.InverseTransformVector(Ray);
         const auto Tyre=PanelTyre(Part);
-        const auto Bounds=Shape.Bounds.ExpandBy(Panels->Bent[Part].IsEmpty() ? .05 : 120.);
+        const auto Bounds=Shape.Bounds.ExpandBy(!Panels->Published[Part] && Panels->Bent[Part].IsEmpty() ? .05 : 120.);
         if (!FMath::LineBoxIntersection(Bounds,Local,Local+Delta*Best,Delta*Best)) continue;
         const auto& Points=Panels->Vertices(Part);
         const FVector3f D(Delta),O(Local);
@@ -527,7 +636,7 @@ bool AShadyportCar::ReadPit(uint64 Anchor,FVector& Point,FVector& Normal,bool& G
 {
     const int32 Part=PitPart(Anchor);
     const auto* Piece=ContactPart(Part);
-    if (!Piece || !Panels) return false;
+    if (!IsValid(Piece) || !Panels || !Panels->HasSource(Part)) return false;
     const auto& Faces=Panels->Source(Part).Faces;
     if (!Faces.IsValidIndex(PitFace(Anchor))) return false;
     const auto& Pose=Piece->GetComponentTransform();
@@ -548,7 +657,7 @@ bool AShadyportCar::RegisterModuleHit(ShadyportDriving::Module Zone)
 
 bool AShadyportCar::BreakPane(uint64 Anchor)
 {
-    if (!HasAuthority() || bBurnt || !Panels || !ContactPart(PitPart(Anchor))) return false;
+    if (!HasAuthority() || bBurnt || !Panels || !Panels->HasSource(PitPart(Anchor)) || !ContactPart(PitPart(Anchor))) return false;
     const uint8 Bit=Panels->Source(PitPart(Anchor)).Pane(PitFace(Anchor));
     if (!Bit || (BrokenPanes&Bit)) return false;
     BrokenPanes|=Bit;
@@ -564,7 +673,7 @@ void AShadyportCar::GlassBurst_Implementation(uint64 Anchor)
     if (FleetVariant && !FleetParts.IsValidIndex(Part)) return;
     PreparePanels();
     auto* Piece=ContactPart(Part);
-    if (!Piece || !Panels || !Panels->Shapes[Part]) return;
+    if (!Piece || !Panels || !Panels->HasSource(Part)) return;
     const auto& Source=Panels->Source(Part);
     if (!Source.Faces.IsValidIndex(Face)) return;
     const uint8 Bit=Source.Pane(Face);
@@ -583,7 +692,7 @@ void AShadyportCar::RegisterPulse(uint64 Anchor,bool CountDamage)
 {
     if (!HasAuthority() || bBurnt) return;
     const int32 Part=PitPart(Anchor);
-    if (!Panels || !ContactPart(Part)) return;
+    if (!Panels || !Panels->HasSource(Part) || !ContactPart(Part)) return;
     const auto& Shape=Panels->Source(Part);
     if (!Shape.Faces.IsValidIndex(PitFace(Anchor))) return;
     BreakPane(Anchor);
@@ -626,7 +735,7 @@ void AShadyportCar::RefreshPits(bool Rebuild)
         const uint64 Address=Pits[DisplayedPits];
         const int32 Part=PitPart(Address);
         auto* Piece=ContactPart(Part);
-        if (!Piece) continue;
+        if (!Piece || !Panels || !Panels->HasSource(Part)) continue;
         const auto& Faces=Panels->Source(Part).Faces;
         if (!Faces.IsValidIndex(PitFace(Address))) continue;
         FVector N;

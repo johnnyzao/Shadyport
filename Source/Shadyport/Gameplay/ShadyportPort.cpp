@@ -1,6 +1,7 @@
 ﻿#include "ShadyportPort.h"
 
 #include "ShadyportCity.h"
+#include "ShadyportRoads.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -47,6 +48,7 @@ void ShadyportPort::Build(UWorld* World)
     for (TActorIterator<AActor> It(World); It; ++It)
         if (It->ActorHasTag(PortDressingTag)) return;
 
+    ShadyportRoads::JoinRoads(World);
     auto* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
     if (!Cube) return;
 

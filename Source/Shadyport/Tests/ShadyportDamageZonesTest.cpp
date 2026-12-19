@@ -22,14 +22,289 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Camera/CameraActor.h"
 
+#include "../Gameplay/Equipment/ShadyportPairSupport.h"
 struct FShadyportDamageTest
 {
+    static void FleetSync(UWorld* World,ELevelTick TickType,float Dt);
     static void RepairNet(UWorld* World,ELevelTick TickType,float Dt);
     using HitZone=ShadyportRules::HitZone;
     static_assert(ShadyportRules::BodyZoneAt(.62,.55)==HitZone::Arms);
     static_assert(ShadyportRules::BodyZoneAt(-.15,.54)==HitZone::Torso);
     static_assert(ShadyportRules::BodyZoneAt(.61,-.55)==HitZone::Arms);
     static_assert(ShadyportRules::BodyZoneAt(-.16,.55)==HitZone::Legs);
+
+    // Exercise the real swept chassis at parking speed, away from map geometry.
+    static void TestBumperPush(UWorld* World)
+    {
+        if (!World || World->GetNetMode()!=NM_Standalone) return;
+        for (int32 Model : {1,7})
+        {
+            const FVector Start(0,Model*2000,12000);
+            auto* A=World->SpawnActor<AShadyportCar>(Start,FRotator::ZeroRotator);
+            auto* B=World->SpawnActor<AShadyportCar>(Start+FVector(1000,0,0),FRotator::ZeroRotator);
+            if (!A || !B || !A->SelectFleetCar(Model) || !B->SelectFleetCar(3))
+            {
+                if (A) A->Destroy();
+                if (B) B->Destroy();
+                UE_LOG(LogTemp,Error,TEXT("BUMPER_PUSH spawn failed"));
+                return;
+            }
+            const FVector Origin=Start+FVector(A->CollisionExtent().X+B->CollisionExtent().X+1,0,0);
+            B->SetActorLocation(Origin);
+            constexpr float Dt=1.f/120;
+            for (int32 N=0;N<240;++N)
+            {
+                for (auto* C : {A,B})
+                {
+                    if (C==B && !C->Lent.IsZero())
+                        C->Speed=ShadyportDriving::RollUnderPush(C->Speed,Dt);
+                    else
+                        ShadyportDriving::Advance(Dt,C==A ? 1.f : 0.f,0,C==B,C->Speed,C->Rack,C->Slip,
+                            C->DriveTune(),C->DriveMotion,C->TyreFlats());
+                    const FVector From=C->GetActorLocation();
+                    FRotator Face=FRotator::ZeroRotator;
+                    const FVector V=FVector::ForwardVector*C->Speed+C->ContactVelocity;
+                    if (!V.IsZero()) C->SetActorLocation(C->SweepDrive(From,From+V*Dt,Face,FVector::ForwardVector,Dt));
+                    C->DecayLent(FVector::ForwardVector*C->Speed+C->ContactVelocity,Dt);
+                }
+            }
+            B->UpdateTyres(Dt);
+            B->bRearLocked=ShadyportDriving::RearWheelsLocked(B->Driver!=nullptr,true,0,false,B->Speed);
+            B->MoveFleetParts(Dt);
+            const auto Before=B->WheelAngles;
+            B->MoveFleetParts(Dt);
+            int32 RollingRear=0;
+            for (int32 I=0;I<Before.Num();++I)
+                if (B->WheelHub(I).X<=0 && Before[I]!=B->WheelAngles[I]) ++RollingRear;
+            UE_LOG(LogTemp,Display,TEXT("BUMPER_PUSH model=%d rollingRear=%d"),Model,RollingRear);
+            const double Moved=B->GetActorLocation().X-Origin.X;
+            UE_LOG(LogTemp,Display,TEXT("BUMPER_PUSH model=%d cm=%.2f %s"),Model,Moved,Moved>10 && RollingRear==4 ? TEXT("PASS") : TEXT("FAIL"));
+            A->Destroy();
+            B->Destroy();
+        }
+    }
+
+    static void TestPanelContact(UWorld* World)
+    {
+        if (!World || World->GetNetMode()!=NM_Standalone) return;
+        const FVector Origin(0,0,12000);
+        auto* Car=World->SpawnActor<AShadyportCar>(Origin,FRotator::ZeroRotator);
+        if (!Car) { UE_LOG(LogTemp,Error,TEXT("PANEL_CONTACT spawn failed")); return; }
+        bool Ok=true;
+        for (int32 Model:{8,9,1,0,8})
+        {
+            if (!Car->SelectFleetCar(Model)) { Ok=false; break; }
+            int32 Hits=0;
+            for (int32 Z=-35;Z<=65;Z+=5)
+            {
+                FHitResult Hit;
+                uint64 Anchor=0;
+                uint8 Kind=0;
+                if (Car->PanelContact(Origin+FVector(0,-300,Z),Origin+FVector(0,300,Z),Hit,Anchor,Kind)) ++Hits;
+            }
+            Ok &= Hits>0;
+            UE_LOG(LogTemp,Display,TEXT("PANEL_CONTACT model=%d hits=%d"),Model,Hits);
+            if (!Model) continue;
+            const auto Saved=Car->Panels;
+            for (int32 Missing=0;Missing<2;++Missing)
+            {
+                TArray<TSharedPtr<FShadyportPanelSource>> Empty;
+                if (Missing) Empty.SetNum(Car->FleetParts.Num());
+                Car->PrepareFleetPanels(Empty);
+                FHitResult Hit;
+                Hit.bBlockingHit=true;
+                Hit.ImpactPoint=Origin+FVector(0,250,0);
+                uint64 Anchor=123;
+                uint8 Kind=47;
+                Ok &= !Car->PanelContact(Origin-FVector(0,300,0),Origin+FVector(0,300,0),Hit,Anchor,Kind);
+                Ok &= Hit.bBlockingHit && Hit.ImpactPoint.Y==250 && Anchor==123 && Kind==47;
+            }
+            Car->Panels=Saved;
+        }
+        Car->Destroy();
+        UE_LOG(LogTemp,Display,TEXT("PANEL_CONTACT %s"),Ok ? TEXT("PASS") : TEXT("FAIL"));
+    }
+
+    static void TestFleetCollisions(UWorld* World)
+    {
+        if (!World || World->GetNetMode()!=NM_Standalone) return;
+        const FVector Start(0,0,12000);
+        auto* Car=World->SpawnActor<AShadyportCar>(Start,FRotator::ZeroRotator);
+        auto* Peer=World->SpawnActor<AShadyportCar>(Start+FVector(1000,2000,0),FRotator::ZeroRotator);
+        auto* Wall=World->SpawnActor<AActor>();
+        if (!Car || !Peer || !Wall)
+        {
+            UE_LOG(LogTemp,Error,TEXT("FLEET_COLLISION spawn failed"));
+            if (Car) Car->Destroy();
+            if (Peer) Peer->Destroy();
+            if (Wall) Wall->Destroy();
+            return;
+        }
+        auto* Box=NewObject<UBoxComponent>(Wall);
+        Wall->SetRootComponent(Box);
+        Box->InitBoxExtent(FVector(20,500,500));
+        Box->SetWorldLocation(Start+FVector(1000,0,0));
+        Box->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        Box->SetCollisionResponseToAllChannels(ECR_Block);
+        Box->RegisterComponent();
+        // Variant order: original GT, Bica, Wharf, Thunder, Apex, Regent, Tidal GT, Lambo, Wind RS, Spark 600.
+        constexpr int32 FleetSize=AShadyportCar::LastGarageCar+1;
+        constexpr int32 Hits[][4]={
+            {17,14,10,8},{14,11,8,6},{23,19,15,12},{27,23,19,15},{20,16,13,10},
+            {20,16,13,10},{17,14,10,8},{17,14,10,8},{10,7,5,4},{10,7,5,4}
+        };
+        static_assert(UE_ARRAY_COUNT(Hits)==FleetSize);
+        constexpr float PairSpeeds[]={10,20,29.99f,30,40,60,80,100,120,160,180};
+        // Peer yaw for nose, rear, left and right flank respectively.
+        constexpr float PeerYaw[]={180,0,-90,90};
+        int32 Pairs=0;
+        bool Ok=true;
+        for (int32 I=0;I<UE_ARRAY_COUNT(Hits);++I)
+        {
+            Car->Speed=0;
+            if (!Car->SelectFleetCar(I)) { Ok=false; break; }
+            Car->ResetDamage();
+            if (I==1)
+            {
+                // Match the playable FleetProfile trial in Tests/rules.cpp (75 km/h, one second).
+                const FVector Origin=Start+FVector(0,-5000,0);
+                Car->SetActorLocationAndRotation(Origin,FRotator::ZeroRotator);
+                Car->Speed=75.f/.036f;
+                Car->Rack=Car->Slip=0;
+                Car->DriveMotion={};
+                Car->ClearContact();
+                constexpr float Dt=1.f/120;
+                auto Drive=[&](bool Slide)
+                {
+                    const float Yaw=ShadyportDriving::Advance(Dt,1,Slide ? -1.f : 0.f,Slide,
+                        Car->Speed,Car->Rack,Car->Slip,Car->DriveTune(),Car->DriveMotion,Car->TyreFlats());
+                    FRotator Face=Car->GetActorRotation()+FRotator(0,Yaw,0);
+                    const FVector From=Car->GetActorLocation();
+                    const FVector Travel=FRotator(0,Face.Yaw+Car->Slip,0).Vector();
+                    const FVector To=Car->SweepDrive(From,From+Travel*Car->Speed*Dt,Face,Travel,Dt);
+                    Car->SetActorLocationAndRotation(To,Face);
+                };
+                for (int32 N=0;N<120;++N) Drive(true);
+                const double Angle=-Car->GetActorRotation().Yaw;
+                const double Distance=FVector::Dist2D(Origin,Car->GetActorLocation());
+                const float DriftSlip=Car->Slip, DriftSpeed=Car->Speed;
+                for (int32 N=0;N<120;++N) Drive(false);
+                const bool Stable=Angle>=70 && DriftSlip>23 && DriftSlip<33 &&
+                    DriftSpeed*.036f>68 && DriftSpeed*.036f<73 &&
+                    Distance>=700 && Car->Contacts.IsEmpty() && FMath::Abs(Car->Slip)<3 && FMath::Abs(Car->DriveMotion.Spin)<.1f;
+                UE_LOG(LogTemp,Display,TEXT("FLEET_COLLISION Bica %s yaw=%.2f slip=%.2f speed=%.1f distance=%.1f release=%.2f"),
+                    Stable ? TEXT("PASS") : TEXT("FAIL"),Angle,DriftSlip,DriftSpeed,Distance,Car->Slip);
+                Ok &= Stable;
+                Car->DriveMotion={};
+                Car->Rack=0;
+            }
+            if (Car->IsMotorcycle())
+            {
+                const auto Tune=Car->DriveTune();
+                for (int32 Side=-1;Side<=1;Side+=2)
+                {
+                    ShadyportDriving::Motion Motion;
+                    float Speed=150.f/.036f,Rack=0,Slip=0,Peak=0,Yaw=0;
+                    for (int32 N=0;N<240;++N)
+                    {
+                        Yaw+=ShadyportDriving::Advance(1.f/120,1,Side,false,Speed,Rack,Slip,Tune,Motion);
+                        Peak=FMath::Max(Peak,FMath::Abs(Slip));
+                    }
+                    Ok &= Tune.SingleTrack && Peak<27 && Speed>0 && Yaw*Side>25;
+                    UE_LOG(LogTemp,Display,TEXT("FLEET_COLLISION bike=%d side=%d peak=%.2f yaw=%.2f"),I,Side,Peak,Yaw);
+                }
+            }
+            auto Strike=[&](bool Pair,float Kmh)
+            {
+                const FVector From=Start+FVector(0,Pair ? 2000 : 0,0);
+                FRotator Facing=FRotator::ZeroRotator;
+                Car->SetActorLocationAndRotation(From,Facing);
+                Car->ClearContact();
+                Car->Speed=Kmh/.036f;
+                Car->Slip=0;
+                Car->SweepDrive(From,From+FVector(1100,0,0),Facing,FVector::ForwardVector,1100.f/Car->Speed);
+            };
+            const float LimitKmh=Car->DriveTune().ForwardSpeed*.036f;
+            const float Top=FMath::Clamp(LimitKmh,70.f,100.f);
+            const float High=FMath::Min(80.f,Top-5.f);
+            const float Speeds[]={10,20,29.99f,30,40,60,High,Top,80,100,120,LimitKmh};
+            const int32 Expected[]={0,0,0,2*Hits[I][0],Hits[I][0],Hits[I][1],Hits[I][2],Hits[I][3],
+                Hits[I][Top<=80 ? 3 : 2],Hits[I][3],Hits[I][3],Hits[I][LimitKmh<70 ? 2 : 3]};
+            static_assert(UE_ARRAY_COUNT(Speeds)==UE_ARRAY_COUNT(Expected));
+            if (I==2)
+            {
+                Car->ResetDamage();
+                int32 VanHits=0;
+                while (Car->Running() && VanHits<20) { Strike(false,85); ++VanHits; }
+                Ok &= VanHits==(Top<=85 ? 12 : 14) && !Car->Running();
+                UE_LOG(LogTemp,Display,TEXT("FLEET_WALL Cais kmh=85 hits=%d hp=%d"),VanHits,Car->Integrity);
+            }
+            for (int32 K=0;K<UE_ARRAY_COUNT(Speeds);++K)
+            {
+                Car->ResetDamage();
+                // The wall impulse solver caps recorded normal speed at 4000 cm/s.
+                const float RecordedKmh=FMath::Min(Speeds[K],4000.f*.036f);
+                bool ContactsValid=true;
+                const int32 Limit=Expected[K] ? Expected[K] : 60;
+                int32 Count=0;
+                while (Car->Running() && Count<Limit)
+                {
+                    Strike(false,Speeds[K]);
+                    ++Count;
+                    ContactsValid &= !Car->Contacts.IsEmpty() && !Car->Contacts.Last().Pair &&
+                        FMath::Abs(Car->Contacts.Last().Closing*.036f-RecordedKmh)<.01f;
+                }
+                const bool Passed=ContactsValid && (Expected[K] ? Count==Limit && !Car->Running() :
+                    Car->Integrity==100 && !Car->CollisionRemainder && !Car->Crumple);
+                Ok &= Passed;
+                UE_LOG(LogTemp,Display,TEXT("FLEET_WALL model=%d kmh=%.2f hits=%d hp=%d %s"),
+                    I,Speeds[K],Count,Car->Integrity,Passed ? TEXT("PASS") : TEXT("FAIL"));
+            }
+            const int32 Before=Pairs;
+            for (int32 J=0;J<FleetSize;++J)
+            {
+                Peer->Speed=Peer->Slip=0;
+                if (!Peer->SelectFleetCar(J)) { Ok=false; break; }
+                for (int32 Panel=0;Panel<UE_ARRAY_COUNT(PeerYaw);++Panel)
+                for (float Kmh:PairSpeeds)
+                {
+                    Peer->SetActorLocationAndRotation(Start+FVector(1000,2000,0),FRotator(0,PeerYaw[Panel],0),false,nullptr,ETeleportType::TeleportPhysics);
+                    Peer->ClearContact();
+                    Peer->ResetDamage();
+                    Car->ResetDamage();
+                    // Head-on: equal opposing speeds. Rear: target moving in the same direction.
+                    const float Lead=Panel==1 && Kmh>30 ? 10.f : 0.f;
+                    Peer->Speed=(Panel==0 ? Kmh*.5f : Lead)/.036f;
+                    Peer->Slip=0;
+                    Strike(true,Panel==0 ? Kmh*.5f : Kmh+Lead);
+                    auto Units=[](AShadyportCar* A)
+                    {
+                        return (100-A->Integrity)*ShadyportDriving::DamageScale+A->CollisionRemainder;
+                    };
+                    auto Check=[Kmh,Units](AShadyportCar* A,AShadyportCar* B,int32 Zone)
+                    {
+                        if (A->Contacts.Num()!=1) return false;
+                        const auto& Hit=A->Contacts.Last();
+                        const int32 Target=A->DriveTune().CollisionUnits(Hit.Closing,B->DriveTune().Mass,Zone);
+                        return Hit.Pair && Hit.Panel==Zone && FMath::Abs(Hit.Closing*.036f-Kmh)<.01f &&
+                            Units(A)==Target && (Kmh<30 ? Units(A)==0 : Units(A)>0);
+                    };
+                    const bool Passed=Check(Car,Peer,0) && Check(Peer,Car,Panel);
+                    if (Passed) ++Pairs;
+                    UE_LOG(LogTemp,Display,TEXT("FLEET_PAIR %s a=%d b=%d zone=%d kmh=%.2f units=%d/%d actual=%d/%d"),
+                        Passed ? TEXT("PASS") : TEXT("FAIL"),I,J,Panel,Kmh,Units(Car),Units(Peer),
+                        Car->Contacts.IsEmpty() ? -1 : int(Car->Contacts.Last().Panel),
+                        Peer->Contacts.IsEmpty() ? -1 : int(Peer->Contacts.Last().Panel));
+                }
+            }
+            UE_LOG(LogTemp,Display,TEXT("FLEET_COLLISION model=%d pairs=%d"),I,Pairs-Before);
+        }
+        constexpr int32 ExpectedPairs=FleetSize*FleetSize*UE_ARRAY_COUNT(PairSpeeds)*UE_ARRAY_COUNT(PeerYaw);
+        UE_LOG(LogTemp,Display,TEXT("FLEET_COLLISION %s pairs=%d"),Ok && Pairs==ExpectedPairs ? TEXT("PASS") : TEXT("FAIL"),Pairs);
+        Car->Destroy();
+        Peer->Destroy();
+        Wall->Destroy();
+    }
 
     static void TestRepairHood(UWorld* World)
     {
@@ -507,10 +782,17 @@ struct FShadyportDamageTest
 };
 namespace
 {
+    FAutoConsoleCommandWithWorld BumperPushTest(TEXT("Shadyport.TestBumperPush"),TEXT("Check sustained low-speed bumper contact."),
+        FConsoleCommandWithWorldDelegate::CreateStatic(&FShadyportDamageTest::TestBumperPush));
+    FAutoConsoleCommandWithWorld PanelContactTest(TEXT("Shadyport.TestPanelContact"),TEXT("Check vehicle contact with complete and missing panel geometry."),
+        FConsoleCommandWithWorldDelegate::CreateStatic(&FShadyportDamageTest::TestPanelContact));
+    FAutoConsoleCommandWithWorld FleetCollisionTest(TEXT("Shadyport.TestFleetCollisions"),TEXT("Check wall and pair damage for all cars."),
+        FConsoleCommandWithWorldDelegate::CreateStatic(&FShadyportDamageTest::TestFleetCollisions));
     FAutoConsoleCommandWithWorld RepairHoodTest(TEXT("Shadyport.TestRepairHood"),TEXT("Check repair from all sides."),
         FConsoleCommandWithWorldDelegate::CreateStatic(&FShadyportDamageTest::TestRepairHood));
     FAutoConsoleCommandWithWorld DamageZoneTest(TEXT("Shadyport.TestDamageZones"),TEXT("Check patio HP deltas."),
         FConsoleCommandWithWorldDelegate::CreateStatic(&FShadyportDamageTest::TestDamageZones));
 }
 #include "ShadyportRepairNet.inl"
+#include "ShadyportFleetSync.inl"
 #endif

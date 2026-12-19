@@ -69,10 +69,11 @@ namespace
     bool CanUseCar(const AShadyportCharacter& Runner,const AShadyportCar& Car)
     {
         if (Runner.Out() || !Car.Running()) return false;
+        if (Car.IsMotorcycle() && (Runner.Ride || Car.Driver)) return false;
         if (Runner.Ride) return Runner.Ride==&Car;
         if (!Runner.OnFootNow() || FMath::Abs(Car.Speed)>=60 ||
             FVector::DistSquared(Runner.GetActorLocation(),Car.Boot())>FMath::Square(225.)) return false;
-        if (FVector::DotProduct(Runner.GetActorLocation()-Car.GetActorLocation(),Car.GetActorForwardVector())>=-55.)
+        if (FVector::DotProduct(Runner.GetActorLocation()-Car.GetActorLocation(),Car.GetActorForwardVector())>=(Car.IsMotorcycle() ? 0. : -55.))
             return false;
         FHitResult Hit;
         FCollisionQueryParams Trace(SCENE_QUERY_STAT(FieldBootUse),false,&Runner);
@@ -435,7 +436,7 @@ void AShadyportPlayerController::ServerFieldAccess_Implementation(int32 Request,
         {
             FieldAuthorityMode=Wanted;
             FieldTarget=Target;
-            FieldTitle=TEXT("Trunk");
+            FieldTitle=Car->IsMotorcycle() ? TEXT("Underseat storage") : TEXT("Trunk");
             FieldSubtitle=Car->FleetName();
             FieldCarOwner(*Car);
             if (GetWorld()->GetGameState<AShadyportGameState>()->Cargo!=Car)
@@ -920,6 +921,9 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         return;
     }
 
+    const auto* Vehicle=Destination==External ? Cast<AShadyportCar>(FieldTarget.Get()) : nullptr;
+    const bool bUnderSeat=Vehicle && Vehicle->IsMotorcycle();
+    if (bUnderSeat && !FitsUnderSeat(Item.Kind,Cell==INDEX_NONE ? 0 : Cell)) return;
     if (Source==&FieldEquipment && IsPouch(Item.Kind) && FieldPouch.Num())
     {
         CityNotice(TEXT("Empty the pouch before taking it off"));
@@ -977,7 +981,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         }
     }
     if (Cell==INDEX_NONE) Cell=FirstFit(*Destination,Item,Ignored);
-    if (!CanPlace(*Destination,Item,Cell,Ignored))
+    if ((bUnderSeat && !FitsUnderSeat(Item.Kind,Cell)) || !CanPlace(*Destination,Item,Cell,Ignored))
     {
         CityNotice(TEXT("The item does not fit there"));
         return;

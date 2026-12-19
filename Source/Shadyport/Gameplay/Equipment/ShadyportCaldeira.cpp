@@ -138,28 +138,36 @@ void AShadyportCharacter::ServerUtility_Implementation(uint8 Slot)
 {
     if (Slot>Caldeira::Count || Slot==Utility) return;
     const double Now=Clock();
+    if (WindingUp()) return;
     if (Slot && (!Eligible(*this) || Now<ThrowAt+.48 || (!Utility && EquipUntil>Now) || Now<UtilitySwitch+.075)) return;
     if (const auto* Player=Cast<AShadyportPlayerController>(Controller); Slot && Player && !Player->CanSelectUtility(Slot)) return;
-    PreparedUtility=0;
+    PreparedUtility=HeldUtility=0;
+    HoldStarted=-1.;
     UtilitySwitch=Now;
     Utility=Slot;
     EquipUntil=Now+.24;
     ForceNetUpdate();
 }
+FVector AShadyportCharacter::GrenadeHandPosition() const
+{
+    // OuterProp uses HandGrip_R on the right and the final mirrored grip on the left.
+    return OuterProp->GetComponentLocation();
+}
 namespace
 {
-    FVector CastOrigin(const AShadyportCharacter& P)
-    {
-        return P.GetActorLocation()+FVector(0,0,P.bIsCrouched ? 29 : 68);
-    }
     FVector CastVelocity(const AShadyportCharacter& P,FVector Direction)
     {
-        // About 26 m on flat ground at the best angle (was 21 m).
-        return Direction*1620+FVector(0,0,180)+P.GetVelocity()*.45;
+        const double Lift=FMath::SmoothStep(0.,.70710678,Direction.Z);
+        return Direction*(1620.+300.*Lift)+FVector(0,0,180)+P.GetVelocity()*.45;
+    }
+    double FlightLimit(const UWorld& World,const FVector& Velocity)
+    {
+        // Allow high arcs to descend before the fallback timeout over open space.
+        return FMath::Clamp(2.*Velocity.Z/FMath::Max(1.,-double(World.GetGravityZ()))+.45,1.8,5.);
     }
     constexpr double FlightStep=1./90;
     bool AdvanceFlight(UWorld& World,const FCollisionQueryParams& Params,uint8 Kind,double Step,
-                       double& Age,FVector& Position,FVector& Velocity)
+                       double Limit,double& Age,FVector& Position,FVector& Velocity,FHitResult* Contact=nullptr)
     {
         Age+=Step;
         Velocity.Z+=World.GetGravityZ()*Step;
@@ -168,11 +176,12 @@ namespace
         if (World.SweepSingleByChannel(Hit,Position,End,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(6.f),Params))
         {
             Position=Hit.Location+Hit.Normal*(Hit.PenetrationDepth+1.f);
+            if (Contact) *Contact=Hit;
             Velocity=Velocity.MirrorByVector(Hit.Normal)*.39;
             if (Kind==Caldeira::Fire || (Hit.Normal.Z>.53 && (Age>.83 || Velocity.Size()<155))) return true;
         }
         else Position=End;
-        return Age>=1.8;
+        return Age>=Limit;
     }
     void ShowFlight(AShadyportCharacter& P,uint8 Kind)
     {
@@ -180,48 +189,96 @@ namespace
         auto* Lines=World.GetLineBatcher(UWorld::ELineBatcherType::World);
         if (!Lines) return;
         FCollisionQueryParams Params(SCENE_QUERY_STAT(CaldeiraPreview),false,&P);
-        FVector Position=CastOrigin(P), Velocity=CastVelocity(P,P.GetBaseAimRotation().Vector());
-        const FLinearColor Tint=Caldeira::Color(Kind);
+        FVector Position=P.GrenadeHandPosition(), Velocity=CastVelocity(P,P.GetBaseAimRotation().Vector());
+        const double Limit=FlightLimit(World,Velocity);
+        const FLinearColor Tint=FLinearColor::Red;
         double Age=0;
         for (int32 I=0; ; ++I)
         {
             const FVector Start=Position;
-            const bool bEnd=AdvanceFlight(World,Params,Kind,FlightStep,Age,Position,Velocity);
+            FHitResult Contact;
+            const bool bEnd=AdvanceFlight(World,Params,Kind,FlightStep,Limit,Age,Position,Velocity,&Contact);
+            if (Contact.bBlockingHit && !bEnd)
+            {
+                FVector A,B;
+                Contact.ImpactNormal.FindBestAxisVectors(A,B);
+                const FVector Center=Contact.ImpactPoint+Contact.ImpactNormal*2.;
+                const FLinearColor Amber(1.f,.32f,.03f);
+                for (int32 Sign : {-1,1})
+                {
+                    Lines->DrawLine(Center+A*12.,Center+B*(12.*Sign),Amber,0,3.f);
+                    Lines->DrawLine(Center-A*12.,Center+B*(12.*Sign),Amber,0,3.f);
+                }
+            }
             if (I>=4 && I%5<3) Lines->DrawLine(Start,Position,Tint,0,2.f);
             if (bEnd) break;
         }
-        Lines->DrawCircle(Position,FVector::ForwardVector,FVector::RightVector,Tint,18.f,24,0);
+        Lines->DrawCircle(Position,FVector::ForwardVector,FVector::RightVector,FLinearColor::Yellow,18.f,24,0);
         Lines->DrawCircle(Position,FVector::ForwardVector,FVector::UpVector,Tint,8.f,16,0);
     }
 }
 void AShadyportCharacter::ServerPrepareThrow_Implementation(uint8 Slot)
 {
     PreparedUtility=(Slot && Slot==Utility && Eligible(*this)) ? Slot : 0;
-    if (PreparedUtility) UpdateFacing();
     ForceNetUpdate();
 }
 
+void AShadyportCharacter::ServerHoldUtility_Implementation(uint8 Slot)
+{
+    if (WindingUp()) return;
+    if (Slot && Slot==Utility && Slot<=Caldeira::Count && Eligible(*this) && UtilityHandReady())
+    {
+        if (!HoldingThrow()) HoldStarted=Clock();
+        HeldUtility=Slot;
+        UpdateFacing();
+    }
+    else
+    {
+        HeldUtility=0;
+        HoldStarted=-1.;
+    }
+    ForceNetUpdate();
+}
 void AShadyportCharacter::ServerCast_Implementation(uint8 Slot)
 {
     const double Now=Clock();
-    if (!Slot || Slot>Caldeira::Count || Utility!=Slot || !Eligible(*this) || Now<EquipUntil || Now<ThrowAt+.6) return;
+    if (!HoldingThrow() || Slot!=HeldUtility || WindingUp()) return;
+    HeldUtility=0;
+    ForceNetUpdate();
+    if (Slot>Caldeira::Count || !Eligible(*this) || Now<EquipUntil || Now<ThrowAt+.6) return;
     if (UtilityReady.Num()!=Caldeira::Count) UtilityReady.Init(0.,Caldeira::Count);
-    if (Now<UtilityReady[Slot-1]) return;
+    if (Now<UtilityReady[Slot-1] || WindingUp()) return;
+    // A quick tap still plays the pullback. A held grenade is already cocked.
+    ThrowReleaseAt=FMath::Max(Now+ThrowForward,HoldStarted+ThrowWindup);
+    HoldStarted=-1.;
+    UpdateFacing();
+    ForceNetUpdate();
+}
+void AShadyportCharacter::ReleaseUtility(uint8 Slot)
+{
+    const double Now=Clock();
     FActorSpawnParameters Args;
     Args.Instigator=this;
     Args.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    const FVector Eye=CastOrigin(*this);
-    // A quick tap can arrive before the next movement update.
+    const FVector HandPoint=GrenadeHandPosition();
     const FRotator ThrowAim=GetBaseAimRotation();
     SetActorRotation(FRotator(0.,ThrowAim.Yaw,0.));
-    if (FMath::Abs(FRotator::NormalizeAxis(GetActorRotation().Yaw-ThrowAim.Yaw))>1.) return;
     const FVector AimDir=ThrowAim.Vector();
-    AShadyportCloud* Cloud=GetWorld()->SpawnActor<AShadyportCloud>(Eye,AimDir.Rotation(),Args);
+    AShadyportCloud* Cloud=GetWorld()->SpawnActor<AShadyportCloud>(HandPoint,AimDir.Rotation(),Args);
     if (!Cloud) return;
+    Cloud->ReleasedAt=Now;
     Cloud->Launch(*this,Slot-1,CastVelocity(*this,AimDir));
+#if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
+        UE_LOG(LogTemp,Display,TEXT("GrenadeRelease hand=%s spawn=%s gap=%.3f swing=%.3f"),
+            *HandPoint.ToString(),*Cloud->GetActorLocation().ToString(),
+            FVector::Dist(HandPoint,Cloud->GetActorLocation()),ThrowSwing);
+#endif
     ShieldUntil=0;
     PreparedUtility=0;
     ThrowAt=Now;
+    UpdateFacing();
+    UE_LOG(LogTemp, Display, TEXT("GrenadeCast Yaw=%.2f Aim=%.2f Velocity=%s"),GetActorRotation().Yaw,ThrowAim.Yaw,*GetVelocity().ToString());
     UtilityReady[Slot-1]=Now+Recharge[Slot-1];
     Utility=0;
     EquipUntil=ServerReady=Now+.55;
@@ -229,18 +286,33 @@ void AShadyportCharacter::ServerCast_Implementation(uint8 Slot)
 }
 void AShadyportCharacter::UtilityTick()
 {
-    if (PreparedUtility && IsLocallyControlled() && (PreparedUtility!=Utility || !Eligible(*this))) StopFire();
-    if (PreparedUtility && Utility<=Caldeira::Count && IsLocallyControlled() && IsPlayerControlled())
+    if (IsLocallyControlled() && (HeldUtility || PreparedUtility) &&
+        ((HeldUtility && HeldUtility!=Utility) || (PreparedUtility && PreparedUtility!=Utility) || !Eligible(*this)))
+        StopFire();
+    if ((PreparingThrow() || HoldingThrow() || WindingUp()) && Utility && Utility<=Caldeira::Count && IsLocallyControlled() && IsPlayerControlled() && UtilityHandReady() && Eligible(*this) && FApp::CanEverRender())
         ShowFlight(*this,Utility-1);
     if (!HasAuthority()) return;
-    if (Utility && !Eligible(*this)) {Utility=0;ForceNetUpdate();}
+    if (Utility && !Eligible(*this)) {Utility=0;PreparedUtility=HeldUtility=0;ForceNetUpdate();}
+    if (!Utility && HeldUtility) {HeldUtility=0;ForceNetUpdate();}
+    // Mesh evaluation follows the actor tick. Wait for the fully extended
+    // pose to have updated the socket before detaching the projectile.
+    if (ThrowReleaseAt>=0. && (!Utility || (Clock()>=ThrowReleaseAt && ThrowSwing>=.999f)))
+    {
+        ThrowReleaseAt=-1.;
+        if (Utility && Utility<=Caldeira::Count && UtilityHandReady())
+            ReleaseUtility(Utility);
+        ForceNetUpdate();
+    }
 }
 void AShadyportCharacter::ResetUtilities()
 {
-    PreparedUtility=0;
+    PreparedUtility=HeldUtility=0;
+    HoldStarted=-1.;
     Utility=0;
     FlashSource.Reset();
     BurnUntil=GasUntil=BlindUntil=0;
+    ThrowReleaseAt=-1.;
+    ThrowPull=ThrowSwing=0.f;
     LastBurnTick=LastGasTick=ThrowAt=UtilitySwitch=LuredUntil=-10;
     // Keep recharge times across a manual reset.
 }
@@ -308,12 +380,19 @@ AShadyportCloud::AShadyportCloud()
     Glow->SetIntensity(0);
     Glow->SetAttenuationRadius(480);
 }
+void AShadyportCloud::PostNetInit()
+{
+    Super::PostNetInit();
+    // Sample the final socket after character movement and skeletal mesh evaluation.
+    if (!HasAuthority()) SetTickGroup(TG_PostUpdateWork);
+}
 void AShadyportCloud::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AShadyportCloud,Kind);
     DOREPLIFETIME(AShadyportCloud,ActiveAt);
     DOREPLIFETIME(AShadyportCloud,Origin);
+    DOREPLIFETIME_CONDITION(AShadyportCloud,ReleasedAt,COND_InitialOnly);
     DOREPLIFETIME(AShadyportCloud,ShotAt);
     DOREPLIFETIME(AShadyportCloud,BlastAt);
     DOREPLIFETIME(AShadyportCloud,CutPoint);
@@ -339,6 +418,9 @@ void AShadyportCloud::Launch(AShadyportCharacter& Player,uint8 Type,FVector Velo
 {
     Kind=Type;
     Travel=Velocity;
+    FlightTimeout=FlightLimit(*GetWorld(),Velocity);
+    Origin=GetActorLocation();
+    PreviousTrailPoint=GetActorLocation();
     bSourceEast=Player.East();
     SetLifeSpan(9.f);
     ForceNetUpdate();
@@ -347,12 +429,17 @@ void AShadyportCloud::Fly(float Dt)
 {
     FCollisionQueryParams Params(SCENE_QUERY_STAT(CaldeiraFlight),false,this);
     Params.AddIgnoredActor(GetInstigator());
-    for (double Remaining=FMath::Min(Dt,.25f);Remaining>0 && ActiveAt<0;)
+    FlightRemainder+=Dt;
+    while (FlightRemainder>=FlightStep && ActiveAt<0)
     {
-        const double Step=FMath::Min(Remaining,FlightStep);
-        Remaining-=Step;
+        constexpr double Step=FlightStep;
+        FlightRemainder-=Step;
         FVector Position=GetActorLocation();
-        const bool bEnd=AdvanceFlight(*GetWorld(),Params,Kind,Step,Elapsed,Position,Travel);
+        const bool bEnd=AdvanceFlight(*GetWorld(),Params,Kind,Step,FlightTimeout,Elapsed,Position,Travel);
+#if !UE_BUILD_SHIPPING
+        if (bEnd && FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
+            UE_LOG(LogTemp,Display,TEXT("GrenadeRange distance=%.2f time=%.3f"),FVector::Dist2D(Position,FVector(Origin)),Elapsed);
+#endif
         SetActorLocation(Position);
         if (bEnd) Burst();
     }
@@ -494,6 +581,56 @@ void AShadyportCloud::Present(double Now)
     }
     if (ActiveAt<0)
     {
+        FVector Point=GetActorLocation();
+        if (!HasAuthority())
+        {
+            // The first movement packet can already be several steps into flight.
+            // Start the visible model at the replicated grip, then follow the
+            // server samples without changing gameplay collisions or burst time.
+            if (!PreviousTrailPoint.IsSet())
+            {
+                // The character and projectile travel on different actor channels.
+                // Match the exact throw instead of guessing from the distance run.
+                if (const auto* Runner=Cast<AShadyportCharacter>(GetInstigator()))
+                {
+                    // A lost character update can leave the held model visible long
+                    // after the projectile channel opens. Allow its retransmission,
+                    // while keeping the shorter grace period for late relevancy.
+                    const bool bStillHeld=Runner->HoldingThrow() || Runner->WindingUp();
+                    const double Grace=bStillHeld ? .65 : .20;
+                    if (ReleasedAt>=0. && Runner->SeenThrowAt<ReleasedAt && GetGameTimeSinceCreation()<Grace)
+                    {
+                        Item->SetVisibility(false);
+                        return;
+                    }
+                    if (ReleasedAt>=0. && Runner->SeenThrowAt==ReleasedAt && Runner->ThrowPoseAge()<.36)
+                        Point=Runner->GrenadeHandPosition();
+                }
+                Item->SetVisibility(true);
+                VisualOffset=Point-GetActorLocation();
+            }
+            else
+            {
+                const double Dt=GetWorld()->GetDeltaSeconds();
+                VisualOffset*=FMath::Exp(-7.*Dt);
+                Point=FMath::Lerp(PreviousTrailPoint.GetValue(),Point+VisualOffset,1.-FMath::Exp(-40.*Dt));
+            }
+            Item->SetWorldLocation(Point);
+#if !UE_BUILD_SHIPPING
+            if (!PreviousTrailPoint.IsSet() && FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
+            {
+                if (const auto* Runner=Cast<AShadyportCharacter>(GetInstigator()))
+                    UE_LOG(LogTemp,Display,TEXT("GrenadeView local=%d gap=%.3f swing=%.3f speed=%.1f slot=%d age=%.3f originGap=%.2f"),
+                        int(Runner->IsLocallyControlled()),FVector::Dist(Item->GetComponentLocation(),Runner->GrenadeHandPosition()),
+                        Runner->ThrowSwing,Runner->GetVelocity().Size2D(),int(Runner->Utility),Now-Runner->ThrowAt,
+                        FVector::Dist(FVector(Origin),Runner->GrenadeHandPosition()));
+            }
+#endif
+        }
+        if (PreviousTrailPoint.IsSet() && !Point.Equals(PreviousTrailPoint.GetValue()))
+            if (auto* Lines=GetWorld()->GetLineBatcher(UWorld::ELineBatcherType::WorldPersistent))
+                Lines->DrawLine(PreviousTrailPoint.GetValue(),Point,FLinearColor::Red,0,3.f,.24f);
+        PreviousTrailPoint=Point;
         Item->SetRelativeRotation(FRotator(Now*370,Now*290,17));
         return;
     }

@@ -35,7 +35,7 @@ void ShadyportSeats::Close(const AShadyportCharacter& Runner)
     if (GPicker.Who==&Runner) GPicker={};
 }
 
-int32 AShadyportCar::SeatCount() const { return FleetVariant==7 ? 2 : 3; }
+int32 AShadyportCar::SeatCount() const { return IsMotorcycle() ? 1 : FleetVariant==7 ? 2 : 3; }
 AShadyportCharacter* AShadyportCar::Occupant(int32 Seat) const
 {
     for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)

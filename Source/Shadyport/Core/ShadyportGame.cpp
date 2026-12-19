@@ -2,6 +2,9 @@
 #include "ShadyportNametags.h"
 #if !UE_BUILD_SHIPPING
 #include "ShadyportDownTest.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "UnrealClient.h"
 #endif
 #include "ShadyportGuildTicket.h"
 #include "ShadyportChatComponent.h"
@@ -475,7 +478,7 @@ void AShadyportGameMode::BeginPlay()
     int32 GarageTest=0;
     if (Variant && FParse::Value(Args,TEXT("ShadyportGarageTest="),GarageTest))
     {
-        struct FGarageRun { int32 Steps=0; FVector Start; bool Mounted=false; };
+        struct FGarageRun { int32 PhotoTick=0; TWeakObjectPtr<ACameraActor> Camera; int32 Steps=0; FVector Start; bool Mounted=false; };
         const auto Run=MakeShared<FGarageRun>();
         FTimerHandle GarageTestTimer;
         GetWorldTimerManager().SetTimer(GarageTestTimer,FTimerDelegate::CreateWeakLambda(this,[this,Run,GarageTest]()
@@ -490,6 +493,17 @@ void AShadyportGameMode::BeginPlay()
                 if (Run->Mounted)
                 {
                     Run->Start=Player->Ride->GetActorLocation();
+                    if (Player->Ride->IsMotorcycle() && FParse::Param(FCommandLine::Get(),TEXT("BikeContactTest")))
+                    {
+                        Run->Camera=GetWorld()->SpawnActor<ACameraActor>();
+                        if (Run->Camera.IsValid())
+                        {
+                            Run->Camera->GetCameraComponent()->bConstrainAspectRatio=false;
+                            Run->Camera->GetCameraComponent()->SetFieldOfView(46.f);
+                            PC->SetViewTarget(Run->Camera.Get());
+                            return;
+                        }
+                    }
                     PC->InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
                         EKeys::W,IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
                 }
@@ -498,6 +512,25 @@ void AShadyportGameMode::BeginPlay()
             double Moved=0;
             if (Run->Mounted && Player && Player->Ride)
             {
+                if (Run->Camera.IsValid() && ++Run->PhotoTick<=28)
+                {
+                    const auto T=Player->Ride->GetActorTransform();
+                    const FVector Eye=T.TransformPosition(Run->PhotoTick<=14 ? FVector(0,395,14) : FVector(320,-270,62));
+                    const FVector Target=T.TransformPosition(FVector(0,0,20));
+                    Run->Camera->SetActorLocationAndRotation(Eye,(Target-Eye).Rotation());
+                    if (Run->PhotoTick==12 || Run->PhotoTick==25)
+                    {
+                        const FString File=FString::Printf(TEXT("bike%d-%d.png"),GarageTest,Run->PhotoTick);
+                        FScreenshotRequest::RequestScreenshot(FPaths::ProjectDir()/TEXT("output/bike-ground")/File,false,false);
+                    }
+                    if (Run->PhotoTick==28)
+                    {
+                        PC->SetViewTarget(Player);
+                        PC->InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                            EKeys::W,IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
+                    }
+                    return;
+                }
                 Moved=FVector::Dist2D(Run->Start,Player->Ride->GetActorLocation());
             }
             if (Moved>450 || ++Run->Steps>=70)
@@ -734,6 +767,51 @@ AActor* AShadyportGameMode::ChoosePlayerStart_Implementation(AController* Player
         const auto* Car=PC ? PC->GarageVehicle.Get() : nullptr;
         const int32 Preferred=Car && !Player->GetPawn() ? int32(&ShadyportBahia::Nearest(Car->Home())-ShadyportBahia::Entries) : INDEX_NONE;
         const auto Order=BahiaOrder(Preferred);
+#if !UE_BUILD_SHIPPING
+        if (!Car && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FleetLineup")))
+        {
+            const FName RowTag(TEXT("BahiaFleetLineup"));
+            for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
+                if (It->PlayerStartTag==RowTag) return *It;
+            constexpr int32 Models[]={1,2,3,4,5,0,6,7,8,9};
+            const FCollisionQueryParams Query(SCENE_QUERY_STAT(FleetLineup),false);
+            for (int32 Id:Order)
+            for (double Offset:{-850.,850.})
+            {
+                const FVector Origin=ShadyportBahia::Entries[Id].Floor();
+                FVector Foot=Origin;
+                if (!BahiaFree(*GetWorld(),Foot,Player->GetPawn())) continue;
+                TArray<FVector> Spots;
+                for (int32 Model:Models)
+                {
+                    FVector Spot=Origin+FVector(Offset,(Spots.Num()-4.5)*500.,0);
+                    if (!BahiaFloor(*GetWorld(),Spot)) break;
+                    Spot.Z+=73.;
+                    if (AShadyportCar::IsParkingBlocked(*GetWorld(),Model,Spot,Query)) break;
+                    Spots.Add(Spot);
+                }
+                if (Spots.Num()!=10) continue;
+                FActorSpawnParameters Spawn;
+                Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                auto* Start=GetWorld()->SpawnActor<APlayerStart>(Foot,FRotator(0,Offset>0 ? 0. : 180.,0),Spawn);
+                if (!Start) continue;
+                Start->PlayerStartTag=RowTag;
+                Start->SetActorEnableCollision(false);
+                for (int32 I=0;I<Spots.Num();++I)
+                {
+                    auto* Vehicle=GetWorld()->SpawnActor<AShadyportCar>(Spots[I],FRotator::ZeroRotator,Spawn);
+                    if (!Vehicle) continue;
+                    Vehicle->bEast=PS->bEast;
+                    Vehicle->SetGarageHome(Spots[I]);
+                    if (!Vehicle->SelectFleetCar(Models[I])) { Vehicle->Destroy(); continue; }
+                    Vehicle->Park();
+                    UE_LOG(LogTemp,Display,TEXT("FLEET_ROW %d %s %s"),Models[I],Vehicle->FleetName(),*Spots[I].ToString());
+                }
+                return Start;
+            }
+            UE_LOG(LogTemp,Warning,TEXT("FLEET_ROW no space"));
+        }
+#endif
         for (double Lane : {0.,-650.,650.})
             for (int32 Id:Order)
             {

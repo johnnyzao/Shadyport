@@ -188,7 +188,16 @@ public:
     void ResetUtilities();
     void UtilityDamage(int32 Amount, AShadyportCharacter* Source, FVector Origin,uint8 Kind=255);
     bool PreparingThrow() const { return PreparedUtility!=0 && PreparedUtility==Utility; }
+    UPROPERTY(Replicated) double ThrowReleaseAt=-1.;
+    static constexpr double ThrowWindup=.32;
+    static constexpr double ThrowForward=.15;
+    bool HoldingThrow() const { return HeldUtility && HeldUtility==Utility; }
+    FVector GrenadeHandPosition() const;
+    bool WindingUp() const { return Utility && ThrowReleaseAt>=0.; }
     float ThrowPull=0, ThrowSwing=0;
+    // Presentation only. Server time estimates can jump during the first seconds of a connection.
+    double SeenThrowAt=-10., LocalSweepStart=-1., LocalReleaseTime=-10.;
+    double ThrowPoseAge() const;
     uint8 LastUtility = 1;
     double UtilitySwitch = -10;
     double LastBurnTick = -10;
@@ -384,6 +393,11 @@ private:
     void Stand();
     void StartFire();
     void UpdateClearance(FRotator Look);
+    void ReleaseUtility(uint8 Slot);
+    void StopPreparingThrow();
+    UPROPERTY(Replicated) uint8 HeldUtility=0;
+    UFUNCTION(Server,Reliable) void ServerHoldUtility(uint8 Slot);
+    double HoldStarted=-1.;
     UPROPERTY(Replicated) uint8 PreparedUtility=0;
     UFUNCTION(Server,Reliable) void ServerPrepareThrow(uint8 Slot);
     void ReleaseFire();

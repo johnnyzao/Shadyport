@@ -12,6 +12,25 @@ SOURCE = re.compile(rb'"RelativeFilename"\s*:\s*"([^"]+)"')
 
 
 class ProjectLayout(unittest.TestCase):
+    def test_editor_launches(self):
+        # A manifest check alone does not protect the interval before DLL load.
+        for folder in ("Tests", "Tools"):
+            for path in (ROOT / folder).rglob("*"):
+                if path.suffix not in (".ps1", ".py") or path == Path(__file__).resolve():
+                    continue
+                relative = path.relative_to(ROOT).as_posix()
+                if relative in ("Tools/Invoke-ShadyportEditor.ps1", "Tests/shadyport_editor.py",
+                                "Tools/Caldeira/Caldeira.ps1", "Tests/ShadyportLaunch.ps1"):
+                    continue
+                source = path.read_text(encoding="utf-8-sig")
+                if not re.search(r"UnrealEditor|Shadyport\.uproject|ShadyportEditor\b", source, re.I):
+                    continue
+                if relative == "Tools/Shadyport.ps1":
+                    # The portable launcher only has the packaged game.
+                    source = source.replace("Start-Process -FilePath $app -ArgumentList $opts", "")
+                self.assertNotRegex(source, r"(?i)\bStart-Process\b|subprocess\.(Popen|run)\(\s*\[?(?:str\()?(?:editor|launch|command|args|opts)\b",
+                                    relative)
+
     def test_editable_assets(self):
         for family in ("Armas/Estaleiro", "Granadas/Caldeira",
                        "Personagens", "Veiculos", "Vestuario", "Equipamento",

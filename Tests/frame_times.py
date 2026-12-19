@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def check_menu_idle(app):
     """Keep the automated visitor in the menu long enough to trigger the real idle timer."""
+    if app.resolve().name.lower() != "shadyport.exe":
+        raise ValueError("This test requires packaged Shadyport.exe")
     output = ROOT / "output"
     output.mkdir(exist_ok=True)
     for mode, seconds, flags in (("manual", 15, ["-ExecCmds=t.MaxFPS 30"]),
@@ -42,6 +44,8 @@ def check_menu_idle(app):
 
 
 def sample(app, frames, scene="Baia"):
+    if app.resolve().name.lower() != "shadyport.exe":
+        raise ValueError("This test requires packaged Shadyport.exe")
     output = ROOT / "output"
     output.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="frames-", dir=output) as temp:

@@ -19,7 +19,7 @@ if (!$Executable) {
         $EngineRoot=(Get-ItemProperty -LiteralPath "HKLM:/SOFTWARE/EpicGames/Unreal Engine/$version").InstalledDirectory
     }
     $Executable=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
-    if ($DebugGame) { $Executable=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe' }
+
     $prefix='"'+$project+'" /Game/Shadyport/Maps/Menu '
 }
 $run=New-Item -ItemType Directory -Path (Join-Path $root ('output/gallery-'+[guid]::NewGuid().ToString('N')))
@@ -32,7 +32,8 @@ try {
     if ($DebugGame) { $flags+=' -Multiprocess' }
     $flags+=' -UserDir="'+(Join-Path $run.FullName 'player')+'"'
     if ($CaptureDirectory) { $flags+=' -GalleryShots="'+(Resolve-ShadyportTestOutput $CaptureDirectory)+'"' }
-    $process=Start-Process -FilePath $Executable -ArgumentList ($prefix+$flags+' -abslog="'+$log+'"') -WorkingDirectory $root -WindowStyle Hidden -PassThru
+    $arguments=$prefix+$flags+' -abslog="'+$log+'"'
+    $process=& (Join-Path $root 'Tools/Invoke-ShadyportEditor.ps1') -FilePath $Executable -ArgumentList $arguments
     if (!$process.WaitForExit(300000)) {throw 'Gallery timeout'}
     $output=Get-Content -LiteralPath $log -Encoding utf8
     $output | Select-String 'GALLERY_TEST|SHADYPORT_GALLERY|Error:|Fatal error|Failed to find|Warning: Failed to load|Ensure condition|Game class is|LoadMap:' | Select-Object -Last 25 | ForEach-Object {$_.Line}

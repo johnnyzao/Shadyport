@@ -1,5 +1,6 @@
 #include "ShadyportBodyMesh.h"
 #include "ShadyportSupportGrip.h"
+#include "ShadyportRiderGrip.h"
 #include "ShadyportSoles.h"
 #include "ShadyportGesto10.inl"
 #include "AnimationRuntime.h"
@@ -155,30 +156,91 @@ namespace
     // MM_Idle leans forward and to one side. Keep the approved hip offset
     // under the face while leaving the head orientation and spine length intact.
     void CentreDriver(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,
-        const FVector& Face,const FVector& Pelvis,double Scale)
+        const FVector& Face,const FVector& Pelvis,double Scale,bool bRider)
     {
         const int32 Back=Ref.FindBoneIndex(TEXT("spine_01")), Neck=Ref.FindBoneIndex(TEXT("neck_01"));
         if (!Pose.IsValidIndex(Back) || !Pose.IsValidIndex(Neck)) return;
         const FVector Current=Pose[Neck].GetLocation()-Pose[Back].GetLocation();
-        FVector Target=Current+Pelvis-Face+FVector(0,-7.*Scale,0);
+        FVector Target=Current+Pelvis-Face+FVector(0,bRider ? 25.5 : -7.*Scale,0);
         const double HeightSq=Current.SizeSquared()-Target.SizeSquared2D();
         if (HeightSq<=0.) return;
         Target.Z=FMath::Sqrt(HeightSq);
         const FQuat Turn=FQuat::FindBetweenVectors(Current,Target);
-        if (Turn.GetAngle()>FMath::DegreesToRadians(16.)) return;
+        if (Turn.GetAngle()>FMath::DegreesToRadians(bRider ? 35. : 16.)) return;
         TransformBranch(Pose,Ref,Back,Turn,Pose[Back].GetLocation());
         TransformBranch(Pose,Ref,Neck,Turn.Inverse(),Pose[Neck].GetLocation());
+    }
+
+    // Additive rider layer in mesh space (+X left, +Y forward). The saddle,
+    // handles and pegs stay in bike space while the chest follows the bend.
+    void LayerRider(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Hips,
+                    const AShadyportCar& Bike,double Scale)
+    {
+        const double Pace=FMath::SmoothStep(180.,2450.,double(Bike.Speed));
+        const double Bank=FMath::Clamp(double(Bike.RiderBank()),-50.,50.);
+        const double Load=FMath::Clamp(-double(Bike.RiderPitch())/1.5,-1.,1.);
+        // Follow the filtered chassis roll, including the return through centre.
+        const double Deep=FMath::SmoothStep(30.,48.,FMath::Abs(Bank));
+        const double Side=Bank/(44.+6.*Deep);
+        const bool Touring=Bike.FleetIndex()==8;
+        const double Fast=FMath::SmoothStep(1350.,2900.,double(Bike.Speed));
+        const double Fold=Fast*(Touring ? 10. : 8.)*(1.-.24*FMath::Max(0.,Load));
+        const double Tuck=(Touring ? 9. : 6.)*Pace+3.*Load;
+        const double Inside=((Touring ? 5. : 3.8)+2.5*Deep)*Side;
+        const double Look=Side*(10.-2.*Deep);
+        // Hinge over the saddle before solving the four fixed contact points.
+        const FQuat Hinge=FQuat(FVector::RightVector,FMath::DegreesToRadians(-Side*(2.+2.*Deep)))*
+            FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-Fold));
+        TransformBranch(Pose,Ref,Hips,Hinge,
+            Pose[Hips].GetLocation()+FVector(-Side*(3.4+2.7*Deep),Load*.9-.16*Fold,-.6*Deep-.1*Fold)*Scale);
+        const auto Rotate=[&](FName Name,double Tilt,double Roll,double Yaw)
+        {
+            const int32 Joint=Ref.FindBoneIndex(Name);
+            if (!Pose.IsValidIndex(Joint)) return;
+            const FQuat Delta=FQuat(FVector::UpVector,FMath::DegreesToRadians(Yaw))*
+                FQuat(FVector::RightVector,FMath::DegreesToRadians(-Roll))*
+                FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-Tilt));
+            TransformBranch(Pose,Ref,Joint,Delta,Pose[Joint].GetLocation());
+        };
+        // Attack 04 pivots above the saddle. The neck cancels 85% of the extra lean.
+        Rotate(TEXT("spine_01"),16.+Tuck*.32,Inside*.3,0.);
+        Rotate(TEXT("spine_03"),Tuck*.38,Inside*.4,Look*.12);
+        Rotate(TEXT("spine_05"),Tuck*.30,Inside*.3,Look*.18);
+        // Keep the horizon readable without exceeding the neck bend budget.
+        const double Counter=-Side*(5.6-2.6*Deep);
+        Rotate(TEXT("neck_01"),-Tuck*.49-4.-13.6,Counter*.55,Look*.38);
+        Rotate(TEXT("head"),-Tuck*.36-.28*Fold,Counter*.45,Look*.32);
     }
 
     struct FWheelGrip
     {
         FVector Contact,Out,Normal,Up;
         double TubeRadius,ElbowWidth;
+        bool bHandlebar=false;
     };
 
-    FWheelGrip WheelGrip(int32 Model,double Input,double Side)
+    FWheelGrip WheelGrip(int32 Model,double Input,double Side,double Pitch)
     {
         const auto Fit=ShadyportDrivingPose::Fit(Model);
+        if (ShadyportDrivingPose::IsRider(Model))
+        {
+            // Firm 04: place the heel of the palm above the rubber in sleeve coordinates.
+            const FVector Root(Side*25.07,50.6-Fit.X,AShadyportCharacter::SeatMeshHeight+39.24-Fit.Z);
+            const FVector Across=FVector(-Side*20.01,7.935,.345).GetSafeNormal();
+            const FVector Ahead=FVector::VectorPlaneProject(FVector(Side*.36734,.92861,-.05233),Across).GetSafeNormal();
+            const FVector Up=(Ahead^Across)*Side;
+            const double Tilt=FMath::DegreesToRadians(8.95);
+            const FVector Wrist=-Across*12.85-Ahead*8.15+Up*(3.68+8.15*FMath::Sin(Tilt));
+            const FVector Forward=FQuat(Across,Side*Tilt).RotateVector(Ahead);
+            const FVector Outside=(Forward^Across).GetSafeNormal()*Side;
+            // Rotate the wrist and closed glove around the actual tube, never the palm centre.
+            // Negative mesh X is the throttle hand. Pitch is already damped on both peers.
+            const double Drive=FMath::Clamp(Pitch/.55,-1.,1.);
+            const double Twist=Side<0. ? 8.*Drive : -2.*FMath::Min(0.,Drive);
+            const FQuat Roll(Across,FMath::DegreesToRadians(Twist));
+            return {Root+Roll.RotateVector(Wrist),Roll.RotateVector(Outside),
+                Roll.RotateVector(Forward),Across,Fit.TubeRadius,0.,true};
+        }
         const double Tilt=FMath::DegreesToRadians(ShadyportDrivingPose::WheelTilt(Model));
         const FVector Axle(FMath::Cos(Tilt),0,FMath::Sin(Tilt));
         // Grip above the spoke junctions, at symmetric points on the rim.
@@ -418,8 +480,40 @@ namespace
         {
             const FVector Pivot=Pose[Collar].GetLocation();
             const FVector Rest=Pose[Shoulder].GetLocation()-Pivot;
-            const FVector Lift(Arm.Side,.29,-.10+.15*Grip.Out.Z);
+            FVector Lift(Arm.Side,.29,-.10+.15*Grip.Out.Z);
+            if (Grip.bHandlebar) Lift=FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-16.)).RotateVector(Lift);
             TransformBranch(Pose,Ref,Collar,FQuat::FindBetweenVectors(Rest,Lift),Pivot);
+        }
+        if (Grip.bHandlebar)
+        {
+            // The saddle shifts with bank, but the grip must stay fixed in bike space.
+            const FVector A=Pose[Shoulder].GetLocation(),E=Pose[Elbow].GetLocation();
+            const double Upper=(E-A).Size(),Lower=(Pose[Wrist].GetLocation()-E).Size();
+            const FVector Delta=Grip.Contact-A;
+            const double Distance=FMath::Max(Delta.Size(),.01);
+            const FVector Axis=Delta/Distance;
+            const double Along=(Upper*Upper-Lower*Lower+Distance*Distance)/(2.*Distance);
+            const double Radius=FMath::Sqrt(FMath::Max(0.,Upper*Upper-Along*Along));
+            // Follow the approved forearm direction on the reachable elbow circle.
+            // Keep the outside solution and limit side bend during banking.
+            const FVector Rest=Arm.Side>0. ? FVector(-9.35,-25.55,1.57) : FVector(8.99,-25.51,3.35);
+            const FVector Preferred=FVector::VectorPlaneProject(Rest,Axis).GetSafeNormal();
+            FVector Pole=Preferred;
+            const FVector CentreToWrist=Delta-Axis*Along;
+            const double Limit=Lower*FMath::Sin(FMath::DegreesToRadians(23.));
+            const double SideBend=(CentreToWrist-Pole*Radius)|Grip.Up;
+            const FVector Lateral=FVector::VectorPlaneProject(Grip.Up,Axis);
+            const double Span=Radius*Lateral.Size();
+            if (FMath::Abs(SideBend)>Limit && Span>.001)
+            {
+                const FVector Unit=Lateral.GetSafeNormal();
+                const double U=FMath::Clamp(((CentreToWrist|Grip.Up)-FMath::Sign(SideBend)*Limit)/Span,-1.,1.);
+                Pole=Unit*U+FVector::VectorPlaneProject(Preferred,Unit).GetSafeNormal()*FMath::Sqrt(1.-U*U);
+            }
+            TMemory Memory;
+            Reach(Pose,Ref,Arm,Grip.Contact,Pole,1.f,0.,0.,Memory,0.,true);
+            AlignSeatedPalm(Pose,Ref,I,Grip.Normal,Grip.Up,&Grip.Out);
+            return;
         }
         // Oppose the thumb around the tube. Rotate the palm into the rim
         // rather than forcing the elbow to compensate for the wheel tilt.
@@ -907,7 +1001,8 @@ void UShadyportBodyMesh::UpdateFacing(float ActorYaw,float Dt)
     LastActorYaw=ActorYaw;
     // Aim and fire keep the body locked to the view. A jump this large is a spawn or a teleport.
     bStrafing=ShootTarget>0.f || (Runner && Runner->bUseControllerRotationYaw && Runner->IsLocallyControlled());
-    if (Runner && (Runner->PreparingThrow() || (Runner->Clock()>=Runner->ThrowAt && Runner->Clock()-Runner->ThrowAt<.36)))
+    if (Runner && (Runner->PreparingThrow() || Runner->HoldingThrow() || Runner->WindingUp() ||
+        (Runner->ThrowPoseAge()>=0. && Runner->ThrowPoseAge()<.36)))
     {
         bStrafing=true;
         Facing=FacingSpeed=0.;
@@ -1244,6 +1339,7 @@ void UShadyportBodyMesh::TickComponent(float DeltaTime,ELevelTick TickType,FActo
     // The closed cabin can occlude the driver for many frames (especially
     // the Cais). The steering IK must still run on both network peers.
     const bool bDriving=Runner && Runner->Ride;
+    ShadyportRiderGrip::Apply(*this,bDriving && Runner->RideSeat==0 && Runner->Ride->IsMotorcycle());
     // Behind the scope the own body is hidden, but its weapon still sets where the tracer starts.
     const bool bScoped=Runner && bOwnerNoSee && Runner->IsLocallyControlled();
     const bool bRefresh=bDriving || bScoped || (Runner && Runner->GetLocalRole()==ROLE_SimulatedProxy && Runner->TuckBlend>0.f);
@@ -1273,10 +1369,15 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         if (Pose.IsValidIndex(Hips) && Pose.IsValidIndex(HeadIndex))
         {
             const bool bDriver=Runner->RideSeat==0 && ShadyportDrivingPose::HasProfile(Runner->Ride->FleetIndex());
+            const bool bRider=bDriver && ShadyportDrivingPose::IsRider(Runner->Ride->FleetIndex());
             const int32 Model=Runner->Ride->FleetIndex();
             const bool bPassenger=ShadyportPassengerPose::HasSeat(Model,Runner->RideSeat);
             const bool bRear=bPassenger && Runner->RideSeat==2;
-            if (bDriver || bPassenger) ReclineDriver(Pose,Ref);
+            // Use the current motion bank's neutral take only. Never feed an
+            // interrupted run or jump to seated IK, or restart the gait clock.
+            if (bRider && Motion.Clip()==Gesto11::Idle && Motion.Sample(*Mesh))
+                Motion.ApplyUpper(Ref,Pose,.32);
+            if ((bDriver || bPassenger) && !bRider) ReclineDriver(Pose,Ref);
             const auto Fit=(bDriver || bPassenger) ? ShadyportPassengerPose::Fit(Model,Runner->RideSeat) : ShadyportDrivingPose::FFit{};
             // Centre the visible face on the same seat anchor used by the server, including on idle frames.
             const auto Bind=FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,HeadIndex);
@@ -1285,17 +1386,20 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             FVector Face=Bind.GetLocation();
             Face.Z=SeatMeshBounds.Origin.Z+SeatMeshBounds.BoxExtent.Z-11.2*Scale;
             const FVector LocalFace=Bind.InverseTransformPosition(Face);
-            if (bDriver || bPassenger) CentreDriver(Pose,Ref,Pose[HeadIndex].TransformPosition(LocalFace),Pose[Hips].GetLocation(),Scale);
+            if (bDriver || bPassenger) CentreDriver(Pose,Ref,Pose[HeadIndex].TransformPosition(LocalFace),Pose[Hips].GetLocation(),Scale,bRider);
             const FVector Offset=FVector(0,0,AShadyportCharacter::SeatMeshHeight)-
                 Pose[HeadIndex].TransformPosition(LocalFace);
             const FVector Base=Pose[Hips].GetLocation()+Offset;
             TransformBranch(Pose,Ref,Hips,FQuat::Identity,Base);
+            if (bRider) LayerRider(Pose,Ref,Hips,*Runner->Ride,Scale);
+            // Base is the unshifted saddle anchor. The lateral hip shift must
+            // never move the boot targets or feed back into the handlebar IK.
             for (int32 I=0;I<2;++I)
             {
                 FBendMemory Memory;
                 const double Side=Legs[I].Side;
-                const FVector Foot=(bPassenger || bDriver) ? FVector(Side*(bRear ? 8. : 14.),Fit.FootForward,Fit.FootHeight) : FVector(Side*14.,69.,-9.)*Scale;
-                Reach(Pose,Ref,Legs[I],Base+Foot,FVector(bRear ? 0. : Side*.36,1,1),1.f,0.,0.,Memory,0.);
+                const FVector Foot=(bPassenger || bDriver) ? FVector(Side*(bRider ? 25. : bRear ? 8. : 14.),Fit.FootForward,Fit.FootHeight) : FVector(Side*14.,69.,-9.)*Scale;
+                Reach(Pose,Ref,Legs[I],Base+Foot,bRider ? FVector(Side*.37,1.,0.) : FVector(bRear ? 0. : Side*.36,1,1),1.f,0.,0.,Memory,0.);
                 if (!bDriver)
                 {
                     // Rest each wrist beside its thigh. Follow the actual knee
@@ -1313,9 +1417,18 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                 }
                 if (bDriver || bPassenger)
                 {
-                    OrientDriverShoe(Pose,Ref,Legs[I],I==0 ? TEXT("ball_l") : TEXT("ball_r"),
-                        FVector(Side*.06,.99,.432));
-                    if (bDriver) HoldWheel<FBendMemory>(Pose,Ref,I,WheelGrip(Runner->Ride->FleetIndex(),Runner->Ride->SteeringPose(),Side),Scale);
+                    if (bRider)
+                    {
+                        // Keep the ankle neutral relative to the IK calf on the peg.
+                        const int32 Boot=Ref.FindBoneIndex(Legs[I].End);
+                        if (Pose.IsValidIndex(Boot) && Pose.IsValidIndex(Ref.GetParentIndex(Boot)))
+                        {
+                            const FQuat Rest=Pose[Ref.GetParentIndex(Boot)].GetRotation()*Ref.GetRefBonePose()[Boot].GetRotation();
+                            TransformBranch(Pose,Ref,Boot,Rest*Pose[Boot].GetRotation().Inverse(),Pose[Boot].GetLocation());
+                        }
+                    }
+                    else OrientDriverShoe(Pose,Ref,Legs[I],I==0 ? TEXT("ball_l") : TEXT("ball_r"),FVector(Side*.06,.99,.432));
+                    if (bDriver) HoldWheel<FBendMemory>(Pose,Ref,I,WheelGrip(Runner->Ride->FleetIndex(),Runner->Ride->SteeringPose(),Side,Runner->Ride->RiderPitch()),Scale);
                 }
             }
         }
@@ -1768,16 +1881,28 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             const double Back=FMath::SmoothStep(0.,1.,double(Runner->ThrowPull));
             const double Forward=Runner->ThrowSwing;
             const double Weight=FMath::Min(1.,Back+Forward);
-            const FQuat Twist(FVector::UpVector,FMath::DegreesToRadians(19.*Back-13.*Forward));
+            const FQuat Twist(FVector::UpVector,FMath::DegreesToRadians(10.*Back-9.*Forward));
             TransformBranch(Bones,Skeleton,Chest,Twist,Bones[Chest].GetLocation());
+            const int32 Collar=Skeleton.FindBoneIndex(TEXT("clavicle_r"));
+            if (Bones.IsValidIndex(Collar))
+            {
+                const FQuat Lift(FVector::RightVector,FMath::DegreesToRadians(12.*Back+6.*Forward));
+                const FQuat Lead(FVector::UpVector,FMath::DegreesToRadians(6.*Back-10.*Forward));
+                TransformBranch(Bones,Skeleton,Collar,Lead*Lift,Bones[Collar].GetLocation());
+            }
             const FVector PivotPoint=Bones[Shoulder].GetLocation();
-            const FVector Rest=Bones[Wrist].GetLocation();
             const double Sweep=Forward/Weight;
-            FVector Arc=FMath::Lerp(FVector(-9,-32,29),FVector(5,55,5),Sweep);
-            Arc.Z+=21.*4.*Sweep*(1.-Sweep);
+            FVector Arc=FMath::Lerp(FVector(-20,-20,32),FVector(-4,54,10),Sweep);
+            Arc.Z+=24.*4.*Sweep*(1.-Sweep);
             const FVector Pole(-1.,.28*Back,-.45-.5*Forward);
             FBendMemory ArmBend;
-            Reach(Bones,Skeleton,Arms[1],FMath::Lerp(Rest,PivotPoint+Arc,Weight),
+            // Take the hand around the outside of the shoulder instead of folding
+            // the elbow through the straight chord from the carry to the wind-up.
+            FVector Offset=FMath::Lerp(Bones[Wrist].GetLocation()-PivotPoint,Arc,Weight);
+            Offset.X-=18.*4.*Weight*(1.-Weight);
+            if (Offset.SizeSquared()<21.*21.) Offset=Offset.GetSafeNormal()*21.;
+            const FVector Target=PivotPoint+Offset;
+            Reach(Bones,Skeleton,Arms[1],Target,
                 Pole,float(Weight),0.,0.,ArmBend,0.,true);
         }
     }
@@ -2171,6 +2296,112 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
     }
 #endif
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !bDownPose &&
+        Runner->OnFootNow() && !IsSimulatingPhysics() && (Runner->Utility ||
+        (Runner->ThrowPoseAge()>=0. && Runner->ThrowPoseAge()<.45)))
+    {
+        auto& Pose=GetEditableComponentSpaceTransforms();
+        const auto& Ref=Mesh->GetRefSkeleton();
+        const int32 Hips=Ref.FindBoneIndex(TEXT("pelvis")),BackRoot=Ref.FindBoneIndex(TEXT("spine_01"));
+        const int32 Top=Ref.FindBoneIndex(TEXT("spine_05"));
+        if (Hips>0 && BackRoot>Hips && Top>BackRoot && Pose.Num()==Ref.GetNum())
+        {
+            const ShadyportCarryLimits::FRig Rig{Pose,Ref,Ref,1.};
+            const FQuat Base=Rig.Frame(Hips);
+            const FVector Heading=Base.UnrotateVector(Rig.Frame(Top).GetAxisY());
+            const double TwistAngle=FMath::Atan2(Heading.X,Heading.Y);
+            Rig.Rotate(BackRoot,FQuat(Base.GetAxisZ(),TwistAngle-FMath::Clamp(TwistAngle,-.67,.67)));
+            const double Floor=-FMath::Clamp(double(Runner->GetCharacterMovement()->CurrentFloor.GetDistanceToFloor()),0.,4.);
+            ShadyportCarryLimits::Apply(Pose,Ref,Ref,1.,0.,MirrorWeight>.5f,Floor);
+            const FQuat ThrowChest=Rig.Frame(Top);
+            const int32 ThrowNeck=Ref.FindBoneIndex(TEXT("neck_01"));
+            const int32 ThrowHead=Ref.FindBoneIndex(TEXT("head"));
+            if (ThrowNeck>Top && ThrowHead>ThrowNeck)
+            {
+                // Keep the underside of the chin above the collar as the torso leans.
+                const FVector NeckUp=ThrowChest.GetAxisZ();
+                const double Height=(Pose[ThrowHead].GetLocation()-Pose[Top].GetLocation())|NeckUp;
+                const double Lift=FMath::Clamp(23.-Height,0.,1.65);
+                TransformBranch(Pose,Ref,ThrowNeck,FQuat::Identity,Pose[ThrowNeck].GetLocation()+NeckUp*Lift);
+            }
+            for (int32 I=0;I<2;++I)
+            {
+                const int32 Collar=Ref.FindBoneIndex(I ? TEXT("clavicle_r") : TEXT("clavicle_l"));
+                const int32 Arm=Ref.FindBoneIndex(Arms[I].Upper),Bend=Ref.FindBoneIndex(Arms[I].Lower);
+                const int32 Hand=Ref.FindBoneIndex(Arms[I].End);
+                if (Collar<0 || Arm<0 || Bend<0 || Hand<0) continue;
+                // The compact carry normally closes both hands on one grip.
+                // Give the free hand its own path and keep low elbows outside the ribs.
+                const FQuat ChestFrame=Rig.Frame(Top);
+                const double SideSign=I ? -1. : 1.;
+                const int32 ThighId=Ref.FindBoneIndex(I ? TEXT("thigh_r") : TEXT("thigh_l"));
+                const int32 ShinId=Ref.FindBoneIndex(I ? TEXT("calf_r") : TEXT("calf_l"));
+                if (ThighId>0 && ShinId>ThighId)
+                {
+                    // Correct crossover only when the knees converge in the pelvis frame.
+                    const double Separation=SideSign*((Pose[ShinId].GetLocation()-Pose[Hips].GetLocation())|Base.GetAxisX());
+                    const double Widen=FMath::Clamp((10.5-Separation)/42.,0.,.068);
+                    if (Widen>0.) Rig.Rotate(ThighId,FQuat(Base.GetAxisY(),-SideSign*Widen));
+                }
+                const FVector Outward=ChestFrame.GetAxisX()*SideSign;
+                const FVector ShoulderPoint=Pose[Arm].GetLocation();
+                const FVector ArmVector=Pose[Bend].GetLocation()-ShoulderPoint;
+                const FVector HandVector=Pose[Hand].GetLocation()-ShoulderPoint;
+                const double Low=FMath::SmoothStep(0.,20.,-(ArmVector|ChestFrame.GetAxisZ()));
+                const bool FreeHand=(I==0)==(MirrorWeight<.5f);
+                const double Gap=FMath::Clamp(8.5-(ArmVector|Outward),0.,13.)*Low;
+                const double WristSide=(Pose[Hand].GetLocation()-Pose[Top].GetLocation())|Outward;
+                const double Open=FreeHand ?
+                    FMath::Clamp(14.-WristSide,0.,16.) : 0.;
+                if (Gap>0. || Open>0.)
+                {
+                    const FVector Lever=Open>Gap*1.6 ? HandVector : ArmVector;
+                    Rig.Rotate(Arm,FQuat::FindBetweenVectors(Lever,Lever+Outward*(Open>Gap*1.6 ? Open : Gap)));
+                }
+                if (FreeHand)
+                {
+                    const int32 OtherHand=Ref.FindBoneIndex(Arms[1-I].End);
+                    if (OtherHand>=0)
+                    {
+                        const FVector DeltaHand=Pose[Hand].GetLocation()-Pose[OtherHand].GetLocation();
+                        const double Extra=FMath::Clamp(21.-DeltaHand.Size(),0.,15.);
+                        const FVector Lever=Pose[Hand].GetLocation()-ShoulderPoint;
+                        if (Extra>0.) Rig.Rotate(Arm,FQuat::FindBetweenVectors(Lever,Lever+Outward*Extra));
+                    }
+                }
+                // In recovery the free wrist crosses the belt when the player
+                // strafes. Steer the whole arm outside it, leaving the grip and
+                // the release frame untouched. Ease out before the next draw.
+                const double RecoveryAge=Runner->ThrowPoseAge();
+                if (!Runner->Utility && FreeHand && RecoveryAge>0. && RecoveryAge<.45)
+                {
+                    const FVector WristDelta=Pose[Hand].GetLocation()-Pose[Top].GetLocation();
+                    const double Drop=FMath::SmoothStep(13.,26.,-(WristDelta|ChestFrame.GetAxisZ()));
+                    const double Recovery=FMath::SmoothStep(0.,.10,RecoveryAge)*(1.-FMath::SmoothStep(.39,.45,RecoveryAge));
+                    const double Clearance=FMath::Clamp(22.-(WristDelta|Outward),0.,8.)*Drop*Recovery;
+                    const FVector Lever=Pose[Hand].GetLocation()-ShoulderPoint;
+                    if (Clearance>0.) Rig.Rotate(Arm,FQuat::FindBetweenVectors(Lever,Lever+Outward*Clearance));
+                }
+                const FVector UpperArmDir=Rig.Dir(Arm,Bend),Lower=Rig.Dir(Bend,Hand);
+                const double Flexion=FMath::Acos(UpperArmDir|Lower);
+                if (Flexion>FMath::DegreesToRadians(143.))
+                    Rig.Rotate(Bend,FQuat((Lower^UpperArmDir).GetSafeNormal(),Flexion-FMath::DegreesToRadians(143.)));
+                // Distribute axial rotation without moving the elbow or losing the grip.
+                FQuat Rel=(Rig.Frame(Collar).Inverse()*Rig.Frame(Arm)).GetNormalized();
+                Rel.EnforceShortestArcWith(FQuat::Identity);
+                const FVector Axis=(Rig.Bind(Bend)-Rig.Bind(Arm)).GetSafeNormal();
+                const double Roll=2.*FMath::Atan2(FVector(Rel.X,Rel.Y,Rel.Z)|Axis,Rel.W);
+                const FQuat Fix(Rig.Dir(Arm,Bend),FMath::Clamp(Roll,-1.16,1.16)-Roll);
+                Rig.Rotate(Arm,Fix);
+                Rig.Rotate(Bend,Fix.Inverse());
+                const FQuat Palm=Rig.Frame(Hand), Forearm=Rig.Frame(Bend);
+                const double Turn=Palm.AngularDistance(Forearm);
+                if (Turn>1.10)
+                    Rig.Rotate(Hand,FQuat::Slerp(Forearm,Palm,1.10/Turn)*Palm.Inverse());
+            }
+            if (Runner->Utility) PlaceHeldModel(Pose,Ref);
+        }
+    }
     Super::FinalizeBoneTransform();
 }
 

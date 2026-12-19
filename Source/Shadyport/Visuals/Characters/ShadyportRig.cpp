@@ -79,6 +79,8 @@ void AShadyportCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME(AShadyportCharacter,AccessorySet);
     DOREPLIFETIME(AShadyportCharacter,Utility);
     DOREPLIFETIME(AShadyportCharacter,ThrowAt);
+    DOREPLIFETIME(AShadyportCharacter,ThrowReleaseAt);
+    DOREPLIFETIME(AShadyportCharacter,HeldUtility);
     DOREPLIFETIME_CONDITION(AShadyportCharacter,PreparedUtility,COND_SkipOwner);
     DOREPLIFETIME(AShadyportCharacter,BlindUntil);
     DOREPLIFETIME(AShadyportCharacter,GasUntil);
@@ -251,6 +253,11 @@ void AShadyportCharacter::LoadRig()
     Motions.Add(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd")));
 }
 
+double AShadyportCharacter::ThrowPoseAge() const
+{
+    return HasAuthority() ? Clock()-ThrowAt : GetWorld()->GetTimeSeconds()-LocalReleaseTime;
+}
+
 void AShadyportCharacter::UpdateRig(float Dt)
 {
     const auto* Identity=GetPlayerState<AShadyportPlayerState>();
@@ -285,12 +292,43 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const bool bSliding=Sliding();
     const bool bLowAction=bSliding;
     const bool Running=!bLowAction && Speed>85;
-    const double Age=Now-ThrowAt;
+    const double LocalTime=GetWorld()->GetTimeSeconds();
+    if (!HasAuthority())
+    {
+        if (WindingUp())
+        {
+            if (LocalSweepStart<0.)
+                LocalSweepStart=LocalTime-(ThrowPull>.75f ? ThrowWindup-ThrowForward : 0.);
+        }
+        else LocalSweepStart=-1.;
+        if (SeenThrowAt!=ThrowAt)
+        {
+            SeenThrowAt=ThrowAt;
+            const bool bSawPreparation=ThrowPull>0.f || ThrowSwing>0.f;
+            LocalReleaseTime=ThrowAt>=0. && (bSawPreparation || FMath::Abs(Now-ThrowAt)<1.) ? LocalTime : -10.;
+        }
+    }
+    const double Age=ThrowPoseAge();
     const bool Releasing=!Utility && !Carry && Age>=0. && Age<.36;
-    // A held throw settles behind the shoulder. A tap still gets a brief wind-up.
-    const bool WindUp=PreparingThrow() || (Releasing && Age<.055);
-    ThrowPull=FMath::FInterpConstantTo(ThrowPull,WindUp ? 1.f : 0.f,Dt,Releasing ? 11.f : 4.5f);
-    ThrowSwing=Releasing ? float(FMath::SmoothStep(.055,.155,Age)*(1.-FMath::SmoothStep(.17,.36,Age))) : 0.f;
+    // Keep the locomotion sample running. Only the arm layer follows the release clock.
+    if (WindingUp())
+    {
+        const double Phase=HasAuthority() ? ThrowWindup-FMath::Clamp(ThrowReleaseAt-Now,0.,ThrowWindup) :
+            FMath::Clamp(LocalTime-LocalSweepStart,0.,ThrowWindup);
+        const double Sweep=FMath::SmoothStep(ThrowWindup-ThrowForward,ThrowWindup,Phase);
+        ThrowPull=float(FMath::Max(double(ThrowPull),FMath::SmoothStep(0.,ThrowWindup-ThrowForward,Phase))*(1.-Sweep));
+        ThrowSwing=float(Sweep);
+    }
+    else if (Releasing)
+    {
+        ThrowPull=0.f;
+        ThrowSwing=float(1.-FMath::SmoothStep(.035,.36,Age));
+    }
+    else
+    {
+        ThrowPull=FMath::FInterpConstantTo(ThrowPull,HoldingThrow() ? 1.f : PreparingThrow() ? .82f : 0.f,Dt,5.9f);
+        ThrowSwing=0.f;
+    }
     // A supply in use stows the weapon and takes the free-hand pose of the compact clip.
     // Reviving a squad mate also stows the weapon and frees both hands.
     const bool bReviving=OnFootNow() && Patient!=nullptr;
@@ -299,7 +337,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
     // The cocaine draw starts as the sniff ends, before the server's EquipUntil arrives (ShadyportTradeUse.cpp).
     const double DrawUntil=!bConsuming && Consuming==ShadyportTrade::Cocaine && Now>=ConsumeEnd ?
         FMath::Max(EquipUntil,ConsumeEnd+ShadyportTrade::CocaineDraw) : EquipUntil;
-    const int32 Action=Releasing ? 0 : ReloadUntil>Now ? 2 : DrawUntil>Now ? 3 : Running ? 1 : 0;
+    const int32 Action=Releasing && !Running ? 0 : ReloadUntil>Now ? 2 : DrawUntil>Now ? 3 : Running ? 1 : 0;
     const int32 BasePose=Model*4;
     // The sniff's own windows fade out before and after the hand reaches the nose: underneath, the arms take the
     // empty-handed clips, not the compact hold, which would grip a hidden weapon with both hands.
@@ -329,6 +367,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
     // Keep the outgoing world mesh and its attachments until the hand is empty.
     const int32 WorldDesign=Gesture.Model==INDEX_NONE ? Design : Gesture.Model;
     const uint8 WorldKit=WorldDesign==Design ? Kit : ShadyportAccessories::Kit(AccessorySet,WorldDesign);
+    static const FRotator GrenadeRotation(5,104,-9);
+    static const FTransform GrenadeGrip(GrenadeRotation,FVector(3,0,4)+GrenadeRotation.RotateVector(FVector(0,-.5,0)));
     if (DisplayId!=LastModel || Pendant!=LastPendant || LastKit!=Kit || Gesture.Shown!=WorldDesign)
     {
         Gesture.Shown=WorldDesign;
@@ -339,7 +379,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         {
             RemoteTag->SetStaticMesh(nullptr);
             OuterProp->SetStaticMesh(Releasing ? nullptr : Caldeira::Model(Utility-1));
-            OuterProp->SetRelativeLocationAndRotation(FVector(3,0,4),FRotator(5,104,-9));
+            OuterProp->SetRelativeLocationAndRotation(GrenadeGrip.GetLocation(),GrenadeRotation);
         }
         if (GetNetMode()!=NM_DedicatedServer)
             ShadyportAccessories::Apply(OuterProp,WorldDesign,WorldKit);
@@ -435,7 +475,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         // right shoulder which normally bypasses PlaceHeldModel via its socket.
         bPlaced|=bGun && ShadyportCarryLayers::WeightFor(this)>.001;
 #endif
-        Body->HeldGrip=Estaleiro::BodyGrip(WorldDesign);
+        Body->HeldGrip=Utility ? GrenadeGrip : Estaleiro::BodyGrip(WorldDesign);
         Body->AimChest=Model ? 12.f : 30.f;
         if (bPlaced!=(OuterProp->GetAttachSocketName()==NAME_None))
         {
@@ -489,7 +529,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         ShadyportGestoTest::Tick(*this,Gesture,*OuterProp,Models[WorldDesign]);
 #endif
     // The third-person leg cycle remains active while walking with the sight raised.
-    const bool Zoom=bAiming && (Action==0 || Action==1) && !Carry && !bSliding && !bConsuming;
+    const bool Zoom=(PreparingThrow() || (bAiming && (Action==0 || Action==1))) && !Carry && !bSliding && !bConsuming;
     Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(-19.f*Dt));
     if (Aim>.999f) Aim=1;
     if (Aim<.001f) Aim=0;

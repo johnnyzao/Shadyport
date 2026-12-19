@@ -370,14 +370,14 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         if (Player.bGarageMenu)
         {
             Pen.Heading(TEXT("Garage"),T*.12f,1,108);
-            Text(X,161,13,TEXT("CHANGE CAR"),Lime,FName("Bold"));
+            Text(X,161,13,TEXT("CHANGE VEHICLE"),Lime,FName("Bold"));
             for (int32 Variant=AShadyportCar::FirstGarageCar;Variant<=AShadyportCar::LastGarageCar;++Variant)
             {
-                const float Y=192+(Variant-AShadyportCar::FirstGarageCar)*48;
+                const float Y=192+(Variant-AShadyportCar::FirstGarageCar)*32;
                 const bool Focus=Player.GarageFocus==Variant,Active=Player.GarageCarIndex==Variant;
-                Round(X,Y,378,44,8,Focus ? Gold : Dark,Active ? Lime : Dark,Active ? 2 : 0);
-                Text(X+20,Y+8,17,AShadyportCar::FleetName(Variant),Focus ? Cobalt : White,FName("Bold"));
-                if (Active) Text(X+302,Y+13,10,TEXT("ACTIVE"),Focus ? Cobalt : Lime,FName("Bold"));
+                Round(X,Y,378,29,8,Focus ? Gold : Dark,Active ? Lime : Dark,Active ? 2 : 0);
+                Text(X+20,Y+1,16,AShadyportCar::FleetName(Variant),Focus ? Cobalt : White,FName("Bold"));
+                if (Active) Text(X+302,Y+6,10,TEXT("ACTIVE"),Focus ? Cobalt : Lime,FName("Bold"));
             }
             Round(X,483,146,40,6,Dark);
             Text(X+18,491,14,TEXT("Back"),White,FName("Bold"));
@@ -434,7 +434,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         Round(810,462,394,65,12,GarageFocus ? Gold : Dark,Lime,1);
         Text(838,470,11,TEXT("GARAGE"),GarageFocus ? Cobalt : Lime,FName("Bold"));
         Text(838,490,18,AShadyportCar::FleetName(Player.GarageCarIndex),GarageFocus ? Cobalt : White,FName("Bold"));
-        Text(1054,495,12,TEXT("Change car"),GarageFocus ? Cobalt : Fog);
+        Text(1054,495,12,TEXT("Change vehicle"),GarageFocus ? Cobalt : Fog);
         Round(810,541,394,107,12,Dark);
         Text(838,550,12,TEXT("TIDE HOUSE    /    WEST"),Lime,FName("Bold"));
         Text(838,573,18,*FString::Printf(TEXT("%s   ·   %d/%d slots"),ShadyportTrade::ItemName(Player.Home.Pack),
@@ -702,8 +702,8 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
         {
             for (int32 Variant=AShadyportCar::FirstGarageCar;Variant<=AShadyportCar::LastGarageCar;++Variant)
             {
-                const float Top=192+(Variant-AShadyportCar::FirstGarageCar)*48;
-                if (!ShadyportBruma::In(V,ShadyportMenu::Left,Top,378,44)) continue;
+                const float Top=192+(Variant-AShadyportCar::FirstGarageCar)*32;
+                if (!ShadyportBruma::In(V,ShadyportMenu::Left,Top,378,29)) continue;
                 P->GarageFocus=Variant;
                 P->BaseAction(EKeys::Enter);
                 return FReply::Handled();

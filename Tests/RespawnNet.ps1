@@ -18,7 +18,7 @@ function Start-Peer([string]$role,[string]$travel) {
     if ($Head) { $options+=' -ShadyportRespawnHead' }
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
-    $jobs[$role]=Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList ('"'+$project+'" '+$travel+' '+$options) -WindowStyle Hidden -PassThru
+    $jobs[$role]=& (Join-Path $PSScriptRoot '../Tools/Invoke-ShadyportEditor.ps1') -FilePath $exe -ArgumentList ('"'+$project+'" '+$travel+' '+$options)
 }
 try {
     try { $held=$mutex.WaitOne(900000) } catch [Threading.AbandonedMutexException] { $held=$true }

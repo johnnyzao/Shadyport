@@ -1,6 +1,7 @@
 """Exercise the base and personal garage against an isolated Unreal server."""
 from argparse import ArgumentParser
 from pathlib import Path
+from shadyport_editor import launch_game
 import math
 import os
 import re
@@ -18,7 +19,7 @@ parser.add_argument("--tidal", action="store_true", help="Run the Tidal GT and B
 args = parser.parse_args()
 if not args.engine_root:
     parser.error("Pass --engine-root or set UE_ROOT.")
-editor_name = "UnrealEditor-Cmd.exe" if args.development else "UnrealEditor-Win64-DebugGame-Cmd.exe"
+editor_name = "UnrealEditor-Cmd.exe"
 editor = Path(args.engine_root) / "Engine/Binaries/Win64" / editor_name
 if not editor.is_file():
     parser.error(f"Missing editor: {editor}")
@@ -42,7 +43,7 @@ def launch(who, url, *extra):
         f"-ModelContextProtocolPort={18741+len(processes)}",
         f"-UserDir={out / who}", f"-abslog={out / (who+'.log')}",
     ]
-    processes[who] = subprocess.Popen(
+    processes[who] = launch_game(
         [str(editor), str(ROOT / "Shadyport.uproject"), url, *options, *extra],
         cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW,
     )

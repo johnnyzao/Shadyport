@@ -14,6 +14,16 @@ Em `FleetProfile`, a curva por variante já inclui o efeito pretendido do peso e
 
 Medições de `Advance` a 120 Hz em linha reta, sem danos, a fundo. Para a garagem, estes valores prevalecem sobre as referências de classe abaixo.
 
+## Suspensão por roda · 19 de dezembro de 2026
+
+Nos oito veículos com rodas de ambos os lados, a diferença de velocidade vertical entre os apoios pode iniciar um capotamento acima de 21° de inclinação lateral. O resultado depende da largura entre rodas e da altura estimada do centro de massa. O veículo pode voltar às rodas ou imobilizar-se no tejadilho. As motas mantêm a física de dois apoios em linha.
+
+No Pátio a solo, `Shadyport.TestRollover` verifica as duas margens da rampa alta com aproximação controlada a cerca de 130 km/h e passos de 1/30, 1/60 e 1/120 s. Em Development, sem renderização, passaram os 48 casos de capotamento e os 84 de suspensão e salto. Falta a avaliação visual e em rede.
+
+Cada roda tem uma mola e um amortecedor. O curso em relação à carroçaria vai de 12 cm de extensão a 10 cm de compressão. O Trovão usa seis apoios e as motas usam dois em linha. Quando o desnível ultrapassa o curso, a roda baixa pode perder contacto. A afinação continua em avaliação.
+
+No Pátio a solo, `Shadyport.TestWheelTravel` mede os dois lados de cada rampa nos oito carros a cerca de 23 km/h, mais a passagem em linha nas duas motas. `Shadyport.TestRamps` verifica as passagens centradas dos carros a três velocidades. A execução Development de 19 de dezembro passou 36 e 48 casos, respetivamente, sem renderização. Falta a avaliação visual e em rede. Para conduzir manualmente, `Shadyport.DriveRamps` coloca o jogador no Lambo em frente à rampa mais alta.
+
 **Condução arcade pedida a 16 de dezembro de 2026.** A referência é o GTA V (FiveM). Substitui a tabela realista de 14 de dezembro. Aprovada pelo jogador no mesmo dia.
 
 | Classe | Modelo | Referência GTA V | Massa relativa | 0–100 km/h | Máxima | Marcha-atrás | 60–0 km/h | 100–0 km/h |
@@ -30,7 +40,10 @@ Valores calculados com o modelo do jogo em linha reta, com passos de 1/120 s. As
 ## Comportamento
 
 - **Pneus.** A força motriz, o arrasto, a aderência, o ângulo de pico, o bloqueio da direção e a inércia partem do `handling.meta` de cada referência, publicado em [gta-v-data-dumps](https://github.com/DurtyFree/gta-v-data-dumps). A forma das curvas, a travagem e as ajudas à direção são nossas, porque o código do GTA V não é público.
-- **Curvas.** A fundo a 60 km/h, o carro vira entre 61° e 94° no primeiro segundo, com resposta quase imediata, e mantém o andamento. Ao largares a tecla, a direção endireita-o.
+- **Curvas sem travão de mão (em avaliação).** Nos carros da garagem com pneus intactos, a direção entra mais devagar a alta velocidade. Se a traseira fugir, manter o acelerador e largar a direção pode deixar o carro a rodar. Faz contravolante e desfaz a correção à medida que o carro alinha. Aliviar o acelerador também ajuda, à custa de velocidade. As motas, os furos e o drift com Espaço mantêm as regras próprias.
+  - **Entrada em curva.** Trava em linha reta antes de uma curva apertada. Perto da velocidade máxima, a aceleração lateral dos pneus fica limitada a 1,15 g. Mesmo que a carroçaria rode, a trajetória abre. Travar já com a direção virada também limita a rotação. A ajuda nas manobras regressa progressivamente ao reduzir a velocidade.
+  - Para repetir no Pátio, usar `python Tools/Testar.py -n 1 -- Tests/Walkthrough.ps1 -Scenario Drift -Extra '-CornerSlip' -NoCapture`. O teste coloca o carro a 125 km/h, vira com W+A até ultrapassar 21° de derrapagem, larga A durante 0,2 s e carrega em D até descer dos 6°. Verifica a recuperação após 1,2 s. O teste em `Tests/rules.cpp` compara manter o acelerador, corrigir e desacelerar nos dois sentidos a 30, 60, 120 e 240 Hz.
+  - Em `Tests/rules.cpp`, os oito carros fazem um segundo de curva a fundo, à velocidade máxima e após travar até 55 km/h. Mede-se o raio médio pela distância percorrida e pela mudança de direção da velocidade.
 - **W + Espaço + A ou D.** Derrapagem larga, estável nos 42°. Derrapar não é travar. O andamento tende para 50 km/h e o drift dura enquanto tiveres o acelerador. A tecla contrária passa o carro para o outro lado.
 - **Espaço sem W.** Prende as rodas de trás. Com direção, o carro roda e para. A direito, trava menos do que **S**.
 - **S.** Trava até parar e continua em marcha-atrás.
@@ -136,3 +149,40 @@ Para verificar no Unreal em modo de jogo, entra como condutor no Pátio da Foz e
 Os oito carros têm lugar dianteiro direito. O terceiro ocupante viaja atrás do passageiro da frente, no lugar lateral direito, nos dois GT, no Bica, no Cais, no Trovão, no Vértice e no Regente. O Lambo tem dois lugares. Os passageiros seguem a suspensão do habitáculo, recolhem a mochila e apoiam as mãos junto às coxas. O ângulo das pernas depende do espaço para os pés. Só o condutor acompanha o volante.
 
 No Pátio da Foz, o ensaio em rede usa duas instâncias Unreal em modo de jogo com `-RenderOffscreen`. Depois de `Shadyport.TestSteering road N` no anfitrião, usa `Shadyport.TestPassenger 1` ou `Shadyport.TestPassenger 2` no anfitrião, espera pela replicação e inicia `Shadyport.TestPassenger sample` nos dois jogadores. O cliente conduz com `Shadyport.TestSteering road sample`. Verifica as duas curvas, a fixação à carroçaria, a posição da anca, a altura da roupa em relação à almofada prevista e os ângulos dos joelhos e cotovelos. O ensaio atribui o lugar diretamente e não avalia a entrada pela porta.
+
+### Descida de bordos · 19 dezembro 2026
+
+No Pátio a solo, `Shadyport.TestLedge` verifica a queda, a aterragem, a continuação na estrada e a paragem contra uma parede. Passaram os oito modelos de carro, incluindo o Trovão, a 600 cm/s em degraus de 35 e 120 cm (16/16, simulação a 60 Hz), e os 48 casos de `Shadyport.TestRamps` em Development sem renderização. Falta validar a replicação. As motas ficam fora deste ensaio.
+
+Na Bahia a solo, em Development, Shadyport.TestNorthWall ensaia o Trovão na borda de 1 m junto ao objetivo North Wall. A 19 de dezembro passaram 27 descidas (9 trajetos a 14,4, 43,2 e 86,4 km/h) e 4 passagens de 40 m pela estrada nos dois sentidos. O ensaio repõe a velocidade em cada fotograma no solo e mede o resultado de cada passo. A captura do percurso prolongado em X=5085 cm confirmou o contacto com a fachada em Y=-19600 cm. A posição exata da imagem original é aproximada.
+
+### Capotamento em voo livre · 19 de dezembro de 2026
+
+Durante o capotamento, a gravidade atua no centro de massa estimado a partir da altura de cada modelo. A origem do ator fica a 73 cm do piso. A orientação é integrada com quaterniões nos três eixos. Em voo livre conserva-se o momento angular em coordenadas do mundo. A velocidade angular pode variar porque a inércia é diferente em cada eixo.
+
+Os contactos com o piso usam o piso dos pneus e os cantos das caixas de colisão de cada modelo. A posição e a velocidade do ponto de contacto determinam o impulso e a mudança de rotação. O tejadilho, as zonas das portas e os pneus têm atrito e ressalto próprios. As portas são aproximadas pelas faces laterais do habitáculo. A inércia, o impulso de saída e os coeficientes de contacto são estimativas. Os obstáculos laterais continuam a usar a colisão de condução.
+
+No Pátio, `Shadyport.TestRollover` ensaia 30, 60 e 120 Hz nos oito carros, para os dois lados. A 120 Hz exige amostras consecutivas de voo livre, rotação simultânea nos três eixos e contacto. Compara o deslocamento do centro com a gravidade e verifica a conservação do momento angular. No registo `ROLL_FREE`, a máscara de contactos soma roda (1), porta (2), tejadilho (4), restante carroçaria (8) e bloqueio lateral (16). Falta a avaliação visual e em rede.
+
+No ensaio de 19 de dezembro às 17h13 em Development a solo sem renderização, passaram 138 casos, incluindo os 48 capotamentos. Dos 16 percursos a 120 Hz, todos registaram rotação nos três eixos e impactos na zona das portas, 14 no tejadilho e 4 nos pneus. Cada percurso pode incluir várias zonas.
+
+### Saída diagonal da rampa · 19 de dezembro de 2026
+
+Nos carros, a subida média sob as rodas e a velocidade de inclinação lateral passam para o voo quando se perde o apoio na margem. A rotação abranda no ar. As motas mantêm o comportamento próprio.
+
+No Pátio a solo, `Shadyport.TestEdgeFlight` lança o Lambo a 97 km/h iniciais e 18° para cada margem. Mede um voo único e verifica a recuperação sobre as rodas antes da rampa vizinha. A 30, 60 e 120 Hz, o estado aéreo durou 0,87–0,89 s e a inclinação máxima foi de 37–38°. Passaram os seis casos e os 132 anteriores em Development sem renderização. Falta comparar visualmente com o vídeo, medir os contactos físicos durante a descida e validar em rede.
+
+### North Wall com a frota completa · 19 dezembro 2026
+
+Na Bahia, `Shadyport.TestNorthWall` percorre agora os dez modelos, incluindo as duas motas. O Tidal GT da garagem prendia na borda oblíqua a 14,4 km/h. A descida verifica o avanço e a queda por separado quando o chassis toca no topo. Se o contacto persistir ao afastar-se, testa até 1 cm de folga acima e à frente. As motas usam a queda nos degraus e conservam a leitura dos dois eixos em rampas contínuas.
+
+Development a solo, sem renderização, a 60 Hz. Passaram 270 descidas e 40 passagens na estrada. A velocidade é reposta no solo a cada fotograma e o ensaio exige que cada passo conserve mais de 80%, sem danos, com a aterragem concluída. No Pátio passaram 20 descidas com paragem contra parede (dez modelos) e 48 percursos de rampa (oito carros). Ficam por verificar o multijogador e as restantes estradas da Bahia.
+## Estradas da Bahia e rede local · 19 de dezembro de 2026
+
+O chassis testa a folga nas juntas de asfalto antes de aplicar dano. A subida só avança com espaço para o veículo. Na Bahia, `ShadyportRoads::JoinRoads` ajusta as peças da Marina e os acessos ao Cais e ao Morro durante a montagem do mundo. Não altera o mapa gravado. Falta rever visualmente os apoios e as ligações ao terreno.
+
+Em Development sem renderização, `Tests/bahia_roads.py` percorreu 437 troços em ambos os sentidos com dez modelos. Cada troço começa parado na posição inicial e recebe 54 km/h em cada passo no solo a 60 Hz. Passaram 8 556 de 8 740 tentativas, contra 5 794 antes dos ajustes. Restam 174 falhas em movimento ou na chegada e dez arranques sem piso na Ribeira. Há sobreposições com escarpas, socalcos e edifícios em Porto Este, Gaia Este, Transversal de Gaia, Ribeira e Morro. O teste mantém estes casos em falha.
+
+Com `--network`, um cliente conduziu ligado a um anfitrião local. Passaram os dez modelos em North Wall, Ferro, Marina, Colina, Cais e Gaia. A validação compara o movimento recebido pelo cliente com a chegada no anfitrião. Estes 60 casos não cobrem todo o percurso a solo nem latência de Internet.
+
+Na Transversal de Gaia, 40 passagens adicionais completaram os 415 m em ambos os sentidos a Y=759,55 m e Y=761,50 m. A segunda linha fica já fora do asfalto. O eixo a Y=754 m continua bloqueado. Em Porto Este, os desvios a Y+3 m e Y+6 m mantiveram as colisões. Começar um metro mais perto em cada eixo na Ribeira recuperou o piso inicial, mas manteve a colisão. Estes ensaios não substituem o percurso original.

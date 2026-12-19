@@ -53,7 +53,7 @@ void AShadyportGameMode::Throw(AShadyportCharacter* Player,int32 ExpectedRevisio
 void AShadyportGameMode::Store(AShadyportCar* Car)
 {
     auto* GS=GetGameState<AShadyportGameState>();
-    if (!Car || !Car->Running() || GS->Cargo || GS->bLocked) return;
+    if (!Car || Car->IsMotorcycle() || !Car->Running() || GS->Cargo || GS->bLocked) return;
     if (GS->bCity && !GS->Block &&
         ShadyportFieldGrid::FirstFit(Car->FieldStock,{MAX_int32,ShadyportFieldGrid::Case,0,false})==INDEX_NONE)
     {
@@ -166,7 +166,7 @@ void AShadyportGameMode::AdvanceBag(float Dt)
                 const V Half=Footprint(FMath::Cos(Yaw),FMath::Sin(Yaw));
                 Event Contact;
                 if (!Car->FleetVariant)
-                    Contact=Sweep(LocalStart,LocalEnd,Half,FMath::Cos(Angle),FMath::Sin(Angle),Car->bOpen,Slot);
+                    Contact=Sweep(LocalStart,LocalEnd,Half,FMath::Cos(Angle),FMath::Sin(Angle),Car->bOpen && !Car->IsMotorcycle(),Slot);
                 else
                 {
                     for (const auto& Panel:Car->CollisionShapes(Car->FleetVariant))
@@ -179,7 +179,7 @@ void AShadyportGameMode::AdvanceBag(float Dt)
                         const bool Rear=Touch.normal.x<0 && Point.z>=-18. && Point.z<=95.;
                         const bool Above=Touch.normal.z>0 && Abs(Point.x+Car->BootDistance)<36.;
                         if ((Rear || Above) && Abs(Point.y)+Half.y<=Panel.Extent.Y &&
-                            Car->bOpen && FMath::Sin(Angle)>=.9) Touch.kind=Receive;
+                            Car->bOpen && !Car->IsMotorcycle() && FMath::Sin(Angle)>=.9) Touch.kind=Receive;
                         Contact.Consider(Touch);
                     }
                 }

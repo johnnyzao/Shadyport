@@ -1,12 +1,13 @@
 """Run native Patio carry QA on a Development build. Each invocation gets its own output directory."""
 import argparse, os, re, statistics, subprocess, time
 from pathlib import Path
+from shadyport_editor import launch_game
 ROOT=Path(__file__).resolve().parents[1]
 PATIO='/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit'
 def launch(folder,name,url,*flags):
     log=folder/(name+'.log')
     args=[str(args_cli.editor),str(args_cli.project.resolve()),url,'-unattended','-nosplash','-nop4','-NoSound','-NoLiveCoding','-NoAnalytics','-NoSteam','-NoSaveConfig','-multiprocess','-NoAssetRegistryCacheWrite','-NoCrashDialog','-NoShadyportFicha',f'-abslog={log}',f'-UserDir={folder/name}',*flags]
-    return subprocess.Popen(args,cwd=ROOT,creationflags=subprocess.CREATE_NO_WINDOW),log
+    return launch_game(args,cwd=ROOT,creationflags=subprocess.CREATE_NO_WINDOW),log
 def read(log):
     return log.read_text(errors='replace') if log.exists() else ''
 def wait_for(job,pattern,limit=150):

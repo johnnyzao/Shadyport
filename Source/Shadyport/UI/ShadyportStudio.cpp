@@ -241,9 +241,10 @@ namespace ShadyportStudio
                     auto* Car=GetWorld()->SpawnActor<AShadyportCar>();
                     if (!Car) return nullptr;
                     Car->bEast=Subject.Index==1;
-                    Car->DispatchBeginPlay();
+                    // BeginPlay prepares the stationary model, including wheel orientation and paint.
+                    Car->SetActorTickEnabled(false);
+                    if (!Car->HasActorBegunPlay()) Car->DispatchBeginPlay();
                     if (Subject.Index>1 && !Car->SelectFleetCar(Subject.Index-1)) { Car->Destroy(); return nullptr; }
-                    Car->Tick(0.f); // paint scheme
                     return Car;
                 }
                 if (Subject.Kind==FSubject::Plate)
