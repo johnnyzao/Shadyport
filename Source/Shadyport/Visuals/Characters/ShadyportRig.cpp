@@ -144,10 +144,12 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
 {
     if (const auto* PC=Cast<AShadyportPlayerController>(GetController()); PC && !PC->FieldOwnsDesign(Choice)) return;
     if (const auto* S=FShadyportBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice)) return;
-    if (Utility) return;
-    if (Choice>=Estaleiro::Count || !OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
+    // Choosing a weapon puts the utility away, ready or recharging, and always draws the weapon.
+    const bool bStow=Utility!=0;
+    if (Choice>=Estaleiro::Count || !OnFootNow() || HasCase() || ReloadUntil || (!bStow && Clock()<EquipUntil)) return;
+    if (bStow) ServerUtility_Implementation(0);
     {
-        if (Choice==DesignIndex())
+        if (!bStow && Choice==DesignIndex())
         {
             if (!bToggle && !bHolstered) return;
             bHolstered=!bHolstered;
