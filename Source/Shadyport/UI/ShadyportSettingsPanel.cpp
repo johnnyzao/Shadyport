@@ -56,6 +56,105 @@ namespace ShadyportSettingsPanel
         constexpr float GroupWidth=220;
         EPage LastPage=EPage::General;
         uint8 LastVideoGroup=0;
+        int32 InfoHover=INDEX_NONE;
+        int32 InfoPin=INDEX_NONE;
+        void ClearInfo() { InfoHover=INDEX_NONE; InfoPin=INDEX_NONE; }
+
+        const TCHAR* InfoText(EShadyportSetting Setting)
+        {
+            switch (Setting)
+            {
+            case EShadyportSetting::Confirmation:
+                return TEXT("Plays a short audio cue when a shot hits or confirms an elimination.");
+            case EShadyportSetting::AimBehavior:
+                return TEXT("Hold keeps aiming while the button is pressed. Toggle switches aim on and off with each press.");
+            case EShadyportSetting::AutoReload:
+                return TEXT("Starts reloading automatically when you try to fire with an empty magazine.");
+            case EShadyportSetting::NametagNames:
+                return TEXT("Shows the player's name and guild tag when you aim at them. Without aim, only a dot is shown.");
+            case EShadyportSetting::ColorVision:
+                return TEXT("Adjusts friend and enemy palettes for colour blindness, turns the enemy dot into a triangle and the friend dot into a ring.");
+            case EShadyportSetting::Guild:
+                return TEXT("Chooses the guild tag and emblem shown on your nametag. Press Enter here to paste a shared CLA1 code.");
+            case EShadyportSetting::Borderless:
+                return TEXT("Fills the screen in a borderless window, making Alt-Tab faster than exclusive fullscreen.");
+            case EShadyportSetting::VSync:
+                return TEXT("Syncs frames to your monitor refresh rate to prevent screen tearing, at the cost of slight input latency.");
+            case EShadyportSetting::FrameCap:
+                return TEXT("Caps frame rate to steady frame pacing and reduce GPU heat and noise. Unlimited runs freely.");
+            case EShadyportSetting::RenderScale:
+                return TEXT("Changes the internal 3D resolution without blurring menus or the HUD. Lower values improve FPS.");
+            case EShadyportSetting::Texture:
+                return TEXT("Detail of world and character surfaces. Higher levels use more video memory (VRAM) with little FPS cost.");
+            case EShadyportSetting::Shadow:
+                return TEXT("Controls shadow sharpness and draw distance. Lowering it is one of the best ways to gain FPS.");
+            case EShadyportSetting::ViewDistance:
+                return TEXT("Sets how far objects and world details remain visible before simplifying or disappearing.");
+            case EShadyportSetting::Shading:
+                return TEXT("Controls global illumination and surface shading detail. Has a major impact on GPU performance.");
+            case EShadyportSetting::Method:
+                return TEXT("Smooths jagged edges. FXAA is lightest, TAA is smoother, and TSR reconstructs more detail at a higher GPU cost.");
+            case EShadyportSetting::AntiAliasing:
+                return TEXT("Adjusts the precision and temporal stability of the chosen anti-aliasing method.");
+            case EShadyportSetting::Anisotropy:
+                return TEXT("Keeps textures sharp when viewed at shallow angles, like roads and walls, with minimal performance cost.");
+            case EShadyportSetting::Sharpness:
+                return TEXT("Enhances edges and fine detail after anti-aliasing. High values can create halos around outlines.");
+            case EShadyportSetting::PostProcessing:
+                return TEXT("Controls final image effects such as ambient occlusion, auto-exposure, and colour grading.");
+            case EShadyportSetting::Blur:
+                return TEXT("Blurs the image during fast camera turns. Turning it off improves clarity in combat.");
+            case EShadyportSetting::Bloom:
+                return TEXT("Adds a soft glow around bright lights and intense reflections.");
+            case EShadyportSetting::Dof:
+                return TEXT("Blurs areas outside the camera's focal plane for a cinematic look.");
+            case EShadyportSetting::HudScale:
+                return TEXT("Scales on-screen match elements such as health, ammo, and alerts without affecting menus.");
+            case EShadyportSetting::Shoulder:
+                return TEXT("Sets your default over-the-shoulder camera side. You can still swap sides mid-match with the switch shoulder key.");
+            case EShadyportSetting::ScopeSensitivity:
+                return TEXT("Mouse multiplier when looking through a sniper scope. At 1.00, aim slows down in proportion to the zoom.");
+            default:
+                return nullptr;
+            }
+        }
+
+        struct FInfoBox { float X,Y,Size; };
+        FInfoBox InfoRect(int32 Index,int32 Count,EShadyportSetting Setting)
+        {
+            const bool Compact=Count>5;
+            const float Top=Compact ? GeneralTop+Index*40.f : GeneralRowTop(Index,Count);
+            const float Y=Top+(Compact ? -2.f : Count>4 ? 13.f : Count>3 ? 18.f : 26.f);
+            const float FontSize=Compact ? 15.f : 17.f;
+            const FString Label=ShadyportText::Show(ShadyportSettings::FValues::Label(Setting));
+            const auto Face=ShadyportType::Face(FName("Bold"));
+            const auto Font=ShadyportType::Font(Face,FontSize);
+            const float LabelW=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Label,Font).X;
+            const float Size=Compact ? 17.f : 19.f;
+            const float LabelY=Compact ? Top+7.f : Y+6.f;
+            return {GeneralLeft+28.f+LabelW+10.f,LabelY+(Compact ? 2.f : 3.f),Size};
+        }
+
+        TArray<FString> WrapLines(const FString& Text,const FSlateFontInfo& Font,float MaxWidth)
+        {
+            auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+            TArray<FString> Words;
+            Text.ParseIntoArrayWS(Words);
+            TArray<FString> Lines;
+            FString Line;
+            for (const FString& Word : Words)
+            {
+                const FString Candidate=Line.IsEmpty() ? Word : Line+TEXT(" ")+Word;
+                if (!Line.IsEmpty() && Measure->Measure(Candidate,Font).X>MaxWidth)
+                {
+                    Lines.Add(Line);
+                    Line=Word;
+                }
+                else Line=Candidate;
+            }
+            if (!Line.IsEmpty()) Lines.Add(Line);
+            return Lines;
+        }
         const FSection& Current(const FPanel& Panel)
         {
             const auto List=Groups(Panel.Page);
@@ -116,6 +215,7 @@ namespace ShadyportSettingsPanel
     void FPanel::Select(EPage InPage)
     {
         Release();
+        ClearInfo();
         Crosshair.Dismiss();
         Page=InPage;
         VideoGroup=0;
@@ -134,6 +234,7 @@ namespace ShadyportSettingsPanel
     void FPanel::Open(EContext InContext)
     {
         Release();
+        ClearInfo();
         Crosshair.Dismiss();
         Context=InContext;
         Page=LastPage;
@@ -167,12 +268,17 @@ namespace ShadyportSettingsPanel
         const bool bArrow=Key==EKeys::Up || Key==EKeys::Down || Key==EKeys::Left || Key==EKeys::Right;
         if (bRepeat && !bArrow) return EResult::None;
         const bool bConfirm=Key==EKeys::Enter || Key==EKeys::SpaceBar;
-        if (Key==EKeys::Escape) return OnCrosshair() && Crosshair.Dismiss() ? EResult::Moved : EResult::Back;
+        if (Key==EKeys::Escape)
+        {
+            if (InfoPin!=INDEX_NONE) { InfoPin=INDEX_NONE; return EResult::Moved; }
+            return OnCrosshair() && Crosshair.Dismiss() ? EResult::Moved : EResult::Back;
+        }
         if (Groups(Page).Num()>1 && (Key==EKeys::PageUp || Key==EKeys::PageDown))
         {
             const int32 N=Groups(Page).Num();
             VideoGroup=(VideoGroup+N+(Key==EKeys::PageDown ? 1 : -1))%N;
             LastVideoGroup=VideoGroup;
+            ClearInfo();
             Row=0;
             return EResult::Moved;
         }
@@ -218,10 +324,16 @@ namespace ShadyportSettingsPanel
         {
             const int32 Total=Count()+(Context==EContext::Match ? 1 : 0);
             Row=(Row+Total+(Key==EKeys::Down ? 1 : -1))%Total;
+            ClearInfo();
             return EResult::Moved;
         }
         if (ExitSelected()) return bConfirm ? EResult::ExitToMenu : EResult::None;
         const int32 Id=Current(*this).Rows[Row];
+        if (Key==EKeys::I && Id>=0 && Id<SettingCount && InfoText(General[Id]))
+        {
+            InfoPin=InfoPin==Row ? INDEX_NONE : Row;
+            return EResult::Moved;
+        }
         const bool bToggle=IsToggle(Id);
         // Enter on Guild pastes a CLA1 code shared by another player.
         if (bConfirm && Id>=0 && Id<SettingCount && General[Id]==EShadyportSetting::Guild)
@@ -263,6 +375,7 @@ namespace ShadyportSettingsPanel
                     {
                         VideoGroup=I;
                         LastVideoGroup=VideoGroup;
+                        ClearInfo();
                         Row=0;
                         return EResult::Moved;
                     }
@@ -302,14 +415,38 @@ namespace ShadyportSettingsPanel
             }
             return EResult::None;
         }
+        InfoHover=INDEX_NONE;
         int32 Index=INDEX_NONE;
         for (int32 I=0;I<Count();++I)
             if (Hit(GeneralLeft,Count()>5 ? GeneralTop+I*40.f : GeneralRowTop(I,Count()),GeneralWidth,Count()>5 ? 38.f : GeneralRowHeight(Count()))) Index=I;
         if (Context==EContext::Match && Hit(80,ExitTop,360,ExitHeight)) Index=Count();
-        if (Index==INDEX_NONE) return EResult::None;
+        if (Index==INDEX_NONE)
+        {
+            if (bClick) InfoPin=INDEX_NONE;
+            return EResult::None;
+        }
         const bool Changed=Row!=Index;
         Row=Index;
+        if (Row<Count())
+        {
+            const int32 Id=Current(*this).Rows[Row];
+            if (Id>=0 && Id<SettingCount && InfoText(General[Id]))
+            {
+                const FInfoBox B=InfoRect(Row,Count(),General[Id]);
+                if (Hit(B.X-4.f,B.Y-4.f,B.Size+8.f,B.Size+8.f))
+                {
+                    InfoHover=Row;
+                    if (bClick)
+                    {
+                        InfoPin=InfoPin==Row ? INDEX_NONE : Row;
+                        return EResult::Moved;
+                    }
+                    return Changed ? EResult::Moved : EResult::None;
+                }
+            }
+        }
         if (!bClick) return Changed ? EResult::Moved : EResult::None;
+        InfoPin=INDEX_NONE;
         if (ExitSelected()) return EResult::ExitToMenu;
         const int32 Id=Current(*this).Rows[Row];
         if (IsChoice(Id))
@@ -563,6 +700,14 @@ namespace ShadyportSettingsPanel
                 const auto Ink=Focus ? Gold : White;
                 const EShadyportSetting Setting=General[Row];
                 Text(X+28,Compact ? Top+7 : Y+6,Compact ? 15 : 17,ShadyportSettings::FValues::Label(Setting),Ink,FName("Bold"));
+                if (InfoText(Setting))
+                {
+                    const FInfoBox B=InfoRect(Index,Panel.Count(),Setting);
+                    const bool bActive=InfoHover==Index || InfoPin==Index;
+                    Round(B.X,B.Y,B.Size,B.Size,B.Size*.5f,bActive ? Gold.CopyWithNewOpacity(.22f) : Color(255,255,255,.06f),
+                        bActive ? Gold : Fog.CopyWithNewOpacity(.55f),bActive ? 1.5f : 1.f);
+                    Text(B.X+B.Size*.5f,B.Y+(Compact ? 1.5f : 2.f),Compact ? 10.f : 11.f,TEXT("i"),bActive ? Gold : Fog,Bold,.5f);
+                }
                 if (Setting==EShadyportSetting::Shoulder)
                 {
                     constexpr const TCHAR* Choices[]={TEXT("Right"),TEXT("Left")};
@@ -621,6 +766,33 @@ namespace ShadyportSettingsPanel
                 Round(X,ExitTop,360,ExitHeight,6,Focus ? Alert : Dark,Alert,1);
                 Text(X+20,ExitTop+10,14,TEXT("Quit to menu"),Focus ? Cobalt : Alert,Bold);
                 Text(X+200,ExitTop+12,11,TEXT("The game keeps running"),Focus ? Cobalt : Fog);
+            }
+            const int32 ActiveInfo=InfoPin!=INDEX_NONE ? InfoPin : InfoHover;
+            if (ActiveInfo>=0 && ActiveInfo<Panel.Count())
+            {
+                const int32 InfoId=Section.Rows[ActiveInfo];
+                const EShadyportSetting InfoSetting=InfoId>=0 && InfoId<SettingCount ? General[InfoId] : EShadyportSetting::Count;
+                if (const TCHAR* Raw=InfoSetting<EShadyportSetting::Count ? InfoText(InfoSetting) : nullptr)
+                {
+                    const FString Body=ShadyportText::Show(Raw);
+                    const auto BodyFace=ShadyportType::Face(FName("Regular"));
+                    const auto BodyFont=ShadyportType::Font(BodyFace,12.f);
+                    constexpr float BoxW=432.f,PadX=18.f,LineStep=18.f;
+                    const TArray<FString> Lines=WrapLines(Body,BodyFont,BoxW-PadX*2.f);
+                    const float BoxH=14.f+24.f+Lines.Num()*LineStep+12.f;
+                    const FInfoBox B=InfoRect(ActiveInfo,Panel.Count(),InfoSetting);
+                    const float BoxX=FMath::Clamp(B.X-16.f,GeneralLeft,GeneralLeft+GeneralWidth-BoxW);
+                    float BoxY=B.Y+B.Size+8.f;
+                    if (BoxY+BoxH>656.f) BoxY=B.Y-BoxH-8.f;
+                    Round(BoxX+3.f,BoxY+4.f,BoxW,BoxH,6.f,Color(3,8,16,.65f));
+                    Round(BoxX,BoxY,BoxW,BoxH,6.f,Color(10,20,34,.97f),Gold,1.5f);
+                    Round(BoxX,BoxY+6.f,3.f,BoxH-12.f,1.5f,Gold);
+                    Text(BoxX+PadX,BoxY+11.f,13.f,ShadyportSettings::FValues::Label(InfoSetting),Gold,Bold);
+                    const float Lift=ShadyportType::Lift(BodyFace,12.f);
+                    for (int32 L=0;L<Lines.Num();++L)
+                        FSlateDrawElement::MakeText(Out,++Layer,Geo(BoxX+PadX,BoxY+36.f+L*LineStep-Lift,BoxW-PadX*2.f,24.f),
+                            Lines[L],BodyFont,ESlateDrawEffect::None,Color(230,238,246));
+                }
             }
         }
         else
@@ -697,7 +869,7 @@ namespace ShadyportSettingsPanel
         {
             using ShadyportTambor::FHint;
             constexpr FHint Pages[]={{TEXT("Tab"),TEXT("Switch section")},{TEXT("↑ ↓"),TEXT("Select")},{TEXT("← →"),TEXT("Adjust")},
-                {TEXT("Enter"),TEXT("Change")},{TEXT("Esc"),TEXT("Back")}};
+                {TEXT("Enter"),TEXT("Change")},{TEXT("I"),TEXT("Info")},{TEXT("Esc"),TEXT("Back")}};
             constexpr FHint Editing[]={{TEXT("Enter"),TEXT("Edit")},{TEXT("Delete"),TEXT("Remove")},{TEXT("Backspace"),TEXT("Reset")},
                 {TEXT("Wheel"),TEXT("Scroll")},{TEXT("Esc"),TEXT("Back")}};
             constexpr FHint Waiting[]={{TEXT("Esc"),TEXT("Cancel")}};
