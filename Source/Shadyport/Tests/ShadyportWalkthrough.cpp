@@ -24,6 +24,7 @@
 #include "ShadyportCar.h"
 #include "ShadyportBlock.h"
 #include "ShadyportContact.h"
+#include "ShadyportShoulderCover.h"
 #include "EngineUtils.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/BoxComponent.h"
@@ -44,6 +45,10 @@
 // Each process checks the state it observes through its own local controller.
 struct FShadyportScopeTest
 {
+    static FVector Lens(const AShadyportCharacter& Runner,const FVector& Eye,float Zoom,float Side)
+    {
+        return Runner.ShoulderCamera(Eye,FRotator::ZeroRotator,Zoom,Side);
+    }
     static FVector Barrel(const AShadyportCharacter& Runner) { return Runner.MuzzlePoint(); }
 };
 
@@ -172,6 +177,25 @@ namespace ShadyportWalkthrough
         case 1:
             if (Age<.20) return;
             if (Distance<ThirdNear || Runner.GetMesh()->bOwnerNoSee) return Finish(false);
+            for (float Side : {-1.f,1.f})
+            for (float Zoom : {0.f,1.f})
+            {
+                const FVector Lens=FShadyportScopeTest::Lens(Runner,Eye,Zoom,Side);
+                const FVector Target=Lens+FVector(1100,0,0);
+                FCollisionQueryParams Query(SCENE_QUERY_STAT(ShoulderEdge),false,&Runner);
+                Query.AddIgnoredActor(Panel->GetOwner());
+                auto* Edge=PlaceBox(Eye+FVector(65,-45*Side,0),FVector(5,52,110));
+                FHitResult Centre;
+                const bool Reproduced=World->LineTraceSingleByChannel(Centre,Eye,Target,ECC_Visibility,Query)
+                    && Centre.GetComponent()==Edge && !World->LineTraceTestByChannel(Lens,Target,ECC_Visibility,Query);
+                const bool Open=Reproduced && ShadyportShoulderCover::Clear(*World,Eye,Lens,FVector::RightVector,Target,Centre,Query);
+                Edge->SetWorldLocation(Eye+FVector(65,-29*Side,0));
+                const bool Closed=World->LineTraceSingleByChannel(Centre,Eye,Target,ECC_Visibility,Query)
+                    && Centre.GetComponent()==Edge && !ShadyportShoulderCover::Clear(*World,Eye,Lens,FVector::RightVector,Target,Centre,Query);
+                Edge->GetOwner()->Destroy();
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_EDGE side=%.0f zoom=%.0f baseline=%d open=%d closed=%d"),Side,Zoom,Reproduced,Open,Closed);
+                if (!Open || !Closed) return Finish(false);
+            }
             StandingZ=View.Location.Z;
             Runner.Crouch();
             Step=201;

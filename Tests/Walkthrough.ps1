@@ -131,7 +131,7 @@ function Read-ShadyportResult([string]$Role) {
     return (Get-Content -LiteralPath $log -Tail 160 -Encoding utf8) -join "`n"
 }
 try {
-    $patio=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit','CameraStudy' -or ($Scenario -eq 'ViewTest' -and !$Pair)
+    $patio=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit','CameraStudy','ShoulderTest' -or ($Scenario -eq 'ViewTest' -and !$Pair)
     # Shoulder checks need the same equipped weapon as Live -Patio, including after leaving a car.
     $map=if ($Scenario -eq 'ShoulderTest') {'/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit'}
          elseif ($patio) {'/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=0'}
