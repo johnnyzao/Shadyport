@@ -49,14 +49,18 @@ void ShadyportAlpha::AssignSide(const UWorld& World,AShadyportPlayerState& Playe
     Player.Profile=Player.bEast ? ShadyportCity::Police : ShadyportCity::Thief;
 }
 
-FTransform ShadyportAlpha::Entry(bool bEast,int32 Index)
+FVector ShadyportAlpha::EntryCentre()
 {
-    // West starts behind the shop counters. East starts behind the first impact wall, some 80 m away.
-    static const FVector2D West[]={{-4500,825},{-4500,-825}}, East[]={{2500,4700},{2500,5400}};
-    static const double Lane[]={0,-170,170};
-    const FVector2D Post=(bEast ? East : West)[Index%2];
-    return FTransform(FRotator(0,bEast ? 211 : 31,0),
-        FShadyportBlock::Origin+FVector(Post.X,Post.Y+Lane[Index/2%3],100));
+    // Level with the customers' side of both counters, so each is equally close.
+    const FVector Desks=(FShadyportBlockShop::CarDesk+FShadyportBlockShop::EquipmentDesk)*.5;
+    return FShadyportBlock::Origin+Desks+FVector(-350,0,100);
+}
+
+FTransform ShadyportAlpha::Entry(int32 Index)
+{
+    // The ring leaves the capsule inside the circle and 250 cm between neighbours.
+    const FVector Arm=FRotator(0,30+Index*360./EntryCount,0).Vector()*(EntryRadius-80);
+    return FTransform(FRotator::ZeroRotator,EntryCentre()+Arm);
 }
 
 void ShadyportAlpha::Step(AShadyportGameMode& Game)
@@ -69,7 +73,7 @@ void ShadyportAlpha::Step(AShadyportGameMode& Game)
         {
             It->EquipAlpha(*Runner);
             // The same opening protection as every return.
-            Runner->ShieldUntil=Runner->Clock()+2.5;
+            Runner->ShieldUntil=Runner->Clock()+EntryProtection;
         }
         if (Runner->GetActorLocation().Z<-500 && !Runner->Out()) Game.ResetRunner(Runner);
         It->TradeTick(Runner);

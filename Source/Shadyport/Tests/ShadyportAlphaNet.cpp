@@ -181,12 +181,10 @@ void FShadyportAlphaNet::Host(UWorld& World)
         if (Own->East()==Rival->East()) return TEXT("same side");
         if (Rival->HP!=100 || Rival->Armor!=100) return TEXT("guest protection");
         const double Gap=FVector::Dist2D(Own->GetActorLocation(),Rival->GetActorLocation());
-        if (Gap<5000) return FString::Printf(TEXT("entries too close %.0f"),Gap);
-        FHitResult Wall;
-        FCollisionQueryParams Trace(SCENE_QUERY_STAT(AlphaEntry),false,Own);
-        Trace.AddIgnoredActor(Rival);
-        if (!World.LineTraceSingleByChannel(Wall,Own->GetPawnViewLocation(),Rival->GetPawnViewLocation(),ECC_Visibility,Trace))
-            return TEXT("entries see each other");
+        if (Gap<120) return FString::Printf(TEXT("entries overlap %.0f"),Gap);
+        for (const auto* Runner : {Own,Rival})
+            if (const double Away=FVector::Dist2D(Runner->GetActorLocation(),ShadyportAlpha::EntryCentre()); Away>ShadyportAlpha::EntryRadius)
+                return FString::Printf(TEXT("entry outside the circle %.0f"),Away);
         UE_LOG(LogTemp,Display,TEXT("ALPHA_NET entries gap=%.0f"),Gap);
         return {};
     };
@@ -222,8 +220,10 @@ void FShadyportAlphaNet::Host(UWorld& World)
         {
             Arrived=Rival->Clock();
             if (Rival->ShieldUntil<=Arrived) { Finish(TEXT("arrival without protection")); return; }
+            Hit(*Own,*Rival);
+            if (Rival->Armor!=100 || Rival->HP!=100) { Finish(TEXT("protection let damage through")); return; }
         }
-        if (Rival->Clock()<Arrived+8.) return;
+        if (Rival->Clock()<Arrived+ShadyportAlpha::EntryProtection+1.) return;
         if (const FString Error=Duel(); !Error.IsEmpty()) { Finish(Error); return; }
         Hit(*Rival,*Own);
         if (Own->Armor>=100) { Finish(TEXT("guest cannot hurt the host")); return; }
@@ -247,6 +247,8 @@ void FShadyportAlphaNet::Host(UWorld& World)
     }
     case 3:
         if (!Rival || Rival->Out()) return;
+        if (const double Left=Rival->ShieldUntil-Rival->Clock(); Left<ShadyportAlpha::EntryProtection-2.)
+        { Finish(FString::Printf(TEXT("return protection %.1f"),Left)); return; }
         Own->Armor=100;
         if (const FString Error=Duel(); !Error.IsEmpty()) { Finish(Error); return; }
         Remote->ClientStatement(Remote->Wallet.Encode(),-2,0);

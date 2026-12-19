@@ -755,20 +755,21 @@ AActor* AShadyportGameMode::ChoosePlayerStart_Implementation(AController* Player
             }
         return nullptr;
     }
-    // Opponents start on separate sides of the yard, out of each other's sight.
+    // Every tester starts beside the counters. A parked car also takes a position.
     if (ShadyportAlpha::Active(GetWorld()))
     {
-        const int32 First=FMath::RandRange(0,1);
+        const int32 First=FMath::RandHelper(ShadyportAlpha::EntryCount);
         for (int32 I=0;I<ShadyportAlpha::EntryCount;++I)
         {
-            const int32 Index=I^First;
-            const FTransform Entry=ShadyportAlpha::Entry(PS->bEast,Index);
-            bool Taken=false;
+            const int32 Index=(I+First)%ShadyportAlpha::EntryCount;
+            const FTransform Entry=ShadyportAlpha::Entry(Index);
+            bool Taken=GetWorld()->OverlapBlockingTestByChannel(Entry.GetLocation(),FQuat::Identity,ECC_Pawn,
+                FCollisionShape::MakeCapsule(44.f,90.f),FCollisionQueryParams(SCENE_QUERY_STAT(AlphaSpawn),false,Player->GetPawn()));
             for (TActorIterator<AShadyportCharacter> It(GetWorld());It && !Taken;++It)
                 Taken=*It!=Player->GetPawn() && !It->Out() &&
                     FVector::DistSquared2D(It->GetActorLocation(),Entry.GetLocation())<14400.;
             if (Taken) continue;
-            const FName Tag(*FString::Printf(TEXT("Alpha_%d_%d"),int32(PS->bEast),Index));
+            const FName Tag(*FString::Printf(TEXT("Alpha_%d"),Index));
             for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
                 if (It->PlayerStartTag==Tag) return *It;
             FActorSpawnParameters Params;
@@ -914,6 +915,9 @@ void AShadyportGameMode::ResetRunner(AShadyportCharacter* Player,bool bNewLife)
         Player->StartLife(Where,Facing);
         auto* Tester=Cast<AShadyportPlayerController>(Player->GetController());
         if (Tester && (!bKeep || !Tester->FieldReady())) Tester->EquipAlpha(*Player);
+        // Moving a living runner without a new life keeps the short protection.
+        if (Tester && !bKeep && ShadyportAlpha::Active(GetWorld()))
+            Player->ShieldUntil=Player->Clock()+ShadyportAlpha::EntryProtection;
         if (!bKeep) return;
         Player->HP=HP;
         Player->Armor=Armor;

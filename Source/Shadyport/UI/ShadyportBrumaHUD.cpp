@@ -1,3 +1,4 @@
+#include "ShadyportAlpha.h"
 #include "ShadyportSpeaker.h"
 #include "ShadyportHUDViews.h"
 #include "ShadyportVoiceComponent.h"
@@ -331,7 +332,7 @@ namespace ShadyportHUDCanvas
                     }
                 });
             if (Guard>0)
-                Cell(Shield,Guard,2.5,[&](float X,float Y)
+                Cell(Shield,Guard,ShadyportAlpha::Active(P.GetWorld()) ? ShadyportAlpha::EntryProtection : 2.5,[&](float X,float Y)
                 {
                     TArray<FVector2D> Edge{{X-10,Y-9},{X,Y-12},{X+10,Y-9},{X+10,Y-1},{X+6,Y+7},{X,Y+12},{X-6,Y+7},{X-10,Y-1}};
                     for (int32 I=0;I<Edge.Num();++I) B.Line(Edge[I].X,Edge[I].Y,Edge[(I+1)%Edge.Num()].X,Edge[(I+1)%Edge.Num()].Y,Shield,2.4f);
