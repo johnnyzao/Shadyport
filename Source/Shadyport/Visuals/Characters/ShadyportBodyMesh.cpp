@@ -2002,17 +2002,6 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             const double Free=Rest*(1.-ShootWeight);
             const double Weight[2]={Free,Free};
             SkinClearance.Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Worn,Weight,GetWorld()->GetDeltaSeconds());
-            // The first visible frame is the standing idle. Lift the chin there
-            // as well, fading out as the authored head track takes over.
-            if (Study && (Repair || Motion.Clip()==Gesto11::Idle) && !Gesto.Active() && ShootWeight<1.f)
-            {
-                auto& Bones=GetEditableComponentSpaceTransforms();
-                const auto& Skeleton=Mesh->GetRefSkeleton();
-                const int32 Neck=Skeleton.FindBoneIndex(TEXT("neck_01"));
-                if (Bones.IsValidIndex(Neck))
-                    TransformBranch(Bones,Skeleton,Neck,FQuat(FVector::ForwardVector,FMath::DegreesToRadians(24.*(1.-GestureWeight)*(1.-ShootWeight))),
-                        Bones[Neck].GetLocation());
-            }
         }
     }
     // The actor may have turned since the last update. Hold the eased heading, not the offset.
