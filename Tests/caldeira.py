@@ -22,7 +22,9 @@ cli.add_argument('--port', type=int, default=18734)
 cli.add_argument('--capture', type=capture_directory)
 cli.add_argument('--solo', action='store_true')
 cli.add_argument('--dock', action='store_true',help='Use Doca 09 and three staged NPCs')
+cli.add_argument('--mist', action='store_true',help='Solo: aim inside smoke and check that the HUD stays')
 args = cli.parse_args()
+if args.mist and not args.capture: cli.error('--mist needs --capture')
 engine = os.environ.get('UE_ROOT')
 if not engine:
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\EpicGames\Unreal Engine\5.9') as k:
@@ -93,12 +95,19 @@ def snap(tag,who='a'):
         if img.exists() and img.stat().st_size and img.read_bytes()[-8:-4]==b'IEND':
             result=out/(tag+'.png')
             shutil.copyfile(img,result)
-            if tag in ('lume','dentro'):
+            if tag in ('lume','dentro-mira'):
                 from PIL import Image
                 with Image.open(img) as frame:
-                    bounds=frame.convert('RGB').getextrema()
-                    assert max(hi-lo for lo,hi in bounds)<3, (tag,bounds,'scene leaking through HUD')
+                    pixels=frame.convert('RGB')
+                    w,h=pixels.size
+                    # A flash covers everything. Smoke covers the scene, sampled clear of the HUD, and keeps the HUD.
+                    area=pixels if tag=='lume' else pixels.crop((int(w*.3),int(h*.32),int(w*.45),int(h*.48)))
+                    bounds=area.getextrema()
+                    assert max(hi-lo for lo,hi in bounds)<3, (tag,bounds,'scene leaking through')
                     if tag=='lume': assert min(lo for lo,hi in bounds)>250,(tag,bounds)
+                    else:
+                        hud=pixels.crop((0,int(h*.8),w,h)).getextrema()
+                        assert max(hi-lo for lo,hi in hud)>100,(tag,hud,'HUD hidden in smoke')
                     print(tag,frame.size,bounds,flush=True)
             return result
         time.sleep(.05)
@@ -166,7 +175,27 @@ def dock():
     check('a','slot=0')
     print('CALDEIRA_DOCA_OK',flush=True)
 
+def mist():
+    start('a','/Game/Shadyport/Maps/Baia?Profile=0')
+    check('a','slot=',420)
+    verify_module('a')
+    stage(8)
+    send('kit flat')
+    send('kit mist')
+    check('a','fog=1')
+    time.sleep(3)
+    snap('sem-mira')
+    # Aiming brings the camera over the shoulder, into the same cloud. The HUD must stay.
+    send('kit aim on',delay=.8)
+    snap('dentro-mira')
+    send('kit aim off',delay=.8)
+    check('a','fog=1')
+    print('CALDEIRA_MIST_OK',flush=True)
+
 def run():
+    if args.mist:
+        mist()
+        return
     if args.dock:
         dock()
         return

@@ -213,12 +213,13 @@ void AShadyportHUD::DrawHUD()
     if (World->GetAuthGameMode<AShadyportHomeMode>()) return;
     const int32 Time=GS->Elapsed();
     // Keep pause controls accessible above the occlusion layer.
-    bool bOccluded=false;
+    // A flash hides the HUD. Smoke around the camera, which aiming pulls in, only hides the world behind it.
+    bool bFlashed=false,bInSmoke=false;
     if (!P->Out() && Now<P->BlindUntil)
     {
         const float A=FMath::Clamp(float((P->BlindUntil-Now)/.6),0.f,1.f);
         DrawRect(FLinearColor::White.CopyWithNewOpacity(A),0,0,W,H);
-        bOccluded=true;
+        bFlashed=true;
     }
     else if (!P->Out() && PC->PlayerCameraManager)
     {
@@ -227,10 +228,10 @@ void AShadyportHUD::DrawHUD()
         {
             const float Fog=.38f+.03f*FMath::Sin(float(Now)*2.1f);
             DrawRect(FLinearColor(Fog,Fog+.06f,Fog+.1f),0,0,W,H);
-            bOccluded=true;
+            bInSmoke=true;
         }
     }
-    if (!bOccluded && !bMenu && !P->Out() && (Now<P->BurnUntil || Now<P->GasUntil))
+    if (!bFlashed && !bMenu && !P->Out() && (Now<P->BurnUntil || Now<P->GasUntil))
     {
         const bool Hot=Now<P->BurnUntil;
         const FLinearColor Tint=Caldeira::Color(Hot?Caldeira::Fire:Caldeira::Gas);
@@ -239,16 +240,16 @@ void AShadyportHUD::DrawHUD()
         Board.Label(Hot?TEXT("Burning"):TEXT("Gas"),CX,Height-134,17,Tint,120,true);
     }
     DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
-    if (bOccluded && !bMenu && Menu && Menu->FieldOpen())
+    if (bFlashed && !bMenu && Menu && Menu->FieldOpen())
         ShadyportFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
     if (bMenu || !Menu) return;
     const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
     const bool bMap=Menu->MapOpen();
     // Under the rest of the HUD: friend and enemy dots, and the stamped name under the crosshair.
-    if (!bOccluded && !bMap) ShadyportNametags::Draw(Bruma,*PC,*P);
+    if (!bFlashed && !bInSmoke && !bMap) ShadyportNametags::Draw(Bruma,*PC,*P);
     // A flash can outlast the entire feed entry. Only the feed sits above the occlusion layer.
     if (!bMap && !Menu->Trading() && !Menu->FieldOpen()) DrawKillFeed(Bruma,GS->Kills,World->GetTimeSeconds());
-    if (bOccluded) return;
+    if (bFlashed) return;
     const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr;
     const bool bTransport=bDriving && GS->Cargo==P->Ride;
 

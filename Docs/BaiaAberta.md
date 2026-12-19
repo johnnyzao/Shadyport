@@ -98,7 +98,7 @@ Na Baía ou na Doca 09, a pé e de mãos livres, **U** abre a seleção de utili
 
 | Tecla | Peça | Efeito na partida |
 | --- | --- | --- |
-| 1 | Névoa | Oculta o cenário, as personagens e os seus indicadores. O fumo fecha as aberturas deixadas pelos tiros e pela Sismo. |
+| 1 | Névoa | Oculta o cenário, as personagens e os seus indicadores. O HUD do jogador mantém-se, também ao apontar dentro da nuvem. O fumo fecha as aberturas deixadas pelos tiros e pela Sismo. |
 | 2 | Sismo | Dano imediato, reação e queda quando a vida chega a zero. |
 | 3 | Lume | Cobre o ecrã de branco e recupera a visão gradualmente. A opção de conforto usa um tom escuro com a mesma oclusão. |
 | 4 | Breu | Cria uma zona de fogo com dano periódico. |
@@ -108,6 +108,6 @@ Na Baía ou na Doca 09, a pé e de mãos livres, **U** abre a seleção de utili
 
 O dano e a flash afetam o próprio e os adversários a pé. Os aliados, civis e jogadores com proteção de reaparecimento ficam a salvo. O fumo afeta a visão de todos. A recuperação individual varia entre 10 e 16 segundos e continua durante o reaparecimento.
 
-Para repetir a validação, usa `python -B Tests/caldeira.py --capture output/caldeira-rede` e `python -B Tests/caldeira.py --dock --capture output/caldeira-doca` com o módulo DebugGame atualizado e Pillow instalado. Os ensaios usam entrada do jogo, processos locais e perfis temporários. O posicionamento controlado requer os argumentos de teste de desenvolvimento.
+Para repetir a validação, usa `python -B Tests/caldeira.py --capture output/caldeira-rede` e `python -B Tests/caldeira.py --dock --capture output/caldeira-doca` com o módulo DebugGame atualizado e Pillow instalado. Para verificar só o HUD ao apontar dentro do fumo, usa `python -B Tests/caldeira.py --mist --capture output/caldeira-fumo`. Os ensaios usam entrada do jogo, processos locais e perfis temporários. O posicionamento controlado requer os argumentos de teste de desenvolvimento.
 
 O teste confirma no registo do Unreal qual o módulo carregado em cada processo e verifica o seu SHA-256. Se uma compilação trocar o módulo entre o arranque do servidor e o do cliente, repete o ensaio quando a compilação terminar.

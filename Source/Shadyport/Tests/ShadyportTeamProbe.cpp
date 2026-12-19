@@ -245,6 +245,17 @@ void AShadyportPlayerController::Probe()
                     Key(K,true); Key(K,false);
                 }
                 if (Arg.StartsWith(TEXT("click"))) Key(EKeys::LeftMouseButton,Arg==TEXT("click on"));
+                if (Arg.StartsWith(TEXT("mist")) && HasAuthority())
+                {
+                    auto* Runner=CastChecked<AShadyportCharacter>(GetPawn());
+                    FActorSpawnParameters Params;
+                    Params.Instigator=Runner;
+                    auto* Mist=World->SpawnActor<AShadyportCloud>(Runner->GetActorLocation()-FVector(0,0,90),FRotator::ZeroRotator,Params);
+                    Mist->Launch(*Runner,Caldeira::Mist,FVector::ZeroVector);
+                    Mist->Origin=Mist->GetActorLocation();
+                    Mist->ActiveAt=Mist->Clock();
+                }
+                if (Arg.StartsWith(TEXT("aim"))) Key(EKeys::RightMouseButton,Arg==TEXT("aim on"));
                 if (Arg.StartsWith(TEXT("cancel"))){Key(EKeys::RightMouseButton,true);Key(EKeys::RightMouseButton,false);}
             }
             if (Verb==TEXT("flight") && AdminMode())
