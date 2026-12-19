@@ -75,7 +75,6 @@ struct FShadyportDamageTest
                 TGuardValue<bool> Ready(PC->bFieldReady,true);
                 TGuardValue<TArray<FShadyportFieldItem>> Pack(PC->FieldPack,TArray<FShadyportFieldItem>());
                 TGuardValue<TArray<int32>> Keys(PC->FieldShortcuts,TArray<int32>({0,0,0,0}));
-                TGuardValue<int32> Held(PC->HeldFieldId,0);
                 TGuardValue<int32> SelectedItem(PC->FieldSelected,90001);
                 auto& Kit=PC->FieldPack.AddDefaulted_GetRef();
                 Kit.Id=90001;
@@ -91,7 +90,7 @@ struct FShadyportDamageTest
                 const bool Unbound=!PC->Applying;
                 PC->FieldShortcuts[2]=90001;
                 PC->FieldButton(0);
-                const bool Inventory=!PC->Applying && !PC->HeldFieldId;
+                const bool Inventory=!PC->Applying;
                 const auto Press=[&]()
                 {
                     PC->FieldInput(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
@@ -106,7 +105,7 @@ struct FShadyportDamageTest
                 const bool Walking=!PC->Applying;
                 Move->StopMovementImmediately();
                 Press();
-                const bool Started=PC->Applying==ShadyportTrade::Estiva && !PC->HeldFieldId && PC->RepairTarget.Get()==Car;
+                const bool Started=PC->Applying==ShadyportTrade::Estiva && PC->RepairTarget.Get()==Car;
                 Move->Velocity=FVector(10,0,0);
                 PC->TradeTick(Player);
                 const bool Kept=!PC->Applying && PC->FieldPack.Num()==1 && PC->FieldShortcuts[2]==90001 && Car->BrokenPanes;

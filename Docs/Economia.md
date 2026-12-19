@@ -57,7 +57,7 @@ Todos os coletes dão até 100 pontos de proteção, separados da vida. A rarida
 | Épico | Vigia | 2 | 360 |
 | Lendário | Ribeira | 1 | 180 |
 
-Na Casa da Maré, equipa o colete e compra placas em **Consumíveis**. Abre o inventário com **B**, seleciona uma placa e usa-a. A aplicação demora dois segundos, mesmo em movimento ou com a Mareta cheia. Se tiveres pouco espaço, podes comprar e aplicar uma de cada vez.
+Na Casa da Maré, equipa o colete e compra placas em **Consumíveis**. Abre o inventário com **B** e atribui uma placa à barra rápida. Um toque na tecla desse número começa logo a aplicação, sem clicar. O mesmo vale para os outros consumíveis. A seringa usa-se em knock, ao manter Interagir, mesmo que esteja só no inventário. A aplicação demora dois segundos, mesmo em movimento ou com a Mareta cheia. Se tiveres pouco espaço, podes comprar e aplicar uma de cada vez.
 
 Cada aplicação completa o próximo segmento. O Turno passa por 33, 67 e 100 pontos. Se tiveres 60 pontos, a próxima placa leva-te aos 67. O dano consome primeiro a proteção e o excesso desconta na vida. Se a aplicação for interrompida ou o colete já estiver cheio, conservas a placa. Ao renascer ou trocar de colete, recomeças sem proteção.
 

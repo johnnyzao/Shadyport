@@ -250,8 +250,8 @@ def exercise_consumables(probe):
             probe.key("right", False)
 
     def finish(kind, state):
-        state = probe.until(lambda s: s["meshes"] == 2, "visible supply")
-        assert state["gesture"] == state["applying"] == kind and state["meshes"] == 2, state
+        state = probe.until(lambda s: s["meshes"] == 1, "visible supply")
+        assert state["gesture"] == state["applying"] == kind and state["meshes"] == 1, state
         state = probe.until(lambda s: not s["applying"] and not s["meshes"], "end of use", 9)
         assert not any(state[k] for k in ("stock", "gesture", "hot3", "supply", "selected")), state
         if state["view"]:
@@ -281,15 +281,17 @@ def exercise_consumables(probe):
     assert finish(19, plate)["armor"] == 25
 
     select(15)
-    full = probe.click("action", 0)
+    full = probe.tap("Enter")
     assert not full["applying"] and full["stock"] == 1 and full["hp"] == 100, full
+    assert not full["view"], full
     probe.run("health 60")
+    state = probe.tap("B")
+    probe.click("pack", state["cell"])
     active = probe.tap("Enter")
     assert active["gesture"] == 15, active
     probe.run("health 55")
     stopped = probe.until(lambda s: not s["applying"] and not s["meshes"], "cancel after damage")
-    assert stopped["hp"] < active["hp"] and stopped["stock"] == 1 and stopped["supply"], stopped
-    probe.tap("Escape")
+    assert stopped["hp"] < active["hp"] and stopped["stock"] == 1, stopped
     zoom()
     state = probe.tap("B")
     probe.click("pack", state["cell"])
@@ -308,8 +310,7 @@ def exercise_consumables(probe):
     probe.run("house")
     box = probe.tap("E")
     assert box["view"] == 2 and box["dobra"], box
-    probe.click("external", box["dobra_cell"])
-    taken = probe.click("action", 0)
+    taken = probe.click("external", box["dobra_cell"])
     assert taken["pack"] == box["pack"] + 1 and not taken["stock"], taken
     probe.tap("Escape")
     bag = probe.tap("B")
@@ -325,9 +326,8 @@ def exercise_consumables(probe):
     select(14)
     refused = probe.tap("Enter")
     assert refused["stock"] == 1 and not refused["applying"], refused
-    probe.tap("Escape")
     select(18)
-    assert finish(18, probe.click("action", 0))["cocaine"]
+    assert finish(18, probe.tap("Enter"))["cocaine"]
     select(14)
     assert finish(14, probe.tap("Enter"))["water"]
     select(16)
@@ -337,8 +337,31 @@ def exercise_consumables(probe):
     healed = probe.until(lambda s: not s["meals"], "six food ticks", 15)
     assert healed["hp"] >= meal["hp"] + 30, healed
     probe.run("repair")
+    # The repair kit only works from the hotbar.
     select(13)
-    assert finish(13, probe.click("action", 0))["integrity"] == 100
+    probe.tap("Three")
+    probe.tap("Escape")
+    assert finish(13, probe.tap("Three"))["integrity"] == 100
+
+
+def exercise_supply_keys(probe):
+    """One press of a hotbar key starts each supply, without a click."""
+    probe.run("state", timeout=180)
+    probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
+    probe.run("road")
+    for kind in (19, 15, 17, 18, 16):
+        probe.run("health 40")
+        probe.run(f"supply {kind}")
+        state = probe.tap("B")
+        probe.click("pack", state["cell"])
+        assert probe.tap("Three")["hot3"] == state["supply"], state
+        assert not probe.tap("Escape")["view"]
+        used = probe.key("Three", True)
+        probe.key("Three", False)
+        assert used["applying"] == used["gesture"] == kind, used
+        done = probe.until(lambda s: not s["applying"], "end of use", 9)
+        assert not any(done[k] for k in ("stock", "gesture", "hot3")), done
+        print(f"PASS / one key press, supply {kind}", flush=True)
 
 
 def exercise_fast_move(probe):
@@ -387,6 +410,7 @@ def main():
     parser.add_argument("--editor", type=Path, help="Override the Unreal Editor command-line executable")
     parser.add_argument("--dual", action="store_true")
     parser.add_argument("--fast-move", action="store_true")
+    parser.add_argument("--supply-keys", action="store_true", help="Use each supply with one hotbar key press")
     args = parser.parse_args()
     editor = (args.editor or engine_editor()).resolve(strict=True)
     if args.capture:
@@ -426,6 +450,8 @@ def main():
                 assert probe.run("state")["pawn_speed"] > 100
                 probe.key("W", False)
                 print("PASS / dual slots, reload, inventory and movement")
+            elif args.supply_keys:
+                exercise_supply_keys(probe)
             elif args.fast_move:
                 exercise_fast_move(probe)
             elif args.consumables:

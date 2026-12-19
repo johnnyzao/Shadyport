@@ -97,7 +97,6 @@ public:
     bool FieldOpen() const { return FieldLocalMode!=0; }
     bool CanSelectUtility(uint8 Slot) const;
     bool FieldReady() const { return bFieldReady; }
-    uint8 HeldSupply() const;
     void SelectFieldItem(int32 Id);
     bool FieldInput(const FInputKeyEventArgs& Args,AShadyportCharacter& Runner);
     static class AShadyportCar* FieldNearbyBoot(AShadyportCharacter& Runner);
@@ -189,7 +188,6 @@ private:
     int32 FieldRequest=0,FieldAuthorityRequest=0;
     uint8 FieldLocalMode=0,FieldAuthorityMode=0;
     TWeakObjectPtr<AActor> FieldTarget;
-    int32 HeldFieldId=0;
     int32 FieldSelected=0,FieldPressed=0,FieldApplying=0;
     FVector2D FieldPressPoint=FVector2D::ZeroVector;
     FIntPoint FieldGrabOffset=FIntPoint::ZeroValue;
