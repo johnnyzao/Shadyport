@@ -45,14 +45,14 @@ namespace ShadyportAccessories
     struct FLayout { double Crown, BaseX, BaseZ, TipZ, Scale, Recess; };
     static constexpr FLayout Layout[Models]={
         {10.8,18.,-7.1,13.4,.40,3.2}, {7,1.6,-9,6.4,.31,1.25}, {15.,-14.,-11.,3.45,.38,.6},
-        {16.,16.1,-1.,9.,.38,8.1}, {6,18.3,-7.1,6.1,.41,1.8}, {-2.5,2.,-12.2,6.5,.36,4.8}, {-9,-5,-5,4.3,.39,.35},
+        {16.,16.1,-1.,9.,.38,8.1}, {6,18.3,-7.1,6.1,.41,1.8}, {-2.5,2.,-12.2,6.5,.36,4.8}, {11.,20.,-11.6,10.8,.38,4.},
         {11.,11.5,-7.5,10.9,.38,4.3}};
     static FVector DetailScale(int32 Model,int32 Option)
     {
         // Some of the original silhouettes have sculpted detail in the same space.
         // Fit a coloured outer shell to those profiles without editing the source art.
         if (Model==3) return Option==3 ? FVector(.68,1.26,.70) : FVector(.69,1.52,.68);
-        if (Model==0 || Model==2 || Model==4 || Model==5 || Model==7) return FVector(.55,.53,.53);
+        if (Model==0 || Model==2 || Model==4 || Model==5 || Model==6 || Model==7) return FVector(.55,.53,.53);
         return FVector(Layout[Model].Scale);
     }
     float Top(int32 Model,uint8 Bits,float Base)

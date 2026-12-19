@@ -6,6 +6,8 @@ struct FReferenceSkeleton;
 
 namespace ShadyportSupportGrip
 {
+    // Grips on moving parts of the Basalt, to use as Design. Weapon is then where that part took the model.
+    inline constexpr int32 Drum=8, DrumHandle=9;
     // Closes the left hand round the handguard of Design held at Weapon (component space) on any body.
     // bRight closes the right hand instead, for a weapon held on the left shoulder. Weight 0..1. False when the design has no handguard grip.
     // Back takes the grip that many centimetres towards the stock, with a sliding fore-end.

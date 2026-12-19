@@ -25,10 +25,27 @@ namespace ShadyportPump
     double Hand(double Phase);
 }
 
+// The Basalt swaps its drum. From empty it starts a little sooner, to leave room for the charging handle on the left.
+// The beats are the contacts of the two approved takes.
+namespace ShadyportDrum
+{
+    inline constexpr int32 Design=6;
+    struct FBeats { double Pull, Release, Reappear, Lift, Seat; };
+    const FBeats& Beats(bool bEmpty);
+    // How far back the charging handle is, in centimetres.
+    double Handle(double Phase);
+    // Where the drum is against its place in the model, on the way out and back in.
+    FTransform Pose(double Phase,bool bEmpty);
+    // How far the support hand has closed on the drum and on the handle, 0..1.
+    // Without the handle to work, the hand stays on the drum until the clip brings its own past it.
+    double Hand(double Phase,bool bEmpty,bool bHandle);
+    double HandleHand(double Phase,bool bEmpty);
+}
+
 // Cosmetic layers. The authoritative timers never wait for the presentation.
 struct FShadyportReloadView
 {
-    void Update(UStaticMeshComponent& Model,int32 Design,float Phase);
+    void Update(UStaticMeshComponent& Model,int32 Design,float Phase,bool bEmpty=false);
     bool Showing() const { return LastPhase>=0; }
 private:
     TWeakObjectPtr<UStaticMeshComponent> Fixed,Piece,Loose,Insert,Brass,Style;

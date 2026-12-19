@@ -18,6 +18,7 @@ namespace Estaleiro
         float ShotGain=1.f;        // Playback level of that take in the game mix; the asset stays at unity gain.
         const TCHAR* Dry=nullptr;  // Dry fire on a fresh trigger press with an empty magazine; silent when unset.
         const TCHAR* Reload=nullptr; // Approved reload take beside the art; otherwise the Polpa take of its slot.
+        const TCHAR* ReloadEmpty=nullptr; // The same from an empty magazine, when it has its own take.
         FString MeshPath() const { return Mesh ? FString(Mesh) : FString(TEXT("/Game/Shadyport/Estaleiro/SM_"))+Asset; }
         // The fixed body and the removable piece of the reload, beside the art or baked into Estaleiro/Recarga.
         FString ReloadPath(const TCHAR* Suffix) const
@@ -56,7 +57,13 @@ namespace Estaleiro
             TEXT("/Game/Shadyport/Equipamento/Armas/Northwind/SM_Northwind"),
             TEXT("/Game/Shadyport/Equipamento/Armas/Northwind/Estaleiro_Northwind_Disparo"),1.f,
             TEXT("/Game/Shadyport/Equipamento/Armas/Northwind/Estaleiro_Northwind_Vazio")},
-        {TEXT("Basalto"),TEXT("Basalt"),TEXT("Oxide and wood"),TEXT("light"),1.37f,.25f,18,{18,0,5},{-10,-3.2,1}},
+        // Basalt: the pivot is the palm on the grip, as in the Breaker.
+        {TEXT("Basalto"),TEXT("Basalt"),TEXT("Light alloy and black"),TEXT("light"),1.37f,.25f,18,{0,0,0},{6,-3.1,7.5},
+            TEXT("/Game/Shadyport/Equipamento/Armas/Basalt/SM_Basalt"),
+            TEXT("/Game/Shadyport/Equipamento/Armas/Basalt/Estaleiro_Basalt_Disparo"),1.f,
+            TEXT("/Game/Shadyport/Equipamento/Armas/Basalt/Estaleiro_Basalt_Vazio"),
+            TEXT("/Game/Shadyport/Equipamento/Armas/Basalt/Estaleiro_Basalt_Recarga"),
+            TEXT("/Game/Shadyport/Equipamento/Armas/Basalt/Estaleiro_Basalt_RecargaVazio")},
         // Riptide: the pivot is on the grip axis, just under the trigger guard.
         {TEXT("Corrente"),TEXT("Riptide"),TEXT("Gunmetal and black"),TEXT("cyan"),.78f,.14f,20,{0,0,0},{12,-3.2,6},
             TEXT("/Game/Shadyport/Equipamento/Armas/Riptide/SM_Riptide"),
@@ -103,6 +110,12 @@ namespace Estaleiro
         if (Model==5)
         {
             Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(2,-1,2.3)));
+            Grip.SetRotation(Grip.GetRotation()*FRotator(0,3.8,0).Quaternion());
+        }
+        // Basalt: measured on the street body, with the same turn as the Dune.
+        if (Model==6)
+        {
+            Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(1.7,-1.6,2.8)));
             Grip.SetRotation(Grip.GetRotation()*FRotator(0,3.8,0).Quaternion());
         }
         // Riptide: measured on the street body. The fingers close round the grip instead of through it and the

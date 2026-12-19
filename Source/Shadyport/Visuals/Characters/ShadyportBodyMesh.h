@@ -111,7 +111,7 @@ private:
     int32 MirrorHips=INDEX_NONE, MirrorSpine=INDEX_NONE;
     int32 GripBone=INDEX_NONE, GripPartner=INDEX_NONE;
     // When the Brine's last reload ended, for the support hand to let go of the fore-end.
-    double PumpDone=-1.;
+    double PumpDone=-1., FistDone=-1.;
     FTransform GripRight;
     FMatrix GripLeft=FMatrix::Identity;
     TWeakObjectPtr<const class UAnimSequence> ShootClip;

@@ -37,7 +37,6 @@ Levantado do código em `Source/Shadyport/` (sem os testes), dos letreiros do ma
 | Nogueira e aço | Walnut and steel |
 | Verde-oliva | Olive green |
 | Liga clara e preto | Light alloy and black |
-| Óxido e madeira | Oxide and wood |
 | Cinza-metal e preto | Gunmetal and black |
 
 ### 2.2 Pendentes e acessórios de arma

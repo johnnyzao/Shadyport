@@ -162,7 +162,6 @@
 {TEXT("Northwind"),TEXT("Norte")},
 {TEXT("Light alloy and black"),TEXT("Liga clara e preto")},
 {TEXT("Basalt"),TEXT("Basalto")},
-{TEXT("Oxide and wood"),TEXT("Óxido e madeira")},
 {TEXT("Riptide"),TEXT("Corrente")},
 {TEXT("Gunmetal and black"),TEXT("Cinza-metal e preto")},
 {TEXT("No charm"),TEXT("Sem pendente")},

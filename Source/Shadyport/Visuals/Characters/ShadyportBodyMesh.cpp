@@ -1981,7 +1981,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             if (!bMotionFree) PlaceHeldModel(Bones,Ref);
         }
     }
-    // The support hand takes the Breaker's, the Crag's, the Dune's, the Northwind's and the Riptide's handguard when the sights come up.
+    // The support hand takes the Breaker's, the Crag's, the Dune's, the Northwind's, the Basalt's and the Riptide's handguard when the sights come up.
     // The Brine keeps it on the fore-end through the reload as well, and works the pump with it.
     const bool bPump=Runner && Runner->DesignIndex()==ShadyportPump::Design && Runner->ReloadUntil>Runner->Clock() && !Runner->HasCase();
     const double PumpPhase=bPump ? 1.-(Runner->ReloadUntil-Runner->Clock())/ShadyportFps::MatchSlot(Runner->bCompact).ReloadSeconds : 1.;
@@ -1994,10 +1994,23 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     const double PumpHand=bPump ? ShadyportPump::Hand(PumpPhase) : Since>=0. && Since<LetGo ? 1.-Since/LetGo : 0.;
     if (!bPump && PumpHand<=0.) PumpDone=-1.;
     const double PumpAway=bPump || ShootWeight>=PumpHand ? 0. : 9.;
-    const float SupportWeight=FMath::Max(ShootWeight,float(PumpHand))*float(1.-SlidePose);
+    // The Basalt's support hand takes the drum out and in, and works the charging handle when it was empty.
+    // That is only known to the player who holds it, and the handle is out of reach from the left shoulder.
+    const bool bDrum=Runner && Runner->DesignIndex()==ShadyportDrum::Design && Runner->ReloadUntil>Runner->Clock() && !Runner->HasCase() && !Runner->Utility;
+    const double DrumPhase=bDrum ? 1.-(Runner->ReloadUntil-Runner->Clock())/ShadyportFps::MatchSlot(Runner->bCompact).ReloadSeconds : 1.;
+    const bool bDrumEmpty=bDrum && Runner->IsLocallyControlled() && !Runner->IsBot() && Runner->Ammo()==0;
+    const float SupportWeight=bDrum ? float(1.-SlidePose) : FMath::Max(ShootWeight,float(PumpHand))*float(1.-SlidePose);
     const auto PumpArm=[&](TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,FTransform Weapon,double Weight,bool bRight)
     {
         auto* Held=HeldModel.Get();
+        if (bDrum)
+        {
+            const double OnDrum=ShadyportDrum::Hand(DrumPhase,bDrumEmpty,bDrumEmpty && !bRight), OnHandle=bRight ? 0. : ShadyportDrum::HandleHand(DrumPhase,bDrumEmpty);
+            ShadyportSupportGrip::Apply(Pose,Ref,Weapon,ShadyportDrum::Design,Weight*ShootWeight*(1.-FMath::Max(OnDrum,OnHandle)),bRight);
+            ShadyportSupportGrip::Apply(Pose,Ref,ShadyportDrum::Pose(DrumPhase,bDrumEmpty)*Weapon,ShadyportSupportGrip::Drum,Weight*OnDrum,bRight,0.,6.);
+            ShadyportSupportGrip::Apply(Pose,Ref,Weapon,ShadyportSupportGrip::DrumHandle,Weight*OnHandle,bRight,ShadyportDrum::Handle(DrumPhase),6.);
+            return;
+        }
         if (PumpHand<=0. || !Held)
         {
             ShadyportSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight);
@@ -2013,28 +2026,72 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         Pose=MoveTemp(Before);
         ShadyportSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight,PumpBack,PumpAway,50.*PumpHand);
     };
+    // Basalt: its stock is taller and wider than the others, so the head goes up 10 degrees and leans 11 away from it.
+    // Side is 1 with the weapon on the right shoulder and -1 on the left.
+    const auto ClearCheek=[&](TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const FQuat& Weapon,double Side)
+    {
+        const int32 Neck=Runner->DesignIndex()==ShadyportDrum::Design && !Runner->Utility ? Ref.FindBoneIndex(TEXT("neck_01")) : INDEX_NONE;
+        if (!Pose.IsValidIndex(Neck)) return;
+        const double Weight=ShootWeight*(1.-SlidePose)*(Side>0. ? 1.-MirrorWeight : double(MirrorWeight));
+        const FQuat Up(Weapon.GetRightVector(),FMath::DegreesToRadians(-10.*Weight)), Away(Weapon.GetForwardVector(),FMath::DegreesToRadians(11.*Side*Weight));
+        TransformBranch(Pose,Ref,Neck,Away*Up,Pose[Neck].GetLocation());
+    };
+    // Its grip is also thicker than the shared fist: the fingers of the hand that holds it open by a share of their bend.
+    const auto EaseFist=[&](TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,bool bRight)
+    {
+        if (Runner->DesignIndex()!=ShadyportDrum::Design || Runner->Utility) return;
+        static FVector2D Open(.45,.5);
+#if !UE_BUILD_SHIPPING
+        static const bool bTuned=FParse::Value(FCommandLine::Get(),TEXT("FistReload="),Open.X) | FParse::Value(FCommandLine::Get(),TEXT("FistAim="),Open.Y);
+#endif
+        // The shared clip keeps its fist for a moment after the reload.
+        constexpr double Linger=.35;
+        if (bDrum) FistDone=Runner->Clock();
+        const double Hold=bDrum ? FMath::SmoothStep(0.,.1,DrumPhase) : FistDone>=0. ? 1.-FMath::SmoothStep(.5*Linger,Linger,Runner->Clock()-FistDone) : 0.;
+        const double Share=FMath::Max(Open.X*Hold,Open.Y*ShootWeight)*(1.-SlidePose)*(bRight ? 1.-MirrorWeight : double(MirrorWeight));
+        if (Share<=0.) return;
+        for (const TCHAR* Finger:{TEXT("thumb"),TEXT("middle"),TEXT("ring"),TEXT("pinky")})
+            for (int32 Joint=1;Joint<4;++Joint)
+            {
+                const int32 Bone=Ref.FindBoneIndex(*FString::Printf(TEXT("%s_0%d_%s"),Finger,Joint,bRight ? TEXT("r") : TEXT("l")));
+                if (!Pose.IsValidIndex(Bone)) continue;
+                const FQuat Parent=Pose[Ref.GetParentIndex(Bone)].GetRotation(), Now=Pose[Bone].GetRotation();
+                const FQuat Wanted=Parent*FQuat::Slerp(Parent.Inverse()*Now,Ref.GetRefBonePose()[Bone].GetRotation(),Share);
+                TransformBranch(Pose,Ref,Bone,(Wanted*Now.Inverse()).GetNormalized(),Pose[Bone].GetLocation());
+            }
+    };
     const bool bSupportGrip=Runner && (Runner->DesignIndex()==0 || Runner->DesignIndex()==2 || Runner->DesignIndex()==3 ||
-        Runner->DesignIndex()==4 || Runner->DesignIndex()==5 || Runner->DesignIndex()==7);
+        Runner->DesignIndex()==4 || Runner->DesignIndex()==5 || Runner->DesignIndex()==6 || Runner->DesignIndex()==7);
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && bSupportGrip && SupportWeight>0.f &&
         MirrorWeight<1.f && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
     {
         // Raised weapon: the left hand closes round the handguard, as in the camera arms (ShadyportSupportGrip).
-        // Only the Breaker, the Crag, the Dune, the Northwind and the Riptide for now; the other weapons keep the clip's hand.
+        // Only the Ember keeps the clip's hand.
         static const FName GripName(TEXT("HandGrip_R"));
         const FReferenceSkeleton& Ref=Mesh->GetRefSkeleton();
         const USkeletalMeshSocket* Socket=Mesh->FindSocket(GripName);
         const int32 Grip=Ref.FindBoneIndex(Socket ? Socket->BoneName : GripName);
         auto& Pose=GetEditableComponentSpaceTransforms();
         if (Pose.IsValidIndex(Grip))
-            PumpArm(Pose,Ref,HeldGrip*(Socket ? Socket->GetSocketLocalTransform() : FTransform::Identity)*Pose[Grip],SupportWeight*(1.f-MirrorWeight),false);
+        {
+            const FTransform Weapon=HeldGrip*(Socket ? Socket->GetSocketLocalTransform() : FTransform::Identity)*Pose[Grip];
+            PumpArm(Pose,Ref,Weapon,SupportWeight*(1.f-MirrorWeight),false);
+            ClearCheek(Pose,Ref,Weapon.GetRotation(),1.);
+        }
     }
     // On the left shoulder the right hand is the support one, and closes round the model where it was placed.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && bSupportGrip && SupportWeight*MirrorWeight>0.f &&
         Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
     {
         if (const auto* Held=HeldModel.Get(); Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None)
+        {
             PumpArm(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),SupportWeight*MirrorWeight,true);
+            ClearCheek(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Held->GetRelativeTransform().GetRotation(),-1.);
+        }
     }
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !Runner->Downed() &&
+        !Runner->HasCase() && !IsSimulatingPhysics())
+        for (const bool bRight:{true,false}) EaseFist(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),bRight);
     // Brine: the hand that holds it goes from the shared grip to the wrist of the stock. The model stays where it was placed.
     if (FTransform Stock; bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !Runner->Utility &&
         Estaleiro::StockGrip(Gesto.Model==INDEX_NONE ? Runner->DesignIndex() : Gesto.Model,Stock) &&

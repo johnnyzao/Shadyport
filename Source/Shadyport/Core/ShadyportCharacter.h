@@ -268,6 +268,7 @@ private:
     UPROPERTY() TArray<TObjectPtr<USoundBase>> ModelSounds;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloShots;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloReloads;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> EmptyReloads;
 
     UPROPERTY() TArray<TObjectPtr<USoundBase>> PolpaReloads;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> PolpaImpacts;

@@ -1,6 +1,64 @@
-# Basalt · nova shotgun de tambor · entrega para integração
+# Basalt · HANDOFF
 
-Slot 6, id interno `Basalto`, nome visível **Basalt**. Estudo de 18 de dezembro de 2026, ainda **não integrado**: não toquei em `Source/`, `Config/` nem `Content/`, não abri o Unreal e não fiz commits.
+## Integração no jogo · malha original HD
+
+Feita a 19/12/2026 a pedido do jogador, com a receita da Breaker, Ember, Crag, Dune, Riptide e Northwind. Substitui os valores propostos para a integração, a geometria e a anatomia do estudo, escritos mais abaixo.
+
+**Recursos**
+
+- `acabamento_basalt_hd.py` parte do `Basalt_Tripo_Original.glb` e grava `HD/Basalt.blend` e `Unreal_HD/`. A malha não é reduzida: corpo com 762 956 triângulos, tambor com 216 040 e manivela com 11 366, os três fechados, com 0 arestas abertas.
+- Escala de 0,86, com o pivot na palma. Mede 84,2 × 19,6 × 33,0 cm.
+- `separar_basalt_hd.py` acha o tambor e a manivela por corte mínimo: o contorno segue os vincos da malha, sem dentes. Os cortes estão tapados no preto do polímero.
+- O tambor mantém a forma redonda do Tripo, com 19,6 cm. No estudo tinha sido achatado para 11,8 cm, o que o deformava.
+- A coronha está recolhida 1,8 cm sobre o tubo, até ao anel. Ficam 25,9 cm atrás da mão (a Breaker tem 25,3).
+- `import_basalt.py` importa quatro malhas com Nanite, o `M_Basalt`, as três texturas e os quatro sons Direto para `/Game/Shadyport/Equipamento/Armas/Basalt/`. O Tripo deu metal (0,84) também ao polímero: o material limita-o a 0,65.
+
+**Código**
+
+| Ficheiro | Valor |
+| --- | --- |
+| `ShadyportEstaleiro.h` | Índice 6, acabamento «Light alloy and black», Tag {6,-3.1,7.5}. Campo novo `ReloadEmpty`, para uma arma ter outro som na recarga a vazio. |
+| `BodyGrip` | (1,7; -1,6; 2,8) cm e 3,8° para alinhar o cano com a mira, como na Dune. |
+| `ShadyportSupportGrip.cpp` | {36, 20, 60, 0, 11.45, 3.4, 5, 0}: a mão de apoio segura o guarda-mão de lado. Por baixo, o antebraço atravessava o tambor 3,8 cm. |
+| `ShadyportBodyMesh.cpp` | `ClearCheek`: só na Basalt e só a apontar, a cabeça sobe 10° e inclina 11° para longe da coronha, que é mais alta e larga do que as outras. |
+| `ShadyportReloadBake.cpp`, `ShadyportReloadView.cpp` | Tambor {14,24,-5,0,13}. Sai e volta por baixo. A vazio, a manivela recua 5,7 cm e volta nos toques do som. `ShadyportDrum` guarda os tempos e o caminho do tambor. |
+| Mão de apoio na recarga | O clip partilhado foi feito para um carregador estreito e a mão atravessava o tambor 4 cm. Passa a ter uma pega no tambor {19, 0, 80, 0, -2.75, 10.1, 9.9, 20, 2} e outra na manivela {32, 0, 90, -4, 14, 2.2, 1.2, 40}: tira o tambor, larga-o, volta com o novo e, a vazio, puxa a manivela. `-DrumGrip` e `-HandleGrip` trocam os valores nos testes. |
+| `EaseFist` | O punho da arma é mais grosso do que o gesto partilhado: os dedos da mão forte abrem 45% na recarga e 50% na mira. |
+| `ShadyportRig.cpp`, `ShadyportWeaponAudio.h` | A recarga usa os sons da Basalt em vez dos da bomba antiga. |
+| `ShadyportAccessories.cpp` | {11, 20, -11.6, 10.8, .38, 4}. |
+| `ShadyportKillIcons.h` | Silhueta gerada por `Tools/kill_icons.cjs` a partir de `SM_Basalt_Silhueta.glb`. |
+
+A munição só é conhecida pelo próprio jogador. Por isso os outros veem sempre a recarga parcial, sem a manivela.
+
+**Validação a 19/12/2026, na cópia isolada 2**
+
+- `BASALT_IMPORT PASS`, com o PCM dos quatro sons igual aos WAV aprovados (±1 passo). Compilação sem erros. `Tests/idiomas.py`: 0 problemas.
+- `-ShadyportPoseMotionTest -PoseWeapon=6`: PASS nos dois ombros, com e sem acessórios. Fotografias vistas em repouso, sprint, mira e recarga. A mira, a ponteira e a base assentam no sítio.
+- `Shadyport.TestDamageZones`: PASS, 174/174. `Tests/field_inventory.py --casings`: PASS nas oito armas.
+- `Walkthrough ViewTest -Render`: **FAIL no passo 9, o da Crag**, como já estava registado no HANDOFF da Brine.
+- Pele do corpo de rua contra a malha HD, maior penetração:
+
+| Ação | Ombro direito | Ombro esquerdo |
+| --- | --- | --- |
+| Repouso e agachado | 1,1 cm | 1,1 cm |
+| Corrida | 1,4 (antebraço na coronha) | 1,0 |
+| Sprint | 1,5 (antebraço na coronha) | 1,2 |
+| Mira | 1,2 | 1,3 |
+| Recarga parcial | 1,3 | 1,3 |
+| Recarga a vazio | 1,3, com um instante a 2,5 | 1,3 |
+
+**Limitações**
+
+- O limite é 1,2 cm. Ficam acima o antebraço em corrida e sprint, o indicador na mira e o polegar no tambor. Na recarga a vazio, o antebraço roça 2,5 cm no tambor, no instante em que a mão vai para a manivela.
+- `Tests/amplitudes.py` não passa, e a Breaker também não, na mesma versão: são as poses partilhadas. Em repouso o punho desvia 64° na Basalt e 64° na Breaker (o limite é 25°). Na recarga a Basalt chega a 110° de rotação, a entrar no tambor, e a Breaker a 101° (o limite é 95°). Na mira o punho da Basalt cumpre e o da Breaker não.
+- Com a arma no ombro esquerdo, a manivela recua sozinha, porque está do outro lado da arma.
+
+**Por verificar:** rede com dois clientes, FPS, corpos Lean e Slim, as outras opções de acessórios, o som ouvido dentro do jogo e o pacote Windows.
+
+**Na raiz, a 19/12/2026:** compilação sem erros, `Tests/idiomas.py` com 0 problemas e poses PASS. As medidas da pele e os testes de dano e de cápsulas são da cópia 2. O jogador aprovou a arma no jogo.
+## Estudo de 18 de dezembro de 2026
+
+Slot 6, id interno `Basalto`, nome visível **Basalt**. Estudo de 18 de dezembro de 2026, na altura **não integrado**: não toquei em `Source/`, `Config/` nem `Content/`, não abri o Unreal e não fiz commits.
 Conceito: `output/concepts/icon_drum_shotgun.jpg`. Preview: `.runtime/previews/shadyport-basalt-01/index.html` (provisória, sem render no Unreal). Abre com duplo clique (`file://`): scripts clássicos, com modelos e som em `dados/*.js`. O visor usa um GLB leve com texturas de 1024 px; os downloads são os ficheiros completos. Fonte editável em `app.js` e `recarga.js`; o `app.bundle.js` é gerado com `npx esbuild app.js --bundle --format=iife --alias:three=./lib/three.module.min.js --minify --outfile=app.bundle.js`.
 
 ## Ficheiros
