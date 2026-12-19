@@ -76,10 +76,24 @@ void AShadyportGameState::AnnounceKill_Implementation(const FString& KillerName,
         KillerRole,VictimRole,AssistRole,bHead,bSmoke,bBlind,!AssistName.IsEmpty(),WeaponId,Now});
 }
 
-void AShadyportCharacter::RecordKill(AShadyportCharacter& Victim,bool bHead,bool bSmoke,uint8 WeaponId)
+FShadyportKillCredit AShadyportCharacter::KillCredit(const AShadyportCharacter& Victim,bool bHead,bool bSmoke,uint8 WeaponId) const
 {
-    auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
-    if (!HasAuthority() || !GS) return;
+    FShadyportKillCredit Credit;
+    Credit.Killer=const_cast<AShadyportCharacter*>(this);
+    Credit.bHead=bHead;
+    Credit.bSmoke=bSmoke;
+    Credit.bBlind=BlindUntil>Clock();
+    Credit.WeaponId=WeaponId;
+    auto* Helper=Victim.FlashSource.Get();
+    if (Helper && Helper!=this && Helper!=&Victim && Helper->East()==East() && Victim.BlindUntil>Clock()) Credit.Helper=Helper;
+    return Credit;
+}
+
+void AShadyportCharacter::RecordKill(const AShadyportCharacter& Victim,const FShadyportKillCredit& Credit)
+{
+    const auto* Killer=Credit.Killer.Get();
+    auto* GS=Victim.GetWorld()->GetGameState<AShadyportGameState>();
+    if (!Victim.HasAuthority() || !GS || !Killer || Killer==&Victim) return;
     const auto NameOf=[](const AShadyportCharacter& Runner)->FString
     {
         // The same name the nametag stamps: street bots carry theirs in the player state too.
@@ -104,14 +118,13 @@ void AShadyportCharacter::RecordKill(AShadyportCharacter& Victim,bool bHead,bool
         if (const auto* PS=Runner.GetPlayerState<AShadyportPlayerState>()) return PS->Profile;
         return Runner.East() ? ShadyportCity::Police : ShadyportCity::Thief;
     };
-    const double Now=Clock();
-    const auto* Helper=Victim.FlashSource.Get();
-    const bool Assisted=Helper && Helper!=this && Helper!=&Victim && Helper->East()==East() && Victim.BlindUntil>Now;
-    GS->AnnounceKill(NameOf(*this),TagOf(*this),LookOf(*this),RoleOf(*this),
+    const auto* Helper=Credit.Helper.Get();
+    const bool Assisted=Helper!=nullptr;
+    GS->AnnounceKill(NameOf(*Killer),TagOf(*Killer),LookOf(*Killer),RoleOf(*Killer),
         NameOf(Victim),TagOf(Victim),LookOf(Victim),RoleOf(Victim),
         Assisted ? NameOf(*Helper) : FString(),Assisted ? TagOf(*Helper) : FString(),Assisted ? LookOf(*Helper) : -1,
         Assisted ? RoleOf(*Helper) : 0,
-        bHead,bSmoke,BlindUntil>Now,WeaponId);
+        Credit.bHead,Credit.bSmoke,Credit.bBlind,Credit.WeaponId);
 }
 
 void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask)
@@ -158,6 +171,7 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
         if (!Left)
         {
             if (!bPracticeTarget) ++KOs;
+            Other->DownCredit=KillCredit(*Other,Event.Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
             GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(Other);
         }
         Other->ForceNetUpdate();
@@ -176,12 +190,15 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
     if (!After.HP)
     {
+        const auto Credit=KillCredit(*Other,Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
         GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Fall(Other);
-        if (Other->Out() && !bPracticeTarget)
+        if (Other->Out())
         {
-            RecordKill(*Other,Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
-            ++KOs;
+            // Practice targets reach the feed but never the score.
+            RecordKill(*Other,Credit);
+            if (!bPracticeTarget) ++KOs;
         }
+        else if (Other->Downed()) Other->DownCredit=Credit;
     }
     Other->ForceNetUpdate();
     if (!IsBot()) ConfirmOpponent(Other->Out(),Head,Result.Applied,Before.Armor-After.Armor,Before.Armor>0 && After.Armor==0);
@@ -209,6 +226,9 @@ void AShadyportCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,i
 void AShadyportGameMode::Eliminate(AShadyportCharacter* Victim)
 {
     if (!Victim || Victim->Out()) return;
+    // Finished, bled out, gave up or lost the squad: every end of a knockdown reaches the feed here.
+    if (Victim->bKnocked) AShadyportCharacter::RecordKill(*Victim,Victim->DownCredit);
+    Victim->DownCredit={};
     if (Victim->Ride) Victim->Dismount(true);
     if (auto* PC=Cast<AShadyportPlayerController>(Victim->GetController()); PC && PC->bHasBase)
         PC->LoseGoods(Victim,true);
@@ -238,6 +258,7 @@ void AShadyportCharacter::StartLife(FVector Where,FRotator Facing)
     GetCharacterMovement()->StopMovementImmediately();
     UseStart=ReturnAt=0;
     bKnocked=false;
+    DownCredit={};
     DownHP=0;
     BleedCarry=0;
     Rescuer=Patient=nullptr;

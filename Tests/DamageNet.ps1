@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest)
+param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
@@ -17,6 +17,7 @@ function Start-DamagePeer([string]$role,[string]$travel) {
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($Vest) { $options+=" -ShadyportVestNet" }
     if ($KillFeed) { $options+=" -ShadyportKillNet" }
+    if ($Bleed) { $options+=" -ShadyportKillBleed" }
     if ($Repair) { $options=$options.Replace('-ShadyportDamageNet','-ShadyportRepairNet') }
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
     $arguments='"'+$project+'" '+$travel+' '+$options
@@ -27,7 +28,8 @@ try {
     if (!$held) { throw 'Unreal queue timeout' }
     if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "Port $Port busy" }
     $dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/damage-net-'+[guid]::NewGuid().ToString('N')))).FullName
-    $room=if ($Repair) {'?Alpha'} else {'?Admin?Parque'}
+    # -Knock and -Bleed use the Alpha-Tester room, where the kit's syringe knocks everyone before the elimination.
+    $room=if ($Repair -or $Knock -or $Bleed) {'?Alpha'} else {'?Admin?Parque'}
     Start-DamagePeer server "/Game/Shadyport/Maps/Patio$room -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
     $end=(Get-Date).AddSeconds(180)
     do {
@@ -59,7 +61,7 @@ try {
                 if ($jobs[$role].HasExited) { throw "$role exited" }
                 $log=Join-Path $dir "$role.log"
                 if (!(Test-Path -LiteralPath $log)) { continue }
-                $expected=if ($role -eq 'server') {'SHADYPORT_KILLNET hp=0'} else {'SHADYPORT_KILLFEED drawn roles=0/1 head=1 smoke=1 blind=1 rows=1'}
+                $expected=if ($role -eq 'server') {'SHADYPORT_KILLNET hp=0'} else {if ($Knock -and !$Bleed) {'SHADYPORT_KILLFEED drawn roles=0/1 head=1 .*rows=1'} else {'SHADYPORT_KILLFEED drawn roles=0/1 head=1 smoke=1 blind=1 rows=1'}}
                 $events=Select-String -LiteralPath $log -Pattern 'SHADYPORT_KILLNET|SHADYPORT_KILLFEED|Fatal error|Assertion failed|Ensure condition failed'
                 if ($events) {
                     if ($events.Count -ne 1 -or $events[0].Line -notmatch $expected) { throw "$role unexpected event $events" }
@@ -69,6 +71,7 @@ try {
             if ((Get-Date) -gt $end) { throw 'Kill feed timeout' }
         } until ($done -eq 3)
         Start-Sleep -Seconds 2
+        if (($Knock -or $Bleed) -and !(Select-String -LiteralPath (Join-Path $dir 'server.log') -Pattern 'SHADYPORT_KILLDOWN knocked=1')) { throw 'The victim was never knocked' }
         Write-Output "PASS fatal headshot through smoke while blinded on both clients"
         return
     }

@@ -186,6 +186,8 @@ void AShadyportGameMode::CityAction(AShadyportCharacter* Player,int32 Choice)
             const bool Seized=Holder.Get()==Suspect;
             ClearJob(Suspect);
             if (Seized) ResetBank();
+            // An arrest is not an elimination for whoever knocked the suspect.
+            Suspect->DownCredit={};
             Eliminate(Suspect);
             if (auto* Other=Cast<AShadyportPlayerController>(Suspect->GetController()))
                 Other->CityNotice(TEXT("Arrested   /   Loot seized, equipment kept"));

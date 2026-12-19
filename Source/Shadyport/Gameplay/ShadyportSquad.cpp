@@ -149,6 +149,7 @@ void AShadyportCharacter::StandUp(int32 Health)
     StopRescue(false);
     RescueStart=RescueEnd=0;
     bKnocked=false;
+    DownCredit={};
     DownHP=0;
     BleedCarry=0;
     HP=FMath::Clamp(Health,1,100);
@@ -162,6 +163,7 @@ void AShadyportCharacter::Knock()
     if (Ride) Dismount(true);
     StopRescue(false);
     bKnocked=true;
+    DownCredit={};
     DownHP=ShadyportDown::Health;
     DownAt=Clock();
     RescueStart=RescueEnd=0;

@@ -21,6 +21,15 @@ class UInputMappingContext;
 class USoundBase;
 class UStaticMeshComponent;
 class AShadyportCar;
+class AShadyportCharacter;
+
+// Who put a runner down and how. The server keeps it through the knockdown and the feed shows it on the elimination.
+struct FShadyportKillCredit
+{
+    TWeakObjectPtr<AShadyportCharacter> Killer,Helper;
+    bool bHead=false,bSmoke=false,bBlind=false;
+    uint8 WeaponId=255;
+};
 
 UCLASS()
 class AShadyportCharacter : public ACharacter
@@ -157,7 +166,10 @@ public:
     // Caldeira. Slot zero leaves the previous loadout in the player's hands.
     UPROPERTY(Replicated) uint8 Utility = 0;
     TWeakObjectPtr<AShadyportCharacter> FlashSource;
-    void RecordKill(AShadyportCharacter& Victim,bool bHead,bool bSmoke,uint8 WeaponId);
+    // Server only, while knocked: the last opponent to knock or finish this runner.
+    FShadyportKillCredit DownCredit;
+    FShadyportKillCredit KillCredit(const AShadyportCharacter& Victim,bool bHead,bool bSmoke,uint8 WeaponId) const;
+    static void RecordKill(const AShadyportCharacter& Victim,const FShadyportKillCredit& Credit);
     UPROPERTY(Replicated) double BlindUntil = 0;
     UPROPERTY(Replicated) double GasUntil = 0;
     UPROPERTY(Replicated) double BurnUntil = 0;

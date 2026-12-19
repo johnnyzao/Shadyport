@@ -255,7 +255,11 @@ void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source
         React((GetActorLocation()-Origin).GetSafeNormal());
         if (!DownHP)
         {
-            if (Source && Source!=this && !bPracticeTarget) ++Source->KOs;
+            if (Source && Source!=this)
+            {
+                if (!bPracticeTarget) ++Source->KOs;
+                DownCredit=Source->KillCredit(*this,false,false,uint8(0x80 | Kind));
+            }
             GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(this);
         }
         if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!DownHP,false,Before-DownHP,0,false);
@@ -270,12 +274,15 @@ void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source
     React((GetActorLocation()-Origin).GetSafeNormal());
     if (!HP)
     {
+        const bool bCredited=Source && Source!=this;
+        const auto Credit=bCredited ? Source->KillCredit(*this,false,false,uint8(0x80 | Kind)) : FShadyportKillCredit();
         GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Fall(this);
-        if (Source && Source!=this && Out() && !bPracticeTarget)
+        if (bCredited && Out())
         {
-            Source->RecordKill(*this,false,false,uint8(0x80 | Kind));
-            ++Source->KOs;
+            RecordKill(*this,Credit);
+            if (!bPracticeTarget) ++Source->KOs;
         }
+        else if (Downed()) DownCredit=Credit;
     }
     if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(Out(),false,Before.HP+Before.Armor-After.HP-After.Armor,Before.Armor-After.Armor,Before.Armor>0 && After.Armor==0);
     ForceNetUpdate();

@@ -124,6 +124,20 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         if (!Server) return;
         static bool Fired=false;
         static double ReadyAt=0;
+        static TWeakObjectPtr<AShadyportCharacter> Knocked;
+        static double KnockedAt=0;
+        if (auto* Down=Knocked.Get(); Down && World->GetTimeSeconds()>=KnockedAt+1.5)
+        {
+            Knocked.Reset();
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_KILLDOWN knocked=%d"),int32(Down->Downed()));
+            Down->DownHP=1;
+            // Left alone, one point bleeds out on its own.
+            if (!FParse::Param(FCommandLine::Get(),TEXT("ShadyportKillBleed")))
+            {
+                const FVector Finish[]={Down->GetActorLocation()+FVector(0,0,40)};
+                Runner.HitRunner(Down,MakeArrayView(Finish),1);
+            }
+        }
         if (Fired) return;
         for (TActorIterator<AShadyportCharacter> It(World);It;++It)
         {
@@ -179,6 +193,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
             Runner.PrimaryDesign=TestWeapon==1 ? 0 : TestWeapon;
             Runner.bCompact=TestWeapon==1;
             Runner.HitRunner(Other,MakeArrayView(Points),1);
+            if (Other->Downed()) { Knocked=Other; KnockedAt=World->GetTimeSeconds(); }
             // A swap after the hit must not change the icon already sent to clients.
             Runner.PrimaryDesign=OldPrimary;
             Runner.bCompact=OldCompact;

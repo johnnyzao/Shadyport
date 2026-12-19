@@ -52,7 +52,7 @@ A sigla tem **exatamente 3 letras, de A a Z**.
 - **Regra:** o nome tem de 3 a 10 letras, números, `_` ou `-`, a mesma regra do serviço de guildas (`validAlias`).
 - **Onde se aplica:** o servidor aplica-a na entrada (`?ShadyportName=`) e em cada mudança de nome (`AShadyportGameMode::ChangeName`, incluindo `setname`).
 - **Nome em falta ou inválido:** um nome vazio, curto demais ou com caracteres inválidos passa a `PlayerNNNN`, único por jogador. Um nome longo é cortado aos 10 caracteres.
-- **Registo de eliminações:** a killfeed mostra o mesmo emblema, sigla e nome da nametag, também nos bots. O emblema monocromático, de 20 px e com sombra, vem primeiro e a sigla segue-se, mais pequena e um pouco esbatida. Na assistência fica `+ emblema SIGLA Nome`. O servidor fixa nome e sigla no momento da eliminação. As cores continuam a indicar o papel (ladrão ou polícia).
+- **Registo de eliminações:** a killfeed mostra o mesmo emblema, sigla e nome da nametag, também nos bots. O emblema monocromático, de 20 px e com sombra, vem primeiro e a sigla segue-se, mais pequena e um pouco esbatida. Na assistência fica `+ emblema SIGLA Nome`. O servidor fixa nome e sigla no momento da eliminação. Quem cai em knock entra no registo quando é eliminado, seja acabado a tiro, por sangrar ou por desistir, com o crédito de quem o derrubou ou acabou. Os bots de treino da sala Alpha-Tester também aparecem, sem contar para a pontuação. As cores continuam a indicar o papel (ladrão ou polícia).
 - **Largura máxima:** a nametag inteira (emblema, sigla e nome) não passa de 9 vezes a altura do texto. Um nome largo, como `WWWWWWWWWW`, encolhe o carimbo todo em vez de crescer.
 
 ## Bots da Zona de Testes
