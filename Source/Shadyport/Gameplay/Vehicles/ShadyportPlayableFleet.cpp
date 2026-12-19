@@ -95,11 +95,12 @@ const TCHAR* AShadyportCar::FleetName(int32 Variant)
 ShadyportDriving::Tune AShadyportCar::DriveTune() const
 {
     const auto Model=Variants[FleetVariant].Class;
+    bool Trial=false;
 #if !UE_BUILD_SHIPPING
     static const bool Preview=FParse::Param(FCommandLine::Get(),TEXT("FleetBalance"));
-    if (Preview && GetNetMode()==NM_Standalone) return ShadyportDriving::PreviewProfile(Model);
+    Trial=Preview && GetNetMode()==NM_Standalone;
 #endif
-    return ShadyportDriving::Profile(Model);
+    return ShadyportDriving::FleetProfile(Model,FleetVariant,Trial);
 }
 
 FVector AShadyportCar::FleetExtent(int32 Variant)

@@ -13,6 +13,34 @@ extern "C" { int _fltused=0; }
 
 extern "C" int RunTests()
 {
+    // Straight-line garage performance, including the three shared GT chassis.
+    {
+        using namespace ShadyportDriving;
+        struct Run { int Variant; VehicleClass Type; float To100, ToMax, Kmh; };
+        constexpr Run runs[]={
+            {0,VehicleClass::Supercar,5.05f,9.14f,130},
+            {4,VehicleClass::SportSUV,6.06f,7.77f,110},
+            {5,VehicleClass::SportSedan,5.59f,8.33f,120},
+            {6,VehicleClass::Supercar,4.67f,8.34f,130},
+            {7,VehicleClass::Supercar,3.59f,8.94f,150}
+        };
+        for (auto run : runs)
+        {
+            const auto car=FleetProfile(run.Type,run.Variant);
+            Motion m;
+            float v=0,rack=0,slip=0;
+            int first100=0,firstMax=0;
+            for (int j=1;j<=20*120;++j)
+            {
+                Advance(1.f/120,1,0,false,v,rack,slip,car,m);
+                if (!first100 && v*.036f>=100.f) first100=j;
+                if (!firstMax && v>=car.ForwardSpeed-.02f) firstMax=j;
+            }
+            CHECK(Abs(first100/120.f-run.To100)<.08f);
+            CHECK(Abs(firstMax/120.f-run.ToMax)<.08f);
+            CHECK(Abs(v*.036f-run.Kmh)<.1f);
+        }
+    }
     // Same 75 km/h entry: compare yaw build-up and sustained pace across the fleet.
     {
         using namespace ShadyportDriving;

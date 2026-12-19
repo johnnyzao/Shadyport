@@ -242,6 +242,25 @@ namespace ShadyportDriving
         return tune;
     }
 
+    // Garage variants can share a chassis but have different engines.
+    constexpr Tune FleetProfile(VehicleClass type,int variant,bool balanceTrial=false)
+    {
+        Tune car=balanceTrial ? PreviewProfile(type) : Profile(type);
+        struct Performance { float Kmh, Launch, Falloff; };
+        constexpr Performance road[]={
+            {130,9.f,.214f}, {}, {}, {},
+            {110,8.8f,.245f}, // Apex: AWD launch, steeper SUV falloff.
+            {120,8.35f,.205f}, // Regent: stronger rolling pull.
+            {130,9.65f,.227f}, {150,11.8f,.254f}
+        };
+        if (variant<0 || variant>=int(sizeof(road)/sizeof(road[0])) || !road[variant].Kmh) return car;
+        if (!car.GearSpeed) car.GearSpeed=car.ForwardSpeed;
+        car.ForwardSpeed=road[variant].Kmh/.036f;
+        car.Launch=road[variant].Launch;
+        car.Falloff=road[variant].Falloff;
+        return car;
+    }
+
     inline void CoastSideways(float dt,float& speed,float& rack,float& slip)
     {
         // Keep the ground heading while the tyres scrub off lateral speed.

@@ -1,5 +1,19 @@
 # Identidade dos veículos
 
+## Aceleração da garagem · 19 de dezembro de 2026
+
+Em `FleetProfile`, a curva por variante já inclui o efeito pretendido do peso e da tração. O Apex e o Regente pesam ambos 1,40 vezes o GT. O Apex aproveita a tração integral no arranque e perde força mais cedo. O Regente, de tração traseira, recupera melhor dos 50 aos 100. Os três desportivos de massa relativa 1,00 distinguem-se pela força do motor. A travagem mantém a calibração anterior.
+
+| Variante | 0–50 km/h | 0–100 km/h | Máxima |
+|---|---:|---:|---:|
+| GT original (0) | 1,88 s | 5,05 s | 130 km/h |
+| Apex (4) | 2,00 s | 6,06 s | 110 km/h |
+| Regente (5) | 2,04 s | 5,59 s | 120 km/h |
+| Tidal GT (6) | 1,75 s | 4,67 s | 130 km/h |
+| Lambo (7) | 1,40 s | 3,59 s | 150 km/h |
+
+Medições de `Advance` a 120 Hz em linha reta, sem danos, a fundo. Para a garagem, estes valores prevalecem sobre as referências de classe abaixo.
+
 **Condução arcade pedida a 16 de dezembro de 2026.** A referência é o GTA V (FiveM). Substitui a tabela realista de 14 de dezembro. Aprovada pelo jogador no mesmo dia.
 
 | Classe | Modelo | Referência GTA V | Massa relativa | 0–100 km/h | Máxima | Marcha-atrás | 60–0 km/h | 100–0 km/h |
