@@ -531,7 +531,13 @@ def exercise_delete(probe):
         assert hover["dragged"] == state["pending"] == weapon
         state = probe.tap(key)
         assert not state["pending"] and state["primary"] == weapon and state["view"] == 1
-    _, state = probe.drag("hotbar", 0, "ground", -2)
+    # The open inventory shows weapons in equipment and shortcuts from key 3.
+    shortcut = state["hot3"]
+    hover, state = probe.drag("hotbar", 2, "ground", -2)
+    assert shortcut and hover["dragged"] == state["pending"] == shortcut
+    assert not probe.tap("E")["pending"]
+    probe.run(f"unbound {shortcut}")
+    _, state = probe.drag("equipment", 0, "ground", -2)
     assert state["pending"] == weapon
     assert not probe.tap("E")["pending"]
     probe.run(f"unbound {weapon}")
@@ -706,7 +712,7 @@ def main():
             f"-abslog={folder / 'field.log'}", f"-ShadyportBayProbe={folder / 'field.cmd'}", "-ShadyportFieldTest",
         ]
         if args.delete_items:
-            command.remove("-NoSaveConfig")
+            command[command.index("-NoSaveConfig")] = "-MultiprocessSaveConfig"
             command.append(f"-GameUserSettingsINI={folder / 'GameUserSettings.ini'}")
         if args.dual:
             command.append("-ShadyportKeys")

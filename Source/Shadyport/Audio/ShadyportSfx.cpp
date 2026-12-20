@@ -540,7 +540,8 @@ namespace ShadyportSfx
             {TEXT("Tambor_Liga"),2,.13f},
             {TEXT("Tambor_Volta"),1,.13f},
             {TEXT("Tambor_Destino"),1,.13f},
-            {TEXT("Tambor_Dispara"),2,.13f}
+            {TEXT("Tambor_Dispara"),2,.13f},
+            {TEXT("Tambor_Aviso"),1,.13f}
         };
         static_assert(UE_ARRAY_COUNT(MenuSounds)==int32(EMenu::Count));
         USoundWave* MenuTake(EMenu Cue,int32 Take)

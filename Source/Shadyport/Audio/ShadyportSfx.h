@@ -55,7 +55,7 @@ namespace ShadyportSfx
     }
 
     // Menu sounds of the Tambor family (Tools/build_tambor_audio.py). Shared by the menu, Settings, map and shops.
-    enum class EMenu : uint8 { None, Move, Tab, Value, Latch, Back, Place, Fire, Count };
+    enum class EMenu : uint8 { None, Move, Tab, Value, Latch, Back, Place, Fire, DeleteWarning, Count };
     void Menu(const UObject* Owner,EMenu Cue,bool bTravelling=false);
     void WarmMenu(UWorld* World);
     inline void MenuCue(const UObject* Owner,bool bConfirm) { Menu(Owner,bConfirm ? EMenu::Latch : EMenu::Move); }

@@ -488,7 +488,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
             if (Runner.bConfirmDelete)
             {
                 FieldPendingDelete=Pressed;
-                ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Latch);
+                ShadyportSfx::Menu(this,ShadyportSfx::EMenu::DeleteWarning);
             }
             else
             {

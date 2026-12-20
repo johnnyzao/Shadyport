@@ -1,0 +1,16 @@
+{
+  "context": "One inventory delete warning UI sound",
+  "node_type": "sfx",
+  "model_id": "eleven_text_to_sound_v2",
+  "prompt": "Single half-second game UI warning for irreversible item deletion. Catchy urgent double chirp, DAH-dum! Two quick descending pitched brass electronic pulses, second lower and slightly longer, crisp mechanical latch attack, tense dry buzzy edge, tightly damped ending. Close, isolated, immediate onset. No speech, no music, no ambience, no repeats.",
+  "takes": [
+    {
+      "id": "rCwzVA9dJliyxYGPIs1E",
+      "price": {
+        "credits": 8.3325,
+        "price_cents": 0.1515,
+        "cost_fiat_currency": "usd"
+      }
+    }
+  ]
+}
