@@ -377,7 +377,7 @@ void AShadyportCharacter::UpdateClearance(FRotator Look)
 }
 void AShadyportCharacter::StartFire()
 {
-    if (const auto* OwnerPC=Cast<AShadyportPlayerController>(Controller); OwnerPC && OwnerPC->CashDirection) return;
+    if (const auto* OwnerPC=Cast<AShadyportPlayerController>(Controller); OwnerPC && OwnerPC->bCashTaking) return;
     if (const auto* PC=Cast<AShadyportPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FShadyportBlockShop::EmptyHands(*this)) return;
     if (Utility)

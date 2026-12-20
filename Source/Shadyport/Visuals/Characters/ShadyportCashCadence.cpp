@@ -39,7 +39,7 @@ namespace ShadyportCashCadence
     double Phase(const AShadyportCharacter& Runner)
     {
         const auto* PC=Cast<AShadyportPlayerController>(Runner.GetController());
-        if (!PC || PC->GetPawn()!=&Runner || PC->CashDirection>=0 || PC->CashWeight<=0 || !PC->CashAmount) return -1.;
+        if (!PC || PC->GetPawn()!=&Runner || !PC->bCashTaking || PC->CashWeight<=0 || !PC->CashAmount) return -1.;
         return FMath::Clamp((Runner.GetWorld()->GetTimeSeconds()-PC->CashStart)/Duration,0.,1.);
     }
 

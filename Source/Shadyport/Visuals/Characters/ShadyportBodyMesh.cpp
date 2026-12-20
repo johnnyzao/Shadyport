@@ -412,103 +412,6 @@ namespace
         const FVector Calf=Pose[End].GetLocation()-Pose[Mid].GetLocation();
         TransformBranch(Pose,Ref,Mid,FQuat::FindBetweenVectors(Calf,Origin+Axis*Distance-Knee),Pose[Mid].GetLocation());
     }
-    template<class TMemory>
-    void HoldCash(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Cash,
-        const FTransform& Body,float Height,float Weight,bool bTwoHands)
-    {
-        static const FName Palms[2][4]={
-            {TEXT("clavicle_l"),TEXT("middle_01_l"),TEXT("index_01_l"),TEXT("pinky_01_l")},
-            {TEXT("clavicle_r"),TEXT("middle_01_r"),TEXT("index_01_r"),TEXT("pinky_01_r")}};
-        static const FName Twists[2][2]={
-            {TEXT("lowerarm_twist_02_l"),TEXT("lowerarm_twist_01_l")},
-            {TEXT("lowerarm_twist_02_r"),TEXT("lowerarm_twist_01_r")}};
-        static const FName Digits[2][5][3]={
-            {{TEXT("index_01_l"),TEXT("index_02_l"),TEXT("index_03_l")},
-             {TEXT("middle_01_l"),TEXT("middle_02_l"),TEXT("middle_03_l")},
-             {TEXT("ring_01_l"),TEXT("ring_02_l"),TEXT("ring_03_l")},
-             {TEXT("pinky_01_l"),TEXT("pinky_02_l"),TEXT("pinky_03_l")},
-             {TEXT("thumb_01_l"),TEXT("thumb_02_l"),TEXT("thumb_03_l")}},
-            {{TEXT("index_01_r"),TEXT("index_02_r"),TEXT("index_03_r")},
-             {TEXT("middle_01_r"),TEXT("middle_02_r"),TEXT("middle_03_r")},
-             {TEXT("ring_01_r"),TEXT("ring_02_r"),TEXT("ring_03_r")},
-             {TEXT("pinky_01_r"),TEXT("pinky_02_r"),TEXT("pinky_03_r")},
-             {TEXT("thumb_01_r"),TEXT("thumb_02_r"),TEXT("thumb_03_r")}}};
-        const auto Point=[&](const FVector& Offset) { return Body.InverseTransformPosition(Cash.TransformPositionNoScale(Offset)); };
-        const FVector Forward=Body.InverseTransformVectorNoScale(Cash.GetUnitAxis(EAxis::X));
-        const FVector Across=Body.InverseTransformVectorNoScale(Cash.GetUnitAxis(EAxis::Y));
-        const FVector Up=Body.InverseTransformVectorNoScale(Cash.GetUnitAxis(EAxis::Z));
-        for (int32 I=bTwoHands ? 0 : 1;I<2;++I)
-        {
-            const auto& Arm=Arms[I];
-            const int32 Wrist=Ref.FindBoneIndex(Arm.End), Elbow=Ref.FindBoneIndex(Arm.Lower);
-            const int32 Shoulder=Ref.FindBoneIndex(Arm.Upper), Clavicle=Ref.FindBoneIndex(Palms[I][0]);
-            const int32 Middle=Ref.FindBoneIndex(Palms[I][1]), Index=Ref.FindBoneIndex(Palms[I][2]), Pinky=Ref.FindBoneIndex(Palms[I][3]);
-            if (!Pose.IsValidIndex(Wrist) || !Pose.IsValidIndex(Elbow) || !Pose.IsValidIndex(Shoulder) ||
-                !Pose.IsValidIndex(Clavicle) || !Pose.IsValidIndex(Middle) || !Pose.IsValidIndex(Index) || !Pose.IsValidIndex(Pinky)) continue;
-
-            const double Side=I==0 ? -1. : 1.;
-            const FVector Outer=Across*Side;
-            const FVector Aim=Pose[Middle].GetLocation()-Pose[Wrist].GetLocation();
-            const FVector Thumb=Pose[Index].GetLocation()-Pose[Pinky].GetLocation();
-            const FQuat PalmLocal=Pose[Wrist].GetRotation().Inverse()*FRotationMatrix::MakeFromXY(Aim,Thumb).ToQuat();
-            // A thin bundle rests on the palm. Thicker bundles use opposing end grips.
-            const FVector ThumbUp=(Up*(bTwoHands ? .96 : .40)+Outer*(bTwoHands ? .28 : .92)).GetSafeNormal();
-            const FVector Contact=bTwoHands ? FVector(-1.,Side*8.6,FMath::Max(-2.,-.24*Height)) :
-                FVector(-1.,2.7,-.5*Height-1.1);
-            const FVector CashWrist=Point(Contact)-Forward*Aim.Size();
-            const FVector Target=FMath::Lerp(Pose[Wrist].GetLocation(),CashWrist,double(Weight));
-            const FVector Collar=Pose[Clavicle].GetLocation();
-            const FVector ShoulderLine=Pose[Shoulder].GetLocation()-Collar;
-            const FVector Protracted=ShoulderLine+Forward*4.*Weight+Up*2.*Weight;
-            TransformBranch(Pose,Ref,Clavicle,FQuat::FindBetweenVectors(ShoulderLine,Protracted),Collar);
-
-            TMemory Bend;
-            Reach(Pose,Ref,Arm,Target,Outer*.72-Up,Weight,0.,0.,Bend,0.,true);
-            const FVector WristLocation=Pose[Wrist].GetLocation();
-            const FVector Forearm=(WristLocation-Pose[Elbow].GetLocation()).GetSafeNormal();
-            const FVector ThumbPlane=FVector::VectorPlaneProject(ThumbUp,Forearm).GetSafeNormal();
-            const FVector Sagittal=FVector::VectorPlaneProject(Forward,ThumbPlane).GetSafeNormal();
-            const double Pitch=FMath::Atan2(ThumbPlane|(Forearm^Sagittal),Forearm|Sagittal);
-            const double Deviation=FMath::Asin(FMath::Clamp(Forward|ThumbPlane,-1.,1.));
-            const FVector PalmForward=FQuat(ThumbPlane,FMath::Clamp(Pitch,-1.2,1.2)).RotateVector(Forearm);
-            const FVector Fingers=(PalmForward+ThumbPlane*FMath::Tan(FMath::Clamp(Deviation,-.40,.40))).GetSafeNormal();
-            const FQuat Start=Pose[Wrist].GetRotation();
-            const FVector Before=FVector::VectorPlaneProject((Start*PalmLocal).GetAxisY(),Forearm).GetSafeNormal();
-            const double DesiredRoll=FMath::Atan2(Forearm|(Before^ThumbPlane),Before|ThumbPlane);
-            const double SafeRoll=FMath::Clamp(DesiredRoll,-1.65,1.65);
-            const FQuat Limit(Forearm,SafeRoll-DesiredRoll);
-            const FQuat DesiredPalm=FRotationMatrix::MakeFromXY(Limit.RotateVector(Fingers),Limit.RotateVector(ThumbUp)).ToQuat();
-            const FQuat End=DesiredPalm*PalmLocal.Inverse();
-            const FQuat Turn=FQuat::Slerp(Start,End,Weight)*Start.Inverse();
-            for (int32 J=0;J<2;++J)
-            {
-                const int32 Bone=Ref.FindBoneIndex(Twists[I][J]);
-                if (Pose.IsValidIndex(Bone))
-                    TransformBranch(Pose,Ref,Bone,FQuat(Forearm,SafeRoll*Weight*(J+1)/3.),Pose[Bone].GetLocation());
-            }
-            TransformBranch(Pose,Ref,Wrist,Turn.GetNormalized(),WristLocation);
-
-            const FVector Along=DesiredPalm.GetAxisX(), Thumbward=DesiredPalm.GetAxisY(), In=DesiredPalm.GetAxisZ()*Side;
-            const FVector FrontEdge=Point(FVector(3.5,0,0));
-            for (int32 Digit=0;Digit<UE_ARRAY_COUNT(Digits[I]);++Digit)
-            {
-                for (int32 J=0;J<3;++J)
-                {
-                    const int32 Bone=Ref.FindBoneIndex(Digits[I][Digit][J]);
-                    if (!Pose.IsValidIndex(Bone)) continue;
-                    const FVector Position=Pose[Bone].GetLocation();
-                    const double PastEdge=FMath::SmoothStep(-2.,1.,(Position-FrontEdge)|Forward);
-                    const double Curl=FMath::DegreesToRadians(4.+(J+1)*((bTwoHands ? 17. : 14.)*PastEdge));
-                    const FVector Direction=Digit==4
-                        ? (Along*.72+Thumbward*(.48-.42*J)+In*(.35+.24*J)).GetSafeNormal()
-                        : Along*FMath::Cos(Curl)+In*FMath::Sin(Curl);
-                    const FVector Current=Pose[Bone].GetRotation().GetAxisX()*Arm.Side;
-                    const FQuat Close=FQuat::FindBetweenNormals(Current,Direction);
-                    TransformBranch(Pose,Ref,Bone,FQuat::Slerp(FQuat::Identity,Close,Weight).GetNormalized(),Position);
-                }
-            }
-        }
-    }
 
     void AlignSeatedPalm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 I,
         FVector Forward,FVector Across,const FVector* RimOutside=nullptr)
@@ -1485,10 +1388,9 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     const auto* Runner=Cast<AShadyportCharacter>(GetOwner());
     FTransform CashCentre;
     float CashHeight=0.f, CashWeight=0.f;
-    bool bCashTwoHands=false;
     const bool bCash=bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
         Runner->OnFootNow() && !Runner->Downed() && !CarFloored(*Runner) && !IsSimulatingPhysics() &&
-        Runner->CashGrip(CashCentre,CashHeight,CashWeight,bCashTwoHands);
+        Runner->CashGrip(CashCentre,CashHeight,CashWeight);
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->Ride &&
         !Runner->Out() && !IsSimulatingPhysics())
     {
@@ -2638,9 +2540,6 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                     if (I==Shoulder || Ref.BoneIsChildOf(I,Shoulder)) Animated[I].AddToTranslation(Residual);
             }
         }
-        else if (CashWeight>.001f)
-            HoldCash<FBendMemory>(Animated,Ref,CashCentre,GetComponentTransform(),CashHeight,
-                FMath::Clamp(CashWeight,0.f,1.f),bCashTwoHands);
     }
     Super::FinalizeBoneTransform();
 }

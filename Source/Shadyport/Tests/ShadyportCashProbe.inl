@@ -1,10 +1,11 @@
     // Included at the end of CashTick so the probe can sample the updated meshes.
     static const bool bCashProbe=FParse::Param(FCommandLine::Get(),TEXT("CashProbe"));
-    if (!bCashProbe || bCashHome) return;
+    if (!bCashProbe) return;
 
     struct FCashProbeStep
     {
-        FKey Key;
+        bool bRefill;
+        int32 Start;
         int32 Table;
         int32 Total;
         int32 Instances;
@@ -13,16 +14,13 @@
         const TCHAR* Shot;
     };
     static const FCashProbeStep Steps[]={
-        {EKeys::E,500000,550000,50,5,true,nullptr},
-        {EKeys::E,550000,550000,50,5,false,TEXT("full-table.png")},
-        {EKeys::R,500000,550000,50,5,false,nullptr},
-        {EKeys::R,0,550000,0,5,true,nullptr},
-        {EKeys::E,25000,25000,3,3,false,TEXT("partial-table.png")},
-        {EKeys::R,0,25000,0,3,false,nullptr},
-        {EKeys::E,10000,10000,1,1,false,nullptr},
-        {EKeys::R,0,10000,0,1,false,nullptr},
-        {EKeys::E,5000,5000,1,1,false,nullptr},
-        {EKeys::R,0,5000,0,1,false,nullptr},
+        // One pickup, four held in a row, two held from one end of the table to the other, a short table, the loose bundles and a refill.
+        {false,-1,2050000,2100000,41,5,false,TEXT("one-taken.png")},
+        {false,-1,1850000,2100000,37,5,true,nullptr},
+        {false,1700000,1600000,1950000,32,5,true,nullptr},
+        {false,765000,715000,1115000,14,5,false,TEXT("short-table.png")},
+        {false,15000,0,415000,0,2,false,TEXT("empty-table.png")},
+        {true,-1,2050000,2515000,41,5,false,nullptr},
     };
     struct FCashProbeState
     {
@@ -34,6 +32,7 @@
         bool bStarted=false;
         bool bReleased=false;
         bool bSawGrip=false;
+        bool bStartShot=false;
         int32 Capture=0;
         bool bFailed=false;
     };
@@ -77,7 +76,7 @@
             FRotator(0.,Facing.Yaw,0.));
         SetControlRotation(Facing);
         Probe.bPositioned=true;
-        Probe.Deadline=ProbeTime+5.;
+        Probe.Deadline=ProbeTime+30.;
         return;
     }
     if (ProbeTime>Probe.Deadline)
@@ -92,32 +91,37 @@
         if (!bCashNear || FScreenshotRequest::IsScreenshotRequested()) return;
         if (Probe.Step==0)
         {
-            if (CashBalance || PocketCash() || CashPile->GetInstanceCount())
+            if (CashBalance!=CashDeskSim::Cap || PocketCash() || CashPile->GetInstanceCount()!=CashDeskSim::Slots)
             {
-                Fail(TEXT("practice table and pocket must start empty"));
+                Fail(TEXT("the practice table must start full and the pocket empty"));
                 return;
             }
-            for (int32 I=0;I<11;++I)
+            if (!Probe.Shots.IsEmpty() && !Probe.bStartShot)
             {
-                Press(EKeys::T,IE_Pressed);
-                Press(EKeys::T,IE_Released);
+                Probe.bStartShot=true;
+                Runner.SetActorHiddenInGame(true); // The runner covers half of the table.
+                FScreenshotRequest::RequestScreenshot(Probe.Shots/TEXT("full-table.png"),true,false);
+                return;
             }
         }
-        if (Step.Key==EKeys::E && Step.Total<550000)
+        Runner.SetActorHiddenInGame(false);
+        if (Step.Start>=0 && CashBalance!=Step.Start)
         {
-            ResetPatioInventory(Runner);
-            if (!GrantFieldCash(Step.Total))
-            {
-                Fail(TEXT("could not seed the partial practice bundle"));
-                return;
-            }
+            CashBalance=Step.Start;
+            bCashDirty=true;
+            return;
         }
-        if (CashBalance+PocketCash()!=Step.Total || !Press(Step.Key,IE_Pressed))
+        if (Step.bRefill)
+        {
+            Press(EKeys::T,IE_Pressed);
+            Press(EKeys::T,IE_Released);
+        }
+        if (CashBalance+PocketCash()!=Step.Total || !Press(EKeys::E,IE_Pressed))
         {
             Fail(TEXT("wrong starting funds or key was not consumed"));
             return;
         }
-        if (!Step.bHold) Press(Step.Key,IE_Released);
+        if (!Step.bHold) Press(EKeys::E,IE_Released);
         Probe.bStarted=true;
         Probe.bReleased=!Step.bHold;
         Probe.bSawGrip=false;
@@ -130,15 +134,15 @@
         Fail(TEXT("a transfer did not conserve credits"));
         return;
     }
-    if (Step.Key==EKeys::R && CashAmount && CashWeight>0)
+    if (CashAmount && CashWeight>0)
     {
         const double Phase=ShadyportCashCadence::Phase(Runner);
-        if (!Probe.Shots.IsEmpty() && Probe.Step==2 && !FScreenshotRequest::IsScreenshotRequested())
+        if (!Probe.Shots.IsEmpty() && Probe.Step==0 && !FScreenshotRequest::IsScreenshotRequested())
         {
             constexpr double Beats[]={.38,.50,94./151.};
             if (Probe.Capture<3 && Phase>=Beats[Probe.Capture])
             {
-                const FString Filename=FString::Printf(TEXT("withdraw-%d.png"),++Probe.Capture);
+                const FString Filename=FString::Printf(TEXT("pickup-%d.png"),++Probe.Capture);
                 FScreenshotRequest::RequestScreenshot(Probe.Shots/Filename,false,false);
             }
         }
@@ -154,7 +158,7 @@
         static FDelegateHandle Pending;
         if (Pending.IsValid()) FCoreDelegates::OnEndFrame.Remove(Pending);
         Pending=FCoreDelegates::OnEndFrame.AddLambda([Weak=TWeakObjectPtr<AShadyportCharacter>(&Runner),
-            Folder=Probe.Skin,SampleStep=Probe.Step,bPutting=Step.Key==EKeys::E,ProbeTime,Desk,
+            Folder=Probe.Skin,SampleStep=Probe.Step,ProbeTime,Desk,
             Amount=CashHand->IsVisible() ? CashAmount : 0,Weight=CashWeight,HeightCm=CashHeight,CentrePose=CashCentre,bCaptured=false]() mutable
         {
             // Removing this delegate inside the callback destroys its captured folder.
@@ -164,7 +168,7 @@
             auto* Pawn=Weak.Get();
             if (!Pawn || !Pawn->GetMesh()) return;
             auto& Body=*Pawn->GetMesh();
-            ShadyportPoseSkin::Dump(*Pawn,Body,Folder,bPutting ? TEXT("deposit") : TEXT("withdraw"),SampleStep,ProbeTime);
+            ShadyportPoseSkin::Dump(*Pawn,Body,Folder,TEXT("withdraw"),SampleStep,ProbeTime);
             for (USceneComponent* Child:Body.GetAttachChildren())
             {
                 if (!Child || !Child->ComponentHasTag(TEXT("ShadyportStreet")) || !Cast<USkeletalMeshComponent>(Child)) continue;
@@ -187,9 +191,8 @@
     {
         FTransform Grip;
         float HeightCm=0.f,Weight=0.f;
-        bool bTwoHands=false;
-        if (!Runner.CashGrip(Grip,HeightCm,Weight,bTwoHands) || HeightCm<=0.f || Weight<=0.f ||
-            bTwoHands!=(Step.Key==EKeys::E && Step.Bundle>2) || CashHand->GetInstanceCount()!=Step.Bundle)
+        if (!Runner.CashGrip(Grip,HeightCm,Weight) || HeightCm<=0.f || Weight<=0.f ||
+            CashHand->GetInstanceCount()!=Step.Bundle)
         {
             Fail(TEXT("the visible bundle has an invalid grip or note count"));
             return;
@@ -199,11 +202,12 @@
     if (CashBalance!=Step.Table) return;
     if (!Probe.bReleased)
     {
-        Press(Step.Key,IE_Released);
+        Press(EKeys::E,IE_Released);
         Probe.bReleased=true;
     }
-    if (CashAmount || CashDirection) return;
-    if (!Probe.bSawGrip || CashHand->GetInstanceCount() || CashWeight || CashPile->GetInstanceCount()!=Step.Instances)
+    if (CashAmount || bCashTaking) return;
+    if (!Probe.bSawGrip || CashHand->GetInstanceCount() || CashWeight || CashPile->GetInstanceCount()!=Step.Instances ||
+        CashLoose->GetInstanceCount()!=ShadyportCashRules::Count(Step.Table%ShadyportCashRules::Stack))
     {
         Fail(TEXT("the final meshes or sampled grip did not match the transfer"));
         return;

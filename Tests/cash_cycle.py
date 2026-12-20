@@ -20,16 +20,12 @@ ROOT = OUTPUT.parent
 PROJECT = ROOT / "Shadyport.uproject"
 PATIO = "/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit"
 EXPECTED = [
-    (1, 500000, 50000, 50),
-    (2, 550000, 0, 50),
-    (3, 500000, 50000, 50),
-    (4, 0, 550000, 0),
-    (5, 25000, 0, 3),
-    (6, 0, 25000, 0),
-    (7, 10000, 0, 1),
-    (8, 0, 10000, 0),
-    (9, 5000, 0, 1),
-    (10, 0, 5000, 0),
+    (1, 2050000, 50000, 41),
+    (2, 1850000, 250000, 37),
+    (3, 1600000, 350000, 32),
+    (4, 715000, 400000, 14),
+    (5, 0, 415000, 0),
+    (6, 2050000, 465000, 41),
 ]
 
 
@@ -45,7 +41,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine-root", type=Path, help="Override the Unreal Engine installation")
     parser.add_argument("--skin", action="store_true", help="Record the visible body every frame for amplitudes.py and pele.py")
-    parser.add_argument("--capture", action="store_true", help="Save full and partial table screenshots")
+    parser.add_argument("--capture", action="store_true", help="Save full and empty table screenshots")
     parser.add_argument("--timeout", type=int, default=240, help="Unreal process timeout in seconds")
     args = parser.parse_args()
     if not os.environ.get("SHADYPORT_TESTAR"):
@@ -84,17 +80,17 @@ def main():
     samples = re.findall(r"CASH_PROBE CHECK step=(\d+) table=(\d+) pocket=(\d+) pile=(\d+)", contents)
     actual = [tuple(map(int, sample)) for sample in samples]
     deltas = [int(value) for value in re.findall(r"CASH_TRANSFER delta=(-?\d+)", contents)]
-    expected_deltas = [50000] * 11 + [-50000] * 11 + [25000, -25000, 10000, -10000, 5000, -5000]
+    expected_deltas = [-50000] * 8 + [-15000, -50000]
     if (result.returncode or "CASH_PROBE PASS" not in contents or "CASH_PROBE FAIL" in contents
             or actual != EXPECTED or deltas != expected_deltas):
         raise SystemExit(f"Cash cycle failed (Unreal exit {result.returncode}, checkpoints {actual}, "
                          f"deltas {deltas}). See {log}")
     if args.capture:
-        for name in ("full-table.png", "partial-table.png"):
+        for name in ("full-table.png", "one-taken.png", "short-table.png", "empty-table.png"):
             shot = run / name
             if not shot.is_file() or not shot.stat().st_size:
                 raise SystemExit(f"Missing screenshot {shot}")
-    print("PASS PÃ¡tio cash cycle: 550,000, 25,000, 10,000 and 5,000 in both directions")
+    print("PASS Pátio cash pickup: full table by default, 465,000 picked up from stacks and loose bundles, and one refill")
 
 
 if __name__ == "__main__":

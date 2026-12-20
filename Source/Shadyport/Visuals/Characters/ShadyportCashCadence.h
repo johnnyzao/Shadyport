@@ -13,7 +13,7 @@ namespace ShadyportCashCadence
     constexpr double Take=.22+.56*(1.-.73);
     constexpr double Stowed=104.5/151.;
 
-    // Normalised time shared by the body, stack and worn bag. Negative outside a withdrawal.
+    // Normalised time shared by the body, stack and worn bag. Negative outside a pickup.
     struct FGripSurface
     {
         struct FInfluence { int32 Bone; FVector Local; double Weight; };
