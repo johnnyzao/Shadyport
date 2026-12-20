@@ -63,6 +63,9 @@ $own=[Threading.Mutex]::new($false,"Local\Shadyport-Compilar-$(Get-Key $Project)
 $slot=$null
 $held=$false
 $code=1
+$bulk=Join-Path $PSScriptRoot 'Bulk.py'
+$bulkRoot=Split-Path -Parent $Project
+$registered=$false
 try {
     $held=Wait-Mutex $own 0
     if (!$held) {
@@ -95,6 +98,11 @@ try {
                 Start-Sleep -Seconds 1
             }
         }
+        $standard=($Target -eq 'ShadyportEditor' -and $Configuration -eq 'Development' -and !$ExtraArgs.Count)
+        $operation=if ($standard) { 'inicio' } else { 'verificar' }
+        & python $bulk $operation --root $bulkRoot --pid $PID
+        if ($LASTEXITCODE) { throw 'Bulk: build deferred. Check Tools/Bulk.py estado.' }
+        $registered=$standard
         $env:DOTNET_ROOT=$dotnet.DirectoryName
         $env:DOTNET_MULTILEVEL_LOOKUP='0'
         $env:DOTNET_ROLL_FORWARD='LatestMajor'
@@ -116,6 +124,11 @@ try {
         [PSCustomObject]@{Started=$started;Code=$code} | ConvertTo-Json | Set-Content -LiteralPath $last -Encoding utf8
     }
 } finally {
+    if ($registered) {
+        $result=if ($code -eq 0) { 'sucesso' } else { 'falha' }
+        & python $bulk $result --root $bulkRoot --pid $PID
+        if ($LASTEXITCODE) { $code=1 }
+    }
     if ($slot) { $slot.ReleaseMutex(); $slot.Dispose() }
     if ($held) { $own.ReleaseMutex() }
     $own.Dispose()

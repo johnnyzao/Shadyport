@@ -89,6 +89,23 @@ public static class Fake {
     Confirm ($next.ExitCode -eq 0) 'The queue stayed locked after a session was killed.'
     $d=@(Read-Trace | Where-Object Copy -eq 'd')
     Confirm (($d.Kind -join ',') -eq 'start,end,start,end') 'The orphaned build overlapped with the next one.'
+    $bulk=Join-Path $PSScriptRoot '../Tools/Bulk.py'
+    foreach ($id in 'one','two') {
+        & python $bulk editar --root "$fixture/a" --sessao $id
+        if ($LASTEXITCODE) { throw 'Registration failed.' }
+    }
+    $before=@(Read-Trace).Count
+    $blocked=Start-Build a
+    Wait-Run $blocked
+    Confirm ($blocked.ExitCode -ne 0 -and @(Read-Trace).Count -eq $before) 'Incomplete batch reached compiler.'
+    foreach ($id in 'one','two') {
+        & python $bulk pronto --root "$fixture/a" --sessao $id
+        if ($LASTEXITCODE) { throw 'Ready failed.' }
+    }
+    $batch=Start-Build a
+    Wait-Run $batch
+    $status=& python $bulk estado --root "$fixture/a"
+    Confirm ($batch.ExitCode -eq 0 -and @($status -match ' testar ').Count -eq 2) 'Batch result not shared.'
     'Build queue checks passed.'
 } finally {
     foreach ($run in $runs) { if (!$run.HasExited) { $run.Kill() } }

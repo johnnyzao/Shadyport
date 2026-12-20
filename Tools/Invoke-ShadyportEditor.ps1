@@ -30,6 +30,7 @@ if (!$Build) {
     }
     & $check -WaitOnly
 }
+$bulkResult=$null
 $gate=[Threading.Mutex]::new($false, 'Local\ShadyportEditorStartup')
 try {
     try { $null=$gate.WaitOne() } catch [Threading.AbandonedMutexException] { }
@@ -37,6 +38,10 @@ try {
         if ($Build) {
             if ($ArgumentList -contains '-NoMutex') { throw 'ShadyportEditor requires the UnrealBuildTool mutex.' }
             if ($ArgumentList -notcontains '-WaitMutex') { $ArgumentList+='-WaitMutex' }
+            $bulk=Join-Path $PSScriptRoot 'Bulk.py'
+            & python $bulk inicio --root $root --pid $PID
+            if ($LASTEXITCODE) { throw 'Bulk: build deferred. Check Tools/Bulk.py estado.' }
+            $bulkResult='falha'
             $pending=Join-Path $root 'Intermediate/ShadyportEditor.pending'
             [void][IO.Directory]::CreateDirectory((Split-Path -Parent $pending))
             for ($attempt=1; $attempt -le 2; $attempt++) {
@@ -61,6 +66,7 @@ try {
                     if ($ArgumentList -notcontains '-NoUBTMakefiles') { $ArgumentList+='-NoUBTMakefiles' }
                 }
             }
+            $bulkResult='sucesso'
             return
         }
         $dll=& $check
@@ -76,7 +82,14 @@ try {
             Start-Sleep -Milliseconds 250
         }
         if (!$loaded) { throw "Unreal exited before loading $($dll.Name). Exit code $($proc.ExitCode)." }
-    } finally { $gate.ReleaseMutex() }
+    } finally {
+        try {
+            if ($Build -and $bulkResult) {
+                & python $bulk $bulkResult --root $root --pid $PID
+                if ($LASTEXITCODE) { throw 'Bulk: could not record build result.' }
+            }
+        } finally { $gate.ReleaseMutex() }
+    }
 } finally { $gate.Dispose() }
 if ($Wait) { $proc.WaitForExit() }
 return $proc
