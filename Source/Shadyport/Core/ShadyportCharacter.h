@@ -85,6 +85,7 @@ public:
     float CrosshairSpread() const { return MovementSpread(); }
     // Looking through the Crag's scope, and the mouse scale that goes with its zoom.
     bool ScopeView() const;
+    void StepScopeZoom(int32 Direction);
     float LookScale() const;
     double ShotAge() const { return Clock()-LastShotAt; }
     UPROPERTY(Replicated) bool bTucked = false;
@@ -243,6 +244,9 @@ public:
 private:
     void LoadMatchSettings();
     ShadyportPerspective::FShoulder Shoulder;
+    void UpdateScopeZoom(float DeltaSeconds);
+    int32 ScopeZoomLevel=0;
+    float ScopeCurrentFov=ShadyportPerspective::ScopeFov;
     void UpdateShoulder(float DeltaSeconds);
     // Tight corners pull the lens into the head: the own body is hidden from the owner until it clears.
     void SetOwnBodyHidden(bool bHide);

@@ -562,6 +562,7 @@ bool AShadyportCharacter::HasCase() const
 void AShadyportCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    UpdateScopeZoom(DeltaSeconds);
 #if !UE_BUILD_SHIPPING
     if (FShadyportDamageNet::Enabled()) FShadyportDamageNet::Tick(*this);
 #endif

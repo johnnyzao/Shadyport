@@ -23,6 +23,12 @@ namespace ShadyportPerspective
     // Scope view of the Crag (19 Dec 2026): past this much of the aim, the lens leaves the shoulder for the head.
     // Its height follows the held weapon, not the low eye: crouched, the eye drops below the barrel.
     inline constexpr float ScopeAt=.9f, ScopeFov=30.f;
+    inline constexpr float ScopeZoomFovs[]={30.f,18.f,10.f};
+    inline constexpr int32 ScopeZoomLevels=UE_ARRAY_COUNT(ScopeZoomFovs);
+    inline float ScopeZoomFov(int32 Level)
+    {
+        return ScopeZoomFovs[FMath::Clamp(Level,0,ScopeZoomLevels-1)];
+    }
     inline bool Scoped(int32 Design,float ShoulderAim) { return Design==3 && ShoulderAim>=ScopeAt; }
     // 0 as the eye reaches the glass, 1 once the zoom has settled.
     inline float ScopeBlend(float ShoulderAim) { return FMath::Clamp((ShoulderAim-ScopeAt)/(1.f-ScopeAt),0.f,1.f); }

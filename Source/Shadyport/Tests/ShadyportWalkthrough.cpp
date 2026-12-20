@@ -2113,7 +2113,10 @@ namespace ShadyportWalkthrough
             case 9:
                 if (Now-Changed<.7) break;
                 Key(EKeys::J,false);
-                if (Runner.DesignIndex()!=3 || Runner.Pendant!=1 || Runner.Ammo()>=Runner.Capacity()) return Finish(false);
+                // SyncMagazines gives a newly equipped Crag its own full magazine.
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW Crag design=%d charm=%d ammo=%d/%d"),
+                    Runner.DesignIndex(),Runner.Pendant,Runner.Ammo(),Runner.Capacity());
+                if (Runner.DesignIndex()!=3 || Runner.Pendant!=1 || Runner.Ammo()!=Runner.Capacity()) return Finish(false);
                 Photo(TEXT("FalesiaView.png"));
                 break;
             case 10:
@@ -2122,6 +2125,16 @@ namespace ShadyportWalkthrough
             case 11:
             {
                 // The scope looks from the head, the server shoots from the same lens, and the glass has cleared.
+                static int32 ZoomStep=0;
+                if (ZoomStep==8)
+                {
+                    if (Runner.Aim>.005f) break;
+                    if (Runner.ScopeView() || Runner.LookScale()!=1.f) return Finish(false);
+                    Key(EKeys::RightMouseButton,true);
+                    ++ZoomStep;
+                    Changed=Now;
+                    break;
+                }
                 if (Now-Changed<.8 || Runner.Aim<.999f) break;
                 FMinimalViewInfo Lens;
                 Runner.CalcCamera(0,Lens);
@@ -2137,7 +2150,29 @@ namespace ShadyportWalkthrough
                     bRaised,Raised/Before,Runner.LookScale()/Before,Runner.Sensitivity);
                 if (!bRaised || !FMath::IsNearlyEqual(Raised/Before,1.05f,.001f) || !FMath::IsNearlyEqual(Runner.LookScale(),Before,.0001f) ||
                     Runner.Sensitivity!=Mouse) return Finish(false);
-                if (!Runner.ScopeView() || Off>.1 || FMath::Abs(Lens.FOV-30.f)>.1f) return Finish(false);
+                if (!Runner.ScopeView() || Off>.1) return Finish(false);
+                constexpr float Expected[]={30,18,10,10,18,30,30,18};
+                const float Target=ZoomStep==9 ? 30.f : Expected[ZoomStep];
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW ZOOM step=%d fov=%.2f scale=%.4f design=%d"),ZoomStep,Lens.FOV,Before,Runner.DesignIndex());
+                if (Runner.DesignIndex()!=3 || FMath::Abs(Lens.FOV-Target)>.1f ||
+                    !FMath::IsNearlyEqual(Before,FMath::Tan(FMath::DegreesToRadians(Target*.5f))/FMath::Tan(FMath::DegreesToRadians(47.f)),.001f))
+                    return Finish(false);
+                if (ZoomStep==7)
+                {
+                    Key(EKeys::RightMouseButton,false);
+                    ++ZoomStep;
+                    Changed=Now;
+                    break;
+                }
+                if (ZoomStep<7)
+                {
+                    const FKey Wheel=(ZoomStep<3 || ZoomStep==6) ? EKeys::MouseScrollUp : EKeys::MouseScrollDown;
+                    Key(Wheel,true);
+                    Key(Wheel,false);
+                    ++ZoomStep;
+                    Changed=Now;
+                    break;
+                }
                 Photo(TEXT("CragScope.png"));
                 break;
             }
@@ -2154,14 +2189,21 @@ namespace ShadyportWalkthrough
                 // The barrel stays under the lens, standing and crouched, or the tracer would come from above.
                 static int32 Pose=0;
                 Key(EKeys::LeftMouseButton,false);
-                if (Now-Changed<1.6) break;
+                // The single-round Crag drops the scope to reload. Aim again after chambering.
+                if (!Pose && (Runner.ReloadUntil || !Runner.Ammo()))
+                {
+                    Key(EKeys::RightMouseButton,false);
+                    break;
+                }
+                Key(EKeys::RightMouseButton,true);
+                if (Now-Changed<1.6 || Runner.Aim<.999f) break;
                 FMinimalViewInfo Lens;
                 Runner.CalcCamera(0,Lens);
                 const double Below=Lens.Location.Z-FShadyportScopeTest::Barrel(Runner).Z;
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW scope_barrel crouched=%d below=%.1f height=%.1f"),int32(Runner.bIsCrouched),Below,
                     Lens.Location.Z-Runner.GetActorLocation().Z+Runner.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
                 if (!Runner.ScopeView() || Runner.bIsCrouched!=(Pose>0) || Below<3. || Below>40.) return Finish(false);
-                if (!Pose) { Pose=1; Runner.Crouch(); Changed=Now; break; }
+                if (!Pose) { Pose=1; Key(EKeys::LeftControl,true); Changed=Now; break; }
                 Changed=Now; ++Step; break;
             }
             case 14:
@@ -2173,7 +2215,7 @@ namespace ShadyportWalkthrough
                 break;
             }
             case 15:
-                Runner.UnCrouch();
+                Key(EKeys::LeftControl,false);
                 Key(EKeys::LeftMouseButton,false);
                 Key(EKeys::RightMouseButton,false);
                 if (Runner.Aim>.005f) break;

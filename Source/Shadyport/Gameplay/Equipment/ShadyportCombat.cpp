@@ -472,7 +472,25 @@ float AShadyportCharacter::LookScale() const
 {
     // Through the glass, the same hand movement crosses the same share of the screen, times the player's own scope sensitivity.
     if (!ScopeView()) return 1.f;
-    return ShadyportSettings::ScopeSensitivity()*FMath::Tan(FMath::DegreesToRadians(ShadyportPerspective::ScopeFov*.5f))/FMath::Tan(FMath::DegreesToRadians(BaseFov*.5f));
+    return ShadyportSettings::ScopeSensitivity()*FMath::Tan(FMath::DegreesToRadians(ScopeCurrentFov*.5f))/FMath::Tan(FMath::DegreesToRadians(BaseFov*.5f));
+}
+
+void AShadyportCharacter::StepScopeZoom(int32 Direction)
+{
+    ScopeZoomLevel=FMath::Clamp(ScopeZoomLevel+Direction,0,ShadyportPerspective::ScopeZoomLevels-1);
+}
+
+void AShadyportCharacter::UpdateScopeZoom(float Dt)
+{
+    if (ScopeView())
+    {
+        ScopeCurrentFov=FMath::FInterpTo(ScopeCurrentFov,ShadyportPerspective::ScopeZoomFov(ScopeZoomLevel),Dt,16.f);
+    }
+    else
+    {
+        ScopeZoomLevel=0;
+        ScopeCurrentFov=ShadyportPerspective::ScopeFov;
+    }
 }
 
 void AShadyportCharacter::UpdateShoulder(float DeltaSeconds)
@@ -516,6 +534,7 @@ void AShadyportCharacter::KeepAimPoint()
 void AShadyportCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
 {
     Super::CalcCamera(Dt,View);
+    const bool bScoped=ScopeView();
     if (Ride)
     {
         const auto* PC=Cast<AShadyportPlayerController>(Controller);
@@ -544,7 +563,7 @@ void AShadyportCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
         View.Location=ShoulderCamera(Eye,Look,Aim,Shoulder.Side());
         // In a tight corner the lens falls back to the eye: hide the own body instead of looking out of the head.
         SetOwnBodyHidden(FVector::DistSquared(View.Location,Eye)<FMath::Square(88.));
-        View.FOV=ScopeView() ? FMath::Lerp(45.f,ShadyportPerspective::ScopeFov,ShadyportPerspective::ScopeBlend(Aim)) : BaseFov-9.f*Aim;
+        View.FOV=bScoped ? FMath::Lerp(45.f,ScopeCurrentFov,ShadyportPerspective::ScopeBlend(Aim)) : BaseFov-9.f*Aim;
         return;
     }
     const FVector Anchor=GetActorLocation();

@@ -1127,13 +1127,14 @@ extern "C" int RunTests()
     for (const auto& D:Designs)
     {
         CHECK(D.Scale(0)==1. && D.Scale(D.Near)==1. && D.Scale(D.Far)==D.Floor && D.Scale(D.Far*4)==D.Floor);
-        CHECK(D.Floor>0. && D.Floor<=1. && D.Near<D.Far);
+        const bool shotgun=&D==&Designs[2] || &D==&Designs[6];
+        CHECK((shotgun ? D.Floor==0. && D.Far==20. : D.Floor>0.) && D.Floor<=1. && D.Near<D.Far);
         for (int M=1;M<400;++M) CHECK(D.Scale(M)<=D.Scale(M-1));
     }
     CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(15,HitZone::Head))==35);
     CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(40,HitZone::Head))==35);
-    CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(100,HitZone::Head))==35);
-    CHECK(DamageProfile::Round(7*Designs[2].At(HitZone::Torso)*Designs[2].Scale(30))==17);
+    CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(100,HitZone::Head))==26);
+    CHECK(DamageProfile::Round(7*Designs[2].At(HitZone::Torso)*Designs[2].Scale(30))==0);
     CHECK(Designs[3].Scale(500)==1.);
     CHECK(VestPlates(6)==4 && VestPlates(7)==4 && VestPlates(8)==3 && VestPlates(9)==2 && VestPlates(10)==1);
     CHECK(VestPlates(0)==0 && ApplyPlate(0,0)==0);

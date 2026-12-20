@@ -555,6 +555,12 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
             if (auto* Voice=FindComponentByClass<UShadyportVoiceComponent>()) Voice->Release(Key);
         if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
+        // Consume each wheel notch before hotbar shortcuts or remapped actions see it.
+        if (Runner && (Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown) && Runner->ScopeView())
+        {
+            if (Args.Event==IE_Pressed) Runner->StepScopeZoom(Key==EKeys::MouseScrollUp ? 1 : -1);
+            return true;
+        }
         if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>(); GS && GS->Block && GS->Block->Shop.Open())
         {
             if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up || Key==EKeys::Left || Key==EKeys::Right)))
