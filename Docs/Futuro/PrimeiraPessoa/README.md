@@ -1,6 +1,6 @@
 # Futuro · Primeira pessoa
 
-**Retirada do jogo a 18 de dezembro de 2026, por decisão do jogador.** Desenhar armas e modelos para duas câmaras estava a atrasar a produção. O Shadyport passa a ser jogado só em terceira pessoa. Esta pasta guarda as decisões que tomámos sobre a primeira pessoa, para as recuperar se a ideia voltar. Não guarda visuais.
+**Retirada do jogo a 18 de dezembro de 2026, por decisão do jogador.** Desenhar armas e modelos para duas câmaras estava a atrasar a produção. O Shadyport passa a ser jogado só em terceira pessoa. Esta pasta guarda as decisões que tomámos sobre a primeira pessoa, para as recuperar se a ideia voltar. O [estudo da Reflex 02 na Breaker](Reflex02/README.md) inclui capturas do Unreal e o protótipo arquivado a 20 de dezembro de 2026.
 
 O código completo está no commit `113ac6f` (último antes da remoção). Para o recuperar, parte desse commit e dos ficheiros listados em [Onde estava o código](#onde-estava-o-código).
 
