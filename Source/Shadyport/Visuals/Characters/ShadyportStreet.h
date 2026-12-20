@@ -44,7 +44,7 @@ namespace ShadyportStreet
     // A part modelled on the rest pose of a street body copies the driver's bones exactly like the body does.
     void Follow(USkeletalMeshComponent& Part,USkeletalMeshComponent& Leader);
     // Invisible skeleton of every runner. It drives poses, hits and falls.
-    inline constexpr const TCHAR* Driver=TEXT("/Game/Shadyport/Pessoas/Ladrao1024/Alfaiataria/SK_Ladrao");
+    inline constexpr const TCHAR* Driver=TEXT("/Game/Shadyport/Pessoas/Ladrao1024/Alfaiataria/Firme/SK_Ladrao");
     inline const FName WornTag=TEXT("ShadyportStreetWorn");
     TArray<uint8> Pack(const FLook& Look);
     bool Unpack(const TArray<uint8>& Data,FLook& Look);
