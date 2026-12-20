@@ -4,6 +4,7 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportContact.h"
 #include "ShadyportCar.h"
+#include "ShadyportBodyMesh.h"
 #include "AnimationRuntime.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -264,6 +265,40 @@ void ShadyportShot::Resolve(UWorld* World,const FVector& Start,const FVector& En
     }
 }
 
+FVector ShadyportShoulderCover::Crown(const AShadyportCharacter& Shooter)
+{
+    // The hit volume reaches 13.3 cm above the centre, so 5 cm stay exposed over the line.
+    const auto Head=HeadVolume(Shooter);
+    FVector Top=Head.Centre+FVector(0,0,8.*Head.Scale);
+    // Never above the approved weapon and camera height, even with a stale bone pose.
+    const auto* Capsule=Shooter.GetCapsuleComponent();
+    const double Feet=Capsule->GetComponentLocation().Z-Capsule->GetScaledCapsuleHalfHeight();
+    if (const auto* Body=Cast<UShadyportBodyMesh>(Shooter.GetMesh())) Top.Z=FMath::Min(Top.Z,Feet+Body->ShoulderHeight());
+    return Top;
+}
+
+bool ShadyportShoulderCover::Over(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Eye,const FVector& Target,
+    const FCollisionQueryParams& Geometry,FVector& From,double Age)
+{
+    if (!Shooter.bIsCrouched || Shooter.Ride || !Shooter.Present() || !Shooter.GetActorEnableCollision()) return false;
+    From=Crown(Shooter);
+    if (From.Z<Eye.Z+1.) return false;
+    const FVector Above(Eye.X,Eye.Y,From.Z);
+    const FVector Goal=Target-(Target-From).GetSafeNormal()*.1;
+    return !World.LineTraceTestByChannel(Eye,Above,ECC_Visibility,Geometry)
+        && !World.LineTraceTestByChannel(Above,From,ECC_Visibility,Geometry)
+        && !World.LineTraceTestByChannel(Above,Goal,ECC_Visibility,Geometry)
+        && [&]
+        {
+            // The same contact resolver as the shot, with car panes and rewound chassis.
+            FHitResult Hit;
+            uint8 Kind=0;
+            uint64 Address=0;
+            ShadyportContact::Resolve(&World,From,Goal,Geometry,Hit,Kind,Address,false,Age);
+            return !Hit.bBlockingHit;
+        }();
+}
+
 // Fix the corner ray against scenery before considering any damage volumes.
 // A player may shorten the ray, but cannot open a route around an obstacle.
 bool ShadyportShoulderCover::ResolveView(UWorld& World,const AShadyportCharacter& Shooter,
@@ -291,7 +326,15 @@ bool ShadyportShoulderCover::ResolveView(UWorld& World,const AShadyportCharacter
     const bool Edge=Obstacle.bBlockingHit && !Obstacle.bStartPenetrating &&
         Obstacle.Distance+.1<FVector::Distance(Eye,Path.Goal) && FMath::Abs(Obstacle.ImpactNormal.Z)<=.35 &&
         !Cast<AShadyportCar>(Obstacle.GetActor());
-    if (Edge && Shooter.Present() && Shooter.GetActorEnableCollision())
+    FVector Top;
+    const bool Covered=Obstacle.bBlockingHit && !Obstacle.bStartPenetrating &&
+        Obstacle.Distance+.1<FVector::Distance(Eye,Path.Goal);
+    const bool Raised=Covered && Over(World,Shooter,Eye,Path.Goal,Geometry,Top,Age);
+    if (Raised) Path.Origin=Top;
+    Path.Low=Covered && (Cast<AShadyportCar>(Obstacle.GetActor()) ||
+        !World.LineTraceTestByChannel(FVector(Eye.X,Eye.Y,FMath::Max(Eye.Z,Lens.Z)),
+            Path.Goal-(Path.Goal-Eye).GetSafeNormal()*.1,ECC_Visibility,Geometry));
+    if (Edge && !Raised && Shooter.Present() && Shooter.GetActorEnableCollision())
     {
         FVector From=Shoulder(Shooter,Eye,Lens,Right);
         const auto Pose=Capture(Shooter);
@@ -317,7 +360,7 @@ bool ShadyportShoulderCover::ResolveView(UWorld& World,const AShadyportCharacter
         }
     }
 
-    if (Edge)
+    if (Edge && !Raised)
     {
         ShadyportShot::Resolve(&World,Path.Origin,Path.Goal,Query,Hit,Kind,Address,Age);
         if (!Hit.bBlockingHit && Background.bBlockingHit)
@@ -335,9 +378,9 @@ bool ShadyportShoulderCover::ResolveView(UWorld& World,const AShadyportCharacter
     const FVector Visible=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
     if (FVector::DotProduct(Visible-Eye,End-Lens)<=0.) return false;
     FHitResult Cover;
-    ShadyportShot::Resolve(&World,Eye,Visible,Query,Cover,Material,Part,Age);
+    ShadyportShot::Resolve(&World,Path.Origin,Visible,Query,Cover,Material,Part,Age);
     if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() ||
-        Cover.Distance+.1<FVector::Distance(Eye,Visible)))
+        Cover.Distance+.1<FVector::Distance(Path.Origin,Visible)))
     {
         Hit=Cover;
         Kind=Material;

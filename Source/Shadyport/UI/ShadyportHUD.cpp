@@ -558,7 +558,8 @@ void AShadyportHUD::DrawHUD()
                 const FVector Screen=Canvas->Project(Blocked ? FVector(Cover.ImpactPoint) : Path.Goal);
                 float BlockX=Screen.X,BlockY=Screen.Y;
                 const float CentreOfSightX=Canvas->SizeX*.5f,CentreOfSightY=Canvas->SizeY*.5f;
-                const bool SideWall=Blocked && FMath::Abs(Cover.ImpactNormal.Z)<=.35 && Screen.Z>0 &&
+                // Cars and low cover show the real contact, below the sight.
+                const bool SideWall=Blocked && !Path.Low && FMath::Abs(Cover.ImpactNormal.Z)<=.35 && Screen.Z>0 &&
                     BlockX>=R && BlockX<=Canvas->SizeX-R;
                 if (SideWall)
                 {

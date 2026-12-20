@@ -4,6 +4,7 @@
 #include "ShadyportShot.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 
 namespace ShadyportShoulderCover
 {
@@ -24,6 +25,14 @@ namespace ShadyportShoulderCover
         return ShoulderAtOffset(Shooter,Eye,Right,FVector::DotProduct(Camera-Eye,Right));
     }
 
+    // Upper part of the damageable head, the highest point a crouched shooter exposes.
+    FVector Crown(const AShadyportCharacter& Shooter);
+
+    // Low cover blocks the eyes but leaves the head exposed. The line above the eyes must
+    // be free too, so a full-height corner never opens through a leaning head.
+    bool Over(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Eye,const FVector& Target,
+        const FCollisionQueryParams& Geometry,FVector& From,double Age=0.);
+
     // A free barrel needs one segment. If the animated muzzle is recessed
     // behind cover, meet the exposed line just before the obstruction.
     inline FVector TrailJoin(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Barrel,
@@ -39,7 +48,22 @@ namespace ShadyportShoulderCover
         FHitResult Edge,Body,Check;
         if (!Obstructed(Barrel,Edge)) return Barrel;
         const FVector From=Obstructed(Eye,Body) ? ShoulderAtOffset(Shooter,Eye,Right,Offset) : Eye;
-        if (Obstructed(From,Check)) return Barrel;
+        if (Obstructed(From,Check))
+        {
+            // Over low cover the shot leaves from the head. Lift the trail to that line
+            // before the obstruction, or it would be drawn through the bonnet.
+            FCollisionQueryParams Geometry=Query;
+            for (TActorIterator<AShadyportCharacter> It(&World);It;++It) Geometry.AddIgnoredActor(*It);
+            FVector Top;
+            const FVector Short=Contact-(Contact-Eye).GetSafeNormal()*2.;
+            if (!Over(World,Shooter,Eye,Short,Geometry,Top)) return Barrel;
+            for (double Share : {.92,.65,.35})
+            {
+                const FVector Near=FMath::ClosestPointOnSegment(Barrel+(Contact-Barrel).GetSafeNormal()*Edge.Distance*Share,Top,Contact);
+                if (!World.LineTraceTestByChannel(Barrel,Near,ECC_Visibility,Query) && !Obstructed(Near,Check)) return Near;
+            }
+            return Barrel;
+        }
         const FVector Direction=(Contact-From).GetSafeNormal();
         const double Depth=FVector::DotProduct(Barrel-From,Direction);
         for (double Share : {.92,.65,.35})
@@ -73,6 +97,8 @@ namespace ShadyportShoulderCover
     {
         FVector Origin,Goal;
         bool Shoulder;
+        // The obstruction sits below the sight: a car, or cover the raised line clears.
+        bool Low=false;
     };
 
     bool ResolveView(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Eye,const FVector& Lens,

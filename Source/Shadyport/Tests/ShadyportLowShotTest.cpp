@@ -49,10 +49,12 @@ struct FShadyportLowShotTest
             // Settle the crouch blend that sets the height of the shoulder camera.
             auto* Pose=CastChecked<UShadyportBodyMesh>(Runner->GetMesh());
             Pose->UpdateLocomotion(EShadyportLowMove::None,bLow,0,0,0,FVector::ZeroVector,2.f);
+            Pose->RefreshBoneTransforms();
             if (!FMath::IsNearlyEqual(Pose->ShoulderHeight(),bLow ? 139.f : 160.f,.1f)) bPassed=false;
             const double Half=Runner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 
             bool CheckedBlocked=false,CheckedOpen=false;
+            int32 Raised=0;
             Runner->bBotEast=false;
             // Returns whether the car took the shot, with the panes under the reticle already broken.
             // Seen: the reticle was on the car. Side: the line from the body to the same aim point meets it,
@@ -84,6 +86,13 @@ struct FShadyportLowShotTest
                 ShadyportContact::Resolve(World,Eye,Seen,
                     FCollisionQueryParams(SCENE_QUERY_STAT(LowShotTest),false,Runner),Body,Kind,Address);
                 bSide=Body.GetActor()==Car;
+                // Crouched, the exposed head clears a bonnet that only covers the eyes.
+                if (bSide && bLow)
+                {
+                    FCollisionQueryParams Geometry(SCENE_QUERY_STAT(LowShotOver),false,Runner);
+                    FVector Top;
+                    if (ShadyportShoulderCover::Over(*World,*Runner,Eye,Seen,Geometry,Top)) { bSide=false; ++Raised; }
+                }
                 // Confirm damage with a real opponent on the camera ray, then remove
                 // them so the remaining fleet sweep still measures vehicle contacts.
                 AShadyportCharacter* Opponent=nullptr;
@@ -132,6 +141,7 @@ struct FShadyportLowShotTest
             {
                 if (!Car->SelectFleetCar(Model)) { bPassed=false; continue; }
                 int32 Clear=0,Beside=0,Mismatch=0,On=0,Lost=0,Tucked=0;
+                Raised=0;
                 for (const double Gap:{170.,220.,300.})
                 for (const float Aim:{0.f,1.f})
                 for (const double Yaw:{60.,75.,90.,105.,120.})
@@ -144,10 +154,10 @@ struct FShadyportLowShotTest
                     if (bSeen) { ++On; Lost+=!bHit; }
                     else { ++Clear; Beside+=bSide; Mismatch+=(bHit!=bSide); }
                 }
-                const bool bOk=Clear>Beside && Beside>0 && On>0 && !Mismatch && !Lost;
+                const bool bOk=Clear>Beside && (Beside>0 || (bLow && Raised>0)) && On>0 && !Mismatch && !Lost;
                 bPassed&=bOk;
-                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_LOWSHOT_MODEL %s low=%d side=%.0f model=%d clear=%d beside=%d mismatch=%d on=%d lost=%d tucked=%d"),
-                    bOk ? TEXT("PASS") : TEXT("FAIL"),int(bLow),Side,Model,Clear,Beside,Mismatch,On,Lost,Tucked);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_LOWSHOT_MODEL %s low=%d side=%.0f model=%d clear=%d beside=%d mismatch=%d on=%d lost=%d tucked=%d raised=%d"),
+                    bOk ? TEXT("PASS") : TEXT("FAIL"),int(bLow),Side,Model,Clear,Beside,Mismatch,On,Lost,Tucked,Raised);
             }
 
             bPassed&=CheckedBlocked && CheckedOpen;
@@ -289,13 +299,59 @@ struct FShadyportLowShotTest
             bool bCeiling=true;
             if (bLow)
             {
-                // The wall covers the eyes regardless of overhead clearance.
+                // A wall that only covers the eyes leaves the head exposed: the shot clears it,
+                // unless a ceiling closes the space above the head. A taller wall covers the head too.
+                const FVector Top=ShadyportShoulderCover::Crown(*Runner);
                 auto* Low=Block(Post+FVector(0,80,54),FVector(45,5,54));
-                const bool bCovered=!Shoot(Down,0,bSeen,bSide,bFired) && bSeen && bFired;
-                auto* Slab=Block(Post+FVector(0,0,115),FVector(40,40,3));
-                bCeiling=bCovered && !Shoot(Down,0,bSeen,bSide,bFired) && bSeen && bFired;
+                const bool bOver=Shoot(Down,0,bSeen,bSide,bFired) && bSeen && bFired;
+                auto* Slab=Block(Post+FVector(0,0,(Top.Z-Ground)*.5+(Runner->ShotOrigin().Z-Ground)*.5),FVector(40,40,3));
+                const bool bShut=!Shoot(Down,0,bSeen,bSide,bFired) && bSeen && bFired;
                 Slab->Destroy();
                 Low->Destroy();
+                const double Tall=Top.Z-Ground+12.;
+                auto* High=Block(Post+FVector(0,80,Tall*.5),FVector(45,5,Tall*.5));
+                const bool bCovered=!Shoot(Down,0,bSeen,bSide,bFired) && bSeen && bFired;
+                High->Destroy();
+
+                // Both directions over the low wall: the crouched shooter hits, and an opponent
+                // aiming at the exposed head hits back. Behind the tall wall neither can.
+                bool bDuel=true;
+                const FVector Spot=Post+FVector(0,1500,96);
+                // Keep the parked car out of the line between the two players.
+                const FTransform Parked=Car->GetActorTransform();
+                Car->SetActorLocation(Garage-FVector(0,0,6000),false,nullptr,ETeleportType::TeleportPhysics);
+                for (const bool bTall : {false,true})
+                {
+                    auto* Cover=bTall ? Block(Post+FVector(0,80,Tall*.5),FVector(45,5,Tall*.5)) : Block(Post+FVector(0,80,54),FVector(45,5,54));
+                    auto* Enemy=World->SpawnActor<AShadyportCharacter>(Spot,FRotator(0,-90,0));
+                    if (!Enemy) { bDuel=false; Cover->Destroy(); break; }
+                    Enemy->BotNumber=2;
+                    Enemy->bBotEast=true;
+                    Enemy->StartLife(Spot,FRotator(0,-90,0));
+                    Enemy->PrimaryDesign=0;
+                    Enemy->bCompact=false;
+                    Enemy->Armor=Runner->Armor=0;
+                    Enemy->ShieldUntil=Runner->ShieldUntil=0;
+                    Enemy->HP=Runner->HP=100;
+                    Runner->Charge=Runner->Capacity();
+                    Runner->ServerReady=Runner->EquipUntil=Runner->ReloadUntil=0;
+                    const FVector Lens=Runner->ShoulderCamera(Runner->ShotOrigin(),FRotator(0,90,0),1.f,1.f);
+                    Runner->ResolveAttempt((Spot+FVector(0,0,20)-Lens).Rotation(),1,1,1);
+                    Enemy->Charge=Enemy->Capacity();
+                    Enemy->ServerReady=Enemy->EquipUntil=Enemy->ReloadUntil=0;
+                    Enemy->ResolveAttempt((ShadyportShoulderCover::Crown(*Runner)-Enemy->ShotOrigin()).Rotation(),0,0);
+                    const bool Ok=(Enemy->HP<100)!=bTall && (Runner->HP<100)!=bTall;
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_LOWSHOT_DUEL %s tall=%d hp=%d return_hp=%d"),
+                        Ok ? TEXT("PASS") : TEXT("FAIL"),int(bTall),int(Enemy->HP),int(Runner->HP));
+                    bDuel&=Ok;
+                    Enemy->Destroy();
+                    Cover->Destroy();
+                }
+                Car->SetActorTransform(Parked,false,nullptr,ETeleportType::TeleportPhysics);
+                Runner->HP=100;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_LOWSHOT_OVER crown=%.1f eye=%.1f over=%d shut=%d covered=%d duel=%d"),
+                    Top.Z-Ground,Runner->ShotOrigin().Z-Ground,int(bOver),int(bShut),int(bCovered),int(bDuel));
+                bCeiling=bOver && bShut && bCovered && bDuel;
             }
             bPassed&=bOpen && bCorner && bCeiling;
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_LOWSHOT_COVER %s low=%d open=%d corner=%d ceiling=%d"),
