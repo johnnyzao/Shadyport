@@ -63,7 +63,7 @@ const TCHAR* ShadyportTrade::ItemName(int Id)
         TEXT("Pockets"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),
         TEXT("Fishmarket"),TEXT("Harbor"),TEXT("Shift##vest"),TEXT("Lookout"),TEXT("Riverside"),
         TEXT("Comms"),TEXT("Pathfinder"),TEXT("Dockhand"),TEXT("Spring"),TEXT("Wrap"),
-        TEXT("Tin"),TEXT("Station 9"),TEXT("Cocaine"),TEXT("Armor plate"),TEXT("Syringe")
+        TEXT("Tin"),TEXT("Station 9"),TEXT("Cocaine"),TEXT("Armor plate"),TEXT("Syringe"),TEXT("Pills")
     };
     return Names[Valid(Id) ? Id : 0];
 }

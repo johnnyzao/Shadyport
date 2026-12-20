@@ -58,7 +58,9 @@ void AShadyportCharacter::UpdateConsumeAudio()
         if (AudioUseGroup!=INDEX_NONE) StopConsumeAudio();
         return;
     }
-    const int32 Item=Consuming>=ShadyportTrade::Lota && Consuming<=ShadyportTrade::Ribeira ? ShadyportTrade::Lota : Consuming;
+    // Pills borrow the approved Sardines mix (same Eat gesture and length) until a take of their own is approved.
+    const int32 Item=Consuming>=ShadyportTrade::Lota && Consuming<=ShadyportTrade::Ribeira ? ShadyportTrade::Lota :
+        Consuming==ShadyportTrade::Pills ? ShadyportTrade::Conserva : Consuming;
     const int32 Tenths=FMath::RoundToInt((ConsumeEnd-ConsumeStart)*10.);
     int32 Group=INDEX_NONE;
     for (int32 Index=0;Index<int32(UE_ARRAY_COUNT(RecorteClips));++Index)

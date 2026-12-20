@@ -120,6 +120,7 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Cocaína | Cocaine | Cocaína | Cocaine |
 | Placa balística | Armor plate | Placa balística | Armor plate |
 | Seringa | Syringe | Seringa lendária | Syringe |
+| Comprimidos | Pills | Analgésicos | Painkillers |
 
 ### 2.6 Locais
 

@@ -142,7 +142,7 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
         CityNotice(Runner.Downed() ? TEXT("A squad mate is reviving you") : TEXT("Use the syringe when knocked"));
         return;
     }
-    if (Id==Dobra || Id==Posto || Id==Conserva)
+    if (Id==Dobra || Id==Posto || Id==Conserva || Id==Pills)
     {
         if (Runner.HP>=100) { CityNotice(TEXT("Health full")); return; }
         if (Meals) { CityNotice(TEXT("Recovery in progress")); return; }
@@ -260,7 +260,7 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
         FieldApplying=0;
         return;
     }
-    if ((Id==Dobra || Id==Conserva || Id==Posto) && Runner->HP>=100)
+    if ((Id==Dobra || Id==Conserva || Id==Posto || Id==Pills) && Runner->HP>=100)
     {
         FieldApplying=0;
         CityNotice(TEXT("Health full   /   Item kept")); return;
@@ -269,6 +269,7 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
     {
     case Dobra: Runner->HP=FMath::Min(100,Runner->HP+15); ++Bandages; break;
     case Posto: Runner->HP=100; break;
+    case Pills: Runner->HP=FMath::Min(100,Runner->HP+25); break;
     case Conserva: Meals=6; NextHeal=Now+2; break;
     case Cocaine: CocaineUntil=Now+ShadyportTrade::CocaineBoost; CocaineReady=Now+ShadyportTrade::CocaineWait; bWaterUsed=false; break;
     case Plate: if (!Runner->ApplyArmorPlate()) { FieldApplying=0; return; } break;

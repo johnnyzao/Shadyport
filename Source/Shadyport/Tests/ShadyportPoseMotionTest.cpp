@@ -361,7 +361,8 @@ struct FShadyportPoseMotionTest
         {
             static double Start=-1.;
             static FString Skin,Shots;
-            static int32 Shot=0,Speed=0;
+            static int32 Shot=0,Speed=0,Supply=ShadyportTrade::Posto;
+            static double Seconds=5.;
             const double Now=R.Clock();
             if (!R.GetController() || R.GetWorld()->GetTimeSeconds()<2.) return;
             if (Start<0.)
@@ -369,13 +370,17 @@ struct FShadyportPoseMotionTest
                 FParse::Value(FCommandLine::Get(),TEXT("PoseSkin="),Skin);
                 FParse::Value(FCommandLine::Get(),TEXT("PoseShots="),Shots);
                 FParse::Value(FCommandLine::Get(),TEXT("MedkitSpeed="),Speed);
+                // -PoseSupply=<trade id> -PoseSupplySeconds=<s> films the same nine phases of another consumable.
+                FParse::Value(FCommandLine::Get(),TEXT("PoseSupply="),Supply);
+                FParse::Value(FCommandLine::Get(),TEXT("PoseSupplySeconds="),Seconds);
                 Start=Now+.6;
             }
-            const double Duration=FParse::Param(FCommandLine::Get(),TEXT("MedkitHeavy")) ? 5.5 : 5.;
+            const double Duration=Supply!=ShadyportTrade::Posto ? Seconds :
+                FParse::Param(FCommandLine::Get(),TEXT("MedkitHeavy")) ? 5.5 : 5.;
             const double Age=Now-Start;
             R.ConsumeStart=Start;
             R.ConsumeEnd=Start+Duration;
-            R.Consuming=Age>=0. && Age<Duration ? uint8(ShadyportTrade::Posto) : 0;
+            R.Consuming=Age>=0. && Age<Duration ? uint8(Supply) : 0;
             if (Speed>0)
             {
                 R.GetCharacterMovement()->MaxWalkSpeed=Speed;

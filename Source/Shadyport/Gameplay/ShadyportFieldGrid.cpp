@@ -37,7 +37,8 @@ namespace
         {TEXT("Medkit"),2,2,1},
         {TEXT("Cocaine"),3,1,1},
         {TEXT("Armor plate"),0,1,1},
-        {TEXT("Self-revive while knocked"),5,1,1}
+        {TEXT("Self-revive while knocked"),5,1,1},
+        {TEXT("Painkillers"),1,1,1}
     };
     static_assert(UE_ARRAY_COUNT(TradeTraits)==ShadyportTrade::Count);
     static_assert(ShadyportTrade::Count<=ShadyportFieldGrid::WeaponBase);
@@ -355,7 +356,7 @@ bool ShadyportFieldGrid::AcceptsShortcut(int32 Cell,uint8 Kind)
     case 0: return IsWeapon(Kind) && !IsPistol(Kind);
     case 1: return IsPistol(Kind);
     case 2: case 3: return Kind!=Case && Kind!=Cash && !IsAmmo(Kind) && !IsPouch(Kind) && !IsWeapon(Kind);
-    case 5: return Kind==Dobra || Kind==Posto || Kind==Conserva;
+    case 5: return Kind==Dobra || Kind==Posto || Kind==Conserva || Kind==Pills;
     default: return false;
     }
 }

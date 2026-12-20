@@ -101,9 +101,9 @@ void AShadyportGameMode::SpawnFieldCaches()
     const TArray<uint8> House={Conserva,Fonte,Cocaine,Dobra,Silk,Conserva,Calafate,Silk,Posto,Fonte,
         Norteiro,Escuta,Bica,Dobra,Fonte,Conserva};
     const TArray<uint8> Locker={Lota,Dobra,Fonte,Calafate,Dobra,Conserva,Silk,Fonte,Cocaine,Escuta,
-        Posto,Dobra,Conserva,Norteiro,Fonte,Conserva};
+        Posto,Dobra,Pills,Norteiro,Fonte,Conserva};
     const TArray<uint8> Crate={Conserva,Bica,Fonte,Dobra,Vazante,Silk,Cocaine,Fonte,Dobra,Watch,
-        Escuta,Conserva,Silk,Fonte,Dobra,Conserva};
+        Escuta,Pills,Silk,Fonte,Dobra,Conserva};
     for (const auto& Entry:ShadyportBahia::LootSites)
     {
         FVector Box=Entry.Loot();

@@ -78,6 +78,8 @@ EGesture For(int32 Item)
     case Cocaine: return EGesture::Snort;
     case Fonte: return EGesture::Drink;
     case Conserva: return EGesture::Eat;
+    // Pills: the right hand keeps the bottle at the chest, the left takes the pills to the mouth.
+    case Pills: return EGesture::Eat;
     case Posto: return EGesture::Kit;
     case Estiva: return EGesture::Repair;
     case Seringa: return EGesture::Inject;
@@ -423,7 +425,29 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
         Look={Cube,TEXT("M_foam"),FVector(.04,.006,.05),FVector(2,0,2.2),FRotator(0,0,0)}; break;
     case Fonte:    Look={Round,TEXT("M_sea"),FVector(.085,.085,.19),FVector(3,0,6),FRotator(0,0,0)}; break;
     case Conserva: Look={Round,TEXT("M_steel"),FVector(.075,.075,.10),FVector(3,0,4),FRotator(0,0,0)}; break;
-    case Posto:    Look={Cube,TEXT("M_red"),FVector(.20,.07,.14),FVector(3,-2,6),FRotator(0,0,0)}; break;
+    case Posto:
+        // The HD case closed (Assets/Equipamento/Medicos): 26 x 21 x 9 cm, stood on its side like the old placeholder
+        // block, the thin side across the palm. The red block stays as fallback.
+        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Posto/SM_Posto_Closed.SM_Posto_Closed")))
+        {
+            Holder->SetStaticMesh(Mesh);
+            Holder->EmptyOverrideMaterials();
+            Holder->SetRelativeScale3D(FVector(1));
+            Holder->SetRelativeLocationAndRotation(FVector(3,-2,6),FRotator(0,0,90));
+            return true;
+        }
+        Look={Cube,TEXT("M_red"),FVector(.20,.07,.14),FVector(3,-2,6),FRotator(0,0,0)}; break;
+    case Pills:
+        // The HD bottle (87 mm, centred, cap on +Z) upright in the grip, where the tin sits.
+        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Pills/SM_Pills.SM_Pills")))
+        {
+            Holder->SetStaticMesh(Mesh);
+            Holder->EmptyOverrideMaterials();
+            Holder->SetRelativeScale3D(FVector(1));
+            Holder->SetRelativeLocationAndRotation(FVector(3,0,4),FRotator(0,0,0));
+            return true;
+        }
+        Look={Round,TEXT("M_amber"),FVector(.058,.058,.087),FVector(3,0,4),FRotator(0,0,0)}; break;
     case Estiva:
         // The kit's screwdriver (Assets/Equipamento/Estiva/exportar_hd.py): 24 cm standing in Z, the palm on the
         // bottom of the handle and the blade above the fist; the steel bar stays as fallback.

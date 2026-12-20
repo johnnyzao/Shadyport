@@ -794,7 +794,7 @@ extern "C" int RunTests()
         Kit PlateStock;
         PlateStock.Owned=1<<Bica;
         PlateStock.Pack=Bica;
-        CHECK(Stack(Plate)==5 && Stack(Dobra)==5 && Stack(Posto)==3 && Stack(Estiva)==3 && Stack(Cocaine)==10 && Stack(Seringa)==1);
+        CHECK(Stack(Plate)==5 && Stack(Dobra)==5 && Stack(Pills)==5 && Stack(Posto)==3 && Stack(Estiva)==3 && Stack(Cocaine)==10 && Stack(Seringa)==1);
         // Five plates fill one space and the sixth opens another. Three goods leave room for a single stack.
         PlateStock.Credits=6*Price[Plate];
         for (int I=0;I<5;++I) CHECK(Order(PlateStock,Plate,3)==Ok && PlateStock.Used()==1);

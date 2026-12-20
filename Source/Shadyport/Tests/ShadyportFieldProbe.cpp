@@ -712,7 +712,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             if (!Pouch.IsEmpty() || Pack.Num()!=1) UE_LOG(LogTemp,Error,TEXT("SHADYPORT_POUCH kind %d"),Kind);
             Check(TEXT("refused"),Pouch.IsEmpty() && Pack.Num()==1);
         }
-        const int32 Accepted[]={ShadyportTrade::Estiva,ShadyportTrade::Fonte,Dobra,ShadyportTrade::Conserva,Posto,ShadyportTrade::Cocaine,Plate,Seringa,
+        const int32 Accepted[]={ShadyportTrade::Estiva,ShadyportTrade::Fonte,Dobra,ShadyportTrade::Conserva,Posto,ShadyportTrade::Cocaine,Plate,Seringa,ShadyportTrade::Pills,
             AmmoBase,AmmoBase+1,AmmoBase+2,AmmoBase+3,AmmoBase+4};
         for (const int32 Kind : Accepted)
         {
@@ -963,6 +963,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
                 !IsPistol(WeaponBase) && FreeShortcut({0,0,0,0,0,0},WeaponBase+1)==1 && !AcceptsShortcut(1,Dobra) &&
                 AcceptsShortcut(4,UtilityBase) && !AcceptsShortcut(4,Plate) &&
                 AcceptsShortcut(5,Dobra) && AcceptsShortcut(5,Posto) && AcceptsShortcut(5,Conserva) &&
+                AcceptsShortcut(5,ShadyportTrade::Pills) &&
                 !AcceptsShortcut(5,UtilityBase) && !AcceptsShortcut(5,Plate);
             const TArray<FShadyportFieldItem> Pack={{1,UtilityBase},{2,Plate}};
             const TArray<int32> Keys={0,0,2,0,1,0};

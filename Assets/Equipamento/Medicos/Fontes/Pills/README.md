@@ -1,0 +1,6 @@
+# Materiais médicos · Blender 4.5.15
+Estudo isolado. Abre index.html por HTTP no Chrome desktop. Um exemplar por lado, mesma câmara e luz. Detalhe alterna dois planos e regressa à vista geral. PBR troca o acabamento novo por cinzento neutro.
+
+Originais e referências do projeto em ../bob-nano, sem alteração dos GLB anteriores. Escala métrica, kit com 324 mm de largura e frasco com 87,1 mm de altura. A caixa conserva a geometria. No frasco substituí a etiqueta e os elementos de tinta por uma folha com 0,16 mm de espessura e canto curvado, com impressão no atlas. O âmbar é opaco. As lascas da tampa são cor, rugosidade e relevo, sem recorte da silhueta.
+
+Para reproduzir no ambiente do projeto corre run.ps1, wear.ps1, export.ps1 e check.ps1, por esta ordem, com HTTP local na porta 8768 para o último. Dependências de ../bob-medkit e ../rua-vtd. VibeTextureDesigner 0.1.0 MIT cd2ed2f5855dc8ad30f9e803f1d6fb8758ac8a28. Receitas kit.json e pills.json usam as máscaras edge_chips e cavity_dirt sobre os mapas da malha. paint.py aplica as máscaras, constrói cores, impressão, riscos, normal OpenGL e RM linear (G rugosidade, B metalicidade). Mapas 2048 px incorporados nos .blend e GLB. Three.js e fontes com licenças locais. Sem Tripo ou integração no Unreal.
