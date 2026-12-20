@@ -34,7 +34,8 @@ namespace ShadyportCarryLayers
         {
             Owner=&Actor;
             Active=Actor.GetWorld()->GetMapName().EndsWith(TEXT("Patio"));
-            Mix=0.;
+            // Starting directly in B has no previous pose to fade from.
+            Mix=Active && Enable.GetValueOnGameThread() ? 1. : 0.;
         }
         if (!Active) return;
         const auto* PC=Cast<APlayerController>(Actor.GetController());

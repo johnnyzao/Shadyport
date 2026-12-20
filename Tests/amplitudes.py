@@ -8,7 +8,8 @@ visível, e acrescenta o punho (flexão, desvio e prono-supinação) da tabela d
 O espaço do componente do Unreal (X à esquerda do corredor, Y à frente, Z para cima) passa para o do
 anatomia.js (x à esquerda, y para cima, z à frente) trocando Y e Z.
 
-Uso: python Tests/amplitudes.py <pasta> [--caso repair]
+Uso: python Tests/amplitudes.py <pasta> [--caso repair] [--strict]
+Com --strict, compara cada ângulo antes do arredondamento, sem a folga de 1°.
 """
 import math, struct, sys
 import numpy as np
@@ -21,7 +22,7 @@ ROM = dict(hipFlex=(-20, 120), hipAbd=(-25, 45), hipRot=(-40, 40), knee=(0, 150)
            ankleFlex=(-20, 50), ankleSide=(-20, 20), wristFlex=(-70, 75), wristDev=(-25, 25), wristTwist=(-95, 95),
            neckPitch=(-60, 50), neckYaw=(-75, 75), neckRoll=(-40, 40),
            spinePitch=(-35, 70), spineYaw=(-40, 40), spineRoll=(-35, 35), shoulderExt=(0, 60), shoulderRot=(-90, 70))
-SLACK = 1.0
+SLACK = 0.0 if '--strict' in sys.argv[2:] else 1.0
 
 names, bind = [], []
 for line in open(folder + '/skin_topology.txt'):

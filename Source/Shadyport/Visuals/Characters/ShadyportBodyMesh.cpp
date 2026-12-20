@@ -1562,6 +1562,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             }
         }
     }
+    double DrumCarry=0.;
     bool bSampled=false;
     // Let the crouched gait drive the free arm until the shooting pose takes over.
     const bool LowCarry=Motion.CrouchStudy() && ShootClip.Get() && Runner &&
@@ -1852,10 +1853,15 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             ShadyportReady::ApplyUp(Pose,Ref,UpHold*UpGesture*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight))),Grip,Sight,Runner->DesignIndex());
             ShadyportReady::ClearStock(Pose,Ref,Clear,FMath::Max(double(RunWeight),double(CarryStride)),Grip,Sight);
         }
-        // Anchor: carried or reloading, the hand keeps the grip it has at the sights.
-        if ((Gesto.Active() ? Gesto.Model : int32(Runner->DesignIndex()))==8 && !Runner->Utility &&
-            !Runner->ShowConsumeGesture() && !Runner->HasCase())
-            CloseGrip(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),UpGesture);
+        // Apply the weapon's sampled finger rotations before mirroring the hand.
+        // Leave the authored socket transform unchanged for both shoulders.
+        if (ShootClip.Get() && !Runner->Utility && !Runner->ShowConsumeGesture() && !Runner->HasCase())
+        {
+            const bool Drum=(Gesto.Active() ? Gesto.Model : int32(Runner->DesignIndex()))==ShadyportDrum::Design;
+            if (Drum && Runner->ReloadUntil<=Runner->Clock()) DrumCarry=UpGesture;
+            if (!Drum || DrumCarry>0.)
+                CloseGrip(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),UpGesture);
+        }
         const float Swing=HoldWeight*(1.f-ShootWeight)*float(Carried);
         if (Swing<=.001f || ShootRecoil!=0.f) CarryElbow.bValid=false;
         if (Swing>.001f && ShootRecoil==0.f)
@@ -2308,7 +2314,9 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         constexpr double Linger=.35;
         if (bDrum) FistDone=Runner->Clock();
         const double Hold=bDrum ? FMath::SmoothStep(0.,.1,DrumPhase) : FistDone>=0. ? 1.-FMath::SmoothStep(.5*Linger,Linger,Runner->Clock()-FistDone) : 0.;
-        const double Share=FMath::Max(Open.X*Hold,Open.Y*ShootWeight)*(1.-SlidePose)*(bRight ? 1.-MirrorWeight : double(MirrorWeight));
+        // Keep the wider grip through locomotion. The reload owns the fingers until release.
+        const double GripPose=FMath::Max(double(ShootWeight),DrumCarry*(1.-Hold));
+        const double Share=FMath::Max(Open.X*Hold,Open.Y*GripPose)*(1.-SlidePose)*(bRight ? 1.-MirrorWeight : double(MirrorWeight));
         if (Share<=0.) return;
         for (const TCHAR* Finger:{TEXT("thumb"),TEXT("middle"),TEXT("ring"),TEXT("pinky")})
             for (int32 Joint=1;Joint<4;++Joint)
@@ -2352,6 +2360,100 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     if (!bCash && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !Runner->Downed() &&
         !Runner->HasCase() && !IsSimulatingPhysics())
         for (const bool bRight:{true,false}) EaseFist(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),bRight);
+#if !UE_BUILD_SHIPPING
+    if (!bCash && bSampled && Runner && ShootClip.Get() && !Runner->Downed() && !Runner->ShowConsumeGesture() &&
+        !Runner->HasCase() && !CarFloored(*Runner) &&
+        (Runner->GetCharacterMovement()->IsMovingOnGround() || Runner->GetCharacterMovement()->IsFalling()))
+    {
+        // Joint limits remain active through the draw and flight. Only the ground
+        // contact solver needs support beneath the feet.
+        const double Weight=ShadyportCarryLayers::WeightFor(Runner)*
+            (1.-CrouchUpper)*(1.-SlideWeight)*(1.-Runner->TuckBlend);
+        if (Weight>.001)
+        {
+            for (const USceneComponent* Child:GetAttachChildren())
+            {
+                const auto* Worn=Cast<USkeletalMeshComponent>(Child);
+                if (!Worn || !Worn->ComponentHasTag(TEXT("ShadyportStreet")) || !Worn->GetSkeletalMeshAsset()) continue;
+                auto& Bones=GetEditableComponentSpaceTransforms();
+                const auto* Movement=Runner->GetCharacterMovement();
+                bool HasSupport=Movement->IsMovingOnGround();
+                double Floor=HasSupport ? -FMath::Clamp(double(Movement->CurrentFloor.GetDistanceToFloor()),0.,4.) : 0.;
+                // On spawn or just before landing the capsule can still be in flight
+                // while the animation already puts the toes below a nearby surface.
+                if (!HasSupport && Movement->Velocity.Z<=0.)
+                {
+                    const FVector Start=GetComponentLocation();
+                    FHitResult Hit;
+                    FCollisionQueryParams Query(SCENE_QUERY_STAT(CarryFootSupport),false,Runner);
+                    if (GetWorld()->LineTraceSingleByChannel(Hit,Start+FVector(0,0,10.),Start-FVector(0,0,16.),
+                        ECC_WorldStatic,Query) && Movement->IsWalkable(Hit))
+                    {
+                        Floor=GetComponentTransform().InverseTransformPosition(Hit.ImpactPoint).Z;
+                        HasSupport=true;
+                    }
+                }
+                const bool InitialHold=Gesto.Model==0 && !Gesto.Moving && UpLinear<.25 && !Runner->Utility && Movement->IsFalling();
+                const bool StowingRifle=Gesto.Moving && Gesto.Model==0 && Gesto.Model!=Runner->DesignIndex() && !Runner->Utility;
+                if (InitialHold || StowingRifle)
+                {
+                    const int32 ArmBone=Mesh->GetRefSkeleton().FindBoneIndex(TEXT("upperarm_r"));
+                    if (ArmBone>=0 && MirrorWeight<1.f)
+                    {
+                        const FVector Pivot=Bones[ArmBone].GetLocation();
+                        const double Out=.06*Weight*(1.-MirrorWeight)*(InitialHold ? 1. : 1.-FMath::SmoothStep(0.,.16,Gesto.Entry));
+                        TransformBranch(Bones,Mesh->GetRefSkeleton(),ArmBone,FQuat(FVector::YAxisVector,Out),Pivot);
+                    }
+                }
+                if (Gesto.Moving && Gesto.Model==4 && !Runner->Utility)
+                {
+                    const double Phase=Gesto.Time/Gesto.Gesture();
+                    const double Clearance=FMath::SmoothStep(.16,.34,Phase)*(1.-FMath::SmoothStep(.54,.77,Phase));
+                    const int32 CarryUpperBone=Mesh->GetRefSkeleton().FindBoneIndex(MirrorWeight>.5f ? TEXT("upperarm_l") : TEXT("upperarm_r"));
+                    if (CarryUpperBone>=0 && Clearance>0.)
+                        TransformBranch(Bones,Mesh->GetRefSkeleton(),CarryUpperBone,FQuat(FVector::YAxisVector,
+                            (MirrorWeight>.5f ? -.12 : .12)*Weight*Clearance),Bones[CarryUpperBone].GetLocation());
+                }
+                double Lean=0.;
+                // Bring both palms to the exchange before interpolating sockets.
+                // Keep the forearms on opposite sides and leave the gait untouched.
+                if (MirrorWeight>0.f && MirrorWeight<1.f && Gesto.Model==4 && !Runner->Utility && HeldModel.IsValid())
+                {
+                    const auto& Skeleton=Mesh->GetRefSkeleton();
+                    const int32 Chest=Skeleton.FindBoneIndex(TEXT("spine_05"));
+                    const int32 HeadBone=Skeleton.FindBoneIndex(TEXT("head"));
+                    if (HeadBone>=0 && Chest>=0)
+                        Lean=FMath::SmoothStep(10.,23.,Bones[HeadBone].GetLocation().Y-Bones[Chest].GetLocation().Y);
+                    const double Transfer=FMath::SmoothStep(0.,.275,double(MirrorWeight))*
+                        FMath::SmoothStep(0.,.275,1.-MirrorWeight)*Weight;
+                    for (int32 I=0;I<2 && Chest>=0;++I)
+                    {
+                        const int32 Wrist=Skeleton.FindBoneIndex(Arms[I].End);
+                        const int32 Finger=Skeleton.FindBoneIndex(I==0 ? TEXT("middle_01_l") : TEXT("middle_01_r"));
+                        if (Wrist<0 || Finger<0) continue;
+                        const double Side=I==0 ? 1. : -1.;
+                        const FVector Palm=FMath::Lerp(Bones[Wrist].GetLocation(),Bones[Finger].GetLocation(),.64);
+                        // Approach the barrel from outside until the stock is clear of the right palm.
+                        const double Outside=I==0 ? 7.5*(1.-FMath::SmoothStep(.47,.73,double(MirrorWeight))) : 0.;
+                        // Pass below the face while the landing clip folds the torso forward.
+                        const double Follow=FMath::SmoothStep(.59,.72,double(MirrorWeight));
+                        const FVector Goal=Bones[Chest].GetLocation()+FVector(
+                            Side*(9.-2.*Lean)+Outside*(1.-.75*Lean),40.+Side*5.+4.*Follow+6.*Lean,-4.+Side*5.-6.*Lean);
+                        const FQuat Orientation=Bones[Wrist].GetRotation();
+                        FBendMemory Bend;
+                        Reach(Bones,Skeleton,Arms[I],Bones[Wrist].GetLocation()+(Goal-Palm)*Transfer,
+                            FVector(Side*1.6,-.15,-.7),float(Transfer),0.,0.,Bend,0.,true);
+                        TransformBranch(Bones,Skeleton,Wrist,Orientation*Bones[Wrist].GetRotation().Inverse(),Bones[Wrist].GetLocation());
+                    }
+                }
+                ShadyportCarryLimits::Apply(Bones,Mesh->GetRefSkeleton(),Worn->GetSkeletalMeshAsset()->GetRefSkeleton(),
+                    Weight,ShootWeight,MirrorWeight>.5f,Floor,HasSupport,Runner->ReloadUntil>Runner->Clock());
+                PlaceHeldModel(Bones,Mesh->GetRefSkeleton());
+                break;
+            }
+        }
+    }
+#endif
     // Brine: the hand that holds it goes from the shared grip to the wrist of the stock. The model stays where it was placed.
     if (FTransform Stock; !bCash && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !Runner->Utility &&
         Estaleiro::StockGrip(Gesto.Model==INDEX_NONE ? Runner->DesignIndex() : Gesto.Model,Stock) &&
@@ -2387,50 +2489,6 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                 Bolt.TransformPosition(ShadyportBolt::Knob),50.+.5*Lift,Weight);
         }
     }
-#if !UE_BUILD_SHIPPING
-    if (!bCash && bSampled && Runner && ShootClip.Get() && !Runner->Downed() && !Runner->ShowConsumeGesture() &&
-        !Runner->HasCase() && !CarFloored(*Runner) && Runner->GetCharacterMovement()->IsMovingOnGround())
-    {
-        const double Weight=ShadyportCarryLayers::WeightFor(Runner)*FMath::SmoothStep(0.,1.,double(UpLinear))*
-            (1.-CrouchUpper)*(1.-SlideWeight)*(1.-Runner->TuckBlend);
-        if (Weight>.001)
-        {
-            for (const USceneComponent* Child:GetAttachChildren())
-            {
-                const auto* Worn=Cast<USkeletalMeshComponent>(Child);
-                if (!Worn || !Worn->ComponentHasTag(TEXT("ShadyportStreet")) || !Worn->GetSkeletalMeshAsset()) continue;
-                auto& Bones=GetEditableComponentSpaceTransforms();
-                const double Floor=-FMath::Clamp(double(Runner->GetCharacterMovement()->CurrentFloor.GetDistanceToFloor()),0.,4.);
-                ShadyportCarryLimits::Apply(Bones,Mesh->GetRefSkeleton(),Worn->GetSkeletalMeshAsset()->GetRefSkeleton(),
-                    Weight,ShootWeight,MirrorWeight>.5f,Floor);
-                PlaceHeldModel(Bones,Mesh->GetRefSkeleton());
-                // Grip offsets in model centimetres. The mirrored model turns
-                // about Y, so interpolate the two sockets with the shoulder.
-                if (auto* Held=HeldModel.Get(); Held && Held->GetAttachParent()==this &&
-                    Held->GetAttachSocketName()==NAME_None && (Runner->DesignIndex()==0 || Estaleiro::IsPistol(Runner->DesignIndex())))
-                {
-                    const double Side=2.*MirrorWeight-1.;
-                    const FVector RestOffset=Runner->DesignIndex()==0
-                        ? FMath::Lerp(FVector(3.19,-1.17,3.36),FVector(3.134,3.735,.623),double(MirrorWeight))
-                        : FVector(.35,2.*Side,0.);
-                    const FVector Sight=Runner->DesignIndex()==0
-                        ? FMath::Lerp(FVector(1.92,-3.28,-3.5),FVector(2.7,2.92,-2.21),double(MirrorWeight))
-                        : FVector(.3,2.1*Side,-.35);
-                    FTransform Relative=Held->GetRelativeTransform();
-                    Relative.AddToTranslation(Relative.GetRotation().RotateVector(FMath::Lerp(RestOffset,Sight,double(ShootWeight))*Weight));
-                    if (Runner->DesignIndex()==0)
-                    {
-                        // Roll the stock clear of the sleeve only in high carry.
-                        const FVector Turn=FMath::Lerp(FVector(-.0025,.047,.024),FVector(.42266,.18354,.2513),double(MirrorWeight));
-                        Relative.SetRotation(Relative.GetRotation()*FQuat(Turn.GetSafeNormal(),Turn.Size()*(1.-ShootWeight)*Weight));
-                    }
-                    Held->SetRelativeTransform(Relative);
-                }
-                break;
-            }
-        }
-    }
-#endif
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !bDownPose &&
         Runner->OnFootNow() && !IsSimulatingPhysics() && (Runner->Utility ||
         (Runner->ThrowPoseAge()>=0. && Runner->ThrowPoseAge()<.45)))
