@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 import winreg
+from shadyport_editor import launch_game
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = ArgumentParser()
@@ -31,7 +32,9 @@ output = ROOT / "output"
 output.mkdir(exist_ok=True)
 out = Path(tempfile.mkdtemp(prefix="lugares-rede-", dir=output))
 peers = {}
-HOST = ["driver_left", "passenger_stays", "key_takes_wheel", "key_goes_back", "outsider_gets_first_free",
+HOST = ["wind_start", "wind_ready", "spark_start", "spark_ready",
+        "ignition_forward", "ignition_reverse", "ignition_ready",
+        "driver_left", "passenger_stays", "key_takes_wheel", "key_goes_back", "outsider_gets_first_free",
         "taken_seat_refused", "click_moves", "driver_moves_while_rolling", "empty_wheel_stays_empty"]
 CLIENT = ["number_needs_picker", "picker_opens", "pointer_speed", "picker_closes", "taken_click_ignored"]
 
@@ -43,7 +46,7 @@ def start(who, url, *extra):
                f"-UserDir={out / who}", f"-abslog={out / (who + '.log')}"]
     if args.lag:
         options.append(f"-PktLag={args.lag}")
-    peers[who] = subprocess.Popen([str(editor), str(ROOT / "Shadyport.uproject"), url, *options, *extra],
+    peers[who] = launch_game([str(editor), str(ROOT / "Shadyport.uproject"), url, *options, *extra],
                                   cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
 
 

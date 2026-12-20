@@ -103,6 +103,8 @@ public:
     UPROPERTY(Replicated) float Gas = 0;
     bool Brake = false;
     double InputTime = 0;
+    double DriveReadyAt = 0;
+    void TakeWheel(AShadyportCharacter* NewDriver);
     FVector Boot() const { return GetActorLocation()-GetActorForwardVector()*BootDistance+FVector(0,0,IsMotorcycle() ? 82 : 45); }
     FVector Home() const { return GarageHome.IsSet() ? GarageHome.GetValue() : FVector(-13500,(bEast ? 11500 : -11500)+590,73); }
     void SetGarageHome(const FVector& Location) { GarageHome=Location; }

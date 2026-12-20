@@ -83,7 +83,7 @@ void AShadyportCharacter::ServerChangeSeat_Implementation(uint8 Seat)
     if (bLeavesWheel) Car->ReleaseDriver(true);
     if (Seat==0)
     {
-        Car->Driver=this;
+        Car->TakeWheel(this);
         Car->Gas=Car->Turn=0;
         Car->Brake=false;
         Car->InputTime=GetWorld()->TimeSeconds;

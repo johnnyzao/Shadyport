@@ -1,5 +1,11 @@
 # Identidade dos veículos
 
+## Arranque ao volante · 20 de dezembro de 2026
+
+O servidor bloqueia a aceleração e a marcha-atrás durante 1,5 segundos sempre que alguém assume o volante de um carro, incluindo ao voltar a entrar ou ao mudar de lugar. A direção e o travão continuam disponíveis. O carro conserva a inércia e, se o jogador mantiver o acelerador premido, arranca sem precisar de voltar a carregar. Na Wind RS e na Spark 600, o bloqueio dura 1,2 segundos (`BikeIgnitionSeconds`) sempre que o jogador assume a condução. As gravações em `Assets/Veiculos/Audio/Motas/*_KeyStart.wav` prolongam a cadência de cada motor de arranque, mantendo o tom, o clique e a combustão originais. Importam-se com `Tools/Audio/import_bike_key_start.py`.
+
+Nos sete carros, o motor pega ao fim de 1,5 segundos, quando o servidor desbloqueia o acelerador (`CarIgnitionSeconds`). As gravações `*_KeyStart.wav` em `Assets/Veiculos/Audio/Motores/` prolongam apenas o motor de arranque. O clique inicial e a passagem para o motor a trabalhar ouvem-se uma vez, à velocidade e no tom originais. Se a espera mudar, ajustar também os WAV e voltar a importá-los com `Tools/Audio/import_key_start.py`.
+
 ## Aceleração da garagem · 19 de dezembro de 2026
 
 Em `FleetProfile`, a curva por variante já inclui o efeito pretendido do peso e da tração. O Apex e o Regente pesam ambos 1,40 vezes o GT. O Apex aproveita a tração integral no arranque e perde força mais cedo. O Regente, de tração traseira, recupera melhor dos 50 aos 100. Os três desportivos de massa relativa 1,00 distinguem-se pela força do motor. A travagem mantém a calibração anterior.

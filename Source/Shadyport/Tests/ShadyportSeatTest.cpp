@@ -78,6 +78,11 @@ namespace
             Me.SetActorLocation(Car->GetActorLocation()+FVector(0,-210,25),false,nullptr,ETeleportType::TeleportPhysics);
             Me.UseCar();
             Verdict(Me.Ride==Car.Get() && Me.RideSeat==0 && Car->Driver==&Me,TEXT("outsider_gets_first_free"),*Guest);
+            Me.ServerDrive_Implementation(1,0,false);
+            Verdict(Car->Gas==0 && FMath::IsNearlyEqual(Car->DriveReadyAt-Now,1.5,.01),TEXT("ignition_forward"),*Guest);
+            Me.ServerDrive_Implementation(-1,1,true);
+            Verdict(Car->Gas==0 && Car->Turn==1 && Car->Brake,TEXT("ignition_reverse"),*Guest);
+            Me.ServerDrive_Implementation(0,0,false);
             // Straight to the server, as a modified client would ask.
             Guest->ServerChangeSeat_Implementation(0);
             Guest->ServerChangeSeat_Implementation(3);
@@ -85,8 +90,12 @@ namespace
             Next();
             return;
         case 6:
+            if (Age<1.5) return;
             // The client now sees the host at the wheel and moves beside them with the mouse.
             if (!Expect(Guest->RideSeat==1 && Car->Driver==&Me,TEXT("click_moves"))) return;
+            Me.ServerDrive_Implementation(1,0,false);
+            Verdict(Car->Gas==1,TEXT("ignition_ready"),*Guest);
+            Me.ServerDrive_Implementation(0,0,false);
             Car->Speed=900;
             Me.ServerChangeSeat_Implementation(2);
             Verdict(Me.RideSeat==2 && !Car->Driver && Car->Speed==900,TEXT("driver_moves_while_rolling"),*Guest);
@@ -94,6 +103,37 @@ namespace
         case 7:
             if (Age<2) return;
             Verdict(!Car->Driver && Guest->RideSeat==1,TEXT("empty_wheel_stays_empty"),*Guest);
+            Next();
+            return;
+        case 8:
+        case 10:
+        {
+            const int32 Variant=Stage==8 ? 8 : 9;
+            auto* Bike=World.SpawnActor<AShadyportCar>(Guest->GetActorLocation()+
+                FVector(0,Stage==8 ? 450 : -450,0),FRotator::ZeroRotator);
+            if (!Bike || !Bike->SelectFleetCar(Variant) || !Bike->IsMotorcycle())
+            {
+                UE_LOG(LogTemp,Display,TEXT("SEAT_TEST FAIL spawn bike"));
+                Stage=99;
+                return;
+            }
+            Car=Bike;
+            Me.Ride=Bike;
+            Me.RideSeat=0;
+            Bike->TakeWheel(&Me);
+            Me.ServerDrive_Implementation(1,0,false);
+            Verdict(Bike->Gas==0 && FMath::IsNearlyEqual(Bike->DriveReadyAt-Now,1.2,.01),
+                Stage==8 ? TEXT("wind_start") : TEXT("spark_start"),*Guest);
+            Next();
+            return;
+        }
+        case 9:
+        case 11:
+            if (Age<1.21) return;
+            Me.ServerDrive_Implementation(1,0,false);
+            Verdict(Car->Gas==1,Stage==9 ? TEXT("wind_ready") : TEXT("spark_ready"),*Guest);
+            Me.ServerDrive_Implementation(0,0,false);
+            if (Stage==9) { Next(); return; }
             UE_LOG(LogTemp,Display,TEXT("SEAT_TEST done"));
             Stage=99;
             return;

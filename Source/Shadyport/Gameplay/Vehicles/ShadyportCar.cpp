@@ -39,6 +39,17 @@
 
 void PlayHoodAudio(AActor* Car,bool bOpening);
 
+namespace
+{
+    constexpr float CarIgnitionSeconds=1.5f;
+    constexpr float BikeIgnitionSeconds=1.2f;
+
+    float IgnitionSeconds(const AShadyportCar& Vehicle)
+    {
+        return Vehicle.IsMotorcycle() ? BikeIgnitionSeconds : CarIgnitionSeconds;
+    }
+}
+
 // Bahia batches its drivable decks separately from buildings and retaining
 // walls. Only these boxes can supply a road plane at a vertical slab end.
 static bool BahiaDeck(const FHitResult& Hit,FTransform* Transform=nullptr)
@@ -281,6 +292,13 @@ void AShadyportCar::Park()
     ResetMotion();
     ForceNetUpdate();
 }
+void AShadyportCar::TakeWheel(AShadyportCharacter* NewDriver)
+{
+    Driver=NewDriver;
+    Gas=0;
+    DriveReadyAt=GetWorld()->TimeSeconds+IgnitionSeconds(*this);
+}
+
 void AShadyportCar::ReleaseDriver(bool bVoluntary)
 {
     const bool bStopping=Gas*Speed<0;
@@ -605,7 +623,8 @@ void AShadyportCar::Tick(float Dt)
         if (!IsValid(Driver) || Driver->Ride!=this)
         {
             // An empty wheel stays empty: passengers only take it through the seat picker.
-            Driver=Occupant(0);
+            if (auto* OccupantDriver=Occupant(0)) TakeWheel(OccupantDriver);
+            else Driver=nullptr;
         }
         if (Driver)
         {
@@ -1049,7 +1068,9 @@ void AShadyportCar::Tick(float Dt)
                 return Wave;
             };
             Idle=LoadCue(TEXT("Idle"));
-            Start=LoadCue(TEXT("Start"));
+            const bool bLegacyBike=IsMotorcycle() &&
+                !FPackageName::DoesPackageExist(TEXT("/Game/Shadyport/Audio/Motores/")+Model+TEXT("_KeyStart"));
+            Start=LoadCue(bLegacyBike ? TEXT("Start") : TEXT("KeyStart"));
             Drive=LoadCue(TEXT("Torque"));
             BassAudio->SetSound(LoadCue(TEXT("Bass")));
             ExhaustAudio->SetSound(LoadCue(TEXT("Exhaust")));
@@ -1108,9 +1129,14 @@ void AShadyportCar::Tick(float Dt)
     };
     if (auto* Start=IgnitionAudio->GetSound())
     {
-        if (Powered && !bAudioPowered && Near>.001f && V<.04f)
+        const bool bStarting=Powered && !bAudioPowered && Near>.001f && V<.04f;
+        if (bStarting)
         {
             StartRemaining=Start->GetDuration();
+            if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportSeatTest")) ||
+                FParse::Param(FCommandLine::Get(),TEXT("ShadyportCarCamera")))
+                UE_LOG(LogTemp,Display,TEXT("Ignition %s target=%.3fs total=%.3fs"),
+                    *Start->GetName(),IgnitionSeconds(*this),StartRemaining);
             IgnitionAudio->SetVolumeMultiplier(.34f*Near);
             SendMotorEcho(IgnitionAudio,.27f);
             IgnitionAudio->Play();
@@ -1121,7 +1147,7 @@ void AShadyportCar::Tick(float Dt)
             StartRemaining=0.f;
             if (IgnitionAudio->IsPlaying()) IgnitionAudio->Stop();
         }
-        StartRemaining=FMath::Max(0.f,StartRemaining-Dt);
+        if (!bStarting) StartRemaining=FMath::Max(0.f,StartRemaining-Dt);
         const float Throttle=FMath::Clamp(AudioLoad,0.f,1.f);
         const float RunningGain=Powered ? FMath::Max(1.f-FMath::Clamp(StartRemaining/.20f,0.f,1.f),
             FMath::Min(1.f,V*12.f)) : 0.f;
@@ -1305,7 +1331,7 @@ void AShadyportCharacter::ServerUseCar_Implementation(FRotator ExitView)
     if (Free>=Car->SeatCount()) return;
     RideSeat=Free;
     Ride=Car;
-    if (!Free) Car->Driver=this;
+    if (!Free) Car->TakeWheel(this);
     Car->UseSideDoor(RideSeat,GetActorLocation(),false);
     UseStart=ReloadUntil=0;
     ForceNetUpdate();
@@ -1410,7 +1436,7 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
 void AShadyportCharacter::ServerDrive_Implementation(int8 Throttle,int8 Steer,bool bBrake)
 {
     if (!Ride || !Ride->Running() || Ride->Driver!=this || Out()) return;
-    Ride->Gas=FMath::Clamp(int32(Throttle),-1,1);
+    Ride->Gas=GetWorld()->TimeSeconds<Ride->DriveReadyAt ? 0 : FMath::Clamp(int32(Throttle),-1,1);
     Ride->Turn=FMath::Clamp(int32(Steer),-1,1);
     Ride->Brake=bBrake;
     Ride->InputTime=GetWorld()->TimeSeconds;
