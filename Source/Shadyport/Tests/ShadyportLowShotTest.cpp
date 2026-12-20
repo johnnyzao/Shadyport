@@ -4,6 +4,7 @@
 
 #if !UE_BUILD_SHIPPING
 #include "ShadyportBodyMesh.h"
+#include "ShadyportShoulderCover.h"
 #include "ShadyportCar.h"
 #include "ShadyportContact.h"
 #include "ShadyportFpsRules.h"
@@ -169,6 +170,115 @@ struct FShadyportLowShotTest
                 Box->RegisterComponent();
                 return Holder;
             };
+            // The camera sees past the kiosk before the body is exposed.
+            // Verify damage in both directions, including a narrow peek.
+            for (float Side : {-1.f,1.f})
+            {
+                const FVector Eye=Runner->ShotOrigin();
+                const FVector Lens=Runner->ShoulderCamera(Eye,FRotator::ZeroRotator,1.f,Side);
+                const FVector Hip=Runner->ShoulderCamera(Eye,FRotator::ZeroRotator,0.f,Side);
+                const FVector Position=Lens+FVector(3000,0,0);
+                auto* Enemy=World->SpawnActor<AShadyportCharacter>(Position,FRotator::ZeroRotator);
+                if (!Enemy) { bPassed=false; continue; }
+                Enemy->BotNumber=2;
+                Enemy->bBotEast=true;
+                Enemy->StartLife(Position,FRotator(0,180,0));
+                Enemy->Armor=0;
+                Enemy->ShieldUntil=0;
+                const double Lateral=(Lens.Y-Eye.Y)*Side;
+                Enemy->PrimaryDesign=0;
+                Enemy->bCompact=false;
+                bool Ok=FMath::IsNearlyEqual(Lateral,64.,.1) && FMath::IsNearlyEqual((Hip.Y-Eye.Y)*Side,62.,.1);
+                for (double Edge : {70.,50.,36.,22.,-10.})
+                {
+                    auto* Wall=Block(Eye+FVector(405,(Edge-100)*Side,0),FVector(5,100,180));
+                    const FCollisionQueryParams Query(SCENE_QUERY_STAT(PeekTest),false,Runner);
+                    FHitResult Sight;
+                    World->LineTraceSingleByChannel(Sight,Lens,Position,ECC_Visibility,Query);
+                    const bool LensBlocked=Sight.GetActor()==Wall;
+                    Runner->Charge=Runner->Capacity();
+                    Runner->ServerReady=Runner->EquipUntil=Runner->ReloadUntil=0;
+                    const int32 Before=Runner->Ammo();
+                    Runner->HP=Enemy->HP=100;
+                    Runner->Armor=Enemy->Armor=0;
+                    Runner->ShieldUntil=Enemy->ShieldUntil=0;
+                    // Freeze the input, then move the opponent completely off the ray.
+                    // Check both empty space and an actual backstop beyond the opponent.
+                    if (Edge>0.)
+                    for (bool Backstop : {false,true})
+                    {
+                        auto* Panel=Backstop ? Block(Eye+FVector(4000,0,0),FVector(5,150,180)) : nullptr;
+                        const FVector End=Eye+FVector(4500,64*Side,Position.Z-Eye.Z);
+                        const auto Sample=[&](ShadyportShoulderCover::FPath& Path,FHitResult& Hit)
+                        {
+                            uint8 Material=0;
+                            uint64 Address=0;
+                            return ShadyportShoulderCover::ResolveView(*World,*Runner,Eye,Lens,FVector::RightVector,
+                                End,Query,Hit,Material,Address,Path);
+                        };
+                        ShadyportShoulderCover::FPath With,Without;
+                        FHitResult First,Second;
+                        const bool A=Sample(With,First);
+                        Enemy->SetActorLocation(Position+FVector(0,500,0));
+                        const bool B=Sample(Without,Second);
+                        Enemy->SetActorLocation(Position);
+                        const bool Open=Edge<=36.;
+                        const bool Same=A && B && With.Origin.Equals(Without.Origin,.001) &&
+                            With.Goal.Equals(Without.Goal,.001) && With.Shoulder==Without.Shoulder &&
+                            (Open ? With.Shoulder && First.GetActor()==Enemy &&
+                                (Panel ? Second.GetActor()==Panel : !Second.bBlockingHit) &&
+                                FVector::DistSquared(First.ImpactPoint,FMath::ClosestPointOnSegment(First.ImpactPoint,
+                                    Without.Origin,Without.Goal))<.01 :
+                                First.GetActor()==Wall && Second.GetActor()==Wall &&
+                                First.ImpactPoint.Equals(Second.ImpactPoint,.01));
+                        Ok&=Same;
+                        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FIXED_RAY %s low=%d side=%.0f edge=%.0f panel=%d shoulder=%d"),
+                            Same ? TEXT("PASS") : TEXT("FAIL"),int(bLow),Side,Edge,int(Backstop),int(With.Shoulder));
+                        if (Panel) Panel->Destroy();
+                    }
+                    Runner->ResolveAttempt(FRotator::ZeroRotator,1,1,Side);
+                    Enemy->Charge=Enemy->Capacity();
+                    Enemy->ServerReady=Enemy->EquipUntil=Enemy->ReloadUntil=0;
+                    const int32 ReturnAmmo=Enemy->Ammo();
+                    const FVector Exposed=Runner->GetActorLocation()+FVector(0,39.*Side,0);
+                    Enemy->ResolveAttempt((Exposed-Enemy->ShotOrigin()).Rotation(),0,0);
+                    const bool Expected=Edge<=36.;
+                    const bool Correct=Runner->Ammo()<Before && Enemy->Ammo()<ReturnAmmo && LensBlocked==(Edge==70.) &&
+                        (Enemy->HP<100)==Expected && (Runner->HP<100)==Expected;
+                    if (Expected)
+                    {
+                        // A recessed barrel behind the post, and the same shot in the open.
+                        const FVector Barrel=Eye+FVector(80,10*Side,-5);
+                        const FVector Origin=ShadyportShoulderCover::TrailJoin(*World,*Runner,Barrel,Position,
+                            Eye,FVector::RightVector,Lateral*Side);
+                        FCollisionQueryParams Geometry=Query;
+                        Geometry.AddIgnoredActor(Enemy);
+                        const bool WasBlocked=World->LineTraceTestByChannel(Barrel,Position,ECC_Visibility,Geometry);
+                        const bool Clear=!World->LineTraceTestByChannel(Origin,Position,ECC_Visibility,Geometry);
+                        FHitResult Contact;
+                        uint8 Surface=0;
+                        uint64 Part=0;
+                        ShadyportShot::Resolve(World,Origin,Position,Query,Contact,Surface,Part);
+                        const FVector Span=Position-Barrel;
+                        const double Fraction=FVector::DotProduct(Origin-Barrel,Span.GetSafeNormal2D())/Span.Size2D();
+                        const bool Level=FMath::Abs(Origin.Z-FMath::Lerp(Barrel.Z,Position.Z,Fraction))<.01;
+                        const bool Connected=Origin.Equals(Barrel) ||
+                            (FVector::DistSquared(Origin,Barrel)>=100. &&
+                             !World->LineTraceTestByChannel(Barrel,Origin,ECC_Visibility,Geometry));
+                        const bool Trail=Level && Connected && Clear && WasBlocked==(Edge>0.) && (Origin.Equals(Barrel)!=WasBlocked) &&
+                            Contact.GetActor()==Enemy;
+                        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PEEK_TRAIL %s low=%d side=%.0f edge=%.0f adjusted=%d"),
+                            Trail ? TEXT("PASS") : TEXT("FAIL"),int(bLow),Side,Edge,int(WasBlocked));
+                        Ok&=Trail;
+                    }
+                    Ok&=Correct;
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PEEK %s low=%d side=%.0f offset=%.1f edge=%.0f wall=%d hp=%d return_hp=%d"),
+                        Ok ? TEXT("PASS") : TEXT("FAIL"),int(bLow),Side,Lateral,Edge,int(LensBlocked),int(Enemy->HP),int(Runner->HP));
+                    Wall->Destroy();
+                }
+                bPassed&=Ok;
+                Enemy->Destroy();
+            }
             const FRotator Down(bLow ? -7 : -12,90,0);
             bool bSeen=false,bSide=false,bFired=false;
             const bool bOpen=Shoot(Down,0,bSeen,bSide,bFired) && bSeen;

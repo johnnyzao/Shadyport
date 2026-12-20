@@ -11,3 +11,11 @@ A [base e a Baía](../../Docs/BaiaAberta.md) são a referência do modo principa
 ## Identidade da mira
 
 - Preserva a [mira original](../../Docs/Identidade/Mira.md) como predefinição: a bolinha, também ao apontar sobre o ombro. O jogador pode trocá-la em **Definições → Mira**. Ao alterar o HUD, a câmara ou as armas, não mudes a predefinição nem a escolha guardada, e mantém válidos os códigos `FUGA…` já partilhados.
+
+### Disparo em cobertura aprovado em 20 de dezembro de 2026
+
+- Preserva o comportamento aprovado na Zona de Testes e descrito em [Câmara e tiro em cobertura](../Identidade/Camera.md). Antes de alterar estas decisões, explica ao jogador o efeito na jogabilidade e pede aprovação explícita.
+- Com posição, direção e dispersão iguais, o cenário determina a trajetória antes de testar personagens. Tirar o adversário da frente apenas prolonga o tiro até ao próximo impacto. A vantagem do ombro direito mantém-se. Para disparar pela esquina tem de haver um ponto do corpo atingível em sentido inverso e passagem livre até esse ponto. A primeira colisão válida interrompe o disparo.
+- Preserva o enquadramento da câmara de pé e agachado, os dois ombros e a precisão ao apontar durante A/D. Não uses a posição animada do cano para decidir o dano. Mantém o cano alinhado com a mira e o rasto visível desde o cano até ao impacto, sem descida artificial na esquina.
+- Nas paredes laterais, mostra a cruz vermelha sobre o obstáculo à altura da mira. Mantém a bolinha visível. Retira a cruz quando o caminho fica livre.
+- Conserva os testes ativos `Shadyport.TestLowShot` e `-ShadyportAimPoseTest` com e sem `-AimLeft`. Verifica no Unreal os resultados `FIXED_RAY`, `PEEK`, `PEEK_TRAIL` e `BORE`. Repete na Zona de Testes, parado e a alternar A/D, com e sem alvo, nos dois ombros, de pé e agachado. Confirma a cruz, o rasto em campo aberto e na esquina, o impacto e a possibilidade de resposta. Uma limpeza de testes deve conservar esta cobertura.

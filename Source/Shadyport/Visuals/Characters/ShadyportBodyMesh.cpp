@@ -1330,11 +1330,26 @@ void UShadyportBodyMesh::ApplyAim(TArrayView<FTransform> Pose,const FReferenceSk
     // Component space: +Y faces the runner's front, X is lateral and Z is up.
     const FVector Barrel=(Pose[Grip].GetRotation()*Hold).RotateVector(FVector::ForwardVector).GetSafeNormal();
     if (Barrel.Y<.2) return;
-    const double Lateral=FMath::Clamp(Barrel.X,-.95,.95);
+    // Correct the lateral bias of the held pose before mirroring. Move both
+    // arm chains together, leaving the head, camera and damage volumes alone.
+    const double Blend=FMath::SmoothStep(.35,1.,double(ShootWeight))*AimWeight*Weight;
+    const double Yaw=FMath::Clamp(FMath::Atan2(Barrel.X,Barrel.Y),
+        -FMath::DegreesToRadians(10.),FMath::DegreesToRadians(10.))*Blend;
+    const FQuat Align(FVector::UpVector,Yaw);
+    if (FMath::Abs(Yaw)>.0001)
+    {
+        static const FName Collars[]={TEXT("clavicle_l"),TEXT("clavicle_r")};
+        for (const FName Collar : Collars)
+        {
+            const int32 Joint=Ref.FindBoneIndex(Collar);
+            if (Pose.IsValidIndex(Joint)) TransformBranch(Pose,Ref,Joint,Align,Pose[Joint].GetLocation());
+        }
+    }
+    const double Lateral=FMath::Clamp(Align.RotateVector(Barrel).X,-.95,.95);
     const double Plane=FMath::Sqrt(1.-Lateral*Lateral);
     const double Rise=FMath::Clamp(FMath::Sin(FMath::DegreesToRadians(double(AimPitch))),-Plane,Plane);
     // A turn about X changes only the elevation inside the sagittal plane.
-    const double Current=FMath::Atan2(Barrel.Z,Barrel.Y);
+    const double Current=FMath::Atan2(Barrel.Z,Align.RotateVector(Barrel).Y);
     const double Target=FMath::Atan2(Rise,FMath::Sqrt(FMath::Max(0.,Plane*Plane-Rise*Rise)));
     const double Correction=FMath::Clamp(Target-Current,-FMath::DegreesToRadians(82.),FMath::DegreesToRadians(82.))*AimWeight*Weight;
     // The chest kicks up briefly after each shot, on top of the aim correction below.

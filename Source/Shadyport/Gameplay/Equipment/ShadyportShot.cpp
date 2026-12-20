@@ -1,4 +1,5 @@
 #include "ShadyportShot.h"
+#include "ShadyportShoulderCover.h"
 #include "ShadyportRewind.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportContact.h"
@@ -145,6 +146,11 @@ namespace
         return ShadyportRules::SegmentEllipsoid(From.X,From.Y,From.Z,Travel.X,Travel.Y,Travel.Z);
     }
 
+    double ShoulderHeight(const FHeadVolume& Head)
+    {
+        return Head.Centre.Z-16.*Head.Scale;
+    }
+
     double BodyFraction(const FShotPose& Runner,const FHeadVolume& Head,
                         const FVector& Start,const FVector& Delta)
     {
@@ -154,7 +160,7 @@ namespace
         // Keep the full movement radius below the shoulders. Above it only
         // the narrow neck and animated head can be struck.
         const double Neck=Head.Centre.Z-9.*Head.Scale;
-        const double Shoulders=Head.Centre.Z-16.*Head.Scale;
+        const double Shoulders=ShoulderHeight(Head);
         const double Throat=EllipsoidFraction(Start,Delta,
             FVector(Head.Centre.X,Head.Centre.Y,Neck-4.*Head.Scale),FQuat::Identity,
             FVector(8.,8.,8.)*Head.Scale);
@@ -256,4 +262,86 @@ void ShadyportShot::Resolve(UWorld* World,const FVector& Start,const FVector& En
         Kind=ShadyportContact::Stone;
         Address=0;
     }
+}
+
+// Fix the corner ray against scenery before considering any damage volumes.
+// A player may shorten the ray, but cannot open a route around an obstacle.
+bool ShadyportShoulderCover::ResolveView(UWorld& World,const AShadyportCharacter& Shooter,
+    const FVector& Eye,const FVector& Lens,const FVector& Right,const FVector& End,
+    const FCollisionQueryParams& Query,FHitResult& Hit,uint8& Kind,uint64& Address,FPath& Path,double Age)
+{
+    Path={Eye,End,false};
+    if (Lens.Equals(Eye))
+    {
+        ShadyportShot::Resolve(&World,Eye,End,Query,Hit,Kind,Address,Age);
+        return true;
+    }
+
+    FCollisionQueryParams Geometry=Query;
+    for (TActorIterator<AShadyportCharacter> It(&World);It;++It) Geometry.AddIgnoredActor(*It);
+    FHitResult Background,Obstacle;
+    uint8 Material=0;
+    uint64 Part=0;
+    uint8 BackgroundKind=0;
+    uint64 BackgroundPart=0;
+    ShadyportContact::Resolve(&World,Lens,End,Geometry,Background,BackgroundKind,BackgroundPart,true,Age);
+    if (Background.bBlockingHit) Path.Goal=Background.ImpactPoint;
+    if (FVector::DotProduct(Path.Goal-Eye,End-Lens)<=0.) return false;
+    ShadyportContact::Resolve(&World,Eye,Path.Goal,Geometry,Obstacle,Material,Part,false,Age);
+    const bool Edge=Obstacle.bBlockingHit && !Obstacle.bStartPenetrating &&
+        Obstacle.Distance+.1<FVector::Distance(Eye,Path.Goal) && FMath::Abs(Obstacle.ImpactNormal.Z)<=.35 &&
+        !Cast<AShadyportCar>(Obstacle.GetActor());
+    if (Edge && Shooter.Present() && Shooter.GetActorEnableCollision())
+    {
+        FVector From=Shoulder(Shooter,Eye,Lens,Right);
+        const auto Pose=Capture(Shooter);
+        // A strafe can dip the animated shoulders below the nominal exit.
+        // Track the same upper boundary as incoming damage, with 1 mm clearance.
+        const double Nominal=From.Z;
+        if (!Pose.Ride.IsValid()) From.Z=FMath::Min(Nominal,ShoulderHeight(Pose.Head)-.1);
+        static const bool ProbeCorner=FParse::Param(FCommandLine::Get(),TEXT("ShadyportCornerProbe"));
+        if (ProbeCorner && Shooter.IsLocallyControlled() && !Shooter.IsBot())
+        {
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_EDGE y=%.1f speed=%.1f correction=%.2f body=%d"),
+                Eye.Y,Shooter.GetVelocity().Size2D(),Nominal-From.Z,
+                int32(BodyFraction(Pose,Pose.Head,Path.Goal,From-Path.Goal)>=0.));
+        }
+        // The reverse direction must meet the real damage volume. The forward
+        // trace below stops at the first blocker, so the same segment is open back.
+        if (FVector::DistSquared2D(Eye,From)>=1. &&
+            !World.LineTraceTestByChannel(Eye,From,ECC_Visibility,Geometry) &&
+            BodyFraction(Pose,Pose.Head,Path.Goal,From-Path.Goal)>=0.)
+        {
+            Path.Origin=From;
+            Path.Shoulder=true;
+        }
+    }
+
+    if (Edge)
+    {
+        ShadyportShot::Resolve(&World,Path.Origin,Path.Goal,Query,Hit,Kind,Address,Age);
+        if (!Hit.bBlockingHit && Background.bBlockingHit)
+        {
+            Hit=Background;
+            Kind=BackgroundKind;
+            Address=BackgroundPart;
+        }
+        return true;
+    }
+
+    // Preserve centre-screen aiming, nearby interceptors and vehicle windows
+    // when the scenery does not require the lateral cover path.
+    ShadyportShot::Resolve(&World,Lens,End,Query,Hit,Kind,Address,Age);
+    const FVector Visible=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
+    if (FVector::DotProduct(Visible-Eye,End-Lens)<=0.) return false;
+    FHitResult Cover;
+    ShadyportShot::Resolve(&World,Eye,Visible,Query,Cover,Material,Part,Age);
+    if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() ||
+        Cover.Distance+.1<FVector::Distance(Eye,Visible)))
+    {
+        Hit=Cover;
+        Kind=Material;
+        Address=Part;
+    }
+    return true;
 }

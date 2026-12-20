@@ -561,27 +561,44 @@ void AShadyportHUD::DrawHUD()
             const FVector Eye=P->ShotOrigin();
             const FVector End=Lens+Look.Vector()*20000.;
             FCollisionQueryParams Query(SCENE_QUERY_STAT(ShadyportCoverHUD),false,P);
-            FHitResult Sight,Cover;
+            FHitResult Cover;
             uint8 Kind=0;
             uint64 Address=0;
-            ShadyportShot::Resolve(GetWorld(),Lens,End,Query,Sight,Kind,Address);
-            const FVector Target=Sight.bBlockingHit ? FVector(Sight.ImpactPoint) : End;
-            ShadyportShot::Resolve(GetWorld(),Eye,Target,Query,Cover,Kind,Address);
-            if (Cover.bBlockingHit && Cover.Distance<500 && Kind!=ShadyportContact::Glass &&
-                !Cast<AShadyportCharacter>(Cover.GetActor()) && Cover.Distance+1.<FVector::Distance(Eye,Target))
+            ShadyportShoulderCover::FPath Path;
+            const bool Forward=ShadyportShoulderCover::ResolveView(*GetWorld(),*P,Eye,Lens,
+                FRotationMatrix(Look).GetUnitAxis(EAxis::Y),End,Query,Cover,Kind,Address,Path);
+            const bool Blocked=Forward && Cover.bBlockingHit && Kind!=ShadyportContact::Glass &&
+                !Cast<AShadyportCharacter>(Cover.GetActor()) &&
+                FVector::Distance(Path.Origin,Cover.ImpactPoint)+.1<FVector::Distance(Path.Origin,Path.Goal);
+            if (Blocked || P->bTucked || !Forward)
             {
-                const auto* Victim=Cast<AShadyportCharacter>(Sight.GetActor());
-                if (Victim) Query.AddIgnoredActor(Victim);
-                const bool Exposed=Victim && !Cast<AShadyportCar>(Cover.GetActor()) &&
-                    ShadyportShoulderCover::Clear(*GetWorld(),Eye,Lens,FRotationMatrix(Look).GetUnitAxis(EAxis::Y),
-                        Target,Cover,Query);
-                const FVector Screen=Canvas->Project(Cover.ImpactPoint);
-                const float R=FMath::Max(4.f,Canvas->SizeY/180.f);
-                if (!Exposed && Screen.Z>0)
+                const float R=FMath::Max(4.f,Canvas->SizeY/135.f);
+                const FVector Screen=Canvas->Project(Blocked ? FVector(Cover.ImpactPoint) : Path.Goal);
+                float BlockX=Screen.X,BlockY=Screen.Y;
+                const float CentreOfSightX=Canvas->SizeX*.5f,CentreOfSightY=Canvas->SizeY*.5f;
+                const bool SideWall=Blocked && FMath::Abs(Cover.ImpactNormal.Z)<=.35 && Screen.Z>0 &&
+                    BlockX>=R && BlockX<=Canvas->SizeX-R;
+                if (SideWall)
                 {
-                    DrawLine(Screen.X-R,Screen.Y,Screen.X+R,Screen.Y,FLinearColor::Black,5);
-                    DrawLine(Screen.X-R,Screen.Y,Screen.X+R,Screen.Y,FLinearColor(1.f,.38f,.06f),2);
+                    BlockY=CentreOfSightY;
+                    if (FMath::Abs(BlockX-CentreOfSightX)<2.5f*R)
+                        BlockX=CentreOfSightX+(BlockX<CentreOfSightX ? -2.5f : 2.5f)*R;
                 }
+                // Keep the selected sight readable when the barrel is tucked at a wall.
+                if (!SideWall && (Screen.Z<=0 || BlockX<R || BlockY<R || BlockX>Canvas->SizeX-R || BlockY>Canvas->SizeY-R ||
+                    FMath::Square(BlockX-CentreOfSightX)+FMath::Square(BlockY-CentreOfSightY)<FMath::Square(2.5f*R)))
+                {
+                    BlockX=CentreOfSightX;
+                    BlockY=CentreOfSightY+3.f*R;
+                }
+                const auto Cross=[&](FLinearColor Color,float Width)
+                {
+                    DrawLine(BlockX-R,BlockY-R,BlockX+R,BlockY+R,Color,Width);
+                    DrawLine(BlockX-R,BlockY+R,BlockX+R,BlockY-R,Color,Width);
+                };
+                const float Stroke=FMath::Max(2.f,R*.34f);
+                Cross(FLinearColor(0.012f,.004f,.003f,.85f),Stroke+2.f);
+                Cross(FLinearColor(1.f,.045f,.025f),Stroke);
             }
         }
         if (P->MarkerSeconds>0)

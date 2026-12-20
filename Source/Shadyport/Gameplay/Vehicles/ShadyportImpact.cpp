@@ -38,12 +38,15 @@ void AShadyportGameState::PrepareEffects()
 
 namespace
 {
-    constexpr float TrailLifetime=.05f;
+    // Tick can run after the shot but before the first rendered frame.
+    constexpr float TrailHold=.04f;
+    constexpr float TrailFade=.05f;
+    constexpr float TrailLifetime=TrailHold+TrailFade;
     void DrawStreak(UStaticMeshComponent& Line,const FVector& Start,const FVector& End,float Progress)
     {
         const FVector Delta=End-Start;
         const double Tail=Progress*Progress;
-        const double Width=(1.-Progress*.85)*.58;
+        const double Width=(1.-Progress*.85)*.78;
         Line.SetWorldTransform(FTransform(Delta.Rotation(),Start+Delta*((Tail+1.)*.5),
             FVector(Delta.Size()*(1.-Tail),Width,Width)*.01));
         if (!Line.IsVisible()) Line.SetVisibility(true);
@@ -71,9 +74,9 @@ void AShadyportGameState::Tick(float Dt)
         auto& Path=TrailState[I];
         if (Path.Life<=0) continue;
         auto* Line=Trails[I].Get();
-        Path.Life=FMath::Max(0.f,Path.Life-FMath::Min(Dt,.04f));
+        Path.Life=FMath::Max(0.f,Path.Life-FMath::Min(Dt,TrailHold));
         if (Path.Life==0) Line->SetVisibility(false);
-        else DrawStreak(*Line,Path.Start,Path.End,1.f-Path.Life/TrailLifetime);
+        else DrawStreak(*Line,Path.Start,Path.End,FMath::Max(0.f,1.f-Path.Life/TrailFade));
         Active|=Path.Life>0;
     }
     if (!Active) SetActorTickEnabled(false);

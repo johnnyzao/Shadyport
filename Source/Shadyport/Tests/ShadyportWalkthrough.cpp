@@ -188,10 +188,11 @@ namespace ShadyportWalkthrough
                 FHitResult Centre;
                 const bool Reproduced=World->LineTraceSingleByChannel(Centre,Eye,Target,ECC_Visibility,Query)
                     && Centre.GetComponent()==Edge && !World->LineTraceTestByChannel(Lens,Target,ECC_Visibility,Query);
-                const bool Open=Reproduced && ShadyportShoulderCover::Clear(*World,Eye,Lens,FVector::RightVector,Target,Centre,Query);
-                Edge->SetWorldLocation(Eye+FVector(65,-29*Side,0));
+                const FVector From=ShadyportShoulderCover::Shoulder(Runner,Eye,Lens,FVector::RightVector);
+                const bool Open=Reproduced && ShadyportShoulderCover::Lane(*World,Eye,From,Target,Centre,Query);
+                Edge->SetWorldLocation(Eye+FVector(65,-4*Side,0));
                 const bool Closed=World->LineTraceSingleByChannel(Centre,Eye,Target,ECC_Visibility,Query)
-                    && Centre.GetComponent()==Edge && !ShadyportShoulderCover::Clear(*World,Eye,Lens,FVector::RightVector,Target,Centre,Query);
+                    && Centre.GetComponent()==Edge && !ShadyportShoulderCover::Lane(*World,Eye,From,Target,Centre,Query);
                 Edge->GetOwner()->Destroy();
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_EDGE side=%.0f zoom=%.0f baseline=%d open=%d closed=%d"),Side,Zoom,Reproduced,Open,Closed);
                 if (!Open || !Closed) return Finish(false);

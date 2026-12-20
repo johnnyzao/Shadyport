@@ -518,6 +518,21 @@ void AShadyportPlayerController::Probe()
             ShadyportCrosshair::Set(Style,false);
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CROSSHAIR code=%s"),*ShadyportCrosshair::Current().Encode());
         }
+        if (World->GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportHUDProbe")))
+        {
+            if (Verb==TEXT("corner") && GetPawn())
+            {
+                GetPawn()->SetActorLocation(FVector(-4310,Arg==TEXT("blocked") ? 35486 : 35555,103),
+                    false,nullptr,ETeleportType::TeleportPhysics);
+                SetControlRotation(FRotator::ZeroRotator);
+            }
+            if (Verb==TEXT("burst")) Key(EKeys::LeftMouseButton,Arg==TEXT("on"));
+            if (Verb==TEXT("step"))
+            {
+                Key(EKeys::A,Arg==TEXT("left"));
+                Key(EKeys::D,Arg==TEXT("right"));
+            }
+        }
         if (Verb==TEXT("sight")) Key(EKeys::RightMouseButton,Arg==TEXT("on"));
         if (Verb==TEXT("run")) Key(EKeys::W,Arg==TEXT("on"));
         if (Verb==TEXT("settings")) { Key(EKeys::Escape,true); Key(EKeys::Escape,false); }

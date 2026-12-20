@@ -250,7 +250,11 @@ struct FShadyportAimPoseTest
             const FVector Lens=PC->PlayerCameraManager->GetCameraLocation();
             const double Ahead=FVector::DotProduct(Tip-Runner.OuterProp->GetComponentLocation(),Barrel);
             // Shoulder view: the body's barrel matches the view.
-            const bool Ok=Runner.DesignIndex()==Design && Ahead>4. && FMath::Abs(Held-Pitch)<4.;
+            const double Error=FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(
+                FVector::DotProduct(Barrel,PC->GetControlRotation().Vector()),-1.,1.)));
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BORE design=%d pitch=%.0f left=%d error_deg=%.3f"),
+                Design,Pitch,int(bLeft),Error);
+            const bool Ok=Runner.DesignIndex()==Design && Ahead>4. && FMath::Abs(Held-Pitch)<4. && Error<4.;
             Passed&=Ok;
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_AIM_POSE design=%d pitch=%.0f held=%.1f ahead=%.1f tip=%s lens=%s ok=%d"),
                 Design,Pitch,Held,Ahead,*Tip.ToString(),*Lens.ToString(),Ok);
