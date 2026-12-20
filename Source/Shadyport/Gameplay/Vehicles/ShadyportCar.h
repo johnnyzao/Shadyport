@@ -35,6 +35,11 @@ class AShadyportCar : public AActor
     GENERATED_BODY()
 public:
     AShadyportCar();
+    virtual void PreReplication(IRepChangedPropertyTracker& Tracker) override;
+    UPROPERTY(Replicated) uint16 ChassisStamp=0;
+    // A movement packet can move the root before the post-physics cabin tick.
+    // The attached meshes retain their relative offset until that tick.
+    uint16 RenderedStamp() const { return uint16(ChassisStamp-DisplayLagMs); }
     virtual void BeginPlay() override;
     virtual void Tick(float Dt) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
@@ -332,6 +337,7 @@ private:
     float ImpactCooldown=0.f;
 
     FVector Smooth=FVector::ZeroVector;
+    uint16 PreviousChassisStamp=0,DisplayLagMs=0;
     float SmoothYaw=0;
     bool bAirborne=false;
     double VerticalSpeed=0;

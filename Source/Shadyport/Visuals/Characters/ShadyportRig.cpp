@@ -1,3 +1,4 @@
+#include "ShadyportRewind.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
@@ -719,8 +720,13 @@ void AShadyportCharacter::RemotePulse_Implementation(const TArray<FVector_NetQua
         if (Viewer && State)
         {
             // Start at the barrel in the body's hands, as everyone sees it.
-            const FVector Origin=MuzzlePoint();
-            for (const auto& EndPoint:EndPoints) State->ShowTrail(Origin,EndPoint,DesignIndex());
+            if (!Local)
+            {
+                const FVector Origin=MuzzlePoint();
+                for (const auto& EndPoint:EndPoints) State->ShowTrail(Origin,EndPoint,DesignIndex());
+            }
+            else if (ShadyportRewind::Testing())
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TRAIL_TEST event=echo frame=%llu"),GFrameCounter);
             ShadyportCasings::Eject(*this,ShadyportAccessories::Port(*OuterProp,DesignIndex()),OuterProp->GetRightVector(),DesignIndex());
         }
     }

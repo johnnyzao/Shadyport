@@ -1,4 +1,5 @@
 #include "ShadyportGameState.h"
+#include "ShadyportRewind.h"
 #include "ShadyportEstaleiro.h"
 #include "Components/StaticMeshComponent.h"
 #include "ShadyportContact.h"
@@ -35,14 +36,29 @@ void AShadyportGameState::PrepareEffects()
 
 }
 
+namespace
+{
+    constexpr float TrailLifetime=.05f;
+    void DrawStreak(UStaticMeshComponent& Line,const FVector& Start,const FVector& End,float Progress)
+    {
+        const FVector Delta=End-Start;
+        const double Tail=Progress*Progress;
+        const double Width=(1.-Progress*.85)*.58;
+        Line.SetWorldTransform(FTransform(Delta.Rotation(),Start+Delta*((Tail+1.)*.5),
+            FVector(Delta.Size()*(1.-Tail),Width,Width)*.01));
+        if (!Line.IsVisible()) Line.SetVisibility(true);
+    }
+}
+
 void AShadyportGameState::ShowTrail(FVector Start,FVector End,int32 Design)
 {
     if (Trails.IsEmpty() || FVector::DistSquared(Start,End)<100) return;
     const int32 Slot=NextTrail;
     NextTrail=(NextTrail+1)%Trails.Num();
-    // A short streak advances to the authoritative endpoint. No new actors or hit tests.
+    if (ShadyportRewind::Testing()) UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TRAIL_TEST event=show frame=%llu"),GFrameCounter);
     if (TrailPaint.IsValidIndex(Design)) Trails[Slot]->SetMaterial(0,TrailPaint[Design]);
-    TrailState[Slot]={Start,End,.105f};
+    TrailState[Slot]={Start,End,TrailLifetime};
+    DrawStreak(*Trails[Slot],Start,End,0.f);
     SetActorTickEnabled(true);
 }
 
@@ -55,17 +71,9 @@ void AShadyportGameState::Tick(float Dt)
         auto& Path=TrailState[I];
         if (Path.Life<=0) continue;
         auto* Line=Trails[I].Get();
-        const float Progress=1-Path.Life/.105f;
-        // Keep the near end readable at low frame rates and let the tip lead the fade.
-        const double Tail=FMath::Square(Progress*Progress);
-        const double Head=FMath::Min(1.,.34+Progress*1.55);
-        const FVector Delta=Path.End-Path.Start;
-        const double Width=(1.-Progress*.72)*.58;
-        Line->SetWorldTransform(FTransform(Delta.Rotation(),Path.Start+Delta*((Tail+Head)*.5),
-            FVector(Delta.Size()*(Head-Tail),Width,Width)*.01));
-        if (!Line->IsVisible()) Line->SetVisibility(true);
-        Path.Life=FMath::Max(0.f,Path.Life-FMath::Min(Dt,.045f));
+        Path.Life=FMath::Max(0.f,Path.Life-FMath::Min(Dt,.04f));
         if (Path.Life==0) Line->SetVisibility(false);
+        else DrawStreak(*Line,Path.Start,Path.End,1.f-Path.Life/TrailLifetime);
         Active|=Path.Life>0;
     }
     if (!Active) SetActorTickEnabled(false);

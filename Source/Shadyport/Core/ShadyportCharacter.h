@@ -164,7 +164,7 @@ public:
     int32 UseRevision = -1;
     bool bRagdoll = false;
     void StartLife(FVector Where, FRotator Facing);
-    void HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask=0x80);
+    void HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask=0x80,double ShotAge=0.);
     friend struct FShadyportDamageTest;
     friend struct FShadyportDamageNet;
     friend struct FShadyportStreetRun;
@@ -363,6 +363,7 @@ private:
     void PlayReloadAudio(int32 Design,float Phase,float Seconds);
     void StopReloadAudio();
     void EmitPulse();
+    uint16 TraceAttempt(FRotator View,float Third,float ShoulderAim,float Side,int32 Sequence,bool Visual,uint16 Seen=0);
     // Visible barrel tip of the model in the body's hands.
     FVector MuzzlePoint() const;
     void Reload();
@@ -423,9 +424,9 @@ private:
     void TryPickup();
     void LeaveCase();
     UFUNCTION(Server, Reliable) void ServerInteract(int32 ExpectedRevision, bool bDrop);
-    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ShoulderAim,int8 Side);
+    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ShoulderAim,int8 Side,uint16 Seen=0);
     void ServerAttempt_Implementation();
     // Third>0 shoots from the shoulder lens (players), 0 from the eyes (bots and server-side attempts).
-    void ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side=1.f);
+    void ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side=1.f,uint16 Seen=0);
     UFUNCTION(Client, Reliable) void ClientFeedback(bool bCleared);
 };

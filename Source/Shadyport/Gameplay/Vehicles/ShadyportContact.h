@@ -12,7 +12,7 @@ namespace ShadyportContact
     constexpr uint8 Brick=Count+1, Unmapped=Count+2;
     uint8 Surface(const FHitResult& Hit,bool AudioDetail=false);
     void Resolve(UWorld* World,const FVector& Start,const FVector& End,FCollisionQueryParams Params,
-                 FHitResult& Hit,uint8& Kind,uint64& Address,bool AudioDetail=false);
+                 FHitResult& Hit,uint8& Kind,uint64& Address,bool AudioDetail=false,double SecondsAgo=0.);
     void ShowCar(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Surface,float Strength);
     // A tyre bursts and throws its casing off the rim.
     void BurstTyre(UWorld* World,const FVector& Hub,const FVector& Side,const FVector& Velocity,float Radius);

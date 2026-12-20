@@ -1,4 +1,5 @@
 #include "ShadyportCar.h"
+#include "ShadyportRewind.h"
 #include "AudioDeviceManager.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundSubmix.h"
@@ -199,10 +200,21 @@ void AShadyportCar::BeginPlay()
     FleetReady=true;
     ApplyFleetVariant(FleetVariant);
 }
+void AShadyportCar::PreReplication(IRepChangedPropertyTracker& Tracker)
+{
+    Super::PreReplication(Tracker);
+    if (HasAuthority() && GetNetMode()!=NM_Standalone)
+    {
+        ShadyportRewind::Record(this);
+        ChassisStamp=Driver || Speed!=0 ? ShadyportRewind::Stamp(GetWorld()->GetTimeSeconds()) : 0;
+    }
+}
+
 void AShadyportCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AShadyportCar,FleetVariant);
+    DOREPLIFETIME(AShadyportCar,ChassisStamp);
     DOREPLIFETIME(AShadyportCar,bEast);
     DOREPLIFETIME(AShadyportCar,bOpen);
     DOREPLIFETIME(AShadyportCar,OpenAngle);
@@ -954,11 +966,20 @@ void AShadyportCar::Tick(float Dt)
     const double Tail=((Crumple>>8)&255u)*.01;
     const FRotator Tilt(-OpenAngle+10.*Tail,0,3.*Tail);
     Lid->SetRelativeLocationAndRotation(FVector(-149+18.*Tail,0,LidHeight+6.*Tail)+Tilt.RotateVector(FVector(-26,0,0)),Tilt);
-    if (FVector::DistSquared(Smooth,GetActorLocation())>1e6) Smooth=GetActorLocation();
+    const bool SnapChassis=FVector::DistSquared(Smooth,GetActorLocation())>1e6;
+    if (SnapChassis) Smooth=GetActorLocation();
     Smooth=FMath::VInterpTo(Smooth,GetActorLocation(),Dt,20);
     SmoothYaw+=FRotator::NormalizeAxis(GetActorRotation().Yaw-SmoothYaw)*FMath::Min(1.f,Dt*18);
     const bool bMala=bOpen || (GS && (GS->bFlying || GS->Cargo==this));
     const bool Precise=bMala || HasAuthority();
+    // Interpolate the server sample time with the same weight as the visible
+    // cabin. Between packets the last received transform remains the target.
+    const uint16 StepMs=uint16(ChassisStamp-PreviousChassisStamp);
+    if (Precise || !ChassisStamp || !PreviousChassisStamp || SnapChassis || StepMs>300)
+        DisplayLagMs=0;
+    else
+        DisplayLagMs=uint16(FMath::RoundToInt((DisplayLagMs+StepMs)*(1.f-FMath::Min(1.f,Dt*20.f))));
+    PreviousChassisStamp=ChassisStamp;
     FRotator BodyAngle=GetActorRotation();
     if (!Precise) BodyAngle.Yaw=SmoothYaw;
     const FVector RoadUp=BodyAngle.RotateVector(FVector::UpVector);
