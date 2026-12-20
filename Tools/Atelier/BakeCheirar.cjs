@@ -15,6 +15,9 @@
  * The corrida ritmo is recorded for both run and sprint: the upper-body targets are chest and head
  * relative and identical in both, only the run lean differs and the game supplies its own.
  *
+ * After baking, run Tools/Atelier/PulsosCheirar.py on the clip: the study bends both wrists past their
+ * limits, and the shipped Cheirar.bin is the corrected one.
+ *
  * SNRB little-endian v1: magic, u32 version/bones/frames, f32 Hz, f32 seconds, f32 nose XYZ (cm, in
  * the head bone's frame: the entry of the right nostril the study aims at), then bone names
  * (u16 byte length + ASCII). Each frame: f32 seconds, wR, wL, wHead, contact weight (left hand),

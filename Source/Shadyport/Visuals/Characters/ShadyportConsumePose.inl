@@ -268,6 +268,8 @@ namespace
                 CloseRepairHand(Pose,Ref,Wrist,Middle,Weight,Seconds);
                 SupportRepairWrist(Pose,Ref,Wrist,Weight);
             }
+            // The vest keeps both wrists close to the forearm's own line.
+            else if (Gesture==ShadyportConsume::EGesture::Vest) SupportRepairWrist(Pose,Ref,Wrist,Weight,true);
             else if (Arco)
             {
                 // Both hands use their own metacarpal plane, including thumb opposition.

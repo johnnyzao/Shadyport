@@ -315,11 +315,12 @@ FBody Body(EGesture Gesture,float Phase,double Age)
         for (int32 Side=0;Side<2;++Side)
         {
             const float X=Side==0 ? 1.f : -1.f;
-            const FVector Hand=FMath::Lerp(FVector(X*17.f,3.f,7.f),FVector(X*14.f,22.f,-30.f),Down)+FVector(0,0,-9.f*Tug);
+            // Holds the collar in front of the chest, clear of the face, and pulls it down to the waist.
+            const FVector Hand=FMath::Lerp(FVector(X*14.f,23.f,-7.f),FVector(X*15.f,25.f,-30.f),Down)+FVector(0,0,-7.f*Tug);
             (Side==0 ? Out.Left : Out.Right)=Hand;
+            (Side==0 ? Out.LeftFingers : Out.RightFingers)=FMath::Lerp(FVector(-X*.35f,.45f,.85f),FVector(-X*.3f,1.f,-.25f),Down);
         }
         Out.Bow=4.f;
-        Out.RightFingers=FVector(0,.3f,1);
         break;
     }
     case EGesture::Inject:

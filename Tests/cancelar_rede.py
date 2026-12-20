@@ -52,7 +52,8 @@ def cancel(item, name, phase):
     for who in ("thief", "civil"):
         rows = seen(who, start)
         check(not rows[-1]["body"], f"{name} left the hand", rows[-3:])
-        check((rows[-1]["armor"], rows[-1]["hp"]) == (rows[0]["armor"], rows[0]["hp"]), f"{name} had no effect", [rows[0], rows[-1]])
+        check((rows[-1]["armor"], rows[-1]["hp"]) == (rows[0]["armor"], rows[0]["hp"]), f"{name} had no effect",
+              [rows[0], rows[-1], "phases: " + " ".join(f"{s['phase']}/{s['item']}/{s['armor']}" for s in rows)])
     cut = [max(s["phase"] for s in use) for use in uses(start, item)]
     print(f"PASS / {name}: shot cancels at {cut[0]}% owner, {cut[1]}% observer", flush=True)
     return uses(start, item)[1][0]["start"]
@@ -89,13 +90,13 @@ def exercise():
             "-dpcvars=r.ScreenPercentage=40,sg.ShadowQuality=0,sg.GlobalIlluminationQuality=0,sg.ReflectionQuality=0,"
             "sg.PostProcessQuality=0,sg.EffectsQuality=0"]
     # A sala Alpha dá colete, placas e kits a todos. O lado alterna: anfitrião, observador contrário e dono.
-    bay.start("police", "/Game/Shadyport/Maps/Patio?listen?Alpha?MaxPlayers=4", f"-port={bay.args.port}",
+    bay.start("police", "/Game/Shadyport/Maps/TestZone?listen?Alpha?MaxPlayers=4", f"-port={bay.args.port}",
               "-MULTIHOME=127.0.0.1", *opts)
-    bay.wait("police", "SHADYPORT_PATIO_STATE .*humans=1 ", 300)
+    bay.wait("police", "SHADYPORT_TESTZONE_STATE .*humans=1 ", 300)
     bay.start("civil", bay.endpoint + "?Alpha", *opts, render=True)
-    bay.wait("civil", "SHADYPORT_PATIO_STATE .*humans=2 ", 300)
+    bay.wait("civil", "SHADYPORT_TESTZONE_STATE .*humans=2 ", 300)
     bay.start("thief", bay.endpoint + "?Alpha", *opts, render=True)
-    bay.wait("thief", "SHADYPORT_PATIO_STATE .*humans=3 ", 300)
+    bay.wait("thief", "SHADYPORT_TESTZONE_STATE .*humans=3 ", 300)
     bay.wait("thief", "job=0 ")  # O registo PLATE_WATCH só segue o lado dos ladrões
     state("applying=0 armor=[1-9]", seconds=60)
     time.sleep(11)  # Proteção de entrada
