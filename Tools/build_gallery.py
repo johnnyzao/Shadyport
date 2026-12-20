@@ -1,9 +1,7 @@
 """Create the local front end. Run once with the Unreal Python commandlet."""
-import os
 import unreal as ue
 
-practice = os.environ.get("SHADYPORT_CREATE_RANGE") == "1"
-path = "/Game/Shadyport/Maps/" + ("Treino" if practice else "Menu")
+path = "/Game/Shadyport/Maps/Menu"
 levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
 if ue.EditorAssetLibrary.does_asset_exist(path) or not levels.new_level(path):
