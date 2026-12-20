@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "ShadyportEstaleiro.h"
 
 // Visual clock only. The inventory remains authoritative even during a reversal.
 struct FShadyportGesto10
@@ -31,7 +32,7 @@ struct FShadyportGesto10
     };
     FEase Still, Fast, RunClock;
     bool Active() const { return Moving || Release>0; }
-    bool Small() const { return Model==1; }
+    bool Small() const { return Estaleiro::IsPistol(Model); }
     double Gesture() const { return Small() ? .4816 : .56; }
     // The live rig owns the transition to aim. The inventory clock ends at carry.
     double Duration() const { return Gesture(); }

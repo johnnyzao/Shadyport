@@ -14,6 +14,7 @@
 #include "ShadyportFleetMeshes.h"
 #include "ShadyportContact.h"
 #include "ShadyportShot.h"
+#include "ShadyportEstaleiro.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "Components/CapsuleComponent.h"
@@ -444,7 +445,7 @@ struct FShadyportDamageTest
         // Independent expected HP deltas in documentation order, with both arms.
         constexpr int Expected[][5]={
             {35,30,25,25,22},{27,20,17,17,15},{17,16,13,13,11},{150,95,73,73,62},
-            {35,28,24,24,21},{24,17,15,15,13},{16,15,9,9,8},{21,15,13,13,11}
+            {35,28,24,24,21},{24,17,15,15,13},{16,15,9,9,8},{21,15,13,13,11},{55,36,30,30,26}
         };
         int Passed=0;
         for (const float Half : {92.f,ShadyportLocomotion::CrouchHalfHeight})
@@ -452,10 +453,11 @@ struct FShadyportDamageTest
             Target->GetCapsuleComponent()->SetCapsuleHalfHeight(Half);
             const FVector Points[]={{0,0,.8*Half},{0,0,0},{0,-30,0},{0,30,0},{0,0,-.5*Half}};
             for (int Bot=0;Bot<2;++Bot)
-            for (int Profile=0;Profile<8;++Profile)
+            for (int Profile=0;Profile<9;++Profile)
             {
-                Source->bCompact=Profile==1;
-                Source->PrimaryDesign=Profile==1 ? 0 : Profile;
+                Source->bCompact=Estaleiro::IsPistol(Profile);
+                Source->PrimaryDesign=Source->bCompact ? 0 : Profile;
+                Source->SidearmDesign=Source->bCompact ? Profile : 1;
                 Source->BotNumber=Bot;
                 for (int Index=0;Index<5;++Index)
                 {
@@ -489,6 +491,7 @@ struct FShadyportDamageTest
             NearBot->bBotEast=true;
             NearBot->StartLife(NearBot->GetActorLocation(),Facing);
             Source->bCompact=true;
+            Source->SidearmDesign=1;
             Source->SetActorLocation(Centre-Facing.Vector()*500);
             const FVector Eye=Source->GetActorLocation()+FVector(0,0,Source->LowEyeHeight());
             const FVector Lens=Source->ShoulderCamera(Eye,Facing,1,1);
@@ -669,7 +672,7 @@ struct FShadyportDamageTest
         if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
         Source->StartLife(Centre+FVector(500,0,0),Facing);
         if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DAMAGE %s checks=%d/184"),Passed==184 && Falloff && ShoulderPassed && BodyOnly && ThroughVest && Digits && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DAMAGE %s checks=%d/204"),Passed==204 && Falloff && ShoulderPassed && BodyOnly && ThroughVest && Digits && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
         // Drive the same server path as regular play, away from level geometry.
         const FVector Garage=Centre+FVector(2500,0,0);
         auto* Car=World->SpawnActor<AShadyportCar>(Garage,FRotator::ZeroRotator);

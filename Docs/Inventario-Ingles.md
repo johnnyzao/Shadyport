@@ -34,6 +34,7 @@ Levantado do código em `Source/Shadyport/` (sem os testes), dos letreiros do ma
 | --- | --- |
 | Grafite e aço | Graphite and steel |
 | Aço enegrecido | Blackened steel |
+| Aço escovado e borracha | Brushed steel and rubber |
 | Nogueira e aço | Walnut and steel |
 | Verde-oliva | Olive green |
 | Liga clara e preto | Light alloy and black |

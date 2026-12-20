@@ -19,9 +19,9 @@ namespace ShadyportFps
     inline constexpr FMatchSlot Primary{1.32};
     inline constexpr FMatchSlot Compact{1.05};
 
-    // Most rounds each design holds, in the order of Estaleiro::Designs. Rifles 30, pistol 12, pump shotgun 6,
+    // Most rounds each design holds, in the order of Estaleiro::Designs. Rifles 30, pistols 12 and 7, pump shotgun 6,
     // drum shotgun 12, sniper 1 and SMGs 24. The calibre of each one is ShadyportFieldGrid::AmmoOf.
-    inline constexpr int32 Magazines[]={30,12,6,1,30,24,12,24};
+    inline constexpr int32 Magazines[]={30,12,6,1,30,24,12,24,7};
     inline constexpr int32 Magazine(int32 Design) { return Magazines[Design]; }
     inline constexpr const FMatchSlot& MatchSlot(bool bCompact) { return bCompact ? Compact : Primary; }
 
@@ -38,7 +38,8 @@ namespace ShadyportFps
         {ETrigger::Repeat,VagaInterval,1,.022}, {ETrigger::Tap,BrasaInterval,1,.010},
         {ETrigger::Tap,.72,7,0},        {ETrigger::Tap,.82,1,0},
         {ETrigger::Repeat,DunaInterval,1,.015}, {ETrigger::Repeat,NorteInterval,1,.036},
-        {ETrigger::Tap,BasaltoInterval,7,0},        {ETrigger::Repeat,CorrenteInterval,1,.038}
+        {ETrigger::Tap,BasaltoInterval,7,0},        {ETrigger::Repeat,CorrenteInterval,1,.038},
+        {ETrigger::Tap,.45,1,.018}
     };
 
     // Limits are in game units. ADS and walk share the same steady response.

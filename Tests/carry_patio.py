@@ -30,6 +30,7 @@ def network(folder):
     if args_cli.sim_only:
         common[-1] += ',ShowFlag.Rendering 0'
     if not args_cli.control: common.append('-CarryLayers')
+    if args_cli.pistol!=1: common.append(f'-GestoPistol={args_cli.pistol}')
     try:
         jobs.append(launch(folder,'server',PATIO,'-server','-NullRHI',f'-port={args_cli.port}',*common))
         wait_for(jobs[0],rf'GameNetDriver.*listening on port {args_cli.port}\b')
@@ -38,8 +39,31 @@ def network(folder):
         for job in jobs[1:]: wait_for(job,r'GESTO_SAMPLE 2[34]\.',200)
     finally:
         for j in reversed(jobs): stop(j)
+    if args_cli.pistol!=1:
+        pistol(folder)
+        return
     subprocess.run([os.sys.executable,'-B',str(ROOT/'Tests/carry_net.py'),str(folder),
                     *(['--control'] if args_cli.control else [])],check=True)
+def pistol(folder):
+    """The owner and the observer draw the same model and follow the same swaps."""
+    tracks=[]
+    for peer,role in (('GestoA','owner'),('GestoB','proxy')):
+        log=read(folder/(peer+'.log'))
+        assert not any(e in log for e in ('Ensure condition failed','Fatal error','Network Failure')),peer
+        seen=re.search(rf'GESTONET model=(\S+) role={role}\b',log)
+        assert seen,(peer,'never drew the pistol')
+        rows=[list(map(float,s.split('GESTO_SAMPLE ')[1].split())) for s in log.splitlines() if 'GESTO_SAMPLE ' in s]
+        # The pistol is in hand from the start; the keys then go rifle, holster, pistol, holster, pistol, rifle.
+        changes=[(r[0],int(r[2])) for i,r in enumerate(rows) if r[0]>1 and (i==0 or rows[i-1][0]<=1 or int(r[2])!=int(rows[i-1][2]))]
+        models=[m for _,m in changes]
+        rifle=models[-1]
+        assert rifle>=0 and rifle!=args_cli.pistol and models==[args_cli.pistol,rifle,-1,args_cli.pistol,-1,args_cli.pistol,rifle],(peer,models)
+        tracks.append(changes)
+        print('PASS',role,seen.group(1),models,len(rows),'samples',flush=True)
+    assert [m for _,m in tracks[0]]==[m for _,m in tracks[1]]
+    gap=max(abs(a[0]-b[0]) for a,b in zip(tracks[0][1:],tracks[1][1:]))
+    assert gap<.5,gap
+    print('PASS same swaps, largest difference',round(gap*1000),'ms',flush=True)
 def pose(folder,name):
     catalog=name=='catalog'
     flags=['-game','-ShadyportPoseMotionTest','-PoseLayerAB','-UseFixedTimeStep','-FPS=60']
@@ -74,6 +98,7 @@ if __name__=='__main__':
     p.add_argument('mode',choices=['catalog','net','bench','pairs'])
     p.add_argument('--sim-only',action='store_true',help='Network timing check without drawing the scene')
     p.add_argument('--control',action='store_true',help='Use A for the network or catalog run')
+    p.add_argument('--pistol',type=int,default=1,help='Network run with another pistol in the second slot')
     p.add_argument('--port',type=int,default=17391)
     p.add_argument('--project',type=Path,default=ROOT/'Shadyport.uproject')
     p.add_argument('--editor',type=Path,default=Path('E:/EpicGames/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe'))

@@ -14,6 +14,7 @@ Os valores abaixo são decisões de equilíbrio do Shadyport para personagens co
 | Norte | SMG convencional | 24 | 17 | 15 | 13 | 1 |
 | Basalto | Shotgun de tiro único | 16 | 15 | 9 | 8 | até 7 |
 | Corrente (Riptide) | SMG silenciada, 1000 tiros/min | 21 | 15 | 13 | 11 | 1 |
+| Âncora (Anchor) | Pistola pesada | 55 | 36 | 30 | 26 | 1 |
 
 Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Com sete contactos no tronco à queima-roupa, a Salina atinge o teto de 110 e a Basalto o de 105. Basta um contacto na cabeça para a confirmação indicar cabeça. A confirmação usa a perda efetiva de colete e vida. O X da mira mantém sempre o tamanho e a espessura da cruz branca. Fica laranja nos tiros na cabeça e vermelho no tiro que elimina o adversário, mesmo que acerte na cabeça. O dano absorvido pelo colete aparece a azul e o dano na vida a branco. Quando o mesmo tiro esgota o colete e tira vida, os dois valores aparecem separados por um sinal de soma, primeiro o colete e depois a vida. A quebra exata mostra só o número azul. A prioridade dos sons mantém-se.
 
@@ -22,6 +23,8 @@ O servidor preserva as restrições de equipa, proteção inicial e imunidade do
 ## Equilíbrio por distância · 19 de dezembro de 2026
 
 A [identidade de dano por distância](Identidade/Dano-Distancia.md) fixa as curvas, a dispersão das caçadeiras e os tempos de abate com e sem colete.
+
+A Âncora (aprovada a 20 de dezembro de 2026) dispara no máximo a cada 450 ms, com 7 tiros no carregador. Mantém o dano até aos 25 m e desce até 50% aos 60 m. Dois tiros na cabeça ou três no tronco eliminam um adversário sem colete. No tronco leva 900 ms, contra 1080 ms da Brasa.
 
 
 ## Referências anteriores à V2 para futuros modelos

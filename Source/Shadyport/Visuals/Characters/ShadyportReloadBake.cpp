@@ -24,7 +24,7 @@ namespace
         }
     };
 
-    // Bounds of the visible moving pieces in the eight imported art assets, in centimetres.
+    // Bounds of the visible moving pieces in the nine imported art assets, in centimetres.
     // The limit on the two front pieces leaves the long fixed geometry in the original body.
     constexpr FMovingIsland Moving[]={
         {12.,24.,-11.,1.,12.}, // Breaker (imported already split beside the art)
@@ -35,6 +35,7 @@ namespace
         {-4.,6.,-17.,-6.,9.}, // Northwind (imported already split beside the art)
         {14.,24.,-5.,0.,13.}, // Basalt (imported already split beside the art)
         {8.,16.,-9.,-1.,9.}, // Riptide (imported already split beside the art)
+        {-3.,3.,-7.,-5.8,6.}, // Anchor base plate (imported already split beside the art)
     };
     static_assert(UE_ARRAY_COUNT(Moving)==Estaleiro::Count);
 

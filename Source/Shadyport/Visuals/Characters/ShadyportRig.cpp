@@ -79,6 +79,7 @@ void AShadyportCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME(AShadyportCharacter,bCompact);
     DOREPLIFETIME_CONDITION(AShadyportCharacter,bTucked,COND_SimulatedOnly);
     DOREPLIFETIME(AShadyportCharacter,PrimaryDesign);
+    DOREPLIFETIME(AShadyportCharacter,SidearmDesign);
     DOREPLIFETIME(AShadyportCharacter,Pendant);
     DOREPLIFETIME(AShadyportCharacter,AccessorySet);
     DOREPLIFETIME(AShadyportCharacter,Utility);
@@ -131,7 +132,7 @@ void AShadyportCharacter::RefreshPractice()
     ReloadUntil=EquipUntil=ServerReady=0;
     ResetLowMove();
     Charge=ShadyportFps::Magazine(PrimaryDesign);
-    SpareCharge=ShadyportFps::Magazine(1);
+    SpareCharge=ShadyportFps::Magazine(SidearmDesign);
 }
 void AShadyportCharacter::Swap(){ ServerSwap(); }
 void AShadyportCharacter::Reload(){ ServerReload(); }
@@ -141,7 +142,7 @@ void AShadyportCharacter::ServerSwap_Implementation()
     if (const auto* Shop=FShadyportBlockShop::For(*this); Shop && !Shop->bLab) return;
     if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
     if (const auto* PC=Cast<AShadyportPlayerController>(GetController()); PC && PC->FieldReady() &&
-        !PC->FieldOwnsDesign(bCompact ? PrimaryDesign : 1)) return;
+        !PC->FieldOwnsDesign(bCompact ? PrimaryDesign : SidearmDesign)) return;
     bCompact=!bCompact;
     bHolstered=false;
     EquipUntil=Clock()+.47;
@@ -164,12 +165,10 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
             ForceNetUpdate();
             return;
         }
-        bCompact=Choice==1;
-        if (!bCompact)
-        {
-            PrimaryDesign=Choice;
-            Charge=FMath::Min(Charge,Capacity());
-        }
+        bCompact=Estaleiro::IsPistol(Choice);
+        (bCompact ? SidearmDesign : PrimaryDesign)=Choice;
+        int32& Loaded=bCompact ? SpareCharge : Charge;
+        Loaded=FMath::Min(Loaded,Capacity());
     }
     bHolstered=false;
     EquipUntil=Clock()+.47;

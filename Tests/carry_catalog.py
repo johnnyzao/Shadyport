@@ -4,7 +4,7 @@ from pathlib import Path
 import struct
 import sys
 
-MODELS = 'SM_Breaker SM_Ember SM_Brine SM_Crag SM_Dune SM_Northwind SM_Basalt SM_Riptide Nevoa Sismo Lume Breu Farol Alga Eco'.split()
+MODELS = 'SM_Breaker SM_Ember SM_Brine SM_Crag SM_Dune SM_Northwind SM_Basalt SM_Riptide SM_Anchor Nevoa Sismo Lume Breu Farol Alga Eco'.split()
 CASES = {name + suffix for name in ('idle','run','sprint','aim','aim_fwd') for suffix in ('','_l')}
 KITS = ('Boia DobraCais Concha', 'VigiaFarol EstivaDupla Rebojo', 'Astrolabio PorDoSol BrumaBaixa')
 
@@ -24,7 +24,7 @@ def inspect(folder):
             props = {source.read(72)[:32].rstrip(b'\0').decode() for _ in range(int(count))}
             meshes[i].update(props)
             expected = {MODELS[i], 'SM_Duffel'}
-            if i < 8:
+            if i < 9:
                 expected.update('SM_'+part for part in KITS[i%3].split())
                 if i%3: expected.add(('','SM_TagFarol','SM_TagMare')[i%3])
             if expected - props: missing[key].update(expected - props)

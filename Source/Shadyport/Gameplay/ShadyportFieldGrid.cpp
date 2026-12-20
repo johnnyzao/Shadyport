@@ -111,7 +111,7 @@ namespace
 uint8 ShadyportFieldGrid::AmmoOf(int32 Design)
 {
     // Same order as Estaleiro::Designs.
-    static constexpr EAmmo Calibres[]={RifleAmmo,PistolAmmo,ShotgunShells,SniperAmmo,RifleAmmo,SMGAmmo,ShotgunShells,SMGAmmo};
+    static constexpr EAmmo Calibres[]={RifleAmmo,PistolAmmo,ShotgunShells,SniperAmmo,RifleAmmo,SMGAmmo,ShotgunShells,SMGAmmo,PistolAmmo};
     static_assert(UE_ARRAY_COUNT(Calibres)==Estaleiro::Count);
     return Design>=0 && Design<Estaleiro::Count ? uint8(AmmoBase+Calibres[Design]) : 0;
 }
@@ -119,7 +119,7 @@ uint8 ShadyportFieldGrid::AmmoOf(int32 Design)
 uint8 ShadyportFieldGrid::LowestRarity(int32 Design)
 {
     if (Design<0 || Design>=Estaleiro::Count) return Common;
-    // By weapon name so new designs (Anchor, Riptide) need no entry here unless they are a sniper or a rifle.
+    // By weapon name so new designs need no entry here unless they are a sniper or a rifle.
     const FString Name=Estaleiro::Designs[Design].Name;
     if (Name==TEXT("Crag")) return Covert;
     if (Name==TEXT("Dune") || Name==TEXT("Breaker")) return Epic;
@@ -143,10 +143,7 @@ bool ShadyportFieldGrid::IsWeapon(uint8 Kind)
 
 bool ShadyportFieldGrid::IsPistol(uint8 Kind)
 {
-    if (!IsWeapon(Kind)) return false;
-    // By weapon name, so Anchor counts as a pistol as soon as it joins Estaleiro::Designs.
-    const FString Name=Estaleiro::Designs[Kind-WeaponBase].Name;
-    return Name==TEXT("Ember") || Name==TEXT("Anchor");
+    return IsWeapon(Kind) && Estaleiro::IsPistol(Kind-WeaponBase);
 }
 
 bool ShadyportFieldGrid::IsVest(uint8 Kind)

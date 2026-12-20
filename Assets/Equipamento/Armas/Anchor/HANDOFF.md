@@ -1,7 +1,68 @@
-# Anchor / Âncora · handoff (18/12/2026)
+# Anchor · HANDOFF (no jogo, aprovada a 20/12/2026)
 
-Pistola pesada, slot novo, id interno proposto `Ancora`. Conceito: `output/concepts/icon_deagle.jpg`.
-**Estado: Em revisão.** Nada está integrado nem aprovado. Não editei `Source/`, `Config/` nem `Content/`, não abri o Unreal e não fiz commits.
+- **Nome no jogo:** Anchor (Âncora). **Id interno:** `Ancora`, índice 8. Segunda pistola: partilha o slot 2, os clips e a reserva de balas com a Ember.
+- **Estado:** entregue. O jogador aprovou o som Cinema e, a 20/12/2026, o aspeto no jogo e os valores. Malha original HD do Tripo.
+
+## Integração no jogo · malha original HD
+
+Substitui as propostas de pega, anatomia e pendências escritas abaixo para o estudo.
+
+**Recursos**
+
+- `acabamento_anchor_hd.py` parte do `Anchor_Tripo_Original.glb` e grava `HD/Anchor.blend` e `Unreal_HD/`. Não reduz a malha: 966 544 triângulos no corpo e 28 130 na base do carregador, com as duas faces do corte tapadas.
+- A corrediça fica no corpo: em terceira pessoa nenhuma ação do jogo a move.
+- `import_anchor.py` importa três malhas com Nanite, o `M_Anchor`, as três texturas e os três sons para `/Game/Shadyport/Equipamento/Armas/Anchor/`.
+
+**Código**
+
+| Ficheiro | Valor |
+| --- | --- |
+| `ShadyportEstaleiro.h` | Índice 8, rasto coral, Tag {7,-2.9,5}, ganho do disparo 1,35. `Estaleiro::IsPistol` substitui as comparações com o índice 1. |
+| `ShadyportCharacter.h`, `ShadyportRig.cpp` | `SidearmDesign`, replicado: qual das duas pistolas está no slot 2. |
+| `BodyGrip` | (3,3; 0; 2,35) cm. |
+| `ShadyportBodyMesh.cpp` | `CloseGrip`: no porte e na recarga os dedos fecham como na mira. Só na Anchor. |
+| `ShadyportFpsRules.h` | Tiro a tiro, 0,45 s, abertura 0,018, 7 balas. |
+| `ShadyportRules.h` | 55 / 36 / 30 / 26, completo até 25 m e 50 % aos 60 m. |
+| `ShadyportBlockShop.cpp` | Preço 850 (a Ember custa 450). |
+| `ShadyportAccessories.cpp` | {2.9, 0, -6.5, 7.1, .36, .5}. |
+| `ShadyportKillIcons.h` | Silhueta gerada por `Tools/kill_icons.cjs`. |
+
+**Validação, na cópia isolada 1**
+
+- `ANCHOR_IMPORT PASS`, com o PCM igual aos WAV aprovados (±1 passo). `Tests/idiomas.py`: 0 problemas.
+- `-ShadyportPoseMotionTest -PoseWeapon=8`: PASS nos dois ombros, corpos masculinos Lean e Slim.
+- `Shadyport.TestDamageZones`: PASS, 194/194 na cópia, com as tabelas de dano anteriores. `DamageBalance.cpp`: PASS.
+- `Tests/field_inventory.py --reload` e `--casings`: PASS nas nove armas. Cada pistola guarda as suas balas ao trocar.
+- Rede, `Tests/carry_patio.py net --pistol 8` (servidor e dois clientes, sem desenhar a cena): PASS. O dono e o observador mostram a `SM_Anchor` e fazem as mesmas trocas, com 28 ms de diferença máxima.
+
+**Validação, na raiz (compilação de 20/12/2026)**
+
+- `Shadyport.TestDamageZones`: PASS, 204/204, com as tabelas de dano novas.
+- `Tests/field_inventory.py --casings` e `--shop`: PASS. `--reload` chega às nove armas, mas o teste completo para na Brine: exige a recarga cartucho a cartucho, que ainda não está no código. Sem esse bloco passa.
+- Com a máquina carregada, o `--reload` falha em armas variadas: o jogo de teste anda 2 a 5 vezes mais devagar e o teste espera tempos fixos.
+- Vistas no jogo: a Anchor na mão, no slot 2 com o ícone, e na loja a 850 créditos.
+
+Pele contra a malha HD, penetração máxima em cm nos dois corpos e ombros:
+
+| Ação | Mão que segura | Mão de apoio |
+| --- | --- | --- |
+| Porte, corrida, sprint, mira e agachado | 1,13 | sem penetração |
+| Recarga | 1,22 | 1,48 |
+
+**Fora do limite de 1,2 cm**
+
+- Na recarga, a mão de apoio na arma (1,48) e as duas mãos uma na outra (3,2). O gesto é o da Ember.
+- `Tests/pele.py`, um fotograma em cada seis e sem a malha da mala: cabeça com o tronco até 3,4 (na recarga), braço de apoio com o tronco 1,8 e pé no chão 2,3 numa viragem em sprint. São das poses partilhadas, não da malha da arma.
+
+**Pose partilhada:** no porte ao alto a Ember continua com os dedos abertos. A correção da Anchor serve-lhe, mas mexe numa arma já aprovada.
+
+**Live Coding:** não serve para esta alteração. Uma arma nova aumenta tabelas fixas e é preciso reiniciar o jogo.
+
+**Por verificar:** corpos femininos, acessórios um a um, miniatura na loja e entrada no menu `K` vistas no jogo, audição dentro do jogo, FPS e o pacote Windows.
+
+---
+
+# Estudo (18/12/2026)
 
 ## Ficheiros
 

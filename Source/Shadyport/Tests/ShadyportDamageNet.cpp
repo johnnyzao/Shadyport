@@ -1,4 +1,5 @@
 #include "ShadyportDamageNet.h"
+#include "ShadyportEstaleiro.h"
 #include "ShadyportBlock.h"
 #include "ShadyportConnection.h"
 #include "ShadyportCaldeira.h"
@@ -60,8 +61,8 @@ namespace
         // contacts at their individual ranges before rounding once.
         // Include both the camera ray and the sight line from the eyes.
         constexpr int Values[][5]={{35,30,25,25,22},{27,20,17,17,15},{12,18,17,17,10},
-            {100,95,73,73,62},{35,28,24,24,21},{23,16,14,14,12},{15,23,16,16,18},{19,13,11,11,10}};
-        for (int Model=0;Model<8;++Model)
+            {100,95,73,73,62},{35,28,24,24,21},{23,16,14,14,12},{15,23,16,16,18},{19,13,11,11,10},{55,36,30,30,26}};
+        for (int Model=0;Model<9;++Model)
             for (int Zone=0;Zone<5;++Zone) Out.Add(FDamageCase{Model,Zone,Values[Model][Zone]});
         Out.Add(FDamageCase{2,1,110,200,true});
         Out.Add(FDamageCase{6,1,105,200,true});
@@ -292,11 +293,12 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
             const FVector Points[]={Other->GetActorLocation()+FVector(0,0,70)};
             int32 TestWeapon=0;
             FParse::Value(FCommandLine::Get(),TEXT("KillWeapon="),TestWeapon);
-            TestWeapon=FMath::Clamp(TestWeapon,0,7);
+            TestWeapon=FMath::Clamp(TestWeapon,0,Estaleiro::Count-1);
             const auto OldPrimary=Runner.PrimaryDesign;
             const bool OldCompact=Runner.bCompact;
-            Runner.PrimaryDesign=TestWeapon==1 ? 0 : TestWeapon;
-            Runner.bCompact=TestWeapon==1;
+            Runner.bCompact=Estaleiro::IsPistol(TestWeapon);
+            Runner.PrimaryDesign=Runner.bCompact ? 0 : TestWeapon;
+            if (Runner.bCompact) Runner.SidearmDesign=TestWeapon;
             Runner.HitRunner(Other,MakeArrayView(Points),1);
             if (Other->Downed()) { Knocked=Other; KnockedAt=World->GetTimeSeconds(); }
             // A swap after the hit must not change the icon already sent to clients.
@@ -549,8 +551,9 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                 return;
             }
             Target->Armor=Vest;
-            Runner.bCompact=C.Model==1;
+            Runner.bCompact=Estaleiro::IsPistol(C.Model);
             Runner.PrimaryDesign=Runner.bCompact ? 0 : C.Model;
+            if (Runner.bCompact) Runner.SidearmDesign=C.Model;
             Runner.Charge=Runner.SpareCharge=Runner.Capacity();
             Runner.ReloadUntil=Runner.EquipUntil=Runner.ServerReady=0;
             Target->HP=C.Life;

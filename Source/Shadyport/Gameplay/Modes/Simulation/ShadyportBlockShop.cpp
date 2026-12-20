@@ -23,8 +23,8 @@
 namespace ShadyportDockStore
 {
     constexpr int32 ShopItemCount=Estaleiro::Count;
-    constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900,1050};
-    static_assert(ShopItemCount==8 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
+    constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900,1050,850};
+    static_assert(ShopItemCount==9 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
     // One full stack of each calibre, in the order of ShadyportFieldGrid::EAmmo.
     constexpr int32 AmmoPrices[]={60,140,180,225,120};
     static_assert(UE_ARRAY_COUNT(AmmoPrices)==ShadyportFieldGrid::AmmoCount);
@@ -237,6 +237,7 @@ void FShadyportBlockShop::Reset(AShadyportPlayerController& PC,AShadyportCharact
     P.bCompact=false;
     P.bHolstered=false;
     P.PrimaryDesign=0;
+    P.SidearmDesign=1;
 }
 
 void FShadyportBlockShop::Select(int32 Id,AShadyportCharacter& P)

@@ -106,7 +106,8 @@ namespace ShadyportRules
         {{35,28,24,21},45,150,19./28.,0,DunaCurve,sizeof(DunaCurve)/sizeof(DamagePoint)},    // Duna · automatic rifle (Dune, 400 rpm)
         {{24,17,15,13},15,100,5./17.,0,NorteCurve,sizeof(NorteCurve)/sizeof(DamagePoint)},    // Norte · compact automatic
         {{16,15,9,8},10,20,0.,105},       // Basalto · seven pellets capped per target
-        {{21,15,13,11},12,100,4./15.,0,CorrenteCurve,sizeof(CorrenteCurve)/sizeof(DamagePoint)} // Corrente · compact automatic (Riptide, 1000 rpm)
+        {{21,15,13,11},12,100,4./15.,0,CorrenteCurve,sizeof(CorrenteCurve)/sizeof(DamagePoint)}, // Corrente · compact automatic (Riptide, 1000 rpm)
+        {{55,36,30,26},25,60,.50} // Ancora · heavy pistol (Anchor)
     };
 
     constexpr int AfterHit(int hp, bool friendly, bool protectedNow, int damage)

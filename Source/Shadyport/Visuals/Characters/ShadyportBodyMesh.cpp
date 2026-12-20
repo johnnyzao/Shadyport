@@ -1226,18 +1226,18 @@ void UShadyportBodyMesh::SetShootPose(const UAnimSequence* Clip,float Weight,flo
     ShootRecoil=Recoil;
 }
 
-void UShadyportBodyMesh::ApplyShootPose(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref)
+bool UShadyportBodyMesh::SampleShootPose(const FReferenceSkeleton& Ref)
 {
     const UAnimSequence* Clip=ShootClip.Get();
     const int32 Root=Ref.FindBoneIndex(TEXT("spine_01"));
-    if (!Clip || !Pose.IsValidIndex(Root) || Pose.Num()!=Ref.GetNum()) return;
+    if (!Clip || Root==INDEX_NONE) return false;
     if (CachedShootClip.Get()!=Clip || ShootLocal.Num()!=Ref.GetNum())
     {
         // Sample the first frame once per clip. Bones are matched by name so the
         // shared mannequin clips also drive bodies built on a compatible skeleton.
         CachedShootClip=Clip;
         const USkeleton* Source=Clip->GetSkeleton();
-        if (!Source) return;
+        if (!Source) return false;
         const FReferenceSkeleton& ClipRef=Source->GetReferenceSkeleton();
         const FAnimExtractContext Start(0.0);
         ShootLocal.SetNum(Ref.GetNum());
@@ -1260,6 +1260,28 @@ void UShadyportBodyMesh::ApplyShootPose(TArrayView<FTransform> Pose,const FRefer
         }
         ShootRoot=Component[Root];
     }
+    return true;
+}
+
+// The right fingers close round the grip as they do at the sights. The gait clips leave that hand open.
+void UShadyportBodyMesh::CloseGrip(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight)
+{
+    if (Weight<=.001 || Pose.Num()!=Ref.GetNum() || !SampleShootPose(Ref)) return;
+    for (const TCHAR* Finger:{TEXT("thumb"),TEXT("index"),TEXT("middle"),TEXT("ring"),TEXT("pinky")})
+        for (const TCHAR* Joint:{TEXT("metacarpal"),TEXT("01"),TEXT("02"),TEXT("03")})
+        {
+            const int32 Bone=Ref.FindBoneIndex(*FString::Printf(TEXT("%s_%s_r"),Finger,Joint));
+            if (!Pose.IsValidIndex(Bone) || !ShootTracked[Bone]) continue;
+            const FQuat Parent=Pose[Ref.GetParentIndex(Bone)].GetRotation(), Now=Pose[Bone].GetRotation();
+            const FQuat Wanted=Parent*FQuat::Slerp(Parent.Inverse()*Now,ShootLocal[Bone],Weight);
+            TransformBranch(Pose,Ref,Bone,(Wanted*Now.Inverse()).GetNormalized(),Pose[Bone].GetLocation());
+        }
+}
+
+void UShadyportBodyMesh::ApplyShootPose(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref)
+{
+    const int32 Root=Ref.FindBoneIndex(TEXT("spine_01"));
+    if (!Pose.IsValidIndex(Root) || Pose.Num()!=Ref.GetNum() || !SampleShootPose(Ref)) return;
     const float W=ShootWeight;
     // Keep each bone's current offset from its parent and change only the rotations, so
     // bone lengths stay those of the body. The torso ignores the stride's pelvis twist.
@@ -1830,6 +1852,10 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             ShadyportReady::ApplyUp(Pose,Ref,UpHold*UpGesture*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight))),Grip,Sight,Runner->DesignIndex());
             ShadyportReady::ClearStock(Pose,Ref,Clear,FMath::Max(double(RunWeight),double(CarryStride)),Grip,Sight);
         }
+        // Anchor: carried or reloading, the hand keeps the grip it has at the sights.
+        if ((Gesto.Active() ? Gesto.Model : int32(Runner->DesignIndex()))==8 && !Runner->Utility &&
+            !Runner->ShowConsumeGesture() && !Runner->HasCase())
+            CloseGrip(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),UpGesture);
         const float Swing=HoldWeight*(1.f-ShootWeight)*float(Carried);
         if (Swing<=.001f || ShootRecoil!=0.f) CarryElbow.bValid=false;
         if (Swing>.001f && ShootRecoil==0.f)
@@ -2300,7 +2326,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         MirrorWeight<1.f && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
     {
         // Raised weapon: the left hand closes round the handguard, as in the camera arms (ShadyportSupportGrip).
-        // Only the Ember keeps the clip's hand.
+        // Only the pistols keep the clip's hand.
         static const FName GripName(TEXT("HandGrip_R"));
         const FReferenceSkeleton& Ref=Mesh->GetRefSkeleton();
         const USkeletalMeshSocket* Socket=Mesh->FindSocket(GripName);
@@ -2381,7 +2407,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                 // Grip offsets in model centimetres. The mirrored model turns
                 // about Y, so interpolate the two sockets with the shoulder.
                 if (auto* Held=HeldModel.Get(); Held && Held->GetAttachParent()==this &&
-                    Held->GetAttachSocketName()==NAME_None && (Runner->DesignIndex()==0 || Runner->DesignIndex()==1))
+                    Held->GetAttachSocketName()==NAME_None && (Runner->DesignIndex()==0 || Estaleiro::IsPistol(Runner->DesignIndex())))
                 {
                     const double Side=2.*MirrorWeight-1.;
                     const FVector RestOffset=Runner->DesignIndex()==0

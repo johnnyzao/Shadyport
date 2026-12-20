@@ -4,7 +4,7 @@
 
 namespace
 {
-    constexpr int32 Vaga=0, Falesia=ShadyportBolt::Design, Norte=5, Basalto=ShadyportDrum::Design, Corrente=7;
+    constexpr int32 Vaga=0, Falesia=ShadyportBolt::Design, Norte=5, Basalto=ShadyportDrum::Design, Corrente=7, Ancora=8;
     constexpr double ExchangeRelease=.23, NorteReturn=.38, ExchangeSeat=.71;
     constexpr double FalesiaFinishStart=.78;
     const FVector NortePull(4.5,-11.,-.6);
@@ -106,7 +106,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         }
         if (Phase<0 && Design==Current && Fixed.IsValid()) return;
     }
-    const bool Slide=Design==2;
+    const bool Slide=Design==2, bPistol=Estaleiro::IsPistol(Design);
     if (!Fixed.IsValid() || Current!=Design)
     {
         const auto& Art=Estaleiro::Designs[Design];
@@ -124,7 +124,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         Insert->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Design==Falesia ? *Art.ReloadPath(TEXT("_Bolt")) :
             Design==Basalto ? *Art.ReloadPath(TEXT("_Handle")) : TEXT("/Game/Shadyport/Art/Barro/SM_Bevel")));
         Insert->EmptyOverrideMaterials();
-        if (Design==1) Insert->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Estaleiro/MI_coal")));
+        if (bPistol) Insert->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Estaleiro/MI_coal")));
         Fixed->SetStaticMesh(A);
         Piece->SetStaticMesh(B);
         Fixed->EmptyOverrideMaterials();
@@ -165,7 +165,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
     const auto& Drum=ShadyportDrum::Beats(bEmpty);
     const double Release=Slide ? .33 : Design==Basalto ? Drum.Release : ExchangeRelease;
     const double Reappear=Design==Norte ? NorteReturn : Design==Basalto ? Drum.Reappear : .43;
-    const double Travel=Design==1 ? 12. : Design==3 ? 9. : 17.;
+    const double Travel=bPistol ? 12. : Design==3 ? 9. : 17.;
     const auto PullOffset=Design==Norte ? NortePull : Design==Basalto ? FVector(1,-2,-8.5) : FVector(1,-2,-Travel*.38);
     FTransform Pose=FTransform::Identity;
     if (Slide)
@@ -203,11 +203,16 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         Style->SetRelativeTransform(StyleBind*Pose);
         Style->SetHiddenInGame(Piece->bHiddenInGame);
     }
-    const bool BrasaInsert=Design==1 && T>=.18 && T<=.72 && !Piece->bHiddenInGame;
+    const bool bInsert=bPistol && T>=.18 && T<=.72 && !Piece->bHiddenInGame;
     // The bodies of the Crag and the Basalt come without bolt and handle, so these show through the whole reload.
-    Insert->SetHiddenInGame(!BrasaInsert && Design!=Falesia && Design!=Basalto);
-    if (BrasaInsert)
-        Insert->SetRelativeTransform(FTransform(FRotator(-12,0,0),Pivot+FVector(.7,0,4.6),FVector(.048,.031,.091))*Pose);
+    Insert->SetHiddenInGame(!bInsert && Design!=Falesia && Design!=Basalto);
+    if (bInsert)
+    {
+        // Each magazine body leans with its own grip.
+        const bool bAncora=Design==Ancora;
+        Insert->SetRelativeTransform(FTransform(FRotator(bAncora ? -15. : -12.,0,0),Pivot+FVector(bAncora ? 1.2 : .7,0,4.6),
+            bAncora ? FVector(.042,.027,.091) : FVector(.048,.031,.091))*Pose);
+    }
     else if (Design==Falesia) Insert->SetRelativeTransform(ShadyportBolt::At(T));
     else if (Design==Basalto) Insert->SetRelativeTransform(FTransform(FVector(bEmpty ? -ShadyportDrum::Handle(T) : 0.,0,0)));
     // Detached pieces fall in world space even if the camera turns.

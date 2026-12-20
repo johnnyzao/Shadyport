@@ -10,7 +10,7 @@ namespace ShadyportSlotArt
         {
             Disc(0,3,10); Bar(-5,-11,10,9); Stroke(0,-11,10,-10,3); Stroke(10,-10,14,-3,3);
         }
-        else if (Id==1)
+        else if (Id==1 || Id==8)
         {
             Bar(-22,-11,43,9); Bar(-19,-14,4,4); Bar(15,-13,4,3);
             Stroke(-11,-4,-16,13,10); Stroke(-9,6,0,6,2); Stroke(0,6,3,-3,2);

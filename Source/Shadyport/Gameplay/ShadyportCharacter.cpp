@@ -700,7 +700,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
             if (!Utility)
             {
                 if (ShadyportKeys::Pressed(PC,EShadyportAction::Slot1)) ServerDesign(PrimaryDesign,true);
-                else if (ShadyportKeys::Pressed(PC,EShadyportAction::Slot2)) ServerDesign(1,true);
+                else if (ShadyportKeys::Pressed(PC,EShadyportAction::Slot2)) ServerDesign(SidearmDesign,true);
                 for(int32 I=2;I<Estaleiro::Count;++I)
                     if (ShadyportKeys::Pressed(PC,ShadyportKeys::Slot(I))) ServerDesign(uint8(I),true);
             }

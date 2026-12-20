@@ -59,6 +59,12 @@ namespace ShadyportKillIcons
         {1,11,1,1},{23,11,3,1},{1,12,3,3},{15,12,4,1},{21,12,1,1},{15,13,3,1},
         {23,13,3,1},{14,14,4,2},{22,14,4,4},{15,16,2,1},{22,18,3,2},{21,20,4,1}
     };
+    inline constexpr FSpan Ancora[]={
+        {15,0,1,1},{44,0,2,1},{14,1,18,1},{34,1,1,1},{36,1,2,1},{39,1,2,1},
+        {42,1,4,1},{11,2,35,2},{12,4,34,2},{11,6,35,1},{9,7,35,1},{13,8,11,1},
+        {27,8,2,1},{14,9,10,2},{27,9,1,3},{14,11,8,1},{23,11,1,1},{14,12,14,1},
+        {13,13,8,2},{12,15,9,3},{12,18,8,3},{14,21,7,1}
+    };
     inline TConstArrayView<FSpan> Weapon(uint8 Id)
     {
         switch (Id)
@@ -71,6 +77,7 @@ namespace ShadyportKillIcons
         case 5: return MakeArrayView(Norte);
         case 6: return MakeArrayView(Basalto);
         case 7: return MakeArrayView(Corrente);
+        case 8: return MakeArrayView(Ancora);
         default: return {};
         }
     }

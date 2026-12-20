@@ -451,7 +451,7 @@ def exercise_ammo(probe, capture):
     print("PASS / munições: ícones, pilhas, transferência e menu de administrador", flush=True)
 
 
-MAGAZINES = (30, 12, 6, 1, 30, 24, 12, 24)
+MAGAZINES = (30, 12, 6, 1, 30, 24, 12, 24, 7)
 
 
 def exercise_reload(probe):
@@ -481,6 +481,11 @@ def exercise_reload(probe):
     assert probe.run("arm 2 3 0")["ammo"] == 3
     assert probe.run("arm 4 -1 0")["ammo"] == 11
     assert probe.run("arm 2 -1 0")["ammo"] == 3
+    # The two pistols share the second slot and its pool.
+    assert probe.run("arm 1 11 0")["ammo"] == 11
+    assert probe.run("arm 8 4 0")["ammo"] == 4
+    assert probe.run("arm 1 -1 0")["ammo"] == 11
+    assert probe.run("arm 8 -1 0")["ammo"] == 4
     print("PASS / cada arma guarda as suas balas ao trocar", flush=True)
 
     # A swap in the middle of a reload cancels it and spends nothing.
@@ -631,7 +636,7 @@ def exercise_casings(probe, capture):
     probe.until(lambda state: state["ammo"] < 30, "burst")
     time.sleep(5)
     probe.run("casings 0")
-    print("PASS / cada tiro das oito armas larga uma cápsula, que desaparece sozinha", flush=True)
+    print("PASS / cada tiro das nove armas larga uma cápsula, que desaparece sozinha", flush=True)
 
 
 def exercise_fast_move(probe):

@@ -6,7 +6,7 @@ class UStaticMeshComponent;
 
 namespace ShadyportAccessories
 {
-    inline constexpr int32 Models=8, Rows=3, Columns=4;
+    inline constexpr int32 Models=9, Rows=3, Columns=4;
     inline constexpr uint64 Mask=(uint64(1)<<(Models*6))-1;
     inline constexpr uint8 Kit(uint64 Value,int32 Model) { return uint8((Value>>(6*Model))&63); }
     inline constexpr int32 Pick(uint8 Bits,int32 Row) { return (Bits>>(Row*2))&3; }

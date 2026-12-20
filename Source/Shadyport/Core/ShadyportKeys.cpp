@@ -34,7 +34,7 @@ namespace
             {TEXT("Fire"),TEXT("Fire"),EKeys::LeftMouseButton},
             {TEXT("Aim"),TEXT("Aim"),EKeys::RightMouseButton},
             {TEXT("Reload"),TEXT("Reload"),EKeys::R},
-            {TEXT("Swap"),TEXT("Swap Ember · change seat"),EKeys::Q},
+            {TEXT("Swap"),TEXT("Swap pistol · change seat"),EKeys::Q},
             {TEXT("Shoulder"),TEXT("Switch shoulder"),EKeys::N},
             {TEXT("Pendant"),TEXT("Weapon charm"),EKeys::J},
 

@@ -23,7 +23,7 @@ namespace ShadyportGestoTest
         const double Now=P.GetWorld()->GetTimeSeconds();
         if (Start<0) Start=Now;
         if (Step<0 && Now-Start<2.) return;
-        constexpr int32 Route[]={0,-1,0,1,-1,1,2,3,4,5,6,7,0};
+        constexpr int32 Route[]={0,-1,0,1,-1,1,2,3,4,5,6,7,8,1,0};
         static int32 InMotion=0;
         if (Step>=0)
         {

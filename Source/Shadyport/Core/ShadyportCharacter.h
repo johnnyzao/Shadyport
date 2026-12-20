@@ -59,11 +59,12 @@ public:
     UPROPERTY(Replicated) bool bHolstered = false;
     UPROPERTY(Replicated) bool bCompact = false;
     UPROPERTY(Replicated) uint8 PrimaryDesign = 0;
+    UPROPERTY(Replicated) uint8 SidearmDesign = 1; // The pistol in the second slot.
     UPROPERTY(Replicated) uint8 Pendant = 0;
     // Three two-bit choices per design. Selection is made in the training inventory.
     UPROPERTY(Replicated) uint64 AccessorySet = 0;
     uint8 ActiveKit() const;
-    int32 DesignIndex() const { return bCompact ? 1 : PrimaryDesign; }
+    int32 DesignIndex() const { return bCompact ? SidearmDesign : PrimaryDesign; }
     // Picks a model through the server rules. Keys 1/2/3 are slots, so tests and menus choose models here.
     void SelectDesign(uint8 Choice,bool bToggle=false) { ServerDesign(Choice,bToggle); }
     void SuspendFieldPointer();

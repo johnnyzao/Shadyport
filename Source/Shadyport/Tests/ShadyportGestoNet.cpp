@@ -1,6 +1,9 @@
 #if !UE_BUILD_SHIPPING
 #include "ShadyportPlayerState.h"
 #include "ShadyportCharacter.h"
+#include "ShadyportConnection.h"
+#include "ShadyportEstaleiro.h"
+#include "Components/StaticMeshComponent.h"
 #include "ShadyportCarryStudy.h"
 #include "ShadyportBodyMesh.h"
 #include "ShadyportKeys.h"
@@ -80,6 +83,9 @@ namespace ShadyportGestoTest
                 return;
             }
             if (Placed || !Actor || !Other->GetController() || !P.GetController()) return;
+            // Joining still moves the pawn to its spawn, so the pair is placed once both have settled.
+            static const double Joined=World->GetTimeSeconds();
+            if (World->GetTimeSeconds()-Joined<3.) return;
             Placed=true;
             for (auto* Player:{&P,Other})
             {
@@ -88,6 +94,11 @@ namespace ShadyportGestoTest
                 Player->SetActorLocationAndRotation(Player==&P ? Origin : Origin+FVector(-370,0,0),
                     FRotator::ZeroRotator,false,nullptr,ETeleportType::TeleportPhysics);
                 Player->ForceNetUpdate();
+            }
+            if (Pistol>=0)
+            {
+                auto* Control=Cast<AShadyportPlayerController>(P.GetController());
+                UE_LOG(LogTemp,Display,TEXT("GESTONET pistol=%d equipped=%d"),Pistol,int(Control && Control->EquipPatioItem(P,Pistol)));
             }
             UE_LOG(LogTemp,Display,TEXT("GESTONET placed"));
             return;
@@ -119,6 +130,11 @@ namespace ShadyportGestoTest
             P.PerspectiveOptions.bAimToggle=false;
             if (P.GetController()) P.GetController()->SetControlRotation(FRotator::ZeroRotator);
         }
+        if (static double Next=0.; Actor && World->GetTimeSeconds()>Next && (!G.Initialized || FMath::Abs(P.GetActorLocation().Z-Origin.Z)>100.))
+        {
+            Next=World->GetTimeSeconds()+5.;
+            UE_LOG(LogTemp,Display,TEXT("GESTONET waiting gesture=%d foot=%d at=%s"),int(G.Initialized),int(P.OnFootNow()),*P.GetActorLocation().ToCompactString());
+        }
         if (!Actor || !G.Initialized || FMath::Abs(P.GetActorLocation().Z-Origin.Z)>100.) return;
         const double Now=World->GetTimeSeconds();
         static double Start=Now,Last=-1.;
@@ -129,6 +145,19 @@ namespace ShadyportGestoTest
         {
             UE_LOG(LogTemp,Display,TEXT("CARRY_NET moving role=%s"),P.IsLocallyControlled() ? TEXT("owner") : TEXT("proxy"));
             Reported=true;
+        }
+        if (Pistol>=0 && Pistol<Estaleiro::Count && Estaleiro::Designs[Pistol].Mesh)
+        {
+            static bool Seen=false;
+            if (!Seen && P.DesignIndex()==Pistol && Visible)
+            {
+                const FString Wanted=FPaths::GetBaseFilename(Estaleiro::Designs[Pistol].Mesh);
+                TArray<UStaticMeshComponent*> Parts;
+                P.GetComponents(Parts);
+                for (const auto* Part:Parts)
+                    if (Part->IsVisible() && Part->GetStaticMesh() && Part->GetStaticMesh()->GetName()==Wanted) Seen=true;
+                if (Seen) UE_LOG(LogTemp,Display,TEXT("GESTONET model=%s role=%s"),*Wanted,P.IsLocallyControlled() ? TEXT("owner") : TEXT("proxy"));
+            }
         }
         if (P.IsLocallyControlled())
         {

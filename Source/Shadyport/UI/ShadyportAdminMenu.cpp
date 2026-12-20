@@ -507,8 +507,8 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
             {
                 if (Runner.Utility) Runner.ServerUtility(0);
                 Runner.bHolstered = false;
-                Runner.bCompact = Design == 1;
-                if (Design != 1) Runner.PrimaryDesign = uint8(Design);
+                Runner.bCompact = Estaleiro::IsPistol(Design);
+                (Runner.bCompact ? Runner.SidearmDesign : Runner.PrimaryDesign) = uint8(Design);
             }
             if (Shop)
             {

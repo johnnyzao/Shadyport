@@ -69,14 +69,22 @@ namespace Estaleiro
             TEXT("/Game/Shadyport/Equipamento/Armas/Riptide/SM_Riptide"),
             TEXT("/Game/Shadyport/Equipamento/Armas/Riptide/Estaleiro_Riptide_Disparo"),.85f,
             TEXT("/Game/Shadyport/Equipamento/Armas/Riptide/Estaleiro_Riptide_Vazio"),
-            TEXT("/Game/Shadyport/Equipamento/Armas/Riptide/Estaleiro_Riptide_Recarga")}
+            TEXT("/Game/Shadyport/Equipamento/Armas/Riptide/Estaleiro_Riptide_Recarga")},
+        // Anchor: the heavy pistol. The pivot is the palm on the grip, as in the Ember.
+        {TEXT("Ancora"),TEXT("Anchor"),TEXT("Brushed steel and rubber"),TEXT("coral"),1.2f,.24f,18,{0,0,0},{7,-2.9,5},
+            TEXT("/Game/Shadyport/Equipamento/Armas/Anchor/SM_Anchor"),
+            TEXT("/Game/Shadyport/Equipamento/Armas/Anchor/Estaleiro_Anchor_Disparo"),1.35f,
+            TEXT("/Game/Shadyport/Equipamento/Armas/Anchor/Estaleiro_Anchor_Vazio"),
+            TEXT("/Game/Shadyport/Equipamento/Armas/Anchor/Estaleiro_Anchor_Recarga")}
     };
     inline constexpr int32 Count=UE_ARRAY_COUNT(Designs);
+    // The pistols, the Ember and the Anchor, share the second slot, the compact clips and the smaller ammo pool.
+    inline constexpr bool IsPistol(int32 Model) { return Model==1 || Model==8; }
     inline const TCHAR* Tags[]={TEXT("No charm"),TEXT("Lighthouse"),TEXT("Tide")};
     // The model's transform relative to the HandGrip_R socket.
     inline FTransform ModelGrip(int32 Model)
     {
-        const bool Compact=Model==1;
+        const bool Compact=IsPistol(Model);
         const FRotator Grip=Compact ? FRotator(.97,2.88,-8.1) : FRotator(-16.28,11.49,-12.48);
         const FRotator Rest=Compact ? FRotator(0,0,-1) : FRotator(0,-4,1);
         const FQuat Orientation=Grip.Quaternion().Inverse()*Rest.Quaternion()*FRotator(0,90,0).Quaternion();
@@ -89,6 +97,8 @@ namespace Estaleiro
         if (Model==0) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(0,-1.65,0)));
         // Ember: measured on the street body, the fingers close round the grip instead of through it.
         if (Model==1) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(.8,-.4,1.6)));
+        // Anchor: measured on the street body. The hand sits further back on the deeper grip, with the index on the trigger.
+        if (Model==8) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(3.3,0,2.35)));
         // Brine: measured on the street body, with the same turn as the Dune. The butt rests on the shoulder and
         // the hand goes to the stock on its own (StockGrip).
         if (Model==2)

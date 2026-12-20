@@ -88,7 +88,9 @@ public:
 
 private:
     void ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,float Weight) const;
+    bool SampleShootPose(const FReferenceSkeleton& Ref);
     void ApplyShootPose(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
+    void CloseGrip(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight);
     void BuildMirror(const FReferenceSkeleton& Ref);
     void ApplyMirror(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
     void PlaceHeldModel(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref);

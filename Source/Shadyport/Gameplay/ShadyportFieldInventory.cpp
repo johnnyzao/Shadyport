@@ -165,7 +165,7 @@ bool AShadyportPlayerController::EquipPatioItem(AShadyportCharacter& Runner,int3
     bool Allowed=AdminMode();
 #if !UE_BUILD_SHIPPING
     if (HasAuthority() && GetPawn()==&Runner && GetNetMode()==NM_DedicatedServer &&
-        FParse::Param(FCommandLine::Get(),TEXT("ShadyportDamageNet")))
+        (FParse::Param(FCommandLine::Get(),TEXT("ShadyportDamageNet")) || FParse::Param(FCommandLine::Get(),TEXT("ShadyportGestoNet"))))
     {
         if (!bFieldReady) BeginField(Runner);
         Allowed=true;
@@ -568,7 +568,7 @@ void AShadyportPlayerController::SyncMagazines(AShadyportCharacter& Runner)
     if (!HasAuthority() || !bFieldReady) return;
     for (int32 Cell=0;Cell<2;++Cell)
     {
-        const int32 Design=Cell ? 1 : Runner.PrimaryDesign;
+        const int32 Design=Cell ? Runner.SidearmDesign : Runner.PrimaryDesign;
         int32& Pool=Cell ? Runner.SpareCharge : Runner.Charge;
         auto* Item=FieldEquipment.FindByPredicate([&](const FShadyportFieldItem& Entry)
             { return Entry.Cell==Cell && Entry.Kind==WeaponBase+Design; });

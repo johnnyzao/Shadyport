@@ -26,7 +26,7 @@
 FShadyportAmmoCard FShadyportAmmoCard::For(const AShadyportCharacter& Player,int32 Design)
 {
     if (Design<0 || Design>=Estaleiro::Count) return {};
-    const bool Compact=Design==1;
+    const bool Compact=Estaleiro::IsPistol(Design);
     const auto& Slot=ShadyportFps::MatchSlot(Compact);
     const int32 Limit=ShadyportFps::Magazine(Design);
     FShadyportAmmoCard Card{FMath::Min(Compact ? Player.SpareCharge : Player.Charge,Limit),Limit};
@@ -381,7 +381,7 @@ namespace ShadyportHUDCanvas
                     const bool Active=!Busy && (Tool ? I==2 : I==int(P.bCompact));
                     const float L=W-(I==0 ? 326 : I==1 ? 176 : 408);
                     const float Width=I<2 ? 144.f : 76.f, Top=H-100;
-                    const int Id=I==0 ? P.PrimaryDesign : I==1 ? 1 : -1;
+                    const int Id=I==0 ? P.PrimaryDesign : I==1 ? P.SidearmDesign : -1;
                     const auto Color=Active ? Sand : Paper.CopyWithNewOpacity(Busy ? .48f : .85f);
                     B.Panel(L,Top,Width,76,Night.CopyWithNewOpacity(Active ? .72f : .55f),5);
                     if (Active)
