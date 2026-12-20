@@ -31,19 +31,19 @@ Sem mala na mão, **G** larga a mercadoria. Se o jogador cair a pé, a mercadori
 | Mareta | 8 | 15 000 cr |
 | Calafate | 5 | 40 000 cr |
 
-A primeira Estiva ocupa só um espaço na Calafate. O Lota acrescenta um à capacidade de qualquer conjunto. Se a carga exceder a capacidade da nova combinação, a troca fica bloqueada. Guarda artigos no balcão ou vende o saque. Uma peça comprada volta a ser equipada sem novo pagamento. Levantar uma unidade na reserva tem prioridade sobre adquirir outra.
+A primeira Estiva ocupa só um espaço na Calafate. Se a carga exceder a capacidade da nova combinação, a troca fica bloqueada. Guarda artigos no balcão ou vende o saque. Uma peça comprada volta a ser equipada sem novo pagamento. Levantar uma unidade na reserva tem prioridade sobre adquirir outra.
 
 Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os restantes preços são valores iniciais para testar no FUGA. 
 
 | Categoria | Artigos e preços em créditos |
 | --- | --- |
-| Coletes | Lota 4 000 · Barra 7 500 · Turno 10 000 · Vigia 15 000 · Ribeira 40 000 |
+| Coletes | Kevlar incomum 7 500 · raro 10 000 · épico 15 000 · lendário 40 000 |
 | Utilitários | Escuta 2 700 · Norteiro 12 000 · Estiva 750 |
 | Consumíveis | Fonte 50 · Conserva 125 · Posto 9 350 · Meia-noite 180 |
 
-O equipamento fica associado ao jogador. Os artigos de uso único saem da carga quando o uso termina com sucesso. A Estiva exige que fiques parado e com os pés no chão. Atribui o kit ao slot 3 ou 4 da barra rápida, fecha o inventário e prime a tecla desse slot junto ao carro. Se começares a andar ou te afastares mais de 1,8 m da carroçaria, a reparação é interrompida e conservas o kit. O dano recebido interrompe a aplicação. Para vestir coletes abaixo de épico, fica parado. Ao vestir Vigia ou Ribeira podes andar junto ao balcão. As regras gerais de regeneração do jogo mantêm-se. O café dá mais 8% de velocidade a correr durante 15 segundos. O Norteiro indica o ferry e a Estiva repara um carro danificado e parado, antes do regresso à garagem.
+O equipamento fica associado ao jogador. Os artigos de uso único saem da carga quando o uso termina com sucesso. A Estiva exige que fiques parado e com os pés no chão. Atribui o kit ao slot 3 ou 4 da barra rápida, fecha o inventário e prime a tecla desse slot junto ao carro. Se começares a andar ou te afastares mais de 1,8 m da carroçaria, a reparação é interrompida e conservas o kit. O dano recebido interrompe a aplicação. Para vestir coletes abaixo de épico, fica parado. Ao vestir Kevlar épico ou lendário podes andar junto ao balcão. As regras gerais de regeneração do jogo mantêm-se. O café dá mais 8% de velocidade a correr durante 15 segundos. O Norteiro indica o ferry e a Estiva repara um carro danificado e parado, antes do regresso à garagem.
 
-**Limites desta fase.** As cinco mochilas usam as malhas aprovadas. A aquisição e a carga dos restantes artigos são funcionais. Ainda faltam a apresentação dos coletes no corpo, os grupos privados e a voz do Escuta, o sinal do Ribeira, a flutuação do Barra e a proteção rodoviária do Vigia. Estes efeitos aparecem identificados na loja. A regra antiga de uma Vazante a boiar como loot foi retirada. Facho e Volta permanecem fora da venda.
+**Limites desta fase.** As cinco mochilas usam as malhas aprovadas. A aquisição e a carga dos restantes artigos são funcionais. Ainda faltam os grupos privados e a voz do Escuta. O Kevlar usa apenas uma ilustração 2D. A regra antiga de uma Vazante a boiar como loot foi retirada. Facho e Volta permanecem fora da venda.
 
 
 ## Capturas do Unreal

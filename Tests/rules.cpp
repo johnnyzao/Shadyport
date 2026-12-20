@@ -776,12 +776,12 @@ extern "C" int RunTests()
         CHECK(Order(K,Calafate,0)==Ok && K.Used()==4 && K.Capacity()==5);
         const int Before=K.Credits;
         CHECK(Order(K,Bica,0)==Full && K.Pack==Calafate && K.Credits==Before);
-        CHECK(Order(K,Lota,0)==Ok && K.Capacity()==6);
-        CHECK(Order(K,Escuta,1)==Ok && Order(K,Escuta,1)==Already);
-        CHECK(Order(K,Lota,1,true)==Full && K.Vest==Lota);
+        CHECK(Order(K,Barra,0)==Ok && K.Capacity()==5);
+        CHECK(Order(K,Escuta,0)==Ok && Order(K,Escuta,0)==Already);
+        CHECK(Order(K,Barra,0,true)==Ok && !K.Vest);
         CHECK(Order(K,Estiva,1,true)==Ok && K.Used()==2);
         const int Held=K.Credits;
-        CHECK(Order(K,Estiva,1)==Ok && K.Credits==Held);
+        CHECK(Order(K,Estiva,0)==Ok && K.Credits==Held);
         CHECK(CanContinueUse(Estiva,true,0.) && !CanContinueUse(Estiva,true,1.) && !CanContinueUse(Estiva,false,0.));
         for (int Id=Fonte;Id<Count;++Id)
         {
@@ -789,9 +789,18 @@ extern "C" int RunTests()
             CHECK(CanContinueUse(Id,false,950.));
             CHECK(CanContinueUse(Id,true,1200.));
         }
-        CHECK(!CanContinueUse(Lota,true,10.) && !CanContinueUse(Vigia,false,0.));
+        CHECK(!CanContinueUse(Barra,true,10.) && !CanContinueUse(Vigia,false,0.));
         CHECK(CanContinueUse(Vigia,true,560.) && !CanContinueUse(Ribeira,true,600.));
-        CHECK(!Walk(Lota) && !Walk(Pills) && Walk(Vigia) && Walk(Ribeira));
+        CHECK(!Walk(Barra) && !Walk(Pills) && Walk(Vigia) && Walk(Ribeira));
+        CHECK(!Valid(RetiredVest) && !Wear(RetiredVest) && Order(K,RetiredVest,0)==Invalid);
+        Kit Legacy;
+        Legacy.Owned=1<<RetiredVest;
+        Legacy.Vest=RetiredVest;
+        Legacy.Carry=3*Unit(Seringa);
+        CHECK(!Legacy.Check());
+        UpgradeVest(Legacy);
+        CHECK(Legacy.Check() && Legacy.Vest==Barra && Legacy.Owned==(1<<Barra));
+        CHECK(Legacy.Carry==2*Unit(Seringa) && Legacy.Reserve==Unit(Seringa));
         Kit PlateStock;
         PlateStock.Owned=1<<Bica;
         PlateStock.Pack=Bica;
@@ -810,10 +819,10 @@ extern "C" int RunTests()
         Bags.Credits=11*Price[Cocaine];
         for (int I=0;I<10;++I) CHECK(Order(Bags,Cocaine,0)==Ok);
         CHECK(Bags.Used()==1 && Amount(Bags.Carry,Cocaine)==10 && Order(Bags,Cocaine,0)==Full && Bags.Check());
-        CHECK(Order(PlateStock,Lota,0)==Poor);
-        PlateStock.Credits=Price[Lota]+Price[Plate];
-        CHECK(Order(PlateStock,Lota,3)==Ok && Order(PlateStock,Plate,3)==Ok);
-        CHECK(Order(PlateStock,Lota,3,true)==Full && PlateStock.Vest==Lota);
+        CHECK(Order(PlateStock,Barra,0)==Poor);
+        PlateStock.Credits=Price[Barra]+Price[Plate];
+        CHECK(Order(PlateStock,Barra,2)==Ok && Order(PlateStock,Plate,2)==Ok);
+        CHECK(Order(PlateStock,Barra,3,true)==Full && PlateStock.Vest==Barra);
         PlateStock.Reserve=Unit(Plate);
         CHECK(PlateStock.Check() && Amount(PlateStock.Reserve,Plate)==1);
         PlateStock.Carry|=uint64_t(1)<<StockBits;
@@ -839,12 +848,12 @@ extern "C" int RunTests()
         }
         Kit Packed;
         Packed.Credits=200000;
-        CHECK(Order(Packed,Mareta,0)==Ok && Order(Packed,Lota,0)==Ok);
+        CHECK(Order(Packed,Mareta,0)==Ok && Order(Packed,Barra,0)==Ok);
         for (int J=0;J<10;++J) CHECK(Order(Packed,Pills,0)==Ok);
         CHECK(Packed.Used()==2);
         const int Saved=Packed.Credits;
         CHECK(Order(Packed,Pills,0)==Full && Packed.Credits==Saved);
-        CHECK(Order(Packed,Turno,7)==Full && !Packed.Has(Turno) && Packed.Vest==Lota);
+        CHECK(Order(Packed,Turno,7)==Full && !Packed.Has(Turno) && Packed.Vest==Barra);
         CHECK(Order(Packed,Giro,7)==Full && !Packed.Has(Giro) && Packed.Pack==Mareta);
         CHECK(Packed.Credits==Saved && Packed.Check());
     }
@@ -1138,9 +1147,9 @@ extern "C" int RunTests()
     CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(100,HitZone::Head))==26);
     CHECK(DamageProfile::Round(7*Designs[2].At(HitZone::Upper)*Designs[2].Scale(30))==0);
     CHECK(Designs[3].Scale(500)==1.);
-    CHECK(VestPlates(6)==4 && VestPlates(7)==4 && VestPlates(8)==3 && VestPlates(9)==2 && VestPlates(10)==1);
+    CHECK(VestPlates(6)==0 && VestPlates(7)==4 && VestPlates(8)==3 && VestPlates(9)==2 && VestPlates(10)==1);
     CHECK(VestPlates(0)==0 && ApplyPlate(0,0)==0);
-    for (int Vest=6;Vest<=10;++Vest)
+    for (int Vest=7;Vest<=10;++Vest)
     {
         const int Slots=VestPlates(Vest);
         int Value=0;
@@ -1175,8 +1184,8 @@ extern "C" int RunTests()
         CHECK(View.Trail==0 && View.Visible==0);
     }
     int Armor=0;
-    for (int I=0;I<4;++I) { Armor=ApplyPlate(Armor,6); CHECK(PlateCount(Armor,6)==I+1); }
-    CHECK(Armor==100 && ApplyPlate(Armor,6)==100);
+    for (int I=0;I<4;++I) { Armor=ApplyPlate(Armor,7); CHECK(PlateCount(Armor,7)==I+1); }
+    CHECK(Armor==100 && ApplyPlate(Armor,7)==100);
     Armor=ApplyPlate(0,8); CHECK(Armor==33 && PlateCount(Armor,8)==1);
     Armor=ApplyPlate(Armor,8); CHECK(Armor==67 && PlateCount(Armor,8)==2);
     Armor=ApplyPlate(Armor,8); CHECK(Armor==100 && PlateCount(Armor,8)==3);

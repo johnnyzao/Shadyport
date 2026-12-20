@@ -115,8 +115,8 @@ namespace ShadyportRules
 
     constexpr int VestPlates(int vest)
     {
-        // Wallet vest IDs from ShadyportTradeRules. Lota and Barra are both common.
-        return vest==6 || vest==7 ? 4 : vest==8 ? 3 : vest==9 ? 2 : vest==10 ? 1 : 0;
+        // Wallet vest IDs from ShadyportTradeRules. ID 6 is retired.
+        return vest==7 ? 4 : vest==8 ? 3 : vest==9 ? 2 : vest==10 ? 1 : 0;
     }
 
     constexpr int PlateCapacity(int vest) { return VestPlates(vest) ? 100 : 0; }

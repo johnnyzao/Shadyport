@@ -145,7 +145,7 @@ void AShadyportCharacter::BeginPlay()
     // Deferred TestZone bots enter the map before their first StartLife.
     if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateTest")))
     {
-        SetPlateVest(6,true);
+        SetPlateVest(ShadyportTrade::Barra,true);
         Armor=ShadyportRules::PlateCapacity(PlateVest);
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PLATE_TEST spawn bot=%d armor=%d"),int32(BotNumber),Armor);
     }

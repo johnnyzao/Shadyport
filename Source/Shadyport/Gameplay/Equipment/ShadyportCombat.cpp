@@ -286,13 +286,13 @@ void AShadyportCharacter::StartLife(FVector Where,FRotator Facing)
     // Every target in TestZone returns with a full vest.
     if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>(); IsBot() && GS && GS->Block && GS->Block->Shop.bLab)
     {
-        SetPlateVest(ShadyportTrade::Lota,true);
+        SetPlateVest(ShadyportTrade::Barra,true);
         Armor=ShadyportRules::PlateCapacity(PlateVest);
     }
 #if !UE_BUILD_SHIPPING
     if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateTest")))
     {
-        SetPlateVest(6,true);
+        SetPlateVest(ShadyportTrade::Barra,true);
         Armor=ShadyportRules::PlateCapacity(PlateVest);
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PLATE_TEST bot armor=%d"),Armor);
     }

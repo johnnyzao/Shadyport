@@ -24,11 +24,11 @@ namespace
         {TEXT("Backpack"),2,2,2},
         {TEXT("Backpack"),3,2,2},
         {TEXT("Backpack"),5,2,1},
-        {TEXT("Work vest"),0,2,2},
-        {TEXT("Flotation vest"),0,2,2},
-        {TEXT("Cargo vest"),2,2,2},
-        {TEXT("Protective vest"),3,2,2},
-        {TEXT("Regatta vest"),5,2,2},
+        {TEXT(""),0,0,0},
+        {TEXT("Vest"),1,2,2},
+        {TEXT("Vest"),2,2,2},
+        {TEXT("Vest"),3,2,2},
+        {TEXT("Vest"),5,2,2},
         {TEXT("Radio"),2,1,1},
         {TEXT("Compass"),5,1,1},
         {TEXT("Repair kit"),2,2,1},
@@ -159,7 +159,7 @@ bool ShadyportFieldGrid::IsPistol(uint8 Kind)
 
 bool ShadyportFieldGrid::IsVest(uint8 Kind)
 {
-    return Kind>=ShadyportTrade::Lota && Kind<=ShadyportTrade::Ribeira;
+    return Kind>=ShadyportTrade::Barra && Kind<=ShadyportTrade::Ribeira;
 }
 
 bool ShadyportFieldGrid::Valid(uint8 Kind)

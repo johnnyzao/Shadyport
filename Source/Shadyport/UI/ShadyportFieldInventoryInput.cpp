@@ -37,9 +37,14 @@ namespace
         if (!ShadyportTrade::Valid(Kind) && Kind!=Silk && Kind!=Watch && Kind!=Case)
             return nullptr;
         static TMap<uint8,TWeakObjectPtr<UTexture2D>> Textures;
-        auto& Entry=Textures.FindOrAdd(Kind);
+        auto& Entry=Textures.FindOrAdd(IsVest(Kind) ? uint8(ShadyportTrade::Barra) : Kind);
         if (!Entry.IsValid())
         {
+            if (IsVest(Kind))
+            {
+                Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Equipamento/Colete/T_Vest.T_Vest"));
+                return Entry.Get();
+            }
             if (Kind>=ShadyportTrade::Bica && Kind<=ShadyportTrade::Calafate)
             {
                 Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/T_Duffel_Icon2D.T_Duffel_Icon2D"));

@@ -34,12 +34,12 @@ if __name__ == "__main__":
                 time.sleep(.5)
                 bay.frame(name)
             state("pack=5 vest=0 used=0 cap=5", "customer")
-            enter(5, 6)
-            state("pack=5 vest=6 used=0 cap=6", "customer")
-            enter(5, 6, 1)
-            state("pack=5 vest=6 .*cap=6", "customer")
+            enter(5, 7)
+            state("pack=5 vest=7 used=0 cap=5", "customer")
+            enter(5, 7, 1)
+            state("pack=5 vest=7 .*cap=5", "customer")
             bay.journey("customer", "plates=1 ")
-            print("PASS / five backpack levels replicated, Lota and Legendary capacity")
+            print("PASS / five backpack levels replicated, Kevlar and Legendary capacity")
         finally:
             for process in bay.sessions.values():
                 if process.poll() is None:

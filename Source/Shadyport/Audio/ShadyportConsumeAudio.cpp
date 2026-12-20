@@ -16,7 +16,7 @@ namespace
         {ShadyportTrade::Conserva,20,2,TEXT("Conserva")}, {ShadyportTrade::Conserva,25,2,TEXT("Conserva")},
         {ShadyportTrade::Posto,50,4,TEXT("Kit"),TEXT("PlacaKit")}, {ShadyportTrade::Posto,55,4,TEXT("Kit"),TEXT("PlacaKit")},
         {ShadyportTrade::Estiva,60,5,TEXT("Estiva"),TEXT("GestoArma")}, {ShadyportTrade::Estiva,65,5,TEXT("Estiva"),TEXT("GestoArma")},
-        {ShadyportTrade::Plate,20,6,TEXT("Placa"),TEXT("PlacaKit")}, {ShadyportTrade::Lota,20,7,TEXT("Colete"),TEXT("GestoArma")}
+        {ShadyportTrade::Plate,20,6,TEXT("Placa"),TEXT("PlacaKit")}, {ShadyportTrade::Barra,20,7,TEXT("Colete"),TEXT("GestoArma")}
     };
 }
 
@@ -61,7 +61,7 @@ void AShadyportCharacter::UpdateConsumeAudio()
         return;
     }
     // Pills borrow the approved Sardines mix (same Eat gesture and length) until a take of their own is approved.
-    const int32 Item=Consuming>=ShadyportTrade::Lota && Consuming<=ShadyportTrade::Ribeira ? ShadyportTrade::Lota :
+    const int32 Item=Consuming>=ShadyportTrade::Barra && Consuming<=ShadyportTrade::Ribeira ? ShadyportTrade::Barra :
         Consuming==ShadyportTrade::Pills ? ShadyportTrade::Conserva : Consuming;
     const int32 Tenths=FMath::RoundToInt((ConsumeEnd-ConsumeStart)*10.);
     int32 Group=INDEX_NONE;

@@ -119,6 +119,7 @@ namespace
         if (!ShadyportTrade::Valid(Id)) return nullptr;
         if (!Icons[Id].IsValid())
             Icons[Id].Reset(LoadObject<UTexture2D>(nullptr,
+                Id>=ShadyportTrade::Barra && Id<=ShadyportTrade::Ribeira ? TEXT("/Game/Shadyport/Equipamento/Colete/T_Vest.T_Vest") :
                 Id==ShadyportTrade::Estiva ? TEXT("/Game/Shadyport/Equipamento/Estiva/HD/T_Field_13.T_Field_13") :
                 *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/T_Field_%d.T_Field_%d"),Id,Id)));
         return Icons[Id].Get();

@@ -502,10 +502,13 @@ namespace ShadyportStudio
             const int32 Rarity=ShadyportFieldGrid::Describe(uint8(Id)).Rarity;
             return Card(FString::Printf(TEXT("/Game/Shadyport/Equipamento/Saco/T_Duffel_%d.T_Duffel_%d"),Rarity,Rarity));
         }
-        // In the order of the shop. The originals are the approved pieces of Assets/Equipamento.
-        constexpr const TCHAR* Models[]={TEXT("Lota"),TEXT("Barra"),TEXT("Turno"),TEXT("Cabrestante"),TEXT("Azulejo"),
-            TEXT("Fonia"),TEXT("Navegante"),TEXT("Macaco"),TEXT("Cantaro"),TEXT(""),TEXT("Lata"),TEXT("Socorro"),TEXT("Bule")};
-        const int32 At=Id-Lota;
+        if (Id>=Barra && Id<=Ribeira)
+        {
+            const int32 Rarity=ShadyportFieldGrid::Describe(uint8(Id)).Rarity;
+            return Card(FString::Printf(TEXT("/Game/Shadyport/Equipamento/Colete/T_Vest_%d.T_Vest_%d"),Rarity,Rarity));
+        }
+        constexpr const TCHAR* Models[]={TEXT("Fonia"),TEXT("Navegante"),TEXT("Macaco"),TEXT("Cantaro"),TEXT(""),TEXT("Lata"),TEXT("Socorro"),TEXT("Bule")};
+        const int32 At=Id-Escuta;
         if (!Valid(Id) || At<0 || At>=UE_ARRAY_COUNT(Models)) return {};
         return Mesh(FString::Printf(TEXT("/Game/Shadyport/Equipamento/SM_%s.SM_%s"),Models[At],Models[At]));
     }

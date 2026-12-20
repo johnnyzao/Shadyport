@@ -9,10 +9,10 @@ namespace ShadyportTrade
     enum Item : int
     {
         Empty, Bica, Vazante, Giro, Mareta, Calafate,
-        Lota, Barra, Turno, Vigia, Ribeira, Escuta, Norteiro,
+        RetiredVest, Barra, Turno, Vigia, Ribeira, Escuta, Norteiro,
         Estiva, Fonte, Retired, Conserva, Posto, Cocaine, Plate, Seringa, Pills, Count
     };
-    constexpr int Price[Count]={0,1200,5000,9000,15000,40000,4000,7500,10000,15000,40000,
+    constexpr int Price[Count]={0,1200,5000,9000,15000,40000,0,7500,10000,15000,40000,
                                 2700,12000,750,50,0,125,350,180,180,25000,150};
     constexpr int Cells[]={2,4,5,6,8,5};
     constexpr int Size[]={1,1,3,1,0,1,3,1,1,1,1};
@@ -32,8 +32,8 @@ namespace ShadyportTrade
     // Four bits per supply. Plate is the first slot above the old 32-bit stock.
     constexpr int StockBits=4*(Count-Escuta);
     static_assert(StockBits<64);
-    constexpr bool Wear(int Id) { return Id>=Bica && Id<=Ribeira; }
-    constexpr bool Valid(int Id) { return Id>=Bica && Id<Count && Id!=Retired; }
+    constexpr bool Wear(int Id) { return Id>=Bica && Id<=Ribeira && Id!=RetiredVest; }
+    constexpr bool Valid(int Id) { return Id>=Bica && Id<Count && Id!=Retired && Id!=RetiredVest; }
     constexpr bool Walk(int Id) { return Id==Vigia || Id==Ribeira; }
     constexpr bool MobileUse(int Id) { return Valid(Id) && !Wear(Id) && Id!=Estiva; }
     constexpr bool CanContinueUse(int Id,bool Grounded,double Speed)
@@ -59,7 +59,7 @@ namespace ShadyportTrade
         int Credits=0,Owned=0,Pack=0,Vest=0;
         uint64_t Carry=0,Reserve=0;
         constexpr bool Has(int Id) const { return Wear(Id) && (Owned & (1<<Id)); }
-        constexpr int Capacity() const { return Cells[Pack]+int(Vest==Lota); }
+        constexpr int Capacity() const { return Cells[Pack]; }
         constexpr int Used() const
         {
             int Total=0;
@@ -68,14 +68,32 @@ namespace ShadyportTrade
         }
         constexpr bool Check() const
         {
-            if (((Carry|Reserve)>>StockBits)!=0 || Credits<0 || Credits>Limit || (Owned & ~2046)!=0 ||
+            if (((Carry|Reserve)>>StockBits)!=0 || Credits<0 || Credits>Limit || (Owned & ~(2046 & ~(1<<RetiredVest)))!=0 ||
                 (Pack && (Pack<1 || Pack>Calafate || !Has(Pack))) ||
-                (Vest && (Vest<Lota || Vest>Ribeira || !Has(Vest)))) return false;
+                (Vest && (Vest<Barra || Vest>Ribeira || !Has(Vest)))) return false;
             for (int I=Escuta;I<Count;++I)
                 if (Amount(Carry,I)+Amount(Reserve,I)>(!Valid(I) ? 0 : I<=Norteiro ? 1 : MaxLoad)) return false;
             return Used()<=Capacity();
         }
     };
+    // Keep saved IDs stable. Move only excess cargo to reserve when the old bonus slot disappears.
+    inline void UpgradeVest(Kit& K)
+    {
+        if (!(K.Owned & (1<<RetiredVest))) return;
+        K.Owned=(K.Owned & ~(1<<RetiredVest)) | (1<<Barra);
+        if (K.Vest!=RetiredVest) return;
+        K.Vest=Barra;
+        if (K.Pack<0 || K.Pack>Calafate || K.Used()!=K.Capacity()+1) return;
+        for (int Id=Count-1;Id>=Escuta && K.Used()>K.Capacity();--Id)
+        {
+            if (Amount(K.Carry,Id)+Amount(K.Reserve,Id)>MaxLoad) return;
+            while (Amount(K.Carry,Id) && K.Used()>K.Capacity())
+            {
+                K.Carry-=Unit(Id);
+                K.Reserve+=Unit(Id);
+            }
+        }
+    }
     enum Result { Ok, Invalid, Poor, Full, Already, Missing };
     // One transaction, including capacity after a swap. No silent discard or duplicate debit.
     constexpr Result Order(Kit& Current,int Id,int GoodsLoad,bool Store=false)

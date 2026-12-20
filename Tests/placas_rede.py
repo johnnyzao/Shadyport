@@ -11,7 +11,7 @@ from itertools import count
 from economia import bay, place, state, tap
 
 PLATE = 19
-VESTS = {6: [25, 50, 75, 100], 7: [25, 50, 75, 100], 8: [33, 67, 100], 9: [50, 100], 10: [100]}
+VESTS = {7: [25, 50, 75, 100], 8: [33, 67, 100], 9: [50, 100], 10: [100]}
 WATCH = re.compile(r"PLATE_WATCH (.*)")
 sequence = count()
 pushes, endings = [], []
@@ -200,11 +200,11 @@ def exercise():
     bay.start("civil", bay.endpoint + "?Profile=2", *opts, render=True)
     bay.wait("civil", "job=2 players=2", 300)
     for vest, amounts in VESTS.items():
-        stock = len(amounts) + int(vest in (6, 10))
+        stock = len(amounts) + int(vest in (7, 10))
         prepare(vest, stock)
         to_quay()
         armor = 0
-        if vest == 6:
+        if vest == 7:
             armor = interrupt(vest, armor, 10, stock)
         if vest == 10:
             start = begin()
@@ -219,7 +219,7 @@ def exercise():
             stock -= 1
             apply(vest, armor, expected, stock, f"colete-{vest}-gesto" if n == 0 else None)
             armor = expected
-            if vest == 6 and n == 1:
+            if vest == 7 and n == 1:
                 # Losing protection also interrupts. The next plate completes the damaged segment.
                 armor = interrupt(vest, armor, 10, stock)
                 assert armor == 40

@@ -67,7 +67,7 @@ def recovery():
 
 def quit_and_kit():
     # Simulate the durable snapshot after a crash, never kill a user's game.
-    seed(bay.folder, "solo", credits=7301, bag=1, vest=6, rifle=True, plates=4,
+    seed(bay.folder, "solo", credits=7301, bag=1, vest=7, rifle=True, plates=4,
          pills=2, in_bay=True, house=True, stash=(Item(7, 14, 33),))
     bay.start("solo", BAY, *OPTIONS)
     bay.wait("solo", "SHADYPORT_PROFILE fresh=0 quit=1 credits=7301", 240)

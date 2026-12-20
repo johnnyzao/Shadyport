@@ -240,13 +240,13 @@ Os consumíveis iguais empilham e cada pilha ocupa o espaço de uma unidade, tan
 
 Desde 19 de dezembro de 2026, os cinco níveis são a mesma mala, a [Duffel bag](../Assets/Equipamento/Mochilas/Duffel/README.md), e distinguem-se pela cor da raridade. Os preços, os espaços e os identificadores são os de sempre. Os modelos antigos saíram do jogo.
 
-A primeira pilha de Estivas ocupa só um espaço na Legendary. O Lota acrescenta um à capacidade de qualquer conjunto. Se a carga exceder a capacidade da nova combinação, a troca fica bloqueada. Guarda artigos no balcão ou vende o saque. Uma peça comprada volta a ser equipada sem novo pagamento. Levantar uma unidade na reserva tem prioridade sobre adquirir outra.
+A primeira pilha de Estivas ocupa só um espaço na Legendary. Se a carga exceder a capacidade da nova combinação, a troca fica bloqueada. Guarda artigos no balcão ou vende o saque. Uma peça comprada volta a ser equipada sem novo pagamento. Levantar uma unidade na reserva tem prioridade sobre adquirir outra.
 
 Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os restantes preços são valores iniciais para testar no Shadyport. A tabela usada pelo servidor está em [ShadyportTradeRules.h](../Source/Shadyport/Gameplay/ShadyportTradeRules.h).
 
 | Categoria | Artigos e preços em créditos |
 | --- | --- |
-| Coletes | Lota 4 000 · Barra 7 500 · Turno 10 000 · Vigia 15 000 · Ribeira 40 000 |
+| Coletes | Kevlar incomum 7 500 · raro 10 000 · épico 15 000 · lendário 40 000 |
 | Utilitários | Escuta 2 700 · Norteiro 12 000 · Estiva 750 |
 | Consumíveis | Fonte 50 · Conserva 125 · Posto 350 · Meia-noite 180 · Placa 180 |
 
@@ -256,22 +256,22 @@ Todos os coletes dão até 100 pontos de proteção, separados da vida. A rarida
 
 | Raridade | Colete | Placas | Custo para encher |
 | --- | --- | ---: | ---: |
-| Comum | Lota e Barra | 4 | 720 |
-| Raro | Turno | 3 | 540 |
-| Épico | Vigia | 2 | 360 |
-| Lendário | Ribeira | 1 | 180 |
+| Incomum | Kevlar | 4 | 720 |
+| Raro | Kevlar | 3 | 540 |
+| Épico | Kevlar | 2 | 360 |
+| Lendário | Kevlar | 1 | 180 |
 
 Na Casa da Maré, equipa o colete e compra placas em **Consumíveis**. Abre o inventário com **B** e atribui uma placa à barra rápida. Um toque na tecla desse número começa logo a aplicação, sem clicar. O mesmo vale para os outros consumíveis. A seringa usa-se em knock, ao manter Interagir, mesmo que esteja só no inventário. A aplicação demora dois segundos, mesmo em movimento ou com a Mareta cheia. Se tiveres pouco espaço, podes comprar e aplicar uma de cada vez.
 
-Cada aplicação completa o próximo segmento. O Turno passa por 33, 67 e 100 pontos. Se tiveres 60 pontos, a próxima placa leva-te aos 67. O dano consome primeiro a proteção e o excesso desconta na vida. Se a aplicação for interrompida ou o colete já estiver cheio, conservas a placa. Ao renascer ou trocar de colete, recomeças sem proteção.
+Cada aplicação completa o próximo segmento. O Kevlar raro passa por 33, 67 e 100 pontos. Se tiveres 60 pontos, a próxima placa leva-te aos 67. O dano consome primeiro a proteção e o excesso desconta na vida. Se a aplicação for interrompida ou o colete já estiver cheio, conservas a placa. Ao renascer ou trocar de colete, recomeças sem proteção.
 
 O preço de 180 créditos é um valor inicial de teste. A [Bastilha](../Assets/Equipamento/Bastilha/HANDOFF.md) é o modelo aprovado para o artigo **Placa balística**. Todas as raridades usam o mesmo artigo, ícone e modelo.
 
 O HUD Cápsula mostra a proteção acima da vida, com a mesma largura. Cada colete divide a barra no número de segmentos indicado na tabela. O preenchimento ciano avança durante dois segundos. A proteção só entra em vigor quando o servidor confirma a aplicação. O dano desconta de imediato e a zona perdida mostra uma fratura vermelha durante 0,6 segundos.
 
-O equipamento fica associado ao jogador. Os artigos de uso único saem da carga quando o uso termina com sucesso. A Estiva exige que fiques parado e com os pés no chão. Atribui o kit ao slot 3 ou 4 da barra rápida, fecha o inventário e prime a tecla desse slot junto ao carro. Se começares a andar ou te afastares mais de 1,8 m da carroçaria, a reparação é interrompida e conservas o kit. O dano recebido interrompe a aplicação. Para vestir coletes abaixo de épico, fica parado. Ao vestir Vigia ou Ribeira podes andar junto ao balcão. As regras gerais de regeneração do jogo mantêm-se. O café dá mais 8% de velocidade a correr durante 15 segundos. O Norteiro indica o cais de carga e a Estiva repara um carro danificado e parado, antes do regresso à garagem.
+O equipamento fica associado ao jogador. Os artigos de uso único saem da carga quando o uso termina com sucesso. A Estiva exige que fiques parado e com os pés no chão. Atribui o kit ao slot 3 ou 4 da barra rápida, fecha o inventário e prime a tecla desse slot junto ao carro. Se começares a andar ou te afastares mais de 1,8 m da carroçaria, a reparação é interrompida e conservas o kit. O dano recebido interrompe a aplicação. Para vestir coletes abaixo de épico, fica parado. Ao vestir Kevlar épico ou lendário podes andar junto ao balcão. As regras gerais de regeneração do jogo mantêm-se. O café dá mais 8% de velocidade a correr durante 15 segundos. O Norteiro indica o cais de carga e a Estiva repara um carro danificado e parado, antes do regresso à garagem.
 
-**Limites desta fase.** As cinco mochilas usam as malhas aprovadas. A aquisição e a carga dos restantes artigos são funcionais. Ainda faltam a apresentação dos coletes no corpo, os grupos privados e a voz do Escuta, o sinal do Ribeira, a flutuação do Barra e a proteção rodoviária do Vigia. Estes efeitos aparecem identificados na loja. A regra antiga de uma Vazante a boiar como loot foi retirada. Facho e Volta permanecem fora da venda.
+**Limites desta fase.** As cinco mochilas usam as malhas aprovadas. A aquisição e a carga dos restantes artigos são funcionais. Ainda faltam os grupos privados e a voz do Escuta. O Kevlar usa apenas uma ilustração 2D. A regra antiga de uma Vazante a boiar como loot foi retirada. Facho e Volta permanecem fora da venda.
 
 ## Arte e capturas
 
@@ -308,7 +308,7 @@ python -B Tests/baia_aberta.py --port 18844
 python -B Tests/placas_rede.py --port 18845
 ```
 
-O ensaio das placas usa três máquinas: servidor, ladrão e um segundo jogador que observa. Compra e aplica placas nos cinco coletes, troca de câmara com **Z** a meio de cada gesto e interrompe a aplicação com dano na vida, dano na proteção e eliminação. Confirma nos dois ecrãs a Bastilha na mão, a entrada no colete, a barra Cápsula e a conservação da placa. Com `--capture output/<pasta>` guarda as duas vistas. `Tests/plate_interrupt.py --consumables` repete a interrupção a solo e `Tests/PlatePose.ps1` verifica as poses. As duas faixas azuis ficam viradas para fora. O dono vê a fita com pesponto em X.
+O ensaio das placas usa três máquinas: servidor, ladrão e um segundo jogador que observa. Compra e aplica placas nos quatro níveis de Kevlar, troca de câmara com **Z** a meio de cada gesto e interrompe a aplicação com dano na vida, dano na proteção e eliminação. Confirma nos dois ecrãs a Bastilha na mão, a entrada no colete, a barra Cápsula e a conservação da placa. Com `--capture output/<pasta>` guarda as duas vistas. `Tests/plate_interrupt.py --consumables` repete a interrupção a solo e `Tests/PlatePose.ps1` verifica as poses. As duas faixas azuis ficam viradas para fora. O dono vê a fita com pesponto em X.
 
 ## Economia prevista
 
@@ -377,10 +377,10 @@ O desconto de 30% nos quatro artigos comuns às duas lojas calcula-se sobre o [p
 
 | Raridade | Mochila · identificador e preço | Colete e preço |
 | --- | --- | --- |
-| Verde | Bica 1 200 · Vazante 5 000 | Lota 4 000 · Barra 7 500 |
-| Azul | Giro 9 000 | Turno 10 000 |
-| Roxa | Mareta 15 000 | Vigia 15 000 |
-| Dourada | Calafate 40 000 | Ribeira 40 000 |
+| Verde | Bica 1 200 · Vazante 5 000 | Kevlar 7 500 |
+| Azul | Giro 9 000 | Kevlar 10 000 |
+| Roxa | Mareta 15 000 | Kevlar 15 000 |
+| Dourada | Calafate 40 000 | Kevlar 40 000 |
 
 As mochilas usam a [Duffel bag](../Assets/Equipamento/Mochilas/Duffel/README.md). O identificador Bica da mochila é independente do carro gratuito.
 

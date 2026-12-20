@@ -101,9 +101,9 @@ def main():
         if not args.overlay and not args.disk:
             samples = [dict(credits=200000, house=True, bica=True),
                        dict(rifle=True, pills=2, plates=1), dict(rifle=True, utility=True),
-                       dict(bag=1, vest=6, rifle=True, plates=4, pills=2, credits=7301,
+                       dict(bag=1, vest=7, rifle=True, plates=4, pills=2, credits=7301,
                             house=True, stash=(journey_profile.Item(7, 14, 33),), in_bay=True)]
-            samples += [dict(bag=i, vest=i+5, plates=5) for i in range(1, 6)]
+            samples += [dict(bag=i, vest=max(7,i+5), plates=5) for i in range(1, 6)]
             samples += [dict(duty=1798, rifle=True), dict(bag=1, plates=3, pills=2)]
             if table_cash:
                 samples += [dict(house=True, table_cash=2659, bica=owned) for owned in (True, False)]

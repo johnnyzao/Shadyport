@@ -55,7 +55,7 @@ void AShadyportPlayerController::FinishOrder(int32 Id,bool Store)
         PS->MarketPack=uint8(Wallet.Pack);
         PS->ForceNetUpdate();
     }
-    if (Id>=Lota && Id<=Ribeira)
+    if (Id>=Barra && Id<=Ribeira)
         if (auto* Runner=Cast<AShadyportCharacter>(GetPawn())) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
     CityNotice(FString::Printf(TEXT("%s   /   %s"),ItemName(Id),Store ? TEXT("Stored in the shop") :
         Wear(Id) ? TEXT("Equipped") : TEXT("Added to cargo")));
@@ -107,7 +107,7 @@ void AShadyportPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32
         ClientStatement(Wallet.Encode(),-2,Cost);
         return;
     }
-    if (Id>=Lota && Id<=Ribeira && !Store)
+    if (Id>=Barra && Id<=Ribeira && !Store)
     {
         if (Wallet.Vest==Id) { CityNotice(TEXT("You are already wearing this vest")); return; }
         Kit Trial=Wallet;

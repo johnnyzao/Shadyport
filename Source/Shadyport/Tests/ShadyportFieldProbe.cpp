@@ -291,10 +291,10 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         if (Kind>=Estiva && Kind<Count && Controller.FieldReady())
         {
             SupplyKind=Kind;
-            Controller.Wallet.Owned|=(1<<Calafate)|(1<<Lota);
+            Controller.Wallet.Owned|=(1<<Calafate)|(1<<Barra);
             Controller.Wallet.Pack=Calafate;
             Controller.Wallet.Carry=Unit(Kind);
-            Controller.UpdateMarketVest(*Runner,Lota,true);
+            Controller.UpdateMarketVest(*Runner,Barra,true);
             Controller.FieldTick(*Runner);
             bOk=Controller.Wallet.Check();
         }
@@ -723,7 +723,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         // Only consumables go in, whatever their footprint.
         Pouch.Reset();
         Pack.Reset();
-        const int32 Refused[]={PouchBase+1,Watch,Silk,Cash,UtilityBase,WeaponBase+4,ShadyportTrade::Escuta,ShadyportTrade::Norteiro,ShadyportTrade::Lota};
+        const int32 Refused[]={PouchBase+1,Watch,Silk,Cash,UtilityBase,WeaponBase+4,ShadyportTrade::Escuta,ShadyportTrade::Norteiro,ShadyportTrade::Barra};
         for (const int32 Kind : Refused)
         {
             Pack.Reset();
@@ -1066,7 +1066,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     {
         const int32 Ticket=FShadyportFieldProbeAccess::NextRequest(Controller);
         Controller.ServerFieldAccess(Ticket,uint8(EMode::Player),nullptr);
-        Controller.UpdateMarketVest(*Runner,ShadyportTrade::Lota,true);
+        Controller.UpdateMarketVest(*Runner,ShadyportTrade::Barra,true);
         const auto View=Controller.FieldView();
         const auto* Vest=View.Equipment.FindByPredicate([](const FItem& Entry){return Entry.Cell==2;});
         if (Vest && Runner->ApplyArmorPlate())
@@ -1076,7 +1076,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             Controller.ServerFieldMove(Ticket,Vest->Id,uint8(EZone::Pack),INDEX_NONE);
             const bool Removed=Runner->Armor==0 && !Runner->PlateVest;
             Controller.ServerFieldMove(Ticket,Vest->Id,uint8(EZone::Equipment),2);
-            bOk=Removed && Remaining>0 && Runner->Armor==Remaining && Runner->PlateVest==ShadyportTrade::Lota &&
+            bOk=Removed && Remaining>0 && Runner->Armor==Remaining && Runner->PlateVest==ShadyportTrade::Barra &&
                 Controller.FieldView().Equipment.ContainsByPredicate([Vest](const FItem& Entry){return Entry.Id==Vest->Id;});
         }
         UE_LOG(LogTemp,Display,TEXT("FIELD_VEST ticket=%d open=%d vest=%d armor=%d result=%d"),Ticket,int32(Controller.FieldOpen()),int32(Vest!=nullptr),Runner->Armor,int32(bOk));

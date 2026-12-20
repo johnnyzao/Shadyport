@@ -24,7 +24,7 @@ namespace
         TEXT("5 slots"),TEXT("6 slots"),
         TEXT("8 slots · Above 6, using items takes 0.5 s longer"),
         TEXT("5 slots · The first Dockhand takes only 1"),
-        TEXT("Common · full protection with 4 plates"),TEXT("Common · full protection with 4 plates"),
+        TEXT(""),TEXT("Uncommon · full protection with 4 plates"),
         TEXT("Rare · full protection with 3 plates"),TEXT("Epic · full protection with 2 plates"),
         TEXT("Legendary · full protection with one plate"),
         TEXT("Group signal not available yet"),TEXT("Group voice not available yet"),
@@ -34,7 +34,7 @@ namespace
         TEXT("15% faster sprint for 10 s"),TEXT("One plate for any vest"),
         TEXT("Stand up on your own while knocked, in 4 s")
     };
-    constexpr int32 Rarity[]={0,0,1,2,3,4,0,0,2,3,4,2,4,3,0,0,0,2,3,0,4};
+    constexpr int32 Rarity[]={0,0,1,2,3,4,0,1,2,3,4,2,4,3,0,0,0,2,3,0,4};
     const TCHAR* const Levels[]={TEXT("Common"),TEXT("Uncommon"),TEXT("Rare"),TEXT("Epic"),TEXT("Legendary")};
     TArray<int32,TInlineAllocator<8>> Rows(const AShadyportPlayerController& User)
     {
@@ -79,7 +79,7 @@ const TCHAR* ShadyportTrade::ItemName(int Id)
 {
     static const TCHAR* const Names[]={
         TEXT("Pockets"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),
-        TEXT("Fishmarket"),TEXT("Harbor"),TEXT("Shift##vest"),TEXT("Lookout"),TEXT("Riverside"),
+        TEXT(""),TEXT("Kevlar"),TEXT("Kevlar"),TEXT("Kevlar"),TEXT("Kevlar"),
         TEXT("Comms"),TEXT("Pathfinder"),TEXT("Dockhand"),TEXT("Spring"),TEXT(""),
         TEXT("Tin"),TEXT("Station 9"),TEXT("Cocaine"),TEXT("Armor plate"),TEXT("Syringe"),TEXT("Pills")
     };
@@ -258,7 +258,7 @@ void ShadyportTrade::Page(const AShadyportPlayerController& User,ShadyportStore:
         Card.Detail=Levels[Rarity[Id]];
         Card.Tint=Tints[Rarity[Id]];
         Card.Body=ShadyportText::Show(Info[Id]);
-        if (Id>=Lota && Id<=Ribeira) Card.Body+=TEXT(". ")+ShadyportText::Show(Walk(Id) ? TEXT("You can put it on while walking") : TEXT("Stop to put on the vest"));
+        if (Id>=Barra && Id<=Ribeira) Card.Body+=TEXT(". ")+ShadyportText::Show(Walk(Id) ? TEXT("You can put it on while walking") : TEXT("Stop to put on the vest"));
         if (Id>=Escuta) Card.Body+=TEXT(". ")+ShadyportText::Show(FString::Printf(TEXT("%d slots per stack of %d   ·   Carrying %d"),Size[Id-Escuta],Stack(Id),Amount(A.Carry,Id)));
         if (!Shop) Card.Price=FString::Printf(TEXT("× %d"),Amount(A.Carry,Id));
         else if (!A.Has(Id) && !Amount(A.Reserve,Id)) Card.Price=FString::Printf(TEXT("%d cr"),Price[Id]);

@@ -74,7 +74,7 @@ void Profile()
               Make(9,UtilityBase,4),Make(10,T::Seringa,5)};
     now.Pack[0].bPersonal=true;
     now.Equipment.Add(Make(11,WeaponBase,0));
-    now.Equipment.Add(Make(12,T::Lota,2));
+    now.Equipment.Add(Make(12,T::Barra,2));
     for(auto end:{EEnd::Death,EEnd::Quit,EEnd::Arrest,EEnd::Dock,EEnd::Failure})
     {
         const auto result=Settle(entry,now,end);
@@ -95,7 +95,7 @@ void Profile()
         if(end==EEnd::Arrest)
         {
             CHECK(result.Pack.Num()==1 && Units(result.Pack,T::Plate)==3);
-            CHECK(result.Equipment.Num()==2 && Units(result.Equipment,T::Lota)==1 &&
+            CHECK(result.Equipment.Num()==2 && Units(result.Equipment,T::Barra)==1 &&
                   Units(result.Equipment,PouchBase+1)==1);
         }
     }
@@ -376,7 +376,7 @@ void Codec()
     corrupt.bHouse=false;
     reject(Encode(corrupt));
     corrupt=p;
-    corrupt.Stash[0]=Make(6,T::Lota,24);
+    corrupt.Stash[0]=Make(6,T::Barra,24);
     reject(Encode(corrupt));
     corrupt=p;
     corrupt.Equipment[1].Loaded=31;

@@ -230,9 +230,9 @@ void FShadyportAdminMenu::RefreshCatalog()
             Id <= ShadyportTrade::Ribeira ? TEXT("Vest") :
             Id <= ShadyportTrade::Norteiro ? TEXT("Utility") : TEXT("Consumable");
         // The shop and the field inventory call the same item by different names: the card shows both.
-        // The bag has one name and five levels, so its card shows the rarity.
+        // Bags and Kevlar share a name across levels. Show the rarity.
         const auto Def = ShadyportFieldGrid::Describe(uint8(Id));
-        const FString Field = Id <= ShadyportTrade::Calafate ? FString(Rarities[Def.Rarity]) : Def.Detail;
+        const FString Field = ShadyportTrade::Wear(Id) ? FString(Rarities[Def.Rarity]) : Def.Detail;
         const FString Label = Field.IsEmpty() || Field == ShadyportTrade::ItemName(Id) ? FString(KindLabel) :
             FString::Printf(TEXT("%s · %s"), KindLabel, *Field);
         Items.Add({ShadyportTrade::ItemName(Id), FString::Printf(TEXT("%s · %d cr"), *Label, ShadyportTrade::Price[Id]),
