@@ -3,6 +3,7 @@
 #include "ShadyportText.h"
 #include "ShadyportSfx.h"
 #include "ShadyportTambor.h"
+#include "ShadyportMare.h"
 #include "ShadyportNametags.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Fonts/FontMeasure.h"
@@ -362,8 +363,9 @@ namespace ShadyportSettingsPanel
         };
         if (Keys.bConfirm || bResetPrompt)
         {
-            if (bClick && Hit(450,365,180,40)) return Input(EKeys::Escape,false,Prefs,Step);
-            if (bClick && Hit(650,365,180,40)) return Input(EKeys::Enter,false,Prefs,Step);
+            const auto Modal=ShadyportMare::Centered(1280,720);
+            if (bClick && Modal.Button(false).Contains(P)) return Input(EKeys::Escape,false,Prefs,Step);
+            if (bClick && Modal.Button(true).Contains(P)) return Input(EKeys::Enter,false,Prefs,Step);
             return EResult::None;
         }
         if (Keys.bCapture) return EResult::None;
@@ -876,15 +878,28 @@ namespace ShadyportSettingsPanel
             if (Panel.Keys.bCapture) Text(X+120,670,12,TEXT("Press the new key"),Lime,Bold);
             Pen.Hints(X,680,Panel.Keys.bCapture ? TConstArrayView<FHint>(Waiting) : Panel.OnKeys() ? TConstArrayView<FHint>(Editing) : TConstArrayView<FHint>(Pages));
         }
+        static ShadyportMare::FEntrance Entrance;
+        const float Entry=Entrance.Update(Panel.bResetPrompt ? 2 : Panel.Keys.bConfirm ? 1 : 0);
         if (Panel.Keys.bConfirm || Panel.bResetPrompt)
         {
-            Round(0,0,1280,720,0,Color(4,13,27,.86f));
-            Round(130,286,1020,150,5,Color(14,28,44),Gold,1.5f);
-            Text(165,315,12,Panel.bResetPrompt ? FString(TEXT("Reset all keys and remove the secondary bindings?")) : Panel.Keys.Notice,White);
-            Round(450,365,180,40,4,Dark,Fog,1);
-            Round(650,365,180,40,4,Gold);
-            Text(474,376,12,TEXT("Esc   Cancel"),White,Bold);
-            Text(670,376,12,Panel.bResetPrompt ? TEXT("Enter   Reset") : TEXT("Enter   Confirm"),Cobalt,Bold);
+            auto Modal=ShadyportMare::Centered(1280,720);
+            Modal.Entry=Entry;
+            const auto Box=[&](float X,float Y,float W,float H,FLinearColor Tint,float Radius)
+            {
+                Pen.Box(X,Y,W,H,Tint,Radius);
+            };
+            const auto Write=[&](float X,float Y,float Size,const FString& Label,FLinearColor Tint,bool bTitle)
+            {
+                const FString Caption=ShadyportText::Show(Label).ToUpper();
+                if (bTitle) Pen.Title(X,Y,Size,Caption,Tint,820,true,true);
+                else Pen.Label(X,Y,Size,Caption,Tint,76,true,true);
+            };
+            FSlateDrawElement::MakeBox(Out,++Layer,G.ToPaintGeometry(),FCoreStyle::Get().GetBrush("WhiteBrush"),
+                ESlateDrawEffect::None,ShadyportMare::Dim);
+            ShadyportMare::Heading(Modal,Panel.bResetPrompt ? FString(TEXT("Reset all keys and remove the secondary bindings?")) : Panel.Keys.Notice,
+                FString(),Panel.bResetPrompt,Box,Write);
+            ShadyportMare::Action(Modal,Panel.bResetPrompt ? TEXT("Enter   Reset") : TEXT("Enter   Confirm"),true,false,Box,Write);
+            ShadyportMare::Action(Modal,TEXT("Esc   Cancel"),false,false,Box,Write);
         }
         return Layer;
     }

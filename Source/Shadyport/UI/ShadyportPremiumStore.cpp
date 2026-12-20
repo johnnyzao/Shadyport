@@ -8,6 +8,7 @@
 #include "ShadyportSCView.h"
 #include "ShadyportSfx.h"
 #include "ShadyportTambor.h"
+#include "ShadyportMare.h"
 #include "GameFramework/PlayerController.h"
 #include "Widgets/Layout/SBox.h"
 
@@ -709,9 +710,32 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
         }
     }
 
+    static ShadyportMare::FEntrance Entrance;
+    const float MareEntry=Entrance.Update(int32(Dialog));
     if (Dialog == EDialog::None) return Layer;
     bModalLayer = true;
-    P.Box(0,0,1280,720,RGB(0x030916,.88f));
+    const bool bMare=Dialog==EDialog::Confirm || Dialog==EDialog::DeleteSet || Dialog==EDialog::UpdateSet;
+    P.Box((1280-Size.X)*.5f,(720-Size.Y)*.5f,Size.X,Size.Y,bMare ? ShadyportMare::Dim : RGB(0x030916,.88f));
+    const auto MareBox=[&](float X,float Y,float W,float H,FLinearColor Color,float Radius)
+    {
+        P.Box(X,Y,W,H,Color,Radius);
+    };
+    const auto MareText=[&](float X,float Y,float Px,const FString& Text,FLinearColor Color,bool bTitle)
+    {
+        const FString Label=Show(Text).ToUpper();
+        if (bTitle) P.Title(X,Y,Px,Label,Color,820,true,true);
+        else P.Label(X,Y,Px,Label,Color,302,true,true);
+    };
+    const auto MareAction=[&](const ShadyportMare::FLayout& Modal,const FString& Caption,bool bConfirm,EAction Action)
+    {
+        const auto B=Modal.Button(bConfirm);
+        const bool bHot=Target(B.X,B.Y,B.W,B.H,Action,0);
+        const auto ButtonText=[&](float X,float Y,float Px,const FString& Text,FLinearColor Color,bool)
+        {
+            P.Label(X,Y,Px,Show(Text).ToUpper(),Color,B.W-14,true);
+        };
+        ShadyportMare::Action(Modal,Caption,bConfirm,bHot,MareBox,ButtonText);
+    };
     if (Dialog == EDialog::Inspect)
     {
         P.Box(63,57,1154,606,Night);
@@ -726,28 +750,40 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
         return Layer;
     }
 
-    if (Dialog == EDialog::NameSet || Dialog == EDialog::DeleteSet || Dialog == EDialog::UpdateSet)
+    if (Dialog == EDialog::DeleteSet || Dialog == EDialog::UpdateSet)
     {
-        const bool bDelete = Dialog == EDialog::DeleteSet;
-        const bool bUpdate = Dialog == EDialog::UpdateSet;
+        const bool bDelete=Dialog==EDialog::DeleteSet;
+        auto Modal=ShadyportMare::Centered(1280,720);
+        Modal.Entry=MareEntry;
+        ShadyportMare::Heading(Modal,bDelete ? TEXT("Delete this set?") : TEXT("Replace this set with the equipped finishes?"),
+            EditSetName,bDelete,MareBox,MareText);
+        MareAction(Modal,TEXT("Cancel"),false,EAction::Back);
+        MareAction(Modal,bDelete ? TEXT("Delete") : TEXT("Save"),true,bDelete ? EAction::ConfirmDelete : EAction::ConfirmUpdate);
+        return Layer;
+    }
+    if (Dialog == EDialog::NameSet)
+    {
         P.Box(270,202,740,316,Night);
-        P.Title(304,266,31,bDelete ? TEXT("Delete this set?") : bUpdate ? TEXT("Replace this set with the equipped finishes?") : TEXT("Set name"),Ivory,664);
+        P.Title(304,266,31,TEXT("Set name"),Ivory,664);
         P.Box(304,311,671,65,PanelColor);
-        const FString Caret = !bDelete && !bUpdate && FMath::Fmod(Elapsed,1.f) < .5f ? TEXT("|") : TEXT("");
+        const FString Caret=FMath::Fmod(Elapsed,1.f)<.5f ? TEXT("|") : TEXT("");
         P.Note(322,343,23,EditSetName+Caret,Ivory,525);
-        if (!bDelete && !bUpdate) P.Label(887,343,16,FString::Printf(TEXT("%d / %d"),EditSetName.Len(),OutfitNameLimit),Fog,75);
+        P.Label(887,343,16,FString::Printf(TEXT("%d / %d"),EditSetName.Len(),OutfitNameLimit),Fog,75);
         Button(304,430,242,48,TEXT("Cancel"),EAction::Back);
-        Button(560,430,415,48,bDelete ? TEXT("Delete") : TEXT("Save"),bDelete ? EAction::ConfirmDelete : bUpdate ? EAction::ConfirmUpdate : EAction::SaveName,0,true);
+        Button(560,430,415,48,TEXT("Save"),EAction::SaveName,0,true);
         return Layer;
     }
     const bool bPacks = Dialog == EDialog::Packs;
     const bool bLoading = Order == EOrder::Pack || Order == EOrder::Exact;
     const float Top = bPacks ? 62 : 163;
-    P.Box(206,Top,868,720-2*Top,LineColor);
-    P.Box(207,Top+1,866,718-2*Top,Night);
-    P.Wheel({251,Top+43},20,Spin,255);
-    P.Note(290,Top+43,16,TEXT("Simulation only. No charges."),Gold,451);
-    P.Label(792,Top+43,21,Show(TEXT("Balance"))+TEXT("   ")+Credits(Wallet.Balance()),Ivory,248);
+    if (Dialog != EDialog::Confirm)
+    {
+        P.Box(206,Top,868,720-2*Top,LineColor);
+        P.Box(207,Top+1,866,718-2*Top,Night);
+        P.Wheel({251,Top+43},20,Spin,255);
+        P.Note(290,Top+43,16,TEXT("Simulation only. No charges."),Gold,451);
+        P.Label(792,Top+43,21,Show(TEXT("Balance"))+TEXT("   ")+Credits(Wallet.Balance()),Ivory,248);
+    }
     if (bPacks)
     {
         P.Title(242,164,32,Show(TEXT("Add SC")).ToUpper(),Ivory,372);
@@ -792,21 +828,41 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
         const int32 Delta = bLoading ? Quote : Order == EOrder::Refund ? Product.PriceSC :
             Item == ClubId ? 1000 : Item == FounderId ? 1500 : -Product.PriceSC;
         const FString Name = bLoading ? TEXT("+")+Credits(Quote) : Show(Product.Name);
-        P.Title(242,276,34,Name.ToUpper(),Ivory,490);
-        P.Label(786,276,30,Cents ? Euros(Cents) : Credits(Product.PriceSC),Gold,246);
-        if (bLoading) P.Note(242,332,18,TEXT("Top-up only. Confirm the item separately."),Fog,780);
+        const ShadyportMare::FLayout Modal{640,334,1,62,MareEntry};
+        const TCHAR* Verb=bLoading ? TEXT("Add SC") : Order==EOrder::Gift ? TEXT("Gift") :
+            Order==EOrder::Refund ? TEXT("Refund") : TEXT("Buy");
+        if (!bLoading && Icons.IsValidIndex(Item) && Icons[Item])
+        {
+            UTexture2D* Icon=Icons[Item];
+            const float K=FMath::Min(60.f/Icon->GetSizeX(),60.f/Icon->GetSizeY());
+            const float W=Icon->GetSizeX()*K,H=Icon->GetSizeY()*K;
+            Texture(Icon,Modal.X-W*.5f,277-H*.5f+17*(1-MareEntry),W,H,FLinearColor::White.CopyWithNewOpacity(MareEntry));
+        }
+        const FString PriceText=Cents ? Euros(Cents) : Credits(Product.PriceSC);
+        ShadyportMare::Heading(Modal,Verb,Name+TEXT("  ·  ")+PriceText,false,MareBox,MareText);
+
+        FString Detail;
+        if (bLoading) Detail=TEXT("Top-up only. Confirm the item separately.");
         else if (Order == EOrder::Gift)
-            P.Note(242,332,18,Show(TEXT("Test recipient"))+TEXT("   /   ")+Show(TEXT("Gifts use purchased SC only. Up to 5 per day.")),Fog,780);
-        else if (Order == EOrder::Refund)
-            P.Note(242,332,18,Show(TEXT("Refund"))+TEXT("   /   ")+Show(TEXT("Within 7 days. Up to 3 per year.")),Gold,780);
-        else if (Item == ClubId) P.Note(242,332,18,TEXT("Monthly · 1000 SC and cosmetics."),Fog,780);
-        else if (Item == FounderId) P.Note(242,332,18,TEXT("One-time pack · 1500 SC."),Fog,780);
-        else if (Item == PassId) P.Note(242,332,18,TEXT("Earn up to 700 SC through progression."),Fog,780);
-        else P.Note(242,332,18,TEXT("Cosmetic only. Weapon stats stay the same."),Fog,780);
-        P.Label(242,390,24,Credits(Wallet.Balance())+TEXT("    >    ")+Credits(Wallet.Balance()+Delta),Ivory,768);
-        Button(242,455,209,55,TEXT("Back"),EAction::Back);
-        Button(466,455,573,55,Show(TEXT("Hold to confirm"))+TEXT("   /   1 s"),EAction::Confirm,0,true);
-        if (HoldTime>0) P.Box(466,505,573*HoldTime,5,Ivory);
+            Detail=Show(TEXT("Test recipient"))+TEXT("   /   ")+Show(TEXT("Gifts use purchased SC only. Up to 5 per day."));
+        else if (Order == EOrder::Refund) Detail=TEXT("Within 7 days. Up to 3 per year.");
+        else if (Item == ClubId) Detail=TEXT("Monthly · 1000 SC and cosmetics.");
+        else if (Item == FounderId) Detail=TEXT("One-time pack · 1500 SC.");
+        else if (Item == PassId) Detail=TEXT("Earn up to 700 SC through progression.");
+        else Detail=TEXT("Cosmetic only. Weapon stats stay the same.");
+        P.Note(640,361,18,Detail,Fog,780,true);
+        P.Label(640,385,21,Show(TEXT("Balance"))+TEXT("   ")+
+            Credits(Wallet.Balance())+TEXT("    >    ")+Credits(Wallet.Balance()+Delta),Ivory,768,true);
+        P.Note(640,408,16,TEXT("Simulation only. No charges."),Gold,640,true);
+        MareAction(Modal,TEXT("Back"),false,EAction::Back);
+        MareAction(Modal,Show(TEXT("Hold to confirm"))+TEXT("  /  1 s"),true,EAction::Confirm);
+        if (HoldTime>0)
+        {
+            const auto B=Modal.Button(true);
+            P.Box(B.X,B.Y+B.H+5,B.W,4,RGB(0x101010,.68f),2);
+            P.Box(B.X,B.Y+B.H+5,B.W*HoldTime,4,Gold,2);
+            P.Label(B.X+B.W+30,B.Y+B.H+7,15,FString::Printf(TEXT("%.1f s"),1.f-HoldTime),Gold,55,true);
+        }
     }
     else if (Dialog == EDialog::Receipt && !Ledger.IsEmpty())
     {

@@ -181,11 +181,8 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
         if (Runner.HP>=100) { CityNotice(TEXT("Health full")); return; }
         if (Meals) { CityNotice(TEXT("Recovery in progress")); return; }
     }
-    if (Id==Cocaine && Now<CocaineReady)
-    {
-        CityNotice(FString::Printf(TEXT("Next dose in %d s"),FMath::CeilToInt32(CocaineReady-Now)));
-        return;
-    }
+    // The shortcut already displays the remaining cooldown.
+    if (Id==Cocaine && Now<CocaineReady) return;
     if (Id==Fonte && (bWaterUsed || Now>=CocaineReady))
     {
         CityNotice(TEXT("Use the canteen once between doses")); return;
@@ -306,7 +303,7 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
     }
     if (bFieldSupply)
     {
-        if (ConsumeFieldSupply(Id)) CityNotice(FString::Printf(TEXT("%s   /   Done"),ItemName(Id)));
+        ConsumeFieldSupply(Id);
         return;
     }
     Wallet.Carry-=Unit(Id);
@@ -327,6 +324,5 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
         FieldPack.RemoveAll([this](const FShadyportFieldItem& Item){return Item.Id==FieldApplying;});
         FieldApplying=0;
     }
-    CityNotice(FString::Printf(TEXT("%s   /   Done"),ItemName(Id)));
     if (!GetWorld()->GetGameState<AShadyportGameState>()->Block) ClientStatement(Wallet.Encode(),-2,0);
 }

@@ -11,15 +11,22 @@
 
   ![HUD a conduzir](Tambor/Conducao.jpg)
 
-- **Avisos.** As ações e as mensagens usam faixas escuras que se desvanecem nas pontas, sem caixas. O centro continua livre.
+- **Avisos.** As mensagens informativas mantêm as faixas escuras que se desvanecem nas pontas. As ações temporizadas e confirmações seguem as duas regras abaixo.
 
-### Barra de utilização
+### Confirmações · 02 Maré
 
-Pedida pelo jogador a 19 de dezembro de 2026. Enquanto dura uma ação com tempo, aparece por baixo da mira uma faixa com o ícone, o nome, os segundos que faltam e uma barra que se enche. Cobre as placas, os consumíveis, o estojo de reparação, as mochilas e os coletes que se vestem na loja. Ao retirar a mala do cofre ou da bagageira aparece a mesma barra, sem ícone nem segundos.
+Usar `Source/Shadyport/UI/ShadyportMare.h` em todos os diálogos de confirmar ou cancelar. A referência aprovada é a eliminação de 120 munições no Estaleiro 07. Escurecer o cenário, sem caixa azul. Mostrar a pergunta, o ícone e a quantidade quando aplicáveis e os dados necessários à decisão. Preservar os custos, o saldo, a duração de pressão e os atalhos reais.
 
-- O ciano fica para a placa do colete. As restantes ações usam o dourado.
-- A barra lê `Consuming`, `ConsumeStart` e `ConsumeEnd`, replicados pelo servidor. Se a ação for interrompida, desaparece logo. Um consumível novo em `ShadyportTrade` aparece sem mais código, desde que tenha o ícone `T_Field_<id>`.
-- Esconde-se com o mapa, o inventário ou a loja abertos, e tapa os convites como «Abrir bagageira» enquanto dura. A reanimação e a seringa mantêm as barras próprias.
+Usar `Centered`, `Heading` e `Action` para a composição. Partilhar `FLayout::Button` entre desenho e clique. A operação continua no controlador do ecrã. Não criar uma confirmação nova onde a ação é direta.
+
+### Ações com progresso · 01 Órbita
+
+Usar `ShadyportOrbit::Draw` de `Source/Shadyport/UI/ShadyportOrbit.h`. Na partida, registar a ação em `Progress` de `ShadyportHUD.cpp` com o início e o fim no relógio do jogador. Alinhar a 50% da largura e 83,33% da altura. Nos painéis, colocar o indicador junto à ação. Não desenhar uma faixa de fundo. Manter a mira livre.
+
+- Os consumíveis usam `Consuming`, `ConsumeStart` e `ConsumeEnd` replicados, o ícone `T_Field_<id>`, nome, segundos e barra. A placa usa ciano. O foco habitual é dourado. O fundo do aro, a pista da barra e a sombra do texto usam o cinzento dos atalhos livres (`#3A3438` a 65%). A espera entre doses aparece apenas no atalho, sem aviso central repetido. Ao retirar a mala omitir ícone e segundos.
+- Esconder durante mapa, inventário ou loja. Uma interrupção retira o indicador imediatamente. Apenas após atingir 100% há um impulso de 190 ms. A recolha termina aos 250 ms, sem visto nem mensagem de conclusão.
+- Valores persistentes de vida, proteção e recarga da arma continuam nos indicadores próprios. Não confundir tempo de espera com uma ação em curso.
+- Validar no Unreal com `Tests/field_inventory.py --consumables` e `--delete-items` em execuções separadas via `Tools/Testar.py`, com `--capture` em output.
 
 ### Lojas e inventário de administrador
 

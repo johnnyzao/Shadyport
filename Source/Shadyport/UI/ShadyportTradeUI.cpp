@@ -188,7 +188,6 @@ void ShadyportTrade::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPla
     const auto& A=User.Wallet;
     const auto G=User.Goods();
     const int32 Used=A.Used()+G.Load();
-    const double Now=User.GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
     const bool Notice=User.GetWorld()->GetTimeSeconds()<User.MessageUntil;
     const float CX=W*.5f;
     if (!User.Trading())
@@ -208,15 +207,13 @@ void ShadyportTrade::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPla
             B.Label(FString::Printf(TEXT("Dock  %.0f m"),Delta.Size()/100),CX-28,96,16,Mint,124);
         }
         FString Prompt;
-        if (User.SaleStart>=0) Prompt=FString::Printf(TEXT("Selling at the dock   /   %d cr"),G.Value());
-        else if (ShadyportMaps::AtMarket(User.GetWorld(),Here)) Prompt=TEXT("Tide House   /   Buy equipment");
+        if (User.SaleStart>=0) return;
+        if (ShadyportMaps::AtMarket(User.GetWorld(),Here)) Prompt=TEXT("Tide House   /   Buy equipment");
         else if (Thief && AShadyportConsignment::Nearby(Runner)) Prompt=TEXT("Pick up dropped goods");
-        // The use bar near the crosshair covers an item in use.
         if (!Prompt.IsEmpty() && !User.Applying && !Notice && Runner->OnFootNow())
         {
             FTambor{{B}}.Band(CX,H-150,620,54);
             B.Label(Prompt,CX,H-123,17,Ivory,413,true);
-            if (User.SaleStart>=0) B.Bar(CX-184,H-106,368,4,FMath::Clamp(float(Now-User.SaleStart)/2,0.f,1.f),Sand);
         }
     }
 }

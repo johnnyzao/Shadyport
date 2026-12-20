@@ -4,6 +4,7 @@
 #include "ShadyportFieldCache.h"
 #include "Heists/HeistCapacity.h"
 #include "ShadyportFieldInventoryUI.h"
+#include "ShadyportMare.h"
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportCar.h"
@@ -369,7 +370,11 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         !Find(FieldPouch,FieldPendingDelete)) FieldPendingDelete=0;
     if (FieldPendingDelete && FieldOpen())
     {
-        const bool Confirm=Key==EKeys::E && Args.Event==IE_Pressed;
+        FVector2D Position;
+        float Width=0,Height=0;
+        const bool bClickedConfirm=Key==EKeys::LeftMouseButton && Args.Event==IE_Pressed &&
+            FieldMouse(Position,Width,Height) && ShadyportMare::Centered(Width,Height).Button(true).Contains(Position);
+        const bool Confirm=(Key==EKeys::E && Args.Event==IE_Pressed) || bClickedConfirm;
         if (Confirm || (Press && (Key==EKeys::Escape || Key==EKeys::RightMouseButton || Key==EKeys::LeftMouseButton)))
         {
             if (Confirm) ServerFieldDelete(FieldRequest,FieldPendingDelete);

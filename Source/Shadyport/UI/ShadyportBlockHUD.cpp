@@ -245,8 +245,6 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
             B.Label(Digits[PC.Cipher/(I==0 ? 1 : I==1 ? 10 : 100)%10],Mid+95-I*95,H*.5f+144,21,
                 PC.Decoded>I ? Mint : Gold,84,true);
     }
-    if (P.HasCase() && GS.HoldStart>=0)
-        B.Bar(Mid-110,H-166,220,4,float(GS.Elapsed()-GS.HoldStart)/ShadyportRules::CaseState::Hold,Gold);
     if (Now<PC.MessageUntil || Now<NoticeUntil)
         Message(Now<PC.MessageUntil ? PC.CityMessage : Bulletin,Mid,H-137,18,Light,490);
 }

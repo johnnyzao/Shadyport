@@ -1,4 +1,5 @@
 #include "ShadyportHUD.h"
+#include "ShadyportOrbit.h"
 #include "ShadyportMaps.h"
 #include "ShadyportPort.h"
 #include "ShadyportGuild.h"
@@ -190,39 +191,6 @@ namespace
             Bar(-Dot,-Dot,Dot,Dot,bEdge ? FLinearColor(.004f,.007f,.012f,.8f) : FLinearColor(1.f,.11f,.05f));
         }
         Canvas.DrawItem(Glass);
-    }
-
-    // Hold-to-exit ring: a faint track that fills clockwise from the top.
-    void DrawHoldRing(UCanvas& Canvas,float Fraction)
-    {
-        if (Fraction<=0.f) return;
-        const float Pixel=FMath::Min(Canvas.SizeX/1920.f,Canvas.SizeY/1080.f);
-        const FVector2D Centre(Canvas.SizeX*.5f,Canvas.SizeY*.5f);
-        const float Outer=19.f*Pixel,Inner=14.5f*Pixel;
-        FCanvasTriangleItem Item(FVector2D::ZeroVector,FVector2D::ZeroVector,FVector2D::ZeroVector,GWhiteTexture);
-        Item.BlendMode=SE_BLEND_Translucent;
-        Item.TriangleList.Reset();
-        const auto Add=[&](FVector2D A,FVector2D B,FVector2D C,FLinearColor Tint)
-        {
-            auto& Tri=Item.TriangleList.AddDefaulted_GetRef();
-            Tri.V0_Pos=A; Tri.V1_Pos=B; Tri.V2_Pos=C;
-            Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
-            Tri.V0_Color=Tri.V1_Color=Tri.V2_Color=Tint;
-        };
-        const auto Dir=[](float Turn){ const float A=UE_TWO_PI*Turn-UE_HALF_PI; return FVector2D(FMath::Cos(A),FMath::Sin(A)); };
-        const auto Arc=[&](float From,float To,FLinearColor Tint)
-        {
-            const int32 Steps=FMath::Max(2,FMath::CeilToInt((To-From)*64.f));
-            for (int32 I=0;I<Steps;++I)
-            {
-                const FVector2D A=Dir(FMath::Lerp(From,To,float(I)/Steps)),B=Dir(FMath::Lerp(From,To,float(I+1)/Steps));
-                Add(Centre+A*Inner,Centre+B*Inner,Centre+B*Outer,Tint);
-                Add(Centre+A*Inner,Centre+B*Outer,Centre+A*Outer,Tint);
-            }
-        };
-        Arc(0.f,1.f,FLinearColor(0.f,0.f,0.f,.35f));
-        Arc(0.f,Fraction,Ivory.CopyWithNewOpacity(.95f));
-        Canvas.DrawItem(Item);
     }
 
     void DrawDamageFeedback(UCanvas& Canvas,float Scale,double Age)
@@ -430,7 +398,7 @@ void AShadyportHUD::DrawHUD()
     const bool bTaking=!P->Downed() && !bUsing && P->UseStart>0;
     const auto Offer=[&](const FString& What)
     {
-        if (bUsing || bTaking) return;
+        if (bUsing || bTaking || Menu->SaleStart>=0) return;
         FTambor{{Board}}.Band(CX,CY+46,400,36);
         Board.Label(What,CX,CY+64,17,Ivory,230,true);
     };
@@ -457,17 +425,30 @@ void AShadyportHUD::DrawHUD()
             CX,CY+108,Ivory,1.06f,260,true);
         return;
     }
-    if (bDriving && !bMap) DrawHoldRing(*Canvas,P->CarHoldFraction());
+    bool bOrbitActive=false;
+    const auto Progress=[&](const FString& Label,double Start,double End,FLinearColor Tint,int32 Item=0,bool Timer=true)
+    {
+        if (bOrbitActive || End<=Start) return;
+        bOrbitActive=true;
+        OrbitStart=Start;
+        OrbitEnd=End;
+        OrbitName=Label;
+        OrbitItem=Item;
+        OrbitTint=Tint;
+        bOrbitTimer=Timer;
+    };
+    ON_SCOPE_EXIT
+    {
+        // Cancel immediately when interrupted. Only a reached deadline can trigger the pulse.
+        if (bMap || Menu->Trading() || Menu->FieldOpen() || (!bOrbitActive && Now<OrbitEnd) || Now>=OrbitEnd+.25)
+            OrbitName.Reset();
+        if (!OrbitName.IsEmpty())
+            ShadyportOrbit::Draw(Board,CX,Height*5.f/6.f,OrbitName,Now-OrbitStart,OrbitEnd-OrbitStart,
+                OrbitTint,OrbitItem ? SupplyIcon(OrbitItem) : nullptr,bOrbitTimer);
+    };
     if (!bMap)
     {
         const FString UseKey=ShadyportKeys::Name(EShadyportAction::Use);
-        const auto Progress=[&](float Top,const FString& Label,double Start,double End,FLinearColor Tint)
-        {
-            const float Fraction=End>Start ? FMath::Clamp(float((Now-Start)/(End-Start)),0.f,1.f) : 0.f;
-            FTambor{{Board}}.Band(CX,Top,420,58,.82f);
-            Board.Label(Label,CX,Top+18,17,Ivory,380,true);
-            Board.Bar(CX-170,Top+36,340,6,Fraction,Tint);
-        };
         if (P->Downed())
         {
             // Knock health, then how to get up.
@@ -478,42 +459,30 @@ void AShadyportHUD::DrawHUD()
             Board.Text(P->Rescuer ? TEXT("A squad mate is reviving you") : bInjecting ? TEXT("Keep clear of fire until the syringe is in") :
                 P->CarriesSyringe() ? *FString::Printf(TEXT("Hold %s to use the syringe"),*UseKey) : TEXT("Crawl to cover and wait for your squad"),
                 CX,CY+116,Ivory,.94f,520,true);
-            if (P->Rescuer) Progress(CY+170,TEXT("Being revived"),P->RescueStart,P->RescueEnd,Ivory);
-            else if (bInjecting) Progress(CY+170,TEXT("Injecting"),P->ConsumeStart,P->ConsumeEnd,Ivory);
-            else if (P->UseStart) Progress(CY+170,TEXT("Release to cancel"),P->UseStart,P->UseStart+ShadyportDown::GiveUpSeconds,Coral);
+            if (P->Rescuer) Progress(TEXT("Being revived"),P->RescueStart,P->RescueEnd,Sand);
+            else if (bInjecting) Progress(TEXT("Injecting"),P->ConsumeStart,P->ConsumeEnd,Sand,ShadyportTrade::Seringa);
+            else if (P->UseStart) Progress(TEXT("Release to cancel"),P->UseStart,P->UseStart+ShadyportDown::GiveUpSeconds,Coral);
             else
             {
                 Board.Label(TEXT("Hold Space to give up"),CX,CY+180,17,Ivory,380,true);
                 if (!P->Consuming && P->ConsumeStart==0 && P->ConsumeEnd>Now && P->CarriesSyringe())
-                    Board.Bar(CX-170,CY+206,340,6,FMath::Clamp(float((P->ConsumeEnd-Now)/ShadyportDown::SyringeSeconds),0.f,1.f),Ivory);
+                    ShadyportOrbit::Draw(Board,CX,Height*5.f/6.f,TEXT("Injecting"),P->ConsumeEnd-Now,
+                        ShadyportDown::SyringeSeconds,Muted,SupplyIcon(ShadyportTrade::Seringa),false,1.f,true);
             }
         }
         else if (const auto* Down=P->Patient.Get())
         {
-            Progress(CY+60,FString::Printf(TEXT("Reviving %s"),Down->GetPlayerState() ? *Down->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
-                Down->RescueStart,Down->RescueEnd,Ivory);
+            Progress(FString::Printf(TEXT("Reviving %s"),Down->GetPlayerState() ? *Down->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
+                Down->RescueStart,Down->RescueEnd,Sand);
         }
         else if (bUsing)
         {
-            if (!Menu->FieldOpen() && !Menu->Trading())
-            {
-                const int32 Id=P->Consuming;
-                const float Top=CY+60,Left=CX-122,Long=292;
-                const double Remaining=FMath::Max(0.,P->ConsumeEnd-Now);
-                const FTambor Strip{{Board}};
-                Strip.Band(CX,Top,620,58,.82f);
-                Strip.Panel(CX-172,Top+8,42,42,Steel,3);
-                if (UTexture2D* Icon=SupplyIcon(Id))
-                    DrawTexture(Icon,(CX-169)*Scale,(Top+11)*Scale,36*Scale,36*Scale,0,0,1,1,FLinearColor::White,BLEND_Translucent);
-                Strip.Say(ShadyportTrade::ItemName(Id),Left,Top+20,17,Ivory,Long-58);
-                Strip.Say(FString::Printf(TEXT("%.1f s"),Remaining),Left+Long,Top+20,17,Ivory,54,2);
-                // Cyan is left to the armour, gold is the focus.
-                Board.Bar(Left,Top+36,Long,6,float((Now-P->ConsumeStart)/(P->ConsumeEnd-P->ConsumeStart)),
-                    Id==ShadyportTrade::Plate ? Shield : Sand);
-            }
+            const int32 Id=P->Consuming;
+            Progress(ShadyportTrade::ItemName(Id),P->ConsumeStart,P->ConsumeEnd,
+                Id==ShadyportTrade::Plate ? Shield : Sand,Id);
         }
         // The server waits two seconds at the vault and one at a boot (AShadyportGameMode::Interact).
-        else if (bTaking) Progress(CY+60,TEXT("Taking the bag"),P->UseStart,P->UseStart+(GS->bLocked ? 2. : 1.),Sand);
+        else if (bTaking) Progress(TEXT("Taking the bag"),P->UseStart,P->UseStart+(GS->bLocked ? 2. : 1.),Sand,0,false);
         else if (P->OnFootNow() && P->SquadId())
         {
             // Match the server's nearest eligible squad mate.
@@ -530,8 +499,26 @@ void AShadyportHUD::DrawHUD()
                 FTambor{{Board}}.Band(CX,CY+46,400,36);
                 Board.Label(FString::Printf(TEXT("Hold %s to revive"),*UseKey),CX,CY+64,17,Ivory,360,true);
                 if (Nearest->RescueEnd>Now)
-                    Board.Bar(CX-170,CY+96,340,6,FMath::Clamp(float((Nearest->RescueEnd-Now)/ShadyportDown::ReviveSeconds),0.f,1.f),Ivory);
+                    ShadyportOrbit::Draw(Board,CX,Height*5.f/6.f,
+                        FString::Printf(TEXT("Reviving %s"),Nearest->GetPlayerState() ? *Nearest->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
+                        Nearest->RescueEnd-Now,ShadyportDown::ReviveSeconds,Muted,nullptr,false,1.f,true);
             }
+        }
+        const double HoldSeconds=ShadyportRules::CaseState::Hold*.001;
+        if (bDriving && P->CarHoldFraction()>0)
+        {
+            const double Start=Now-P->CarHoldFraction()*P->CarHoldSeconds;
+            Progress(TEXT("Leave"),Start,Start+P->CarHoldSeconds,Sand);
+        }
+        if (bOwn && GS->HoldStart>=0)
+        {
+            const double Start=Now-(Time-GS->HoldStart)*.001;
+            Progress(TEXT("Boarding"),Start,Start+HoldSeconds,Sand);
+        }
+        if (GS->bCity && Menu->SaleStart>=0 && P->OnFootNow())
+        {
+            const double Start=Now+Menu->SaleStart-GS->GetServerWorldTimeSeconds();
+            Progress(FString::Printf(TEXT("Selling at the dock   /   %d cr"),Menu->Goods().Value()),Start,Start+HoldSeconds,Sand);
         }
         if (const auto* Mine=P->GetPlayerState<AShadyportPlayerState>(); Mine && Mine->SquadInviteFrom && !P->Downed())
             for (const APlayerState* Other : GetWorld()->GetGameState()->PlayerArray)
@@ -764,7 +751,10 @@ void AShadyportHUD::DrawHUD()
                     const FString Label=ShadyportText::Show(Cache->Title);
                     if (Cache->FurnitureState) Offer(FString::Printf(TEXT("Open %s"),*Label));
                     else if (Cache->OpeningUntil>0)
-                        Offer(FString::Printf(TEXT("%s / %d s"),*Label,FMath::Max(0,FMath::CeilToInt32(Cache->OpeningUntil-GS->GetServerWorldTimeSeconds()))));
+                    {
+                        const double End=Now+Cache->OpeningUntil-GS->GetServerWorldTimeSeconds();
+                        Progress(Label,End-Spec.OpenSeconds,End,Sand);
+                    }
                     else if (Cache->HeistSite==36 && (Cache->FurnitureIndex==13 || Cache->FurnitureIndex==14 || Cache->FurnitureIndex>=17))
                         Offer(ShadyportKeys::Name(EShadyportAction::Use)+TEXT(" / ")+Label);
                     else Offer(FString::Printf(TEXT("Hold %s / %s / %d s"),
@@ -800,12 +790,6 @@ void AShadyportHUD::DrawHUD()
                 Board.Panel(CX+53-I*105,CY+114,104,47,I<User->Decoded ? Mint : Night,3);
                 Board.Label(Symbols[Digit],CX+105-I*105,CY+138,20,I<User->Decoded ? Ink : Yellow,94,true);
             }
-        }
-        else if (bOwn && GS->HoldStart>=0)
-        {
-            FTambor{{Board}}.Band(CX,CY+110,520,64);
-            Board.Label(TEXT("Boarding"),CX,CY+133,18,Ivory,270,true);
-            Board.Bar(CX-127,CY+153,254,6,float(Time-GS->HoldStart)/ShadyportRules::CaseState::Hold,Sand);
         }
         if (World->GetTimeSeconds()<User->MessageUntil)
         {

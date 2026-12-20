@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BAIA = "/Game/Shadyport/Maps/PortoGaia?Profile=0?Garagem=1"
 YARD = "/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit"
 PROBE_LINE = "SHADYPORT_FIELD_PROBE "
+PILLS = 21  # ShadyportTrade::Pills. Slot 15 is retired.
 
 
 def engine_editor():
@@ -237,7 +238,7 @@ def exercise(probe, capture):
     print("PASS / E só abre na traseira, carga e descarga com o carro em movimento", flush=True)
 
 
-def exercise_consumables(probe):
+def exercise_consumables(probe, capture):
     """Use real inventory inputs. Only the starting supplies, health and vehicle are fixtures."""
     probe.run("state", timeout=180)
     probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
@@ -263,6 +264,9 @@ def exercise_consumables(probe):
     def finish(kind, state):
         state = probe.until(lambda s: s["meshes"] == 1, "visible supply")
         assert state["gesture"] == state["applying"] == kind and state["meshes"] == 1, state
+        if capture and not state["view"]:
+            time.sleep(.35)
+            probe.screenshot(capture, f"orbit-{kind}")
         state = probe.until(lambda s: not s["applying"] and not s["meshes"], "end of use", 9)
         assert not any(state[k] for k in ("stock", "gesture", "hot3", "supply", "selected")), state
         if state["view"]:
@@ -291,7 +295,7 @@ def exercise_consumables(probe):
         probe.key("W", False)
     assert finish(19, plate)["armor"] == 25
 
-    select(15)
+    select(PILLS)
     full = probe.tap("Enter")
     assert not full["applying"] and full["stock"] == 1 and full["hp"] == 100, full
     assert not full["view"], full
@@ -299,7 +303,7 @@ def exercise_consumables(probe):
     state = probe.tap("B")
     probe.click("pack", state["cell"])
     active = probe.tap("Enter")
-    assert active["gesture"] == 15, active
+    assert active["gesture"] == PILLS, active
     probe.run("health 55")
     stopped = probe.until(lambda s: not s["applying"] and not s["meshes"], "cancel after damage")
     assert stopped["hp"] < active["hp"] and stopped["stock"] == 1, stopped
@@ -313,10 +317,10 @@ def exercise_consumables(probe):
     start = probe.key("Three", True)
     probe.key("SpaceBar", False)
     probe.key("Three", False)
-    assert start["vz"] and start["applying"] == 15, start
+    assert start["vz"] and start["applying"] == PILLS, start
     probe.tap("left")
-    probe.until(lambda s: s["ammo"] < start["ammo"] and s["applying"] == 15, "attack during use")
-    assert finish(15, start)["hp"] >= start["hp"] + 15
+    probe.until(lambda s: s["ammo"] < start["ammo"] and s["applying"] == PILLS, "attack during use")
+    assert finish(PILLS, start)["hp"] >= start["hp"] + 15
 
     probe.run("house")
     box = probe.tap("E")
@@ -329,7 +333,7 @@ def exercise_consumables(probe):
     probe.click("pack", bag["cell"])
     probe.run("health 20")
     loot = probe.tap("Enter")
-    assert finish(15, loot)["hp"] >= loot["hp"] + 15
+    assert finish(PILLS, loot)["hp"] >= loot["hp"] + 15
 
     select(17)
     probe.run("health 20")
@@ -360,7 +364,7 @@ def exercise_supply_keys(probe):
     probe.run("state", timeout=180)
     probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
     probe.run("road")
-    for kind in (19, 15, 17, 18, 16):
+    for kind in (19, PILLS, 17, 18, 16):
         probe.run("health 40")
         probe.run(f"supply {kind}")
         state = probe.tap("B")
@@ -542,7 +546,7 @@ def exercise_shop(probe, capture):
     print("PASS / kit inicial e balas na loja", flush=True)
 
 
-def exercise_delete(probe):
+def exercise_delete(probe, capture):
     probe.run("state", timeout=180)
     probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
     state = probe.tap("B")
@@ -551,6 +555,9 @@ def exercise_delete(probe):
     for key in ("Escape", "right", "left"):
         hover, state = probe.drag("equipment", 0, "ground", -2)
         assert hover["dragged"] == state["pending"] == weapon
+        if capture and key == "Escape":
+            time.sleep(.3)
+            probe.screenshot(capture, "mare-delete")
         state = probe.tap(key)
         assert not state["pending"] and state["primary"] == weapon and state["view"] == 1
     # The open inventory shows weapons in equipment and shortcuts from key 3.
@@ -805,7 +812,7 @@ def main():
             elif args.casings:
                 exercise_casings(probe, args.capture)
             elif args.delete_items:
-                exercise_delete(probe)
+                exercise_delete(probe, args.capture)
             elif args.yard_death:
                 probe.run("state", timeout=180)
                 probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
@@ -816,7 +823,7 @@ def main():
             elif args.fast_move:
                 exercise_fast_move(probe)
             elif args.consumables:
-                exercise_consumables(probe)
+                exercise_consumables(probe, args.capture)
             else:
                 exercise(probe, args.capture)
         except Exception:

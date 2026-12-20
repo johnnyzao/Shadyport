@@ -1,5 +1,6 @@
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportText.h"
+#include "ShadyportMare.h"
 #include "ShadyportKeys.h"
 #include "ShadyportTamborCanvas.h"
 #include "ShadyportCaldeira.h"
@@ -916,6 +917,8 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
     if (Width<=0 || Height<=0) return;
     const FLayout Layout(View,Width,Height);
     const FHit Over=Layout.Locate(View,View.Cursor);
+    static ShadyportMare::FEntrance Entrance;
+    const float Entry=Entrance.Update(View.PendingDelete);
     if (View.Mode==EMode::Closed) DrawClosedBar(Board,View,Layout);
     else
     {
@@ -927,14 +930,26 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
         {
             const auto* Item=Visible(View,View.PendingDelete);
             if (!Item) return;
-            const float X=Width*.5f,Y=Height*.5f,S=Layout.S;
-            Board.Panel(0,0,Width,Height,Paint(0x060d18,.76f),0);
-            Frame(Board,{X-250*S,Y-104*S,500*S,208*S},Paint(0x488eff),Deep,2*S,8*S);
-            Board.DrawLabel(Caps(TEXT("Permanently delete this item?")),X,Y-60*S,21*S,White,460*S,1,EFace::Title,0);
-            Board.Note(Caps(Item->Name)+FString::Printf(TEXT(" × %d"),Item->Count),X,Y-6*S,22*S,Pale,454*S,true);
-            Board.Panel(X-214*S,Y+35*S,200*S,46*S,Paint(0x184cc0),5*S);
-            Board.Note(Caps(TEXT("E  Delete")),X-114*S,Y+58*S,17*S,White,190*S,true);
-            Board.Note(Caps(TEXT("Esc  Cancel")),X+114*S,Y+58*S,17*S,White,190*S,true);
+            auto Modal=ShadyportMare::Centered(Width,Height);
+            Modal.Entry=Entry;
+            const float X=Modal.X,Y=Modal.Y,S=Modal.Scale;
+            const auto Box=[&](float Left,float Top,float W,float H,FLinearColor Color,float Radius)
+            {
+                Board.Panel(Left,Top,W,H,Color,Radius);
+            };
+            const auto Text=[&](float Center,float Middle,float Size,const FString& Label,FLinearColor Color,bool bTitle)
+            {
+                Board.DrawLabel(ShadyportType::Upper(Caps(Label)),Center,Middle,Size,Color,(bTitle ? 820.f : Size<20*S ? 86.f : 302.f)*S,1,
+                    bTitle ? EFace::Title : EFace::Label,0);
+            };
+            Board.Panel(0,0,Width,Height,ShadyportMare::Dim,0);
+            const FArea IconRoom{X-30*S,Y-94*S+17*S*(1-Entry),60*S,60*S};
+            if (Item->Cutout) Fit(Board,Item->Cutout,IconRoom,FLinearColor::White.CopyWithNewOpacity(Entry));
+            else Art(Board,*Item,IconRoom,false);
+            ShadyportMare::Heading(Modal,TEXT("Permanently delete this item?"),
+                Caps(Item->Name)+FString::Printf(TEXT(" × %d"),Item->Count),true,Box,Text);
+            ShadyportMare::Action(Modal,TEXT("E  Delete"),true,Modal.Button(true).Contains(View.Cursor),Box,Text);
+            ShadyportMare::Action(Modal,TEXT("Esc  Cancel"),false,Modal.Button(false).Contains(View.Cursor),Box,Text);
             return;
         }
         DrawTip(Board,View,Layout,Over,Width,Height);

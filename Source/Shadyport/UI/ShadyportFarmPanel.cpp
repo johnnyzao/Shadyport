@@ -1,4 +1,5 @@
 #include "ShadyportFarmPanel.h"
+#include "ShadyportOrbit.h"
 #include "Farm/ShadyportFarmRules.h"
 #include "Farm/ShadyportFarmStore.h"
 #include "ShadyportAccessories.h"
@@ -529,12 +530,9 @@ void FShadyportFarmPanel::Draw(AHUD& HUD,UCanvas& Canvas,const AShadyportPlayerC
         {
             Note(280,TEXT("Each finished bag goes to the shelf."),Haze);
             Note(313,TEXT("Collect bags there to free up space."),Haze);
-            if (HeldBag && HeldBag==S.BagDue)
-            {
-                const float Progress=FMath::Clamp(float((At-HoldStart)/Rules.ManualSeconds),0.f,1.f);
-                P.Box(X+ButtonX,Y+419,ButtonW,6,Steel);
-                P.Box(X+ButtonX,Y+419,ButtonW*Progress,6,Sand);
-            }
+            if ((HeldBag && HeldBag==S.BagDue) || (!bError && FeedbackUntil>At && At-HoldStart>=Rules.ManualSeconds))
+                ShadyportOrbit::Draw(Board,X+ButtonX+ButtonW*.5f,Y+401,TEXT("Processing bench"),
+                    At-HoldStart,Rules.ManualSeconds,Sand);
         }
         else
         {
