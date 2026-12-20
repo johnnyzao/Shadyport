@@ -11,14 +11,10 @@ namespace ShadyportRules
     constexpr int Respawn = 8000;
     constexpr int Vault = 2000;
     constexpr int Unload = 1000;
-    enum class HitZone : unsigned char { Head, Torso, Arms, Legs };
+    enum class HitZone : unsigned char { Head, Upper, Legs }; // Upper is torso and arms.
 
-    // Coordinates relative to the capsule centre, normalized by half-length and radius.
-    constexpr HitZone BodyZoneAt(double along, double lateral)
-    {
-        if (along<-.15) return HitZone::Legs;
-        return lateral>=.55 || lateral<=-.55 ? HitZone::Arms : HitZone::Torso;
-    }
+    // Height relative to the capsule centre, normalized by half-length.
+    constexpr HitZone BodyZoneAt(double along) { return along<-.15 ? HitZone::Legs : HitZone::Upper; }
 
     // The coordinates are scaled by the volume's radii. Return the first
     // fraction of the finite segment inside the ellipsoid, or -1 on a miss.
@@ -56,8 +52,8 @@ namespace ShadyportRules
         return first;
     }
 
-    struct DamagePoint { double Metres, Head, Torso; };
-    // Head/torso knots in metres. See Docs/Identidade/Dano-Distancia.md for TTK thresholds.
+    struct DamagePoint { double Metres, Head, Upper; };
+    // Head/upper knots in metres. See Docs/Identidade/Dano-Distancia.md for TTK thresholds.
     inline constexpr DamagePoint VagaCurve[]={{50,32,26},{75,29,23},{100,26,21},{150,23,18}};
     inline constexpr DamagePoint DunaCurve[]={{50,32,26},{75,30,24},{100,28,22},{150,25,19}};
     inline constexpr DamagePoint NorteCurve[]={{20,21,14},{35,16,10},{50,12,7},{75,9,5},{100,8,5}};
@@ -65,13 +61,13 @@ namespace ShadyportRules
 
     struct DamageProfile
     {
-        int Values[4]; // Head, torso, arms, legs per contact.
+        int Values[3]; // Head, upper, legs per contact.
         double Near, Far, Floor; // Full damage up to Near metres, then linear to Floor at Far.
         int ShotLimit=0; // Zero means uncapped.
         const DamagePoint* Curve=nullptr;
-        int PointCount=0; // Ends at Far. Limbs follow torso falloff.
+        int PointCount=0; // Ends at Far. Legs follow upper falloff.
         constexpr int At(HitZone zone) const { return Values[static_cast<unsigned char>(zone)]; }
-        constexpr double Scale(double metres,HitZone zone=HitZone::Torso) const
+        constexpr double Scale(double metres,HitZone zone=HitZone::Upper) const
         {
             if (metres<=Near) return 1.;
             if (Curve)
@@ -81,7 +77,7 @@ namespace ShadyportRules
                 double start=Near, value=base;
                 for (auto point=Curve; point<Curve+PointCount; ++point)
                 {
-                    const double next=head ? point->Head : point->Torso;
+                    const double next=head ? point->Head : point->Upper;
                     if (metres<=point->Metres)
                         return (value+(next-value)*(metres-start)/(point->Metres-start))/base;
 
@@ -99,15 +95,15 @@ namespace ShadyportRules
 
     // Estaleiro design order. Player and bot use the same selected model.
     inline constexpr DamageProfile Designs[]={
-        {{35,30,25,22},40,150,18./30.,0,VagaCurve,sizeof(VagaCurve)/sizeof(DamagePoint)},    // Vaga · automatic rifle
-        {{27,20,17,15},18,45,.50},    // Brasa · pistol
-        {{17,16,13,11},8,20,0.,110},      // Salina · seven pellets
-        {{150,95,73,62},50,150,1.},  // Falesia · precision rifle
-        {{35,28,24,21},45,150,19./28.,0,DunaCurve,sizeof(DunaCurve)/sizeof(DamagePoint)},    // Duna · automatic rifle (Dune, 400 rpm)
-        {{24,17,15,13},15,100,5./17.,0,NorteCurve,sizeof(NorteCurve)/sizeof(DamagePoint)},    // Norte · compact automatic
-        {{16,15,9,8},10,20,0.,105},       // Basalto · seven pellets capped per target
-        {{21,15,13,11},12,100,4./15.,0,CorrenteCurve,sizeof(CorrenteCurve)/sizeof(DamagePoint)}, // Corrente · compact automatic (Riptide, 1000 rpm)
-        {{55,36,30,26},25,60,.50} // Ancora · heavy pistol (Anchor)
+        {{35,30,22},40,150,18./30.,0,VagaCurve,sizeof(VagaCurve)/sizeof(DamagePoint)},    // Vaga · automatic rifle
+        {{27,20,15},18,45,.50},    // Brasa · pistol
+        {{17,16,11},8,20,0.,110},      // Salina · seven pellets
+        {{150,95,62},50,150,1.},  // Falesia · precision rifle
+        {{35,28,21},45,150,19./28.,0,DunaCurve,sizeof(DunaCurve)/sizeof(DamagePoint)},    // Duna · automatic rifle (Dune, 400 rpm)
+        {{24,17,13},15,100,5./17.,0,NorteCurve,sizeof(NorteCurve)/sizeof(DamagePoint)},    // Norte · compact automatic
+        {{16,15,8},10,20,0.,105},       // Basalto · seven pellets capped per target
+        {{21,15,11},12,100,4./15.,0,CorrenteCurve,sizeof(CorrenteCurve)/sizeof(DamagePoint)}, // Corrente · compact automatic (Riptide, 1000 rpm)
+        {{55,36,26},25,60,.50} // Ancora · heavy pistol (Anchor)
     };
 
     constexpr int AfterHit(int hp, bool friendly, bool protectedNow, int damage)

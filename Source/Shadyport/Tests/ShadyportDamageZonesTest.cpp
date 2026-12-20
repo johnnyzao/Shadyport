@@ -31,10 +31,9 @@ struct FShadyportDamageTest
     static void FleetSync(UWorld* World,ELevelTick TickType,float Dt);
     static void RepairNet(UWorld* World,ELevelTick TickType,float Dt);
     using HitZone=ShadyportRules::HitZone;
-    static_assert(ShadyportRules::BodyZoneAt(.62,.55)==HitZone::Arms);
-    static_assert(ShadyportRules::BodyZoneAt(-.15,.54)==HitZone::Torso);
-    static_assert(ShadyportRules::BodyZoneAt(.61,-.55)==HitZone::Arms);
-    static_assert(ShadyportRules::BodyZoneAt(-.16,.55)==HitZone::Legs);
+    static_assert(ShadyportRules::BodyZoneAt(.61)==HitZone::Upper);
+    static_assert(ShadyportRules::BodyZoneAt(-.15)==HitZone::Upper);
+    static_assert(ShadyportRules::BodyZoneAt(-.16)==HitZone::Legs);
 
     // Exercise the real swept chassis at parking speed, away from map geometry.
     static void TestBumperPush(UWorld* World)
@@ -442,10 +441,10 @@ struct FShadyportDamageTest
         Target->bBotEast=true;
         Target->StartLife(Centre,Facing);
         Target->Armor=0; // Patio spawns wear a vest, these checks measure unarmoured damage.
-        // Independent expected HP deltas in documentation order, with both arms.
+        // Independent expected HP deltas in documentation order: head, chest, both arms, legs.
         constexpr int Expected[][5]={
-            {35,30,25,25,22},{27,20,17,17,15},{17,16,13,13,11},{150,95,73,73,62},
-            {35,28,24,24,21},{24,17,15,15,13},{16,15,9,9,8},{21,15,13,13,11},{55,36,30,30,26}
+            {35,30,30,30,22},{27,20,20,20,15},{17,16,16,16,11},{150,95,95,95,62},
+            {35,28,28,28,21},{24,17,17,17,13},{16,15,15,15,8},{21,15,15,15,11},{55,36,36,36,26}
         };
         int Passed=0;
         for (const float Half : {92.f,ShadyportLocomotion::CrouchHalfHeight})

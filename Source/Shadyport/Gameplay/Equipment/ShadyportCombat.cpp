@@ -150,16 +150,14 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
         FVector Forward=Other->GetActorForwardVector(),Centre=Capsule->GetComponentLocation();
         if (ShotAge>0. && !Other->Ride)
             ShadyportRewind::BodyFrame(Other,ShotAge,Centre,Forward,Radius,HalfHeight);
-        const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward);
         const auto& Profile=ShadyportRules::Designs[DesignIndex()];
         for (int32 Index=0;Index<Points.Num();++Index)
         {
             const FVector& Contact=Points[Index];
-            const FVector Offset=Contact-Centre;
-            const double Along=Offset.Z/HalfHeight;
+            const double Along=(Contact.Z-Centre.Z)/HalfHeight;
             const bool bHead=HeadMask==0x80 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
             const auto Zone=bHead ? ShadyportRules::HitZone::Head :
-                Other->Ride ? ShadyportRules::HitZone::Torso : ShadyportRules::BodyZoneAt(Along,Offset.Dot(Right)/Radius);
+                Other->Ride ? ShadyportRules::HitZone::Upper : ShadyportRules::BodyZoneAt(Along);
             if (bHead && !Event.Head) Point=Contact;
             Event.Add(Profile,Zone,FVector::Dist(GetActorLocation(),Contact)*.01);
         }

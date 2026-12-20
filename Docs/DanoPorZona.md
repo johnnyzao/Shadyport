@@ -4,17 +4,17 @@ Os valores abaixo são decisões de equilíbrio do Shadyport para personagens co
 
 ## Modelos em jogo
 
-| Modelo | Perfil | Cabeça | Tronco | Braços | Pernas | Contactos por evento |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Vaga | Rifle convencional | 35 | 30 | 25 | 22 | 1 |
-| Brasa | Pistola convencional | 27 | 20 | 17 | 15 | 1 |
-| Salina | Shotgun convencional | 17 | 16 | 13 | 11 | até 7 |
-| Falésia | Sniper convencional | 150 | 95 | 73 | 62 | 1 |
-| Duna | Espingarda automática, 400 tiros/min | 35 | 28 | 24 | 21 | 1 |
-| Norte | SMG convencional | 24 | 17 | 15 | 13 | 1 |
-| Basalto | Shotgun de tiro único | 16 | 15 | 9 | 8 | até 7 |
-| Corrente (Riptide) | SMG silenciada, 1000 tiros/min | 21 | 15 | 13 | 11 | 1 |
-| Âncora (Anchor) | Pistola pesada | 55 | 36 | 30 | 26 | 1 |
+| Modelo | Perfil | Cabeça | Parte de cima | Pernas | Contactos por evento |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Vaga | Rifle convencional | 35 | 30 | 22 | 1 |
+| Brasa | Pistola convencional | 27 | 20 | 15 | 1 |
+| Salina | Shotgun convencional | 17 | 16 | 11 | até 7 |
+| Falésia | Sniper convencional | 150 | 95 | 62 | 1 |
+| Duna | Espingarda automática, 400 tiros/min | 35 | 28 | 21 | 1 |
+| Norte | SMG convencional | 24 | 17 | 13 | 1 |
+| Basalto | Shotgun de tiro único | 16 | 15 | 8 | até 7 |
+| Corrente (Riptide) | SMG silenciada, 1000 tiros/min | 21 | 15 | 11 | 1 |
+| Âncora (Anchor) | Pistola pesada | 55 | 36 | 26 | 1 |
 
 Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Com sete contactos no tronco à queima-roupa, a Salina atinge o teto de 110 e a Basalto o de 105. Basta um contacto na cabeça para a confirmação indicar cabeça. A confirmação usa a perda efetiva de colete e vida. O X da mira mantém sempre o tamanho e a espessura da cruz branca. Fica laranja nos tiros na cabeça e vermelho no tiro que elimina o adversário, mesmo que acerte na cabeça. O dano absorvido pelo colete aparece a azul e o dano na vida a branco. Quando o mesmo tiro esgota o colete e tira vida, os dois valores aparecem separados por um sinal de soma, primeiro o colete e depois a vida. A quebra exata mostra só o número azul. A prioridade dos sons mantém-se.
 
@@ -57,7 +57,7 @@ Selecionar o perfil abaixo ou um dos já aplicados. Procurar uma variação de c
 
 ## Zonas e validação
 
-O servidor verifica a cabeça com um volume próprio que acompanha a pose. O corpo usa um volume simplificado. Abaixo de −0,15 do eixo longitudinal contam as pernas. Na faixa intermédia, a partir de 55% do raio para cada lado contam os braços. O centro conta como tronco.
+O servidor verifica a cabeça com um volume próprio que acompanha a pose. O corpo usa um volume simplificado. Abaixo de −0,15 do eixo longitudinal contam as pernas. Daí até à cabeça conta a parte de cima, que junta tronco e braços com o mesmo dano. O jogador aprovou estas três zonas a 20 de dezembro de 2026.
 
 Em terceira pessoa, o servidor reconstrói a vista com a orientação enviada no disparo. A primeira superfície sob o retículo determina o ponto visado. Um obstáculo entre a personagem e esse ponto pode bloquear o contacto. O alcance de teste dos jogadores é de 200 m. Os bots conservam 45 m. A resolução usa a pose atual do servidor, sem recuar no tempo para compensar a latência.
 

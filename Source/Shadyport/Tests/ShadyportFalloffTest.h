@@ -17,7 +17,7 @@ inline bool ShadyportCheckFalloff()
         {{21,15},{21,15},{18,12},{13,8},{10,6},{8,4},{7,4},{7,4}},
     };
     for (int Model=0;Model<8;++Model)
-    for (int Zone=0;Zone<4;++Zone)
+    for (int Zone=0;Zone<3;++Zone)
     {
         const auto& Profile=Designs[Model];
         const auto Part=static_cast<HitZone>(Zone);

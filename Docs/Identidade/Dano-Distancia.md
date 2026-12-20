@@ -10,7 +10,7 @@ A referência de cerca de 450 ms no tronco corresponde a quatro tiros de rifle. 
 
 ## Curvas aprovadas
 
-Cada par indica cabeça/tronco em pontos. Entre colunas interpola-se linearmente a partir do fim do patamar inicial. Braços e pernas seguem a proporção do tronco. Depois do último ponto conserva-se o dano final, dentro do alcance do traço.
+Cada par indica cabeça/parte de cima em pontos. A parte de cima junta tronco e braços, e as tabelas abaixo chamam-lhe tronco. Entre colunas interpola-se linearmente a partir do fim do patamar inicial. As pernas seguem a mesma proporção. Depois do último ponto conserva-se o dano final, dentro do alcance do traço.
 
 | Modelo | Patamar inicial | 20 m | 35 m | 50 m | 75 m | 100 m | 150 m |
 |---|---|---|---|---|---|---|---|
@@ -38,7 +38,7 @@ A Ember semiautomática dispara a cada 270 ms. Conserva 27/20 até 18 m e desce 
 
 ## Verificação
 
-O código reside em ShadyportRules.h, ShadyportFpsRules.h e ResolveAttempt. Tests/DamageBalance.cpp e Shadyport.TestDamageZones no Pátio da Foz partilham a matriz ShadyportFalloffTest.h. Esta verifica cabeça e tronco às oito distâncias, abates com 0 e 100 de colete e monotonia nas quatro zonas até 200 m. O ensaio no Pátio inclui disparos do servidor. O cálculo ideal exclui falhas, recarga, latência e quantização por fotograma. O alcance normal é 200 m para jogadores e 45 m para bots.
+O código reside em ShadyportRules.h, ShadyportFpsRules.h e ResolveAttempt. Tests/DamageBalance.cpp e Shadyport.TestDamageZones no Pátio da Foz partilham a matriz ShadyportFalloffTest.h. Esta verifica cabeça e tronco às oito distâncias, abates com 0 e 100 de colete e monotonia nas três zonas até 200 m. O ensaio no Pátio inclui disparos do servidor. O cálculo ideal exclui falhas, recarga, latência e quantização por fotograma. O alcance normal é 200 m para jogadores e 45 m para bots.
 
 ## Tiros e TTK de referência no tronco
 
