@@ -55,6 +55,7 @@ namespace ShadyportRules
     struct DamagePoint { double Metres, Head, Upper; };
     // Head/upper knots in metres. See Docs/Identidade/Dano-Distancia.md for TTK thresholds.
     inline constexpr DamagePoint VagaCurve[]={{50,32,26},{75,29,23},{100,26,21},{150,23,18}};
+    inline constexpr DamagePoint PX9SCurve[]={{45,13.5,10}}; // Preserve the original unrounded damage at range.
     inline constexpr DamagePoint DunaCurve[]={{50,32,26},{75,30,24},{100,28,22},{150,25,19}};
     inline constexpr DamagePoint NorteCurve[]={{20,21,14},{35,16,10},{50,12,7},{75,9,5},{100,8,5}};
     inline constexpr DamagePoint CorrenteCurve[]={{20,18,12},{35,13,8},{50,10,6},{75,8,4},{100,7,4}};
@@ -96,7 +97,7 @@ namespace ShadyportRules
     // Estaleiro design order. Player and bot use the same selected model.
     inline constexpr DamageProfile Designs[]={
         {{35,30,22},40,150,18./30.,0,VagaCurve,sizeof(VagaCurve)/sizeof(DamagePoint)},    // Vaga · automatic rifle
-        {{27,20,15},18,45,.50},    // Brasa · pistol
+        {{16,12,9},18,45,10./12.,0,PX9SCurve,sizeof(PX9SCurve)/sizeof(DamagePoint)},    // Brasa · pistol
         {{17,16,11},8,20,0.,110},      // Salina · seven pellets
         {{150,95,62},50,150,1.},  // Falesia · precision rifle
         {{35,28,21},45,150,19./28.,0,DunaCurve,sizeof(DunaCurve)/sizeof(DamagePoint)},    // Duna · automatic rifle (Dune, 400 rpm)

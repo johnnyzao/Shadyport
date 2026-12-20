@@ -9,7 +9,7 @@ int main()
 {
     using namespace ShadyportRules;
     constexpr int expected[][3]={
-        {35,30,22},{27,20,15},{17,16,11},{150,95,62},
+        {35,30,22},{16,12,9},{17,16,11},{150,95,62},
         {35,28,21},{24,17,13},{16,15,8},{21,15,11},{55,36,26}};
     constexpr int models=sizeof(Designs)/sizeof(Designs[0]);
     static_assert(models>=8 && models<=sizeof(expected)/sizeof(expected[0]));
@@ -34,6 +34,16 @@ int main()
         ++cases;
     }
     assert(ShadyportCheckFalloff());
+    for (double metres : {18.,45.,200.})
+    {
+        constexpr int close[]={16,12,9}, distant[]={14,10,8};
+        for (int zone=0;zone<3;++zone)
+        {
+            DamageEvent shot;
+            shot.Add(Designs[1],static_cast<HitZone>(zone),metres);
+            assert(DamageProfile::Round(shot.Total)==(metres==18. ? close : distant)[zone]);
+        }
+    }
     constexpr int knots[][4]={{0,40,35,30},{4,45,35,28},{5,15,24,17},{7,12,21,15},{2,8,17,16},{6,10,16,15}};
     for (const auto& k:knots)
         for (int zone=0;zone<2;++zone)

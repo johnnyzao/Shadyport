@@ -60,7 +60,7 @@ namespace
         // Full magazines fix the first ring at 30 degrees. Sum the seven
         // contacts at their individual ranges before rounding once.
         // Include both the camera ray and the sight line from the eyes.
-        constexpr int Values[][5]={{35,30,30,30,22},{27,20,20,20,15},{13,19,19,19,10},
+        constexpr int Values[][5]={{35,30,30,30,22},{16,12,12,12,9},{13,19,19,19,10},
             {100,95,95,95,62},{35,28,28,28,21},{23,16,16,16,12},{19,27,20,20,18},{19,13,13,13,10},{55,36,36,36,26}};
         for (int Model=0;Model<9;++Model)
             for (int Zone=0;Zone<5;++Zone) Out.Add(FDamageCase{Model,Zone,Values[Model][Zone]});

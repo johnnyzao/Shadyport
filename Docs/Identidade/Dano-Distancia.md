@@ -34,7 +34,7 @@ Seis bagos no tronco dão 96 ou 90. Sete podem eliminar sem colete. A distância
 
 ## Secundária e precisão
 
-A Ember semiautomática dispara a cada 50 ms. Conserva 27/20 até 18 m e desce para metade aos 45 m. A Crag mantém 150/95 em todo o alcance. Uma bala na cabeça elimina sem colete. A recarga obrigatória entre tiros impede usar o intervalo de 820 ms como tempo real de um segundo impacto.
+A Ember semiautomática dispara a cada 50 ms. Até aos 18 m causa 16 de dano na cabeça, 12 no tronco e 9 nas pernas. O dano diminui linearmente até aos 45 m, onde se mantém em 13,5/10/7,5 antes do arredondamento (14/10/8 por tiro). A Crag mantém 150/95 em todo o alcance. Uma bala na cabeça elimina sem colete. A recarga obrigatória entre tiros impede usar o intervalo de 820 ms como tempo real de um segundo impacto.
 
 ## Verificação
 
@@ -49,7 +49,7 @@ Brine e Basalt exigem uma nova pressão por disparo, tal como Ember e Crag. A Ba
 | Arma | Intervalo | 5 m | 12 m | 20 m | 35 m | 50 m | 75 m | 100 m | 150 m |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Breaker | 146 ms | 4 / 438 | 4 / 438 | 4 / 438 | 4 / 438 | 4 / 438 | 5 / 584 | 5 / 584 | 6 / 730 |
-| Ember | 50 ms | 5 / 200 | 5 / 200 | 6 / 250 | 8 / 350 | 10 / 450 | 10 / 450 | 10 / 450 | 10 / 450 |
+| Ember | 50 ms | 9 / 400 | 9 / 400 | 9 / 400 | 10 / 450 | 10 / 450 | 10 / 450 | 10 / 450 | 10 / 450 |
 | Brine | 720 ms | 1 / 0 | 2 / 720 | — | — | — | — | — | — |
 | Crag | 820 ms | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ |
 | Dune | 150 ms | 4 / 450 | 4 / 450 | 4 / 450 | 4 / 450 | 4 / 450 | 5 / 600 | 5 / 600 | 6 / 750 |
@@ -62,7 +62,7 @@ Brine e Basalt exigem uma nova pressão por disparo, tal como Ember e Crag. A Ba
 | Arma | Intervalo | 5 m | 12 m | 20 m | 35 m | 50 m | 75 m | 100 m | 150 m |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Breaker | 146 ms | 7 / 876 | 7 / 876 | 7 / 876 | 7 / 876 | 8 / 1022 | 9 / 1168 | 10 / 1314 | 12 / 1606 |
-| Ember | 50 ms | 10 / 450 | 10 / 450 | 11 / 500 | 15 / 700∗ | 20 / 950∗ | 20 / 950∗ | 20 / 950∗ | 20 / 950∗ |
+| Ember | 50 ms | 17 / 800∗ | 17 / 800∗ | 17 / 800∗ | 19 / 900∗ | 20 / 950∗ | 20 / 950∗ | 20 / 950∗ | 20 / 950∗ |
 | Brine | 720 ms | 2 / 720 | 3 / 1440 | — | — | — | — | — | — |
 | Crag | 820 ms | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ |
 | Dune | 150 ms | 8 / 1050 | 8 / 1050 | 8 / 1050 | 8 / 1050 | 8 / 1050 | 9 / 1200 | 10 / 1350 | 11 / 1500 |

@@ -7,7 +7,7 @@ Os valores abaixo são decisões de equilíbrio do Shadyport para personagens co
 | Modelo | Perfil | Cabeça | Parte de cima | Pernas | Contactos por evento |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Vaga | Rifle convencional | 35 | 30 | 22 | 1 |
-| Brasa | Pistola convencional | 27 | 20 | 15 | 1 |
+| Brasa | Pistola de apoio | 16 | 12 | 9 | 1 |
 | Salina | Shotgun convencional | 17 | 16 | 11 | até 7 |
 | Falésia | Sniper convencional | 150 | 95 | 62 | 1 |
 | Duna | Espingarda automática, 400 tiros/min | 35 | 28 | 21 | 1 |
@@ -24,7 +24,7 @@ O servidor preserva as restrições de equipa, proteção inicial e imunidade do
 
 A [identidade de dano por distância](Identidade/Dano-Distancia.md) fixa as curvas, a dispersão das caçadeiras e os tempos de abate com e sem colete.
 
-A Âncora (aprovada a 20 de dezembro de 2026) dispara no máximo a cada 450 ms, com 7 tiros no carregador. Mantém o dano até aos 25 m e desce até 50% aos 60 m. Dois tiros na cabeça ou três no tronco eliminam um adversário sem colete. No tronco leva 900 ms, contra 1080 ms da Brasa.
+A Âncora (aprovada a 20 de dezembro de 2026) dispara no máximo a cada 450 ms, com 7 tiros no carregador. Mantém o dano até aos 25 m e desce até 50% aos 60 m. Dois tiros na cabeça ou três no tronco eliminam um adversário sem colete. No tronco leva 900 ms, contra 400 ms da Brasa a curta distância, à cadência máxima.
 
 ## Referências anteriores à V2 para futuros modelos
 
