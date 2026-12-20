@@ -8,31 +8,37 @@ struct FShadyportHitFeedback
     double ArmorBreakAt=-10;
     double HitAt=-10, EliminationAt=-10;
     int32 Damage=0, ArmorDamage=0;
-    bool Head=false;
+    bool Head=false, ArmorRemaining=false;
 
     static constexpr int32 Levels=6;
     static constexpr double Window=5.;
     int32 Count=0;
     TSharedPtr<struct FShadyportSeriesMedia> Media;
     TWeakObjectPtr<class UAudioComponent> Voice;
+    static constexpr float Contact=.056f;
 
     int32 Level() const { return FMath::Min(Count,Levels); }
     void Prepare();
     void Reset();
     void Show(double Now,int32 Amount,bool HeadHit,bool Eliminated);
-    void Announce(const UObject* Owner,bool Opening=false);
+    void Announce(UObject* Owner);
+    FLinearColor Marker(bool Cleared,bool Headshot,const FLinearColor& Body) const
+    {
+        if (Cleared) return FLinearColor(1.f,.067f,.078f);
+        if (Headshot) return FLinearColor(1.f,.32f,.015f);
+        return ArmorRemaining ? FLinearColor(.025f,.61f,1.f) : Body;
+    }
     class UTexture2D* Sheet() const;
-    FString Caption() const;
     static float Held(float Age) { return Age-FMath::Clamp(Age-.074f,0.f,.075f); }
 
     // Centre at (480,372) in the 960 x 540 HUD. The atlas already includes the fade.
-    void Badge(double Now,TFunctionRef<void(UTexture2D*,int32,const FString&,float)> Paint) const
+    void Badge(double Now,TFunctionRef<void(UTexture2D*,int32)> Paint) const
     {
         if (!Count) return;
-        const float T=Held(float(Now-EliminationAt))/(1.f+.092f*(Level()-1));
-        if (T<0 || T>=.73f || !Sheet()) return;
-        const float Alpha=FMath::SmoothStep(0.f,.071f,T)*(1-FMath::SmoothStep(.495f,.73f,T));
-        Paint(Sheet(),FMath::FloorToInt(T*60),Caption(),Alpha);
+        // The fixed Base atlas already includes the bullet and impact hold.
+        const float Age=float(Now-EliminationAt);
+        if (Age<0 || Age>=.861f || !Sheet()) return;
+        Paint(Sheet(),FMath::FloorToInt(Age*60));
     }
 
     static constexpr int32 Separator=-1;

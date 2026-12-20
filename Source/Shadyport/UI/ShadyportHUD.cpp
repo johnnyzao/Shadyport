@@ -610,8 +610,7 @@ void AShadyportHUD::DrawHUD()
             const float End=Gap+2.1f*Scale;
             const float Stroke=1.3f*Scale;
             const float Outline=Stroke+1.2f*Scale;
-            const FLinearColor MarkerColor=P->bLastCleared ? FLinearColor(1.f,.067f,.078f) :
-                P->bHeadMarker ? FLinearColor(1.f,.32f,.015f) : ReticleLight;
+            const FLinearColor MarkerColor=P->Feedback.Marker(P->bLastCleared,P->bHeadMarker,ReticleLight);
             const FLinearColor Signal=MarkerColor.CopyWithNewOpacity(FMath::Min(1.f,Life*3.5f));
             const FLinearColor Shadow=ReticleShadow.CopyWithNewOpacity(Signal.A*.82f);
             for (int32 DX : {-1,1})
@@ -626,28 +625,23 @@ void AShadyportHUD::DrawHUD()
     if (!bMap && !Menu->FieldOpen())
     {
         const float Unit=FMath::Min(W/960.f,H/540.f);
-        P->Feedback.Badge(Now,[&](UTexture2D* Sheet,int32 Frame,const FString& Title,float Alpha)
+        P->Feedback.Badge(Now,[&](UTexture2D* Sheet,int32 Frame)
         {
-            DrawTexture(Sheet,X-64*Unit,Y+38*Unit,128*Unit,128*Unit,
+            DrawTexture(Sheet,X-66*Unit,Y+36*Unit,132*Unit,132*Unit,
                 (Frame%8)*.125f,(Frame/8)*.125f,.125f,.125f,
                 FLinearColor::White);
-            if (Title.IsEmpty()) return;
-            const float K=Unit/Scale;
-            Board.Label(Title,CX,CY+154*K,14*K,FLinearColor(0,0,0,Alpha),300*K,true);
-            Board.Label(Title,CX,CY+152*K,14*K,Ivory.CopyWithNewOpacity(Alpha),300*K,true);
         });
         static TStrongObjectPtr<UTexture2D> PlateSheet(LoadObject<UTexture2D>(
-            nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/PlacaV1.PlacaV1")));
+            nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/EscudoPerfuracao.EscudoPerfuracao")));
         // Follow the breaking hit's trajectory on its own clock, even during a burst.
         const float BreakAge=float(Now-P->Feedback.ArmorBreakAt);
-        constexpr float BreakDuration=.93f;
+        constexpr float BreakDuration=.820f;
         if (PlateSheet.IsValid() && P->Feedback.ArmorBreakAt>=0. && BreakAge>=0.f && BreakAge<BreakDuration)
         {
-            const float Progress=BreakAge/BreakDuration;
-            const int32 Cell=FMath::Min(43,FMath::FloorToInt(44.f*Progress));
+            const int32 Cell=FMath::Min(49,FMath::FloorToInt(60.f*BreakAge));
             const float Right=-69.f-14.f*FMath::Min(1.f,BreakAge/.39f);
             const float Top=-20.f-47.f*(1.f-FMath::Exp(-5.f*BreakAge));
-            const float Size=76.f*Unit;
+            const float Size=100.f*Unit;
             const float CenterX=X+(Right+29.f)*Unit;
             // The animated atlas already contains the fade.
             const float Opacity=1.f;

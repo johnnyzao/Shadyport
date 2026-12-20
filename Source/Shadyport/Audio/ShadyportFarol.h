@@ -23,6 +23,9 @@ private:
         float DuckDb=0.f;
         double HoldUntil=0.;
         bool Narrow=false;
+        bool LocalShot=false;
+        double CofreUntil=0.;
+        double HitUntil=0.;
 #if !UE_BUILD_SHIPPING
         bool Trace=false;
         bool Ducked=false;

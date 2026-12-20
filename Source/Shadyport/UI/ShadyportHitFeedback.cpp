@@ -1,6 +1,9 @@
 #include "ShadyportHitFeedback.h"
 #include "ShadyportSfx.h"
+#include "ShadyportPanelAudio.h"
+#include "ShadyportSettings.h"
 #include "Components/AudioComponent.h"
+#include "TimerManager.h"
 #include "Engine/Texture2D.h"
 #include "UObject/StrongObjectPtr.h"
 
@@ -12,27 +15,23 @@ struct FShadyportSeriesMedia
     TStrongObjectPtr<USoundWave> Voices[FShadyportHitFeedback::Levels];
     TStrongObjectPtr<USoundWave> Opening;
 
-    FShadyportSeriesMedia()
+    // Keep the existing bank layout for live sessions. Prestige slots remain empty.
+    void PrepareBase()
     {
-        for (int32 I=0; I<FShadyportHitFeedback::Levels; ++I)
-        {
-            const FString Name=FString::Printf(TEXT("Series13_%d"),I+1);
-            const FString Path=TEXT("/Game/Shadyport/Art/Barro/HUD/")+Name+TEXT(".")+Name;
-            Sheets[I].Reset(LoadObject<UTexture2D>(nullptr,*Path));
-            Voices[I].Reset(ShadyportSfx::Load(*Name));
-        }
-        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportFirstKill")))
-            Opening.Reset(ShadyportSfx::Load(TEXT("Series13_First")));
+        if (!Sheets[0].IsValid() || Sheets[0]->GetFName()!=FName(TEXT("SangriaQueda")))
+            Sheets[0].Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/SangriaQueda.SangriaQueda")));
+        if (!Voices[0].IsValid() || Voices[0]->GetFName()!=FName(TEXT("Series13_Cofre")))
+            Voices[0].Reset(ShadyportSfx::Load(TEXT("Series13_Cofre")));
     }
 };
 
 void FShadyportHitFeedback::Prepare()
 {
     ShadyportSfx::HitConfirmation(false);
-    ShadyportSfx::HitConfirmation(true);
     ShadyportSfx::HitConfirmation(false,true,false);
     ShadyportSfx::HitConfirmation(false,true,true);
     if (!Media) Media=MakeShared<FShadyportSeriesMedia>();
+    Media->PrepareBase();
 }
 
 void FShadyportHitFeedback::Reset()
@@ -45,37 +44,37 @@ void FShadyportHitFeedback::Reset()
 
 void FShadyportHitFeedback::Show(double Now,int32 Amount,bool HeadHit,bool Eliminated)
 {
-    HitAt=Now;
-    Damage=Amount;
-    Head=HeadHit;
-    ArmorDamage=0;
+    if (Amount>0)
+    {
+        HitAt=Now;
+        Damage=Amount;
+        Head=HeadHit;
+        ArmorDamage=0;
+        ArmorRemaining=false;
+    }
     if (!Eliminated) return;
     Prepare();
     Count=Count && Now>=EliminationAt && Now-EliminationAt<=Window ? Count+1 : 1;
     EliminationAt=Now;
 }
 
-void FShadyportHitFeedback::Announce(const UObject* Owner,bool Opening)
+void FShadyportHitFeedback::Announce(UObject* Owner)
 {
-    if (!Count || !Media || !ShadyportSfx::CanPlay(Owner->GetWorld())) return;
-    USoundWave* Cue=Opening && Media->Opening.IsValid() ? Media->Opening.Get() : Media->Voices[Level()-1].Get();
-    if (!Cue) return;
-    if (Voice.IsValid()) Voice->FadeOut(.025f,0.f);
-    Voice=UGameplayStatics::SpawnSound2D(Owner,Cue,.59f);
+    if (!Media || !Media->Voices[0].IsValid() || !ShadyportSfx::CanPlay(Owner->GetWorld())) return;
+    // Leave room for the hit transient during a burst. Delayed kills keep the isolated mix.
+    auto* World=Owner->GetWorld();
+    const auto* Shots=World->GetSubsystem<UShadyportPanelAudio>();
+    const bool InBurst=Shots && Shots->HasRecentShot(World->GetTimeSeconds()) &&
+        ShadyportSfx::CategoryVolume(EShadyportSetting::Weapons)>0;
+    FTimerHandle Handle;
+    World->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(Owner,[this,Owner,InBurst]()
+    {
+        if (Count && Media && Media->Voices[0].IsValid())
+            Voice=UGameplayStatics::SpawnSound2D(Owner,Media->Voices[0].Get(),InBurst ? .65f : .19f);
+    }),InBurst ? .110f : Contact,false);
 }
 
 UTexture2D* FShadyportHitFeedback::Sheet() const
 {
-    return Count && Media ? Media->Sheets[Level()-1].Get() : nullptr;
-}
-
-FString FShadyportHitFeedback::Caption() const
-{
-    static const TCHAR* Names[]={TEXT("ELIMINATION"),TEXT("DOUBLE KILL"),TEXT("MULTI KILL"),
-        TEXT("ULTRA KILL"),TEXT("FANTASTIC"),TEXT("UNBELIEVABLE")};
-    static_assert(UE_ARRAY_COUNT(Names)==Levels);
-    if (Count<2) return FString();
-    // From the eighth elimination the series reads as endless: ∞ replaces the ×N counter.
-    return Count>=8 ? FString::Printf(TEXT("%s   ∞"),Names[Level()-1])
-        : FString::Printf(TEXT("%s   ×%d"),Names[Level()-1],Count);
+    return Count && Media ? Media->Sheets[0].Get() : nullptr;
 }

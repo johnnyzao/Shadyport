@@ -247,9 +247,9 @@ namespace ShadyportSfx
 
     USoundWave* HitConfirmation(bool bHead,bool bArmorHit,bool bArmorBreak)
     {
-        static TStrongObjectPtr<USoundWave> Body,Head,Plate,Fracture;
-        auto& Cue=bArmorBreak ? Fracture : bHead ? Head : bArmorHit ? Plate : Body;
-        if (!Cue.IsValid()) Cue.Reset(Load(bArmorBreak ? TEXT("PlacaV1_Break") : bHead ? TEXT("Cinema10_head_01") : bArmorHit ? TEXT("PlacaV1_Armor") : TEXT("PlacaV1_Body")));
+        static TStrongObjectPtr<USoundWave> Body,Plate,Fracture;
+        auto& Cue=bArmorBreak ? Fracture : bArmorHit ? Plate : Body;
+        if (!Cue.IsValid()) Cue.Reset(Load(bArmorBreak ? TEXT("PlacaV1_Break") : bArmorHit ? TEXT("PlacaV1_Armor") : TEXT("PlacaV1_Body")));
         return Cue.Get();
     }
 
@@ -258,7 +258,8 @@ namespace ShadyportSfx
         // Local HUD cue. Only the separate world impact follows the target.
         if (auto* Cue=HitConfirmation(bHead,bArmorHit,bArmorBreak))
         {
-            const float Gain=bArmorBreak ? .64f : bHead ? 1.05f : bArmorHit ? .84f : 1.10f;
+            // HUD confirmations are mixed against the local weapon after Farol.
+            const float Gain=bArmorBreak ? .075f : bArmorHit ? 1.51f : 1.92f;
             // Network confirmation already arrives after the local shot.
             UWorld* World=Owner->GetWorld();
             if (World && World->GetNetMode()==NM_Standalone)
@@ -356,7 +357,52 @@ namespace ShadyportSfx
             const bool bMaterials=FParse::Param(FCommandLine::Get(),TEXT("ShadyportMaterialsProbe"));
             const bool bFarol=FParse::Param(FCommandLine::Get(),TEXT("ShadyportAudioProbeFarol"));
             const bool bMovement=FParse::Param(FCommandLine::Get(),TEXT("ShadyportAudioProbeMovement"));
-            if (bMovement)
+            const bool bCofreBurst=FParse::Param(FCommandLine::Get(),TEXT("ShadyportCofreBurst"));
+            if (bCofreBurst)
+            {
+                // Same five shots twice, with a confirmed elimination on shot four of the second burst.
+                for (int32 I=0;I<10;++I)
+                {
+                    FTimerHandle Timer;
+                    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,I]()
+                    {
+                        auto* Player=Cast<AShadyportCharacter>(UGameplayStatics::GetPlayerPawn(World,0));
+                        if (!Player) return;
+                        auto* Shot=LoadObject<USoundWave>(nullptr,TEXT("/Game/Shadyport/Equipamento/Armas/Dune/Estaleiro_Dune_Disparo"));
+                        if (!Shot) return;
+                        Route(Shot);
+                        UShadyportPanelAudio::NoteLocalShot(World);
+                        UGameplayStatics::PlaySound2D(Player,Shot,1.05f);
+                        if (I%5<4) PlayHitConfirmation(Player,false);
+                        if (I==8)
+                        {
+                            Player->Feedback.Show(Player->Clock(),0,false,true);
+                            Player->Feedback.Announce(Player);
+                        }
+                    }),2.f+3.f*(I/5)+.150f*(I%5),false);
+                }
+            }
+            else if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCofreProbe")))
+            {
+                // Capture the same hit and elimination dispatch used in a match.
+                for (int32 I=0;I<5;++I)
+                {
+                    FTimerHandle Timer;
+                    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,I]()
+                    {
+                        if (auto* Player=Cast<AShadyportCharacter>(UGameplayStatics::GetPlayerPawn(World,0)))
+                        {
+                            if (I==4)
+                            {
+                                Player->Feedback.Show(Player->Clock(),0,false,true);
+                                Player->Feedback.Announce(Player);
+                            }
+                            else PlayHitConfirmation(Player,I==3,I==1 || I==2,I==2);
+                        }
+                    }),2.f+I*1.25f,false);
+                }
+            }
+            else if (bMovement)
             {
                 auto Feet=MakeShared<FShadyportFootAudio>();
                 for (int32 I=0;I<FShadyportFootAudio::Count*2;++I)
@@ -524,7 +570,7 @@ namespace ShadyportSfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bRims ? 24.f : bMovement ? 14.5f : bFarol ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bCofreBurst ? 7.5f : bRims ? 24.f : bMovement ? 14.5f : bFarol ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }

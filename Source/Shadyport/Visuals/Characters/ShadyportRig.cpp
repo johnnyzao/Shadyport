@@ -236,9 +236,8 @@ void AShadyportCharacter::LoadRig()
         }
         for (const TCHAR* Key : ShadyportWeaponAudio::PolpaReloads)
             PolpaReloads.Add(ShadyportSfx::Load(Key));
-        for (const auto& Takes : ShadyportWeaponAudio::PolpaImpacts)
-            for (const TCHAR* Key : Takes)
-                PolpaImpacts.Add(ShadyportSfx::Load(Key));
+        for (const TCHAR* Key : ShadyportWeaponAudio::PolpaImpacts[0])
+            PolpaImpacts.Add(ShadyportSfx::Load(Key));
     }
     auto* Body=LoadObject<USkeletalMesh>(nullptr,
         ShadyportStreet::Driver);
@@ -666,7 +665,7 @@ void AShadyportCharacter::RunnerImpact_Implementation(FVector_NetQuantize10 Poin
     // The local attacker already hears the reliable 2D confirmation. Layering
     // the spatial body impact on top made nearby hits louder than distant ones.
     if (bConfirmSound && IsLocallyControlled() && !IsBot()) return;
-    const int32 Slot=(bHead ? 2 : 0)+Take;
+    const int32 Slot=Take;
     if (!PolpaImpacts.IsValidIndex(Slot) || !PolpaImpacts[Slot]) return;
     const auto* PC=GetWorld()->GetFirstPlayerController();
     const auto* Listener=PC ? PC->GetPawnOrSpectator() : nullptr;

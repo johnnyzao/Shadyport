@@ -29,11 +29,22 @@ void UShadyportFarol::NotifyActiveSoundCreated(FActiveSound& Sound)
     const auto* Cue=Sound.GetSound();
     if (!Cue || !Sound.AudioDevice || Sound.bIsPreviewSound) return;
     const FString Path=Cue->GetPathName();
-    if (!Path.StartsWith(TEXT("/Game/Shadyport/Audio/"))) return;
+    const bool Weapon=Path.StartsWith(TEXT("/Game/Shadyport/Equipamento/Armas/"));
+    if (!Weapon && !Path.StartsWith(TEXT("/Game/Shadyport/Audio/"))) return;
     const FString Name=Cue->GetName();
     FVoice Voice;
     float Hold=0.f;
-    if (Name==TEXT("SFX_Harbour")) Voice={4.f,12.f};
+    if (Weapon)
+    {
+        if (Sound.bAllowSpatialization || !Name.StartsWith(TEXT("Estaleiro_")) || !Name.EndsWith(TEXT("_Disparo"))) return;
+        Voice.LocalShot=true;
+    }
+    else if (Name==TEXT("Series13_Cofre"))
+    {
+        if (Sound.bAllowSpatialization || !AudibleKey(Sound)) return;
+        Voice.CofreUntil=Sound.AudioDevice->GetAudioClock()+.180;
+    }
+    else if (Name==TEXT("SFX_Harbour")) Voice={4.f,12.f};
     else if (Name==TEXT("EngineLoop") || Name.StartsWith(TEXT("GT_"))) Voice={-3.f,12.f,0.,true};
     else if (Name.StartsWith(TEXT("SFX_Case")) || Name==TEXT("Horn") || Name==TEXT("Siren"))
         Voice={-1.f,5.04f,0.,true};
@@ -61,11 +72,12 @@ void UShadyportFarol::NotifyActiveSoundCreated(FActiveSound& Sound)
     {
         if (Sound.bAllowSpatialization || !AudibleKey(Sound)) return;
         const float Remaining=Cue->GetDuration()-FMath::Max(0.f,Sound.RequestedStartTime);
+        if (Name.StartsWith(TEXT("PlacaV1_"))) Voice.HitUntil=Sound.AudioDevice->GetAudioClock()+.075;
         Voice.HoldUntil=Sound.AudioDevice->GetAudioClock()+FMath::Clamp(Remaining,0.f,Hold);
     }
 #if !UE_BUILD_SHIPPING
     static const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("ShadyportAudioProbeFarol"));
-    Voice.Trace=Probe && Name==TEXT("EngineLoop");
+    Voice.Trace=Probe && (Voice.LocalShot || Name==TEXT("EngineLoop"));
     if (Probe) UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FAROL cue=%s trim=%.2f duck=%.2f hold=%.3f"),*Name,Voice.TrimDb,Voice.DuckDb,Hold);
 #endif
     Voices.Add(&Sound,Voice);
@@ -91,25 +103,33 @@ void UShadyportFarol::SubsystemsAdjustParseParams(const FActiveSound& Sound,FSou
     FVoice* Voice=Voices.Find(&Sound);
     if (!Voice) return;
     float GainDb=Voice->TrimDb;
-    if (Voice->DuckDb>0.f)
+    if (Voice->DuckDb>0.f || Voice->LocalShot)
     {
         const double Now=Sound.AudioDevice->GetAudioClock();
         const uint32 World=Sound.GetWorldID();
         const double* Released=Releases.Find(World);
-        double End=Released ? *Released : Now-Recovery;
+        double End=Released && !Voice->LocalShot ? *Released : Now-Recovery;
+        double HitEnd=Now-.070;
         for (const auto& Entry : Voices)
         {
-            if (Entry.Value.HoldUntil<=0. || Entry.Value.HoldUntil<=End || Entry.Key->GetWorldID()!=World) continue;
-            if (AudibleKey(*Entry.Key)) End=Entry.Value.HoldUntil;
+            // A confirmed hit and Cofre compete for the same space in our local gun.
+            if (Voice->LocalShot && Entry.Value.HitUntil>HitEnd && Entry.Key->GetWorldID()==World && AudibleKey(*Entry.Key))
+                HitEnd=Entry.Value.HitUntil;
+            const double Until=Voice->LocalShot ? Entry.Value.CofreUntil : Entry.Value.HoldUntil;
+            if (Until<=0. || Until<=End || Entry.Key->GetWorldID()!=World) continue;
+            if (AudibleKey(*Entry.Key)) End=Until;
         }
         // Take the strongest request once, even when UI, speech and HUD overlap.
         const float Amount=float(FMath::Clamp(1.+(End-Now)/Recovery,0.,1.));
-        GainDb-=Voice->DuckDb*Amount;
+        const float HitAmount=float(FMath::Clamp(1.+(HitEnd-Now)/.070,0.,1.));
+        GainDb-=Voice->LocalShot ? FMath::Max(12.f*Amount,5.f*HitAmount) : Voice->DuckDb*Amount;
 #if !UE_BUILD_SHIPPING
-        if (Voice->Trace && ((Amount>.99f && !Voice->Ducked) || (Amount<.01f && Voice->Ducked)))
+        const bool Ducked=Amount>.99f || (Voice->LocalShot && HitAmount>.99f);
+        if (Voice->Trace && (Ducked!=Voice->Ducked || (Voice->LocalShot && Amount>.99f)))
         {
-            Voice->Ducked=!Voice->Ducked;
-            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FAROL motor_db=%.2f clock=%.4f"),GainDb,Now);
+            Voice->Ducked=Ducked;
+            if (Voice->LocalShot) { UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FAROL shot_db=%.2f clock=%.4f"),GainDb,Now); }
+            else { UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FAROL motor_db=%.2f clock=%.4f"),GainDb,Now); }
         }
 #endif
     }
