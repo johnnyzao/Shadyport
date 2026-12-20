@@ -658,7 +658,7 @@ void AShadyportHUD::DrawHUD()
     }
     if (GS->Block && GS->Block->Shop.bLab)
     {
-        const FObjective Target{P->GetActorLocation(),TEXT("ADMIN"),TEXT("TestZone"),TEXT("Free practice"),EBrumaIcon::None};
+        const FObjective Target{P->GetActorLocation(),TEXT("ADMIN"),TEXT("TESTZONE"),TEXT("Free practice"),EBrumaIcon::None};
         if (!bMap)
         {
             DrawBruma(Bruma,nullptr,*P,*Menu,*GS,Target);

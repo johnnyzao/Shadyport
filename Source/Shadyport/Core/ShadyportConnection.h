@@ -36,7 +36,7 @@ public:
     FString LastSale;
     int32 LastProfile=0;
     int32 LastGarageCar=1;
-    // The last visit was an Alpha-Tester room, so a lost connection returns to its page.
+    // The last visit was an Alpha-Tester room, so a lost connection selects TestZone.
     bool bAlpha=false;
     // Weapons loaded by the opening, one entry for each round of the cylinder.
     TArray<TSharedPtr<struct FStreamableHandle>> Arsenal;
@@ -185,6 +185,10 @@ public:
     UFUNCTION(Client,Reliable) void ClientMarket();
     UFUNCTION(Server,Reliable) void ServerTrade(int32 Id,bool Store,bool Use);
     UFUNCTION(Server,Reliable) void ServerCityAction(int32 Choice);
+    bool bRoomOpen=false;
+    int32 RoomRow=0;
+    FString RoomAddress,RoomStatus;
+    void RoomInput(FKey Key);
     bool SettingsOpen() const { return bSettingsOpen; }
     bool MapOpen() const { return bMapOpen; }
     // Solo development, or every player of an Alpha-Tester room. Admin is the inventory and flight, never immunity.

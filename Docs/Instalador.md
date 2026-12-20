@@ -93,7 +93,7 @@ Num repositório público separado, por omissão `johnnyzao/Shadyport-Alpha`. Te
 - Sem Internet, deixa abrir a versão instalada.
 - Remove-se em **Definições do Windows → Aplicações**. Apaga o jogo, as definições e o progresso, depois de perguntar.
 
-Cada atualização descarrega o jogo completo. Se dois jogadores tiverem versões diferentes, o jogo recusa a entrada e diz para atualizar os dois. A versão aparece na página **Alpha-Tester**.
+Cada atualização descarrega o jogo completo. Se dois jogadores tiverem versões diferentes, o jogo recusa a entrada e diz para atualizar os dois. A versão aparece no painel de sala da **TESTZONE** ao carregar em **F4**.
 
 O instalador não tem assinatura digital, por isso o Windows pode mostrar o aviso do SmartScreen.
 

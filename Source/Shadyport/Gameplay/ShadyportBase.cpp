@@ -1,3 +1,6 @@
+#include "Framework/Application/SlateApplication.h"
+#include "ShadyportCharacter.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "ShadyportHomeMode.h"
 #include "ShadyportMaps.h"
 #include "ShadyportAlpha.h"
@@ -436,66 +439,92 @@ void AShadyportGallery::BaseAction(FKey Key)
         Options+FString::Printf(TEXT("?Garagem=%d"),GarageCarIndex));
 }
 
-void AShadyportGallery::OpenAlpha()
-{
-    bMenuBootDone=true;
-    bMap=bBase=false;
-    bAlphaPage=true;
-    AlphaRow=ShadyportMenu::Create;
-    Status.Reset();
-    Address=ShadyportAlpha::LoadAddress(GetGameInstance()->GetSubsystem<UShadyportConnection>()->LastAddress);
-    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_ALPHA page address=%s"),*Address);
-}
 
-void AShadyportGallery::TypeAddress(const FString& Typed)
+void AShadyportPlayerController::RoomInput(FKey Key)
 {
-    Status.Reset();
-    for (const TCHAR C : Typed)
-        if (Address.Len()<21 && (FChar::IsDigit(C) || C=='.' || C==':')) Address.AppendChar(C);
-}
-
-void AShadyportGallery::AlphaAction(FKey Key)
-{
-    using namespace ShadyportMenu;
-    if (Key==EKeys::Escape || (Key==EKeys::Enter && AlphaRow==Back))
+    if (!IsLocalController() || GetNetMode()!=NM_Standalone || !GetWorld()->GetMapName().EndsWith(TEXT("TestZone")) ||
+        !GetWorld()->URL.HasOption(TEXT("Kit"))) return;
+    auto* Link=GetGameInstance()->GetSubsystem<UShadyportConnection>();
+    enum { Create, Endpoint, Join, Back, Count };
+    if (!bRoomOpen)
     {
-        bAlphaPage=false;
-        MenuRow=Alpha;
-        Status.Reset();
+        if (Key!=EKeys::F4) return;
+        RoomAddress=ShadyportAlpha::LoadAddress(Link->LastAddress);
+        RoomStatus.Reset();
+        RoomRow=Create;
+        if (auto* Runner=Cast<AShadyportCharacter>(GetPawn())) Runner->SuspendMatchInput();
+        FlushPressedKeys();
+        bRoomOpen=bShowMouseCursor=true;
+        SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
         return;
     }
-    if (Key==EKeys::Down || Key==EKeys::Up)
+    if (Key==EKeys::LeftMouseButton)
     {
-        AlphaRow=(AlphaRow+(Key==EKeys::Down ? 1 : AlphaCount-1))%AlphaCount;
+        int32 W,H;
+        float X,Y;
+        GetViewportSize(W,H);
+        if (!GetMousePosition(X,Y) || W<=0 || H<=0) return;
+        const float Scale=FMath::Min(W/1152.f,H/684.f);
+        const float RowY=(Y-H*.5f)/Scale+104;
+        if (FMath::Abs(X-W*.5f)>Scale*224 || RowY<0 || RowY>=Count*52 || FMath::Fmod(RowY,52.f)>44) return;
+        RoomRow=int32(RowY/52);
+        if (RoomRow==Endpoint) return;
+        Key=EKeys::Enter;
+    }
+    if (Key==EKeys::Escape || Key==EKeys::F4 || (Key==EKeys::Enter && RoomRow==Back))
+    {
+        bRoomOpen=bShowMouseCursor=false;
+        FlushPressedKeys();
+        SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+        return;
+    }
+    if (Key==EKeys::Down || Key==EKeys::Tab || Key==EKeys::Up)
+    {
+        RoomRow=(RoomRow+(Key==EKeys::Up ? Count-1 : 1))%Count;
         ShadyportSfx::MenuCue(this,false);
         return;
     }
-    if (Key==EKeys::BackSpace && AlphaRow==Endpoint && !Address.IsEmpty()) Address.LeftChopInline(1);
-    if (Key!=EKeys::Enter) return;
-    if (AlphaRow==Endpoint) { AlphaRow=Join; return; }
-    auto* Link=GetGameInstance()->GetSubsystem<UShadyportConnection>();
-    if (AlphaRow==Join)
+    if (RoomRow==Endpoint && Key!=EKeys::Enter)
     {
-        if (!Address.Contains(TEXT(":"))) Address+=TEXT(":7777");
-        if (!ValidEndpoint(Address))
+        RoomStatus.Reset();
+        if (Key==EKeys::BackSpace && !RoomAddress.IsEmpty()) RoomAddress.LeftChopInline(1);
+        if (Key==EKeys::Delete) RoomAddress.Reset();
+        if (Key==EKeys::V && FSlateApplication::Get().GetModifierKeys().IsControlDown())
         {
-            Status=TEXT("Use the IPv4 address of whoever created the room, such as 100.64.0.10:7777.");
-            AlphaRow=Endpoint;
+            FString Pasted;
+            FPlatformApplicationMisc::ClipboardPaste(Pasted);
+            Pasted.TrimStartAndEndInline();
+            RoomAddress=Pasted.Len()<=21 ? Pasted : FString();
+        }
+        const FKey Digits[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine};
+        const FKey Pad[]={EKeys::NumPadZero,EKeys::NumPadOne,EKeys::NumPadTwo,EKeys::NumPadThree,EKeys::NumPadFour,EKeys::NumPadFive,EKeys::NumPadSix,EKeys::NumPadSeven,EKeys::NumPadEight,EKeys::NumPadNine};
+        if (RoomAddress.Len()<21)
+        {
+            for (int32 I=0;I<10;++I) if (Key==Digits[I] || Key==Pad[I]) RoomAddress.AppendChar('0'+I);
+            if ((Key==EKeys::Period && !FSlateApplication::Get().GetModifierKeys().IsShiftDown()) || Key==EKeys::Decimal) RoomAddress.AppendChar('.');
+            if (Key==EKeys::Semicolon || (Key==EKeys::Period && FSlateApplication::Get().GetModifierKeys().IsShiftDown())) RoomAddress.AppendChar(':');
+        }
+        return;
+    }
+    if (Key!=EKeys::Enter) return;
+    if (RoomRow==Endpoint) { RoomRow=Join; return; }
+    if (RoomRow==Join)
+    {
+        if (!RoomAddress.Contains(TEXT(":"))) RoomAddress+=TEXT(":7777");
+        if (!ValidEndpoint(RoomAddress))
+        {
+            RoomStatus=TEXT("Use the IPv4 address of whoever created the room, such as 100.64.0.10:7777.");
+            RoomRow=Endpoint;
             return;
         }
-        ShadyportAlpha::SaveAddress(Address);
+        ShadyportAlpha::SaveAddress(RoomAddress);
     }
+    RoomInput(EKeys::Escape);
     Link->bAlpha=true;
     Link->Notice.Reset();
     ShadyportSfx::MenuCue(this,true);
-    if (AlphaRow==Create)
-    {
-        Status=TEXT("Opening the room…");
+    if (RoomRow==Create)
         UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/TestZone"),true,ShadyportAlpha::Room);
-    }
     else
-    {
-        Status=TEXT("Joining the room…");
-        ClientTravel(Address+TEXT("?Alpha?ShadyportName=")+GetGameInstance()->GetSubsystem<UShadyportGuild>()->TravelName(),TRAVEL_Absolute);
-    }
+        ClientTravel(RoomAddress+TEXT("?Alpha?ShadyportName=")+GetGameInstance()->GetSubsystem<UShadyportGuild>()->TravelName(),TRAVEL_Absolute);
 }

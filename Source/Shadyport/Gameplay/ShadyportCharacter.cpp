@@ -596,7 +596,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     {
         if (auto* Local=Cast<AShadyportPlayerController>(Controller))
         {
-            const bool bMenu=Local->SettingsOpen() || Local->Trading() || Local->MapOpen() ||
+            const bool bMenu=Local->SettingsOpen() || Local->bRoomOpen || Local->Trading() || Local->MapOpen() ||
                 Local->FieldOpen() || Local->bShowMouseCursor;
             if (Local->WasInputKeyJustReleased(EKeys::SpaceBar) || (bMenu && UseStart))
                 GiveUpInput(false);
@@ -657,7 +657,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
                 Move->bUseControllerDesiredRotation=false;
                 Move->bOrientRotationToMovement=true;
             }
-            if (PC && IsLocallyControlled() && !IsBot() && !PC->SettingsOpen() && !PC->Trading() &&
+            if (PC && IsLocallyControlled() && !IsBot() && !PC->SettingsOpen() && !PC->bRoomOpen && !PC->Trading() &&
                 !PC->MapOpen() && !PC->FieldOpen())
             {
                 float X=0,Y=0;
@@ -705,7 +705,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     if (Shop && !Shop->bLab && !Utility && !HasCase() && Shop->Selected!=INDEX_NONE &&
         Shop->Selected!=DesignIndex())
         ServerDesign(uint8(Shop->Selected));
-    const bool bCanLook=PC && !PC->SettingsOpen() && !PC->Trading() && !PC->MapOpen() && !PC->FieldOpen() && !(Shop && Shop->Open());
+    const bool bCanLook=PC && !PC->SettingsOpen() && !PC->bRoomOpen && !PC->Trading() && !PC->MapOpen() && !PC->FieldOpen() && !(Shop && Shop->Open());
     if (!bCanLook || Utility || bHolstered || HasCase()) VerticalRecoil={};
     if (bCanLook)
     {

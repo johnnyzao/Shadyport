@@ -55,7 +55,7 @@ void AShadyportGallery::BeginPlay()
     Address=Link->LastAddress;
     BaseProfile=Link->LastProfile;
     if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap();
-    else if (GetWorld()->URL.HasOption(TEXT("Alpha")) || (Link->bAlpha && !Link->Notice.IsEmpty())) OpenAlpha();
+    else if (GetWorld()->URL.HasOption(TEXT("Alpha")) || (Link->bAlpha && !Link->Notice.IsEmpty())) { MenuRow=ShadyportMenu::Lab; Link->bAlpha=false; }
     else if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
     {
         FString Probe;
@@ -327,7 +327,7 @@ void AShadyportGallery::Action(FKey K)
         return;
     }
     if (bSettings && View==EGalleryView::Menu) { SettingsAction(K); return; }
-    if (K==EKeys::F6 && !bMap && !bAlphaPage && !GuildPage.bOpen)
+    if (K==EKeys::F6 && !bMap && !GuildPage.bOpen)
     {
         ShadyportPremiumStore::Open(*this,bFitting ? 3 : 0);
         return;
@@ -352,7 +352,6 @@ void AShadyportGallery::Action(FKey K)
 #endif
     if (View==EGalleryView::Menu)
     {
-        if (bAlphaPage) { AlphaAction(K); return; }
         if (GuildPage.bOpen) { GuildAction(K); return; }
         if (bBase)
         {
@@ -385,7 +384,6 @@ void AShadyportGallery::Action(FKey K)
                         TEXT("Admin?Parque?Profile=1?Kit"));
                 });
             }
-            else if (MenuRow==ShadyportMenu::Alpha) OpenAlpha();
             else if (MenuRow==ShadyportMenu::Guild) OpenGuild();
             else if (MenuRow==ShadyportMenu::Map) OpenMap();
             else LeaveMenu([](AShadyportGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });

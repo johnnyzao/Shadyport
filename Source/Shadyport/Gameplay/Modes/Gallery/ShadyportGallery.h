@@ -70,12 +70,6 @@ private:
     double MenuOpenedAt=0;
     void SetMenuIdleLimit(bool Enable);
     bool bBase=false;
-    // Alpha-Tester room page.
-    bool bAlphaPage=false;
-    int32 AlphaRow=0;
-    void OpenAlpha();
-    void AlphaAction(FKey Key);
-    void TypeAddress(const FString& Typed);
     // Guild page: guild, squad and the squad's visit to the Bay. See ShadyportGuildPage.cpp.
     ShadyportGuildPage::FPage GuildPage;
     void OpenGuild();

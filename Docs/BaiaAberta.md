@@ -93,7 +93,7 @@ Abre **Play Shadyport** e escolhe **A minha base**. O atalho técnico opcional *
 
 Para jogar em LAN com anfitrião, inicia `UnrealEditor-Win64-DebugGame.exe` com o caminho absoluto de `Shadyport.uproject` seguido de `/Game/Shadyport/Maps/PortoGaia?listen?Profile=0 -port=17931 -game`. Os restantes jogadores usam o endereço IPv4 desse PC e a porta 17931 na base. Todos têm de usar a mesma compilação. O anfitrião de uma sessão listen mantém a cidade aberta e regressa à garagem após a extração. No servidor independente todos podem voltar à base. O executável Windows 0.4 anterior ainda usa as regras antigas.
 
-Para testar combate entre dois jogadores sem passar pela base, usa o modo [Alpha-Tester](Equipa.md#alpha-tester).
+Para testar combate entre dois jogadores sem passar pela base, usa [TESTZONE > F4](Equipa.md#testzone).
 
 ## Limites atuais e testes
 

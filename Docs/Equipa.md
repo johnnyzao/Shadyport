@@ -18,7 +18,7 @@ Mantém a pasta `Windows` completa. Abre `Shadyport.exe`, escolhe **Jogar** e se
 
 **Home** volta à base. O cofre é local e guarda as recompensas concluídas. O saque que ainda não entregaste fica na cidade. Para os controlos, abre **Esc → Controlos**. No repositório, consulta `Docs/BaiaAberta.md` para a descrição dos perfis e o arranque do servidor.
 
-## Alpha-Tester
+## TESTZONE
 
 A sala da TestZone aceita até quatro jogadores. Os dois primeiros são adversários. Todos nascem e regressam dentro do mesmo círculo, entre os balcões de carros e de equipamento e virados para os lugares de entrega. Cada vida começa com 10 segundos de proteção, que acaba se disparares ou lançares uma granada. **F5** também conta como uma vida nova. Recebes o mesmo kit da TestZone: duas armas equipadas, duas na mochila, colete cheio, 5 placas, 3 kits médicos, 3 kits de reparação, 10 doses de cocaína e 1 seringa. Na sala, a espingarda (MK4-A) e a pistola (PX9-S) equipadas são lendárias. O kit é reposto a cada regresso. O cofre e a base ficam fora da partida.
 
@@ -30,9 +30,9 @@ A sala da TestZone aceita até quatro jogadores. Os dois primeiros são adversá
 
 **Como entrar**
 
-1. Os dois instalam o jogo com o `Shadyport-Setup.exe` e abrem-no pelo atalho, que o mantém atualizado. As versões têm de ser iguais. O número aparece na página **Alpha-Tester**.
-2. Quem cria a sala escolhe **Alpha-Tester → Criar sala**. O endereço aparece no canto superior esquerdo enquanto estiver sozinho. Na primeira vez, permite o jogo na firewall do Windows, em redes privadas.
-3. O outro escolhe **Alpha-Tester**, escreve ou cola o endereço e escolhe **Entrar na sala**. O jogo guarda o endereço para a vez seguinte.
+1. Os dois instalam o jogo com o `Shadyport-Setup.exe` e abrem-no pelo atalho, que o mantém atualizado. As versões têm de ser iguais. Entra em **TESTZONE** e carrega em **F4** para veres a versão e as opções da sala.
+2. Quem cria a sala escolhe **Criar sala**. O treino reinicia em modo multijogador. O endereço aparece no canto superior esquerdo enquanto estiver sozinho. Na primeira vez, permite o jogo na firewall do Windows, em redes privadas.
+3. Os convidados entram em **TESTZONE**, carregam em **F4**, escrevem ou colam o endereço e escolhem **Entrar na sala**. O jogo guarda o endereço para a vez seguinte.
 4. **Home** sai da sala. Quando sai quem a criou, a sala fecha para todos.
 
 Em casas diferentes, instalem os dois uma rede privada, como o Tailscale, e usem o endereço `100.x.x.x` de quem cria a sala. Se existir, é esse que o jogo mostra. Não é preciso abrir portas no router. A sala não tem palavra-passe, por isso não exponhas a porta UDP 7777 à Internet.

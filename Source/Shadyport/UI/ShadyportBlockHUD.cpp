@@ -1,3 +1,4 @@
+#include "Misc/NetworkVersion.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportBlock.h"
 #include "ShadyportKeys.h"
@@ -38,14 +39,37 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
     {
         const FBruma UI{{{B.HUD,B.Canvas,B.Scale},nullptr,B.BrumaAtlas}};
         const FTambor Strip{UI};
-        UI.Fade(0,20,GS.bAlpha ? 760 : 470,72,.78f,0,true);
+        UI.Fade(0,20,GS.bAlpha ? 760 : 580,72,.78f,0,true);
         Strip.Round(24,33,27,12);
-        UI.Say(GS.bAlpha ? TEXT("ALPHA-TESTER     /     TestZone") : TEXT("TestZone     /     ADMIN"),59,39,16,Paper);
+        UI.Say(GS.bAlpha ? TEXT("TESTZONE     /     ROOM") : TEXT("TESTZONE     /     ADMIN"),59,39,16,Paper);
         const TPair<EShadyportAction,const TCHAR*> Alpha[]={{EShadyportAction::Inventory,TEXT("Inventory")},{EShadyportAction::Caldeira,TEXT("Utilities")},
             {EShadyportAction::TestZoneCars,TEXT("Cars")},{EShadyportAction::TestZoneShop,TEXT("Shop")},{EShadyportAction::Flight,TEXT("Flight")},{EShadyportAction::Leave,TEXT("Leave")}};
         const TPair<EShadyportAction,const TCHAR*> Admin[]={{EShadyportAction::TestZoneCars,TEXT("Cars")},{EShadyportAction::TestZoneShop,TEXT("Shop")},{EShadyportAction::Trial3,TEXT("Bots")},{EShadyportAction::Flight,TEXT("Flight")}};
         float Next=26;
         for (const auto& Hint:GS.bAlpha ? MakeArrayView(Alpha) : MakeArrayView(Admin)) Next=Strip.Key(Next,69,ShadyportKeys::Name(Hint.Key),Hint.Value,14);
+        if (!GS.bAlpha && PC.GetNetMode()==NM_Standalone && P.GetWorld()->URL.HasOption(TEXT("Kit")))
+            Strip.Key(Next,69,TEXT("F4"),TEXT("Room"),14);
+        if (PC.bRoomOpen)
+        {
+            const float X=Mid-224,Y=H*.5f-104;
+            UI.Panel(0,0,W,H,Paint(0x061021,.64f),0);
+            UI.Panel(X-24,Y-64,496,338,Paint(0x0C1726,.98f),12);
+            UI.Say(TEXT("TESTZONE     /     ROOM"),X,Y-33,19,Paper);
+            UI.Say(FNetworkVersion::GetProjectVersion(),X+322,Y-33,14,Sand,126);
+            const FString Labels[]={TEXT("Create room"),PC.RoomAddress,TEXT("Join room"),TEXT("Back")};
+            for (int32 I=0;I<4;++I)
+            {
+                const bool Focus=I==PC.RoomRow;
+                const float Top=Y+52*I;
+                UI.Panel(X,Top,448,44,Focus ? Sand : Paint(0x1B304A),6);
+                if (I==1) UI.Say(TEXT("IP AND PORT"),X+16,Top+22,12,Focus ? Black : Sand,116);
+                UI.Say(Labels[I]+(I==1 && Focus ? TEXT("|") : TEXT("")),X+(I==1 ? 144 : 16),Top+22,17,Focus ? Black : Paper,290);
+            }
+            UI.Say(PC.RoomStatus.IsEmpty() ? TEXT("Opening a room restarts practice for up to 4 players.") : PC.RoomStatus,
+                X,Y+219,14,Sand,448);
+            UI.Say(TEXT("The host must stay in the room. Use the same game version."),X,Y+246,13,Paper,448);
+            return;
+        }
         int32 People=0;
         if (GS.bAlpha)
             for (const APlayerState* Player:GS.PlayerArray)
@@ -77,7 +101,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
         if (ShadyportKeys::Down(&PC,EShadyportAction::Scores) || PC.MapOpen())
         {
             UI.Panel(Mid-326,H*.5f-217,652,434,Paint(0x0C1726,.98f),12);
-            UI.Say(TEXT("TestZone     /     CIRCUIT"),Mid-290,H*.5f-184,19,Paper);
+            UI.Say(TEXT("TESTZONE     /     CIRCUIT"),Mid-290,H*.5f-184,19,Paper);
             const FShadyportChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,true,false,true);
             const auto Mark=[&](double X,double Y,const TCHAR* Caption)
             {
@@ -109,7 +133,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
         FBruma{B}.Veil(Mid,H*.5f-238,476,1070);
         const float L=Mid-436,T=H*.5f-210;
 
-        B.Label(TEXT("TestZone    /    ADMIN"),L+31,T+35,20,Light,460);
+        B.Label(TEXT("TESTZONE    /    ADMIN"),L+31,T+35,20,Light,460);
         B.Label(bPaused ? TEXT("Activity paused") : TEXT("Activity running"),L+627,T+35,17,Gold,212);
         const FShadyportChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,true);
         const auto Point=[&](FVector At){ return Chart.Project(At); };

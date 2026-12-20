@@ -236,7 +236,7 @@ FString ShadyportGuildPage::HostAddress()
 void AShadyportGallery::OpenGuild()
 {
     bMenuBootDone=true;
-    bMap=bBase=bAlphaPage=false;
+    bMap=bBase=false;
     auto* Guild=GetGameInstance()->GetSubsystem<UShadyportGuild>();
     GuildPage=FPage();
     GuildPage.bOpen=true;

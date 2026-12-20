@@ -1,4 +1,4 @@
-# Opens an Alpha-Tester room from the menu in one process and joins it from another.
+# Enters TestZone and opens a room in one process and joins it from another.
 # Use -Mismatch to check that a guest with another version is told so.
 # Use -ExpectVersion to check the version number inside the tested game.
 # Use -Executable with the packaged Shadyport/Binaries/Win64/Shadyport.exe to test the delivery itself.
@@ -77,7 +77,7 @@ try {
     foreach ($role in $jobs.Keys) {
         Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'ALPHA_NET (OK|entries).*' | ForEach-Object { $_.Matches[0].Value }
     }
-    Write-Output "PASS Alpha-Tester room, requested lag $LagMs ms"
+    Write-Output "PASS TestZone room, requested lag $LagMs ms"
     $passed=$true
     if ($KeepShots) { Write-Output "SHOTS $dir" }
 } catch {

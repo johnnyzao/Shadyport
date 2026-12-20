@@ -72,7 +72,38 @@ void FShadyportAlphaNet::Tick(UShadyportConnection& Link)
     if (!PC) return;
     if (!ShadyportAlpha::Active(World))
     {
-        if (World->GetNetMode()!=NM_Client) Finish(TEXT("not an Alpha room"));
+        if (World->GetNetMode()!=NM_Standalone || !PC->GetPawn() || !PC->FieldReady() || !Waited(1.)) return;
+        if (MenuStage==2)
+        {
+            PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::F4,IE_Pressed,1.f));
+            if (!PC->bRoomOpen) { Finish(TEXT("room controls unavailable")); return; }
+            if (!bHost)
+            {
+                PC->RoomInput(EKeys::Down);
+                PC->RoomAddress=TEXT("999.1");
+                PC->RoomInput(EKeys::Enter);
+                PC->RoomInput(EKeys::Enter);
+                if (PC->RoomStatus.IsEmpty() || PC->RoomRow!=1) { Finish(TEXT("bad address accepted")); return; }
+                PC->RoomAddress=FString::Printf(TEXT("127.0.0.1:%d"),Port);
+                PC->RoomInput(EKeys::Enter);
+            }
+            Shot(bHost ? TEXT("page-host.png") : TEXT("page-guest.png"));
+            Advance(MenuStage,TEXT("page"));
+        }
+        else if (MenuStage==3)
+        {
+            Advance(MenuStage,TEXT("connect"));
+            PC->RoomInput(EKeys::Enter);
+        }
+        else if (MenuStage==5)
+        {
+            PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::F4,IE_Pressed,1.f));
+            if (!PC->bRoomOpen || PC->RoomAddress!=FString::Printf(TEXT("127.0.0.1:%d"),Port))
+            { Finish(TEXT("address lost ")+PC->RoomAddress); return; }
+            PC->RoomRow=2;
+            Advance(MenuStage,TEXT("reconnect"));
+            PC->RoomInput(EKeys::Enter);
+        }
         return;
     }
     if (bHost)
@@ -90,48 +121,27 @@ void FShadyportAlphaNet::Menu(AShadyportGallery& Gallery)
     switch (MenuStage)
     {
     case 0:
-        for (int32 I=0;I<ShadyportMenu::Alpha;++I) Gallery.Action(EKeys::Down);
-        if (Gallery.MenuRow!=ShadyportMenu::Alpha) { Finish(TEXT("menu row")); return; }
+        for (int32 I=0;I<ShadyportMenu::Lab;++I) Gallery.Action(EKeys::Down);
+        if (Gallery.MenuRow!=ShadyportMenu::Lab) { Finish(TEXT("menu row")); return; }
         if (bHost) Shot(TEXT("menu.png"));
         Advance(MenuStage,TEXT("menu"));
         break;
     case 1:
+        Advance(MenuStage,TEXT("enter-testzone"));
         Gallery.Action(EKeys::Enter);
-        if (!Gallery.bAlphaPage) { Finish(TEXT("page closed")); return; }
-        if (!bHost)
-        {
-            Gallery.Action(EKeys::Down);
-            while (!Gallery.Address.IsEmpty()) Gallery.Action(EKeys::BackSpace);
-            Gallery.TypeAddress(TEXT("999.1"));
-            Gallery.Action(EKeys::Enter);
-            Gallery.Action(EKeys::Enter);
-            if (Gallery.Status.IsEmpty() || Gallery.AlphaRow!=ShadyportMenu::Endpoint) { Finish(TEXT("bad address accepted")); return; }
-            while (!Gallery.Address.IsEmpty()) Gallery.Action(EKeys::BackSpace);
-            Gallery.TypeAddress(FString::Printf(TEXT("127.0.0.1:%d\n"),Port));
-        }
-        Shot(bHost ? TEXT("page-host.png") : TEXT("page-guest.png"));
-        Advance(MenuStage,TEXT("page"));
         break;
-    case 2:
-        ++MenuStage;
-        Since=FPlatformTime::Seconds();
-        Gallery.Action(EKeys::Enter);
-        if (!bHost) Gallery.Action(EKeys::Enter);
-        break;
-    case 3:
-        // The guest comes back by choice, with the room's address already filled in.
+    case 4:
         if (bHost || Visits!=1) { if (Waited(40.)) Finish(TEXT("travel failed: ")+Gallery.Status); return; }
-        if (!Gallery.bAlphaPage || Gallery.Address!=FString::Printf(TEXT("127.0.0.1:%d"),Port))
-        { Finish(TEXT("address lost ")+Gallery.Address); return; }
+        if (Gallery.MenuRow!=ShadyportMenu::Lab) { Finish(TEXT("wrong return row")); return; }
         Advance(MenuStage,TEXT("back-in-menu"));
-        Gallery.AlphaRow=ShadyportMenu::Join;
         Gallery.Action(EKeys::Enter);
         break;
-    default:
+    case 6:
         if (Visits<2) { if (Waited(40.)) Finish(TEXT("rejoin failed")); return; }
-        if (!Gallery.bAlphaPage) { Finish(TEXT("host loss opened another page")); return; }
+        if (Gallery.MenuRow!=ShadyportMenu::Lab) { Finish(TEXT("host loss selected wrong destination")); return; }
         if (VaultTouched()) { Finish(TEXT("vault written")); return; }
         Finish();
+        break;
     }
 }
 
@@ -315,7 +325,7 @@ void FShadyportAlphaNet::Host(UWorld& World)
         if (!Waited(6.)) return;
         if (VaultTouched()) { Finish(TEXT("vault written")); return; }
         Finish();
-        // The guest must return to the room page when the host closes the game.
+        // The guest must return to the TestZone row when the host closes the game.
         FPlatformMisc::RequestExit(false);
     }
 }

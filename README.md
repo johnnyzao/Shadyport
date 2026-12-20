@@ -116,12 +116,12 @@ To add a **Play Shadyport** shortcut to the project folder, run `.\Tools\Atalhos
 
 ## Multiplayer
 
-**Alpha-Tester** is the quickest way to play together. Every player must run the same game version.
+Enter **TESTZONE** and press **F4** to play together. Every player must run the same game version.
 
-1. One player chooses **Alpha-Tester → Create room** and shares the address shown on screen.
+1. One player chooses **Create room** and shares the address shown on screen.
 2. The other players enter that address on the same page and choose **Join room**.
 
-To play across different networks, use a private mesh such as Tailscale. Rooms have no password, so do not expose UDP port `7777` to the public internet. See the [network guide](Docs/Equipa.md#alpha-tester) for details.
+To play across different networks, use a private mesh such as Tailscale. Rooms have no password, so do not expose UDP port `7777` to the public internet. See the [network guide](Docs/Equipa.md#testzone) for details.
 
 To run the Bay as a local dedicated server on your own PC:
 
