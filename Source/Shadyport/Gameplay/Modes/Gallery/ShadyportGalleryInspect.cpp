@@ -1,4 +1,5 @@
 #include "ShadyportGallery.h"
+#include "ShadyportFitting.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
@@ -6,6 +7,8 @@
 #include "Animation/AnimSequence.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/Texture2D.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Engine/World.h"
 
 namespace
@@ -72,11 +75,14 @@ void AShadyportGallery::OpenWardrobe()
     StreetSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Pessoas/Rua/Texturas/T_Rua_UI.T_Rua_UI"),nullptr,LOAD_NoWarn);
     Street=StreetSaved=ShadyportStreet::Read();
     StreetHistory.Reset();
-    OpenStreetSection(0);
+    StreetPieces=StreetPiecesSaved=StreetFitting::Read();
+    OpenStreetSection(FParse::Param(FCommandLine::Get(),TEXT("ShadyportWardrobe")) &&
+        StreetFitting::Installed() && !FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) ? 8 : 0);
     if (ShadyportStreet::Available())
     {
         StreetRig=ShadyportStreet::Spawn(*A);
         ShadyportStreet::Apply(*StreetRig,Street);
+        StreetFitting::Dress(*StreetRig,Street,StreetPieces);
         StreetRig->PrestreamTextures(10.f,true);
     }
     else Status=TEXT("The characters are not installed on this PC");

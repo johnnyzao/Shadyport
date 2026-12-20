@@ -1,5 +1,6 @@
 #include "ShadyportGallery.h"
 #include "ShadyportStreet.h"
+#include "ShadyportFitting.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "HAL/PlatformMisc.h"
@@ -21,7 +22,8 @@ void AShadyportGallery::StreetProbe()
     static int32 Failures=0;
     FString Folder;
     const bool bThumbs=FParse::Value(FCommandLine::Get(),TEXT("StreetThumbs="),Folder);
-    if (bDone || (!bThumbs && !FParse::Value(FCommandLine::Get(),TEXT("StreetShots="),Folder))) return;
+    const bool bOutfit=FParse::Value(FCommandLine::Get(),TEXT("StreetOutfitShots="),Folder);
+    if (bDone || (!bOutfit && !bThumbs && !FParse::Value(FCommandLine::Get(),TEXT("StreetShots="),Folder))) return;
     const double Now=GetWorld()->GetTimeSeconds();
     if (Next==0) Next=Now+6;
     if (Now<Next || (!Step && !StreetRig)) return;
@@ -33,7 +35,49 @@ void AShadyportGallery::StreetProbe()
     };
     if (Acts.IsEmpty())
     {
-        if (bThumbs)
+        if (!bOutfit) WearStreet(Street,0);
+        if (bOutfit)
+        {
+            const auto Verify=[this,Expect](int32 Pieces)
+            {
+                Expect(StreetPieces==Pieces,TEXT("outfit state"));
+                for (int32 Bit : {StreetFitting::Jacket,StreetFitting::Mask})
+                {
+                    int32 Found=0;
+                    for (USceneComponent* Child : StreetRig->GetAttachChildren())
+                    {
+                        if (!Child->ComponentHasTag(Bit==1 ? TEXT("RuaJacket") : TEXT("RuaMask"))) continue;
+                        const auto* Part=Cast<USkeletalMeshComponent>(Child);
+                        ++Found;
+                        Expect(Part && Part->LeaderPoseComponent.Get()==StreetRig.Get() && Part->IsVisible(),TEXT("outfit leader"));
+                        const FString Asset=FString(Bit==1 ? TEXT("SK_Jacket_") : TEXT("SK_Mask_"))+(Street[Sex] ? TEXT("F") : TEXT("M"));
+                        Expect(Part && GetNameSafe(Part->GetSkeletalMeshAsset())==Asset,TEXT("outfit asset"));
+                        if (Part && Bit==1)
+                            Expect(Part->GetMorphTarget(TEXT("Fit_idle0"))>0.f,TEXT("idle correction"));
+                    }
+                    Expect(Found==((Pieces&Bit) ? 1 : 0),TEXT("outfit component count"));
+                }
+            };
+            for (int32 S=0;S<2;++S)
+            {
+                Acts.Add([this,S]{ WearStreet(Hero(S ? 3 : 0),0); OpenStreetSection(8); });
+                for (int32 Bits=1;Bits<=3;++Bits)
+                {
+                    Acts.Add([this]{ StreetKey(EKeys::Right); });
+                    Acts.Add([Verify,Bits,Shot,S]{ Verify(Bits); Shot(FString::Printf(TEXT("outfit-%d-%d"),S,Bits),true); });
+                }
+                Acts.Add([this,Verify]{ StreetKey(EKeys::Z); Verify(2); StreetKey(EKeys::Right); });
+                for (int32 B=1;B<Limit(Body,S);++B)
+                {
+                    Acts.Add([this,B]{ ChooseStreet(ShadyportStreet::Body,B); FrameStreet(); });
+                    Acts.Add([Verify,Shot,S,B]{ Verify(3); Shot(FString::Printf(TEXT("body-%d-%d"),S,B),true); });
+                }
+                Acts.Add([this]{ ChooseStreet(ShadyportStreet::Body,0); FrameStreet(); Action(EKeys::SpaceBar); });
+                Acts.Add([Shot,S]{ Shot(FString::Printf(TEXT("motion-%d"),S),true); });
+            }
+            Acts.Add([this,Verify]{ WearStreet(Street,0); Verify(0); });
+        }
+        else if (bThumbs)
         {
             static int32 Id=0;
             const auto Add=[this,Shot](FLook Look,int32 Page,int32 Area=INDEX_NONE)

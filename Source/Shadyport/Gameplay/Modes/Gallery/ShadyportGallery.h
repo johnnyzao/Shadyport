@@ -46,13 +46,15 @@ private:
     bool bFitting=false;
     int32 StreetSection=0, StreetArea=INDEX_NONE;
     ShadyportStreet::FLook Street, StreetSaved;
-    TArray<ShadyportStreet::FLook> StreetHistory;
+    struct FStreetEdit { ShadyportStreet::FLook Look; int32 Pieces; };
+    TArray<FStreetEdit> StreetHistory;
+    int32 StreetPieces=0, StreetPiecesSaved=0;
     UPROPERTY(Transient) TObjectPtr<class USkeletalMeshComponent> StreetRig;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> StreetSheet;
     void OpenWardrobe();
     void FrameStreet();
     void OpenStreetSection(int32 Section);
-    void WearStreet(const ShadyportStreet::FLook& Next);
+    void WearStreet(const ShadyportStreet::FLook& Next,int32 Pieces=INDEX_NONE);
     void ChooseStreet(int32 Field,int32 Choice);
     bool StreetKey(FKey Key);
     float MenuTime=0;

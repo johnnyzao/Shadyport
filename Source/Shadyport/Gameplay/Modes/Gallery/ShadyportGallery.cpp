@@ -1,4 +1,5 @@
 #include "ShadyportGallery.h"
+#include "ShadyportFitting.h"
 #include "ShadyportCar.h"
 #include "UnrealClient.h"
 #include "TimerManager.h"
@@ -496,6 +497,8 @@ void AShadyportGallery::PlayerTick(float Dt)
 {
     Super::PlayerTick(Dt);
     if (!Panel || !Lens) return;
+    if (bFitting && StreetRig && (StreetPieces&StreetFitting::Jacket))
+        StreetFitting::Update(*StreetRig,Street[ShadyportStreet::Sex]);
     UpdateCamera(Dt);
     ShadyportSfx::Menu(this,WorldMap.TakeCue(),true);
     if (bMap && !bBase && View==EGalleryView::Menu) MapResult(ShadyportWorldMap::Tick(WorldMap,Dt));
