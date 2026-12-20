@@ -1,4 +1,5 @@
 #include "ShadyportCaldeira.h"
+#include "ShadyportFpsRules.h"
 #include "ShadyportDownRules.h"
 #include "ShadyportKeys.h"
 #include "ShadyportPlayerState.h"
@@ -171,7 +172,8 @@ namespace
     FVector CastVelocity(const AShadyportCharacter& P,FVector Direction)
     {
         const double Lift=FMath::SmoothStep(0.,.70710678,Direction.Z);
-        return Direction*(2450.+300.*Lift)+FVector(0,0,180)+P.GetVelocity()*.45;
+        // Flat ground, forward throws: ~47 m standing, 55 m running, 60 m sprinting.
+        return Direction*(1696.+300.*Lift)+FVector(0,0,180)+P.GetVelocity()*.45;
     }
     double FlightLimit(const UWorld& World,const FVector& Velocity)
     {
@@ -196,13 +198,12 @@ namespace
         else Position=End;
         return Age>=Limit;
     }
-    void ShowFlight(AShadyportCharacter& P,uint8 Kind)
+    void ShowFlight(AShadyportCharacter& P,uint8 Kind,FVector Position,FVector Velocity)
     {
         UWorld& World=*P.GetWorld();
         auto* Lines=World.GetLineBatcher(UWorld::ELineBatcherType::World);
         if (!Lines) return;
         FCollisionQueryParams Params(SCENE_QUERY_STAT(CaldeiraPreview),false,&P);
-        FVector Position=P.GrenadeHandPosition(), Velocity=CastVelocity(P,P.GetBaseAimRotation().Vector());
         const double Limit=FlightLimit(World,Velocity);
         const FLinearColor Tint=FLinearColor::Red;
         double Age=0;
@@ -226,6 +227,10 @@ namespace
             if (I>=4 && I%5<3) Lines->DrawLine(Start,Position,Tint,0,2.f);
             if (bEnd) break;
         }
+#if !UE_BUILD_SHIPPING
+        if (FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
+            UE_LOG(LogTemp,Display,TEXT("GrenadeMark held=%d pitch=%.2f point=%s"),int(P.HoldingThrow()),P.GetBaseAimRotation().Pitch,*Position.ToString());
+#endif
         Lines->DrawCircle(Position,FVector::ForwardVector,FVector::RightVector,FLinearColor::Yellow,18.f,24,0);
         Lines->DrawCircle(Position,FVector::ForwardVector,FVector::UpVector,Tint,8.f,16,0);
     }
@@ -304,7 +309,51 @@ void AShadyportCharacter::UtilityTick()
         ((HeldUtility && HeldUtility!=Utility) || (PreparedUtility && PreparedUtility!=Utility) || !Eligible(*this)))
         StopFire();
     if ((PreparingThrow() || HoldingThrow() || WindingUp()) && Utility && Caldeira::IsActive(Utility-1) && IsLocallyControlled() && IsPlayerControlled() && UtilityHandReady() && Eligible(*this) && FApp::CanEverRender())
-        ShowFlight(*this,Utility-1);
+    {
+        // Forecast the extended grip, not the cocked hand. Travel before release
+        // is separate from the momentum inherited by the projectile in flight.
+        const FVector Motion=GetVelocity();
+        const double Speed=Motion.Size2D();
+        const double RunPace=ShadyportFps::Pace(0);
+        const double SprintPace=ShadyportFps::Pace(1);
+        // Mean extended grip relative to the capsule in the three locomotion poses (cm).
+        const FVector Standing(51.,17.5,68.), Running(58.,17.5,54.), Sprinting(48.,17.5,59.);
+        FVector Grip=Speed<RunPace ? FMath::Lerp(Standing,Running,Speed/RunPace) :
+            FMath::Lerp(Running,Sprinting,FMath::Clamp((Speed-RunPace)/(SprintPace-RunPace),0.,1.));
+        Grip.Y*=Shoulder.Side();
+        // Input is sampled next tick. Allow half a tick for the release deadline
+        // and one for the mesh to publish the final socket. Bound hitch extrapolation.
+        const double Frame=FMath::Min(double(GetWorld()->GetDeltaSeconds()),1./30.);
+        const FVector BaseGrip=GetActorLocation()+FRotator(0.,GetBaseAimRotation().Yaw,0.).RotateVector(Grip);
+        const FVector Velocity=CastVelocity(*this,GetBaseAimRotation().Vector());
+        if (!HasAuthority() && LocalCastDeadline>=0.)
+        {
+            // The local pawn already predicts movement. Count down from button-up
+            // instead of advancing the grip for another round trip during replication.
+            const double Remaining=LocalCastDeadline-GetWorld()->GetTimeSeconds();
+            if (Remaining>=0. || LocalCastVelocity.IsZero())
+            {
+                // The autonomous proxy leads the last move available to the
+                // server. Project from the previous movement sample.
+                LocalCastOrigin=BaseGrip+Motion*(FMath::Max(0.,Remaining)-Frame);
+                LocalCastVelocity=Velocity;
+            }
+            ShowFlight(*this,Utility-1,LocalCastOrigin,LocalCastVelocity);
+        }
+        else
+        {
+            // Only the listen host also waits for its own mesh evaluation.
+            const double Delay=WindingUp() ? FMath::Max(0.,ThrowReleaseAt-Clock())+1.5*Frame :
+                ThrowForward+(HasAuthority() ? 2.5*Frame : 0.);
+            const FVector Release=WindingUp() && ThrowSwing>=.999f ? GrenadeHandPosition() : BaseGrip+Motion*Delay;
+            ShowFlight(*this,Utility-1,Release,Velocity);
+        }
+    }
+    if (!Utility || (!HoldingThrow() && !WindingUp()))
+    {
+        LocalCastDeadline=-1.;
+        LocalCastVelocity=FVector::ZeroVector;
+    }
     if (!HasAuthority()) return;
     if (Utility && !Eligible(*this)) {Utility=0;PreparedUtility=HeldUtility=0;ForceNetUpdate();}
     if (!Utility && HeldUtility) {HeldUtility=0;ForceNetUpdate();}
@@ -320,6 +369,8 @@ void AShadyportCharacter::UtilityTick()
 }
 void AShadyportCharacter::ResetUtilities()
 {
+    LocalCastDeadline=LocalPullStarted=-1.;
+    LocalCastVelocity=FVector::ZeroVector;
     PreparedUtility=HeldUtility=0;
     HoldStarted=-1.;
     Utility=0;
@@ -459,7 +510,7 @@ void AShadyportCloud::Fly(float Dt)
             PlayThrowCue(Contact.ImpactPoint,true);
 #if !UE_BUILD_SHIPPING
         if (bEnd && FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
-            UE_LOG(LogTemp,Display,TEXT("GrenadeRange distance=%.2f time=%.3f"),FVector::Dist2D(Position,FVector(Origin)),Elapsed);
+            UE_LOG(LogTemp,Display,TEXT("GrenadeRange distance=%.2f time=%.3f point=%s"),FVector::Dist2D(Position,FVector(Origin)),Elapsed,*Position.ToString());
 #endif
         SetActorLocation(Position);
         if (bEnd) Burst();

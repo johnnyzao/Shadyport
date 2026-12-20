@@ -384,7 +384,12 @@ void AShadyportCharacter::StartFire()
     {
         if (UtilityHandReady() && !WindingUp() && !HoldingThrow())
         {
-            if (!HasAuthority()) HeldUtility=Utility;
+            if (!HasAuthority())
+            {
+                HeldUtility=Utility;
+                LocalPullStarted=GetWorld()->GetTimeSeconds();
+                LocalCastDeadline=-1.;
+            }
             ServerHoldUtility(Utility);
             UpdateFacing();
         }
@@ -407,6 +412,16 @@ void AShadyportCharacter::ReleaseFire()
         {
             const auto* PC=Cast<AShadyportPlayerController>(Controller);
             if (!UtilityHandReady() || (PC && PC->FieldOpen())) { StopFire(); return; }
+            if (!HasAuthority())
+            {
+                if (LocalCastDeadline>=0.) return;
+                const double Now=GetWorld()->GetTimeSeconds();
+                LocalCastDeadline=FMath::Max(Now+ThrowForward,LocalPullStarted+ThrowWindup);
+            }
+#if !UE_BUILD_SHIPPING
+            if (FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
+                UE_LOG(LogTemp,Display,TEXT("GrenadeInput release"));
+#endif
             ServerCast(Utility);
         }
         return;
@@ -428,6 +443,7 @@ void AShadyportCharacter::PrepareThrow()
 }
 void AShadyportCharacter::StopFire()
 {
+    if (!WindingUp()) LocalCastDeadline=-1.;
     if (HeldUtility && IsLocallyControlled() && !HasAuthority()) ServerHoldUtility(0);
     HeldUtility=0;
     StopPreparingThrow();

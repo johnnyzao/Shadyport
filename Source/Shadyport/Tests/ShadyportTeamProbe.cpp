@@ -256,6 +256,13 @@ void AShadyportPlayerController::Probe()
                 if (Arg.StartsWith(TEXT("look"))) SetControlRotation(FRotator(-9,0,0));
                 if (Arg.StartsWith(TEXT("back"))) SetControlRotation(FRotator(-10,180,0));
                 if (Arg==TEXT("high")) SetControlRotation(FRotator(42,180,0));
+                if (Arg.StartsWith(TEXT("angle ")))
+                    SetControlRotation(FRotator(FMath::Clamp(FCString::Atof(*Arg.Mid(6)),-85.f,85.f),180,0));
+                if (Arg.StartsWith(TEXT("pace ")))
+                {
+                    Key(EKeys::LeftShift,Arg==TEXT("pace sprint"));
+                    Key(EKeys::W,Arg==TEXT("pace sprint") || Arg==TEXT("pace run"));
+                }
                 if (Arg==TEXT("level")) SetControlRotation(FRotator(0,180,0));
                 if (Arg==TEXT("film") && World->GetNetMode()==NM_Client && World->URL.Host==TEXT("127.0.0.1") &&
                     FParse::Param(FCommandLine::Get(),TEXT("GrenadeFilm")))

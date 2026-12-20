@@ -409,6 +409,9 @@ private:
     UPROPERTY(Replicated) uint8 HeldUtility=0;
     UFUNCTION(Server,Reliable) void ServerHoldUtility(uint8 Slot);
     double HoldStarted=-1.;
+    // Owner-only visual prediction, in local world time. Never sent to the server.
+    double LocalPullStarted=-1., LocalCastDeadline=-1.;
+    FVector LocalCastOrigin=FVector::ZeroVector, LocalCastVelocity=FVector::ZeroVector;
     UPROPERTY(Replicated) uint8 PreparedUtility=0;
     UFUNCTION(Server,Reliable) void ServerPrepareThrow(uint8 Slot);
     void ReleaseFire();
