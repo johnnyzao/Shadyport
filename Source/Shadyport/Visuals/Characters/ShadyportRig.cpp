@@ -347,7 +347,17 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const int32 Design=DesignIndex();
     const auto& Style=Estaleiro::Designs[Design];
     const bool bGun=!Utility && !Releasing && !Carry && !bConsuming;
-    TuckBlend=bGun && Action<2 ? FMath::FInterpConstantTo(TuckBlend,bTucked ? 1.f : 0.f,Dt,12.f) : 0.f;
+    bool bRetract=bTucked;
+    if (bGun && Action<2 && !bRetract)
+    {
+        const FRotator Facing=GetBaseAimRotation();
+        const FVector Chest=ShotOrigin()-FVector(0,0,18);
+        const FVector Tip=Chest+Facing.Vector()*((bCompact ? 62. : 94.)+(TuckBlend>0 ? 5. : 0.))
+            +FRotationMatrix(Facing).GetUnitAxis(EAxis::Y)*18.;
+        bRetract=GetWorld()->SweepTestByChannel(Chest,Tip,FQuat::Identity,ECC_Visibility,
+            FCollisionShape::MakeSphere(9.),FCollisionQueryParams(SCENE_QUERY_STAT(WeaponPullback),false,this));
+    }
+    TuckBlend=bGun && Action<2 ? FMath::FInterpConstantTo(TuckBlend,bRetract ? 1.f : 0.f,Dt,12.f) : 0.f;
     const float ActionSeconds=Action==2 ? float(ShadyportFps::MatchSlot(bCompact).ReloadSeconds) : .47f;
     const double ActionEnd=Action==2 ? ReloadUntil : DrawUntil;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;

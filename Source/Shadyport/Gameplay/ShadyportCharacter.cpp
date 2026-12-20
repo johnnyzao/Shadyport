@@ -835,9 +835,9 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
     if (!IsLocallyControlled()) LastShotAt=Clock();
     const int32 Sequence=Capacity()-Ammo();
     --(bCompact ? SpareCharge : Charge);
-    FVector Start=GetActorLocation()+FVector(0,0,LowEyeHeight());
+    const FVector Start=ShotOrigin();
     const double Reach=ShadyportFps::IsShotgun(DesignIndex()) ? 2000. : (IsBot() ? 4500. : 20000.);
-    FVector Camera=Start, Shoulders=Start;
+    FVector Camera=Start;
     if (Third>0)
     {
         const float Height=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+LowEyeHeight();
@@ -845,19 +845,8 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
         FRotator Rotation;
         Camera=ShadyportPerspective::Place(*GetWorld(),this,Start,View,ShoulderAim,Rotation,Offset,Side,
             ShadyportPerspective::Scoped(DesignIndex(),ShoulderAim));
-        Shoulders.Z+=Offset;
     }
     FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
-    if (!Camera.Equals(Start))
-    {
-        // The shoulder camera is higher than the eyes, most of all while crouched. Start the cover path on the
-        // reticle's ray, moved sideways onto the body, or a car below the reticle would take the shot.
-        // Corners still cover the body. A ceiling keeps the path at the eyes.
-        const FVector Ahead=View.Vector(), Right=FRotationMatrix(View).GetUnitAxis(EAxis::Y);
-        const FVector Beside=Camera+Ahead*FVector::DotProduct(Shoulders-Camera,Ahead);
-        const FVector Level=Beside-Right*FVector::DotProduct(Beside-Shoulders,Right);
-        if (Level.Z>Start.Z && !GetWorld()->LineTraceTestByChannel(Start,Level,ECC_Visibility,Params)) Start=Level;
-    }
     static_assert(UE_ARRAY_COUNT(ShadyportRules::Designs)==Estaleiro::Count);
     static_assert(UE_ARRAY_COUNT(ShadyportFps::Patterns)==Estaleiro::Count);
     static_assert(UE_ARRAY_COUNT(ShadyportFps::Magazines)==Estaleiro::Count);
@@ -872,16 +861,6 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
     TArray<const UPrimitiveComponent*,TInlineAllocator<7>> Struck;
     TArray<FVector_NetQuantize> Ends;
     Ends.Reserve(Pattern.Samples);
-    // Only the reticle selects characters and vehicles. The body sits beside the lens, so its own path would
-    // clip a pillar or bumper while the reticle is clear through the window. Scenery still covers the body.
-    FCollisionQueryParams CoverParams=Params;
-    if (!Camera.Equals(Start))
-    {
-        for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
-            CoverParams.AddIgnoredActor(*It);
-        for (TActorIterator<AShadyportCar> It(GetWorld());It;++It)
-            CoverParams.AddIgnoredActor(*It);
-    }
     const float MoveSpread=IsBot() ? 0.f : MovementSpread();
     for (int32 N=0;N<Pattern.Samples;++N)
     {
@@ -892,10 +871,9 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
         uint64 Address=0;
         // Recheck both the camera ray and the path from the eyes after each
         // pane breaks. A pillar or occupant under the reticle can still obstruct the shot.
-        bool Blocked=false,BodyCoverHit=false;
+        bool Blocked=false;
         for (;;)
         {
-            BodyCoverHit=false;
             Hit=FHitResult();
             Address=0;
             ShadyportShot::Resolve(GetWorld(),Camera,End,Params,Hit,Kind,Address);
@@ -907,8 +885,8 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
                 FHitResult Cover;
                 uint8 CoverKind=ShadyportContact::Stone;
                 uint64 CoverAddress=0;
-                ShadyportContact::Resolve(GetWorld(),Start,Visible,CoverParams,Cover,CoverKind,CoverAddress,/*AudioDetail=*/true);
-                if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() || (CoverKind!=Kind && Cover.Distance+0.1f<FVector::Distance(Start,Visible))))
+                ShadyportShot::Resolve(GetWorld(),Start,Visible,Params,Cover,CoverKind,CoverAddress);
+                if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() || Cover.Distance+0.1f<FVector::Distance(Start,Visible)))
                 {
                     FCollisionQueryParams EdgeParams=Params;
                     const auto* Target=Cast<AShadyportCharacter>(Hit.GetActor());
@@ -917,7 +895,6 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
                         !ShadyportShoulderCover::Clear(*GetWorld(),Start,Camera,FRotationMatrix(View).GetUnitAxis(EAxis::Y),
                             Visible,Cover,EdgeParams))
                     {
-                        BodyCoverHit=true;
                         Hit=Cover;
                         Kind=CoverKind;
                         Address=CoverAddress;
@@ -932,11 +909,7 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
         if (Blocked) continue;
         const FVector Contact=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
         Ends.Emplace(Contact);
-        // Start on the sampled reticle ray at player depth unless cover intercepted the shot.
-        FVector SmokeStart=Start;
-        if (Third>0 && !Camera.Equals(Start) && !BodyCoverHit)
-            SmokeStart=FMath::ClosestPointOnSegment(Start,Camera,Contact);
-        Caldeira::Cut(GetWorld(),SmokeStart,Contact);
+        Caldeira::Cut(GetWorld(),Start,Contact);
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
         if (auto* Enemy=Cast<AShadyportCharacter>(Surface))

@@ -80,6 +80,7 @@ public:
     double LastClear = -10;
     float Aim = 0;
     // What opens a dynamic crosshair: the movement spread and the time since the last local shot.
+    FVector ShotOrigin() const { return GetActorLocation()+FVector(0,0,LowEyeHeight()); }
     float CrosshairSpread() const { return MovementSpread(); }
     // Looking through the Crag's scope, and the mouse scale that goes with its zoom.
     bool ScopeView() const;

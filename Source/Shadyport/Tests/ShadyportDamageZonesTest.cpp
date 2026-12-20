@@ -511,7 +511,10 @@ struct FShadyportDamageTest
             Shoot();
             const int FarHP=Target->HP;
             const bool Clear=Sight.GetActor()==Target && ShadyportShot::IsHead(Sight) &&
-                Path.GetActor()==NearBot && FarHP==73 && NearBot->HP==100;
+                Path.GetActor()==NearBot && FarHP==100 && NearBot->HP<100;
+            // Isolate the wall from the closer player who intercepted the first round.
+            NearBot->HP=100;
+            NearBot->SetActorLocation(Centre+FVector(0,0,500));
             auto* Obstacle=World->SpawnActor<AActor>();
             auto* Cover=NewObject<UBoxComponent>(Obstacle);
             Obstacle->SetRootComponent(Cover);
@@ -706,7 +709,13 @@ struct FShadyportDamageTest
                             Surface==ShadyportContact::Glass;
                     };
                     if (!Window(-400) || !Window(400)) continue;
-                    ++Lines;
+                    // Two exterior panes do not guarantee a clear path through the cabin.
+                    // Check the solid geometry independently with the glazing removed.
+                    Car->BrokenPanes=0xff;
+                    FHitResult Interior;
+                    const bool Solid=Car->PanelContact(Line-FVector(0,400,0),Line+FVector(0,400,0),Interior,Anchor,Surface);
+                    Car->BrokenPanes=0;
+                    if (!Solid) ++Lines;
                     Target->StartLife(FVector(Line.X,Garage.Y+300,Line.Z),Facing);
                     Target->Armor=0;
                     Target->ShieldUntil=0;
@@ -719,6 +728,12 @@ struct FShadyportDamageTest
                     Source->Charge=Source->Capacity();
                     Source->ServerReady=Source->EquipUntil=Source->ReloadUntil=0;
                     Source->ServerAttempt_Implementation();
+                    if (Solid)
+                    {
+                        if (Target->HP!=100 || !Car->BrokenPanes)
+                            UE_LOG(LogTemp,Error,TEXT("SHADYPORT_GLASS_SOLID FAIL model=%d back=%.0f hp=%d"),Model,Back,int(Target->HP));
+                        continue;
+                    }
                     const bool Reached=Target->HP<100 && FMath::CountBits64(Car->BrokenPanes)==2;
                     Crossed+=Reached;
                     if (Reached) continue;

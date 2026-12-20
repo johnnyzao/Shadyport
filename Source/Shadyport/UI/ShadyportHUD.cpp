@@ -27,6 +27,8 @@
 #include "ShadyportPings.h"
 #include "ShadyportNametags.h"
 #include "ShadyportShot.h"
+#include "ShadyportShoulderCover.h"
+#include "ShadyportContact.h"
 #include "ShadyportStore.h"
 #include "ShadyportTamborCanvas.h"
 #include "ShadyportNametags.h"
@@ -543,6 +545,37 @@ void AShadyportHUD::DrawHUD()
         !(GS->bCity && LocalProfile && LocalProfile->Profile==ShadyportCity::Civil))
     {
         DrawCrosshair(*Canvas,*PC,*P,P->CrosshairSpread(),P->ShotAge());
+        if (!P->Utility && !P->HasCase())
+        {
+            FVector Lens;
+            FRotator Look;
+            PC->GetPlayerViewPoint(Lens,Look);
+            const FVector Eye=P->ShotOrigin();
+            const FVector End=Lens+Look.Vector()*20000.;
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(ShadyportCoverHUD),false,P);
+            FHitResult Sight,Cover;
+            uint8 Kind=0;
+            uint64 Address=0;
+            ShadyportShot::Resolve(GetWorld(),Lens,End,Query,Sight,Kind,Address);
+            const FVector Target=Sight.bBlockingHit ? FVector(Sight.ImpactPoint) : End;
+            ShadyportShot::Resolve(GetWorld(),Eye,Target,Query,Cover,Kind,Address);
+            if (Cover.bBlockingHit && Cover.Distance<500 && Kind!=ShadyportContact::Glass &&
+                !Cast<AShadyportCharacter>(Cover.GetActor()) && Cover.Distance+1.<FVector::Distance(Eye,Target))
+            {
+                const auto* Victim=Cast<AShadyportCharacter>(Sight.GetActor());
+                if (Victim) Query.AddIgnoredActor(Victim);
+                const bool Exposed=Victim && !Cast<AShadyportCar>(Cover.GetActor()) &&
+                    ShadyportShoulderCover::Clear(*GetWorld(),Eye,Lens,FRotationMatrix(Look).GetUnitAxis(EAxis::Y),
+                        Target,Cover,Query);
+                const FVector Screen=Canvas->Project(Cover.ImpactPoint);
+                const float R=FMath::Max(4.f,Canvas->SizeY/180.f);
+                if (!Exposed && Screen.Z>0)
+                {
+                    DrawLine(Screen.X-R,Screen.Y,Screen.X+R,Screen.Y,FLinearColor::Black,5);
+                    DrawLine(Screen.X-R,Screen.Y,Screen.X+R,Screen.Y,FLinearColor(1.f,.38f,.06f),2);
+                }
+            }
+        }
         if (P->MarkerSeconds>0)
         {
             const float Duration=P->bLastCleared ? .25f : .14f;
