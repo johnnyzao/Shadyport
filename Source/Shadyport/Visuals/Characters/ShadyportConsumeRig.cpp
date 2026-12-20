@@ -177,7 +177,9 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
     if (bUsing)
     {
         // Arco takes the weapon to the sling in UpdateRig.
-        if ((!bArcPlate || bCarry || Utility || !OuterProp->GetStaticMesh() || OuterProp->GetAttachSocketName()!=TEXT("HandGrip_R")) &&
+        const double ThrowAge=ThrowPoseAge();
+        const bool Releasing=!Utility && !bCarry && ThrowAge>=0. && ThrowAge<.36;
+        if ((!bArcPlate || bCarry || Utility || Releasing || !OuterProp->GetStaticMesh() || OuterProp->GetAttachSocketName()!=TEXT("HandGrip_R")) &&
             OuterProp->IsVisible()) OuterProp->SetVisibility(false,true);
     }
     else OuterProp->SetVisibility(!bCarry,true);
