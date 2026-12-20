@@ -1,0 +1,42 @@
+{
+  "id": "Siren",
+  "name": "Sirene",
+  "size": [
+    20,
+    17,
+    24
+  ],
+  "boxes": [
+    {
+      "name": "Body_00",
+      "group": "fixed",
+      "center": [
+        -0.6,
+        0,
+        12.0
+      ],
+      "size": [
+        15.8,
+        20,
+        24
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Panel_01",
+      "group": "fixed",
+      "center": [
+        7.9,
+        0,
+        13.2
+      ],
+      "size": [
+        1.2,
+        14.4,
+        11.52
+      ],
+      "material": "trim"
+    }
+  ],
+  "motions": {}
+}

@@ -1,0 +1,87 @@
+{
+  "id": "Table",
+  "name": "Mesa",
+  "size": [
+    135,
+    80,
+    76
+  ],
+  "boxes": [
+    {
+      "name": "Leg_00",
+      "group": "fixed",
+      "center": [
+        -37.0,
+        -64.5,
+        36.5
+      ],
+      "size": [
+        6,
+        6,
+        73
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Leg_01",
+      "group": "fixed",
+      "center": [
+        -37.0,
+        64.5,
+        36.5
+      ],
+      "size": [
+        6,
+        6,
+        73
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Leg_02",
+      "group": "fixed",
+      "center": [
+        37.0,
+        -64.5,
+        36.5
+      ],
+      "size": [
+        6,
+        6,
+        73
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Leg_03",
+      "group": "fixed",
+      "center": [
+        37.0,
+        64.5,
+        36.5
+      ],
+      "size": [
+        6,
+        6,
+        73
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Top_04",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        74.5
+      ],
+      "size": [
+        80,
+        135,
+        3
+      ],
+      "material": "body"
+    }
+  ],
+  "motions": {}
+}

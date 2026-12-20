@@ -1,0 +1,208 @@
+{
+  "id": "ShopShelf",
+  "name": "Prateleira de loja",
+  "size": [
+    110,
+    48,
+    182
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -53.5,
+        91.0
+      ],
+      "size": [
+        48,
+        3,
+        182
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        53.5,
+        91.0
+      ],
+      "size": [
+        48,
+        3,
+        182
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Back_02",
+      "group": "fixed",
+      "center": [
+        -22.5,
+        0,
+        91.0
+      ],
+      "size": [
+        3,
+        104,
+        182
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "size": [
+        45,
+        104,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_04",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        180.5
+      ],
+      "size": [
+        45,
+        104,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Shelf_05",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        36.4
+      ],
+      "size": [
+        45,
+        104,
+        3
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Shelf_06",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        72.8
+      ],
+      "size": [
+        45,
+        104,
+        3
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Shelf_07",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        109.2
+      ],
+      "size": [
+        45,
+        104,
+        3
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Shelf_08",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        145.6
+      ],
+      "size": [
+        45,
+        104,
+        3
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Goods_09",
+      "group": "stock",
+      "center": [
+        0,
+        -27.5,
+        40.9
+      ],
+      "size": [
+        26.4,
+        19.8,
+        6
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Goods_10",
+      "group": "stock",
+      "center": [
+        0,
+        0.0,
+        40.9
+      ],
+      "size": [
+        26.4,
+        19.8,
+        6
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Goods_11",
+      "group": "stock",
+      "center": [
+        0,
+        27.5,
+        40.9
+      ],
+      "size": [
+        26.4,
+        19.8,
+        6
+      ],
+      "material": "trim"
+    }
+  ],
+  "motions": {
+    "stock": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": true
+    }
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "id": "GlassCase",
+  "name": "Vitrina de vidro",
+  "size": [
+    110,
+    55,
+    140
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -53.5,
+        70.0
+      ],
+      "size": [
+        55,
+        3,
+        140
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        53.5,
+        70.0
+      ],
+      "size": [
+        55,
+        3,
+        140
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Back_02",
+      "group": "fixed",
+      "center": [
+        -26.0,
+        0,
+        70.0
+      ],
+      "size": [
+        3,
+        104,
+        140
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "size": [
+        52,
+        104,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_04",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        138.5
+      ],
+      "size": [
+        52,
+        104,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Pane_05",
+      "group": "glass",
+      "center": [
+        26.0,
+        0,
+        70.0
+      ],
+      "size": [
+        3,
+        104,
+        134
+      ],
+      "material": "glass"
+    },
+    {
+      "name": "Shelf_06",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        67.2
+      ],
+      "size": [
+        49,
+        104,
+        3
+      ],
+      "material": "face"
+    }
+  ],
+  "motions": {
+    "glass": {
+      "pivot": [
+        26.0,
+        0,
+        70.0
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": true
+    }
+  }
+}

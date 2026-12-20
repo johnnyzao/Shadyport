@@ -1,0 +1,148 @@
+{
+  "id": "SmallSafe",
+  "name": "Cofre pequeno",
+  "size": [
+    48,
+    38,
+    38
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -22.56,
+        19.0
+      ],
+      "size": [
+        38,
+        2.88,
+        38
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        22.56,
+        19.0
+      ],
+      "size": [
+        38,
+        2.88,
+        38
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Back_02",
+      "group": "fixed",
+      "center": [
+        -17.56,
+        0,
+        19.0
+      ],
+      "size": [
+        2.88,
+        42.24,
+        38
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        1.44,
+        0,
+        1.44
+      ],
+      "size": [
+        35.12,
+        42.24,
+        2.88
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_04",
+      "group": "fixed",
+      "center": [
+        1.44,
+        0,
+        36.56
+      ],
+      "size": [
+        35.12,
+        42.24,
+        2.88
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Leaf_05",
+      "group": "door",
+      "center": [
+        14.68,
+        0,
+        19.0
+      ],
+      "size": [
+        2.88,
+        42.04,
+        32.04
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_06",
+      "group": "door",
+      "center": [
+        17.56,
+        13.5168,
+        19.0
+      ],
+      "size": [
+        2.88,
+        4.6464,
+        4.836
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Dial_07",
+      "group": "door",
+      "center": [
+        17.56,
+        0,
+        19.0
+      ],
+      "size": [
+        2.88,
+        11.04,
+        8.74
+      ],
+      "material": "dark"
+    }
+  ],
+  "motions": {
+    "door": {
+      "pivot": [
+        13.24,
+        -21.12,
+        19.0
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "id": "MissionBoard",
+  "name": "Quadro de missões",
+  "size": [
+    150,
+    6,
+    100
+  ],
+  "boxes": [
+    {
+      "name": "Body_00",
+      "group": "fixed",
+      "center": [
+        -0.3,
+        0,
+        50.0
+      ],
+      "size": [
+        5.4,
+        150,
+        100
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Note_01",
+      "group": "fixed",
+      "center": [
+        2.7,
+        -39.0,
+        33.0
+      ],
+      "size": [
+        0.6,
+        27.0,
+        25.0
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Note_02",
+      "group": "fixed",
+      "center": [
+        2.7,
+        0.0,
+        33.0
+      ],
+      "size": [
+        0.6,
+        27.0,
+        25.0
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Note_03",
+      "group": "fixed",
+      "center": [
+        2.7,
+        39.0,
+        33.0
+      ],
+      "size": [
+        0.6,
+        27.0,
+        25.0
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Note_04",
+      "group": "fixed",
+      "center": [
+        2.7,
+        -39.0,
+        67.0
+      ],
+      "size": [
+        0.6,
+        27.0,
+        25.0
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Note_05",
+      "group": "fixed",
+      "center": [
+        2.7,
+        0.0,
+        67.0
+      ],
+      "size": [
+        0.6,
+        27.0,
+        25.0
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Note_06",
+      "group": "fixed",
+      "center": [
+        2.7,
+        39.0,
+        67.0
+      ],
+      "size": [
+        0.6,
+        27.0,
+        25.0
+      ],
+      "material": "trim"
+    }
+  ],
+  "motions": {}
+}

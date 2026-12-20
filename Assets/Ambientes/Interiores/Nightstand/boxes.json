@@ -1,0 +1,178 @@
+{
+  "id": "Nightstand",
+  "name": "Mesa de cabeceira",
+  "size": [
+    46,
+    40,
+    52
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -21.62,
+        26.0
+      ],
+      "size": [
+        40,
+        2.76,
+        52
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        21.62,
+        26.0
+      ],
+      "size": [
+        40,
+        2.76,
+        52
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Back_02",
+      "group": "fixed",
+      "center": [
+        -18.62,
+        0,
+        26.0
+      ],
+      "size": [
+        2.76,
+        40.48,
+        52
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        1.38,
+        0,
+        1.38
+      ],
+      "size": [
+        37.24,
+        40.48,
+        2.76
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_04",
+      "group": "fixed",
+      "center": [
+        1.38,
+        0,
+        50.62
+      ],
+      "size": [
+        37.24,
+        40.48,
+        2.76
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Front_05",
+      "group": "drawer0",
+      "center": [
+        15.86,
+        0,
+        26.0
+      ],
+      "size": [
+        2.76,
+        40.08,
+        46.08
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Pull_06",
+      "group": "drawer0",
+      "center": [
+        18.62,
+        0,
+        26.0
+      ],
+      "size": [
+        2.76,
+        15.3824,
+        4.648
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Tray_07",
+      "group": "drawer0",
+      "center": [
+        -0.69,
+        0,
+        9.732
+      ],
+      "size": [
+        28.96,
+        37.72,
+        2.76
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Rail_08",
+      "group": "drawer0",
+      "center": [
+        -0.69,
+        -17.48,
+        26.0
+      ],
+      "size": [
+        28.96,
+        2.76,
+        27.888
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Rail_09",
+      "group": "drawer0",
+      "center": [
+        -0.69,
+        17.48,
+        26.0
+      ],
+      "size": [
+        28.96,
+        2.76,
+        27.888
+      ],
+      "material": "body"
+    }
+  ],
+  "motions": {
+    "drawer0": {
+      "pivot": [
+        14.48,
+        0,
+        26.0
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "offset": [
+        27.2,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

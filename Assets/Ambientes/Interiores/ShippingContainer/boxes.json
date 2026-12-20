@@ -1,0 +1,163 @@
+{
+  "id": "ShippingContainer",
+  "name": "Contentor marítimo",
+  "size": [
+    244,
+    606,
+    259
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -120.5,
+        129.5
+      ],
+      "size": [
+        606,
+        3,
+        259
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        120.5,
+        129.5
+      ],
+      "size": [
+        606,
+        3,
+        259
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_02",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        1.5
+      ],
+      "size": [
+        606,
+        238,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        257.5
+      ],
+      "size": [
+        606,
+        238,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Leaf_04",
+      "group": "left",
+      "center": [
+        298.5,
+        -59.5,
+        129.5
+      ],
+      "size": [
+        3,
+        118.8,
+        252.8
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_05",
+      "group": "left",
+      "center": [
+        301.5,
+        -21.42,
+        129.5
+      ],
+      "size": [
+        3,
+        13.09,
+        37.95
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_06",
+      "group": "right",
+      "center": [
+        298.5,
+        59.5,
+        129.5
+      ],
+      "size": [
+        3,
+        118.8,
+        252.8
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_07",
+      "group": "right",
+      "center": [
+        301.5,
+        21.42,
+        129.5
+      ],
+      "size": [
+        3,
+        13.09,
+        37.95
+      ],
+      "material": "trim"
+    }
+  ],
+  "motions": {
+    "left": {
+      "pivot": [
+        297.0,
+        -119.0,
+        129.5
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "right": {
+      "pivot": [
+        297.0,
+        119.0,
+        129.5
+      ],
+      "yaw": 98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

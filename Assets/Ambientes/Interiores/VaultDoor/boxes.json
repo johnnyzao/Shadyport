@@ -1,0 +1,133 @@
+{
+  "id": "VaultDoor",
+  "name": "Porta da casa-forte",
+  "size": [
+    245,
+    55,
+    245
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -121.0,
+        122.5
+      ],
+      "size": [
+        55,
+        3,
+        245
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        121.0,
+        122.5
+      ],
+      "size": [
+        55,
+        3,
+        245
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_02",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        1.5
+      ],
+      "size": [
+        55,
+        239,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        243.5
+      ],
+      "size": [
+        55,
+        239,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Leaf_04",
+      "group": "door",
+      "center": [
+        23.0,
+        0,
+        122.5
+      ],
+      "size": [
+        3,
+        238.8,
+        238.8
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_05",
+      "group": "door",
+      "center": [
+        26.0,
+        76.48,
+        122.5
+      ],
+      "size": [
+        3,
+        26.29,
+        35.85
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Dial_06",
+      "group": "door",
+      "center": [
+        26.0,
+        0,
+        122.5
+      ],
+      "size": [
+        3,
+        56.35,
+        56.35
+      ],
+      "material": "dark"
+    }
+  ],
+  "motions": {
+    "door": {
+      "pivot": [
+        21.5,
+        -119.5,
+        122.5
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

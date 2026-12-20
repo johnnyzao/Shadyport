@@ -1,0 +1,628 @@
+{
+  "id": "DepositBoxes",
+  "name": "Parede de 12 cofres de aluguer",
+  "size": [
+    180,
+    55,
+    145
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -88.5,
+        72.5
+      ],
+      "size": [
+        55,
+        3,
+        145
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        88.5,
+        72.5
+      ],
+      "size": [
+        55,
+        3,
+        145
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Back_02",
+      "group": "fixed",
+      "center": [
+        -26.0,
+        0,
+        72.5
+      ],
+      "size": [
+        3,
+        174,
+        145
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "size": [
+        52,
+        174,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_04",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        143.5
+      ],
+      "size": [
+        52,
+        174,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Leaf_05",
+      "group": "safe00",
+      "center": [
+        23.0,
+        -65.25,
+        26.1667
+      ],
+      "size": [
+        3,
+        43.3,
+        46.1333
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_06",
+      "group": "safe00",
+      "center": [
+        26.0,
+        -51.33,
+        26.1667
+      ],
+      "size": [
+        3,
+        4.785,
+        6.95
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_07",
+      "group": "safe01",
+      "center": [
+        23.0,
+        -21.75,
+        26.1667
+      ],
+      "size": [
+        3,
+        43.3,
+        46.1333
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_08",
+      "group": "safe01",
+      "center": [
+        26.0,
+        -7.83,
+        26.1667
+      ],
+      "size": [
+        3,
+        4.785,
+        6.95
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_09",
+      "group": "safe02",
+      "center": [
+        23.0,
+        21.75,
+        26.1667
+      ],
+      "size": [
+        3,
+        43.3,
+        46.1333
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_10",
+      "group": "safe02",
+      "center": [
+        26.0,
+        35.67,
+        26.1667
+      ],
+      "size": [
+        3,
+        4.785,
+        6.95
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_11",
+      "group": "safe03",
+      "center": [
+        23.0,
+        65.25,
+        26.1667
+      ],
+      "size": [
+        3,
+        43.3,
+        46.1333
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_12",
+      "group": "safe03",
+      "center": [
+        26.0,
+        79.17,
+        26.1667
+      ],
+      "size": [
+        3,
+        4.785,
+        6.95
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_13",
+      "group": "safe04",
+      "center": [
+        23.0,
+        -65.25,
+        72.5
+      ],
+      "size": [
+        3,
+        43.3,
+        46.1333
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_14",
+      "group": "safe04",
+      "center": [
+        26.0,
+        -51.33,
+        72.5
+      ],
+      "size": [
+        3,
+        4.785,
+        6.95
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_15",
+      "group": "safe05",
+      "center": [
+        23.0,
+        -21.75,
+        72.5
+      ],
+      "size": [
+        3,
+        43.3,
+        46.1333
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_16",
+      "group": "safe05",
+      "center": [
+        26.0,
+        -7.83,
+        72.5
+      ],
+      "size": [
+        3,
+        4.785,
+        6.95
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_17",
+      "group": "safe06",
+      "center": [
+        23.0,
+        21.75,
+        72.5
+      ],
+      "size": [
+        3,
+        43.3,
+        46.1333
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_18",
+      "group": "safe06",
+      "center": [
+        26.0,
+        35.67,
+        72.5
+      ],
+      "size": [
+        3,
+        4.785,
+        6.95
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_19",
+      "group": "safe07",
+      "center": [
+        23.0,
+        65.25,
+        72.5
+      ],
+      "size": [
+        3,
+        43.3,
+        46.1333
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_20",
+      "group": "safe07",
+      "center": [
+        26.0,
+        79.17,
+        72.5
+      ],
+      "size": [
+        3,
+        4.785,
+        6.95
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_21",
+      "group": "safe08",
+      "center": [
+        23.0,
+        -65.25,
+        118.8333
+      ],
+      "size": [
+        3,
+        43.3,
+        46.1333
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_22",
+      "group": "safe08",
+      "center": [
+        26.0,
+        -51.33,
+        118.8333
+      ],
+      "size": [
+        3,
+        4.785,
+        6.95
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_23",
+      "group": "safe09",
+      "center": [
+        23.0,
+        -21.75,
+        118.8333
+      ],
+      "size": [
+        3,
+        43.3,
+        46.1333
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_24",
+      "group": "safe09",
+      "center": [
+        26.0,
+        -7.83,
+        118.8333
+      ],
+      "size": [
+        3,
+        4.785,
+        6.95
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_25",
+      "group": "safe10",
+      "center": [
+        23.0,
+        21.75,
+        118.8333
+      ],
+      "size": [
+        3,
+        43.3,
+        46.1333
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_26",
+      "group": "safe10",
+      "center": [
+        26.0,
+        35.67,
+        118.8333
+      ],
+      "size": [
+        3,
+        4.785,
+        6.95
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_27",
+      "group": "safe11",
+      "center": [
+        23.0,
+        65.25,
+        118.8333
+      ],
+      "size": [
+        3,
+        43.3,
+        46.1333
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_28",
+      "group": "safe11",
+      "center": [
+        26.0,
+        79.17,
+        118.8333
+      ],
+      "size": [
+        3,
+        4.785,
+        6.95
+      ],
+      "material": "trim"
+    }
+  ],
+  "motions": {
+    "safe00": {
+      "pivot": [
+        21.5,
+        -87.0,
+        26.1667
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "safe01": {
+      "pivot": [
+        21.5,
+        -43.5,
+        26.1667
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "safe02": {
+      "pivot": [
+        21.5,
+        0.0,
+        26.1667
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "safe03": {
+      "pivot": [
+        21.5,
+        43.5,
+        26.1667
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "safe04": {
+      "pivot": [
+        21.5,
+        -87.0,
+        72.5
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "safe05": {
+      "pivot": [
+        21.5,
+        -43.5,
+        72.5
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "safe06": {
+      "pivot": [
+        21.5,
+        0.0,
+        72.5
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "safe07": {
+      "pivot": [
+        21.5,
+        43.5,
+        72.5
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "safe08": {
+      "pivot": [
+        21.5,
+        -87.0,
+        118.8333
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "safe09": {
+      "pivot": [
+        21.5,
+        -43.5,
+        118.8333
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "safe10": {
+      "pivot": [
+        21.5,
+        0.0,
+        118.8333
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "safe11": {
+      "pivot": [
+        21.5,
+        43.5,
+        118.8333
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

@@ -1,0 +1,548 @@
+[
+  {
+    "name": "Gaveteiro",
+    "info": "4 · 1 s · Mãos · Baixo · Casas, hospital",
+    "size": [
+      80,
+      48,
+      90
+    ],
+    "mode": "D",
+    "pivot": "Gaveta · guias +Z local, 68% da profundidade",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Mesa de cabeceira",
+    "info": "2 · 1 s · Mãos · Baixo · Casas, iate",
+    "size": [
+      46,
+      40,
+      52
+    ],
+    "mode": "D",
+    "pivot": "Gaveta · guias +Z local, 68% da profundidade",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Roupeiro de duas portas",
+    "info": "8 · 2 s · Mãos · Baixo · Casas, iate",
+    "size": [
+      120,
+      62,
+      210
+    ],
+    "mode": "B",
+    "pivot": "Duas folhas · eixos Y laterais, ±98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Armário de cozinha",
+    "info": "4 · 1 s · Mãos · Baixo · Casas, iate",
+    "size": [
+      85,
+      38,
+      72
+    ],
+    "mode": "B",
+    "pivot": "Duas folhas · eixos Y laterais, ±98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Frigorífico",
+    "info": "4 · 1 s · Mãos · Baixo · Casas, mercearia",
+    "size": [
+      74,
+      74,
+      185
+    ],
+    "mode": "P",
+    "pivot": "Folha · eixo Y esquerdo, −98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Estante de livros",
+    "info": "4 · 2 s · Mãos · Baixo · Casas. Pode esconder o cofre de parede",
+    "size": [
+      94,
+      34,
+      195
+    ],
+    "mode": "S",
+    "pivot": "Deslize horizontal · 76% da largura",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Quadro com cofre de parede",
+    "info": "6 · 25 s · Gazua ou chave · Médio · Townhouse, iate",
+    "size": [
+      58,
+      25,
+      48
+    ],
+    "mode": "P",
+    "pivot": "Folha · eixo Y esquerdo, −98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Cofre pequeno",
+    "info": "6 · 20 s · Gazua ou chave · Médio · Casas, lojas",
+    "size": [
+      48,
+      38,
+      38
+    ],
+    "mode": "P",
+    "pivot": "Folha · eixo Y esquerdo, −98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Cofre grande",
+    "info": "12 · 60 s · Broca · Alto · Joalharia, casa de penhores",
+    "size": [
+      95,
+      82,
+      148
+    ],
+    "mode": "P",
+    "pivot": "Folha · eixo Y esquerdo, −98°",
+    "tri": 12000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Caixa registadora",
+    "info": "2 · 3 s · Mãos · Médio · Lojas, banco",
+    "size": [
+      42,
+      40,
+      25
+    ],
+    "mode": "D",
+    "pivot": "Gaveta · guias +Z local, 68% da profundidade",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Prateleira de loja",
+    "info": "6 · 2 s · Mãos · Baixo · Mercearia, bomba",
+    "size": [
+      110,
+      48,
+      182
+    ],
+    "mode": "S",
+    "pivot": "Deslize horizontal · 76% da largura",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Vitrina de vidro",
+    "info": "2 · 1 s · Pé de cabra · Alto · Joalharia, eletrónica",
+    "size": [
+      110,
+      55,
+      140
+    ],
+    "mode": "G",
+    "pivot": "Vidro destacável · encaixe superior",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Balcão de joalharia",
+    "info": "4 · 2 s · Pé de cabra · Alto · Joalharia",
+    "size": [
+      150,
+      62,
+      95
+    ],
+    "mode": "G",
+    "pivot": "Vidro destacável · encaixe superior",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Multibanco",
+    "info": "4 · 25 s · Pé de cabra · Alto · Rua",
+    "size": [
+      72,
+      68,
+      158
+    ],
+    "mode": "P",
+    "pivot": "Folha · eixo Y esquerdo, −98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Cacifo metálico",
+    "info": "6 · 4 s · Gazua · Médio · Esquadra, hospital, armazém",
+    "size": [
+      45,
+      52,
+      188
+    ],
+    "mode": "P",
+    "pivot": "Folha · eixo Y esquerdo, −98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Arquivador",
+    "info": "4 · 2 s · Mãos · Baixo · Escritórios, hospital",
+    "size": [
+      48,
+      62,
+      130
+    ],
+    "mode": "D",
+    "pivot": "Gaveta · guias +Z local, 68% da profundidade",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Secretária com gaveta trancada",
+    "info": "4 · 5 s · Gazua · Baixo · Escritórios",
+    "size": [
+      140,
+      70,
+      76
+    ],
+    "mode": "D",
+    "pivot": "Gaveta · guias +Z local, 68% da profundidade",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Armário de farmácia",
+    "info": "8 · 6 s · Cartão médico ou pé de cabra · Baixo ou alto · Hospital",
+    "size": [
+      100,
+      40,
+      168
+    ],
+    "mode": "B",
+    "pivot": "Duas folhas · eixos Y laterais, ±98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Carrinho de enfermagem",
+    "info": "4 · 1 s · Mãos · Baixo · Hospital",
+    "size": [
+      80,
+      54,
+      95
+    ],
+    "mode": "D",
+    "pivot": "Gaveta · guias +Z local, 68% da profundidade",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Caixa de provas",
+    "info": "6 · 3 s · Mãos · Baixo · Esquadra",
+    "size": [
+      58,
+      42,
+      32
+    ],
+    "mode": "T",
+    "pivot": "Tampa · eixo X traseiro, −100°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Armário de armas",
+    "info": "8 · 30 s · Cartão da polícia ou broca · Alto · Esquadra, casa de penhores",
+    "size": [
+      120,
+      55,
+      205
+    ],
+    "mode": "B",
+    "pivot": "Duas folhas · eixos Y laterais, ±98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Caixote de madeira",
+    "info": "12 · 4 s · Pé de cabra · Médio · Armazém, rua",
+    "size": [
+      115,
+      90,
+      90
+    ],
+    "mode": "T",
+    "pivot": "Tampa · eixo X traseiro, −100°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Contentor marítimo",
+    "info": "30 · 10 s · Código do dia ou broca · Alto · Armazém",
+    "size": [
+      244,
+      606,
+      259
+    ],
+    "mode": "B",
+    "pivot": "Duas folhas · eixos Y laterais, ±98°",
+    "tri": 12000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Parede de 12 cofres de aluguer",
+    "info": "2 cada · 4 s cada · Gazua · Médio · Banco",
+    "size": [
+      180,
+      55,
+      145
+    ],
+    "mode": "M",
+    "pivot": "12 portas · eixo Y esquerdo individual",
+    "tri": 12000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Porta da casa-forte",
+    "info": "– · 90 s · Broca · Alto · Banco",
+    "size": [
+      245,
+      55,
+      245
+    ],
+    "mode": "P",
+    "pivot": "Folha · eixo Y esquerdo, −98°",
+    "tri": 12000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Carrinho de ouro",
+    "info": "12 · 2 s · Mãos · Baixo · Banco",
+    "size": [
+      100,
+      62,
+      92
+    ],
+    "mode": "S",
+    "pivot": "Deslize horizontal · 76% da largura",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Porta simples",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      96,
+      5,
+      210
+    ],
+    "mode": "P",
+    "pivot": "Folha · eixo Y esquerdo, −98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Porta trancada",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      96,
+      6,
+      210
+    ],
+    "mode": "P",
+    "pivot": "Folha · eixo Y esquerdo, −98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Porta com leitor",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      100,
+      7,
+      210
+    ],
+    "mode": "P",
+    "pivot": "Folha · eixo Y esquerdo, −98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Janela",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      135,
+      5,
+      110
+    ],
+    "mode": "G",
+    "pivot": "Vidro destacável · encaixe superior",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Grade",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      150,
+      8,
+      225
+    ],
+    "mode": "S",
+    "pivot": "Deslize horizontal · 76% da largura",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Painel de alarme",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      28,
+      9,
+      38
+    ],
+    "mode": "P",
+    "pivot": "Folha · eixo Y esquerdo, −98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Sirene",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      20,
+      17,
+      24
+    ],
+    "mode": "F",
+    "pivot": "Fixo · base central",
+    "tri": 5000,
+    "collision": "Caixas simples por volume sólido"
+  },
+  {
+    "name": "Câmara",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      16,
+      37,
+      17
+    ],
+    "mode": "F",
+    "pivot": "Fixo · base central",
+    "tri": 5000,
+    "collision": "Caixas simples por volume sólido"
+  },
+  {
+    "name": "Servidor",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      60,
+      85,
+      185
+    ],
+    "mode": "P",
+    "pivot": "Folha · eixo Y esquerdo, −98°",
+    "tri": 5000,
+    "collision": "Caixas convexas por painel e parte móvel, desligar vidro partido"
+  },
+  {
+    "name": "Sensor",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      8,
+      6,
+      15
+    ],
+    "mode": "F",
+    "pivot": "Fixo · base central",
+    "tri": 5000,
+    "collision": "Caixas simples por volume sólido"
+  },
+  {
+    "name": "Balcão",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      180,
+      68,
+      105
+    ],
+    "mode": "F",
+    "pivot": "Fixo · base central",
+    "tri": 5000,
+    "collision": "Caixas simples por volume sólido"
+  },
+  {
+    "name": "Cama",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      105,
+      202,
+      60
+    ],
+    "mode": "F",
+    "pivot": "Fixo · base central",
+    "tri": 5000,
+    "collision": "Caixas simples por volume sólido"
+  },
+  {
+    "name": "Sofá",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      198,
+      85,
+      85
+    ],
+    "mode": "F",
+    "pivot": "Fixo · base central",
+    "tri": 5000,
+    "collision": "Caixas simples por volume sólido"
+  },
+  {
+    "name": "Mesa",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      135,
+      80,
+      76
+    ],
+    "mode": "F",
+    "pivot": "Fixo · base central",
+    "tri": 5000,
+    "collision": "Caixas simples por volume sólido"
+  },
+  {
+    "name": "Cama de hospital",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      105,
+      218,
+      95
+    ],
+    "mode": "F",
+    "pivot": "Fixo · base central",
+    "tri": 5000,
+    "collision": "Caixas simples por volume sólido"
+  },
+  {
+    "name": "Quadro de missões",
+    "info": "– · – · – · – · Interior",
+    "size": [
+      150,
+      6,
+      100
+    ],
+    "mode": "F",
+    "pivot": "Fixo · base central",
+    "tri": 5000,
+    "collision": "Caixas simples por volume sólido"
+  }
+]

@@ -1,0 +1,42 @@
+{
+  "id": "Camera",
+  "name": "Câmara",
+  "size": [
+    16,
+    37,
+    17
+  ],
+  "boxes": [
+    {
+      "name": "Body_00",
+      "group": "fixed",
+      "center": [
+        -0.48,
+        0,
+        8.5
+      ],
+      "size": [
+        36.04,
+        16,
+        17
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Panel_01",
+      "group": "fixed",
+      "center": [
+        18.02,
+        0,
+        9.35
+      ],
+      "size": [
+        0.96,
+        11.52,
+        8.16
+      ],
+      "material": "dark"
+    }
+  ],
+  "motions": {}
+}

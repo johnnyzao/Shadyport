@@ -1,0 +1,148 @@
+{
+  "id": "WallSafe",
+  "name": "Quadro com cofre de parede",
+  "size": [
+    58,
+    25,
+    48
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -27.75,
+        24.0
+      ],
+      "size": [
+        25,
+        2.5,
+        48
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        27.75,
+        24.0
+      ],
+      "size": [
+        25,
+        2.5,
+        48
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Back_02",
+      "group": "fixed",
+      "center": [
+        -11.25,
+        0,
+        24.0
+      ],
+      "size": [
+        2.5,
+        53.0,
+        48
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        1.25,
+        0,
+        1.25
+      ],
+      "size": [
+        22.5,
+        53.0,
+        2.5
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_04",
+      "group": "fixed",
+      "center": [
+        1.25,
+        0,
+        46.75
+      ],
+      "size": [
+        22.5,
+        53.0,
+        2.5
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Leaf_05",
+      "group": "door",
+      "center": [
+        8.75,
+        0,
+        24.0
+      ],
+      "size": [
+        2.5,
+        52.8,
+        42.8
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_06",
+      "group": "door",
+      "center": [
+        11.25,
+        16.96,
+        24.0
+      ],
+      "size": [
+        2.5,
+        5.83,
+        6.45
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Dial_07",
+      "group": "door",
+      "center": [
+        11.25,
+        0,
+        24.0
+      ],
+      "size": [
+        2.5,
+        13.34,
+        11.04
+      ],
+      "material": "dark"
+    }
+  ],
+  "motions": {
+    "door": {
+      "pivot": [
+        7.5,
+        -26.5,
+        24.0
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

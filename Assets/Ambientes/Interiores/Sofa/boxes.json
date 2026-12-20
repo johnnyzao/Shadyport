@@ -1,0 +1,147 @@
+{
+  "id": "Sofa",
+  "name": "Sofá",
+  "size": [
+    198,
+    85,
+    85
+  ],
+  "boxes": [
+    {
+      "name": "Leg_00",
+      "group": "fixed",
+      "center": [
+        -39.5,
+        -96.0,
+        14.45
+      ],
+      "size": [
+        6,
+        6,
+        28.9
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Leg_01",
+      "group": "fixed",
+      "center": [
+        -39.5,
+        96.0,
+        14.45
+      ],
+      "size": [
+        6,
+        6,
+        28.9
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Leg_02",
+      "group": "fixed",
+      "center": [
+        39.5,
+        -96.0,
+        14.45
+      ],
+      "size": [
+        6,
+        6,
+        28.9
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Leg_03",
+      "group": "fixed",
+      "center": [
+        39.5,
+        96.0,
+        14.45
+      ],
+      "size": [
+        6,
+        6,
+        28.9
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Frame_04",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        35.7
+      ],
+      "size": [
+        85,
+        198,
+        13.6
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Cushion_05",
+      "group": "fixed",
+      "center": [
+        4.675,
+        0,
+        51.0
+      ],
+      "size": [
+        75.65,
+        198,
+        17.0
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Back_06",
+      "group": "fixed",
+      "center": [
+        -37.825,
+        0,
+        63.75
+      ],
+      "size": [
+        9.35,
+        198,
+        42.5
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Arm_07",
+      "group": "fixed",
+      "center": [
+        4.675,
+        -96.0,
+        67.15
+      ],
+      "size": [
+        75.65,
+        6,
+        15.3
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Arm_08",
+      "group": "fixed",
+      "center": [
+        4.675,
+        96.0,
+        67.15
+      ],
+      "size": [
+        75.65,
+        6,
+        15.3
+      ],
+      "material": "trim"
+    }
+  ],
+  "motions": {}
+}

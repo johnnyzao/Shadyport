@@ -1,0 +1,148 @@
+{
+  "id": "Server",
+  "name": "Servidor",
+  "size": [
+    60,
+    85,
+    185
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -28.5,
+        92.5
+      ],
+      "size": [
+        85,
+        3,
+        185
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        28.5,
+        92.5
+      ],
+      "size": [
+        85,
+        3,
+        185
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Back_02",
+      "group": "fixed",
+      "center": [
+        -41.0,
+        0,
+        92.5
+      ],
+      "size": [
+        3,
+        54,
+        185
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "size": [
+        82,
+        54,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_04",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        183.5
+      ],
+      "size": [
+        82,
+        54,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Leaf_05",
+      "group": "door",
+      "center": [
+        38.0,
+        0,
+        92.5
+      ],
+      "size": [
+        3,
+        53.8,
+        178.8
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_06",
+      "group": "door",
+      "center": [
+        41.0,
+        17.28,
+        92.5
+      ],
+      "size": [
+        3,
+        5.94,
+        26.85
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Panel_07",
+      "group": "door",
+      "center": [
+        41.0,
+        0,
+        133.2
+      ],
+      "size": [
+        3,
+        31.2,
+        35.15
+      ],
+      "material": "dark"
+    }
+  ],
+  "motions": {
+    "door": {
+      "pivot": [
+        36.5,
+        -27.0,
+        92.5
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

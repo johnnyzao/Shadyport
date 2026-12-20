@@ -1,0 +1,358 @@
+{
+  "id": "NursingCart",
+  "name": "Carrinho de enfermagem",
+  "size": [
+    80,
+    54,
+    95
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -38.5,
+        47.5
+      ],
+      "size": [
+        54,
+        3,
+        95
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        38.5,
+        47.5
+      ],
+      "size": [
+        54,
+        3,
+        95
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Back_02",
+      "group": "fixed",
+      "center": [
+        -25.5,
+        0,
+        47.5
+      ],
+      "size": [
+        3,
+        74,
+        95
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "size": [
+        51,
+        74,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_04",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        93.5
+      ],
+      "size": [
+        51,
+        74,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Front_05",
+      "group": "drawer0",
+      "center": [
+        22.5,
+        0,
+        17.8333
+      ],
+      "size": [
+        3,
+        73.6,
+        29.2667
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Pull_06",
+      "group": "drawer0",
+      "center": [
+        25.5,
+        0,
+        17.8333
+      ],
+      "size": [
+        3,
+        28.12,
+        2.9667
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Tray_07",
+      "group": "drawer0",
+      "center": [
+        -0.75,
+        0,
+        7.45
+      ],
+      "size": [
+        42,
+        71,
+        3
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Rail_08",
+      "group": "drawer0",
+      "center": [
+        -0.75,
+        -34.0,
+        17.8333
+      ],
+      "size": [
+        42,
+        3,
+        17.8
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Rail_09",
+      "group": "drawer0",
+      "center": [
+        -0.75,
+        34.0,
+        17.8333
+      ],
+      "size": [
+        42,
+        3,
+        17.8
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Front_10",
+      "group": "drawer1",
+      "center": [
+        22.5,
+        0,
+        47.5
+      ],
+      "size": [
+        3,
+        73.6,
+        29.2667
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Pull_11",
+      "group": "drawer1",
+      "center": [
+        25.5,
+        0,
+        47.5
+      ],
+      "size": [
+        3,
+        28.12,
+        2.9667
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Tray_12",
+      "group": "drawer1",
+      "center": [
+        -0.75,
+        0,
+        37.1167
+      ],
+      "size": [
+        42,
+        71,
+        3
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Rail_13",
+      "group": "drawer1",
+      "center": [
+        -0.75,
+        -34.0,
+        47.5
+      ],
+      "size": [
+        42,
+        3,
+        17.8
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Rail_14",
+      "group": "drawer1",
+      "center": [
+        -0.75,
+        34.0,
+        47.5
+      ],
+      "size": [
+        42,
+        3,
+        17.8
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Front_15",
+      "group": "drawer2",
+      "center": [
+        22.5,
+        0,
+        77.1667
+      ],
+      "size": [
+        3,
+        73.6,
+        29.2667
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Pull_16",
+      "group": "drawer2",
+      "center": [
+        25.5,
+        0,
+        77.1667
+      ],
+      "size": [
+        3,
+        28.12,
+        2.9667
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Tray_17",
+      "group": "drawer2",
+      "center": [
+        -0.75,
+        0,
+        66.7833
+      ],
+      "size": [
+        42,
+        71,
+        3
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Rail_18",
+      "group": "drawer2",
+      "center": [
+        -0.75,
+        -34.0,
+        77.1667
+      ],
+      "size": [
+        42,
+        3,
+        17.8
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Rail_19",
+      "group": "drawer2",
+      "center": [
+        -0.75,
+        34.0,
+        77.1667
+      ],
+      "size": [
+        42,
+        3,
+        17.8
+      ],
+      "material": "body"
+    }
+  ],
+  "motions": {
+    "drawer0": {
+      "pivot": [
+        21.0,
+        0,
+        17.8333
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "offset": [
+        36.72,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "drawer1": {
+      "pivot": [
+        21.0,
+        0,
+        47.5
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "offset": [
+        36.72,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "drawer2": {
+      "pivot": [
+        21.0,
+        0,
+        77.1667
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "offset": [
+        36.72,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

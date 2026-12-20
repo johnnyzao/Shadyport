@@ -1,0 +1,133 @@
+{
+  "id": "Locker",
+  "name": "Cacifo metálico",
+  "size": [
+    45,
+    52,
+    188
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -21.15,
+        94.0
+      ],
+      "size": [
+        52,
+        2.7,
+        188
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        21.15,
+        94.0
+      ],
+      "size": [
+        52,
+        2.7,
+        188
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Back_02",
+      "group": "fixed",
+      "center": [
+        -24.65,
+        0,
+        94.0
+      ],
+      "size": [
+        2.7,
+        39.6,
+        188
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        1.35,
+        0,
+        1.35
+      ],
+      "size": [
+        49.3,
+        39.6,
+        2.7
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_04",
+      "group": "fixed",
+      "center": [
+        1.35,
+        0,
+        186.65
+      ],
+      "size": [
+        49.3,
+        39.6,
+        2.7
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Leaf_05",
+      "group": "door",
+      "center": [
+        21.95,
+        0,
+        94.0
+      ],
+      "size": [
+        2.7,
+        39.4,
+        182.4
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_06",
+      "group": "door",
+      "center": [
+        24.65,
+        12.672,
+        94.0
+      ],
+      "size": [
+        2.7,
+        4.356,
+        27.39
+      ],
+      "material": "trim"
+    }
+  ],
+  "motions": {
+    "door": {
+      "pivot": [
+        20.6,
+        -19.8,
+        94.0
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

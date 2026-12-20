@@ -1,0 +1,223 @@
+{
+  "id": "Gate",
+  "name": "Grade",
+  "size": [
+    150,
+    8,
+    225
+  ],
+  "boxes": [
+    {
+      "name": "Bar_00",
+      "group": "gate",
+      "center": [
+        0,
+        -74.6,
+        112.5
+      ],
+      "size": [
+        8,
+        0.8,
+        225
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Bar_01",
+      "group": "gate",
+      "center": [
+        0,
+        -59.68,
+        112.5
+      ],
+      "size": [
+        8,
+        0.8,
+        225
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Bar_02",
+      "group": "gate",
+      "center": [
+        0,
+        -44.76,
+        112.5
+      ],
+      "size": [
+        8,
+        0.8,
+        225
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Bar_03",
+      "group": "gate",
+      "center": [
+        0,
+        -29.84,
+        112.5
+      ],
+      "size": [
+        8,
+        0.8,
+        225
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Bar_04",
+      "group": "gate",
+      "center": [
+        0,
+        -14.92,
+        112.5
+      ],
+      "size": [
+        8,
+        0.8,
+        225
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Bar_05",
+      "group": "gate",
+      "center": [
+        0,
+        0.0,
+        112.5
+      ],
+      "size": [
+        8,
+        0.8,
+        225
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Bar_06",
+      "group": "gate",
+      "center": [
+        0,
+        14.92,
+        112.5
+      ],
+      "size": [
+        8,
+        0.8,
+        225
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Bar_07",
+      "group": "gate",
+      "center": [
+        0,
+        29.84,
+        112.5
+      ],
+      "size": [
+        8,
+        0.8,
+        225
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Bar_08",
+      "group": "gate",
+      "center": [
+        0,
+        44.76,
+        112.5
+      ],
+      "size": [
+        8,
+        0.8,
+        225
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Bar_09",
+      "group": "gate",
+      "center": [
+        0,
+        59.68,
+        112.5
+      ],
+      "size": [
+        8,
+        0.8,
+        225
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Bar_10",
+      "group": "gate",
+      "center": [
+        0,
+        74.6,
+        112.5
+      ],
+      "size": [
+        8,
+        0.8,
+        225
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Cross_11",
+      "group": "gate",
+      "center": [
+        0,
+        0,
+        15.75
+      ],
+      "size": [
+        8,
+        150,
+        0.8
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Cross_12",
+      "group": "gate",
+      "center": [
+        0,
+        0,
+        209.25
+      ],
+      "size": [
+        8,
+        150,
+        0.8
+      ],
+      "material": "face"
+    }
+  ],
+  "motions": {
+    "gate": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "offset": [
+        0,
+        114.0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

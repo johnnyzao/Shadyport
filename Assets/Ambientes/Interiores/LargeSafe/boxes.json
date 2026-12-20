@@ -1,0 +1,148 @@
+{
+  "id": "LargeSafe",
+  "name": "Cofre grande",
+  "size": [
+    95,
+    82,
+    148
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -46.0,
+        74.0
+      ],
+      "size": [
+        82,
+        3,
+        148
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        46.0,
+        74.0
+      ],
+      "size": [
+        82,
+        3,
+        148
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Back_02",
+      "group": "fixed",
+      "center": [
+        -39.5,
+        0,
+        74.0
+      ],
+      "size": [
+        3,
+        89,
+        148
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "size": [
+        79,
+        89,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_04",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        146.5
+      ],
+      "size": [
+        79,
+        89,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Leaf_05",
+      "group": "door",
+      "center": [
+        36.5,
+        0,
+        74.0
+      ],
+      "size": [
+        3,
+        88.8,
+        141.8
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_06",
+      "group": "door",
+      "center": [
+        39.5,
+        28.48,
+        74.0
+      ],
+      "size": [
+        3,
+        9.79,
+        21.3
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Dial_07",
+      "group": "door",
+      "center": [
+        39.5,
+        0,
+        74.0
+      ],
+      "size": [
+        3,
+        21.85,
+        21.85
+      ],
+      "material": "dark"
+    }
+  ],
+  "motions": {
+    "door": {
+      "pivot": [
+        35.0,
+        -44.5,
+        74.0
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

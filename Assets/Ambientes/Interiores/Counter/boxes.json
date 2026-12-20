@@ -1,0 +1,42 @@
+{
+  "id": "Counter",
+  "name": "Balcão",
+  "size": [
+    180,
+    68,
+    105
+  ],
+  "boxes": [
+    {
+      "name": "Body_00",
+      "group": "fixed",
+      "center": [
+        -1.5,
+        0,
+        52.5
+      ],
+      "size": [
+        65,
+        180,
+        105
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Panel_01",
+      "group": "fixed",
+      "center": [
+        32.5,
+        0,
+        57.75
+      ],
+      "size": [
+        3,
+        129.6,
+        50.4
+      ],
+      "material": "trim"
+    }
+  ],
+  "motions": {}
+}

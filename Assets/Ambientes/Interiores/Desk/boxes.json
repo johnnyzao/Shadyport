@@ -1,0 +1,178 @@
+{
+  "id": "Desk",
+  "name": "Secretária com gaveta trancada",
+  "size": [
+    140,
+    70,
+    76
+  ],
+  "boxes": [
+    {
+      "name": "Leg_00",
+      "group": "fixed",
+      "center": [
+        -32.0,
+        -67.0,
+        36.5
+      ],
+      "size": [
+        6,
+        6,
+        73
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Leg_01",
+      "group": "fixed",
+      "center": [
+        -32.0,
+        67.0,
+        36.5
+      ],
+      "size": [
+        6,
+        6,
+        73
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Leg_02",
+      "group": "fixed",
+      "center": [
+        32.0,
+        -67.0,
+        36.5
+      ],
+      "size": [
+        6,
+        6,
+        73
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Leg_03",
+      "group": "fixed",
+      "center": [
+        32.0,
+        67.0,
+        36.5
+      ],
+      "size": [
+        6,
+        6,
+        73
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Top_04",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        74.5
+      ],
+      "size": [
+        70,
+        140,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Front_05",
+      "group": "drawer0",
+      "center": [
+        30.5,
+        23.8,
+        64
+      ],
+      "size": [
+        3,
+        58.4,
+        14.6
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Pull_06",
+      "group": "drawer0",
+      "center": [
+        33.5,
+        23.8,
+        64
+      ],
+      "size": [
+        3,
+        22.344,
+        1.5
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Tray_07",
+      "group": "drawer0",
+      "center": [
+        -0.75,
+        23.8,
+        58.75
+      ],
+      "size": [
+        58,
+        55.8,
+        3
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Rail_08",
+      "group": "drawer0",
+      "center": [
+        -0.75,
+        -2.6,
+        64
+      ],
+      "size": [
+        58,
+        3,
+        9.0
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Rail_09",
+      "group": "drawer0",
+      "center": [
+        -0.75,
+        50.2,
+        64
+      ],
+      "size": [
+        58,
+        3,
+        9.0
+      ],
+      "material": "body"
+    }
+  ],
+  "motions": {
+    "drawer0": {
+      "pivot": [
+        29.0,
+        23.8,
+        64
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "offset": [
+        47.6,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

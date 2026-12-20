@@ -1,0 +1,42 @@
+{
+  "id": "Sensor",
+  "name": "Sensor",
+  "size": [
+    8,
+    6,
+    15
+  ],
+  "boxes": [
+    {
+      "name": "Body_00",
+      "group": "fixed",
+      "center": [
+        -0.24,
+        0,
+        7.5
+      ],
+      "size": [
+        5.52,
+        8,
+        15
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Panel_01",
+      "group": "fixed",
+      "center": [
+        2.76,
+        0,
+        8.25
+      ],
+      "size": [
+        0.48,
+        5.76,
+        7.2
+      ],
+      "material": "trim"
+    }
+  ],
+  "motions": {}
+}

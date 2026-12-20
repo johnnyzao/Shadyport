@@ -1,0 +1,178 @@
+{
+  "id": "KitchenCabinet",
+  "name": "Armário de cozinha",
+  "size": [
+    85,
+    38,
+    72
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -41.0,
+        36.0
+      ],
+      "size": [
+        38,
+        3,
+        72
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        41.0,
+        36.0
+      ],
+      "size": [
+        38,
+        3,
+        72
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Back_02",
+      "group": "fixed",
+      "center": [
+        -17.5,
+        0,
+        36.0
+      ],
+      "size": [
+        3,
+        79,
+        72
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "size": [
+        35,
+        79,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_04",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        70.5
+      ],
+      "size": [
+        35,
+        79,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Leaf_05",
+      "group": "left",
+      "center": [
+        14.5,
+        -19.75,
+        36.0
+      ],
+      "size": [
+        3,
+        39.3,
+        65.8
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_06",
+      "group": "left",
+      "center": [
+        17.5,
+        -7.11,
+        36.0
+      ],
+      "size": [
+        3,
+        4.345,
+        9.9
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Leaf_07",
+      "group": "right",
+      "center": [
+        14.5,
+        19.75,
+        36.0
+      ],
+      "size": [
+        3,
+        39.3,
+        65.8
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Handle_08",
+      "group": "right",
+      "center": [
+        17.5,
+        7.11,
+        36.0
+      ],
+      "size": [
+        3,
+        4.345,
+        9.9
+      ],
+      "material": "trim"
+    }
+  ],
+  "motions": {
+    "left": {
+      "pivot": [
+        13.0,
+        -39.5,
+        36.0
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    },
+    "right": {
+      "pivot": [
+        13.0,
+        39.5,
+        36.0
+      ],
+      "yaw": 98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

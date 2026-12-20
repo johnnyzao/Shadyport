@@ -1,0 +1,148 @@
+{
+  "id": "GoldCart",
+  "name": "Carrinho de ouro",
+  "size": [
+    100,
+    62,
+    92
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "fixed",
+      "center": [
+        0,
+        -48.5,
+        46.0
+      ],
+      "size": [
+        62,
+        3,
+        92
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "fixed",
+      "center": [
+        0,
+        48.5,
+        46.0
+      ],
+      "size": [
+        62,
+        3,
+        92
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_02",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        1.5
+      ],
+      "size": [
+        62,
+        94,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_03",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        90.5
+      ],
+      "size": [
+        62,
+        94,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Shelf_04",
+      "group": "fixed",
+      "center": [
+        1.5,
+        0,
+        46.0
+      ],
+      "size": [
+        59,
+        94,
+        3
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Goods_05",
+      "group": "stock",
+      "center": [
+        0,
+        -25.0,
+        50.5
+      ],
+      "size": [
+        34.1,
+        18.0,
+        6
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Goods_06",
+      "group": "stock",
+      "center": [
+        0,
+        0.0,
+        50.5
+      ],
+      "size": [
+        34.1,
+        18.0,
+        6
+      ],
+      "material": "trim"
+    },
+    {
+      "name": "Goods_07",
+      "group": "stock",
+      "center": [
+        0,
+        25.0,
+        50.5
+      ],
+      "size": [
+        34.1,
+        18.0,
+        6
+      ],
+      "material": "trim"
+    }
+  ],
+  "motions": {
+    "stock": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": true
+    }
+  }
+}

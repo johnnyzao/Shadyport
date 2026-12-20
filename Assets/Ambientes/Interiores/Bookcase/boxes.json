@@ -1,0 +1,163 @@
+{
+  "id": "Bookcase",
+  "name": "Estante de livros",
+  "size": [
+    94,
+    34,
+    195
+  ],
+  "boxes": [
+    {
+      "name": "Side_00",
+      "group": "slide",
+      "center": [
+        0,
+        -45.5,
+        97.5
+      ],
+      "size": [
+        34,
+        3,
+        195
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Side_01",
+      "group": "slide",
+      "center": [
+        0,
+        45.5,
+        97.5
+      ],
+      "size": [
+        34,
+        3,
+        195
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Back_02",
+      "group": "slide",
+      "center": [
+        -15.5,
+        0,
+        97.5
+      ],
+      "size": [
+        3,
+        88,
+        195
+      ],
+      "material": "dark"
+    },
+    {
+      "name": "Deck_03",
+      "group": "slide",
+      "center": [
+        1.5,
+        0,
+        1.5
+      ],
+      "size": [
+        31,
+        88,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Deck_04",
+      "group": "slide",
+      "center": [
+        1.5,
+        0,
+        193.5
+      ],
+      "size": [
+        31,
+        88,
+        3
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Shelf_05",
+      "group": "slide",
+      "center": [
+        1.5,
+        0,
+        39.0
+      ],
+      "size": [
+        31,
+        88,
+        3
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Shelf_06",
+      "group": "slide",
+      "center": [
+        1.5,
+        0,
+        78.0
+      ],
+      "size": [
+        31,
+        88,
+        3
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Shelf_07",
+      "group": "slide",
+      "center": [
+        1.5,
+        0,
+        117.0
+      ],
+      "size": [
+        31,
+        88,
+        3
+      ],
+      "material": "face"
+    },
+    {
+      "name": "Shelf_08",
+      "group": "slide",
+      "center": [
+        1.5,
+        0,
+        156.0
+      ],
+      "size": [
+        31,
+        88,
+        3
+      ],
+      "material": "face"
+    }
+  ],
+  "motions": {
+    "slide": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "offset": [
+        0,
+        71.44,
+        0
+      ],
+      "hide": false
+    }
+  }
+}
