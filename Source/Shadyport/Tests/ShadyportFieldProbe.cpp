@@ -7,6 +7,7 @@
 #include "ShadyportGameMode.h"
 #include "ShadyportGameState.h"
 #include "ShadyportAdminMenu.h"
+#include "ShadyportStudio.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportCasings.h"
 #include "ShadyportCar.h"
@@ -836,6 +837,20 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             bOk&=Controller.Applying==ShadyportTrade::Seringa;
         }
         else bOk=!Runner->Downed() && !Runner->Out() && Runner->HP==100 && Pouch.Num()==1 && !Runner->CarriesSyringe();
+    }
+    else if (Verb==TEXT("bastilhamenu") && Parts.Num()==2 && !Controller.FieldOpen())
+    {
+        auto& Menu=Controller.AdminMenu();
+        Menu.RefreshCatalog();
+        Menu.Tab=FShadyportAdminMenu::Gear;
+        const auto Item=ShadyportTrade::Plate;
+        Menu.Query=ShadyportTrade::ItemName(Item);
+        Menu.Filter();
+        Menu.SetOpen(Controller,true);
+        UTexture* Card=nullptr;
+        bOk=Menu.Visible.Num()==1 &&
+            ShadyportStudio::Photo(ShadyportStudio::Gear(Item),Card)==ShadyportStudio::EState::Ready &&
+            Card && Card->GetFName()==TEXT("T_Supply_Bastilha_Card");
     }
     else if (Verb==TEXT("yarddeath") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
     {

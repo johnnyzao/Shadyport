@@ -395,9 +395,9 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
     // Sizes in metres of the 1 m basic shapes; placed in the grip so the palm closes on the article.
     case Plate:
     {
-        auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Carvao/SM_Carvao.SM_Carvao"));
+        auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Bastilha/SM_Bastilha.SM_Bastilha"));
         Holder->SetStaticMesh(Mesh);
-        // Keep all original material slots, including the lettering.
+        // Preserve the nylon, webbing and thread materials.
         Holder->EmptyOverrideMaterials();
         if (!Mesh) return false;
         const FBox Bounds=Mesh->GetBoundingBox();

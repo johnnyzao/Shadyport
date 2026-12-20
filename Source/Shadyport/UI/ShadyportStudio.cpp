@@ -489,7 +489,7 @@ namespace ShadyportStudio
     FSubject Gear(int32 Id)
     {
         using namespace ShadyportTrade;
-        if (Id==Plate) return Mesh(TEXT("/Game/Shadyport/Equipamento/Carvao/SM_Carvao.SM_Carvao"));
+        if (Id==Plate) return Card(TEXT("/Game/Shadyport/Equipamento/Bastilha/T_Supply_Bastilha_Card.T_Supply_Bastilha_Card"));
         if (Id==Seringa) return Mesh(TEXT("/Game/Shadyport/Equipamento/Seringa/SM_Seringa.SM_Seringa"));
         if (Id==Cocaine) return Mesh(TEXT("/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine.SM_Cocaine"));
         if (Id>=Bica && Id<=Calafate)

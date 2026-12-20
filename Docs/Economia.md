@@ -65,7 +65,7 @@ Na Casa da Maré, equipa o colete e compra placas em **Consumíveis**. Abre o in
 
 Cada aplicação completa o próximo segmento. O Turno passa por 33, 67 e 100 pontos. Se tiveres 60 pontos, a próxima placa leva-te aos 67. O dano consome primeiro a proteção e o excesso desconta na vida. Se a aplicação for interrompida ou o colete já estiver cheio, conservas a placa. Ao renascer ou trocar de colete, recomeças sem proteção.
 
-O preço de 180 créditos é um valor inicial de teste. A [Carvão](../Assets/Equipamento/Carvao/SM_Carvao.fbx) é o único modelo aprovado para o artigo **Placa balística**. A inscrição Porto lê-se «NO PORTO / FAZEMOS DAS TRIPAS / CORAÇÃO». Todas as raridades usam o mesmo artigo, ícone e modelo.
+O preço de 180 créditos é um valor inicial de teste. A [Bastilha](../Assets/Equipamento/Bastilha/HANDOFF.md) é o modelo aprovado para o artigo **Placa balística**. Todas as raridades usam o mesmo artigo, ícone e modelo.
 
 O HUD Cápsula mostra a proteção acima da vida, com a mesma largura. Cada colete divide a barra no número de segmentos indicado na tabela. O preenchimento ciano avança durante dois segundos. A proteção só entra em vigor quando o servidor confirma a aplicação. O dano desconta de imediato e a zona perdida mostra uma fratura vermelha durante 0,6 segundos.
 
@@ -108,4 +108,4 @@ python -B Tests/baia_aberta.py --port 18844
 python -B Tests/placas_rede.py --port 18845
 ```
 
-O ensaio das placas usa três máquinas: servidor, ladrão e um segundo jogador que observa. Compra e aplica placas nos cinco coletes, troca de câmara com **Z** a meio de cada gesto e interrompe a aplicação com dano na vida, dano na proteção e eliminação. Confirma nos dois ecrãs a Carvão na mão, a entrada no colete, a barra Cápsula e a conservação da placa. Com `--capture output/<pasta>` guarda as duas vistas. `Tests/plate_interrupt.py --consumables` repete a interrupção a solo e `Tests/PlatePose.ps1` verifica as poses. A inscrição Porto fica virada para fora, por isso lê-se na vista dos outros jogadores. O dono vê o verso da placa.
+O ensaio das placas usa três máquinas: servidor, ladrão e um segundo jogador que observa. Compra e aplica placas nos cinco coletes, troca de câmara com **Z** a meio de cada gesto e interrompe a aplicação com dano na vida, dano na proteção e eliminação. Confirma nos dois ecrãs a Bastilha na mão, a entrada no colete, a barra Cápsula e a conservação da placa. Com `--capture output/<pasta>` guarda as duas vistas. `Tests/plate_interrupt.py --consumables` repete a interrupção a solo e `Tests/PlatePose.ps1` verifica as poses. As duas faixas azuis ficam viradas para fora. O dono vê a fita com pesponto em X.

@@ -231,7 +231,7 @@ void FShadyportAdminMenu::RefreshCatalog()
         const FString Label = Field.IsEmpty() || Field == ShadyportTrade::ItemName(Id) ? FString(KindLabel) :
             FString::Printf(TEXT("%s · %s"), KindLabel, *Field);
         Items.Add({ShadyportTrade::ItemName(Id), FString::Printf(TEXT("%s · %d cr"), *Label, ShadyportTrade::Price[Id]),
-            Id == ShadyportTrade::Plate ? TEXT("/Game/Shadyport/Equipamento/Carvao/SM_Carvao.SM_Carvao") : TEXT(""),
+            Id == ShadyportTrade::Plate ? TEXT("/Game/Shadyport/Equipamento/Bastilha/SM_Bastilha.SM_Bastilha") : TEXT(""),
             Gear, TradeItem, Id});
     }
 
@@ -302,7 +302,7 @@ void FShadyportAdminMenu::LoadObjects()
         if (Type != TEXT("StaticMesh") && Type != TEXT("SkeletalMesh")) continue;
         const FString Pkg = Asset.PackageName.ToString();
         // Already listed as trade items: the plate and the cocaine bag.
-        if (Pkg == TEXT("/Game/Shadyport/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine")) continue;
+        if (Pkg == TEXT("/Game/Shadyport/Equipamento/Bastilha/SM_Bastilha") || Pkg == TEXT("/Game/Shadyport/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine")) continue;
         if (Pkg.StartsWith(TEXT("/Game/Shadyport/Estaleiro/")) ||
             Pkg.StartsWith(TEXT("/Game/Shadyport/Caldeira/"))) continue;
         FString Nice = Asset.AssetName.ToString();

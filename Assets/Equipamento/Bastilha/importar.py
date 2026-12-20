@@ -1,0 +1,179 @@
+import json
+from pathlib import Path
+import unreal as ue
+
+HERE = Path(__file__).resolve().parent
+SRC = HERE.parents[2] / "output" / "Bastilha01/ue"
+MANIFEST = json.loads((SRC / "manifest.json").read_text(encoding="utf-8"))
+TOOLS = ue.AssetToolsHelpers.get_asset_tools()
+LIB = ue.EditorAssetLibrary
+EDIT = ue.MaterialEditingLibrary
+FOLDERS={'Bastilha':'/Game/Shadyport/Equipamento/Bastilha'}
+VERIFY='-BastilhaVerify' in ue.SystemLibrary.get_command_line()
+def folder_of(name):
+    return FOLDERS[next(k for k in FOLDERS if f"_{k}" in name or name.startswith(k))]
+
+
+def ingest(file, folder, name, options=None):
+    if not file.is_file():
+        raise FileNotFoundError(file)
+    task = ue.AssetImportTask()
+    for key, value in dict(filename=str(file), destination_path=folder, destination_name=name, automated=True,
+                           save=False, replace_existing=True, replace_existing_settings=True).items():
+        task.set_editor_property(key, value)
+    if options:
+        task.set_editor_property("options", options)
+    TOOLS.import_asset_tasks([task])
+    obj = LIB.load_asset(f"{folder}/{name}")
+    if not obj:
+        raise RuntimeError(f"Import failed: {file}")
+    return obj
+
+
+def save(asset):
+    assert LIB.save_loaded_asset(asset, only_if_is_dirty=False), asset.get_path_name()
+
+
+textures = {}
+
+
+def texture(key, folder):
+    if key in textures:
+        return textures[key]
+    tc = ue.TextureCompressionSettings
+    tex = ingest(SRC / f"{key}.png", folder, key)
+    if key.endswith("_Normal"):
+        # The study maps are OpenGL: flipped once on import for DirectX.
+        tex.set_editor_property("srgb", False)
+        tex.set_editor_property("compression_settings", tc.TC_NORMALMAP)
+        tex.set_editor_property("flip_green_channel", True)
+    elif key.endswith("_RM"):
+        tex.set_editor_property("srgb", False)
+        tex.set_editor_property("compression_settings", tc.TC_MASKS)
+    else:
+        tex.set_editor_property("srgb", True)
+        tex.set_editor_property("compression_settings", tc.TC_DEFAULT)
+    size = MANIFEST["textures"][key]["size"]
+    assert [tex.blueprint_get_size_x(), tex.blueprint_get_size_y()] == size, key
+    save(tex)
+    textures[key] = tex
+    return tex
+
+
+def material(name):
+    spec = MANIFEST["materials"][name]
+    folder = folder_of(name)
+    path = f"{folder}/{name}"
+    mat = LIB.load_asset(path) if LIB.does_asset_exist(path) else TOOLS.create_asset(
+        name, folder, ue.Material, ue.MaterialFactoryNew())
+    EDIT.delete_all_material_expressions(mat)
+    prop = ue.MaterialProperty
+    kind = ue.MaterialSamplerType
+    mat.set_editor_property("blend_mode", ue.BlendMode.BLEND_OPAQUE)
+    def constant(value, y):
+        node = EDIT.create_material_expression(mat, ue.MaterialExpressionConstant, -300, y)
+        node.set_editor_property("r", value)
+        return node
+
+    def sample(key, sampler, y):
+        node = EDIT.create_material_expression(mat, ue.MaterialExpressionTextureSample, -620, y)
+        node.set_editor_property("texture", texture(key, folder))
+        node.set_editor_property("sampler_type", sampler)
+        return node
+
+    if "BaseColor" in spec:
+        colour = sample(spec["BaseColor"], kind.SAMPLERTYPE_COLOR, -400)
+        assert EDIT.connect_material_property(colour, "RGB", prop.MP_BASE_COLOR)
+    else:
+        colour = None
+        node = EDIT.create_material_expression(mat, ue.MaterialExpressionConstant3Vector, -300, -400)
+        node.set_editor_property("constant", ue.LinearColor(*spec["base"], 1))
+        assert EDIT.connect_material_property(node, "", prop.MP_BASE_COLOR)
+    if "Normal" in spec:
+        normal = sample(spec["Normal"], kind.SAMPLERTYPE_NORMAL, 0)
+        assert EDIT.connect_material_property(normal, "RGB", prop.MP_NORMAL)
+    if "RM" in spec:
+        # RM is linear: G roughness, B metallic, exactly as the Blender study reads it.
+        rm = sample(spec["RM"], kind.SAMPLERTYPE_MASKS, 350)
+        assert EDIT.connect_material_property(rm, "G", prop.MP_ROUGHNESS)
+        assert EDIT.connect_material_property(rm, "B", prop.MP_METALLIC)
+    else:
+        assert EDIT.connect_material_property(constant(spec["roughness"], 300), "", prop.MP_ROUGHNESS)
+        assert EDIT.connect_material_property(constant(spec["metallic"], 400), "", prop.MP_METALLIC)
+    # Saving compiles the material; recompile_material needs a renderer the commandlet does not have.
+    save(mat)
+    return mat
+
+
+def mesh(name, family, nanite):
+    folder = FOLDERS[family]
+    spec = MANIFEST["meshes"][name]
+    if not VERIFY and '-BastilhaIconsOnly' not in ue.SystemLibrary.get_command_line():
+        options = ue.FbxImportUI()
+        for key in ("automated_import_should_detect_type", "import_materials", "import_textures",
+                    "import_as_skeletal", "import_animations"):
+            options.set_editor_property(key, False)
+        options.set_editor_property("mesh_type_to_import", ue.FBXImportType.FBXIT_STATIC_MESH)
+        data = options.get_editor_property("static_mesh_import_data")
+        data.set_editor_property("combine_meshes", True)
+        data.set_editor_property("auto_generate_collision", False)
+        data.set_editor_property("generate_lightmap_u_vs", False)
+        data.set_editor_property("build_nanite", nanite)
+        data.set_editor_property("normal_import_method", ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS)
+        path = f"{folder}/{name}"
+        sm = ingest(SRC / f"{name}.fbx", folder, name, options)
+        slots = sm.get_editor_property("static_materials")
+        for index, slot in enumerate(slots):
+            slot_name = str(slot.get_editor_property("material_slot_name"))
+            named = [m for m in spec["materials"] if slot_name.startswith(m)]
+            # The FBX keeps the Blender slot order when the importer renames a slot.
+            key = max(named, key=len) if named else spec["materials"][index]
+            ue.log(f"BASTILHA_SLOT {name} {index} {slot_name} -> {key}")
+            sm.set_material(index, material(key))
+        settings = sm.get_editor_property("nanite_settings")
+        if settings.enabled != nanite:
+            settings.enabled = nanite
+            sm.set_editor_property("nanite_settings", settings)
+        save(sm)
+    sm = LIB.load_asset(f"{folder}/{name}")
+    assert sm, name
+    assert sm.get_editor_property("nanite_settings").enabled == nanite, name
+    box = sm.get_bounding_box()
+    low, high = spec["bounds_cm"]
+    for axis, lo, hi in (("x", low[0], high[0]), ("y", low[1], high[1]), ("z", low[2], high[2])):
+        assert abs(getattr(box.min, axis) - lo) < .05 and abs(getattr(box.max, axis) - hi) < .05, (name, axis, box, spec)
+    slots = [str(s.get_editor_property("material_interface").get_name()) for s in sm.get_editor_property("static_materials")]
+    assert sorted(slots) == sorted(spec["materials"]), (name, slots)
+    ue.log(f"BASTILHA_MESH {name} Nanite={int(nanite)} triangles_lod0={sm.get_num_triangles(0)} "
+           f"bounds_cm={box.min}..{box.max} materials={slots}")
+
+
+def picture(file, folder, name, card):
+        tex = LIB.load_asset(f"{folder}/{name}") if VERIFY else ingest(file, folder, name)
+        assert isinstance(tex, ue.Texture2D), name
+        if not VERIFY:
+            tex.set_editor_property("compression_settings", ue.TextureCompressionSettings.TC_EDITOR_ICON)
+            tex.set_editor_property("lod_group", ue.TextureGroup.TEXTUREGROUP_UI)
+            tex.set_editor_property("mip_gen_settings", ue.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE if card
+                                    else ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+            if card:
+                tex.set_editor_property("filter", ue.TextureFilter.TF_TRILINEAR)
+            tex.set_editor_property("never_stream", True)
+            tex.set_editor_property("srgb", True)
+            save(tex)
+        ue.log(f"BASTILHA_PICTURE {folder}/{name} {tex.blueprint_get_size_x()}x{tex.blueprint_get_size_y()}")
+
+
+ue.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
+mesh('SM_Bastilha','Bastilha',True)
+folder=FOLDERS['Bastilha']
+sm=LIB.load_asset(folder+'/SM_Bastilha')
+geometry=sm.get_editor_property('body_setup').get_editor_property('agg_geom')
+assert len(geometry.get_editor_property('box_elems'))==1
+picture(HERE/'Icones2D/Sombra512.png',folder,'T_Supply_Bastilha_Card',True)
+picture(HERE.parents[1]/'Interface/Inventario/T_Field_19.png','/Game/Shadyport/Art/Barro/HUD/Inventario','T_Field_19',False)
+for key in MANIFEST['textures']:
+    t=LIB.load_asset(folder+'/'+key)
+    assert t.get_editor_property('srgb')==key.endswith('_BaseColor')
+    if key.endswith('_Normal'): assert t.get_editor_property('flip_green_channel')
+ue.log('BASTILHA_VERIFY PASS' if VERIFY else 'BASTILHA_IMPORT PASS')
