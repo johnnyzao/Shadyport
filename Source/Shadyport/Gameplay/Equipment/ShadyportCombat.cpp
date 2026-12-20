@@ -295,6 +295,18 @@ void AShadyportCharacter::StartLife(FVector Where,FRotator Facing)
     Rival.Reset();
     ForceNetUpdate();
 }
+void AShadyportCharacter::PostNetReceiveLocationAndRotation()
+{
+    // Ride can replicate before attachment, or clear before the dismount tick.
+    // Apply the capsule update without ACharacter's mesh correction in either gap.
+    if (GetLocalRole()==ROLE_SimulatedProxy && (Ride || (GetMesh() && GetMesh()->GetAttachParent()!=GetCapsuleComponent())))
+    {
+        AActor::PostNetReceiveLocationAndRotation();
+        return;
+    }
+    Super::PostNetReceiveLocationAndRotation();
+}
+
 void AShadyportCharacter::UpdateState(float Dt)
 {
     const double Now=Clock();
@@ -312,6 +324,7 @@ void AShadyportCharacter::UpdateState(float Dt)
             SetActorRotation(FRotator(0.,CarLook.Yaw,0.),ETeleportType::TeleportPhysics);
         }
         CarLook={};
+        if (bSeated && !Ride && Motions.IsValidIndex(8) && Motions[8]) BodyMesh->SetPlayRate(1.f);
         bSeated=Ride!=nullptr;
         bRagdoll=Out();
         bFiring=bAiming=false;
@@ -328,8 +341,22 @@ void AShadyportCharacter::UpdateState(float Dt)
             BodyMesh->SetVisibility(true,true);
             if (bSeated)
             {
+                Move->NetworkSmoothingMode=ENetworkSmoothingMode::Disabled;
+                Move->bNetworkSmoothingComplete=true;
+                if (Move->HasPredictionData_Client())
+                {
+                    auto* Prediction=Move->GetPredictionData_Client_Character();
+                    Prediction->OriginalMeshTranslationOffset=Prediction->MeshTranslationOffset=FVector::ZeroVector;
+                    Prediction->OriginalMeshRotationOffset=Prediction->MeshRotationOffset=FQuat::Identity;
+                    Prediction->MeshRotationTarget=FQuat::Identity;
+                }
                 SetOwnBodyHidden(false);
-                if (Motions.IsValidIndex(8) && Motions[8]) BodyMesh->PlayAnimation(Motions[8],true);
+                if (Motions.IsValidIndex(8) && Motions[8])
+                {
+                    // Keep the idle reference still. Wheel and seat IK still evaluate every frame.
+                    BodyMesh->PlayAnimation(Motions[8],true);
+                    BodyMesh->SetPlayRate(0.f);
+                }
             }
             OuterProp->SetVisibility(false,true);
             if (Out())
@@ -364,6 +391,7 @@ void AShadyportCharacter::UpdateState(float Dt)
             ShadyportRunnerAppearance::UpdateOwnerVisibility(*BodyMesh);
             BodyMesh->SetVisibility(true,true);
             GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+            Move->NetworkSmoothingMode=ENetworkSmoothingMode::Exponential;
             Move->SetMovementMode(MOVE_Walking);
             Move->MaxWalkSpeedCrouched=ShadyportLocomotion::CrouchSpeed;
         }

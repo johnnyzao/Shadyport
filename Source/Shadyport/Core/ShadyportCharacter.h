@@ -39,6 +39,7 @@ public:
     AShadyportCharacter(const FObjectInitializer& ObjectInitializer);
     int32 VisiblePack=0;
     virtual void Landed(const FHitResult& Hit) override;
+    virtual void PostNetReceiveLocationAndRotation() override;
     void ApplyImpactLoss(int32 Loss);
     float SprintSpeed() const;
     float ApplyPaceLimit(uint8 Mode);
