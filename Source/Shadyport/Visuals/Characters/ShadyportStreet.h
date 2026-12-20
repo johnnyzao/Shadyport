@@ -21,6 +21,8 @@ namespace ShadyportStreet
     inline constexpr int32 Heroes=4, InkSets=3, InkAreas=6, Tones=6, HairTones=30;
 
     bool Available();
+    bool RavenAvailable();
+    inline constexpr const TCHAR* RavenName=TEXT("Raven");
     // Choices of a field for one sex. Cut, beard, makeup, marks and ink start with "None".
     TArray<FOption> Options(int32 Field,int32 ForSex);
     int32 Limit(int32 Field,int32 ForSex);

@@ -23,7 +23,8 @@ void AShadyportGallery::StreetProbe()
     FString Folder;
     const bool bThumbs=FParse::Value(FCommandLine::Get(),TEXT("StreetThumbs="),Folder);
     const bool bOutfit=FParse::Value(FCommandLine::Get(),TEXT("StreetOutfitShots="),Folder);
-    if (bDone || (!bOutfit && !bThumbs && !FParse::Value(FCommandLine::Get(),TEXT("StreetShots="),Folder))) return;
+    const bool bRaven=FParse::Value(FCommandLine::Get(),TEXT("RavenShots="),Folder);
+    if (bDone || (!bRaven && !bOutfit && !bThumbs && !FParse::Value(FCommandLine::Get(),TEXT("StreetShots="),Folder))) return;
     const double Now=GetWorld()->GetTimeSeconds();
     if (Next==0) Next=Now+6;
     if (Now<Next || (!Step && !StreetRig)) return;
@@ -36,7 +37,40 @@ void AShadyportGallery::StreetProbe()
     if (Acts.IsEmpty())
     {
         if (!bOutfit) WearStreet(Street,0);
-        if (bOutfit)
+        if (bRaven)
+        {
+            const auto Verify=[this,Expect](bool Female)
+            {
+                auto* Mesh=StreetRig->GetSkeletalMeshAsset();
+                Expect(Mesh && Mesh->GetName()==(Female ? TEXT("SK_Fit12") : TEXT("SK_Rua_M")),TEXT("body"));
+                int32 Grooms=0;
+                for (USceneComponent* Child : StreetRig->GetAttachChildren())
+                {
+                    if (Child->ComponentHasTag(TEXT("RavenHair"))) ++Grooms;
+                    if (Female)
+                        if (auto* Part=Cast<USkeletalMeshComponent>(Child))
+                            Expect(!Part->GetSkeletalMeshAsset(),TEXT("legacy part"));
+                }
+                Expect(Grooms==int32(Female),TEXT("groom count"));
+            };
+            Acts.Add([this]{ WearStreet(Hero(0),0); OpenStreetSection(0); });
+            Acts.Add([this,Verify]{ Verify(false); StreetKey(EKeys::Right); });
+            Acts.Add([Shot,Verify]{ Verify(true); Shot(TEXT("raven"),true); });
+            Acts.Add([this]{ StreetKey(EKeys::Down); });
+            Acts.Add([Shot,Verify]{ Verify(true); Shot(TEXT("face"),true); });
+            Acts.Add([this]{ StreetKey(EKeys::Z); });
+            Acts.Add([this,Verify]{ Verify(false); WearStreet(Hero(3),0); });
+            Acts.Add([this,Verify,Expect]{
+                Verify(true);
+                FLook Received;
+                Expect(Unpack(Pack(Street),Received) && Received==Street,TEXT("replication"));
+                StreetKey(EKeys::Enter);
+                Expect(ShadyportStreet::Read()==Street,TEXT("saved profile"));
+                Action(EKeys::SpaceBar);
+            });
+            Acts.Add([Shot,Verify]{ Verify(true); Shot(TEXT("motion"),true); });
+        }
+        else if (bOutfit)
         {
             const auto Verify=[this,Expect](int32 Pieces)
             {
@@ -138,10 +172,16 @@ void AShadyportGallery::StreetProbe()
                     auto Look=Hero(S);
                     Look[F]=I;
                     ShadyportStreet::Apply(*StreetRig,Look);
+                    if (S && RavenAvailable())
+                    {
+                        Expect(StreetRig->ComponentHasTag(TEXT("Fit12Body")),TEXT("fixed female body"));
+                        Expect(StreetRig->GetAttachChildren().ContainsByPredicate([](const USceneComponent* Part)
+                            { return Part && Part->ComponentHasTag(TEXT("RavenHair")); }),TEXT("fixed female hair"));
+                    }
                     int32 Parts=0;
                     for (USceneComponent* Child : StreetRig->GetAttachChildren())
                         if (auto* Part=Cast<USkeletalMeshComponent>(Child)) Parts+=Part->GetSkeletalMeshAsset()!=nullptr;
-                    const int32 Wanted=int32(Look[Cut]>0)+int32(Look[Beard]>0 && Look[Beard]<Limit(Beard,S));
+                    const int32 Wanted=(S && RavenAvailable()) ? 0 : int32(Look[Cut]>0)+int32(Look[Beard]>0 && Look[Beard]<Limit(Beard,S));
                     if (Parts!=Wanted) Expect(false,*FString::Printf(TEXT("hair sex=%d field=%d choice=%d"),S,F,I));
                 }
                 ShadyportStreet::Apply(*StreetRig,Street);

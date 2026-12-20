@@ -10,6 +10,7 @@
 #include "Engine/Texture2D.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "MaterialShared.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
@@ -80,7 +81,14 @@ namespace
         0x775634,0x553d26,0x896043,0x704730,0x5a3626,0x3f2a1f,0x2f221a,0x1b1512,0xb16a38,0x9c4f31,
         0x7e3c31,0x693237,0x593544,0x453e4d,0x587a61,0x4a6a65,0x49606e,0x566084,0x685a78,0x6c4a60};
 
-    FString File() { return FPaths::ProjectSavedDir()/TEXT("Rua.ini"); }
+    FString File()
+    {
+#if !UE_BUILD_SHIPPING
+        FString Test;
+        if (FParse::Value(FCommandLine::Get(),TEXT("RavenShots="),Test)) return Test/TEXT("Rua.ini");
+#endif
+        return FPaths::ProjectSavedDir()/TEXT("Rua.ini");
+    }
 
     template<class T> T* Load(const FString& Path) { return LoadObject<T>(nullptr,*(Root+Path),nullptr,LOAD_NoWarn); }
     UTexture2D* Texture(const FString& Name) { return Load<UTexture2D>(FString(TEXT("Texturas/"))+Name); }
@@ -202,6 +210,38 @@ namespace
     }
 }
 
+// Evelyn “Raven” Mercer. Local editor content only, never cooked into the public build.
+bool RavenAvailable()
+{
+#if WITH_EDITOR
+    static const bool Installed=[]()
+    {
+        if (!FApp::CanEverRender() || IsRunningCommandlet() || IsRunningDedicatedServer()) return false;
+        // Source sheets and garment regressions target the archived customizable bodies.
+        FString Folder;
+        if (FParse::Value(FCommandLine::Get(),TEXT("StreetThumbs="),Folder) ||
+            FParse::Value(FCommandLine::Get(),TEXT("StreetOutfitShots="),Folder)) return false;
+        const FString Mount=TEXT("/FitLab/");
+        if (!FPackageName::MountPointExists(Mount))
+        {
+            FString Content=FPaths::Combine(FPlatformProcess::UserHomeDir(),
+                TEXT("Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/FitLab/Content/"));
+            FPaths::NormalizeDirectoryName(Content);
+            if (!FPaths::FileExists(Content/TEXT("SK_Fit12.uasset"))) return false;
+            FPackageName::RegisterMountPoint(Mount,Content+TEXT("/"));
+        }
+        for (const TCHAR* Name : {TEXT("SK_Fit12"),TEXT("Rigid12"),TEXT("M_RR12_Skin"),TEXT("M_RR12_Hair"),
+                                   TEXT("M_RR12_Eye_L"),TEXT("M_RR12_Eye_R")})
+            if (!FPackageName::DoesPackageExist(Mount+Name)) return false;
+        UClass* Type=LoadClass<UPrimitiveComponent>(nullptr,TEXT("/Script/HairStrandsCore.GroomComponent"));
+        return Type && Type->FindFunctionByName(TEXT("SetGroomAsset"));
+    }();
+    return Installed;
+#else
+    return false;
+#endif
+}
+
 bool Available()
 {
     static const bool bFound=FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_Rua_M")) &&
@@ -270,6 +310,7 @@ int32 Limit(int32 Field,int32 ForSex)
 const TCHAR* HeroName(int32 Index)
 {
     static const TCHAR* Names[Heroes]={TEXT("Inmate"),TEXT("Razor"),TEXT("Locksmith"),TEXT("Mohawk")};
+    if ((Index==1 || Index==3) && RavenAvailable()) return RavenName;
     return Names[FMath::Clamp(Index,0,Heroes-1)];
 }
 
@@ -341,7 +382,7 @@ FLook Shuffle()
     return Look;
 }
 
-double Height(const FLook& Look) { return Heights[Look[Sex]][Look[Body]]; }
+double Height(const FLook& Look) { return Look[Sex]==1 && RavenAvailable() ? 172.53 : Heights[Look[Sex]][Look[Body]]; }
 
 USkeletalMeshComponent* Spawn(AActor& Owner)
 {
@@ -361,7 +402,9 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
     Check(Look);
     const bool bWoman=Look[Sex]==1;
     const TCHAR* Letter=bWoman ? TEXT("F") : TEXT("M");
-    auto* Mesh=Load<USkeletalMesh>(FString(TEXT("SK_Rua_"))+Letter);
+    const bool bRaven=bWoman && RavenAvailable();
+    auto* Mesh=bRaven ? LoadObject<USkeletalMesh>(nullptr,TEXT("/FitLab/SK_Fit12.SK_Fit12"))
+                      : Load<USkeletalMesh>(FString(TEXT("SK_Rua_"))+Letter);
     if (!Mesh) return;
     if (Rig.GetSkeletalMeshAsset()!=Mesh)
     {
@@ -375,6 +418,53 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
             Rig.Stop();
         }
     }
+#if WITH_EDITOR
+    auto* Leader=Cast<USkeletalMeshComponent>(Rig.LeaderPoseComponent.Get());
+    auto& Mount=Leader ? *Leader : Rig;
+    UPrimitiveComponent* GroomPart=nullptr;
+    for (USceneComponent* Child : Mount.GetAttachChildren())
+        if (Child->ComponentHasTag(TEXT("RavenHair"))) GroomPart=Cast<UPrimitiveComponent>(Child);
+    if (bRaven)
+    {
+        Rig.ComponentTags.AddUnique(TEXT("Fit12Body"));
+        Rig.SetRelativeScale3D(FVector::OneVector);
+        Rig.ClearMorphTargets();
+        // Wait only on the portrait materials on a cold editor cache.
+        if (!Leader)
+            for (const FSkeletalMaterial& Slot : Mesh->GetMaterials())
+                if (Slot.MaterialInterface && Slot.MaterialInterface->IsCompiling())
+                    if (auto* Resource=Slot.MaterialInterface->GetMaterialResource(GMaxRHIShaderPlatform))
+                        Resource->FinishCompilation();
+        for (USceneComponent* Child : Mount.GetAttachChildren())
+            if (Child->ComponentHasTag(TEXT("RuaCorte")) || Child->ComponentHasTag(TEXT("RuaBarba")))
+                if (auto* Part=Cast<USkeletalMeshComponent>(Child)) Part->SetSkeletalMesh(nullptr);
+        if (!GroomPart)
+        {
+            const auto& Ref=Mount.GetSkeletalMeshAsset()->GetRefSkeleton();
+            const int32 Head=Ref.FindBoneIndex(TEXT("head"));
+            auto* Groom=LoadObject<UObject>(nullptr,TEXT("/FitLab/Rigid12.Rigid12"));
+            if (Head==INDEX_NONE || !Groom) return;
+            auto* Type=LoadClass<UPrimitiveComponent>(nullptr,TEXT("/Script/HairStrandsCore.GroomComponent"));
+            GroomPart=NewObject<UPrimitiveComponent>(Rig.GetOwner(),Type);
+            GroomPart->ComponentTags.Add(TEXT("RavenHair"));
+            GroomPart->ComponentTags.Add(WornTag);
+            GroomPart->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            GroomPart->SetGenerateOverlapEvents(false);
+            GroomPart->SetCanEverAffectNavigation(false);
+            GroomPart->SetOwnerNoSee(Mount.bOwnerNoSee);
+            GroomPart->SetupAttachment(&Mount,TEXT("head"));
+            const auto Rest=FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Head);
+            const FTransform Pivot(FRotator(0,90,0),FVector(0,-.16,-153.13));
+            GroomPart->SetRelativeTransform(Pivot*FTransform(Rest.GetRotation().Inverse()));
+            GroomPart->RegisterComponent();
+            GroomPart->ProcessEvent(GroomPart->FindFunctionChecked(TEXT("SetGroomAsset")),&Groom);
+            UE_LOG(LogTemp,Display,TEXT("RAVEN body=%s hair=%s match=%d"),*Mesh->GetName(),*Groom->GetName(),Leader!=nullptr);
+        }
+        return;
+    }
+    Rig.ComponentTags.Remove(TEXT("Fit12Body"));
+    if (GroomPart) GroomPart->DestroyComponent();
+#endif
     const FString FaceId=Id(Look,Face);
     Shape(Rig,TEXT("Corpo_"),Id(Look,Body));
     Shape(Rig,TEXT("Cara_"),FaceId);
@@ -491,6 +581,7 @@ FLook Read()
     int32 Fixed=0;
     if (FParse::Value(FCommandLine::Get(),TEXT("StreetHero="),Fixed)) return Pick(Hero(Fixed));
     if (FParse::Param(FCommandLine::Get(),TEXT("StreetPick"))) return Pick(Look);
+    if (FParse::Param(FCommandLine::Get(),TEXT("Fit12")) && RavenAvailable()) return Hero(1);
 #endif
     FConfigFile Profile;
     Profile.Read(File());

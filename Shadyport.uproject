@@ -12,6 +12,7 @@
   ],
   "Plugins": [
     { "Name": "ElectraPlayer", "Enabled": true },
+    { "Name": "HairStrands", "Enabled": true, "TargetAllowList": [ "Editor" ] },
     { "Name": "Niagara", "Enabled": true },
     { "Name": "Metasound", "Enabled": true },
     { "Name": "EnhancedInput", "Enabled": true },

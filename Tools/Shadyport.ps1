@@ -9,6 +9,7 @@ param(
     [switch]$Menu,
     [switch]$TestZone,
     [switch]$CarryLayers,
+    [switch]$Fit12,
     [switch]$Urus,
     [switch]$UrusLab,
     [switch]$BikePair,
@@ -22,6 +23,9 @@ param(
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
 $ErrorActionPreference='Stop'
+if ($Fit12 -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CityServer)) {
+    throw 'Use Live -TestZone -Fit12.'
+}
 if ($CarryLayers -and ($Action -ne 'Live' -or !$TestZone -or $Training)) {
     throw 'Use Live -TestZone -CarryLayers.'
 }
@@ -202,6 +206,13 @@ if ($Action -eq 'Live') {
         $testzoneMcp=if ($UrusLab) { 18595 } elseif ($CarryLayers) { 18596 } else { 18592 }
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
         if ($CarryLayers) { $options+=' -CarryLayers' }
+        if ($Fit12) {
+            $lab=Join-Path $HOME 'Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/FitLab'
+            foreach ($file in 'FitLab.uplugin','Content/SK_Fit12.uasset','Content/Rigid12.uasset') {
+                if (!(Test-Path -LiteralPath (Join-Path $lab $file))) { throw "Missing private Fit12 file $file" }
+            }
+            $options+=' -Fit12 -PLUGIN="' + (Join-Path $lab 'FitLab.uplugin') + '" -EnablePlugins=FitLab,HairStrands -ini:Engine:[/Script/Engine.RendererSettings]:r.SkinCache.CompileShaders=True'
+        }
         if ($Urus -or $UrusLab) { $options+=" -TestUrus" }
         if ($UrusLab) { $options+=" -UrusLab" }
         if ($BikePair) { $options+=' -BikePair -ExecCmds="Shadyport.DoorLineup"' }

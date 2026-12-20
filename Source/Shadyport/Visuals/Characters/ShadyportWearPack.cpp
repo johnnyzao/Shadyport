@@ -93,7 +93,15 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
     for (USceneComponent* Child : Driver.GetAttachChildren())
         if (IsValid(Child) && Child->ComponentHasTag(TEXT("ShadyportStreet"))) Street=Cast<USkeletalMeshComponent>(Child);
     const USkeletalMesh* Shown=Street ? Street->GetSkeletalMeshAsset() : nullptr;
-    const bool bWoman=Shown && Shown->GetName().EndsWith(TEXT("_F"));
+    USkeletalMesh* FittedStrap=nullptr;
+#if WITH_EDITOR
+    const bool bFit12=Shown && Street->ComponentHasTag(TEXT("Fit12Body"));
+    if (bFit12)
+        FittedStrap=LoadObject<USkeletalMesh>(nullptr,TEXT("/FitLab/SK_Fit12Strap.SK_Fit12Strap"),nullptr,LOAD_NoWarn);
+#else
+    constexpr bool bFit12=false;
+#endif
+    const bool bWoman=bFit12 || (Shown && Shown->GetName().EndsWith(TEXT("_F")));
     // The active body shape. The base mesh, with every shape at zero, is the athletic one.
     const TArrayView<const FDuffelBody> Bodies=bWoman ? MakeArrayView(Women) : MakeArrayView(Men);
     const FDuffelBody* Shape=&Bodies[0];
@@ -116,15 +124,25 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
         const int32 OwnBone=Own.FindRawBoneIndex(Mount);
         if (OwnBone!=INDEX_NONE) Rest.SetLocation(FAnimationRuntime::GetComponentSpaceTransformRefPose(Own,OwnBone).GetLocation());
     }
-    const FTransform Worn(FQuat::Identity,FVector(0.,-Shape->Back,bWoman ? WomanHeight : ManHeight),FVector(bWoman ? WomanSize : ManSize));
+    // Duffel.py places the rigid bag against the fitted back in the same rest pose as its strap.
+    const float Back=FittedStrap ? 12.664f : Shape->Back;
+    // Keep the high corner clear of the swinging arm. Both strap clips use this same offset.
+    const float Side=FittedStrap ? -2.35f : 0.f;
+    const FTransform Worn(FQuat::Identity,FVector(Side,-Back,bWoman ? WomanHeight : ManHeight),FVector(bWoman ? WomanSize : ManSize));
     SetRelativeTransform(Worn*Rest.Inverse());
 
     auto* Band=Strap.Get();
     if (!Band) return;
-    auto* Mesh=LoadObject<USkeletalMesh>(nullptr,bWoman ? TEXT("/Game/Shadyport/Equipamento/Saco/SK_Duffel_Strap_F") :
+    auto* Mesh=FittedStrap ? FittedStrap : LoadObject<USkeletalMesh>(nullptr,bWoman ? TEXT("/Game/Shadyport/Equipamento/Saco/SK_Duffel_Strap_F") :
         TEXT("/Game/Shadyport/Equipamento/Saco/SK_Duffel_Strap_M"));
     if (!Mesh) return;
-    if (Band->GetSkeletalMeshAsset()!=Mesh) Band->SetSkeletalMesh(Mesh);
+    if (Band->GetSkeletalMeshAsset()!=Mesh)
+    {
+        Band->SetSkeletalMesh(Mesh);
+#if WITH_EDITOR
+        if (bFit12) UE_LOG(LogTemp,Display,TEXT("FIT12 pack strap=%s back=%.3f"),*Mesh->GetName(),Back);
+#endif
+    }
     ShadyportStreet::Follow(*Band,Driver);
     for (const UMorphTarget* Morph : Mesh->GetMorphTargets())
         if (Morph) Band->SetMorphTarget(Morph->GetFName(),Morph->GetName().EndsWith(FString(TEXT("Corpo_"))+Shape->Shape) ? 1.f : 0.f);

@@ -2,6 +2,14 @@
 
 Personagens humanas do jogo, com corpo, rosto, cabelo, barba, maquilhagem, marcas e tatuagens à escolha. Foram feitas no Humanoit a partir da base MetaHuman.
 
+## Evelyn “Raven” Mercer
+
+O [registo da personagem](EvelynMercer.json) reserva o identificador `EvelynMercer` para a história. No Vestuário aparece como **Raven**. A base feminina tem um único aspeto, com a cicatriz, a tatuagem de coração, os olhos assimétricos e o cabelo prateado rígido da Fit 12. A vista de rosto permite inspecionar o resultado. O equipamento de partida continua separado.
+
+No Unreal Editor em Development, a montagem privada usa `~/Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/FitLab/Content`. O retrato local é `EvelynMercer.png` junto da pasta Content. Não distribuir estes ficheiros. Cada cliente com a base instalada interpreta o campo feminino do perfil e da rede como Raven, inclusive nos visuais femininos antigos e nos bots. O servidor continua a validar o formato existente. Sem a base privada, mantém-se o modelo Rua anterior. Os dados antigos só mudam ao guardar.
+
+Para verificar a troca, o rosto, a animação, o desfazer e a gravação, usar `-ShadyportWardrobe -RavenShots=<pasta de teste>` no mapa Menu. Esta prova escreve o perfil apenas na pasta de teste.
+
 ## Ficheiros só deste PC
 
 As malhas e as texturas derivam de um pacote licenciado e este repositório é público. Por isso, o Git ignora os FBX e PNG desta pasta e `Content/Shadyport/Pessoas/Rua/`. Sem esses ficheiros, as partidas mostram o corpo `SK_Ladrao` com braços simples em primeira pessoa e o Vestuário avisa que faltam as personagens. A cozedura também não os inclui por agora, por isso acontece o mesmo num pacote Windows. Antes de empacotar o jogo para distribuição, confirma a licença destes recursos.
