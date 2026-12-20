@@ -1,6 +1,7 @@
 // One dedicated Patio server and two separate clients. Only the fixture is
 // installed on the server. Both requests go through the owning client's hotbar.
 #include "Misc/DelayedAutoRegister.h"
+#include "UObject/UObjectHash.h"
 namespace
 {
     // The command line is not ready during static init of the monolithic (packaged) game: reading it here aborts.
@@ -82,8 +83,16 @@ void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
     auto* PC=Cast<AShadyportPlayerController>(World->GetFirstPlayerController());
     auto* Local=PC ? Cast<AShadyportCharacter>(PC->GetPawn()) : nullptr;
     if (!Local || !PC->FieldReady()) return;
+    const auto HasCase=[](AShadyportCharacter* Pawn)
+    {
+        const auto* Box=FindObjectFast<UStaticMeshComponent>(Pawn,TEXT("EstivaCase"));
+        return Box && Box->IsVisible() && Box->GetStaticMesh() &&
+            Box->GetStaticMesh()->GetFName()==TEXT("SM_Estiva_Case");
+    };
     if (!Local->East())
     {
+        static bool SawCase=false;
+        SawCase|=HasCase(Local);
         if (!Phase && PC->FieldShortcuts.Contains(KitId)) { At=Now+2; Phase=1; }
         if ((Phase==1 || Phase==3) && Now>=At)
         {
@@ -96,9 +105,10 @@ void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
         // Step away once the bonnet is fully up, so the observer sees the gesture under the open hood.
         if (Phase==2 && Now-At>3.6 && Now-At<4.) Local->AddMovementInput(FVector::ForwardVector,1.f,true);
         if (Phase==2 && Now-At>4.1 && !Local->Consuming && PC->FieldShortcuts.Contains(KitId)) { Phase=3; At=Now+2; }
-        if (Phase==4 && !Local->Consuming && !PC->FieldShortcuts.Contains(KitId))
+        if (Phase==4 && !Local->Consuming && !Local->bSupplyShown && !PC->FieldShortcuts.Contains(KitId))
         {
-            UE_LOG(LogTemp,Display,TEXT("REPAIR_NET PASS owner"));
+            UE_LOG(LogTemp,Display,TEXT("REPAIR_NET %s owner case=%d"),
+                SawCase && !HasCase(Local) ? TEXT("PASS") : TEXT("FAIL"),int(SawCase));
             Phase=5;
         }
         return;
@@ -139,6 +149,7 @@ void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
     }
     if (Angle>39 && Mechanic->Consuming==Estiva && Mechanic->DressedSupply==Estiva &&
         Mechanic->BodySupply && Mechanic->BodySupply->IsVisible() && Mechanic->BodySupply->GetStaticMesh() &&
+        Mechanic->BodySupply->GetStaticMesh()->GetFName()==TEXT("SM_Estiva") && HasCase(Mechanic) &&
         Mechanic->GetMesh()->IsVisible() && Car->Bonnet->IsVisible())
     {
         const FVector Hand=Mechanic->GetMesh()->GetSocketTransform(TEXT("hand_r"),RTS_Component).GetLocation();
@@ -148,7 +159,7 @@ void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
     if (!Car->bRepairHood && Angle<.1 && !Mechanic->Consuming && !Mechanic->bSupplyShown)
     {
         const bool Cancel=Phase==1;
-        const bool Ok=Samples>=3 && Travel>1 && Opening && Closing &&
+        const bool Ok=!HasCase(Mechanic) && Samples>=3 && Travel>1 && Opening && Closing &&
             (Cancel ? Car->Integrity==80 && Car->BrokenPanes : Car->Integrity==100 && !Car->BrokenPanes);
         UE_LOG(LogTemp,Display,TEXT("REPAIR_NET %s observer cancel=%d samples=%d hand_cm=%.2f opening=%d closing=%d integrity=%d"),
             Ok ? TEXT("PASS") : TEXT("FAIL"),int(Cancel),Samples,Travel,int(Opening),int(Closing),int(Car->Integrity));

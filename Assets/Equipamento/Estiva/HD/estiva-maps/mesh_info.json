@@ -1,0 +1,21 @@
+{
+ "frame": "x, up, depth (Blender X, Z, -Y)",
+ "bbox_size_m": [
+  0.322,
+  0.217,
+  0.1746
+ ],
+ "bbox_min_blender_m": [
+  -0.161,
+  -0.094,
+  -0.05
+ ],
+ "bbox": "scene",
+ "objects": [
+  "Driver.Blade"
+ ],
+ "bake_size": 2048,
+ "surface_m2": 0.68525,
+ "uv_coverage": 0.68735,
+ "meters_per_px": 0.0004875
+}

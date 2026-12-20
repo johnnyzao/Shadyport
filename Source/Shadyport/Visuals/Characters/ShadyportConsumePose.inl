@@ -34,7 +34,7 @@ namespace
 
     // Split the final grip into wrist bend and forearm roll. The two twist
     // bones are siblings of hand_r, so rotating the hand never drives them.
-    void SupportRepairWrist(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Wrist,double Weight)
+    void SupportRepairWrist(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Wrist,double Weight,bool bSupportHand=false)
     {
         const int32 Elbow=Ref.GetParentIndex(Wrist);
         if (!Pose.IsValidIndex(Elbow)) return;
@@ -47,12 +47,18 @@ namespace
         (Current*Neutral.Inverse()).GetNormalized().ToSwingTwist(Axis,Swing,Roll);
         const double Bend=Swing.GetAngle();
         const double Limit=FMath::DegreesToRadians(16.);
-        if (Bend>Limit)
+        // Keep each third of the axial rotation below 18 degrees.
+        Roll.EnforceShortestArcWith(FQuat::Identity);
+        const double RollLimit=FMath::DegreesToRadians(51.);
+        const bool ClampRoll=!bSupportHand && Roll.GetAngle()>RollLimit;
+        if (ClampRoll) Roll=FQuat::Slerp(FQuat::Identity,Roll,RollLimit/Roll.GetAngle());
+        if (Bend>Limit || ClampRoll)
         {
-            const FQuat Soft=FQuat::Slerp(FQuat::Identity,Swing,Limit/Bend);
+            const FQuat Soft=Bend>Limit ? FQuat::Slerp(FQuat::Identity,Swing,Limit/Bend) : Swing;
             const FQuat Goal=FQuat::Slerp(Current,Soft*Roll*Neutral,Weight).GetNormalized();
             TransformBranch(Pose,Ref,Wrist,Goal*Current.Inverse(),Pose[Wrist].GetLocation());
         }
+        if (bSupportHand) return;
         static const FName Helpers[]={TEXT("lowerarm_twist_02_r"),TEXT("lowerarm_twist_01_r")};
         for (int32 I=0;I<2;++I)
         {
@@ -110,6 +116,14 @@ namespace
         if (Gesture==ShadyportConsume::EGesture::None) return;
         const double Now=Runner.Clock();
         const float Weight=!Runner.Consuming ? 1.f : ShadyportConsume::Blend(Runner.ConsumeStart,Runner.ConsumeEnd,Now);
+        // Return the gaze towards the centre before the weapon carry takes over.
+        if (Gesture==ShadyportConsume::EGesture::Repair && Runner.Consuming && ShadyportConsume::RepairGASP())
+        {
+            const double Release=FMath::SmoothStep(.94,.985,double(ShadyportConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now)));
+            const int32 Neck=Ref.FindBoneIndex(TEXT("neck_01"));
+            if (Release>0. && Pose.IsValidIndex(Neck))
+                TransformBranch(Pose,Ref,Neck,FQuat(FVector::UpVector,FMath::DegreesToRadians(17.*Release)),Pose[Neck].GetLocation());
+        }
         if (Weight<=0.f) return;
         auto Hands=ShadyportConsume::Body(Gesture,!Runner.Consuming ? .35f : ShadyportConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now),
             Runner.Consuming ? Now-Runner.ConsumeStart : .5);
@@ -124,6 +138,8 @@ namespace
         if (Layered)
         {
             // Eyes lead the change of fastener. Unload the chest as the tool lifts.
+            // Lift the chin while leaning over the engine, keeping it off the upper chest.
+            Hands.HeadPitch-=13.*Work;
             Hands.HeadYaw+=Work*(6.-11.*Ramp(3.12,3.52));
             Hands.Bow-=Work*(3.*4.*Transfer*(1.-Transfer)+.28*Plane.Z);
             Hands.Twist=FMath::Lerp(double(Hands.Twist),22.-6.*Transfer,.36*Work*(1.-Transfer));

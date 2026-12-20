@@ -11,6 +11,7 @@
 #include "ShadyportAlpha.h"
 #include "ShadyportCasings.h"
 #include "ShadyportCar.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "ShadyportCaldeira.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -838,19 +839,36 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         }
         else bOk=!Runner->Downed() && !Runner->Out() && Runner->HP==100 && Pouch.Num()==1 && !Runner->CarriesSyringe();
     }
-    else if (Verb==TEXT("bastilhamenu") && Parts.Num()==2 && !Controller.FieldOpen())
+    else if ((Verb==TEXT("estivamenu") || Verb==TEXT("bastilhamenu")) && Parts.Num()==2 && !Controller.FieldOpen())
     {
         auto& Menu=Controller.AdminMenu();
         Menu.RefreshCatalog();
         Menu.Tab=FShadyportAdminMenu::Gear;
-        const auto Item=ShadyportTrade::Plate;
+        const bool bPlate=Verb==TEXT("bastilhamenu");
+        const auto Item=bPlate ? ShadyportTrade::Plate : ShadyportTrade::Estiva;
         Menu.Query=ShadyportTrade::ItemName(Item);
         Menu.Filter();
         Menu.SetOpen(Controller,true);
         UTexture* Card=nullptr;
         bOk=Menu.Visible.Num()==1 &&
             ShadyportStudio::Photo(ShadyportStudio::Gear(Item),Card)==ShadyportStudio::EState::Ready &&
-            Card && Card->GetFName()==TEXT("T_Supply_Bastilha_Card");
+            Card && Card->GetFName()==(bPlate ? TEXT("T_Supply_Bastilha_Card") : TEXT("T_Supply_Estiva_Card"));
+    }
+    else if (Verb==TEXT("estiva") && Parts.Num()==3)
+    {
+        const auto View=Controller.FieldView();
+        const auto* Kit=Named(View.Pack,ShadyportTrade::ItemName(ShadyportTrade::Estiva));
+        bool Box=false,Tool=false;
+        for (auto* Part:TInlineComponentArray<UStaticMeshComponent*>(Runner))
+        {
+            if (!Part->IsVisible() || !Part->GetStaticMesh()) continue;
+            const FName Model=Part->GetStaticMesh()->GetFName();
+            Box|=Model==TEXT("SM_Estiva_Case") && Part->GetCollisionEnabled()==ECollisionEnabled::NoCollision;
+            Tool|=Model==TEXT("SM_Estiva");
+        }
+        if (Parts[2]==TEXT("icon")) bOk=Kit && Kit->Icon && Kit->Icon->GetPathName()==TEXT("/Game/Shadyport/Equipamento/Estiva/HD/T_Field_13.T_Field_13");
+        if (Parts[2]==TEXT("active")) bOk=Box && Tool;
+        if (Parts[2]==TEXT("clear")) bOk=!Box && !Tool;
     }
     else if (Verb==TEXT("yarddeath") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
     {
@@ -905,6 +923,15 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     {
         Runner->HP=FMath::Clamp(FCString::Atoi(*Parts[2]),1,100);
         bOk=true;
+    }
+    else if (Verb==TEXT("estivacar") && Parts.Num()==2 && !Controller.FieldOpen())
+    {
+        // Keep the fixture on the playable Patio floor, beside the player's actual spawn.
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        TestCar=Runner->GetWorld()->SpawnActor<AShadyportCar>(Runner->GetActorLocation()+FVector(0,200,-28),
+            FRotator::ZeroRotator,Params);
+        if (TestCar.IsValid() && TestCar->SelectFleetCar(1)) { TestCar->Integrity=45; bOk=true; }
     }
     else if (Verb==TEXT("repair") && Parts.Num()==2 && PlaceCar(Controller,*Runner,true))
     {

@@ -2108,6 +2108,16 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             const double Free=Rest*(1.-ShootWeight);
             const double Weight[2]={Free,Free};
             SkinClearance.Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Worn,Weight,GetWorld()->GetDeltaSeconds());
+            // The outgoing weapon pose can still bend the wrist after the repair IK during the blend.
+            if (Repair)
+            {
+                const auto& Skeleton=Mesh->GetRefSkeleton();
+                const int32 RepairHand=Skeleton.FindBoneIndex(TEXT("hand_r"));
+                if (RepairHand>0) SupportRepairWrist(GetEditableComponentSpaceTransforms(),Skeleton,RepairHand,1.);
+                const int32 BraceHand=Skeleton.FindBoneIndex(TEXT("hand_l"));
+                if (BraceHand>0 && Runner->PerspectiveOptions.PreferredSide()<0.f)
+                    SupportRepairWrist(GetEditableComponentSpaceTransforms(),Skeleton,BraceHand,Rest,true);
+            }
         }
     }
     // The actor may have turned since the last update. Hold the eased heading, not the offset.

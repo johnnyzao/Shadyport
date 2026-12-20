@@ -7,6 +7,8 @@
 #include "ShadyportSnortClip.h"
 #include "ShadyportMedkit.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Components/CapsuleComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/UObjectHash.h"
 #include "Camera/CameraComponent.h"
@@ -24,6 +26,55 @@ namespace
         Part->SetGenerateOverlapEvents(false);
         Part->RegisterComponent();
         return Part;
+    }
+
+    // The existing replicated repair timer owns both props. Place the closed case
+    // once per use, independently of the hand, so turning does not drag it around.
+    void RepairCase(AShadyportCharacter& Runner, bool Active)
+    {
+        static const FName Name(TEXT("EstivaCase"));
+        auto* Case=FindObjectFast<UStaticMeshComponent>(&Runner,Name);
+        if (!Active)
+        {
+            if (Case && Case->GetStaticMesh())
+            {
+                Case->SetVisibility(false);
+                Case->SetStaticMesh(nullptr);
+            }
+            return;
+        }
+        if (Case && Case->GetStaticMesh()) return;
+        UWorld* World=Runner.GetWorld();
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(EstivaGround),false,&Runner);
+        const FVector Origin=Runner.GetActorLocation();
+        const FVector Right=Runner.GetActorRightVector();
+        const FVector Forward=Runner.GetActorForwardVector();
+        for (const FVector& Offset : {Right*55.,-Right*55.,-Forward*52.})
+        {
+            const FVector At=Origin+Offset;
+            FHitResult Hit;
+            if (!World->LineTraceSingleByChannel(Hit,At,At-FVector(0,0,165),ECC_Visibility,Query) ||
+                Hit.ImpactNormal.Z<.85 || FMath::Abs(Hit.ImpactPoint.Z-(Origin.Z-Runner.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()))>22.) continue;
+            const FVector Up=Hit.ImpactNormal;
+            const FQuat Rotation=FRotationMatrix::MakeFromZY(Up,-Forward).ToQuat();
+            if (World->OverlapBlockingTestByChannel(Hit.ImpactPoint+Up*9.,Rotation,ECC_Visibility,
+                FCollisionShape::MakeBox(FVector(16.2,9.5,8.2)),Query)) continue;
+            auto* Mesh=LoadObject<UStaticMesh>(nullptr,
+                TEXT("/Game/Shadyport/Equipamento/Estiva/HD/SM_Estiva_Case.SM_Estiva_Case"));
+            if (!Mesh) return;
+            if (!Case)
+            {
+                Case=NewObject<UStaticMeshComponent>(&Runner,Name);
+                Case->SetCanEverAffectNavigation(false);
+                Case->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Case->SetGenerateOverlapEvents(false);
+                Case->RegisterComponent();
+            }
+            Case->SetWorldLocationAndRotation(Hit.ImpactPoint,Rotation);
+            Case->SetStaticMesh(Mesh);
+            Case->SetVisibility(true);
+            return;
+        }
     }
 
     // Cocaine: the bag rides hand_r as recorded from the study, the pinch of powder sits in the
@@ -82,6 +133,8 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
     const uint8 Item=ShowConsumeGesture() ? SupplyInHand() : 0;
     const auto Gesture=ShadyportConsume::For(Item);
     const bool bUsing=Gesture!=ShadyportConsume::EGesture::None;
+    if (Gesture==ShadyportConsume::EGesture::Repair || DressedSupply==ShadyportTrade::Estiva)
+        RepairCase(*this,Gesture==ShadyportConsume::EGesture::Repair && !bRagdoll && OnFootNow());
     const bool bKit=Gesture==ShadyportConsume::EGesture::Kit && !bRagdoll && OnFootNow();
     const bool bCostelas=(bKit || bSupplyShown) && ShadyportMedkit::Props(*this,bKit,
         bKit ? ShadyportConsume::Progress(ConsumeStart,ConsumeEnd,Clock()) : 0.);
@@ -140,7 +193,7 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
         if (!Axis.IsNearlyZero())
         {
             const FTransform Socket=Body.GetSocketTransform(BodySupply->GetAttachSocketName());
-            const FVector Handle=Knuckle-2.1*Along+4.05*Normal;
+            const FVector Handle=Knuckle-2.1*Along+3.48*Normal;
             // The centre of the 11 cm handle is 6.5 cm behind the mesh origin.
             const FQuat ToolFrame=FRotationMatrix::MakeFromZX(Axis,Along).ToQuat();
             BodySupply->SetRelativeScale3D(FVector(.9375,.9375,1.));

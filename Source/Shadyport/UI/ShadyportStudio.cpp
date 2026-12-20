@@ -490,6 +490,8 @@ namespace ShadyportStudio
     {
         using namespace ShadyportTrade;
         if (Id==Plate) return Card(TEXT("/Game/Shadyport/Equipamento/Bastilha/T_Supply_Bastilha_Card.T_Supply_Bastilha_Card"));
+        if (Id==Estiva)
+            return Card(TEXT("/Game/Shadyport/Equipamento/Estiva/HD/T_Supply_Estiva_Card.T_Supply_Estiva_Card"));
         if (Id==Seringa) return Mesh(TEXT("/Game/Shadyport/Equipamento/Seringa/SM_Seringa.SM_Seringa"));
         if (Id==Cocaine) return Mesh(TEXT("/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine.SM_Cocaine"));
         if (Id>=Bica && Id<=Calafate)

@@ -425,9 +425,9 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
     case Conserva: Look={Round,TEXT("M_steel"),FVector(.075,.075,.10),FVector(3,0,4),FRotator(0,0,0)}; break;
     case Posto:    Look={Cube,TEXT("M_red"),FVector(.20,.07,.14),FVector(3,-2,6),FRotator(0,0,0)}; break;
     case Estiva:
-        // The kit's screwdriver (Assets/Equipamento/Estiva/modelar.py): 24 cm standing in Z, the palm on the
+        // The kit's screwdriver (Assets/Equipamento/Estiva/exportar_hd.py): 24 cm standing in Z, the palm on the
         // bottom of the handle and the blade above the fist; the steel bar stays as fallback.
-        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Estiva/SM_Estiva.SM_Estiva")))
+        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Estiva/HD/SM_Estiva.SM_Estiva")))
         {
             Holder->SetStaticMesh(Mesh);
             Holder->EmptyOverrideMaterials();

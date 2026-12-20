@@ -215,6 +215,8 @@ struct FShadyportPoseMotionTest
         const auto Begin=[&]()
         {
             At=Now; Shot=0;
+            if (FParse::Param(FCommandLine::Get(),TEXT("PoseRepairLeft")))
+                R.PerspectiveOptions.ShoulderMode=ShadyportSettings::EShoulderMode::Left;
             R.SetActorLocationAndRotation(Start,FRotator::ZeroRotator,false,nullptr,ETeleportType::ResetPhysics);
             R.GetCharacterMovement()->StopMovementImmediately();
             PC->SetControlRotation(FRotator::ZeroRotator);
@@ -226,19 +228,29 @@ struct FShadyportPoseMotionTest
         {
             static const bool WristView=FParse::Param(FCommandLine::Get(),TEXT("PoseRepairWrist"));
             const FVector Look=R.GetActorLocation()+(WristView ? FVector(44,14,2) : FVector(45,0,10));
+            static const bool CaseView=FParse::Param(FCommandLine::Get(),TEXT("PoseRepairCase"));
             if (WristView) Lens->GetCameraComponent()->SetFieldOfView(15);
             const FVector Offset=WristView ? FVector(25,190,20) : FVector(0,-330,25);
-            Lens->SetActorLocationAndRotation(Look+Offset,(-Offset).Rotation());
+            if (CaseView)
+            {
+                const FVector Eye(-110,165,80);
+                Lens->SetActorLocationAndRotation(Start+FVector(0,55,-86)+Eye,(-Eye).Rotation());
+            }
+            else Lens->SetActorLocationAndRotation(Look+Offset,(-Offset).Rotation());
             if (PC->GetViewTarget()!=Lens.Get()) PC->SetViewTarget(Lens.Get());
         }
         else if (PC->GetViewTarget()!=&R) PC->SetViewTarget(&R);
         // The trade tick ends a use it did not start, so the use is set again every frame.
-        const double Age=Now-At-Lead;
+        // UpdateRig runs before the skeletal mesh tick. The visible bones and
+        // attachments still represent the previous request, including the last frame.
+        static double RequestedAge=-1.;
+        const double Age=RequestedAge;
+        RequestedAge=Now-At-Lead;
         if (TestCar.IsValid())
-            TestCar->UpdateHood(0.f,false,float(FMath::Clamp(FMath::Min(Age/.95,(Use+.72-Age)/.72),0.,1.)));
+            TestCar->UpdateHood(0.f,false,float(FMath::Clamp(FMath::Min(RequestedAge/.95,(Use+.72-RequestedAge)/.72),0.,1.)));
         R.ConsumeStart=At+Lead;
         R.ConsumeEnd=R.ConsumeStart+Use;
-        R.Consuming=Age>=0. && Age<Use ? uint8(ShadyportTrade::Estiva) : 0;
+        R.Consuming=RequestedAge>=0. && RequestedAge<Use ? uint8(ShadyportTrade::Estiva) : 0;
         if (Age>=0. && Age<Use && Pass==0)
         {
             auto* Body=CastChecked<UShadyportBodyMesh>(R.GetMesh());
@@ -271,7 +283,7 @@ struct FShadyportPoseMotionTest
             ++Shot;
         }
         if (Age<Use+.4) return;
-        if (++Pass<=1) { Begin(); return; }
+        if (++Pass<=1) { RequestedAge=-1.; Begin(); return; }
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST PASS repair_pose"));
         FPlatformMisc::RequestExit(false);
     }

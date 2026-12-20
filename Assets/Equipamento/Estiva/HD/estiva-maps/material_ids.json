@@ -1,0 +1,155 @@
+{
+ "encoding": "material_id.png red = id / 255",
+ "entries": [
+  {
+   "id": 1,
+   "object": "Driver.Blade",
+   "slot": 0,
+   "material": "Blade",
+   "color": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "metallic": 0.0,
+   "roughness": 0.4,
+   "alpha": 1.0,
+   "transmission": 0.0
+  },
+  {
+   "id": 2,
+   "object": "Driver.Blade",
+   "slot": 1,
+   "material": "Blue",
+   "color": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "metallic": 0.0,
+   "roughness": 0.4,
+   "alpha": 1.0,
+   "transmission": 0.0
+  },
+  {
+   "id": 3,
+   "object": "Driver.Blade",
+   "slot": 2,
+   "material": "Dark",
+   "color": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "metallic": 0.0,
+   "roughness": 0.4,
+   "alpha": 1.0,
+   "transmission": 0.0
+  },
+  {
+   "id": 4,
+   "object": "Driver.Blade",
+   "slot": 3,
+   "material": "Steel",
+   "color": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "metallic": 0.0,
+   "roughness": 0.4,
+   "alpha": 1.0,
+   "transmission": 0.0
+  },
+  {
+   "id": 5,
+   "object": "Driver.Blade",
+   "slot": 4,
+   "material": "Rubber",
+   "color": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "metallic": 0.0,
+   "roughness": 0.4,
+   "alpha": 1.0,
+   "transmission": 0.0
+  },
+  {
+   "id": 6,
+   "object": "Driver.Blade",
+   "slot": 5,
+   "material": "Shoe",
+   "color": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "metallic": 0.0,
+   "roughness": 0.4,
+   "alpha": 1.0,
+   "transmission": 0.0
+  },
+  {
+   "id": 7,
+   "object": "Driver.Blade",
+   "slot": 6,
+   "material": "Tab",
+   "color": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "metallic": 0.0,
+   "roughness": 0.4,
+   "alpha": 1.0,
+   "transmission": 0.0
+  },
+  {
+   "id": 8,
+   "object": "Driver.Blade",
+   "slot": 7,
+   "material": "Coral",
+   "color": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "metallic": 0.0,
+   "roughness": 0.4,
+   "alpha": 1.0,
+   "transmission": 0.0
+  },
+  {
+   "id": 9,
+   "object": "Driver.Blade",
+   "slot": 8,
+   "material": "Ferrule",
+   "color": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "metallic": 0.0,
+   "roughness": 0.4,
+   "alpha": 1.0,
+   "transmission": 0.0
+  },
+  {
+   "id": 10,
+   "object": "Driver.Blade",
+   "slot": 9,
+   "material": "Silver",
+   "color": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "metallic": 0.0,
+   "roughness": 0.4,
+   "alpha": 1.0,
+   "transmission": 0.0
+  }
+ ]
+}
