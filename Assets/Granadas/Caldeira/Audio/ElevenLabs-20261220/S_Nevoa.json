@@ -1,0 +1,11 @@
+{
+  "text": "One smoke grenade venting. Solid hollow metal pop immediately blooms into a broad soft rush of dense rolling smoke, warm low air turbulence falling gently into silence. Close realistic isolated game sound effect. Clean onset, natural tail, no ringing, music, voices or background.",
+  "duration_seconds": 3.5,
+  "prompt_influence": 0.45,
+  "model_id": "eleven_text_to_sound_v2",
+  "loop": false,
+  "provider": "ElevenLabs",
+  "request_id": null,
+  "credits": "38",
+  "sha256_mp3": "6df3450ec5fb949e24f516970ae025ddbfa663587104a9752c36bf0eab7a44c6"
+}

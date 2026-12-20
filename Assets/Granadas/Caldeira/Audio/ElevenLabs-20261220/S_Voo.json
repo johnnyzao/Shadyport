@@ -1,0 +1,11 @@
+{
+  "text": "A single palm-sized heavy canister thrown fast past the listener, short low aerodynamic swish with a soft flutter of displaced air. No impact or explosion. Close realistic isolated game sound effect. Clean onset, natural tail, no ringing, music, voices or background.",
+  "duration_seconds": 0.65,
+  "prompt_influence": 0.45,
+  "model_id": "eleven_text_to_sound_v2",
+  "loop": false,
+  "provider": "ElevenLabs",
+  "request_id": null,
+  "credits": "7",
+  "sha256_mp3": "cf48eff844d234e3ef9ffd20f1484f33211bf89dcfd72a194441b249ab85a52e"
+}

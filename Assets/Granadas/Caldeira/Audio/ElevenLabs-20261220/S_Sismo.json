@@ -1,0 +1,11 @@
+{
+  "text": "Single outdoor fragmentation grenade detonation. Instant hard concussive crack and compact chesty low pressure punch, tiny grit patter fading fast with one short natural outdoor reflection. Close realistic isolated game sound effect. Clean onset, natural tail, no ringing, music, voices or background.",
+  "duration_seconds": 2.2,
+  "prompt_influence": 0.45,
+  "model_id": "eleven_text_to_sound_v2",
+  "loop": false,
+  "provider": "ElevenLabs",
+  "request_id": null,
+  "credits": "24",
+  "sha256_mp3": "a406e97fbe0895e61cbf7629b3de9a3a277a38667e148f8e1002207c393bd06d"
+}

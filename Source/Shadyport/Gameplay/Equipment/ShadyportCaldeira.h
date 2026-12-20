@@ -30,6 +30,7 @@ public:
     AShadyportCloud();
     virtual void PostNetInit() override;
     void Launch(AShadyportCharacter& Player,uint8 Type,FVector Velocity);
+    UFUNCTION(NetMulticast, Reliable) void PlayThrowCue(FVector_NetQuantize10 Point,bool bImpact);
     virtual void Tick(float Dt) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UPROPERTY(Replicated) uint8 Kind=0;

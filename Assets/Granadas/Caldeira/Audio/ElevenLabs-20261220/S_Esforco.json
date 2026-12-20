@@ -1,0 +1,11 @@
+{
+  "text": "One short human exertion breath as a person forcefully throws an object. A single chest-driven breathy huff of air through parted lips, low and warm, close natural human foley. No words, no shouting, no inhale, no object sounds. Close dry isolated game sound effect. Immediate clear onset, natural tail, no music or background.",
+  "duration_seconds": 0.75,
+  "prompt_influence": 0.5,
+  "model_id": "eleven_text_to_sound_v2",
+  "loop": false,
+  "provider": "ElevenLabs",
+  "request_id": null,
+  "credits": "8",
+  "sha256_mp3": "62728e1edc0625c64a1ec3b67fd2333fa6e1bdf32c46c663de578f9d13750feb"
+}

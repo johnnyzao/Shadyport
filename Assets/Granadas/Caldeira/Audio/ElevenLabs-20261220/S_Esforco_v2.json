@@ -1,0 +1,11 @@
+{
+  "text": "Air only. A single short forceful puff of breath blown out through slightly parted lips under physical effort, like blowing out a candle in one quick push from the chest. Pure unvoiced turbulent air, soft broadband FFFFF air texture, strong initial rush fading quickly. Close dry foley. No vocal cords, no pitch, no grunt, no gasp, no inhale, no speech, no background.",
+  "duration_seconds": 0.7,
+  "prompt_influence": 0.65,
+  "model_id": "eleven_text_to_sound_v2",
+  "loop": false,
+  "provider": "ElevenLabs",
+  "request_id": null,
+  "credits": "8",
+  "sha256_mp3": "6675cc4d87d80ecd7e48fcc84133845a6ddf5bafb4569ee81def3b57ff697989"
+}

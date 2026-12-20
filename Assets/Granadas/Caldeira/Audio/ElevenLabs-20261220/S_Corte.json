@@ -1,0 +1,11 @@
+{
+  "text": "A single bullet cutting a tiny channel through a dense smoke cloud. Very short muted airy zip, snapping into a faint puff of suction. Air only, no gunshot or impact. Close realistic isolated game sound effect. Clean onset, natural tail, no ringing, music, voices or background.",
+  "duration_seconds": 0.5,
+  "prompt_influence": 0.45,
+  "model_id": "eleven_text_to_sound_v2",
+  "loop": false,
+  "provider": "ElevenLabs",
+  "request_id": null,
+  "credits": "6",
+  "sha256_mp3": "8ae11f9fd6e50812ccd303cd9bc439981803c97c0a3878bd4273c1c400314b5e"
+}

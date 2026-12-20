@@ -1,0 +1,11 @@
+{
+  "text": "One flashbang detonation. Immediate bright dry whip crack over a tight blunt pressure pop, very short airy decay. Tamed treble, no tinnitus tone or bass rumble. Close realistic isolated game sound effect. Clean onset, natural tail, no ringing, music, voices or background.",
+  "duration_seconds": 1.25,
+  "prompt_influence": 0.45,
+  "model_id": "eleven_text_to_sound_v2",
+  "loop": false,
+  "provider": "ElevenLabs",
+  "request_id": null,
+  "credits": "14",
+  "sha256_mp3": "baeb1bc422ddbbd45fff6e100e7e0c2e923f573cde94448f4e8d38a752e4d6f5"
+}

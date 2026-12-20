@@ -50,7 +50,7 @@ namespace
             Paths.Emplace(AssetPath(FString(Id)+TEXT("_HD")));
             Paths.Emplace(AssetPath(FString(TEXT("S_"))+Id));
         }
-        for (auto Id:{TEXT("M_MareDensa_HD"),TEXT("M_Brilho"),TEXT("S_Corte"),TEXT("S_Voo")})
+        for (auto Id:{TEXT("M_MareDensa_HD"),TEXT("M_Brilho"),TEXT("S_Corte"),TEXT("S_Esforco"),TEXT("S_Impacto")})
             Paths.Emplace(AssetPath(Id));
         Requested=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths),
             FStreamableDelegate(),FStreamableManager::DefaultAsyncLoadPriority,true).IsValid();
@@ -85,7 +85,7 @@ namespace
     {
         return FMath::SmoothStep(A,B,T);
     }
-    void RouteAudio(const AShadyportCloud& Cloud,const TCHAR* Cue,float Volume)
+    void RouteAudio(const AShadyportCloud& Cloud,const TCHAR* Cue,float Volume,const FVector& Point)
     {
         if (Cloud.GetNetMode()==NM_DedicatedServer) return;
         auto* PC=Cloud.GetWorld()->GetFirstPlayerController();
@@ -94,12 +94,16 @@ namespace
         FRotator Facing;
         PC->GetPlayerViewPoint(Eyes,Facing);
         const auto* P=Cast<AShadyportCharacter>(PC->GetPawn());
-        float Distance=FVector::Dist(Cloud.GetActorLocation(),Eyes);
+        float Distance=FVector::Dist(Point,Eyes);
         if (Distance>3800) return;
         float Level=Volume*FMath::Square(1.f-Distance/3800.f);
         if (P && P->BlindUntil>P->Clock())Level*=.54f;
         if (auto* S=Resource<USoundWave>(FString(TEXT("S_"))+Cue))
-            UGameplayStatics::PlaySoundAtLocation(&Cloud,S,Cloud.GetActorLocation(),Level);
+        {
+            UGameplayStatics::PlaySoundAtLocation(&Cloud,S,Point,Level);
+            if (FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
+                UE_LOG(LogTemp,Display,TEXT("CALDEIRA_AUDIO %s %s level=%.3f"),*Cloud.GetName(),*S->GetName(),Level);
+        }
     }
 }
 const TCHAR* Caldeira::Label(int32 Kind)
@@ -277,6 +281,7 @@ void AShadyportCharacter::ReleaseUtility(uint8 Slot)
     if (!Cloud) return;
     Cloud->ReleasedAt=Now;
     Cloud->Launch(*this,Slot-1,CastVelocity(*this,AimDir));
+    Cloud->PlayThrowCue(HandPoint,false);
 #if !UE_BUILD_SHIPPING
     if (FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
         UE_LOG(LogTemp,Display,TEXT("GrenadeRelease hand=%s spawn=%s gap=%.3f swing=%.3f"),
@@ -434,6 +439,10 @@ void AShadyportCloud::Launch(AShadyportCharacter& Player,uint8 Type,FVector Velo
     SetLifeSpan(9.f);
     ForceNetUpdate();
 }
+void AShadyportCloud::PlayThrowCue_Implementation(FVector_NetQuantize10 Point,bool bImpact)
+{
+    RouteAudio(*this,bImpact ? TEXT("Impacto") : TEXT("Esforco"),1.f,Point);
+}
 void AShadyportCloud::Fly(float Dt)
 {
     FCollisionQueryParams Params(SCENE_QUERY_STAT(CaldeiraFlight),false,this);
@@ -444,7 +453,10 @@ void AShadyportCloud::Fly(float Dt)
         constexpr double Step=FlightStep;
         FlightRemainder-=Step;
         FVector Position=GetActorLocation();
-        const bool bEnd=AdvanceFlight(*GetWorld(),Params,Kind,Step,FlightTimeout,Elapsed,Position,Travel);
+        FHitResult Contact;
+        const bool bEnd=AdvanceFlight(*GetWorld(),Params,Kind,Step,FlightTimeout,Elapsed,Position,Travel,&Contact);
+        if (Contact.IsValidBlockingHit() && Contact.ImpactNormal.Z>.53)
+            PlayThrowCue(Contact.ImpactPoint,true);
 #if !UE_BUILD_SHIPPING
         if (bEnd && FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
             UE_LOG(LogTemp,Display,TEXT("GrenadeRange distance=%.2f time=%.3f"),FVector::Dist2D(Position,FVector(Origin)),Elapsed);
@@ -586,7 +598,6 @@ void AShadyportCloud::Present(double Now)
     {
         bShown=true;
         Item->SetStaticMesh(Model(Kind));
-        if (ActiveAt<0) RouteAudio(*this,TEXT("Voo"),.63f);
     }
     if (ActiveAt<0)
     {
@@ -649,7 +660,7 @@ void AShadyportCloud::Present(double Now)
         bPopped=true;
         Item->SetVisibility(Kind==Mist || Kind>=Flare);
         Item->SetRelativeLocationAndRotation(FVector(0,0,8),FRotator::ZeroRotator);
-        if (Age<.8) RouteAudio(*this,IDs[Kind],.86f);
+        if (Age<.8) RouteAudio(*this,IDs[Kind],.86f,Origin);
         auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube"));
         Volume->SetStaticMesh(Cube);
         Volume->SetWorldLocationAndRotation(Origin+FVector(0,0,190),FRotator::ZeroRotator);
@@ -688,7 +699,7 @@ void AShadyportCloud::Present(double Now)
         Material->SetScalarParameterValue(TEXT("Blast"),BlastAt<0?-10.f:BurstAge);
         Material->SetVectorParameterValue(TEXT("CutPoint"),FLinearColor(CutPoint.X,CutPoint.Y,CutPoint.Z));
         Material->SetVectorParameterValue(TEXT("CutDir"),FLinearColor(CutDir.X,CutDir.Y,CutDir.Z));
-        if (ShotAt>LastCut && Now-ShotAt<.4){RouteAudio(*this,TEXT("Corte"),.49f); LastCut=ShotAt;}
+        if (ShotAt>LastCut && Now-ShotAt<.4){RouteAudio(*this,TEXT("Corte"),.49f,GetActorLocation()); LastCut=ShotAt;}
     }
     float Power=0;
     if (Kind==Shock || Kind==Light)Power=6600*FMath::Exp(-6*T);
