@@ -9,13 +9,13 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 
-static FAutoConsoleCommand LedgeTestCommand(TEXT("Shadyport.TestLedge"),TEXT("Check drop, road and wall in standalone Patio."),
+static FAutoConsoleCommand LedgeTestCommand(TEXT("Shadyport.TestLedge"),TEXT("Check drop, road and wall in standalone TestZone."),
     FConsoleCommandDelegate::CreateLambda([](){
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
         {
             UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
             if (!W || !W->HasBegunPlay()) return true;
-            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Patio"))) return false;
+            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("TestZone"))) return false;
             const FVector Base=FShadyportBlock::Origin+FVector(1800,-4600,550);
             auto Box=[&](FVector Centre,FVector Half)
             {

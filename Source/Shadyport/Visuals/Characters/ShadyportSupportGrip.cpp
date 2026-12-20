@@ -14,18 +14,18 @@ namespace
     struct FSupportGrip { double X, Yaw, Roll, Y, Z, A, B, Swing, Power=4.; };
     bool Grip(int32 Design,FSupportGrip& Out)
     {
-        // Breaker (final M4: quad rail X 26..40, Y +-3.7, Z 9.8..17.3), Crag (stock X 29..40, Y +-3.1,
-        // Z 3.3..9.9, behind the bipod), Dune and Riptide (handguard Y +-3, Z 8.8..14.5, ahead of the hand stop)
-        // Basalt (handguard X 25..47, Y +-3.4, Z 6.5..16.5, held from the side: the drum is
+        // MK4-A (final M4: quad rail X 26..40, Y +-3.7, Z 9.8..17.3), AWX (stock X 29..40, Y +-3.1,
+        // Z 3.3..9.9, behind the bipod), KA-47 and VX-9 (handguard Y +-3, Z 8.8..14.5, ahead of the hand stop)
+        // GR-12 (handguard X 25..47, Y +-3.4, Z 6.5..16.5, held from the side: the drum is
         // 20 cm wide and the forearm only clears it on the outside)
-        // Brine (fore-end X 32.4..50.4, Y +-3.53, Z -3.4..3)
-        // and Northwind (handguard X 12..21, Y +-3.14, Z 3.75..10) hold the handguard;
+        // R-880 (fore-end X 32.4..50.4, Y +-3.53, Z -3.4..3)
+        // and MX7 (handguard X 12..21, Y +-3.14, Z 3.75..10) hold the handguard;
         // an empty entry (A=0) leaves the support hand free.
         static const FSupportGrip Grips[]={{33.3,20.,10.,.09,13.52,3.7,3.76,30.},{},{35.5,20.,10.,0.,-.2,3.53,3.2,30.},
             {33.,20.,10.,0.,6.6,3.1,3.3,30.},
             {31.,20.,10.,0.,5.52,3.01,3.1,30.},{17.,20.,10.,0.,6.85,3.14,3.1,30.},{36.,20.,60.,0.,11.45,3.4,5.,0.},
             {35.,20.,10.,0.,11.65,2.97,2.87,30.},
-            // Not weapons: the Basalt's drum (a cylinder, hence Power 2) and its charging handle, for the reload.
+            // Not weapons: the GR-12's drum (a cylinder, hence Power 2) and its charging handle, for the reload.
             {19.,0.,80.,0.,-2.75,10.1,9.9,20.,2.},{32.,0.,90.,-4.,14.,2.2,1.2,40.}};
         if (Design<0 || Design>=UE_ARRAY_COUNT(Grips) || Grips[Design].A<=0) return false;
         Out=Grips[Design];

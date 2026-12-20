@@ -36,7 +36,7 @@ namespace ShadyportNametags
     // Player names: 3 to 10 letters, numbers, _ or - (the same rule as Services/Guilds validAlias).
     enum : int32 { MinName=3, MaxName=10 };
     FString CleanName(const FString& Wanted,int32 PlayerId);
-    // Test zone bots: a random street name and, five times in six, a random guild (server only).
+    // TestZone bots: a random street name and, five times in six, a random guild (server only).
     void DressBot(AShadyportPlayerState& Bot);
     // Network check driven by -ShadyportNametagTest (Tests/ShadyportNametagTest.cpp).
     void TestTick(APlayerController& PC,AShadyportCharacter& Self);

@@ -6,12 +6,12 @@ O gesto do jogo é o **Ombro** (`Shadyport.Medkit 2`, `Content/Shadyport/Motion/
 
 A alternativa B aplica a parte superior do corpo sobre a locomoção e prende o estojo à mão esquerda e a compressa à direita. A dobradiça segue a caixa. O invólucro acompanha a compressa até à mordida. O relógio replicado de consumo dá a fase nas duas durações. O código de apresentação deixa as mãos livres durante o disparo e oculta as peças quando o gesto é interrompido.
 
-## Comparar no Pátio da Foz
+## Comparar na TestZone
 
-Na raiz, com o editor Development compilado, abre o Pátio e usa o script em PowerShell.
+Na raiz, com o editor Development compilado, abre a TestZone e usa o script em PowerShell.
 
 ```powershell
-.\Tools\Shadyport.ps1 Live -Patio
+.\Tools\Shadyport.ps1 Live -TestZone
 .\Tools\Atelier\Medkit.ps1 B
 .\Tools\Atelier\Medkit.ps1 A
 ```
@@ -27,7 +27,7 @@ python Tools/Testar.py -n 1 -- Tests/medkit.py output/posto-corrida --speed 560 
 python Tools/Testar.py -n 1 -- Tests/medkit.py output/posto-sprint --speed 850 --heavy --skin
 ```
 
-Usa uma pasta nova por execução. O ensaio força o relógio no Pátio para capturar a pose, verificar a presença das quatro peças e a sua remoção, e medir a pele com `--skin`. Não exercita o inventário, a cura do servidor nem a replicação.
+Usa uma pasta nova por execução. O ensaio força o relógio na TestZone para capturar a pose, verificar a presença das quatro peças e a sua remoção, e medir a pele com `--skin`. Não exercita o inventário, a cura do servidor nem a replicação.
 
 ## Sincronização a rever
 

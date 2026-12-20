@@ -1,4 +1,4 @@
-"""Compare the repair overlay against a 60 Hz GASP run in the same Patio fixture."""
+"""Compare the repair overlay against a 60 Hz GASP run in the same TestZone fixture."""
 import sys
 from pathlib import Path
 

@@ -28,8 +28,8 @@ O Blender e o GLB organizam o carro em 77 objetos, com 14 ra�zes correspondentes
 - `Tests/Lambo.ps1 -DebugGame -Panels` faz uma inspeção estática com portas, capô e mala abertos. Confirma visualmente que o forro acompanha cada porta e que não ficam faixas de chapa no vão. Não mede a animação de abertura.
 - `Tests/Lambo.ps1 -DebugGame -Reference` e `Tests/Lambo.ps1 -DebugGame -RegentReference` capturam, em execuções separadas, o Maré GT e o Regente para comparação.
 - `Tests/Lambo.ps1 -DebugGame -Tyres` mostra cada pneu, com as rodas dianteiras viradas a 32 graus para cada lado.
-- `Tests/Lambo.ps1 -DebugGame -CloseUp` captura os encaixes da carroçaria em pormenor no Pátio.
-- `Tests/Lambo.ps1 -DebugGame -Inspect` captura a frente, o lado e a traseira antes e depois de uma amolgadela no Pátio.
-- `Tests/Lambo.ps1 -DebugGame` verifica as peças móveis em andamento. Para jogar, usa -TestLambo no Pátio local com administrador ou escolhe Lambo em K na base.
+- `Tests/Lambo.ps1 -DebugGame -CloseUp` captura os encaixes da carroçaria em pormenor na TestZone.
+- `Tests/Lambo.ps1 -DebugGame -Inspect` captura a frente, o lado e a traseira antes e depois de uma amolgadela na TestZone.
+- `Tests/Lambo.ps1 -DebugGame` verifica as peças móveis em andamento. Para jogar, usa -TestLambo na TestZone local com administrador ou escolhe Lambo em K na base.
 
 A separação das portas, do capô e da mala recorta os triângulos nos planos de cada painel. O exportador interpola as coordenadas UV e verifica a conservação da área em cada face de origem. Os frisos assentam nas mesmas arestas, no referencial da peça móvel. O vão traseiro alarga depois das entradas de ar, deixando os respetivos rebordos fixos. As paredes dos dois compartimentos assentam no contorno dos cortes e permanecem no carro. Os quatro vidros, os frisos e os compartimentos interiores são aproximações. A redução foi feita no Blender, sem Smart Mesh do Tripo.

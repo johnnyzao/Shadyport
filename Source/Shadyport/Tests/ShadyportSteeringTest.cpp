@@ -117,7 +117,7 @@ namespace
     }
 
 
-    // Isolated two-player Patio sessions only. The client drives through
+    // Isolated two-player TestZone sessions only. The client drives through
     // normal input and both peers inspect their own rendered driver.
     void RoadTrial(UWorld* World,const FString& Mode)
     {
@@ -202,14 +202,14 @@ namespace
 
     void TestSteering(const TArray<FString>& Args,UWorld* World)
     {
-        if (World && Args.Num()==2 && Args[0]==TEXT("road") && World->GetMapName().EndsWith(TEXT("Patio")) &&
+        if (World && Args.Num()==2 && Args[0]==TEXT("road") && World->GetMapName().EndsWith(TEXT("TestZone")) &&
             FParse::Param(FCommandLine::Get(),TEXT("RenderOffscreen")) &&
             (World->GetNetMode()==NM_Standalone || World->GetNetMode()==NM_ListenServer || World->GetNetMode()==NM_Client))
         {
             RoadTrial(World,Args[1]);
             return;
         }
-        if (!World || World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("Patio")) ||
+        if (!World || World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("TestZone")) ||
             !World->GetGameViewport() || Args.Num()!=1) return;
         auto* PC=World->GetFirstPlayerController();
         auto* Runner=PC ? Cast<AShadyportCharacter>(PC->GetPawn()) : nullptr;
@@ -230,7 +230,7 @@ namespace
     }
 
     FAutoConsoleCommandWithWorldAndArgs SteeringTest(TEXT("Shadyport.TestSteering"),
-        TEXT("Parked driver in Patio. Test left (-1), centre (0) or right (1) and release automatically."),
+        TEXT("Parked driver in TestZone. Test left (-1), centre (0) or right (1) and release automatically."),
         FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&TestSteering));
 }
 #endif

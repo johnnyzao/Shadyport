@@ -29,4 +29,4 @@ O FBX reaberto no Blender 4.5.15 tem 13 828 triângulos. O Unreal 5.9 Developmen
 
 A preview 3D foi aprovada no Chrome. A validação da morte e do saque em rede no Unreal está pendente.
 
-O teste de rede usa uma sala local do Pátio. Para exercitar a regra de morte de quem tem base, ativa temporariamente essa condição só durante a chamada a Eliminate. Esvazia as provisões do observador para haver espaço e pede o acesso e a transferência pelos RPC do inventário. A sala Alpha normal continua a repor o kit. O teste não altera as regras da sala nem grava uma base.
+O teste de rede usa uma sala local da TestZone. Para exercitar a regra de morte de quem tem base, ativa temporariamente essa condição só durante a chamada a Eliminate. Esvazia as provisões do observador para haver espaço e pede o acesso e a transferência pelos RPC do inventário. A sala Alpha normal continua a repor o kit. O teste não altera as regras da sala nem grava uma base.

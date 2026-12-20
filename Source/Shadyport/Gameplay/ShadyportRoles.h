@@ -21,7 +21,7 @@ namespace ShadyportRoles
     bool Enlisted();
     void SetEnlisted(bool bEnlisted);
 
-    // The yard and the Alpha-Tester rooms: full kit, no mask needed, nothing saved.
+    // The TestZone and the Alpha-Tester rooms: full kit, no mask needed, nothing saved.
     bool FreeRules(const UWorld* World);
     // Firing, throwing, robbing shops and opening loot containers. Always true under free rules.
     bool CanUseWeapons(const AShadyportCharacter& Runner);

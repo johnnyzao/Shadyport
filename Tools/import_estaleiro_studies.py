@@ -19,7 +19,7 @@ SOURCE = Path(os.environ.get(
 ))
 DESTINATION = "/Game/Shadyport/Audio"
 NAME_PATTERN = re.compile(
-    r"Estaleiro_[AB]_(?:Vaga|Salina)_(?:In|Out)_"
+    r"Estaleiro_[AB]_(?:MK4A|R880)_(?:In|Out)_"
     r"(?:Shot[123]|Reload|Equip)\.wav$"
 )
 

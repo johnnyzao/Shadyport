@@ -6,7 +6,7 @@ O Shadyport arranca com a bolinha original: 8 px a 1920 × 1080, com contorno at
 
 O ponto pequeno de 4 px ao apontar pela mira da arma saiu com a primeira pessoa a 18 de dezembro de 2026 ([arquivo](../Futuro/PrimeiraPessoa/README.md)). Os códigos guardam ainda esses campos, para os códigos já partilhados continuarem válidos, mas o jogo ignora-os. Novas funcionalidades não mudam esta predefinição nem a escolha guardada pelo jogador.
 
-Na luneta da Crag, o retículo próprio (linhas finas, marcas e ponto vermelho) substitui a mira do jogador enquanto ele aponta. O aviso de aliado continua a aparecer, se estiver ligado. A escolha guardada não muda.
+Na luneta da AWX, o retículo próprio (linhas finas, marcas e ponto vermelho) substitui a mira do jogador enquanto ele aponta. O aviso de aliado continua a aparecer, se estiver ligado. A escolha guardada não muda.
 
 ## O que se pode mudar
 

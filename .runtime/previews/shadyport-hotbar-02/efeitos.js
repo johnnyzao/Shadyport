@@ -23,14 +23,14 @@ const X='<svg class="x" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></sv
 const BAG='<svg viewBox="0 0 24 24"><path d="M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6"/><rect x="5" y="6" width="14" height="15" rx="4"/><path d="M9 13h6M9 16.5h6"/></svg>'
 
 // Silhuetas dos slots dedicados vazios: a forma real de uma espingarda, de uma pistola, de uma granada e de um kit.
-const GHOST=['<img class="ghost" src="armas/Breaker.png" alt="">','<img class="ghost" src="armas/Ember.png" alt="">',X,X,
+const GHOST=['<img class="ghost" src="armas/MK4A.png" alt="">','<img class="ghost" src="armas/PX9S.png" alt="">',X,X,
  grenade('g'),shape(HEAL,'g')]
 
 const LOADS={
- full:[{img:'armas/Breaker.png',name:'Breaker',mag:24},{img:'armas/Ember.png',name:'Ember',mag:10},
+ full:[{img:'armas/MK4A.png',name:'MK4-A',mag:24},{img:'armas/PX9S.png',name:'PX9-S',mag:10},
   {img:'itens/18.png',name:'Cocaine',count:3},{img:'itens/19.png',name:'Armor plate',count:5},
   {svg:true,name:'HE grenade',count:2},{img:'itens/17.png',name:'Station 9',count:5}],
- arms:[{img:'armas/Breaker.png',name:'Breaker',mag:24},{img:'armas/Ember.png',name:'Ember',mag:10},null,null,null,null],
+ arms:[{img:'armas/MK4A.png',name:'MK4-A',mag:24},{img:'armas/PX9S.png',name:'PX9-S',mag:10},null,null,null,null],
  none:[null,null,null,null,null,null]
 }
 

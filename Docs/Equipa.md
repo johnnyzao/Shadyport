@@ -10,7 +10,7 @@ A cor do nome mostra a relação com quem lê no momento do envio. A equipa apar
 
 O histórico local guarda as últimas 100 mensagens recebidas durante a sessão. O limite é de 180 caracteres por mensagem e o servidor aceita um envio a cada 600 ms.
 
-Para verificar o isolamento, usa `python -B Tests/chat.py --render` com o ShadyportEditor DebugGame compilado. O teste abre três processos no Pátio da Foz e atribui grupos de teste no anfitrião. Verifica o acesso, as entregas, as cores e os rascunhos. A validação criptográfica dos passes pertence aos testes de [guildas](Guildas.md).
+Para verificar o isolamento, usa `python -B Tests/chat.py --render` com o ShadyportEditor DebugGame compilado. O teste abre três processos na TestZone e atribui grupos de teste no anfitrião. Verifica o acesso, as entregas, as cores e os rascunhos. A validação criptográfica dos passes pertence aos testes de [guildas](Guildas.md).
 
 ## Baía · Windows 0.4.0
 
@@ -20,7 +20,7 @@ Mantém a pasta `Windows` completa. Abre `Shadyport.exe`, escolhe **Jogar** e se
 
 ## Alpha-Tester
 
-A sala do Pátio da Foz aceita até quatro jogadores. Os dois primeiros são adversários. Todos nascem e regressam dentro do mesmo círculo, entre os balcões de carros e de equipamento e virados para os lugares de entrega. Cada vida começa com 10 segundos de proteção, que acaba se disparares ou lançares uma granada. **F5** também conta como uma vida nova. Recebes o mesmo kit da Zona de Testes: duas armas equipadas, duas na mochila, colete cheio, 5 placas, 3 kits médicos, 3 kits de reparação, 10 doses de cocaína e 1 seringa. Na sala, a espingarda (Breaker) e a pistola (Ember) equipadas são lendárias. O kit é reposto a cada regresso. O cofre e a base ficam fora da partida.
+A sala da TestZone aceita até quatro jogadores. Os dois primeiros são adversários. Todos nascem e regressam dentro do mesmo círculo, entre os balcões de carros e de equipamento e virados para os lugares de entrega. Cada vida começa com 10 segundos de proteção, que acaba se disparares ou lançares uma granada. **F5** também conta como uma vida nova. Recebes o mesmo kit da TestZone: duas armas equipadas, duas na mochila, colete cheio, 5 placas, 3 kits médicos, 3 kits de reparação, 10 doses de cocaína e 1 seringa. Na sala, a espingarda (MK4-A) e a pistola (PX9-S) equipadas são lendárias. O kit é reposto a cada regresso. O cofre e a base ficam fora da partida.
 
 **Treino na sala** (teclas predefinidas)
 

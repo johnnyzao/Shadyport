@@ -28,7 +28,7 @@ def run(folder):
             address = '/Game/Shadyport/Maps/PortoGaia?Admin?Simulacao?Profile=1'
             flags = []
         else:
-            address = '/Game/Shadyport/Maps/Patio?Admin?Parque?listen' if i == 0 else f'127.0.0.1:{port}'
+            address = '/Game/Shadyport/Maps/TestZone?Admin?Parque?listen' if i == 0 else f'127.0.0.1:{port}'
             address += f"?Profile={int(i != 1)}"
             flags = [f'-port={port}', '-MULTIHOME=127.0.0.1'] if i == 0 else []
         processes.append(launch_game([
@@ -55,7 +55,7 @@ def run(folder):
         while time.monotonic()<end:
             if func(): return
             time.sleep(.2)
-        raise AssertionError([last(i,'SHADYPORT_HUD ')+' '+last(i,'SHADYPORT_PATIO_STATE ') for i in range(len(processes))])
+        raise AssertionError([last(i,'SHADYPORT_HUD ')+' '+last(i,'SHADYPORT_TESTZONE_STATE ') for i in range(len(processes))])
 
     def send(i,command):
         temp=folder/f'{i}.tmp'
@@ -105,9 +105,9 @@ def run(folder):
             return
         for i,profile in enumerate([1,0,1]):
             launch(i)
-            wait(lambda: f'profile={profile} ' in last(i,'SHADYPORT_PATIO_STATE '),130)
+            wait(lambda: f'profile={profile} ' in last(i,'SHADYPORT_TESTZONE_STATE '),130)
             print('Connected',i,profile,flush=True)
-        wait(lambda: all('humans=3' in last(i,'SHADYPORT_PATIO_STATE ') for i in range(3)))
+        wait(lambda: all('humans=3' in last(i,'SHADYPORT_TESTZONE_STATE ') for i in range(3)))
         send(2,'aim')
         wait(shared)
         print('Police only, same coordinates',marks(),flush=True)

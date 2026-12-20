@@ -381,7 +381,7 @@ void AShadyportGallery::Action(FKey K)
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BLOCK menu=1"));
                 LeaveMenu([](AShadyportGallery& G)
                 {
-                    UGameplayStatics::OpenLevel(&G,TEXT("/Game/Shadyport/Maps/Patio"),true,
+                    UGameplayStatics::OpenLevel(&G,TEXT("/Game/Shadyport/Maps/TestZone"),true,
                         TEXT("Admin?Parque?Profile=1?Kit"));
                 });
             }

@@ -1,4 +1,4 @@
-"""Check continuous Dune contact through N in a 60 Hz SwitchSkin dump.
+"""Check continuous KA-47 contact through N in a 60 Hz SwitchSkin dump.
 
 Run Tests/carry_fall.py --handoff --output output/<new folder> to capture.
 Use alongside pele.py, which checks penetration and the rest of the pose.
@@ -37,19 +37,19 @@ def frames(data):
     while pos < len(data):
         case, design, age, _, count = struct.unpack_from('<16s4f', data, pos)
         pos += 32
-        dune = None
+        ka47 = None
         for _ in range(int(count)):
             name, *pose = struct.unpack_from('<32s10f', data, pos)
             pos += 72
-            if name.rstrip(b'\0') == b'SM_Dune' and design == 4:
-                dune = pose
+            if name.rstrip(b'\0') == b'SM_KA47' and design == 4:
+                ka47 = pose
         n = int(struct.unpack_from('<f', data, pos)[0])
         start = pos + 4
         pos = start + 12*n
         pos += 4 + 48*int(struct.unpack_from('<f', data, pos)[0])
         if pos > len(data):
             raise ValueError('Truncated capture')
-        yield case.rstrip(b'\0').decode(), age, dune, start, n
+        yield case.rstrip(b'\0').decode(), age, ka47, start, n
 
 
 def check(folder, expected):
@@ -65,7 +65,7 @@ def check(folder, expected):
         elif key != 'bones':
             bones.append(key)
     vertices, faces = [], []
-    for line in (folder / 'prop_SM_Dune.txt').read_text().splitlines():
+    for line in (folder / 'prop_SM_KA47.txt').read_text().splitlines():
         kind, *coords = line.split()
         if kind == 'v':
             vertices.append(list(map(float, coords)))
@@ -84,7 +84,7 @@ def check(folder, expected):
             for j in range(i-4, i+31):
                 case, age, pose, start, size = rows[j]
                 if not pose or n != size or case not in ('switch', 'switch_l'):
-                    raise ValueError(('Missing Dune or body', j))
+                    raise ValueError(('Missing KA-47 or body', j))
                 if j > i-4 and abs(age - rows[j-1][1] - 1/60) > .0001:
                     raise ValueError(('Missing 60 Hz sample', j))
                 if case != rows[i if j >= i else i-1][0]:

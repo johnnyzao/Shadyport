@@ -121,7 +121,7 @@ void AShadyportPlayerController::CashTick(AShadyportCharacter& Runner)
             if (Current.Save()) Wallet=Current;
             return;
         }
-        if (!World->GetMapName().EndsWith(TEXT("Patio"))) { CashStart=-1; return; }
+        if (!World->GetMapName().EndsWith(TEXT("TestZone"))) { CashStart=-1; return; }
         if (!AdminMode() || !FieldReady()) return;
         CashStart=-1;
         CashBalance=Cap;

@@ -25,9 +25,9 @@ try {
     if (!$held) { throw 'Unreal queue timeout' }
     if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "Port $Port busy" }
     $dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/respawn-net-'+[guid]::NewGuid().ToString('N')))).FullName
-    # -Listen: the attacker hosts an alpha Pátio room, as players do; otherwise a dedicated server.
-    if ($Listen) { Start-Peer server "/Game/Shadyport/Maps/Patio?listen?Alpha?Profile=0 -game -RenderOffscreen -windowed -ResX=960 -ResY=540 -port=$Port -MULTIHOME=127.0.0.1 -ExecCmds=`"t.MaxFPS 45`"" }
-    else { Start-Peer server "/Game/Shadyport/Maps/Patio?Admin?Parque -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1" }
+    # -Listen: the attacker hosts an alpha TestZone room, as players do; otherwise a dedicated server.
+    if ($Listen) { Start-Peer server "/Game/Shadyport/Maps/TestZone?listen?Alpha?Profile=0 -game -RenderOffscreen -windowed -ResX=960 -ResY=540 -port=$Port -MULTIHOME=127.0.0.1 -ExecCmds=`"t.MaxFPS 45`"" }
+    else { Start-Peer server "/Game/Shadyport/Maps/TestZone?Admin?Parque -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1" }
     $end=(Get-Date).AddSeconds(180)
     do {
         Start-Sleep -Seconds 1

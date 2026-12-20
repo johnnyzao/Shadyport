@@ -19,7 +19,7 @@ Em desenvolvimento, `Tools/Atelier/Reparar.ps1 GASP` seleciona o estudo e
 `Tools/Atelier/Reparar.ps1 Original` seleciona o gesto antigo. Usar `-Port` para
 escolher uma única sessão Live. A opção de arranque `-RepairGASP` força a base GASP.
 
-No Pátio da Foz, usar `-ShadyportPoseMotionTest -PoseRepair -PoseRepairCar -RepairGASP -UseFixedTimeStep -FPS=60`
+Na TestZone, usar `-ShadyportPoseMotionTest -PoseRepair -PoseRepairCar -RepairGASP -UseFixedTimeStep -FPS=60`
 com `-PoseSkin=<pasta>` e `-PoseShots=<pasta>` em output. O teste força o gesto
 e o capô do Maré GT, sem consumir inventário. Verificar os 360 fotogramas com
 `Tests/amplitudes.py` e `Tests/pele.py`. A correção da postura em repouso acompanha a mistura do gesto. O solver dos braços permanece ativo até as mãos se afastarem das coxas e volta a atuar na saída. A correção do pescoço também se aplica em repouso com a variante ligada. A versão por camadas com o pulso corrigido foi aprovada e é a predefinição.
@@ -56,7 +56,7 @@ Na sessão Live usar `Tools/Atelier/Reparar.ps1 GASPALS -Port 18594` e
 `Tools/Atelier/Reparar.ps1 GASP -Port 18594` para comparar. Para o teste
 automatizado usar as camadas predefinidas e, na referência, `-ExecCmds="Shadyport.RepairLayers 0"`. Comparar duas
 exportações com `python Tests/repair_layers.py <gasp> <camadas>`.
-No Maré GT, Pátio a 60 Hz, a separação máxima do pulso esquerdo no apoio
+No Maré GT, TestZone a 60 Hz, a separação máxima do pulso esquerdo no apoio
 passou de 9,10 a 0,00 cm em espaço da malha. No direito passou de 21,63 a
 5,74 cm e de 15,85 a 4,86 cm nos dois intervalos medidos. A medição do
 pulso não mede contacto da ponta da chave com o motor.

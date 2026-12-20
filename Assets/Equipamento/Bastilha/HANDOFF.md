@@ -12,5 +12,5 @@ Conceito do jogador e modelo V3 aprovado em 20 de dezembro de 2026. A Carvão fi
 Khronos GLB sem erros nem avisos. Testes no motor em Tests/bastilha.py e Tests/placas_rede.py, sempre através de Tools/Testar.py com 1 e 3 instâncias respetivamente.
 
 ### Resultado na raiz
-Unreal Development de 20 de dezembro de 2026. BASTILHA_IMPORT e BASTILHA_VERIFY passaram. Tests/bastilha.py passou no Pátio com inventário, atalho 3, malha em uso, consumo, 25 de proteção e cartão único no K. Capturas e logs em output/Bastilha01/use/. Idiomas passou com 1755 textos.
+Unreal Development de 20 de dezembro de 2026. BASTILHA_IMPORT e BASTILHA_VERIFY passaram. Tests/bastilha.py passou na TestZone com inventário, atalho 3, malha em uso, consumo, 25 de proteção e cartão único no K. Capturas e logs em output/Bastilha01/use/. Idiomas passou com 1755 textos.
 PlatePose registou id 19 ok 1 nas quatro passagens a solo e nas quatro do anfitrião, com libertação 15 em ambos. O teste agregado falhou no artigo 18 e o cliente remoto excedeu o tempo limite. Em placas_rede o perfil iniciou sem mochila nem colete. Validação dos cinco coletes e inspeção visual dos contactos em rede pendentes. Logs em output/plate-f0d7fadb48434b7188d7cbccd7edb441 e output/Bastilha01/rede.log.

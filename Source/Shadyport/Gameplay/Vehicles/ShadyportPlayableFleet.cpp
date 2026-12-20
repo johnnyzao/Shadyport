@@ -353,9 +353,9 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         MotorParts.Add(Piece);
     }
     PrepareFleetPanels(Sources);
-    // Prepare the moving panels during yard delivery, before the first interaction.
+    // Prepare the moving panels during TestZone delivery, before the first interaction.
     // City traffic builds them on demand so parked cars do not retain extra meshes.
-    if (bRender && Variant >= 1 && Variant <= 6 && GetWorld()->GetMapName().EndsWith(TEXT("Patio")))
+    if (bRender && Variant >= 1 && Variant <= 6 && GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
     {
         SideDoorVisual = MakeShared<FShadyportSideDoors>();
         if (!SideDoorVisual->Build(Variant,*Body,FleetParts)) ResetSideDoors();

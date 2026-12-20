@@ -1,4 +1,4 @@
-"""Exercise the Dune carry during an actual fall, landing and shoulder change in Patio.
+"""Exercise the KA-47 carry during an actual fall, landing and shoulder change in TestZone.
 
 python Tools/Testar.py -n 1 -- Tests/carry_fall.py --output output/my-fall
 The same capture can be passed to pele.py for the full surface check.
@@ -13,12 +13,12 @@ import sys
 import tempfile
 import time
 
-from field_inventory import ROOT, YARD, Probe, engine_editor
+from field_inventory import ROOT, TESTZONE, Probe, engine_editor
 from shadyport_output import capture_directory
 
 
 def fall(probe, shoulder, jump):
-    # The Baia road probe places the player above lower ground in Patio.
+    # The Baia road probe places the player above lower ground in TestZone.
     # This is intentional here. A flat equipment-switch test must not use it.
     if jump:
         probe.key("SpaceBar", True)
@@ -29,7 +29,7 @@ def fall(probe, shoulder, jump):
     else:
         state = probe.run("road")
     if state["design"] != 4:
-        raise AssertionError(("Dune expected", state))
+        raise AssertionError(("KA-47 expected", state))
     # A busy editor can already be descending when it acknowledges key-up.
     # Use that observed velocity before waiting for a later probe.
     falling = released if jump else state
@@ -62,11 +62,11 @@ def check_models(folder, side):
             names = [stream.read(72)[:32].rstrip(b"\0") for _ in range(int(size))]
             for width in (12, 48):
                 stream.seek(width * int(struct.unpack("<f", stream.read(4))[0]), 1)
-            if design == 4 and b"SM_Dune" in names:
+            if design == 4 and b"SM_KA47" in names:
                 counts[case.rstrip(b"\0").decode()] += 1
         if stream.tell() != (folder / "skin.bin").stat().st_size:
             raise ValueError("Incomplete frame")
-    print("Visible Dune frames", counts, flush=True)
+    print("Visible KA-47 frames", counts, flush=True)
     expected = {"right": ["switch"], "left": ["switch_l"], "both": list(counts)}
     if min(counts[key] for key in expected[side]) < 4:
         raise AssertionError("Missing shoulder coverage")
@@ -77,7 +77,7 @@ def main():
     parser.add_argument("--output", type=capture_directory, required=True)
     parser.add_argument("--project", type=Path, default=ROOT / "Shadyport.uproject")
     parser.add_argument("--control", action="store_true", help="Run the default A carry")
-    parser.add_argument("--jump", action="store_true", help="Jump over the yard floor instead of the road drop")
+    parser.add_argument("--jump", action="store_true", help="Jump over the TestZone floor instead of the road drop")
     parser.add_argument("--fixed-step", action="store_true", help="Sample at 1/60 s even when rendering is slow")
     parser.add_argument("--handoff", action="store_true", help="Switch shoulders twice on flat ground at 60 Hz")
     parser.add_argument("--side", choices=["right", "left", "both"], default="both")
@@ -96,7 +96,7 @@ def main():
         port = reservation.getsockname()[1]
     with tempfile.TemporaryDirectory(dir=folder) as user:
         process = subprocess.Popen([
-            engine_editor(), args.project.resolve(strict=True), YARD, "-game", "-RenderOffscreen",
+            engine_editor(), args.project.resolve(strict=True), TESTZONE, "-game", "-RenderOffscreen",
             f"-SwitchSkin={folder}", "-PoseFullSkin", *([] if args.control else ["-CarryLayers"]),
             f"-ini:GameUserSettings:[Shadyport.MatchSettings]:ShoulderSide={int(args.side == 'left')}",
             "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended", "-NoSteam",
@@ -113,7 +113,7 @@ def main():
             probe.run("state", timeout=240)
             probe.until(lambda s: s["ready"] and s["view"] == 0, "inventory ready")
             if args.handoff:
-                probe.until(lambda s: s["design"] == 4, "Dune missing")
+                probe.until(lambda s: s["design"] == 4, "KA-47 missing")
                 wait_skin(folder, process, 60)
                 for _ in range(2):
                     probe.tap("N")

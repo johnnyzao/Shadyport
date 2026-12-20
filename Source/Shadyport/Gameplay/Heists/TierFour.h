@@ -67,7 +67,7 @@ namespace BahiaHeists
     void RollTierFour(int SiteId, int Box, Random Rand, Add Put)
     {
         if (!TierFourBox(SiteId, Box).Cells) return;
-        constexpr int Ember = 33, Anchor = 40, Watch = 65, Cash = 67, PistolAmmo = 80;
+        constexpr int PX9S = 33, DesertHawk = 40, Watch = 65, Cash = 67, PistolAmmo = 80;
         constexpr int Phone = 115, Ring = 117, Necklace = 120, Coins = 122;
         constexpr int Diamonds = 125, Gold = 130, Evidence = 133;
         if (SiteId == 35)
@@ -88,7 +88,7 @@ namespace BahiaHeists
                 Put(Cash, Rand(6000, 8000));
                 Put(Diamonds, 1);
                 Put(PistolAmmo, Rand(12, 48));
-                if (Rand(1, 50) == 1) Put(Rand(0, 1) ? Ember : Anchor, 1);
+                if (Rand(1, 50) == 1) Put(Rand(0, 1) ? PX9S : DesertHawk, 1);
             }
         }
         else if (Box == 0) Put(Cash, Rand(1200, 2400));

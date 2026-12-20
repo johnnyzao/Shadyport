@@ -490,7 +490,7 @@ void AShadyportGallery::AlphaAction(FKey Key)
     if (AlphaRow==Create)
     {
         Status=TEXT("Opening the room…");
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/Patio"),true,ShadyportAlpha::Room);
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/TestZone"),true,ShadyportAlpha::Room);
     }
     else
     {

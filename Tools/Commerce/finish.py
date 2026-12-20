@@ -12,7 +12,7 @@ mat = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Materia
 
 
 def sample(key, sampler, y):
-    tex = assets.load_asset(f"{folder}/Breaker/T_Breaker_{key}")
+    tex = assets.load_asset(f"{folder}/MK4A/T_MK4A_{key}")
     node = edit.create_material_expression(mat, u.MaterialExpressionTextureSampleParameter2D, -800, y)
     node.set_editor_property("parameter_name", key)
     node.set_editor_property("texture", tex)

@@ -11,7 +11,7 @@ const shapes={
 }
 function svg(key){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shapes[key]+'"/></svg>'}
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',svg(el.dataset.icon)))
-const items=[['Vaga','Vaga','Grafite e aço'],['Brasa','Brasa','Carvão e nogueira'],['Salina','Salina','Areia e basalto'],['Falesia','Falésia','Nogueira e aço'],['Duna','Duna','Verde-oliva e grafite'],['Norte','Norte','Azul-petróleo e carvão'],['Basalto','Basalto','Óxido e madeira']]
+const items=[['MK4A','MK4-A','Grafite e aço'],['PX9S','PX9-S','Carvão e nogueira'],['R880','R-880','Areia e basalto'],['AWX','AWX','Nogueira e aço'],['KA47','KA-47','Verde-oliva e grafite'],['MX7','MX7','Azul-petróleo e carvão'],['GR12','GR-12','Óxido e madeira']]
 const pic=(i,f)=>items[i][0]+'/'+f+'.webp'
 const cached=new Map()
 let loop=false

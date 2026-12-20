@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import time
 
-from field_inventory import BAIA, YARD, ROOT, Probe, engine_editor
+from field_inventory import BAIA, TESTZONE, ROOT, Probe, engine_editor
 from shadyport_editor import launch_game
 from shadyport_output import OUTPUT, capture_directory
 
@@ -25,7 +25,7 @@ def exercise(probe, primary=4):
     probe.until(lambda s: s["ready"] and s["view"] == 0, "inventory ready")
     # Use the actual spawn. The retired road fixture can put the player below the city.
     probe.until(lambda s: s["vz"] == 0 and not s["sliding"], "grounded at spawn", 20)
-    probe.run("grenadekit yard" if primary == 6 else "grenadekit city")
+    probe.run("grenadekit testzone" if primary == 6 else "grenadekit city")
     probe.run("supply 14")  # The large backpack opens the utility keys.
     inventory = probe.tap("B")
     assert inventory["view"] == 1 and inventory["grenade"], inventory
@@ -59,7 +59,7 @@ def exercise(probe, primary=4):
         assert state["design"] == primary and not in_hand(probe), state
         take()
         assert in_hand(probe)
-        print("Basalt -> Mist via Three", flush=True)
+        print("GR-12 -> Mist via Three", flush=True)
     else:
         take()
     leave("One", primary)
@@ -88,7 +88,7 @@ def exercise(probe, primary=4):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--carry-layers", action="store_true", help="Exercise the B variant in Patio")
+    parser.add_argument("--carry-layers", action="store_true", help="Exercise the B variant in TestZone")
     parser.add_argument("--project", type=Path, default=ROOT / "Shadyport.uproject")
     parser.add_argument("--skin", type=capture_directory, help="Record every vertex during the real input sequence")
     parser.add_argument("--output", type=capture_directory, help="Keep the Unreal log under output/")
@@ -104,7 +104,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="utility-switch-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
         process = launch_game([
-            str(editor), str(args.project.resolve(strict=True)), YARD if args.carry_layers else BAIA, "-game", "-RenderOffscreen",
+            str(editor), str(args.project.resolve(strict=True)), TESTZONE if args.carry_layers else BAIA, "-game", "-RenderOffscreen",
             *([f"-SwitchSkin={args.skin}", "-PoseFullSkin"] if args.skin else []),
             *(["-CarryLayers"] if args.carry_layers else []),
             "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended", "-NoSteam",

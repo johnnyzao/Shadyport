@@ -4,10 +4,10 @@
 
 ## O que preservar
 
-1. **Proximidade e peso.** O contacto soa perto do jogador. Usa gravações de objetos com um ataque claro, corpo curto e uma cauda natural que se apaga antes do gesto seguinte. A textura húmida de Polpa dá peso pontual ao toque. Ouve a Vaga.
-2. **Silêncio entre gestos.** Cada som tem de corresponder a um movimento visível. Mantém o espaço entre contactos. Evita atrito contínuo de luva ou tecido, roquetes a correr, raspagens e cliques sem gesto. Ouve a Salina e a pausa longa da Falésia.
-3. **O mesmo material nos dois sentidos.** A saída e o encaixe têm de parecer duas ações do mesmo objeto. Varia a ordem e a força dos toques, mantendo o corpo, a ressonância e a duração da cauda. Na Duna, o encaixe aprovado é o da revisão 04. A revisão 06 preserva-o amostra por amostra e dá à saída a mesma cor, com um toque secundário mais leve 16 ms depois do principal.
-4. **Agudos controlados.** O clique tem de se distinguir sem sobressair como um tinido. Se um toque ficar estridente, isola a gravação responsável e corrige esse contacto. Na Vaga e na Duna, o fecho de caixa substituiu o clique agudo. Conserva os ataques e a dinâmica dos restantes gestos.
+1. **Proximidade e peso.** O contacto soa perto do jogador. Usa gravações de objetos com um ataque claro, corpo curto e uma cauda natural que se apaga antes do gesto seguinte. A textura húmida de Polpa dá peso pontual ao toque. Ouve a MK4-A.
+2. **Silêncio entre gestos.** Cada som tem de corresponder a um movimento visível. Mantém o espaço entre contactos. Evita atrito contínuo de luva ou tecido, roquetes a correr, raspagens e cliques sem gesto. Ouve a R-880 e a pausa longa da AWX.
+3. **O mesmo material nos dois sentidos.** A saída e o encaixe têm de parecer duas ações do mesmo objeto. Varia a ordem e a força dos toques, mantendo o corpo, a ressonância e a duração da cauda. Na KA-47, o encaixe aprovado é o da revisão 04. A revisão 06 preserva-o amostra por amostra e dá à saída a mesma cor, com um toque secundário mais leve 16 ms depois do principal.
+4. **Agudos controlados.** O clique tem de se distinguir sem sobressair como um tinido. Se um toque ficar estridente, isola a gravação responsável e corrige esse contacto. Na MK4-A e na KA-47, o fecho de caixa substituiu o clique agudo. Conserva os ataques e a dinâmica dos restantes gestos.
 5. **Ritmo e fidelidade.** Para os nove sons existentes, importa o WAV original completo, em PCM de 16 bits, mono, a 48 kHz. Conserva o número de amostras, os silêncios e a cauda. Usa tom e ganho unitários no recurso e deixa o volume de reprodução a cargo da mistura do jogo. Preserva a dinâmica de origem e a reprodução a 1×. A igualação de volume da galeria serve apenas para comparar propostas.
 
 Para sons novos, ouve o gesto equivalente do banco antes de escolher as tomadas. Compara os dois sons isolados ao mesmo volume percebido e depois no ritmo da animação. Confirma o resultado no Unreal em primeira e terceira pessoa. Verifica sobretudo se os contactos estão sincronizados, se a passagem entre gestos fica limpa e se a repetição cansa o ouvido. Uma nova interpretação só substitui a referência após aprovação do jogador.
@@ -18,17 +18,17 @@ As marcas indicam os fotogramas de contacto da captura da Doca 07 a 24 fotograma
 
 | Ficheiro no ZIP | Modelo e gesto | Marcas | Duração | Amostras |
 | --- | --- | --- | ---: | ---: |
-| `01-vaga.wav` | Vaga | 6, 20 | 1,29 s | 61 920 |
-| `02-brasa.wav` | Brasa | 5, 16 | 1,06 s | 50 880 |
-| `03-salina.wav` | Salina · ciclo | 4, 9 | 0,69 s | 33 120 |
-| `04-salina-vazio.wav` | Salina · entrada a vazio | 1, 4, 9 | 0,69 s | 33 120 |
-| `05-falesia.wav` | Falésia | 8, 25, 29, 33 | 1,63 s | 78 240 |
-| `06-duna.wav` | Duna | 7, 23 | 1,47 s | 70 560 |
-| `07-norte.wav` | Norte | 4, 14 | 0,95 s | 45 600 |
-| `08-basalto.wav` | Basalto · ciclo | 6, 11 | 0,87 s | 41 760 |
-| `09-basalto-vazio.wav` | Basalto · entrada a vazio | 1, 6, 11 | 0,87 s | 41 760 |
+| `01-vaga.wav` | MK4-A | 6, 20 | 1,29 s | 61 920 |
+| `02-brasa.wav` | PX9-S | 5, 16 | 1,06 s | 50 880 |
+| `03-salina.wav` | R-880 · ciclo | 4, 9 | 0,69 s | 33 120 |
+| `04-salina-vazio.wav` | R-880 · entrada a vazio | 1, 4, 9 | 0,69 s | 33 120 |
+| `05-falesia.wav` | AWX | 8, 25, 29, 33 | 1,63 s | 78 240 |
+| `06-duna.wav` | KA-47 | 7, 23 | 1,47 s | 70 560 |
+| `07-norte.wav` | MX7 | 4, 14 | 0,95 s | 45 600 |
+| `08-basalto.wav` | GR-12 · ciclo | 6, 11 | 0,87 s | 41 760 |
+| `09-basalto-vazio.wav` | GR-12 · entrada a vazio | 1, 6, 11 | 0,87 s | 41 760 |
 
-Na Salina e no Basalto, a entrada a vazio tem um toque inicial próprio. Usa o ficheiro correspondente ao estado do jogo. A audição original partilhou a mesma captura de imagem entre as duas versões de cada modelo.
+Na R-880 e no GR-12, a entrada a vazio tem um toque inicial próprio. Usa o ficheiro correspondente ao estado do jogo. A audição original partilhou a mesma captura de imagem entre as duas versões de cada modelo.
 
 ### Importar e verificar no Unreal
 

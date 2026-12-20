@@ -45,7 +45,7 @@ def seed(folder, who, *, credits=10000, bag=0, vest=0, plates=0, pills=0,
     if vest:
         equipment.append(Item(3, vest, 2, rarity=(1, 1, 2, 3, 5)[vest-6]))
     if rifle:
-        equipment.append(Item(4, 36, 0, rarity=3, loaded=30))  # Dune
+        equipment.append(Item(4, 36, 0, rarity=3, loaded=30))  # KA-47
     pack = [Item(5, 19, 0, count=plates)] if plates else []
     if medkits:
         pack.append(Item(8, 17, len(pack), count=medkits))

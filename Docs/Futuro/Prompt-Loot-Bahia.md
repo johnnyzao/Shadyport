@@ -50,7 +50,7 @@ Confirma estas referências antes de as usares.
 - **Conteúdo:** `SpawnFieldCaches` em `Gameplay/ShadyportFieldInventory.cpp` cria dez caixas na rua e três recipientes junto às lojas. O conteúdo é **fixo e não se repõe**.
 - **Posições das caixas:** `LootSites` em `Gameplay/ShadyportBahia.h`. As entradas têm de ficar a pelo menos 75 m delas.
 - **Lojas assaltáveis:** só a `FABRIC SHOP` e a `JEWELRY STORE`, em `Raids` de `Gameplay/ShadyportCity.h`. São balcões sem sala, que metem logo um item na mochila com **E**. Repõem-se ao fim de 60 segundos (`RefillAt` em `Gameplay/ShadyportTrade.cpp`). `Gameplay/ShadyportPort.cpp` desenha-os. Passam a ter recipientes onde se escolhe.
-- **Banco:** `Vault`, `Card` e a cifra de três símbolos estão em `ShadyportCity.*`. Na Bahia essa missão está **desativada**. O mesmo código serve o Pátio, onde tem de continuar a funcionar. O balcão civil do banco continua ativo.
+- **Banco:** `Vault`, `Card` e a cifra de três símbolos estão em `ShadyportCity.*`. Na Bahia essa missão está **desativada**. O mesmo código serve a TestZone, onde tem de continuar a funcionar. O balcão civil do banco continua ativo.
 - **Saque vendável:** `Silk` (450), `Watch` (950) e `Cash` (1 por nota), em `ShadyportFieldGrid.*`. Há também contadores antigos `Cloth` e `Watches` no jogador. `IsValuable`, `FieldLootValue` e `SellFieldPouch` decidem o que se vende no cais.
 - **Inventário:** a mochila do jogador e cada recipiente têm a sua própria grelha, e já se passam objetos entre as duas. Reutiliza esse ecrã (`UI/ShadyportFieldInventoryUI.*` e `UI/ShadyportFieldInventoryInput.cpp`) e **não mudes o espaço da mochila**.
 - **Números dos itens:** 1–20 comércio, 32 em diante armas, 64–67 saque, 70–76 utilitários, 80–84 munições, 85–87 pouch. Usa um intervalo livre a partir de 100.
@@ -308,7 +308,7 @@ Hospital, Jewelry Store, Dock Warehouse e Marina Yacht, com câmaras e portas au
 ### 5 · Esquadra, banco e acontecimentos
 Nível 4, restantes missões e os cinco acontecimentos.
 
-**Aceite quando:** três clientes fazem o banco completo, com uma broca encravada, um ladrão eliminado a meio com ouro na mão e um a entrar no servidor durante o assalto. O Pátio mantém o seu assalto antigo.
+**Aceite quando:** três clientes fazem o banco completo, com uma broca encravada, um ladrão eliminado a meio com ouro na mão e um a entrar no servidor durante o assalto. A TestZone mantém o seu assalto antigo.
 
 ### 6 · Conceitos para aprovação
 - Uma preview pela base do Estaleiro 07, só para PC, com todas as peças, medidas e estados. Painel de ações para abrir, fechar, arrombar e esvaziar.

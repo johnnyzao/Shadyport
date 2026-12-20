@@ -71,7 +71,7 @@ FShadyportBlockShop* FShadyportBlockShop::For(const AShadyportCharacter& P)
 
 bool FShadyportBlockShop::Near(const AShadyportCharacter& P)
 {
-    // The yard desks also serve the players of an Alpha-Tester room, which For leaves out.
+    // The TestZone desks also serve the players of an Alpha-Tester room, which For leaves out.
     const auto* GS=P.GetWorld() ? P.GetWorld()->GetGameState<AShadyportGameState>() : nullptr;
     const auto* Shop=GS && GS->Block && !P.IsBot() ? &GS->Block->Shop : nullptr;
     if (Shop && Shop->bLab)
@@ -117,7 +117,7 @@ void FShadyportBlockShop::BuyCar(AShadyportPlayerController& PC)
     const int32 Model=AShadyportCar::GarageCars[Row];
     SetView(PC,EView::Closed);
     if (PC.HasAuthority()) DeliverCar(PC,Model);
-    else PC.ServerYardCar(Model);
+    else PC.ServerTestZoneCar(Model);
 }
 
 void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model)
@@ -142,7 +142,7 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model)
         return;
     }
     auto& Lab=*World->GetGameState<AShadyportGameState>()->Block;
-    // The host reads the yard banner. A guest receives the same line in their own HUD.
+    // The host reads the TestZone banner. A guest receives the same line in their own HUD.
     const auto Say=[&](const FString& Text)
     {
         if (PC.IsLocalController()) Lab.Announce(World,Text);
@@ -151,7 +151,7 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model)
     const bool bShared=ShadyportAlpha::Active(World);
     Fleet.RemoveAll([](const TWeakObjectPtr<AShadyportCar>& Car){ return !Car.IsValid(); });
     for (auto It=Deliveries.CreateIterator();It;++It) if (!It.Key().IsValid()) It.RemoveCurrent();
-    FCollisionQueryParams Query(SCENE_QUERY_STAT(PatioDelivery),false);
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(TestZoneDelivery),false);
     // Reclaim the requester's empty cars or cars left behind after their tester disconnected.
     for (int32 Attempt=0;Attempt<(bShared ? 2 : 1);++Attempt)
     {
@@ -173,7 +173,7 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model)
             Fleet.Add(Car);
             if (bShared) Deliveries.Add(TWeakObjectPtr<AShadyportCar>(Car),TWeakObjectPtr<AShadyportPlayerController>(&PC));
             if (PC.IsLocalController()) ShadyportSfx::PurchaseCue(&PC);
-            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PATIO car=%d bay=%d"),Model,I+1);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TESTZONE car=%d bay=%d"),Model,I+1);
             Say(FString::Printf(TEXT("%s   /   Spot 0%d"),Car->FleetName(),I+1));
             return;
         }
@@ -262,9 +262,9 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
     }
     if (bLab && PC.AdminMode())
     {
-        if (ShadyportKeys::Is(EShadyportAction::YardCars,Key) || ShadyportKeys::Is(EShadyportAction::YardShop,Key))
+        if (ShadyportKeys::Is(EShadyportAction::TestZoneCars,Key) || ShadyportKeys::Is(EShadyportAction::TestZoneShop,Key))
         {
-            const EView Target=ShadyportKeys::Is(EShadyportAction::YardCars,Key) ? EView::Cars : EView::Shop;
+            const EView Target=ShadyportKeys::Is(EShadyportAction::TestZoneCars,Key) ? EView::Cars : EView::Shop;
             SetView(PC,View==Target ? EView::Closed : Target);
             return true;
         }
@@ -354,7 +354,7 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
         }
         if (SellsAmmo())
         {
-            if (PC.BuyPatioAmmo(Row))
+            if (PC.BuyTestZoneAmmo(Row))
             {
                 ShadyportStore::Fire();
                 ShadyportSfx::PurchaseCue(&PC);
@@ -365,7 +365,7 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
         const bool bNewPurchase=Buying && !Slots.Contains(Row);
         if (bLab)
         {
-            if (PC.EquipPatioItem(*P,Row))
+            if (PC.EquipTestZoneItem(*P,Row))
             {
                 Slots.AddUnique(Row);
                 Selected=Row;
@@ -402,7 +402,7 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
         for (int32 I:AShadyportCar::GarageCars)
             Out.Cards.Add({ShadyportStudio::Car(I+1),AShadyportCar::FleetName(I),Models[I]});
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
-        Out.Hints.Add({ShadyportKeys::Name(EShadyportAction::YardCars),TEXT("Close")});
+        Out.Hints.Add({ShadyportKeys::Name(EShadyportAction::TestZoneCars),TEXT("Close")});
         return;
     }
     const bool Buying=View==EView::Shop;
@@ -431,7 +431,7 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
             Card.Body=Users(I);
         }
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
-        Out.Hints.Add({ShadyportKeys::Name(EShadyportAction::YardShop),TEXT("Close")});
+        Out.Hints.Add({ShadyportKeys::Name(EShadyportAction::TestZoneShop),TEXT("Close")});
         return;
     }
     const auto Held=[this,&PC](int32 Id) { return bLab ? PC.FieldOwnsDesign(Id) : Id==Selected; };
@@ -459,7 +459,7 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
         if (!Buying && !Slots.IsValidIndex(I)) return FString();
         return FString(Buying && !Slots.Contains(I) ? TEXT("Buy") : TEXT("Equip"));
     };
-    Out.Hints.Add({bLab ? ShadyportKeys::Name(EShadyportAction::YardShop) : FString(TEXT("Esc")),TEXT("Close")});
+    Out.Hints.Add({bLab ? ShadyportKeys::Name(EShadyportAction::TestZoneShop) : FString(TEXT("Esc")),TEXT("Close")});
 }
 
 void FShadyportBlockShop::DrawGear(const ShadyportHUDCanvas::FBruma& B,const AShadyportCharacter& P) const
@@ -471,7 +471,7 @@ void FShadyportBlockShop::DrawGear(const ShadyportHUDCanvas::FBruma& B,const ASh
     if (Slots.IsEmpty())
     {
         B.Say(TEXT("Empty hands"),W-72,H-93,24,Paper,260,2);
-        B.Say(bLab ? ShadyportKeys::Name(EShadyportAction::YardShop)+TEXT("   Equipment") : TEXT("Shop on the right, past the car"),W-72,H-63,18,Sand,320,2);
+        B.Say(bLab ? ShadyportKeys::Name(EShadyportAction::TestZoneShop)+TEXT("   Equipment") : TEXT("Shop on the right, past the car"),W-72,H-63,18,Sand,320,2);
         return;
     }
     for (int32 I=0;I<Slots.Num();++I)

@@ -71,7 +71,7 @@ namespace ShadyportFieldGrid
 
     // Worst to best. Weapons can drop in several rarities; the rarity changes the damage, not the model.
     enum ERarity : uint8 { Common, Uncommon, Rare, Epic, Covert, Legendary, RarityCount };
-    // Lowest rarity a weapon design can have: the sniper (Crag) starts at Covert, the rifles (Dune, Breaker)
+    // Lowest rarity a weapon design can have: the sniper (AWX) starts at Covert, the rifles (KA-47, MK4-A)
     // at Epic and every other weapon at Common. All reach Legendary.
     uint8 LowestRarity(int32 Design);
     bool AllowsRarity(int32 Design,uint8 Rarity);
@@ -94,7 +94,7 @@ namespace ShadyportFieldGrid
     }
     bool Valid(uint8 Kind);
     bool IsWeapon(uint8 Kind);
-    // Pistols (Ember, Anchor) go to the secondary mount and hotbar slot 2; every other weapon to slot 1.
+    // Pistols (PX9-S, Desert Hawk) go to the secondary mount and hotbar slot 2; every other weapon to slot 1.
     bool IsPistol(uint8 Kind);
     bool IsVest(uint8 Kind);
     // Loot the thief sells at the dock for credits.

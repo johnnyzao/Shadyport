@@ -20,6 +20,9 @@ namespace ShadyportAccessories
         {TEXT("Concha"),TEXT("Rebojo"),TEXT("BrumaBaixa")}};
     const TCHAR* Name(int32 Row,int32 Column) { return Names[Row][Column]; }
 
+    // Read-only compatibility with accessory selections saved before model IDs.
+    static constexpr const TCHAR* PreviousKeys[]={TEXT("Vaga"),TEXT("Brasa"),TEXT("Salina"),
+        TEXT("Falesia"),TEXT("Duna"),TEXT("Norte"),TEXT("Basalto"),TEXT("Corrente"),TEXT("Ancora")};
     uint64 Load()
     {
         if (!GConfig || GGameUserSettingsIni.IsEmpty()) return 0;
@@ -27,7 +30,9 @@ namespace ShadyportAccessories
         for (int32 I=0;I<Models;++I)
         {
             int32 Entry=0;
-            if (GConfig->GetInt(Section,Estaleiro::Designs[I].Asset,Entry,GGameUserSettingsIni) && Entry>=0 && Entry<=63)
+            const auto& Design=Estaleiro::Designs[I];
+            if ((GConfig->GetInt(Section,Design.Id,Entry,GGameUserSettingsIni) ||
+                 (I<UE_ARRAY_COUNT(PreviousKeys) && GConfig->GetInt(Section,PreviousKeys[I],Entry,GGameUserSettingsIni))) && Entry>=0 && Entry<=63)
                 Value|=uint64(Entry)<<(I*6);
         }
         return Value;
@@ -36,12 +41,12 @@ namespace ShadyportAccessories
     {
         if (!GConfig || GGameUserSettingsIni.IsEmpty()) return;
         for (int32 I=0;I<Models;++I)
-            GConfig->SetInt(Section,Estaleiro::Designs[I].Asset,Kit(Selection,I),GGameUserSettingsIni);
+            GConfig->SetInt(Section,Estaleiro::Designs[I].Id,Kit(Selection,I),GGameUserSettingsIni);
         ShadyportSettings::Commit();
     }
 
     // Display meshes have no sockets. These art offsets are in the local space of each
-    // approved mesh, shared by all camera views. The pivots of the Breaker, the Ember, the Crag, the Northwind and the Anchor are the palm on the grip.
+    // approved mesh, shared by all camera views. The pivots of the MK4-A, the PX9-S, the AWX, the MX7 and the Desert Hawk are the palm on the grip.
     struct FLayout { double Crown, BaseX, BaseZ, TipZ, Scale, Recess; };
     static constexpr FLayout Layout[Models]={
         {10.8,18.,-7.1,13.4,.40,3.2}, {7,1.6,-9,6.4,.31,1.25}, {15.,-14.,-11.,3.45,.38,.6},

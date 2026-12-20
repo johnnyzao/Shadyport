@@ -11,7 +11,7 @@ namespace
 {
     #include "ShadyportTwinData.h"
 
-    // A city built from a plan. The test yard has none: its pieces stand where they were authored.
+    // A city built from a plan. TestZone has none: its pieces stand where they were authored.
     struct FCity
     {
         ShadyportMaps::FEntries Entries;
@@ -79,7 +79,7 @@ bool ShadyportMaps::IsCity(const UWorld* World)
 
 const TCHAR* ShadyportMaps::Name(const UWorld* World)
 {
-    return IsTwin(World) ? TEXT("Porto/Gaia") : IsMarina(World) ? TEXT("Marina") : TEXT("Test yard");
+    return IsTwin(World) ? TEXT("Porto/Gaia") : IsMarina(World) ? TEXT("Marina") : TEXT("TestZone");
 }
 
 const TCHAR* ShadyportMaps::Explore(const UWorld* World)

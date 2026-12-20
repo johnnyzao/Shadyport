@@ -2,7 +2,7 @@
 #if !UE_BUILD_SHIPPING
 class AShadyportGameMode;
 
-// Knockdown regression for the Pátio (ShadyportDownTest.cpp).
+// Knockdown regression for the TestZone (ShadyportDownTest.cpp).
 struct FShadyportDownTest
 {
     static bool Enabled();

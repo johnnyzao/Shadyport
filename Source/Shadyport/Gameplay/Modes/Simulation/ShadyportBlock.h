@@ -18,7 +18,7 @@ struct FShadyportBlock
     inline static const FVector Dispatch=Origin+FVector(-1650,1250,95);
     inline static const FVector Depot=Origin+FVector(1850,1250,95);
     inline static const FVector Ferry=Origin+FVector(2550,650,95);
-    // Pátio da Foz targets keep the ids after the five street bots.
+    // TestZone targets keep the ids after the five street bots.
     static constexpr int32 LabFirst=6, LabLast=17;
     static constexpr double LabRoam=220;
     struct FAgent
@@ -30,7 +30,7 @@ struct FShadyportBlock
         FVector Goal=FVector::ZeroVector;
     };
     FAgent Agents[LabLast+1];
-    // Run-over rig in the test zone (ShadyportRunOverRig.cpp), beside the entrance.
+    // Run-over rig in the TestZone (ShadyportRunOverRig.cpp), beside the entrance.
     // Shunt lane: your car, a parked car and someone standing just ahead of it.
     // Open lane: someone standing alone, level with the first. Offsets from Origin.
     static constexpr int32 RigFirst=LabLast+1, RigLast=LabLast+2;

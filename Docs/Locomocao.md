@@ -14,7 +14,7 @@ O ensaio `Tests/Walkthrough.ps1 -Scenario LocomotionTest -Render -Fps 60 -NoCapt
 
 Fora da mira o corpo vira-se para o caminho. A rotação visível acelera e trava de forma contínua, sem alterar a velocidade nem a colisão. Enquanto o corpo roda, as pernas usam a passada em frente. Uma passada nova só entra quando a direção se mantém durante 0,1 s e continua na mesma fase do ciclo. A apontar, mantêm-se os passos laterais e o recuo, trocados quando a arma está no ombro esquerdo.
 
-Com a arma em baixo, o tronco, o pescoço e os braços seguem o Gesto 11. Ao apontar, o peito abre para o alvo e fica a 30° na Vaga e a 12° na Brasa, sem mover as mãos nem a arma. Estes ângulos foram estudados no Clay Graph com o esqueleto do Ladrão e estão em `AimChest`. As clavículas têm um limite suave.
+Com a arma em baixo, o tronco, o pescoço e os braços seguem o Gesto 11. Ao apontar, o peito abre para o alvo e fica a 30° na MK4-A e a 12° na PX9-S, sem mover as mãos nem a arma. Estes ângulos foram estudados no Clay Graph com o esqueleto do Ladrão e estão em `AimChest`. As clavículas têm um limite suave.
 
 Na Baía, `-game -ShadyportPoseMotionTest` percorre as poses nos dois ombros, a recarga e seis trocas rápidas de teclas. Acrescentar `-PoseShots=<pasta>` para guardar imagens e procurar `SHADYPORT_TEST` no log.
 

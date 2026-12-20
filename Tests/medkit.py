@@ -24,7 +24,7 @@ if not os.getenv('SHADYPORT_TESTAR') or not out.is_relative_to((root / 'output')
     parser.error('Usa Tools/Testar.py e uma pasta nova dentro de output/.')
 out.mkdir(parents=True)
 exe = Path(os.getenv('UE_ROOT') or 'E:/EpicGames/UE_5.9') / 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
-command = [str(exe), str(root / 'Shadyport.uproject'), '/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit',
+command = [str(exe), str(root / 'Shadyport.uproject'), '/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit',
            '-game', '-unattended', '-nosplash', '-nop4', '-NoSound', '-NoLiveCoding', '-NoAnalytics',
            '-NoSteam', '-NoSaveConfig', '-multiprocess', '-NoAssetRegistryCacheWrite', '-NoCrashDialog',
            '-NoShadyportFicha', '-RenderOffscreen', '-windowed', '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384',

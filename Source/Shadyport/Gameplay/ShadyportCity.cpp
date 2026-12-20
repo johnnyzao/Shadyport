@@ -63,7 +63,7 @@ void AShadyportPlayerController::ServerCityAction_Implementation(int32 Choice)
 void AShadyportGameMode::ClearJob(AShadyportCharacter* Player)
 {
     if (auto* PS=Player->GetPlayerState<AShadyportPlayerState>()) PS->bWanted=false;
-    // Rig rivals in the test zone keep ids beyond the agents and have no job to clear.
+    // Rig rivals in the TestZone keep ids beyond the agents and have no job to clear.
     if (auto* GS=GetGameState<AShadyportGameState>(); GS->Block && Player->IsBot() &&
         Player->BotNumber<UE_ARRAY_COUNT(GS->Block->Agents))
     {

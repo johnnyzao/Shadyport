@@ -133,7 +133,7 @@ FString FShadyportAdminMenu::SquadBot(AShadyportCharacter& Runner)
     for (TActorIterator<AShadyportCharacter> It(World); It; ++It)
         if (It->IsBot() && It->BotNumber >= FShadyportBlock::LabFirst && It->BotNumber <= FShadyportBlock::LabLast)
             Targets.Add(*It);
-    if (Targets.IsEmpty()) return TEXT("No test bots here. Use the Test Zone.");
+    if (Targets.IsEmpty()) return TEXT("No test bots here. Use TestZone.");
     // A second use sends the lent bot back to its post.
     for (AShadyportCharacter* Bot : Targets)
         if (Mine->Squad && Bot->SquadId() == Mine->Squad)
@@ -269,8 +269,8 @@ void FShadyportAdminMenu::RefreshCatalog()
     Items.Add({TEXT("Safe"), TEXT("Game object"), {}, Objects, BuiltInProp, 1});
     Items.Add({TEXT("Practice plate"), TEXT("Interactive target"), {}, Objects, BuiltInProp, 2});
 
-    // 6. Tests — knockdown and squads, with the test zone bots.
-    Items.Add({TEXT("Squad bot"), TEXT("Test zone · Join your squad or leave it"), {}, Testing, TestAction, 0});
+    // 6. Tests — knockdown and squads, with the TestZone bots.
+    Items.Add({TEXT("Squad bot"), TEXT("TestZone · Join your squad or leave it"), {}, Testing, TestAction, 0});
     Items.Add({TEXT("Take a hit"), TEXT("60 damage to yourself · Knocks you or finishes you"), {}, Testing, TestAction, 1});
     Items.Add({TEXT("Hit vest"), TEXT("Up to 60 armor damage · No health loss"), {}, Testing, TestAction, 2});
 #if UE_BUILD_DEVELOPMENT
@@ -283,7 +283,7 @@ void FShadyportAdminMenu::RefreshCatalog()
     for (const auto& Product:ShadyportSC::Products())
     {
         if (Product.Id>=ShadyportSC::CosmeticCount) break;
-        const FString Icon=FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_%s_5"),Product.Weapon);
+        const FString Icon=FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_%s_5"),Estaleiro::IdForName(Product.Weapon));
         Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
     }
     ShadyportHeistAdmin::Append(Items);
@@ -493,8 +493,8 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         }
         else if (ShadyportAlpha::Active(World))
         {
-            // The room's weapons live in the field inventory, the same path as the yard shop.
-            Status = PC.EquipPatioItem(Runner, Design, Rarity) ? FString::Printf(TEXT("Equipped: %s"), *Entry.Name) :
+            // The room's weapons live in the field inventory, the same path as the TestZone shop.
+            Status = PC.EquipTestZoneItem(Runner, Design, Rarity) ? FString::Printf(TEXT("Equipped: %s"), *Entry.Name) :
                 FString(TEXT("No space in backpack"));
         }
         else
@@ -507,7 +507,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
                     Status = TEXT("Equip on foot without the case");
                     return;
                 }
-                if (!PC.EquipPatioItem(Runner, Design, Rarity) || Runner.DesignIndex() != Design || Runner.bHolstered)
+                if (!PC.EquipTestZoneItem(Runner, Design, Rarity) || Runner.DesignIndex() != Design || Runner.bHolstered)
                 {
                     Status = TEXT("Could not equip weapon. Check backpack space.");
                     return;
@@ -616,21 +616,21 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
 
     case CashStack:
         if (Entry.Index <= 0) return;
-        if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the city or the test zone.");
+        if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the city or TestZone.");
         else Status = PC.GrantFieldCash(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %d cr"), Entry.Index) :
             FString(TEXT("No space in backpack"));
         break;
 
     case AmmoStack:
         if (Entry.Index < 0 || Entry.Index >= ShadyportFieldGrid::AmmoCount) return;
-        if (!PC.FieldReady()) Status = TEXT("Ammunition needs the backpack of the city or the test zone.");
+        if (!PC.FieldReady()) Status = TEXT("Ammunition needs the backpack of the city or TestZone.");
         else Status = PC.GrantFieldAmmo(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
             FString(TEXT("No space in backpack"));
         break;
 
     case PouchItem:
         if (Entry.Index < 0 || Entry.Index >= ShadyportFieldGrid::PouchCount) return;
-        if (!PC.FieldReady()) Status = TEXT("The pouch needs the backpack of the city or the test zone.");
+        if (!PC.FieldReady()) Status = TEXT("The pouch needs the backpack of the city or TestZone.");
         else Status = PC.GrantFieldPouch(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
             FString(TEXT("No space in backpack"));
         break;

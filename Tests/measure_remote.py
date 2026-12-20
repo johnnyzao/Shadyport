@@ -1,4 +1,4 @@
-"""Find exactly one approved Brasa Estalo take in the remote Unreal mix."""
+"""Find exactly one approved PX9S Estalo take in the remote Unreal mix."""
 from pathlib import Path
 import re
 import sys
@@ -44,10 +44,10 @@ def measure(folder):
     mix = samples.mean(axis=1)
     first, strongest, second, take = match_takes(mix, hz)
     offset = first / hz - float(events[0])
-    print(f"Brasa Estalo take={take+1} match={strongest:.3f} second={second:.3f} onset={first/hz:.4f}s "
+    print(f"PX9S Estalo take={take+1} match={strongest:.3f} second={second:.3f} onset={first/hz:.4f}s "
           f"offset={offset*1000:.1f}ms peak={20*np.log10(abs(samples).max()):.2f}dBFS")
     if strongest < .25 or second > strongest * .45:
-        raise ValueError("Missing or repeated Estalo cue in the remote Brasa mix")
+        raise ValueError("Missing or repeated Estalo cue in the remote PX9S mix")
 
 
 if __name__ == "__main__":

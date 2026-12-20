@@ -34,7 +34,7 @@ void AShadyportGameMode::PrepareTrial(int32 Mode)
         Car->Park();
         const bool Rival=Car->bEast!=P->East();
         if (Mode!=2 && Rival) continue;
-        // One car per lane. Extra cars (the Patio practice rig) wait behind the thrower, where StartTrial skips them.
+        // One car per lane. Extra cars (the TestZone practice rig) wait behind the thrower, where StartTrial skips them.
         if (Placed[Rival])
         {
             Car->SetActorLocationAndRotation(FVector(-3000,44175+1500*++Aside,73),FRotator::ZeroRotator);

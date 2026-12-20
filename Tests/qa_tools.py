@@ -34,7 +34,7 @@ class AgentChecks(unittest.TestCase):
         self.assertIn("network", chosen)
 
     def test_outcomes(self):
-        solo, pair = QA.CHECKS["patio"], QA.CHECKS["duel"]
+        solo, pair = QA.CHECKS["testzone"], QA.CHECKS["duel"]
         ok = "host SHADYPORT_TEST PASS"
         self.assertEqual(QA.classify(0, ok, pair), "INCOMPLETE")
         self.assertEqual(QA.classify(0, ok + "\nclient SHADYPORT_TEST PASS", pair), "PASS")

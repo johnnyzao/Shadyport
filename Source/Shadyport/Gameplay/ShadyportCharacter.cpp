@@ -142,7 +142,7 @@ void AShadyportCharacter::BeginPlay()
     // evaluated before it and sometimes after, so a frame of the stride was skipped and the next one held.
     if (GetMesh()) GetMesh()->PrimaryComponentTick.AddPrerequisite(this,PrimaryActorTick);
 #if !UE_BUILD_SHIPPING
-    // Deferred patio bots enter the map before their first StartLife.
+    // Deferred TestZone bots enter the map before their first StartLife.
     if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateTest")))
     {
         SetPlateVest(6,true);
@@ -696,7 +696,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     const auto* Shop=FShadyportBlockShop::For(*this);
     const FVector FootVelocity=GetVelocity();
     const FVector At=GetActorLocation()-FShadyportBlock::Origin;
-    // The test yard and quay are painted over a single shared collider.
+    // The TestZone and quay are painted over a single shared collider.
     const bool bSand=Shop && (Shop->bLab ? FMath::Abs(At.X)<11900 && FMath::Abs(At.Y)<6700 :
         FMath::Abs(At.X)<3020 && FMath::Abs(At.Y-1370)<510);
     FootAudio.Update(this,DeltaSeconds,FootVelocity.Size2D(),FootVelocity.Z,

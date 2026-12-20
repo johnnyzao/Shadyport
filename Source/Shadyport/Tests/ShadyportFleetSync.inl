@@ -16,7 +16,7 @@ namespace
 
 void FShadyportDamageTest::FleetSync(UWorld* World,ELevelTick,float)
 {
-    if (!World || !World->IsGameWorld() || !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+    if (!World || !World->IsGameWorld() || !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
     // The Windows Game target exposes a listen server instead of a dedicated target.
     const bool Server=World->GetNetMode()==NM_DedicatedServer ||
         (World->GetNetMode()==NM_ListenServer && FParse::Param(FCommandLine::Get(),TEXT("FleetListenHost")));

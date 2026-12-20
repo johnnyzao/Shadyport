@@ -1,6 +1,6 @@
 # Estaleiro 07 · estudos sonoros A e B
 
-**Em revisão no Unreal.** Foram importados 40 efeitos para a Doca 07. A escolha artística continua pendente. Vaga e Salina são identificadores fictícios. A seleção de sons não determina as classes de jogo.
+**Em revisão no Unreal.** Foram importados 40 efeitos para a Doca 07. A escolha artística continua pendente. MK4A e R880 são identificadores fictícios. A seleção de sons não determina as classes de jogo.
 
 ## Proveniência e direitos de distribuição
 
@@ -29,6 +29,6 @@ Em [Exports](Exports) há 24 ações, oito recargas e oito trocas. Os WAV são e
 
 As 24 ações partem de −23,50 LUFS em janelas de 1,25 s. Doze tomadas precisaram de limitação suave de pico. Os picos dos ficheiros ficaram entre −4,43 e −1,11 dBFS. A referência sintetizada foi medida com silêncio a completar a janela.
 
-O que interessa para a comparação é o nível de reprodução. Na primeira passagem, a Vaga B de exterior diferia 2,93 LU da A. Parte da cauda ficava abaixo do limiar de medição BS.1770 depois da mistura. Verifiquei a forma de onda contra o original e ajustei o decaimento entre 55 e 650 ms em cinco tomadas da Vaga, com uma subida gradual de 0,5 a 2 dB. Mantive o ataque e o ganho de reprodução comuns. A simulação do ganho local de 0,38 prevê entre −31,93 e −31,85 LUFS. Antes do ganho, a diferença máxima para o alvo inicial é agora 1,71 LU. O manifesto distingue esses dois níveis. A prova de jogo usa a saída do Unreal, incluindo o processamento do motor.
+O que interessa para a comparação é o nível de reprodução. Na primeira passagem, a MK4A B de exterior diferia 2,93 LU da A. Parte da cauda ficava abaixo do limiar de medição BS.1770 depois da mistura. Verifiquei a forma de onda contra o original e ajustei o decaimento entre 55 e 650 ms em cinco tomadas da MK4A, com uma subida gradual de 0,5 a 2 dB. Mantive o ataque e o ganho de reprodução comuns. A simulação do ganho local de 0,38 prevê entre −31,93 e −31,85 LUFS. Antes do ganho, a diferença máxima para o alvo inicial é agora 1,71 LU. O manifesto distingue esses dois níveis. A prova de jogo usa a saída do Unreal, incluindo o processamento do motor.
 
-O [manifesto](measurement.csv) regista origem, posição do ataque, tratamento, nível e pico de cada saída. Para regenerar usa `python -B Tools/estaleiro_audio_studies.py` com PyAV, NumPy e pyloudnorm. O Python do Unreal executa `Tools/import_estaleiro_studies.py` para criar os recursos SoundWave em `/Game/Shadyport/Audio`. Os nomes seguem `Estaleiro_<A|B>_<Vaga|Salina>_<In|Out>_<Shot1|Shot2|Shot3|Reload|Equip>`.
+O [manifesto](measurement.csv) regista origem, posição do ataque, tratamento, nível e pico de cada saída. Para regenerar usa `python -B Tools/estaleiro_audio_studies.py` com PyAV, NumPy e pyloudnorm. O Python do Unreal executa `Tools/import_estaleiro_studies.py` para criar os recursos SoundWave em `/Game/Shadyport/Audio`. Os nomes seguem `Estaleiro_<A|B>_<MK4A|R880>_<In|Out>_<Shot1|Shot2|Shot3|Reload|Equip>`.

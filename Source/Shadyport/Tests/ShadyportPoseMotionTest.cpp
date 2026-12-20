@@ -559,12 +559,12 @@ struct FShadyportPoseMotionTest
         const int32 Design=Profile<Estaleiro::Count ? Profile : 1;
         if (Catalog || bOnly || FParse::Param(FCommandLine::Get(),TEXT("PoseBenchmark")))
         {
-            // Use the yard's real equipment slot. Setting PrimaryDesign alone
+            // Use the TestZone's real equipment slot. Setting PrimaryDesign alone
             // would leave the character empty-handed for a stored weapon.
-            auto* Yard=CastChecked<AShadyportPlayerController>(PC);
-            if (R.DesignIndex()!=Design || !Yard->FieldOwnsDesign(Design) || (R.bHolstered && !(Transitions && Step%UE_ARRAY_COUNT(Cases)==0)))
+            auto* TestZone=CastChecked<AShadyportPlayerController>(PC);
+            if (R.DesignIndex()!=Design || !TestZone->FieldOwnsDesign(Design) || (R.bHolstered && !(Transitions && Step%UE_ARRAY_COUNT(Cases)==0)))
             {
-                if (!Yard->EquipPatioItem(R,Design))
+                if (!TestZone->EquipTestZoneItem(R,Design))
                 {
                     UE_LOG(LogTemp,Error,TEXT("SHADYPORT_TEST FAIL pose_motion equip=%d"),Design);
                     FPlatformMisc::RequestExit(false);
@@ -595,7 +595,7 @@ struct FShadyportPoseMotionTest
         // -PoseDraw: put the weapon away at 1 s and draw it again at 2.6 s, standing and running, with the
         // rifle and the pistol, on the right shoulder.
         const int32 InCase=Step%UE_ARRAY_COUNT(Cases);
-        // Exercise the same key as the standalone Patio comparison, once before the first run.
+        // Exercise the same key as the standalone TestZone comparison, once before the first run.
         static const bool LayerAB=FParse::Param(FCommandLine::Get(),TEXT("PoseLayerAB"));
         static const bool Benchmark=FParse::Param(FCommandLine::Get(),TEXT("PoseBenchmark"));
         static const bool Paired=Benchmark && LayerAB && !Catalog && FParse::Param(FCommandLine::Get(),TEXT("PoseBenchPairs"));
@@ -665,7 +665,7 @@ struct FShadyportPoseMotionTest
         // Uneven presses catch every phase of the stride. The first second settles the gait.
         const bool Second=Flip && Age>1. && FMath::Frac((Age-1.)/.46)<.5;
         Drive(R,Flip ? (Second ? Case.Input>>8 : Case.Input&255) : Case.Input);
-        // Feed the obstruction state into UpdateRig, keeping the yard clear for a full stride.
+        // Feed the obstruction state into UpdateRig, keeping the TestZone clear for a full stride.
         static const bool TuckTest=FParse::Param(FCommandLine::Get(),TEXT("PoseTuck"));
         if (TuckTest)
         {

@@ -18,11 +18,11 @@ Copy-Item output/urus-lab/Art/lab*.fvc Content/Shadyport/Frota/UrusLab/
 python Tools/Testar.py -n 1 -- Tools/Atelier/RunUrusLabImport.py
 python Tools/Testar.py -n 2 -- Tests/Urus.ps1 -Lab
 python Tools/Testar.py -n 1 -- Tests/Urus.ps1 -Mode Compare
-./Tools/Shadyport.ps1 Live -Patio -UrusLab
+./Tools/Shadyport.ps1 Live -TestZone -UrusLab
 ~~~
 
 O Blender e o GLB montados são lab.blend e lab.glb. A regeneração escreve as cópias em output/urus-lab/Art. Conferir os ficheiros antes de os promover. Os 16 conjuntos somam 74 016, 46 677 e 31 787 triângulos. O teste geométrico cobre três níveis, pivôs, oito vidros, materiais com UV válidas e folga dos pneus por amostragem em repouso. As imagens do jogo são a referência para avaliar o acabamento.
 
 ## Validação de 20 de dezembro de 2026
 
-Unreal Development, output/urus-lab-20261220-104944-063620. Passaram os oito modos com 55 capturas, incluindo painéis, pneus, condução, menu K, Baía e dois jogadores com troca de lugar e saída. A referência sem a opção está em output/urus-unreal-20261220-075019-110911. A comparação no Pátio mostra maior contraste nas juntas das portas, nos faróis e na grelha. Persistem pequenos vincos nas ilhargas. A verificação visual cobre as vistas captadas e não garante o mesmo detalhe em todas as condições de luz e distância.
+Unreal Development, output/urus-lab-20261220-104944-063620. Passaram os oito modos com 55 capturas, incluindo painéis, pneus, condução, menu K, Baía e dois jogadores com troca de lugar e saída. A referência sem a opção está em output/urus-unreal-20261220-075019-110911. A comparação na TestZone mostra maior contraste nas juntas das portas, nos faróis e na grelha. Persistem pequenos vincos nas ilhargas. A verificação visual cobre as vistas captadas e não garante o mesmo detalhe em todas as condições de luz e distância.

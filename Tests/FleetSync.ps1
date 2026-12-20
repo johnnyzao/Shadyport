@@ -84,7 +84,7 @@ try {
     }
     try {
     if (!$joining) {
-    $hostTravel=if ($Packaged) {"/Game/Shadyport/Maps/Patio?listen?Alpha?MaxPlayers=4 -FleetListenHost"} else {"/Game/Shadyport/Maps/Patio?Alpha -server"}
+    $hostTravel=if ($Packaged) {"/Game/Shadyport/Maps/TestZone?listen?Alpha?MaxPlayers=4 -FleetListenHost"} else {"/Game/Shadyport/Maps/TestZone?Alpha -server"}
     Start-FleetPeer server "$hostTravel -nullrhi -port=$Port -MULTIHOME=$ServerAddress"
     $end=(Get-Date).AddSeconds(180)
     do {

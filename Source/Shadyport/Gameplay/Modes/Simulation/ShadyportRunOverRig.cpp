@@ -65,7 +65,7 @@ void FShadyportBlock::ResetRig(AShadyportGameMode& GM)
 bool FShadyportBlock::HoldRig(AShadyportCharacter& Bot)
 {
     if (Bot.BotNumber<RigFirst || Bot.BotNumber>RigLast) return false;
-    // The shunt mark goes without a vest, the open lane keeps the Pátio vest to show it absorbing first.
+    // The shunt mark goes without a vest, the open lane keeps the TestZone vest to show it absorbing first.
     if (Bot.BotNumber==RigFirst && Bot.PlateVest) Bot.SetPlateVest(0,true);
     if (Bot.GetCharacterMovement()->IsFalling()) return true;
     // After a shove, walk back to the mark and face the lane again.

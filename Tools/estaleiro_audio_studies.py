@@ -31,32 +31,32 @@ LOCAL_MIX_GAIN = .38  # .76 cue, centre stereo compensation and the default mast
 # Some of the quiet decays cross the absolute BS.1770 gate at playback level.
 # Lift only the recorded early reflections, leaving the leading transient intact.
 DECAY_DB = {
-    ("A", "Vaga", "Out", 2): 1.0,
-    ("B", "Vaga", "In", 1): .5,
-    ("B", "Vaga", "In", 2): .5,
-    ("B", "Vaga", "Out", 2): 1.5,
-    ("B", "Vaga", "Out", 3): 2.0,
+    ("A", "MK4A", "Out", 2): 1.0,
+    ("B", "MK4A", "In", 1): .5,
+    ("B", "MK4A", "In", 2): .5,
+    ("B", "MK4A", "Out", 2): 1.5,
+    ("B", "MK4A", "Out", 3): 2.0,
 }
 
 # Each recording is selected only as a timbral reference. These source classes
-# do not assign an in-game weapon class to Vaga, Salina, or any other model.
+# do not assign an in-game weapon class to MK4A, R880, or any other model.
 SHOT_RECORDINGS = {
-    ("A", "Vaga"): (
+    ("A", "MK4A"): (
         "Prepared SFX Library/AR-15/D_24P.wav",
         "Prepared SFX Library/AR-15/D_32P.wav",
         "Prepared SFX Library/Marlin 336/I_17P.wav",
     ),
-    ("B", "Vaga"): (
+    ("B", "MK4A"): (
         "Prepared SFX Library/AK-47/C_28P.wav",
         "Prepared SFX Library/PPSh/P_30P.wav",
         "Prepared SFX Library/Carl Gustav M45/G_31P.wav",
     ),
-    ("A", "Salina"): (
+    ("A", "R880"): (
         "Prepared SFX Library/Model 12/K_17P.wav",
         "Prepared SFX Library/Model 12/K_22P.wav",
         "Prepared SFX Library/Mossberg/N_26P.wav",
     ),
-    ("B", "Salina"): (
+    ("B", "R880"): (
         "Prepared SFX Library/Nova/O_17P.wav",
         "Prepared SFX Library/Nova/O_21P.wav",
         "Prepared SFX Library/CD/H_21P.wav",
@@ -77,7 +77,7 @@ def decode_stereo(path: Path) -> np.ndarray:
 
 
 def find_recording_onset(audio: np.ndarray) -> float:
-    # Anchor to the actual global sample peak, not rough source-note timing.
+    # DesertHawk to the actual global sample peak, not rough source-note timing.
     if not len(audio):
         raise RuntimeError("The recording contains no samples.")
     peak_frame = int(np.unravel_index(np.argmax(np.abs(audio)), audio.shape)[0])
@@ -253,7 +253,7 @@ def foley_cues() -> list[dict[str, str]]:
     sources = {"A": {"Reload": ratchet, "Equip": buckle},
                "B": {"Reload": buckle, "Equip": ratchet}}
     for direction, events in sources.items():
-        for model in ("Vaga", "Salina"):
+        for model in ("MK4A", "R880"):
             for context in ("In", "Out"):
                 for event, source_by_event in events.items():
                     dry = source_by_event[event]

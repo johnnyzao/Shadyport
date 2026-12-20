@@ -1,4 +1,4 @@
-"""Pátio da Foz. One Windows Development process per visitor, localhost only."""
+"""TestZone. One Windows Development process per visitor, localhost only."""
 import argparse
 import json
 import os
@@ -15,9 +15,9 @@ from shadyport_editor import launch_game
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "Builds/Shadyport/Windows/Shadyport/Binaries/Win64/Shadyport.exe"
-MAP = "/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1"
+MAP = "/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1"
 MENU = "/Game/Shadyport/Maps/Menu"
-PATIO_TARGETS = 12
+TESTZONE_TARGETS = 12
 # The run-over rig parks two cars beside the entrance (FShadyportBlock::BuildRig).
 RIG_CARS = 2
 
@@ -58,10 +58,10 @@ class Player:
                         break
                     self.offset += len(raw)
                     line = raw.decode("utf8", errors="replace").strip()
-                    if "SHADYPORT_PATIO_STATE " in line:
+                    if "SHADYPORT_TESTZONE_STATE " in line:
                         self.last = dict(re.findall(r"(\w+)=([^ ]+)", line))
                         self.samples += 1
-                        if self.last["map"] != "Patio" or self.last["city"] != "1":
+                        if self.last["map"] != "TestZone" or self.last["city"] != "1":
                             raise AssertionError((self.name, line))
                     elif any(s in line for s in ("SHADYPORT_CONNECTION", "Error:", "Fatal error",
                                                   "Assertion failed", "listening on port", "Join succeeded")):
@@ -107,10 +107,10 @@ class Player:
 def solo(app, run):
     p = Player(app, run, "solo", MAP)
     try:
-        wait("patio", lambda: p.check(mode=0, humans=1, bots=PATIO_TARGETS, cars=RIG_CARS, profile=1)
+        wait("testzone", lambda: p.check(mode=0, humans=1, bots=TESTZONE_TARGETS, cars=RIG_CARS, profile=1)
              and int(p.last["ms"]) > 500, 100)
         assert p.last["startxy"] == "-5120,0", p.last
-        print("PASS Patio solo", p.last)
+        print("PASS TestZone solo", p.last)
     finally:
         p.stop()
 
@@ -127,21 +127,21 @@ def exercise(app, run, port, pictures):
 
     def stable(**expected):
         def agreed():
-            if not all(p.check(humans=len(active), bots=PATIO_TARGETS, mode=2 if p is host else 3,
+            if not all(p.check(humans=len(active), bots=TESTZONE_TARGETS, mode=2 if p is host else 3,
                                **expected) for p in active):
                 return False
             ids = sorted(int(p.last["me"]) for p in active)
             return len(set(ids)) == len(active) and all(
                 p.last["ids"] == ",".join(map(str, ids)) for p in active)
         wait(f"{len(active)} visitors {expected}", agreed, 40)
-        print("Patio", host.last["ids"], expected, flush=True)
+        print("TestZone", host.last["ids"], expected, flush=True)
 
     def starts():
         def separate():
             positions = [tuple(map(int, p.read()["startxy"].split(","))) for p in active]
             return len(set(positions)) == len(active) and all(
                 abs(x+5120) < 800 and abs(y) < 800 for x, y in positions)
-        wait("separate patio entrances", separate, 15)
+        wait("separate testzone entrances", separate, 15)
 
     def clock():
         times = [int(p.read()["ms"]) for p in active]
@@ -220,7 +220,7 @@ def exercise(app, run, port, pictures):
         for player in active[1:]:
             wait("lost "+player.name, lambda: player.notice("LOST"), 90)
             wait("back in menu "+player.name, player.returned_to_menu, 90)
-        print("PASS Patio network", sum(p.samples for p in all_players), "samples")
+        print("PASS TestZone network", sum(p.samples for p in all_players), "samples")
     except Exception:
         for p in all_players:
             print(p.name, p.proc.poll(), p.last, *p.messages[-4:], sep="\n")
@@ -251,7 +251,7 @@ if __name__ == "__main__":
     if args.pictures:
         args.pictures.mkdir(parents=True, exist_ok=True)
     OUTPUT.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=OUTPUT, prefix="patio-net-") as folder:
+    with tempfile.TemporaryDirectory(dir=OUTPUT, prefix="testzone-net-") as folder:
         try:
             if args.solo:
                 solo(app, Path(folder))

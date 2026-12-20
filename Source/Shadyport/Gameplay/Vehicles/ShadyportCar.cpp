@@ -836,7 +836,7 @@ void AShadyportCar::Tick(float Dt)
             }
             const double TargetZ=To.Z;
             // A long chassis can bottom out beyond a wheel when only one
-            // corner climbs. Keep the swept boxes clear of the yard floor.
+            // corner climbs. Keep the swept boxes clear of the TestZone floor.
             if (!bAirborne && !IsMotorcycle() && FMath::Abs(Face.Roll)>.01)
             {
                 const FVector LocalUp=Face.UnrotateVector(FVector::UpVector);

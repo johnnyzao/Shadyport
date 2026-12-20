@@ -70,7 +70,7 @@ namespace
 
     void PassengerTrial(const TArray<FString>& Args,UWorld* World)
     {
-        if (!World || Args.Num()!=1 || !World->GetMapName().EndsWith(TEXT("Patio")) ||
+        if (!World || Args.Num()!=1 || !World->GetMapName().EndsWith(TEXT("TestZone")) ||
             !FParse::Param(FCommandLine::Get(),TEXT("RenderOffscreen")) ||
             (World->GetNetMode()!=NM_ListenServer && World->GetNetMode()!=NM_Client)) return;
         auto* PC=World->GetFirstPlayerController();
@@ -115,7 +115,7 @@ namespace
     }
 
     FAutoConsoleCommandWithWorldAndArgs PassengerCommand(TEXT("Shadyport.TestPassenger"),
-        TEXT("Patio offscreen. After TestSteering road, assign host seat 1 or 2, then sample on both peers."),
+        TEXT("TestZone offscreen. After TestSteering road, assign host seat 1 or 2, then sample on both peers."),
         FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&PassengerTrial));
 }
 #endif

@@ -69,7 +69,7 @@ def wait(pattern, seconds):
 
 passed = False
 try:
-    start("host", f"/Game/Shadyport/Maps/Patio?listen?Admin?Profile=1", True)
+    start("host", f"/Game/Shadyport/Maps/TestZone?listen?Admin?Profile=1", True)
     wait(rf"listening on port {a.port}", 300)
     start("observer", f"127.0.0.1:{a.port}?Profile=2")
     wait(r"CABIN_TRIAL DONE", 240)

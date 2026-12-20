@@ -5,13 +5,13 @@ import subprocess
 import sys
 import time
 
-from field_inventory import ROOT, YARD, Probe, engine_editor
+from field_inventory import ROOT, TESTZONE, Probe, engine_editor
 from shadyport_editor import launch_game
 
 out = Path(sys.argv[1]).resolve()
 assert os.getenv('SHADYPORT_TESTAR') and out.is_relative_to((ROOT/'output').resolve())
 out.mkdir(parents=True)
-command = [str(engine_editor()), str(ROOT/'Shadyport.uproject'), YARD, '-game', '-RenderOffscreen',
+command = [str(engine_editor()), str(ROOT/'Shadyport.uproject'), TESTZONE, '-game', '-RenderOffscreen',
            '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384', '-NoSound', '-nosplash', '-nop4',
            '-NoLiveCoding', '-unattended', '-NoSteam', '-multiprocess', '-NoAssetRegistryCacheWrite',
            '-NoSaveConfig', '-NoAnalytics', '-NoCrashDialog', '-NoLogTimes', '-forcelogflush',

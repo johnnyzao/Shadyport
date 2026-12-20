@@ -36,7 +36,7 @@ Nas partidas, o corpo novo segue o esqueleto `SK_Ladrao`, que fica invisível e 
 1. Com `SHADYPORT_RUA` a apontar para esta pasta, corre `Tools/Rua/import_rua.py` no `UnrealEditor-Cmd` com `-run=pythonscript`. `SHADYPORT_RUA_ONLY` aceita `tex`, `mat` ou `mesh`.
 2. Para as miniaturas, abre o Vestuário com `-StreetThumbs=<pasta>`, junta-as com `Tools/Rua/sheet.py <pasta> <Rua>/out/T_Rua_UI.png` e volta a importar com `tex`.
 3. Para verificar, abre o Vestuário com `-StreetShots=<pasta>`. O registo termina com `STREET_PROBE PASS`.
-4. Para as ver em jogo, abre `Patio?Admin?Parque?Kit` com `-StreetRun=<pasta>`. Fotografa as quatro de pé, agachadas, ao volante e caídas, e termina com `STREET_RUN PASS`. Usa `-StreetHero=0` a `3` para fixar uma personagem.
+4. Para as ver em jogo, abre `TestZone?Admin?Parque?Kit` com `-StreetRun=<pasta>`. Fotografa as quatro de pé, agachadas, ao volante e caídas, e termina com `STREET_RUN PASS`. Usa `-StreetHero=0` a `3` para fixar uma personagem.
 
 ## Ajuste de roupa
 

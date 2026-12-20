@@ -2,10 +2,10 @@
 
 namespace ShadyportFps
 {
-    inline constexpr double VagaInterval=.146, NorteInterval=.070, DunaInterval=.150; // Dune: automatic at 400 rpm
-    inline constexpr double BrasaInterval=.050; // Ember: semiautomatic at 1200 rpm
-    inline constexpr double CorrenteInterval=.060; // Riptide: automatic at 1000 rpm
-    inline constexpr double BasaltoInterval=.93; // Basalt: single shot at 65 rpm
+    inline constexpr double MK4AInterval=.146, MX7Interval=.070, KA47Interval=.150; // KA-47: automatic at 400 rpm
+    inline constexpr double PX9SInterval=.050; // PX9-S: semiautomatic at 1200 rpm
+    inline constexpr double VX9Interval=.060; // VX-9: automatic at 1000 rpm
+    inline constexpr double GR12Interval=.93; // GR-12: single shot at 65 rpm
     inline constexpr double ServerIntervalFactor=.81;
 
     // Carry frame lateness only during continuous fire. Never queue catch-up shots.

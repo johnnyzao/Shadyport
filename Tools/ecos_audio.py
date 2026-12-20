@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 AUDIO = ROOT / "Assets/Partilhados/Audio"
 ESTALEIRO = ROOT / "Assets/Armas/Estaleiro/Audio"
 RATE = 48_000
-MODELS = ("Vaga", "Brasa", "Salina", "Falesia", "Duna", "Norte", "Basalto")
+MODELS = ("MK4A", "PX9S", "R880", "AWX", "KA47", "MX7", "GR12")
 LEGACY_CONTACTS = dict(wall="Stone", metal="Metal", wood="Wood", glass="Glass")
 MECHANISMS = (590, 790, 470, 555, 680, 865, 425)
 
@@ -65,9 +65,9 @@ def reload_profiles():
     # Original Ecos 07 and Lambda timings from FugaRange.h before 8230b250.
     # These archived banks predate the current match slots.
     profiles = {
-        "Vaga": (False, 1.15), "Brasa": (False, .92), "Salina": (True, .55),
-        "Falesia": (False, 1.49), "Duna": (False, 1.33), "Norte": (False, .81),
-        "Basalto": (True, .73),
+        "MK4A": (False, 1.15), "PX9S": (False, .92), "R880": (True, .55),
+        "AWX": (False, 1.49), "KA47": (False, 1.33), "MX7": (False, .81),
+        "GR12": (True, .73),
     }
     return [profiles[name] for name in MODELS]
 
@@ -256,7 +256,7 @@ Projeto Shadyport e Codex · Assets/Armas/Estaleiro/Audio e Assets/Partilhados/A
 Tratamento, recargas e novos impactos · síntese e mistura desenvolvidas para o Shadyport.
 Os WAV das misturas foram gerados localmente. Não contêm gravações externas nem recursos de terceiros.
 A referência Anterior preserva as amostras dos disparos. A recarga antiga usa Snap a partir de 24% da animação. Os impactos usam o ganho antigo de 0,34 da Doca 07. Os sons de referência a 44,1 kHz passaram para 48 kHz.
-As cinco misturas usam dois eventos de recarga por ciclo a 23% e 71%, ou 33% e 66% para Salina e Basalto.
+As cinco misturas usam dois eventos de recarga por ciclo a 23% e 71%, ou 33% e 66% para R880 e GR12.
 Gerador · Tools/ecos_audio.py. Originais · Tools/estaleiro_audio.py e Tools/sounds.py.
 """
 

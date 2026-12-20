@@ -16,7 +16,7 @@ from shadyport_editor import launch_game
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PATIO = "/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1"
+TESTZONE = "/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1"
 HOME = "/Game/Shadyport/Maps/Menu?game=/Script/Shadyport.ShadyportHomeMode"
 BAY = "/Game/Shadyport/Maps/Baia?Profile=1"
 ANGLES = ("front-left", "side", "rear-right", "front")
@@ -92,13 +92,13 @@ def run(editor, out, mode, port):
     processes = []
     try:
         if mode == "network":
-            host = Process(editor, out, mode, "host", PATIO + "?listen", f"-port={port}", "-MULTIHOME=127.0.0.1")
+            host = Process(editor, out, mode, "host", TESTZONE + "?listen", f"-port={port}", "-MULTIHOME=127.0.0.1")
             processes.append(host)
             host.wait_for(f"listening on port {port}", 150, mode)
             guest = Process(editor, out, mode, "guest", f"127.0.0.1:{port}?Profile=1")
             processes.append(guest)
         else:
-            url = {"admin": HOME, "bay": BAY}.get(mode, PATIO)
+            url = {"admin": HOME, "bay": BAY}.get(mode, TESTZONE)
             processes.append(Process(editor, out, mode, mode, url))
         for process in processes:
             print(process.wait_for(f"URUS_TEST PASS mode={mode} ", 180, mode), flush=True)

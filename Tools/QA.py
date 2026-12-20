@@ -38,7 +38,7 @@ CHECKS = {
     "gallery": Check("Gallery.ps1", "GALLERY_TEST PASS", 1),
 }
 for name, scenario in {
-    "patio": "Pass", "range": "Range", "drift": "Drift", "coast": "Coast",
+    "testzone": "Pass", "range": "Range", "drift": "Drift", "coast": "Coast",
     "settings": "Settings", "shoulder": "ShoulderTest -Render -NoCapture",
     "locomotion": "LocomotionTest -Render -NoCapture", "duel": "Duel -Pair",
     "fleet": "FleetNet -Pair -Render -NoCapture", "network": "Varanda -Pair -LagMs 40",
@@ -57,7 +57,7 @@ def affected(paths):
         for tag in tags:
             matches.update(AREAS[tag][1].split())
         if not matches and not path.lower().endswith(".md"):
-            matches.update(("rules", "patio", "network"))
+            matches.update(("rules", "testzone", "network"))
             unknown.append(path)
         if path.lower().startswith("source/"):
             matches.add("idiomas")

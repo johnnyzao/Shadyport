@@ -15,13 +15,13 @@ namespace ShadyportCarryLayers
     static bool NetworkProbe(const AActor* Actor)
     {
         static const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("ShadyportGestoNet"));
-        return Probe && Actor && Actor->GetNetMode()==NM_Client && Actor->GetWorld()->GetMapName().EndsWith(TEXT("Patio"));
+        return Probe && Actor && Actor->GetNetMode()==NM_Client && Actor->GetWorld()->GetMapName().EndsWith(TEXT("TestZone"));
     }
     double WeightFor(const AActor* OwnerActor)
     {
         return Active && OwnerActor && (Owner.Get()==OwnerActor || NetworkProbe(OwnerActor)) ? FMath::SmoothStep(0.,1.,Mix) : 0.;
     }
-    static TAutoConsoleVariable<int32> Enable(TEXT("Shadyport.CarryLayers"),0,TEXT("Patio A/B: GASP upper body over the current gait"));
+    static TAutoConsoleVariable<int32> Enable(TEXT("Shadyport.CarryLayers"),0,TEXT("TestZone A/B: GASP upper body over the current gait"));
     // -CarryLayers turns B on. Read after engine init: the packaged game has no command line during static init.
     static FDelayedAutoRegisterHelper EnableFromCommandLine(EDelayedRegisterRunPhase::EndOfEngineInit,[]()
     {
@@ -33,7 +33,7 @@ namespace ShadyportCarryLayers
         if (Owner.Get()!=&Actor)
         {
             Owner=&Actor;
-            Active=Actor.GetWorld()->GetMapName().EndsWith(TEXT("Patio"));
+            Active=Actor.GetWorld()->GetMapName().EndsWith(TEXT("TestZone"));
             // Starting directly in B has no previous pose to fade from.
             Mix=Active && Enable.GetValueOnGameThread() ? 1. : 0.;
         }

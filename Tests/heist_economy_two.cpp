@@ -19,7 +19,7 @@ namespace EconomyTwo
 using namespace BahiaHeists;
 namespace Trade = ShadyportTrade;
 constexpr int N = 10000, Seed = 1221;
-constexpr int Ember = 33, Anchor = 40, Silk = 64, Watch = 65, Cash = 67, Ammo = 80;
+constexpr int PX9S = 33, DesertHawk = 40, Silk = 64, Watch = 65, Cash = 67, Ammo = 80;
 static_assert(TierOneCount == 25 && DrillKind == 106 && PolicePass == 107 && BankPass == 108);
 static_assert(std::size(Valuables) == 22 && !FindValuable(109) && !FindValuable(132));
 
@@ -119,7 +119,7 @@ Haul Draw(int Id)
             case BankPass: assert(Id <= 27 && B == 1); break;
             case DrillKind: assert((Id == 28 || Id == 30) && B == 2); Size = 4; break;
             case Ammo: assert(Id == 30 && B == 2); Limit = 60; break;
-            case Ember: case Anchor: assert(Id == 30 && B == 2); Size = 2; break;
+            case PX9S: case DesertHawk: assert(Id == 30 && B == 2); Size = 2; break;
             default: assert(false);
             }
             assert(Q <= Limit);
@@ -133,7 +133,7 @@ Haul Draw(int Id)
         if (Id == 28 && B > 0) assert(Seen[Silk]);
         if (Id == 29 && B == 0) assert(Seen[116] != Seen[118]);
         if (Id == 29 && B == 1) assert(Seen[115] && Seen[121]);
-        if (Id == 30 && B == 2) assert(Seen[Ammo] && !(Seen[Ember] && Seen[Anchor]));
+        if (Id == 30 && B == 2) assert(Seen[Ammo] && !(Seen[PX9S] && Seen[DesertHawk]));
         H.Cells += Cells;
     }
     assert(H.Credits > 0 && H.Cells <= 30);
@@ -177,12 +177,12 @@ void Survey(int Id)
         Cells += H.Cells;
         for (int K = 0; K < 132; ++K) Totals[K] += H.Stacks[K];
     }
-    const int Guns = Totals[Ember] + Totals[Anchor];
+    const int Guns = Totals[PX9S] + Totals[DesertHawk];
     if (Id <= 27) assert(Totals[BankPass] > 850 && Totals[BankPass] < 1150 && Totals[PickKind]);
     if (Id == 28 || Id == 30) assert(Totals[DrillKind] > 0);
     if (Id == 30)
     {
-        assert(Totals[Ember] && Totals[Anchor] && Guns > 120 && Guns < 280);
+        assert(Totals[PX9S] && Totals[DesertHawk] && Guns > 120 && Guns < 280);
         assert(Totals[Watch] && Totals[125] && Totals[130]);
         for (int K = 110; K <= 119; ++K) assert(Totals[K]);
     }

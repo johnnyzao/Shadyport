@@ -40,7 +40,7 @@ try {
     if (!$held) { throw 'Unreal queue timeout' }
     if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "Port $Port busy" }
     $dir=(New-Item -ItemType Directory -Force -Path (Join-Path $root ('output/tyre-net-'+[guid]::NewGuid().ToString('N')))).FullName
-    Start-TyrePeer server "/Game/Shadyport/Maps/Patio?Admin?Parque -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
+    Start-TyrePeer server "/Game/Shadyport/Maps/TestZone?Admin?Parque -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
     $end=(Get-Date).AddSeconds(240)
     do {
         Start-Sleep -Seconds 1

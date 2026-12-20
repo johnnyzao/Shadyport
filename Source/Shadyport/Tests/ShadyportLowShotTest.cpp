@@ -22,7 +22,7 @@ struct FShadyportLowShotTest
     static void Run(UWorld* World)
     {
         if (!World || World->GetNetMode()!=NM_Standalone || !World->GetAuthGameMode<AShadyportGameMode>() ||
-            !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+            !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
 
         auto* GS=World->GetGameState<AShadyportGameState>();
         TGuardValue<bool> Training(GS->bCity,false);

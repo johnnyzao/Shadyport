@@ -96,7 +96,7 @@ void AShadyportPlayerController::Probe()
 #include "HeistTierTwo.inl"
 #include "HeistTierThree.inl"
 #include "HeistBank.inl"
-#include "HeistPatio.inl"
+#include "HeistTestZone.inl"
 #include "HeistPerf.inl"
 #include "HeistAdmin.inl"
 #include "HeistMissionsTest.inl"
@@ -136,7 +136,7 @@ void AShadyportPlayerController::Probe()
                             Key(ShadyportKeys::Get(EShadyportAction::PushToTalk),Arg!=TEXT("stop"));
                     }
                 }
-                // Only the local host of the test yard can assign the synthetic memberships.
+                // Only the local host of the TestZone can assign the synthetic memberships.
                 if (Verb==TEXT("chatgroups") && HasAuthority() && IsLocalController())
                 {
                     for (auto It=World->GetPlayerControllerIterator();It;++It)
@@ -150,7 +150,7 @@ void AShadyportPlayerController::Probe()
                         Identity->ForceNetUpdate();
                     }
                 }
-                // Local Pátio fixture: observe the replicated squad HUD from a remote player.
+                // Local TestZone fixture: observe the replicated squad HUD from a remote player.
                 if (Verb==TEXT("orbit") && HasAuthority() && IsLocalController() && AdminMode())
                 {
                     auto* Host=Cast<AShadyportCharacter>(GetPawn());
@@ -192,14 +192,14 @@ void AShadyportPlayerController::Probe()
                 if (Verb==TEXT("chattype"))
                     for (TCHAR C:Arg) FSlateApplication::Get().ProcessKeyCharEvent(FCharacterEvent(C,FModifierKeysState(),0,false));
             }
-            if (Verb==TEXT("patio") && Arg==TEXT("reset-bot") && AdminMode() && GS->Block &&
+            if (Verb==TEXT("testzone") && Arg==TEXT("reset-bot") && AdminMode() && GS->Block &&
                 GS->Block->Shop.bLab && FParse::Param(FCommandLine::Get(),TEXT("DockShopTest")))
             {
                 if (auto* Bot=GS->Block->Agents[7].Pawn.Get())
                     World->GetAuthGameMode<AShadyportGameMode>()->Eliminate(Bot);
             }
             if (Verb==TEXT("catalog") && GS->Block && GS->Block->Shop.bLab && AdminMode() &&
-                FParse::Param(FCommandLine::Get(),TEXT("PatioPhotos")) && Arg.IsNumeric())
+                FParse::Param(FCommandLine::Get(),TEXT("TestZonePhotos")) && Arg.IsNumeric())
             {
                 const int32 Model=FCString::Atoi(*Arg);
                 const FVector At=FShadyportBlock::Origin+FVector(-6500,-4100,73);
@@ -513,11 +513,11 @@ void AShadyportPlayerController::Probe()
         if (Verb==TEXT("bruma") && FParse::Param(FCommandLine::Get(),TEXT("ShadyportHUDProbe")))
         {
             const auto Tap=[&](FKey K){ Key(K,true); Key(K,false); };
-            if (Arg==TEXT("patio") && AdminMode() && GS->Block && GS->Block->Shop.bLab)
+            if (Arg==TEXT("testzone") && AdminMode() && GS->Block && GS->Block->Shop.bLab)
             {
                 auto* Runner=CastChecked<AShadyportCharacter>(GetPawn());
-                EquipPatioItem(*Runner,1);
-                EquipPatioItem(*Runner,0);
+                EquipTestZoneItem(*Runner,1);
+                EquipTestZoneItem(*Runner,0);
             }
             // The hotbar effects zone: a cocaine boost part spent, the respawn shield and the wanted mark.
             if (Arg==TEXT("effects"))
@@ -754,7 +754,7 @@ void AShadyportPlayerController::Probe()
             int32(P->HasCase()),int32(GS->bLocked),int32(P->Out()),Spot.X,Spot.Y,Spot.Z,GS->Elapsed());
     }
     if (!GS->Block || (!GS->Block->Shop.bLab &&
-        !(FParse::Param(FCommandLine::Get(),TEXT("HeistTest")) && GetNetMode()==NM_Standalone && GetWorld()->GetMapName()==TEXT("Patio")))) return;
+        !(FParse::Param(FCommandLine::Get(),TEXT("HeistTest")) && GetNetMode()==NM_Standalone && GetWorld()->GetMapName()==TEXT("TestZone")))) return;
     TArray<int32> Ids;
     int32 Driver=-1, Cars=0, Out=-1;
     for (const APlayerState* Member : GS->PlayerArray)
@@ -777,7 +777,7 @@ void AShadyportPlayerController::Probe()
         if (It->Driver && It->Driver->GetPlayerState()) Driver=It->Driver->GetPlayerState()->GetPlayerId();
     }
     const FVector At=GetPawn()->GetActorLocation()-FShadyportBlock::Origin;
-    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PATIO_STATE map=%s city=%d mode=%d me=%d profile=%d ids=%s humans=%d bots=%d cars=%d driver=%d out=%d rev=%d owner=%d bag=%.0f,%.0f,%.0f ms=%d ping=%.1f startxy=%.0f,%.0f name=%s"),
+    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TESTZONE_STATE map=%s city=%d mode=%d me=%d profile=%d ids=%s humans=%d bots=%d cars=%d driver=%d out=%d rev=%d owner=%d bag=%.0f,%.0f,%.0f ms=%d ping=%.1f startxy=%.0f,%.0f name=%s"),
         *World->GetMapName(),int32(GS->bCity),int32(GetNetMode()),PS->GetPlayerId(),int32(PS->Profile),
         *People,Ids.Num(),GS->BotCount,Cars,Driver,Out,GS->Revision,GS->Carrier,GS->Bag.X,GS->Bag.Y,GS->Bag.Z,GS->Elapsed(),PS->GetPingInMilliseconds(),At.X,At.Y,*PS->GetPlayerName());
 }

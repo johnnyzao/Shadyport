@@ -1,4 +1,5 @@
 ﻿#include "ShadyportPremiumStore.h"
+#include "ShadyportEstaleiro.h"
 #include "ShadyportConnection.h"
 
 #include "../Commerce/ShadyportLocalCommerce.h"
@@ -61,7 +62,7 @@ void UShadyportPremiumStore::BeginStore(int32 InitialPage)
     Bay = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/T_Baia.T_Baia"));
     for (int32 I = 0; I < ShadyportSC::CosmeticCount; ++I)
     {
-        const TCHAR* Name = ShadyportSC::Products()[I].Weapon;
+        const TCHAR* Name = Estaleiro::IdForName(ShadyportSC::Products()[I].Weapon);
         const FString Path = FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/T_Hotbar_%s.T_Hotbar_%s"), Name, Name);
         Icons.Add(LoadObject<UTexture2D>(nullptr, *Path));
     }
@@ -746,7 +747,7 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
         else Model(Item,640,353,780,365,0);
         P.Note(83,612,17,TEXT("Drag to rotate. Scroll to zoom."),Fog,486);
         Button(720,589,196,46,bOriginal ? TEXT("Finish##skin") : TEXT("Original"),EAction::Original);
-        Button(928,589,272,46,TEXT("Try in yard"),EAction::Trial,0,true);
+        Button(928,589,272,46,TEXT("Try in TestZone"),EAction::Trial,0,true);
         return Layer;
     }
 

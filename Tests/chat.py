@@ -16,7 +16,7 @@ parser.add_argument("--orbits", action="store_true", help="Capture squad HUD on 
 players = {}
 
 
-def configure(options, prefix="chat-patio-"):
+def configure(options, prefix="chat-testzone-"):
     global args, run, port
     args = options
     OUTPUT.mkdir(exist_ok=True)
@@ -42,13 +42,13 @@ def wait_for(name, token, timeout=100):
 def start(name, host=False):
     voice = getattr(args, "voice", False)
     mic_host = host and getattr(args, "microphone", False)
-    url = ("/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?listen?MaxPlayers=3" if host
+    url = ("/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?listen?MaxPlayers=3" if host
            else f"127.0.0.1:{port}?Profile=0")
     if args.orbits:
-        # Alpha enables the Pátio admin actions on a listen server.
+        # Alpha enables the TestZone admin actions on a listen server.
         url += "?Alpha?Kit"
     elif voice:
-        # Use the shared yard entrance. Alpha assigns opposing spawn points.
+        # Use the shared TestZone entrance. Alpha assigns opposing spawn points.
         url += "?Kit"
     render = (host or name=="Ines") if args.orbits else host and args.render
     if voice:
@@ -82,7 +82,7 @@ def start(name, host=False):
          *profile_flags, f"-abslog={run/name}.log",
          f"-ShadyportBayProbe={run/name}.txt", "-ChatTest", *flags],
         cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
-    wait_for(name, "SHADYPORT_PATIO_STATE")
+    wait_for(name, "SHADYPORT_TESTZONE_STATE")
     print(name, "ready", flush=True)
 
 
@@ -98,7 +98,7 @@ def command(name, value):
     # The probe reads one command per timer tick. Wait for two further samples
     # even on a slow rendering host, then allow for the server send interval.
     log = run / (name+".log")
-    samples = lambda: log.read_text(errors="replace").count("SHADYPORT_PATIO_STATE")
+    samples = lambda: log.read_text(errors="replace").count("SHADYPORT_TESTZONE_STATE")
     target = samples()+2
     deadline = time.monotonic()+15
     while samples() < target:

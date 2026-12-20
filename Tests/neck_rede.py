@@ -9,7 +9,7 @@ from gesto_net import check_blends
 from shadyport_editor import launch_game
 
 ROOT = Path(__file__).resolve().parents[1]
-PATIO = "/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit"
+TESTZONE = "/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit"
 
 
 def launch(folder, editor, project, name, url, *flags):
@@ -159,7 +159,7 @@ def main():
               "-forcelogflush", "-ExecCmds=t.MaxFPS 60"]
     jobs = []
     try:
-        jobs.append(launch(folder, args.editor, args.project.resolve(), "server", PATIO,
+        jobs.append(launch(folder, args.editor, args.project.resolve(), "server", TESTZONE,
                            "-server", "-NullRHI", f"-port={args.port}", *common))
         wait_for(jobs[0], rf"GameNetDriver.*listening on port {args.port}\b")
         for name in ("GestoA", "GestoB"):

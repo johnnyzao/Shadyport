@@ -92,7 +92,7 @@ namespace
     void ProbeCabin(UWorld* World,ELevelTick Tick,float)
     {
         static const bool Enabled=FParse::Param(FCommandLine::Get(),TEXT("CabinProbe"));
-        if (!Enabled || Tick!=LEVELTICK_All || !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+        if (!Enabled || Tick!=LEVELTICK_All || !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
         if (World->GetNetMode()==NM_ListenServer) { RunCabinTrial(World); return; }
         if (World->GetNetMode()!=NM_Client) return;
         for (TActorIterator<AShadyportCharacter> It(World);It;++It)

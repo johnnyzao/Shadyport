@@ -455,7 +455,7 @@ namespace
         {
             const bool Active=I && V.ActiveSlot==N;
             // An occupied slot fades from the neutral box at the top to the colour of its rarity card
-            // (T_Weapon_<Name>_<Rarity>) at the bottom, keeping the opacity of the neutral box.
+            // (T_Weapon_<Id>_<Rarity>) at the bottom, keeping the opacity of the neutral box.
             static const uint32 Shades[]={0x707d88,0x1f8a3e,0x1f5fc4,0x7a3cc8,0xc0202e,0xd09a1a};
             static_assert(UE_ARRAY_COUNT(Shades)==ShadyportFieldGrid::RarityCount);
             const float Opacity=Active ? .70f : Open ? .65f : .40f;
@@ -1040,7 +1040,7 @@ UTexture2D* WeaponCard(int32 Design,uint8 Rarity)
     auto& Entry=Cards.FindOrAdd(Design*ShadyportFieldGrid::RarityCount+Rarity);
     if (!Entry.IsValid())
     {
-        const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Estaleiro::Designs[Design].Name,int32(Rarity));
+        const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Estaleiro::Designs[Design].Id,int32(Rarity));
         Entry=LoadObject<UTexture2D>(nullptr,
             *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
@@ -1126,7 +1126,7 @@ UTexture2D* HotbarCutout(int32 Design)
     auto& Entry=Cutouts.FindOrAdd(Design);
     if (!Entry.IsValid())
     {
-        const FString Asset=FString::Printf(TEXT("T_Hotbar_%s"),Estaleiro::Designs[Design].Name);
+        const FString Asset=FString::Printf(TEXT("T_Hotbar_%s"),Estaleiro::Designs[Design].Id);
         Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);
     }

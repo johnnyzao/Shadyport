@@ -1,4 +1,4 @@
-"""Native Patio carry comparison. Gesto 10 now exchanges models at the holster.
+"""Native TestZone carry comparison. Gesto 10 now exchanges models at the holster.
 The high carry already raises the wrist, so sight completion is measured on the
 two pose channels instead of using the old low-carry wrist-height threshold.
 """
@@ -10,7 +10,7 @@ from gesto_net import check_blends, events
 
 def check(folder, enabled):
     server = (folder / 'server.log').read_text(errors='replace')
-    assert 'GESTONET placed' in server and 'Bringing World /Game/Shadyport/Maps/Patio' in server
+    assert 'GESTONET placed' in server and 'Bringing World /Game/Shadyport/Maps/TestZone' in server
     sequences = []
     for peer, role in [('GestoA', 'owner'), ('GestoB', 'proxy')]:
         log = (folder / (peer + '.log')).read_text(errors='replace')

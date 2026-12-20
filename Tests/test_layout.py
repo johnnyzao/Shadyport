@@ -39,7 +39,7 @@ class ProjectLayout(unittest.TestCase):
                        "Personagens", "Veiculos", "Vestuario", "Equipamento",
                        "Ambientes/Foz", "Interface", "Partilhados"):
             self.assertTrue((ASSETS / family).is_dir(), family)
-        for name in ("PortoGaia", "Marina", "Menu", "Patio"):
+        for name in ("PortoGaia", "Marina", "Menu", "TestZone"):
             self.assertTrue((ROOT / "Content/Shadyport/Maps" / f"{name}.umap").is_file(), name)
 
     def test_continuous_session(self):
@@ -49,15 +49,15 @@ class ProjectLayout(unittest.TestCase):
             "void AShadyportGameMode::BeginPlay()", 1)[0]
         self.assertNotIn("FCommandLine", init)
         self.assertEqual(re.findall(r"GS->bCity\s*=\s*([^;]+);", game), ["true"])
-        # The yard's explicit VaultPractice option is solo-only. Keep the
+        # The TestZone's explicit VaultPractice option is solo-only. Keep the
         # network-mode restriction everywhere else, including city selection.
-        yard = re.search(r'if\s*\(GetWorld\(\)->GetMapName\(\).EndsWith\(TEXT\("Patio"\)\)\)\s*\{([^{}]*)\}', init)
-        self.assertIsNotNone(yard)
+        testzone = re.search(r'if\s*\(GetWorld\(\)->GetMapName\(\).EndsWith\(TEXT\("TestZone"\)\)\)\s*\{([^{}]*)\}', init)
+        self.assertIsNotNone(testzone)
         practice = ('GS->Block->Shop.bLab=GS->bAlpha||GetNetMode()!=NM_Standalone||'
                     '!UGameplayStatics::HasOption(OptionsString,TEXT("VaultPractice"));')
-        self.assertIn(practice, "".join(yard[1].split()))
+        self.assertIn(practice, "".join(testzone[1].split()))
         self.assertEqual(init.count("NM_Standalone"), 1)
-        self.assertIn('TEXT("Patio")', init)
+        self.assertIn('TEXT("TestZone")', init)
         suite = (ROOT / "Tools/Test-Shadyport.ps1").read_text(encoding="utf-8-sig")
         scenarios = set(re.findall(r"-Scenario (\w+)", suite))
         self.assertEqual(scenarios, {"Range", "Pass", "Settings", "Drift", "Coast",

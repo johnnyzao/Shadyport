@@ -42,7 +42,7 @@ O bloqueio é imediato e termina na primeira avaliação livre além da margem, 
 
 ## Origem do tiro em terceira pessoa
 
-A câmara de ombro fica a 172 cm do chão de pé e a 151 cm agachada, sempre acima dos olhos. A mira escolhe o ponto visado e o servidor verifica a cobertura a partir do corpo, à altura do raio da mira, de pé ou agachado. Um carro ou um muro baixo que fique por baixo da mira não recebe o tiro. Os veículos só recebem o tiro quando estão debaixo da mira: com a bolinha livre no vão de uma janela, o pilar ao lado não o desvia. No cenário, o desvio lateral do ombro continua a contar, por isso uma esquina que tape o corpo também tapa o tiro. Com um teto logo acima da cabeça, a verificação parte dos olhos. Desde 20 de dezembro de 2026, agachado atrás de um carro ou de um muro baixo, o tiro sai do topo da cabeça exposta, no máximo à altura da câmara, e quem está do outro lado pode responder. Para repetir o ensaio, abrir o Pátio e executar `Shadyport.TestLowShot`. Esperar SHADYPORT_LOWSHOT PASS.
+A câmara de ombro fica a 172 cm do chão de pé e a 151 cm agachada, sempre acima dos olhos. A mira escolhe o ponto visado e o servidor verifica a cobertura a partir do corpo, à altura do raio da mira, de pé ou agachado. Um carro ou um muro baixo que fique por baixo da mira não recebe o tiro. Os veículos só recebem o tiro quando estão debaixo da mira: com a bolinha livre no vão de uma janela, o pilar ao lado não o desvia. No cenário, o desvio lateral do ombro continua a contar, por isso uma esquina que tape o corpo também tapa o tiro. Com um teto logo acima da cabeça, a verificação parte dos olhos. Desde 20 de dezembro de 2026, agachado atrás de um carro ou de um muro baixo, o tiro sai do topo da cabeça exposta, no máximo à altura da câmara, e quem está do outro lado pode responder. Para repetir o ensaio, abrir a TestZone e executar `Shadyport.TestLowShot`. Esperar SHADYPORT_LOWSHOT PASS.
 
 ## Dano efetivo integrado
 
@@ -50,13 +50,13 @@ Valores de [Designs](../Source/Shadyport/Gameplay/ShadyportRules.h) mantidos por
 
 | Modelo | Cabeça | Tronco | Braços | Pernas | Intervalo em m | Mínimo |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Vaga | 93 | 31 | 25 | 22 | 20–60 | 55% |
-| Brasa | 60 | 24 | 19 | 17 | 12–40 | 50% |
-| Salina | 18 | 12 | 10 | 8 | 6–20 | 20% |
-| Falésia | 150 | 90 | 72 | 63 | 50–150 | 75% |
-| Duna | 90 | 30 | 24 | 21 | 25–70 | 60% |
-| Norte | 44 | 20 | 16 | 14 | 10–35 | 45% |
-| Basalto | 36 | 22 | 18 | 15 | 10–30 | 35% |
+| MK4-A | 93 | 31 | 25 | 22 | 20–60 | 55% |
+| PX9-S | 60 | 24 | 19 | 17 | 12–40 | 50% |
+| R-880 | 18 | 12 | 10 | 8 | 6–20 | 20% |
+| AWX | 150 | 90 | 72 | 63 | 50–150 | 75% |
+| KA-47 | 90 | 30 | 24 | 21 | 25–70 | 60% |
+| MX7 | 44 | 20 | 16 | 14 | 10–35 | 45% |
+| GR-12 | 36 | 22 | 18 | 15 | 10–30 | 35% |
 
 [HitRunner](../Source/Shadyport/Gameplay/Equipment/ShadyportCombat.cpp) exige autoridade, alvo distinto a pé e contactos. Na cidade, civis ficam excluídos. O servidor calcula a máscara de cabeça. No resto do corpo, altura relativa inferior a −0,15 conta como pernas, depois desvio lateral absoluto ≥ 0,55 do raio conta como braço, restantes contactos como tronco. Equipa, proteção inicial e vida esgotada anulam a perda.
 
@@ -65,14 +65,14 @@ DamageEvent soma os contactos por alvo após ajustar cada distância e arredonda
 ### Repetição
 
 - Numa pasta nova em output, no terminal de desenvolvimento MSVC x64, executar `cl /std:c++20 /EHsc ../../Tests/DamageBalance.cpp` e `DamageBalance.exe`. Repetir com `../../Tests/rules.cpp` e `rules.exe`. Manter as asserções ativas.
-- Unreal 5.9 Development Editor, Pátio em `/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1 -game`, executar `Shadyport.TestDamageZones`. Esperar SHADYPORT_DAMAGE PASS checks=163/163 e SHADYPORT_VEST_ZONES PASS. A contagem 155 do documento antigo está desatualizada.
+- Unreal 5.9 Development Editor, TestZone em `/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1 -game`, executar `Shadyport.TestDamageZones`. Esperar SHADYPORT_DAMAGE PASS checks=163/163 e SHADYPORT_VEST_ZONES PASS. A contagem 155 do documento antigo está desatualizada.
 - Na raiz, `./Tests/DamageNet.ps1` e `./Tests/DamageNet.ps1 -LagMs 50` com a fila Unreal livre. Esperar 66 eventos iguais entre servidor, atacante e vítima por execução. Os quatro últimos alternam jogador próximo, espaço livre, parede e espaço livre. O atacante força um pedido mesmo com a pose recolhida. Em solo verificar também SHADYPORT_CLEARANCE PASS. A matriz de coletes é local.
 
 ### Resultados de 14/12/2026
 
 Windows x64, Unreal 5.9, Baía em treino. MSVC passou 196 combinações, agregação e rules.cpp. Solo sem renderização passou 163/163 e os dois casos adicionais de colete. SHA-256 do módulo UnrealEditor-Shadyport.dll em solo `9A85C79A997228F636BB792F54314BE67811ABD0BC4B0026764A9141DBAD857D`.
 
-O primeiro ensaio de rede esperava dano máximo mesmo fora do intervalo inicial. Corrigiram-se as expectativas independentes em [ShadyportDamageNet.cpp](../Source/Shadyport/Tests/ShadyportDamageNet.cpp), preservando a geometria. Exemplo de controlo, Brasa no tronco a 16,6 m de contacto dá 24 × (1 − 0,5 × 4,6 / 28) ≈ 22. Após recompilar, servidor dedicado e dois clientes com renderização fora do ecrã passaram 62/62 a 0 e 62/62 a 50 ms pedidos, com valores idênticos nas duas séries. SHA-256 do módulo de rede `FBD32B32921E300B126D15B84B7182F3D01636A425CDEB2D2C29787D238A5FEA`. O atraso efetivo não foi instrumentado. A imunidade civil foi revista no código, fora deste cenário de treino.
+O primeiro ensaio de rede esperava dano máximo mesmo fora do intervalo inicial. Corrigiram-se as expectativas independentes em [ShadyportDamageNet.cpp](../Source/Shadyport/Tests/ShadyportDamageNet.cpp), preservando a geometria. Exemplo de controlo, PX9-S no tronco a 16,6 m de contacto dá 24 × (1 − 0,5 × 4,6 / 28) ≈ 22. Após recompilar, servidor dedicado e dois clientes com renderização fora do ecrã passaram 62/62 a 0 e 62/62 a 50 ms pedidos, com valores idênticos nas duas séries. SHA-256 do módulo de rede `FBD32B32921E300B126D15B84B7182F3D01636A425CDEB2D2C29787D238A5FEA`. O atraso efetivo não foi instrumentado. A imunidade civil foi revista no código, fora deste cenário de treino.
 
 ### Recolha · validação no Unreal 5.9
 

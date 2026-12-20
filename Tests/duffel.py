@@ -1,7 +1,7 @@
 """Duffel no corpo em movimento: saco e correia contra a pele visível, fotograma a fotograma.
 
 python Tests/duffel.py run <pasta> [--project <uproject>] [--bodies 0:0 1:4 ...] [--control] [--slides] [--shots]
-    Abre o Pátio sem desenhar, uma instância por corpo (no máximo 3 ao mesmo tempo), com a locomoção GASP e as
+    Abre a TestZone sem desenhar, uma instância por corpo (no máximo 3 ao mesmo tempo), com a locomoção GASP e as
     camadas do porte B. --control usa o porte A com o Gesto 11. Lançar com: python Tools/Testar.py -n 3 -- python ...
 python Tests/duffel.py check <pasta>
     Mede tudo e falha acima de 1,2 cm.
@@ -33,7 +33,7 @@ def run(args):
             size = ['-ResX=720', '-ResY=900', f'-PoseShots={folder}'] if args.shots else ['-ResX=320', '-ResY=180', '-ExecCmds=ShowFlag.Rendering 0', f'-PoseSkin={folder}', '-PoseDrawn']
             log = folder / 'run.log'
             live.append((body, log, time.monotonic(), launch_game([str(args.editor), str(args.project.resolve()),
-                '/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit', '-game', '-unattended', '-nosplash', '-nop4', '-NoSound',
+                '/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit', '-game', '-unattended', '-nosplash', '-nop4', '-NoSound',
                 '-NoLiveCoding', '-NoAnalytics', '-NoSteam', '-NoSaveConfig', '-multiprocess', '-NoAssetRegistryCacheWrite', '-NoCrashDialog',
                 '-NoShadyportFicha', '-RenderOffscreen', '-windowed', '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384',
                 '-UseFixedTimeStep', '-FPS=60', '-ShadyportPoseMotionTest', '-PoseWeapon=0', '-PosePack=5',

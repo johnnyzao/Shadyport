@@ -30,7 +30,7 @@ function Wait-DuffelCondition([scriptblock]$condition) {
 }
 try {
     if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "Port $Port busy" }
-    Start-DuffelPeer host "/Game/Shadyport/Maps/Patio?listen?Alpha?Profile=0 -port=$Port -MULTIHOME=127.0.0.1"
+    Start-DuffelPeer host "/Game/Shadyport/Maps/TestZone?listen?Alpha?Profile=0 -port=$Port -MULTIHOME=127.0.0.1"
     Wait-DuffelCondition { Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $jobs.host.Id -ErrorAction SilentlyContinue }
     Start-DuffelPeer client "127.0.0.1:${Port}?Profile=1"
     Wait-DuffelCondition {

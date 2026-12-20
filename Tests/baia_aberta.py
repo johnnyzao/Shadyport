@@ -219,7 +219,7 @@ def exercise_journey():
     journey("thief", r"role=0 .*loaded=2\d ")
     send("civil", "place job")
     use("civil")
-    # Delivery jobs belong to the yard. Keep the witness in place through the arrest.
+    # Delivery jobs belong to TestZone. Keep the witness in place through the arrest.
     wait("civil", "job=2 .*parcel=0 .*x=-1020 ")
     send("civil", "place safe")
     wait("thief", "x=880 ")

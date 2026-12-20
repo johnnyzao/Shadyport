@@ -18,7 +18,7 @@ Cada margem do Porto/Gaia tem uma loja Tide House e um cais de carga. A esquadra
 
 Consulta [Assaltos](Assaltos.md) para localizar os 37 sítios permanentes, escolher ferramentas e consultar os prémios. O mapa agrupa os alvos por nível e mostra as missões disponíveis para o perfil atual. O servidor guarda o estado de cada recipiente. Entrar a meio de um assalto não repõe o conteúdo. Quem transporta uma barra de ouro perde velocidade e fica impedido de disparar. Se cair, outro jogador pode recuperar a mesma barra. Vende o saque na faixa do cais de carga ou no balcão lateral.
 
-O banco da Bahia e o exercício do Pátio têm regras independentes. Para treinar o cartão, o selo e a sequência de símbolos em modo local, usa o mapa `/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=0?VaultPractice`. O Pátio normal continua a abrir o laboratório.
+O banco da Bahia e o exercício da TestZone têm regras independentes. Para treinar o cartão, o selo e a sequência de símbolos em modo local, usa o mapa `/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=0?VaultPractice`. A TestZone normal continua a abrir o laboratório.
 
 O [percurso previsto](#percurso-previsto) aguarda integração. Para o jogo atual, segue os destinos e comandos de desenvolvimento do [AGENTS.md](../AGENTS.md#desenvolvimento-e-entrega). Os ensaios históricos abaixo referem-se à versão de dezembro anterior ao novo percurso.
 
@@ -182,6 +182,6 @@ Fica a pé dois segundos na faixa marcada do cais de carga ou junto ao balcão l
 
 ### Ensaios pendentes
 
-O perfil é local e editável. Para verificar o percurso, parte de um perfil novo, compra uma arma verde, conduz o Bica até ao mapa, entra na Bahia, assalta uma loja e sai pelo cais. Confere o saldo no lobby. Com três clientes, verifica a recusa de disparo do civil, a máscara vista pelos outros, o primeiro crime e a detenção. Repete com a vaga ocupada e confirma que o segundo candidato entra como civil. Testa também a proteção da bolsa após reiniciar e o isolamento do Pátio.
+O perfil é local e editável. Para verificar o percurso, parte de um perfil novo, compra uma arma verde, conduz o Bica até ao mapa, entra na Bahia, assalta uma loja e sai pelo cais. Confere o saldo no lobby. Com três clientes, verifica a recusa de disparo do civil, a máscara vista pelos outros, o primeiro crime e a detenção. Repete com a vaga ocupada e confirma que o segundo candidato entra como civil. Testa também a proteção da bolsa após reiniciar e o isolamento da TestZone.
 
-No Pátio e nas salas Alpha-Tester, o inventário é completo, o disparo dispensa máscara e o perfil fica intacto. A recarga gasta munições em todos os modos. A seringa vende-se no mercado negro e pode ser usada a partir da bolsa durante o knock.
+Na TestZone e nas salas Alpha-Tester, o inventário é completo, o disparo dispensa máscara e o perfil fica intacto. A recarga gasta munições em todos os modos. A seringa vende-se no mercado negro e pode ser usada a partir da bolsa durante o knock.

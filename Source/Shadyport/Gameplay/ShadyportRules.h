@@ -54,11 +54,11 @@ namespace ShadyportRules
 
     struct DamagePoint { double Metres, Head, Upper; };
     // Head/upper knots in metres. See Docs/Identidade/Dano-Distancia.md for TTK thresholds.
-    inline constexpr DamagePoint VagaCurve[]={{50,32,26},{75,29,23},{100,26,21},{150,23,18}};
+    inline constexpr DamagePoint MK4ACurve[]={{50,32,26},{75,29,23},{100,26,21},{150,23,18}};
     inline constexpr DamagePoint PX9SCurve[]={{45,13.5,10}}; // Preserve the original unrounded damage at range.
-    inline constexpr DamagePoint DunaCurve[]={{50,32,26},{75,30,24},{100,28,22},{150,25,19}};
-    inline constexpr DamagePoint NorteCurve[]={{20,21,14},{35,16,10},{50,12,7},{75,9,5},{100,8,5}};
-    inline constexpr DamagePoint CorrenteCurve[]={{20,18,12},{35,13,8},{50,10,6},{75,8,4},{100,7,4}};
+    inline constexpr DamagePoint KA47Curve[]={{50,32,26},{75,30,24},{100,28,22},{150,25,19}};
+    inline constexpr DamagePoint MX7Curve[]={{20,21,14},{35,16,10},{50,12,7},{75,9,5},{100,8,5}};
+    inline constexpr DamagePoint VX9Curve[]={{20,18,12},{35,13,8},{50,10,6},{75,8,4},{100,7,4}};
 
     struct DamageProfile
     {
@@ -96,15 +96,15 @@ namespace ShadyportRules
 
     // Estaleiro design order. Player and bot use the same selected model.
     inline constexpr DamageProfile Designs[]={
-        {{35,30,22},40,150,18./30.,0,VagaCurve,sizeof(VagaCurve)/sizeof(DamagePoint)},    // Vaga · automatic rifle
-        {{16,12,9},18,45,10./12.,0,PX9SCurve,sizeof(PX9SCurve)/sizeof(DamagePoint)},    // Brasa · pistol
-        {{17,16,11},8,20,0.,110},      // Salina · seven pellets
-        {{150,95,62},50,150,1.},  // Falesia · precision rifle
-        {{35,28,21},45,150,19./28.,0,DunaCurve,sizeof(DunaCurve)/sizeof(DamagePoint)},    // Duna · automatic rifle (Dune, 400 rpm)
-        {{24,17,13},15,100,5./17.,0,NorteCurve,sizeof(NorteCurve)/sizeof(DamagePoint)},    // Norte · compact automatic
-        {{16,15,8},10,20,0.,105},       // Basalto · seven pellets capped per target
-        {{21,15,11},12,100,4./15.,0,CorrenteCurve,sizeof(CorrenteCurve)/sizeof(DamagePoint)}, // Corrente · compact automatic (Riptide, 1000 rpm)
-        {{55,36,26},25,60,.50} // Ancora · heavy pistol (Anchor)
+        {{35,30,22},40,150,18./30.,0,MK4ACurve,sizeof(MK4ACurve)/sizeof(DamagePoint)},    // MK4-A · automatic rifle
+        {{16,12,9},18,45,10./12.,0,PX9SCurve,sizeof(PX9SCurve)/sizeof(DamagePoint)},    // PX9-S · pistol
+        {{17,16,11},8,20,0.,110},      // R-880 · seven pellets
+        {{150,95,62},50,150,1.},  // AWX · precision rifle
+        {{35,28,21},45,150,19./28.,0,KA47Curve,sizeof(KA47Curve)/sizeof(DamagePoint)},    // KA-47 · automatic rifle (KA-47, 400 rpm)
+        {{24,17,13},15,100,5./17.,0,MX7Curve,sizeof(MX7Curve)/sizeof(DamagePoint)},    // MX7 · compact automatic
+        {{16,15,8},10,20,0.,105},       // GR-12 · seven pellets capped per target
+        {{21,15,11},12,100,4./15.,0,VX9Curve,sizeof(VX9Curve)/sizeof(DamagePoint)}, // VX-9 · compact automatic (VX-9, 1000 rpm)
+        {{55,36,26},25,60,.50} // Desert Hawk · heavy pistol (Desert Hawk)
     };
 
     constexpr int AfterHit(int hp, bool friendly, bool protectedNow, int damage)

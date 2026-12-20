@@ -1,4 +1,4 @@
-"""Verify push-to-talk, proximity routing and speaking indicators in the native Pátio."""
+"""Verify push-to-talk, proximity routing and speaking indicators in the native TestZone."""
 import argparse
 import re
 import time
@@ -224,7 +224,7 @@ def main():
     options = parser.parse_args()
     options.voice = True
     options.orbits = False
-    chat.configure(options, prefix="voice-patio-")
+    chat.configure(options, prefix="voice-testzone-")
     try:
         if options.microphone:
             check_microphone()

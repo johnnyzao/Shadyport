@@ -112,7 +112,7 @@ async function readBody(request) {
 }
 
 const validProfile = value => [Thief, Police, Civilian].includes(value);
-const locations = ['menu', 'base', 'bay', 'wardrobe', 'patio', 'lobby'];
+const locations = ['menu', 'base', 'bay', 'wardrobe', 'testzone', 'lobby'];
 const newSecret = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
 const playerById = (env, id) => env.DB.prepare('SELECT * FROM players WHERE id=?').bind(id).first();
 const presenceOf = (env, id, now) => env.DB.prepare('SELECT * FROM presence WHERE player_id=? AND expires_at>?').bind(id, now).first();

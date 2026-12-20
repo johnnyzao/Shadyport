@@ -2,7 +2,7 @@ import unreal as u,json,struct
 from pathlib import Path
 out=Path(__file__).parent
 models=out/'modelos'
-names=['Vaga','Brasa','Salina','Falesia','Duna','Norte','Basalto']
+names=['MK4A','PX9S','R880','AWX','KA47','MX7','GR12']
 assets=['Estaleiro/SM_'+n for n in names]+['Estaleiro/Recarga/SM_'+n+suffix for n in names for suffix in ('_Fixed','_Piece')]+['Caldeira/'+n for n in ['Nevoa','Sismo','Lume','Breu','Farol','Alga','Eco']]+['Equipamento/Carvao/SM_Carvao','Art/Mare/SM_MareBag','Art/Barro/SM_Bevel','/Engine/BasicShapes/Cylinder','/Engine/BasicShapes/Cube']
 table={}
 for asset in assets:

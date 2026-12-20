@@ -194,7 +194,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         using namespace ShadyportMenu;
         const auto Dark=Color(12,23,38,.92f);
         Pen.Heading(TEXT("Alpha-Tester"),T*.12f,1,108);
-        Text(X,172,13,TEXT("DUEL IN RIVERMOUTH YARD"),Fog,FName("Bold"));
+        Text(X,172,13,TEXT("DUEL IN TestZone"),Fog,FName("Bold"));
         const TCHAR* Labels[AlphaCount]={TEXT("Create room"),*Player.Address,TEXT("Join room"),TEXT("Back")};
         for (int32 I=0;I<AlphaCount;++I)
         {
@@ -550,8 +550,8 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
             Text(1036,324,14,*PlayTime->DisplayTotal(),White,FName("Bold"));
         }
         Round(810,366,394,80,10,Dark,Lime,1.f);
-        Text(838,380,16,TEXT("TEST ZONE    /    ADMIN"),Lime,FName("Bold"));
-        Text(838,414,12,TEXT("Rivermouth Yard · Free practice"),White);
+        Text(838,380,16,TEXT("TestZone    /    ADMIN"),Lime,FName("Bold"));
+        Text(838,414,12,TEXT("TestZone · Free practice"),White);
         const bool GarageFocus=Player.BaseRow==8;
         Round(810,462,394,65,12,GarageFocus ? Gold : Dark,Lime,1);
         Text(838,470,11,TEXT("GARAGE"),GarageFocus ? Cobalt : Lime,FName("Bold"));

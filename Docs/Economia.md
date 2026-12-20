@@ -316,7 +316,7 @@ O ensaio das placas usa três máquinas: servidor, ladrão e um segundo jogador 
 
 ### A primeira compra
 
-Um perfil novo recebe **10 000 créditos uma vez** e uma bolsa vermelha vazia. Começas sem armas, utilitários ou consumíveis. Fala com Ksum Nole na Porta Sul para receberes o Bica gratuito e abrires a loja legal. Uma Ember verde e uma pilha de munições do calibre certo deixam-te com **8 300 créditos**. Confirma o espaço antes de comprar. Se o saldo ou o espaço forem insuficientes, conservas o dinheiro e a carga.
+Um perfil novo recebe **10 000 créditos uma vez** e uma bolsa vermelha vazia. Começas sem armas, utilitários ou consumíveis. Fala com Ksum Nole na Porta Sul para receberes o Bica gratuito e abrires a loja legal. Uma PX9-S verde e uma pilha de munições do calibre certo deixam-te com **8 300 créditos**. Confirma o espaço antes de comprar. Se o saldo ou o espaço forem insuficientes, conservas o dinheiro e a carga.
 
 Sem casa, só tens o que transportas. No mapa-mundo, confirma a compra da casa por **100 000 créditos**. O preço só se cobra uma vez. Passas a ter 60 células de arrumação em duas grelhas de 30 e acesso ao mercado negro pelo computador. Podes mandar as compras para a arrumação ou levá-las contigo.
 
@@ -353,14 +353,14 @@ A loja legal vende armas, mochilas e coletes verdes e azuis. O mercado negro ven
 
 | Arma · créditos | Verde | Azul | Roxo | Vermelho | Dourado |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Ember | 1 500 | 3 000 | 6 000 | 12 000 | 24 000 |
-| Anchor | 2 000 | 4 000 | 8 000 | 16 000 | 32 000 |
-| Northwind, Riptide | 3 500 | 7 000 | 14 000 | 28 000 | 56 000 |
-| Brine, Basalt | 4 000 | 8 000 | 16 000 | 32 000 | 64 000 |
-| Breaker, Dune | — | — | 18 000 | 36 000 | 72 000 |
-| Crag | — | — | — | 50 000 | 100 000 |
+| PX9-S | 1 500 | 3 000 | 6 000 | 12 000 | 24 000 |
+| Desert Hawk | 2 000 | 4 000 | 8 000 | 16 000 | 32 000 |
+| MX7, VX-9 | 3 500 | 7 000 | 14 000 | 28 000 | 56 000 |
+| R-880, GR-12 | 4 000 | 8 000 | 16 000 | 32 000 | 64 000 |
+| MK4-A, KA-47 | — | — | 18 000 | 36 000 | 72 000 |
+| AWX | — | — | — | 50 000 | 100 000 |
 
-A tabela reserva preços para a Anchor. A loja só pode oferecê-la quando existir em `Estaleiro::Designs`.
+A tabela reserva preços para a Desert Hawk. A loja só pode oferecê-la quando existir em `Estaleiro::Designs`.
 
 | Artigo · créditos | Loja legal | Mercado negro |
 | --- | ---: | ---: |
@@ -399,7 +399,7 @@ A bolsa equipada e o conteúdo ficam contigo mesmo em caso de morte ou detençã
 - **Roxo** custa dois pontos por pilha de cocaína. **Vermelho** custaria três, mas ainda não há consumíveis vermelhos. **Dourado** custa quatro pela seringa.
 - Cada pilha conta uma vez. Cabem até cinco placas ou caixas de comprimidos, três kits do mesmo tipo ou dez doses de cocaína por pilha. Dinheiro, seda, restante saque, armas, utilitários, Escuta e Norteiro ficam de fora.
 
-Usa os consumíveis pela barra rápida, recarrega ou usa a seringa em knock diretamente da bolsa. A recarga gasta munições do calibre certo em todos os modos, incluindo no Pátio.
+Usa os consumíveis pela barra rápida, recarrega ou usa a seringa em knock diretamente da bolsa. A recarga gasta munições do calibre certo em todos os modos, incluindo na TestZone.
 
 ### Fim da visita
 
@@ -417,6 +417,6 @@ O saldo da conta, a casa, a arrumação e a bolsa equipada com o seu conteúdo e
 
 O perfil local versionado guarda saldo, reputação, tempo de serviço por pagar, posse da casa, chegada vista, inventário, equipamento, atalhos, bolsa e arrumação com quantidades, raridades e posições. A substituição do ficheiro é atómica. O perfil antigo é descartado sem migração. Um ficheiro danificado dá origem a um perfil novo. Preservam-se definições, teclas, mira e guilda.
 
-Antes de viajar, grava-se a marca de visita à Bahia. O servidor decide o resultado e o cliente grava-o e limpa a marca. Encontrá-la no arranque seguinte significa abandono. O Pátio e as salas Alpha-Tester não gravam no perfil.
+Antes de viajar, grava-se a marca de visita à Bahia. O servidor decide o resultado e o cliente grava-o e limpa a marca. Encontrá-la no arranque seguinte significa abandono. A TestZone e as salas Alpha-Tester não gravam no perfil.
 
 Em Development, testa uma compra sem saldo e outra sem espaço, confirma o saldo após venda e reinicia depois de comprar para a arrumação. Com dois clientes, verifica a caixa da morte, a proteção da bolsa e a ausência de duplicados após reiniciar. Compara ainda a detenção, o fecho do jogo e a perda de ligação. São critérios de verificação, sem aprovação implícita.

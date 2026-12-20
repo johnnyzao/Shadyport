@@ -71,7 +71,7 @@ O que o separa do atual:
 1. **Primeira passagem.** Mostra-me no Chrome cinco interpretações do tratamento, numa preview com ações na base do Estaleiro 07. A da tabela é a primeira e as outras quatro são tuas. Mostra cada uma parada, a correr e em sprint, com a animação atual à parte. Diz qual escolherias e **pára aqui** até eu decidir.
 2. **Jogo.** Integra a escolhida como alternativa à atual, com um script de troca A/B ao estilo de `Tools/Atelier/Reparar.ps1`. Só passa a predefinição depois de eu a aprovar no jogo.
 
-## Testes no Pátio da Foz
+## Testes na TestZone
 
 - Parado, a andar, a correr, em sprint, a saltar, agachado e a deslizar, com transições entre eles a meio da cura.
 - Ombro direito e esquerdo, e troca de ombro a meio.
@@ -86,6 +86,6 @@ O que o separa do atual:
 - `Tests/amplitudes.py` e `Tests/pele.py` passam em todos os fotogramas. Se faltar um ensaio do medkit, cria-o à imagem de `-PoseRepair`.
 - As mãos mantêm o contacto com o kit, o fecho, a compressa e o corpo nas fases previstas, também em sprint.
 - Viste cada fase no Unreal, pela câmara de jogo. Números certos não salvam um movimento feio.
-- Abriste o Pátio em Development para eu comparar A e B.
+- Abriste a TestZone em Development para eu comparar A e B.
 
 No fim, diz-me o que mudou, como alterno as versões, o que testaste, o que ficou por testar e em que momentos o som atual deixou de coincidir com o gesto. Não faças commit sem eu pedir.

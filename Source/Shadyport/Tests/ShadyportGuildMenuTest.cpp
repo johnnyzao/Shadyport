@@ -43,14 +43,14 @@ void UShadyportGuild::TestGuildMenu(AShadyportGallery& Gallery)
     case 2:
         if (!Focus(ERow::GuildName)) break;
         for (int32 I=0;I<20;++I) Gallery.Action(EKeys::BackSpace);
-        Gallery.GuildType(TEXT("PatioCrew"));
+        Gallery.GuildType(TEXT("TestZoneCrew"));
         if (!Focus(ERow::GuildTag)) break;
         for (int32 I=0;I<3;++I) Gallery.Action(EKeys::BackSpace);
         Gallery.GuildType(TEXT("PTC"));
         if (!Focus(ERow::EmblemShape)) break;
         Gallery.Action(EKeys::Right);
         Shot(TEXT("create.png"));
-        Ok=Page.GuildTag==TEXT("PTC") && Page.GuildName==TEXT("PatioCrew");
+        Ok=Page.GuildTag==TEXT("PTC") && Page.GuildName==TEXT("TestZoneCrew");
         break;
     case 3: Ok=Choose(ERow::Create); break;
     case 4:

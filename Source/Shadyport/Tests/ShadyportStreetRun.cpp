@@ -14,7 +14,7 @@
 #include "TimerManager.h"
 #include "UnrealClient.h"
 
-// -StreetRun=<folder> in a solo Patio?Admin?Parque?Kit: pictures of the four street characters
+// -StreetRun=<folder> in a solo TestZone?Admin?Parque?Kit: pictures of the four street characters
 // standing, crouched, driving and fallen, with the frame time beside the empty frame.
 struct FShadyportStreetRun
 {

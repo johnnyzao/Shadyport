@@ -172,7 +172,7 @@ Verificado a 19 de dezembro de 2026. Há trabalho ativo nestes ficheiros, por is
 - Na Bahia, o servidor deriva `AccessorySet` das armas equipadas e ignora a escolha guardada no PC.
 - Arrastar uma peça para a arma monta-a. Se já houver outra, trocam. Desmontar exige espaço. Não se mexe em peças durante uma recarga.
 - As peças seguem a arma quando é largada, guardada na bagageira, saqueada ou trocada.
-- No Vestuário, na Zona de Testes e nas salas Alpha, todas as peças estão disponíveis e nada é gravado.
+- No Vestuário, na TestZone e nas salas Alpha, todas as peças estão disponíveis e nada é gravado.
 
 ## A planta: do GLB ao jogo
 
@@ -344,7 +344,7 @@ F7 e F8 usam esforço `low` porque o `AGENTS.md` o pede para direção artístic
 - O percurso completo funciona: cofre, plano, Bitola, ficha, cais, bancada, 90 minutos, peça no cacifo, arma na Bahia e perda na morte.
 - O outro jogador vê a peça certa, na arma certa, incluindo quem entra a meio.
 - Há uma captura de cada combinação permitida de peça e arma, nos dois ombros e a apontar, sem peças a flutuar nem a atravessar a arma ou a mão.
-- A Zona de Testes e as salas Alpha continuam a dar tudo e não gravam nada.
+- A TestZone e as salas Alpha continuam a dar tudo e não gravam nada.
 
 **Bunker e planta**
 - Os cinco estados da planta e cada upgrade distinguem-se à vista. Há capturas de perto e à distância.

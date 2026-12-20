@@ -14,8 +14,8 @@ void ShadyportRoles::SetEnlisted(bool bEnlisted) { bWantsPolice=bEnlisted; }
 // Contract only. B1 replaces these bodies and keeps the signatures.
 bool ShadyportRoles::FreeRules(const UWorld* World)
 {
-    static const FName Patio(TEXT("/Game/Shadyport/Maps/Patio"));
-    return World && World->GetOutermost()->GetFName()==Patio;
+    static const FName TestZone(TEXT("/Game/Shadyport/Maps/TestZone"));
+    return World && World->GetOutermost()->GetFName()==TestZone;
 }
 
 bool ShadyportRoles::CanUseWeapons(const AShadyportCharacter& Runner)

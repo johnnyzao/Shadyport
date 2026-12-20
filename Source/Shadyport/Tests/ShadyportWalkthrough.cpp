@@ -325,7 +325,7 @@ namespace ShadyportWalkthrough
             [[fallthrough]];
         case 107:
             if (Age<.4) return;
-            // Start the moving camera check on the clear Patio road at driving height.
+            // Start the moving camera check on the clear TestZone road at driving height.
             if (int32 RoadModel=0; !AllBoots && !FParse::Param(FCommandLine::Get(),TEXT("ShadyportLookBack")) &&
                 !FParse::Value(FCommandLine::Get(),TEXT("CameraModel="),RoadModel))
             {
@@ -596,7 +596,7 @@ namespace ShadyportWalkthrough
     void TickVaranda(AShadyportCharacter& Runner);
     void BuildVarandaPlatform(UWorld& World);
 
-    static const FVector PatioRoad=FShadyportBlock::Origin+FVector(0,8175,0);
+    static const FVector TestZoneRoad=FShadyportBlock::Origin+FVector(0,8175,0);
     static AShadyportCar* PutTestCar(UWorld& World,const FVector& Location)
     {
         auto* Car=World.SpawnActor<AShadyportCar>(Location,FRotator::ZeroRotator);
@@ -608,10 +608,10 @@ namespace ShadyportWalkthrough
         return Car;
     }
 
-    static bool EquipPatioWeapon(AShadyportCharacter& Runner,int32 Design)
+    static bool EquipTestZoneWeapon(AShadyportCharacter& Runner,int32 Design)
     {
         auto* Controller=Cast<AShadyportPlayerController>(Runner.GetController());
-        if (!Controller || !Controller->EquipPatioItem(Runner,Design)) return false;
+        if (!Controller || !Controller->EquipTestZoneItem(Runner,Design)) return false;
         if (!Runner.Reserve()) Controller->GrantFieldAmmo(ShadyportFieldGrid::AmmoOf(Design)-ShadyportFieldGrid::AmmoBase);
         return true;
     }
@@ -653,7 +653,7 @@ namespace ShadyportWalkthrough
         if (Step<0)
         {
             // Let the arrival banner clear before the first photo.
-            if (Now<9. || !EquipPatioWeapon(Runner,0)) return;
+            if (Now<9. || !EquipTestZoneWeapon(Runner,0)) return;
             const FRotator Ahead(0,Runner.GetActorRotation().Yaw,0);
             PutTestCar(*World,Runner.GetActorLocation()+Ahead.Vector()*1400+Ahead.RotateVector(FVector(0,-150,-60)));
             PC.SetControlRotation(FRotator(-2,Ahead.Yaw,0));
@@ -731,7 +731,7 @@ namespace ShadyportWalkthrough
             if (World->GetTimeSeconds()<2.) return;
             if (!Frame)
             {
-                Subject=PutTestCar(*World,PatioRoad+FVector(2094,0,73));
+                Subject=PutTestCar(*World,TestZoneRoad+FVector(2094,0,73));
                 Camera=World->SpawnActor<ACameraActor>();
                 const int32 Model=FParse::Param(FCommandLine::Get(),TEXT("RegentReference")) ? 5 :
                     FParse::Param(FCommandLine::Get(),TEXT("LamboReference")) ? 6 : 7;
@@ -812,7 +812,7 @@ namespace ShadyportWalkthrough
             static TWeakObjectPtr<AShadyportCar> Car;
             static double Start=-1;
             static int32 Phase=0;
-            static const FVector Spot=PatioRoad+FVector(2094,0,73);
+            static const FVector Spot=TestZoneRoad+FVector(2094,0,73);
             const double Now=World->GetTimeSeconds();
             if (Now<2.) return;
             if (Start<0)
@@ -890,7 +890,7 @@ namespace ShadyportWalkthrough
             if (Clock<2.5) return;
             if (!Demo.IsValid() || !Lens.IsValid())
             {
-                Demo=PutTestCar(*World,PatioRoad+FVector(2321,0,73));
+                Demo=PutTestCar(*World,TestZoneRoad+FVector(2321,0,73));
                 Lens=World->SpawnActor<ACameraActor>();
                 if (!Demo.IsValid() || !Lens.IsValid()) return;
                 Lens->GetCameraComponent()->bConstrainAspectRatio=false;
@@ -939,12 +939,12 @@ namespace ShadyportWalkthrough
                 GS->PlayerArray.Num());
         };
         const TCHAR* Args=FCommandLine::Get();
-        const bool bPatioTest=bSettingsTest || FParse::Param(Args,TEXT("ShadyportCoast")) ||
+        const bool bTestZoneTest=bSettingsTest || FParse::Param(Args,TEXT("ShadyportCoast")) ||
             FParse::Param(Args,TEXT("ShadyportDrift")) || FParse::Param(Args,TEXT("ShadyportRange")) ||
             FParse::Param(Args,TEXT("ShadyportDuel")) || FParse::Param(Args,TEXT("ShadyportPass")) ||
             FParse::Param(Args,TEXT("ShadyportVaranda")) ||
             (World->GetNetMode()==NM_Standalone && FParse::Param(Args,TEXT("ShadyportViewTest")));
-        if (bPatioTest && !World->GetMapName().EndsWith(TEXT("Patio"))) return Finish(false);
+        if (bTestZoneTest && !World->GetMapName().EndsWith(TEXT("TestZone"))) return Finish(false);
         if (Now - Start > 155) { Finish(false); return; }
         // Begin watching occupancy as soon as the client has a player state.
         // The entire acceleration phase can finish during the normal two-second warm-up.
@@ -971,7 +971,7 @@ namespace ShadyportWalkthrough
             switch (Step)
             {
             case 0:
-                if (GS->Elapsed()<500 || !EquipPatioWeapon(Runner,0)) break;
+                if (GS->Elapsed()<500 || !EquipTestZoneWeapon(Runner,0)) break;
                 Photo(TEXT("HUD.png"));
                 Key(EKeys::RightMouseButton,IE_Pressed);
                 Advance();
@@ -1427,11 +1427,11 @@ namespace ShadyportWalkthrough
                         if (*It!=&Runner && !It->IsBot() && It->GetController()) { Observer=*It; break; }
                     if (!Observer) return;
                 }
-                const FVector StartOnRoad=PatioRoad+FVector(2094,0,73);
+                const FVector StartOnRoad=TestZoneRoad+FVector(2094,0,73);
                 TestCar=PutTestCar(*World,StartOnRoad);
                 if (!TestCar.IsValid()) return Fail(TEXT("missing test car"));
                 Runner.StartLife(StartOnRoad+FVector(-300,0,32),FRotator::ZeroRotator);
-                if (Observer) Observer->StartLife(PatioRoad+FVector(800,0,105),FRotator::ZeroRotator);
+                if (Observer) Observer->StartLife(TestZoneRoad+FVector(800,0,105),FRotator::ZeroRotator);
                 if (!bObserver)
                 {
                     auto* User=CastChecked<AShadyportPlayerController>(Runner.GetController());
@@ -1570,7 +1570,7 @@ namespace ShadyportWalkthrough
             if (GS->Elapsed()<200) return;
             if (!Subject.IsValid())
             {
-                const FVector Point=PatioRoad+FVector(2094,0,73);
+                const FVector Point=TestZoneRoad+FVector(2094,0,73);
                 Subject=PutTestCar(*World,Point);
                 if (!Subject.IsValid()) return Finish(false);
                 if (Model && !Subject->SelectFleetCar(Model)) return Finish(false);
@@ -1630,7 +1630,7 @@ namespace ShadyportWalkthrough
                     const float Ratio=FMath::Clamp(float(Age<7. ? (Age-.5)/6.5 : 1.-(Age-7.)/3.),0.f,1.f);
                     Vehicle->Gas=Age>.5 && Age<7. ? 1.f : 0.f;
                     Vehicle->Speed=Ratio*Vehicle->DriveTune().ForwardSpeed;
-                    Vehicle->SetActorLocation(PatioRoad+FVector(2094,0,73));
+                    Vehicle->SetActorLocation(TestZoneRoad+FVector(2094,0,73));
                     if (Echo)
                     {
                         Vehicle->Gas=1.f;
@@ -1697,7 +1697,7 @@ namespace ShadyportWalkthrough
                     Playing(TEXT("_Shift"))) return Finish(false);
                 if (++Model>AShadyportCar::LastGarageCar) return Finish(true);
                 if (FParse::Param(Args,TEXT("FleetGearTest")))
-                    Vehicle->SetActorLocation(PatioRoad+FVector(2094,0,73));
+                    Vehicle->SetActorLocation(TestZoneRoad+FVector(2094,0,73));
                 if (!Vehicle->SelectFleetCar(Model)) return Finish(false);
                 Stage=0;
                 Since=Now;
@@ -1738,7 +1738,7 @@ namespace ShadyportWalkthrough
             }
             if (!Step && GS->Elapsed()>200)
             {
-                const FVector StartOnRoad=PatioRoad+FVector(2094,0,73);
+                const FVector StartOnRoad=TestZoneRoad+FVector(2094,0,73);
                 auto* Parked=PutTestCar(*World,StartOnRoad);
                 if (!Parked) return Finish(false);
                 if (CornerTest) Parked->SetOwner(PC);
@@ -2039,7 +2039,7 @@ namespace ShadyportWalkthrough
             switch (Step)
             {
             case 0:
-                if (GS->Elapsed()<200 || !EquipPatioWeapon(Runner,1) || !EquipPatioWeapon(Runner,0)) break;
+                if (GS->Elapsed()<200 || !EquipTestZoneWeapon(Runner,1) || !EquipTestZoneWeapon(Runner,0)) break;
                 Changed=Now; ++Step; break;
             case 1:
                 if (Runner.Clock()<Runner.EquipUntil) break;
@@ -2051,7 +2051,7 @@ namespace ShadyportWalkthrough
                 Key(EKeys::RightMouseButton,true);
                 Changed=Now; ++Step; break;
             case 3:
-                if (Now-Changed>.65 && Runner.Aim>.995f) Photo(TEXT("VagaView.png"));
+                if (Now-Changed>.65 && Runner.Aim>.995f) Photo(TEXT("MK4AView.png"));
                 break;
             case 4:
                 Key(EKeys::D,true);
@@ -2059,21 +2059,21 @@ namespace ShadyportWalkthrough
                 break;
             case 5:
                 Key(EKeys::D,false); Key(EKeys::RightMouseButton,false);
-                if (Runner.Aim<.01f && EquipPatioWeapon(Runner,1)) { Changed=Now; ++Step; }
+                if (Runner.Aim<.01f && EquipTestZoneWeapon(Runner,1)) { Changed=Now; ++Step; }
                 break;
             case 6:
                 if (!Runner.bCompact || Now-Changed<.7) break;
                 Key(EKeys::RightMouseButton,true);
                 Changed=Now; ++Step; break;
             case 7:
-                if (Now-Changed>.65 && Runner.Aim>.995f) Photo(TEXT("BrasaView.png"));
+                if (Now-Changed>.65 && Runner.Aim>.995f) Photo(TEXT("PX9SView.png"));
                 break;
             case 8:
                 Key(EKeys::RightMouseButton,false);
                 if (Now-Changed>.4 && Runner.Aim<.005f)
                 {
                     if (Runner.DesignIndex()!=1) return Finish(false);
-                    if (!EquipPatioWeapon(Runner,3)) return Finish(false);
+                    if (!EquipTestZoneWeapon(Runner,3)) return Finish(false);
                     Key(EKeys::J,true);
                     Changed=Now; ++Step;
                 }
@@ -2081,11 +2081,11 @@ namespace ShadyportWalkthrough
             case 9:
                 if (Now-Changed<.7) break;
                 Key(EKeys::J,false);
-                // SyncMagazines gives a newly equipped Crag its own full magazine.
-                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW Crag design=%d charm=%d ammo=%d/%d"),
+                // SyncMagazines gives a newly equipped AWX its own full magazine.
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW AWX design=%d charm=%d ammo=%d/%d"),
                     Runner.DesignIndex(),Runner.Pendant,Runner.Ammo(),Runner.Capacity());
                 if (Runner.DesignIndex()!=3 || Runner.Pendant!=1 || Runner.Ammo()!=Runner.Capacity()) return Finish(false);
-                Photo(TEXT("FalesiaView.png"));
+                Photo(TEXT("AWXView.png"));
                 break;
             case 10:
                 Key(EKeys::RightMouseButton,true);
@@ -2141,7 +2141,7 @@ namespace ShadyportWalkthrough
                     Changed=Now;
                     break;
                 }
-                Photo(TEXT("CragScope.png"));
+                Photo(TEXT("AWXScope.png"));
                 break;
             }
             case 12:
@@ -2149,7 +2149,7 @@ namespace ShadyportWalkthrough
                 static int32 Held=0;
                 if (!Held) Held=Runner.Ammo();
                 Key(EKeys::LeftMouseButton,Runner.Ammo()==Held);
-                if (Runner.Ammo()<Held) Photo(TEXT("CragScopeShot.png"));
+                if (Runner.Ammo()<Held) Photo(TEXT("AWXScopeShot.png"));
                 break;
             }
             case 13:
@@ -2157,7 +2157,7 @@ namespace ShadyportWalkthrough
                 // The barrel stays under the lens, standing and crouched, or the tracer would come from above.
                 static int32 Pose=0;
                 Key(EKeys::LeftMouseButton,false);
-                // The single-round Crag drops the scope to reload. Aim again after chambering.
+                // The single-round AWX drops the scope to reload. Aim again after chambering.
                 if (!Pose && (Runner.ReloadUntil || !Runner.Ammo()))
                 {
                     Key(EKeys::RightMouseButton,false);
@@ -2179,7 +2179,7 @@ namespace ShadyportWalkthrough
                 static int32 Loaded=0;
                 if (!Loaded) Loaded=Runner.Ammo();
                 Key(EKeys::LeftMouseButton,Runner.Ammo()==Loaded);
-                if (Runner.Ammo()<Loaded) Photo(TEXT("CragScopeLow.png"));
+                if (Runner.Ammo()<Loaded) Photo(TEXT("AWXScopeLow.png"));
                 break;
             }
             case 15:
@@ -2192,15 +2192,15 @@ namespace ShadyportWalkthrough
             case 16:
                 if (Now-Changed>.25)
                 {
-                    // Key 1 is the rifle slot and would keep Falésia, so Vaga is selected directly.
-                    if (!EquipPatioWeapon(Runner,0)) return Finish(false);
+                    // Key 1 is the rifle slot and would keep AWX, so MK4-A is selected directly.
+                    if (!EquipTestZoneWeapon(Runner,0)) return Finish(false);
                     Changed=Now; ++Step;
                 }
                 break;
             case 17:
                 if(Now-Changed<.8) break;
                 if(Runner.DesignIndex()!=0) return Finish(false);
-                Photo(TEXT("VagaRest.png"));
+                Photo(TEXT("MK4ARest.png"));
                 break;
             case 18:
                 if (Now-Changed>.25) Finish(true);
@@ -2230,9 +2230,9 @@ namespace ShadyportWalkthrough
             if (Now-Changed>15) return Finish(false);
             if (!Step)
             {
-                if (!EquipPatioWeapon(Runner,0)) return Finish(false);
-                Runner.StartLife(PatioRoad+FVector(-1200,0,105),FRotator::ZeroRotator);
-                Plate=World->SpawnActor<AShadyportPlate>(PatioRoad+FVector(0,0,78),FRotator::ZeroRotator);
+                if (!EquipTestZoneWeapon(Runner,0)) return Finish(false);
+                Runner.StartLife(TestZoneRoad+FVector(-1200,0,105),FRotator::ZeroRotator);
+                Plate=World->SpawnActor<AShadyportPlate>(TestZoneRoad+FVector(0,0,78),FRotator::ZeroRotator);
                 if (!Plate.IsValid()) return Finish(false);
                 Advance();
             }
@@ -2263,7 +2263,7 @@ namespace ShadyportWalkthrough
                 bFell|=Plate->Segments()==0 && Plate->TiltDegrees()>75;
                 if (bFell && bReloaded && Plate->Segments()==3 && Plate->TiltDegrees()<1 && Runner.Ammo()==Runner.Capacity())
                 {
-                    if (!EquipPatioWeapon(Runner,1)) return Finish(false);
+                    if (!EquipTestZoneWeapon(Runner,1)) return Finish(false);
                     Key(EKeys::RightMouseButton,true);
                     Advance();
                 }
@@ -2291,19 +2291,19 @@ namespace ShadyportWalkthrough
             if (Step==0)
             {
                 BuildVarandaPlatform(*World);
-                Car=PutTestCar(*World,PatioRoad+FVector(2321,0,73));
+                Car=PutTestCar(*World,TestZoneRoad+FVector(2321,0,73));
                 if (!Car.IsValid()) return Finish(false);
                 Mode->PrepareTrial(1);
                 Mode->Trial=0;
                 Car->TrialSpeed=0;
-                Car->SetActorLocation(PatioRoad+FVector(2321,0,73));
-                // PrepareTrial stacks every team car on the lane, Patio practice cars included: clear the throw line.
+                Car->SetActorLocation(TestZoneRoad+FVector(2321,0,73));
+                // PrepareTrial stacks every team car on the lane, TestZone practice cars included: clear the throw line.
                 int32 Aside=0;
                 for (TActorIterator<AShadyportCar> It(World);It;++It)
-                    if (*It!=Car.Get()) { It->SetActorLocation(PatioRoad+FVector(-3000,1500*++Aside,73)); It->ResetMotion(); }
+                    if (*It!=Car.Get()) { It->SetActorLocation(TestZoneRoad+FVector(-3000,1500*++Aside,73)); It->ResetMotion(); }
                 Car->bOpen=true;
                 Car->OpenAngle=68;
-                Runner.StartLife(PatioRoad+FVector(910,0,300),FRotator::ZeroRotator);
+                Runner.StartLife(TestZoneRoad+FVector(910,0,300),FRotator::ZeroRotator);
                 PC->SetControlRotation(FRotator::ZeroRotator);
                 Advance();
             }
@@ -2319,7 +2319,7 @@ namespace ShadyportWalkthrough
             }
             else if (Step==3 && GS->Cargo==Car.Get() && !GS->bFlying && GS->Carrier<0 && !Car->bOpen)
             {
-                Runner.StartLife(PatioRoad+FVector(1965,0,105),FRotator::ZeroRotator);
+                Runner.StartLife(TestZoneRoad+FVector(1965,0,105),FRotator::ZeroRotator);
                 Advance();
             }
             else if (Step==4 && Now-Changed>.5)
@@ -2358,8 +2358,8 @@ namespace ShadyportWalkthrough
             {
                 if (Step==0)
                 {
-                    const FVector StartOnRoad=PatioRoad+FVector(-1700,0,73);
-                    if (!PutTestCar(*World,StartOnRoad) || !EquipPatioWeapon(*Other,0)) return Finish(false);
+                    const FVector StartOnRoad=TestZoneRoad+FVector(-1700,0,73);
+                    if (!PutTestCar(*World,StartOnRoad) || !EquipTestZoneWeapon(*Other,0)) return Finish(false);
                     Other->StartLife(StartOnRoad+FVector(-300,0,32),FRotator::ZeroRotator);
                     Advance();
                 }
@@ -2370,18 +2370,18 @@ namespace ShadyportWalkthrough
                     if (!Mode) return Finish(false);
                     Mode->PrepareTrial(1);
                     Mode->Trial=0;
-                    Runner.StartLife(PatioRoad+FVector(910,0,105),FRotator::ZeroRotator);
-                    Other->StartLife(PatioRoad+FVector(-420,0,105),FRotator::ZeroRotator);
+                    Runner.StartLife(TestZoneRoad+FVector(910,0,105),FRotator::ZeroRotator);
+                    Other->StartLife(TestZoneRoad+FVector(-420,0,105),FRotator::ZeroRotator);
                     Other->GetController()->SetControlRotation(FRotator::ZeroRotator);
                     CastChecked<APlayerController>(Other->GetController())->ClientSetRotation(FRotator::ZeroRotator,true);
                     Advance();
                 }
                 else if (Step==3 && Runner.Out() && Runner.bRagdoll && GS->Carrier<0 && Other->KOs==1) Advance();
-                else if (Step==4 && !Runner.Out() && Runner.HP==100 && FVector::Dist2D(P,PatioRoad)>1000)
+                else if (Step==4 && !Runner.Out() && Runner.HP==100 && FVector::Dist2D(P,TestZoneRoad)>1000)
                     Finish(!Runner.HasCase() && Other->KOs==1);
                 return;
             }
-            if (Step==0 && FMath::Abs(P.Y-PatioRoad.Y)<100 && P.X<-1800 && Now-Start>3.5)
+            if (Step==0 && FMath::Abs(P.Y-TestZoneRoad.Y)<100 && P.X<-1800 && Now-Start>3.5)
             {
                 Key(EKeys::F,true);
                 Advance();

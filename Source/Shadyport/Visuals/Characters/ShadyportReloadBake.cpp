@@ -27,15 +27,15 @@ namespace
     // Bounds of the visible moving pieces in the nine imported art assets, in centimetres.
     // The limit on the two front pieces leaves the long fixed geometry in the original body.
     constexpr FMovingIsland Moving[]={
-        {12.,24.,-11.,1.,12.}, // Breaker (imported already split beside the art)
-        {-3.,5.,-9.,-6.7,8.}, // Ember talão (imported already split beside the art)
-        {32.,51.,-3.6,3.2,19.}, // Brine (imported already split beside the art)
-        {9.,23.,-4.5,1.2,13.}, // Crag (imported already split beside the art)
-        {-5.,5.,-16.,-2.9,17.}, // Duna
-        {-4.,6.,-17.,-6.,9.}, // Northwind (imported already split beside the art)
-        {14.,24.,-5.,0.,13.}, // Basalt (imported already split beside the art)
-        {8.,16.,-9.,-1.,9.}, // Riptide (imported already split beside the art)
-        {-3.,3.,-7.,-5.8,6.}, // Anchor base plate (imported already split beside the art)
+        {12.,24.,-11.,1.,12.}, // MK4-A (imported already split beside the art)
+        {-3.,5.,-9.,-6.7,8.}, // PX9-S talão (imported already split beside the art)
+        {32.,51.,-3.6,3.2,19.}, // R-880 (imported already split beside the art)
+        {9.,23.,-4.5,1.2,13.}, // AWX (imported already split beside the art)
+        {-5.,5.,-16.,-2.9,17.}, // KA-47
+        {-4.,6.,-17.,-6.,9.}, // MX7 (imported already split beside the art)
+        {14.,24.,-5.,0.,13.}, // GR-12 (imported already split beside the art)
+        {8.,16.,-9.,-1.,9.}, // VX-9 (imported already split beside the art)
+        {-3.,3.,-7.,-5.8,6.}, // Desert Hawk base plate (imported already split beside the art)
     };
     static_assert(UE_ARRAY_COUNT(Moving)==Estaleiro::Count);
 
@@ -204,7 +204,7 @@ bool BakeShadyportReloadMeshes()
         FBox Bounds(ForceInit);
         if (!Original || !Partition(*Original,Moving[Index],Fixed,Piece,Bounds))
         {
-            UE_LOG(LogTemp,Error,TEXT("SHADYPORT_RELOAD_BAKE %s could not partition source geometry"),Design.Asset);
+            UE_LOG(LogTemp,Error,TEXT("SHADYPORT_RELOAD_BAKE %s could not partition source geometry"),Design.Id);
             bPassed=false;
             continue;
         }
@@ -217,7 +217,7 @@ bool BakeShadyportReloadMeshes()
         const int32 OriginalRender=Render && !Render->LODResources.IsEmpty() ? Render->LODResources[0].GetNumTriangles() : 0;
         const FVector Centre=Bounds.GetCenter();
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RELOAD_BAKE %s saved=%d source=%d fixed=%d piece=%d rendered=%d/%d/%d centre=(%.3f,%.3f,%.3f)"),
-            Design.Asset,int32(bSaved),Original->Triangles().Num(),FixedTriangles,PieceTriangles,OriginalRender,FixedRender,PieceRender,
+            Design.Id,int32(bSaved),Original->Triangles().Num(),FixedTriangles,PieceTriangles,OriginalRender,FixedRender,PieceRender,
             Centre.X,Centre.Y,Centre.Z);
         bPassed &= bSaved && (!OriginalRender || FixedRender+PieceRender==OriginalRender);
     }

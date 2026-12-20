@@ -43,9 +43,9 @@ namespace
     {
         static const FName Twin(TEXT("/Game/Shadyport/Maps/PortoGaia"));
         static const FName Marina(TEXT("/Game/Shadyport/Maps/Marina"));
-        static const FName Patio(TEXT("/Game/Shadyport/Maps/Patio"));
+        static const FName TestZone(TEXT("/Game/Shadyport/Maps/TestZone"));
         const FName Map=World.GetOutermost()->GetFName();
-        return Map==Twin || Map==Marina || Map==Patio;
+        return Map==Twin || Map==Marina || Map==TestZone;
     }
 }
 

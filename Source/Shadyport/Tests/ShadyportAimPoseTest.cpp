@@ -11,10 +11,10 @@
 
 // -ShadyportAimPoseTest [-AimShots=<folder>]: the held barrel follows the view pitch in the
 // shoulder view and every streak starts at the barrel the local player sees. Add -AimLeft for the left shoulder.
-// Runs solo in Patio?Admin?Parque?Profile=1?Kit, whose kit holds the Duna (4) and the Brasa (1).
+// Runs solo in TestZone?Admin?Parque?Profile=1?Kit, whose kit holds the KA-47 (4) and the PX9-S (1).
 struct FShadyportAimPoseTest
 {
-    // -ShadyportAimPoseTest -RecoilTest in the standalone Patio. Measure actual
+    // -ShadyportAimPoseTest -RecoilTest in the standalone TestZone. Measure actual
     // control rotation and ammo after the normal input and shot paths have run.
     static void CheckRecoil(AShadyportCharacter& Runner,APlayerController& PC,double Now)
     {
@@ -30,7 +30,7 @@ struct FShadyportAimPoseTest
             Runner.StopFire();
             auto& Player=*CastChecked<AShadyportPlayerController>(&PC);
             if (!Player.FieldReady() && Now<5.) return;
-            Ok&=Player.EquipPatioItem(Runner,Models[Index]);
+            Ok&=Player.EquipTestZoneItem(Runner,Models[Index]);
             Ok&=Runner.DesignIndex()==Models[Index];
             (Runner.bCompact ? Runner.SpareCharge : Runner.Charge)=Runner.Capacity();
             Yaw=PC.GetControlRotation().Yaw;

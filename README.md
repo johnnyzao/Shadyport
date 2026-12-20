@@ -10,9 +10,9 @@ Shadyport is a third-person multiplayer crime-and-pursuit game for Windows, buil
 
 ## The game
 
-| Driving through Porto with the 0.6.0 HUD | Over-the-shoulder aiming in the Rivermouth Yard |
+| Driving through Porto with the 0.6.0 HUD | Over-the-shoulder aiming in the TestZone |
 | --- | --- |
-| ![A Tidal GT driving along the Porto waterfront beside the iron bridge, showing the circular minimap, hotbar and speedometer](Docs/images/porto-drive.jpg) | ![Third-person over-the-shoulder aim with the Breaker rifle in the Rivermouth Yard, facing the target range and a Tidal GT](Docs/images/aim-shoulder.jpg) |
+| ![A Tidal GT driving along the Porto waterfront beside the iron bridge, showing the circular minimap, hotbar and speedometer](Docs/images/porto-drive.jpg) | ![Third-person over-the-shoulder aim with the Breaker rifle in the TestZone, facing the target range and a Tidal GT](Docs/images/aim-shoulder.jpg) |
 
 *Captured in Unreal from development builds. Admin indicators appear only in test sessions.*
 
@@ -68,7 +68,7 @@ A road circuit links **Porto**, **Gaia**, the **Marina** and **Middle Island**. 
 | 🗺️ **Map** | The Bay, or **My Base** to pick a role, a vehicle, your cellar and a server. |
 | 🛡️ **Guild** | Create, search and manage guilds, emblems, invites and squads. |
 | 🧥 **Wardrobe** | Face, hair, clothing, jackets and masks for your character. |
-| 🎯 **Test Zone** | The Rivermouth Yard, with all nine weapons, armor, vehicles and healing items. **F5** restocks everything and **F3** opens the shop. |
+| 🎯 **TestZone** | The TestZone, with all nine weapons, armor, vehicles and healing items. **F5** restocks everything and **F3** opens the shop. |
 | 🧪 **Alpha-Tester** | Quick multiplayer rooms for up to four players with admin tools enabled. |
 | 🛒 **Store** | In-game catalog and collection management. |
 | ⚙️ **Settings** | General, Video, Controls, Audio, Keys and Crosshair. English by default, with European Portuguese available. |
@@ -177,7 +177,7 @@ Run these from the project root as `.\Tools\Shadyport.ps1 <command>`.
 | `Editor` | Opens the Unreal editor. |
 | `Live -Menu` | Opens the menu with Live Coding. |
 | `Live -Base` | Opens the private base. |
-| `Live -Patio` | Opens the Test Zone (Rivermouth Yard). |
+| `Live -TestZone` | Opens TestZone. |
 | `Live -Wardrobe` | Opens the Wardrobe. |
 | `Map` | Regenerates the Bay. |
 | `Package` | Builds the Windows package in `Builds/Shadyport/Windows`. |

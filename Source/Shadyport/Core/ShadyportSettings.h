@@ -56,7 +56,7 @@ namespace ShadyportSettings
         static const TCHAR* Label(EShadyportSetting Setting);
     };
 
-    // Mouse multiplier through the Crag's scope. At 1 the mouse slows down exactly as much as the glass zooms.
+    // Mouse multiplier through the AWX's scope. At 1 the mouse slows down exactly as much as the glass zooms.
     inline constexpr float ScopeLeast=.1f, ScopeMost=3.f, ScopeNotch=.05f;
     float ScopeSensitivity();
     bool SetScopeSensitivity(float Value);

@@ -2,7 +2,7 @@
 
 ## Abrir o jogo
 
-Faz duplo clique em **Play Shadyport** na raiz. O Unreal arranca em modo de jogo com Live Coding. O menu dá acesso a Jogar, à Base, ao Vestuário, à Zona de testes e às Definições.
+Faz duplo clique em **Play Shadyport** na raiz. O Unreal arranca em modo de jogo com Live Coding. O menu dá acesso a Jogar, à Base, ao Vestuário, à TestZone e às Definições.
 
 | Objetivo | A partir da raiz |
 |---|---|
@@ -43,7 +43,7 @@ Em [Assets](../Assets/) começa pela família. Os materiais de estudo ficam sepa
 | Interface | [Interface](../Assets/Interface/) reúne menu, HUD, Bruma e os sons de navegação. |
 | Recursos comuns | [Partilhados](../Assets/Partilhados/) inclui a cena Blender com várias coleções e os sons comuns. |
 
-Os [importadores](../Tools/) levam os originais para [Content/Shadyport](../Content/Shadyport/). Mantém os caminhos internos `/Game/Shadyport/…` quando mudares a organização dos originais. As cidades ficam em `PortoGaia.umap` e `Marina.umap`. O menu, a base e o Vestuário usam `Menu.umap` e a Zona de testes usa `Patio.umap`. Os módulos `Tools/foz_*.py` fornecem as peças aos geradores das plantas das cidades.
+Os [importadores](../Tools/) levam os originais para [Content/Shadyport](../Content/Shadyport/). Mantém os caminhos internos `/Game/Shadyport/…` quando mudares a organização dos originais. As cidades ficam em `PortoGaia.umap` e `Marina.umap`. O menu, a base e o Vestuário usam `Menu.umap` e a TestZone usa `TestZone.umap`. Os módulos `Tools/foz_*.py` fornecem as peças aos geradores das plantas das cidades.
 
 ## Alterar o jogo
 

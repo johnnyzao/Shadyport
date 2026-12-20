@@ -34,8 +34,8 @@ if ($Tecnicos) {
     [void][IO.Directory]::CreateDirectory($folder)
     $modes = [ordered]@{
         'Live' = 'Live -Base'
-        'Pátio da Foz' = 'Live -Patio'
-        'Pátio da Foz B' = 'Live -Patio -CarryLayers'
+        'TestZone' = 'Live -TestZone'
+        'TestZone B' = 'Live -TestZone -CarryLayers'
         'Vestuário' = 'Live -Wardrobe'
     }
     foreach ($entry in $modes.GetEnumerator()) {

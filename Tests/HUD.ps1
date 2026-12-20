@@ -50,15 +50,15 @@ function Save-HUD([string]$Title) {
     Move-Item -LiteralPath "$probe.png" -Destination (Join-Path $dest "$Title.png") -Force
 }
 try {
-    $opts='"'+$project+'" /Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1 -game -ShadyportHUDProbe -ShadyportKeys -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -windowed -RenderOffscreen -ModelContextProtocolPort=18486 -ExecCmds="t.MaxFPS 45"'
-    if ($City) { $opts=$opts.Replace('/Maps/Patio?Admin?Parque?Profile=1 -game','/Maps/PortoGaia?Profile=0 -game') }
+    $opts='"'+$project+'" /Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1 -game -ShadyportHUDProbe -ShadyportKeys -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -windowed -RenderOffscreen -ModelContextProtocolPort=18486 -ExecCmds="t.MaxFPS 45"'
+    if ($City) { $opts=$opts.Replace('/Maps/TestZone?Admin?Parque?Profile=1 -game','/Maps/PortoGaia?Profile=0 -game') }
     $probeFlag='ShadyportBayProbe'
     $opts+=" -Multiprocess -MultiprocessSaveConfig -NoAssetRegistryCacheWrite -ResX=$Width -ResY=$Height -$probeFlag=`"$probe`" -abslog=`"$log`" -UserDir=`"$($run.FullName)`""
     $game=& (Join-Path $PSScriptRoot '../Tools/Invoke-ShadyportEditor.ps1') -FilePath (Join-Path $EngineRoot "Engine/Binaries/Win64/$exe") -ArgumentList $opts
     if ($City) { Wait-HUD 'SHADYPORT_HUD .*city=1' 150 }
     else {
-        Wait-HUD 'SHADYPORT_PATIO_STATE .*bots=12 .*ms=[1-9][0-9]{2,}' 150
-        Send-HUD 'bruma patio'
+        Wait-HUD 'SHADYPORT_TESTZONE_STATE .*bots=12 .*ms=[1-9][0-9]{2,}' 150
+        Send-HUD 'bruma testzone'
         Wait-HUD 'SHADYPORT_HUD .*ammo=24 design=0'
     }
     if ($Reload) {
@@ -76,10 +76,10 @@ try {
         Wait-HUD 'SHADYPORT_HUD .*ammo=10 design=1 '
         Send-HUD 'bruma fire'
         Wait-HUD 'SHADYPORT_HUD .*ammo=9 design=1 '
-        Save-HUD 'brasa-ativa'
+        Save-HUD 'px9s-ativa'
         Send-HUD 'bruma swap'
         Wait-HUD 'SHADYPORT_HUD .*ammo=24 design=0 '
-        Save-HUD 'brasa-inativa'
+        Save-HUD 'px9s-inativa'
         Write-Output "HUD reload PASS ${Width}x$Height"
         return
     }
@@ -92,7 +92,7 @@ try {
         $s=[Math]::Min($Width/1600.0,$Height/900.0)
         $ink=0
         $paper=0
-        # The city names the district at the top right. The yard has its name and keys at the top left.
+        # The city names the district at the top right. TestZone has its name and keys at the top left.
         $first,$last=if ($City) {54,135} else {36,108}
         for ($v=$first;$v -lt $last;$v++) {
             for ($u=72;$u -lt 320;$u++) {
@@ -112,7 +112,7 @@ try {
     Send-HUD 'bruma aim'
     Wait-HUD 'SHADYPORT_HUD map=0 .*count=1 own=1'
     Save-HUD 'Ping'
-    # The same two chart points cover a larger area in the city than in the patio.
+    # The same two chart points cover a larger area in the city than in TestZone.
     $east,$west=if ($City) {'-109..,5[67]...','-109..,1[78]...'} else {'1[789]..,34...','-[56]...,34...'}
     Send-HUD 'map on'
     Wait-HUD 'SHADYPORT_HUD map=1 tab=0 settings=0'

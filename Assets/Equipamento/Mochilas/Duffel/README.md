@@ -52,7 +52,7 @@ UnrealEditor-Cmd Shadyport.uproject -ExecutePythonScript=Tools/Atelier/DuffelImp
 
 ## Testes
 
-19 de dezembro de 2026, no Pátio, com `-CarryLayers -LocomocaoGASP`, a Breaker e 1332 fotogramas por corpo. `Tests/duffel.py` mede a malha que o motor desenha. O limite de contacto é 1,2 cm.
+19 de dezembro de 2026, na TestZone, com `-CarryLayers -LocomocaoGASP`, a Breaker e 1332 fotogramas por corpo. `Tests/duffel.py` mede a malha que o motor desenha. O limite de contacto é 1,2 cm.
 
 | Corpo | Fita no tronco | Saco no braço | Saco no tronco ou na perna | Folga máxima às costas |
 | --- | --- | --- | --- | --- |

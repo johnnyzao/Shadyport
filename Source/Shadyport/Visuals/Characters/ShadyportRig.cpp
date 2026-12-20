@@ -204,7 +204,7 @@ void AShadyportCharacter::LoadRig()
     for (const auto& Style:Estaleiro::Designs)
     {
         Models.Add(LoadObject<UStaticMesh>(nullptr,*Style.MeshPath()));
-        ModelSounds.Add(Sound(Style.Asset));
+        ModelSounds.Add(Sound(Style.Id));
     }
     Click=Sound(TEXT("Latch"));
     HurtCue=Sound(TEXT("Hurt"));
@@ -517,9 +517,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
         Body->SetHandMirror(LeftHold,Dt,false);
         // While mirrored the body places the model itself (see UShadyportBodyMesh::HeldModel).
         bool bPlaced=LeftHold>0.f || Body->HandMirror()>0.f;
-        // The Crag stays put while the right hand leaves the grip to work the bolt.
+        // The AWX stays put while the right hand leaves the grip to work the bolt.
         bPlaced|=bGun && Action==2 && WorldDesign==ShadyportBolt::Design;
-        // The Brine stays put while its hand moves to the stock.
+        // The R-880 stays put while its hand moves to the stock.
         FTransform Stock;
         bPlaced|=bGun && Estaleiro::StockGrip(WorldDesign,Stock);
 #if !UE_BUILD_SHIPPING

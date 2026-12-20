@@ -18,17 +18,19 @@ Levantado do código em `Source/Shadyport/` (sem os testes), dos letreiros do ma
 
 ### 2.1 Armas
 
-| Português | Inglês | Tipo |
+Nomes aprovados a 20 de dezembro de 2026. A designação é igual em todos os idiomas. O identificador não leva espaços nem hífen. As pastas e os ficheiros das armas usam o identificador do modelo. As chaves antigas só servem para ler os acessórios de perfis anteriores.
+
+| Modelo | Identificador | Tipo |
 | --- | --- | --- |
-| Vaga | Breaker | Rifle |
-| Brasa | Ember | Pistola |
-| Salina | Brine | Shotgun |
-| Falésia | Crag | Precisão |
-| Duna | Dune | Carabina de rajada |
-| Norte | Northwind | SMG |
-| Basalto | Basalt | Pulso triplo |
-| Âncora | Anchor | Pistola pesada |
-| Corrente | Riptide | SMG |
+| MK4-A | MK4A | Espingarda automática |
+| PX9-S | PX9S | Pistola com silenciador |
+| R-880 | R880 | Caçadeira de bomba |
+| AWX | AWX | Espingarda de precisão |
+| KA-47 | KA47 | Espingarda automática |
+| MX7 | MX7 | Submetralhadora |
+| GR-12 | GR12 | Caçadeira com tambor |
+| VX-9 | VX9 | Submetralhadora |
+| Desert Hawk | DesertHawk | Pistola pesada |
 
 | Acabamento | Inglês |
 | --- | --- |
@@ -131,8 +133,7 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | BAHIA     /     PORTUGAL | THE BAY     /     PORTUGAL |
 | A minha base | My Base |
 | Base | Base |
-| Pátio da Foz | Rivermouth Yard |
-| PÁTIO DA FOZ | RIVERMOUTH YARD |
+| TestZone | TestZone |
 | DOCA 09 | DOCK 09 |
 | Marina | Marina |
 | Ilha do Meio | Middle Island |
@@ -234,7 +235,7 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | MAPA | MAP |
 | Baía e a minha base | The Bay and my base |
 | VESTUÁRIO | WARDROBE |
-| ZONA DE TESTES | TEST ZONE |
+| TestZone | TestZone |
 | DEFINIÇÕES | SETTINGS |
 | SAIR | QUIT |
 | ↑ ↓  NAVEGAR      ENTER  CONFIRMAR | ↑ ↓  NAVIGATE      ENTER  CONFIRM |
@@ -272,8 +273,8 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Detenções | Arrests |
 | Entregas | Deliveries |
 | Tempo de jogo | Play time |
-| ZONA DE TESTES    /    ADMIN | TEST ZONE    /    ADMIN |
-| Pátio da Foz · Ensaio livre | Rivermouth Yard · Free practice |
+| TestZone    /    ADMIN | TestZone    /    ADMIN |
+| TestZone · Ensaio livre | TestZone · Free practice |
 | CASA DA MARÉ    /    POENTE | TIDE HOUSE    /    WEST |
 | %s   ·   %d/%d espaços | %s   ·   %d/%d slots |
 | Sem colete | No vest |
@@ -396,7 +397,7 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Disparar | Fire |
 | Mirar | Aim |
 | Recarregar | Reload |
-| Alternar Brasa · mudar de lugar | Swap Ember · change seat |
+| Alternar PX9-S · mudar de lugar | Swap PX9-S · change seat |
 | Alternar perspetiva | Switch perspective |
 | Trocar de ombro | Switch shoulder |
 | Interagir | Interact |
@@ -423,8 +424,8 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Voltar à garagem | Return to garage |
 | Voo de administrador | Admin flight |
 | Menu de administrador | Admin menu |
-| Pátio · carros | Yard · cars |
-| Pátio · equipamento | Yard · equipment |
+| TestZone · carros | TestZone · cars |
+| TestZone · equipamento | TestZone · equipment |
 | Treino · reiniciar | Practice · restart |
 | Treino · limpar | Practice · clear |
 | Treino · alvos e carros | Practice · targets and cars |
@@ -753,11 +754,11 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | Vida completa   /   Artigo guardado | Health full   /   Item kept |
 | %s   /   Concluído | %s   /   Done |
 
-### 3.10 Zona de testes
+### 3.10 TestZone
 
 | Português | Inglês |
 | --- | --- |
-| Pátio da Foz   /   Ensaio livre | Rivermouth Yard   /   Free practice |
+| TestZone   /   Ensaio livre | TestZone   /   Free practice |
 | Doca 09   /   %s   /   Treino livre | Dock 09   /   %s   /   Free practice |
 | Liberta os carros e a zona de partida | Clear the cars and the starting area |
 | Denúncia civil   /   Banco da Doca | Civilian report   /   Dock Bank |
@@ -768,8 +769,8 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | Sai do carro para ir aos alvos | Exit the car to go to the targets |
 | Alvos   /   %d bots com colete | Targets   /   %d bots with vests |
 | Acesso aos alvos ocupado | Target access is occupied |
-| Pátio livre de carros | Yard cleared of cars |
-| Sai do carro antes de limpar o pátio | Exit the car before clearing the yard |
+| TestZone livre de carros | TestZone cleared of cars |
+| Sai do carro antes de limpar a TestZone | Exit the car before clearing the TestZone |
 | Atividade automática suspensa | Automatic activity paused |
 | Atividade retomada | Activity resumed |
 | Modelo indisponível | Model unavailable |
@@ -777,8 +778,8 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | %s   /   Lugar 0%d | %s   /   Spot 0%d |
 | Lugares ocupados   / | Spots occupied   / |
 | para limpar | to clear |
-| PÁTIO DA FOZ     /     ADMIN | RIVERMOUTH YARD     /     ADMIN |
-| PÁTIO DA FOZ     /     CIRCUITO | RIVERMOUTH YARD     /     CIRCUIT |
+| TestZone     /     ADMIN | TestZone     /     ADMIN |
+| TestZone     /     CIRCUITO | TestZone     /     CIRCUIT |
 | DOCA 09     /     SIMULAÇÃO | DOCK 09     /     SIMULATION |
 | Comprar carro | Buy car |
 | Saldo ilimitado | Unlimited balance |
@@ -887,12 +888,12 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | MERCADO   DA   MARE | TIDE   MARKET | Mapa da Baía |
 | COFRE | VAULT | Mapa da Baía, com setas nos dois sentidos |
 | AVENIDA   DO   CAIS | DOCK   AVENUE | Mapa da Baía |
-| CARROS | CARS | Pátio |
-| EQUIPAMENTO | EQUIPMENT | Pátio |
-| 03    /    ALVOS | 03    /    TARGETS | Pátio |
-| ALVOS   /   CIRCUITO   /   SLALOM | TARGETS   /   CIRCUIT   /   SLALOM | Pátio |
-| DOCA 09   /   SIMULAÇÃO | DOCK 09   /   SIMULATION | Pátio |
-| ALVOS FIXOS | FIXED TARGETS | Pátio |
+| CARROS | CARS | TestZone |
+| EQUIPAMENTO | EQUIPMENT | TestZone |
+| 03    /    ALVOS | 03    /    TARGETS | TestZone |
+| ALVOS   /   CIRCUITO   /   SLALOM | TARGETS   /   CIRCUIT   /   SLALOM | TestZone |
+| DOCA 09   /   SIMULAÇÃO | DOCK 09   /   SIMULATION | TestZone |
+| ALVOS FIXOS | FIXED TARGETS | TestZone |
 | OFICINA | WORKSHOP | Doca 09 |
 | ENCOMENDAS | PACKAGES | Doca 09 |
 | CARTÕES | KEYCARDS | Doca 09 |

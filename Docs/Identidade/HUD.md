@@ -34,7 +34,7 @@ Usar `ShadyportOrbit::Draw` de `Source/Shadyport/UI/ShadyportOrbit.h`. Na partid
 
 ![Inventário de administrador](Tambor/Admin.jpg)
 
-Todas as páginas são desenhadas por `ShadyportStore`. Cada dono preenche uma `FPage` com os cartões e mantém as suas regras de compra. As **setas** e a roda percorrem a grelha, **Tab** muda de secção, **Enter** confirma e **F** procura no administrador. No administrador e no Pátio, clicar num cartão confirma logo. Na Casa da Maré o cartão só escolhe, porque gasta créditos reais.
+Todas as páginas são desenhadas por `ShadyportStore`. Cada dono preenche uma `FPage` com os cartões e mantém as suas regras de compra. As **setas** e a roda percorrem a grelha, **Tab** muda de secção, **Enter** confirma e **F** procura no administrador. No administrador e na TestZone, clicar num cartão confirma logo. Na Casa da Maré o cartão só escolhe, porque gasta créditos reais.
 
 As fotografias vêm de `ShadyportStudio`. O jogo põe o modelo real num cenário próprio, com as mesmas luzes, lente e fundo, e fotografa-o quando o cartão aparece pela primeira vez. Guarda as 72 mais recentes. Um item novo com modelo não precisa de imagem. Se o modelo faltar, o cartão mostra «Sem fotografia» e o registo do jogo escreve `SHADYPORT_PHOTO missing`. As peças da Casa da Maré importam-se com `Tools/import_equipamento.py`. `SHADYPORT_EQUIPAMENTO=Faltam` importa só as que ainda não existem.
 
@@ -62,7 +62,7 @@ A [mira original](Mira.md) é a bolinha sem apontar e o ponto mais pequeno ao ap
 
 Mantém **V** premido para falar. **Z** lança a mala. Podes mudar ambas em **Definições → Teclas**. O jogo preserva os atalhos personalizados. O ícone aparece junto ao teu nome ou na órbita do colega quando há áudio acima do limiar de voz. Premir em silêncio mantém o ícone escondido.
 
-O servidor só envia a voz a jogadores a menos de 25 metros, incluindo colegas de equipa. O volume mantém-se até aos 3 metros e diminui linearmente até ao silêncio aos 25 metros. Ao largar a tecla, abrir o chat de texto, perder o foco ou mudar de equipa, o jogo interrompe a captura. O teste `python -B Tests/voice.py --render` usa três jogadores locais no Pátio e áudio sintético, sem depender de microfones ou auscultadores.
+O servidor só envia a voz a jogadores a menos de 25 metros, incluindo colegas de equipa. O volume mantém-se até aos 3 metros e diminui linearmente até ao silêncio aos 25 metros. Ao largar a tecla, abrir o chat de texto, perder o foco ou mudar de equipa, o jogo interrompe a captura. O teste `python -B Tests/voice.py --render` usa três jogadores locais na TestZone e áudio sintético, sem depender de microfones ou auscultadores.
 
 ## Barras inferiores · 13 de dezembro de 2026
 
@@ -78,7 +78,7 @@ As partículas e o halo de Acertos 03 rodeiam a mira num diâmetro de referênci
 
 A confirmação local de dano usa [Direto 11 · corpo 01](../../Assets/Interface/HUD/Feedback11/Direto11_body_01.wav) a 0,88 e [Cinema 10 · cabeça 01](../../Assets/Interface/HUD/Feedback11/Cinema10_head_01.wav) a 1,05. Cada evento confirmado pelo servidor toca uma vez em 2D, com a zona indicada pelo servidor e sem atenuação por distância. Respeita a opção de confirmação e o volume de impactos. O impacto espacial continua para os outros jogadores e para quem acertou se desligar a confirmação. Nas eliminações, a Laura 1 entra 78 ms depois.
 
-Para verificar no Unreal em modo autónomo, abre `/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1` com `-game -ShadyportHitDistanceProbe -ShadyportAudioProbeVolume=100 -ShadyportAudioProbe=<pasta-absoluta>`. O ensaio usa os bots 6 e 7 a 3 e 65 metros, primeiro corpo e depois cabeça. Repete os quatro contactos com áudio de disparo. Na Baía, o mesmo teste compara o corpo com a confirmação ligada e desligada.
+Para verificar no Unreal em modo autónomo, abre `/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1` com `-game -ShadyportHitDistanceProbe -ShadyportAudioProbeVolume=100 -ShadyportAudioProbe=<pasta-absoluta>`. O ensaio usa os bots 6 e 7 a 3 e 65 metros, primeiro corpo e depois cabeça. Repete os quatro contactos com áudio de disparo. Na Baía, o mesmo teste compara o corpo com a confirmação ligada e desligada.
 
 Cada eliminação confirmada pelo servidor conta uma vez para o jogador que a conseguiu. A série recomeça ao renascer ou quando passam mais de cinco segundos entre eliminações. Um acerto sem eliminação não prolonga a janela. A Doca 07 simula uma eliminação por contacto na cabeça e reinicia a série ao repor o treino.
 
@@ -94,7 +94,7 @@ Os [ícones Bruma em Sal & Cobalto](Icones.md) são a referência aprovada para 
 
 [Varanda no Unreal](Bruma/Unreal.png) · [Rever as capturas nativas](Bruma/EmJogo/index.html#bruma) · [Comparar com o original](Bruma/EmJogo/index.html#original) · [Ver o arsenal](Bruma/EmJogo/index.html#arsenal)
 
-A [Baía aberta](../BaiaAberta.md) é a referência oficial do HUD. A cidade continua ativa quando alguém entra, sai ou extrai. O perfil e a atividade determinam os objetivos. O minimapa fica no canto superior esquerdo com o objetivo ao lado. Em baixo à esquerda, a vida dos aliados presentes aparece acima da vida do jogador, sem lugares predefinidos. **Tab** mostra a população por perfil. Os testes de regressão do jogo decorrem no Pátio da Foz.
+A [Baía aberta](../BaiaAberta.md) é a referência oficial do HUD. A cidade continua ativa quando alguém entra, sai ou extrai. O perfil e a atividade determinam os objetivos. O minimapa fica no canto superior esquerdo com o objetivo ao lado. Em baixo à esquerda, a vida dos aliados presentes aparece acima da vida do jogador, sem lugares predefinidos. **Tab** mostra a população por perfil. Os testes de regressão do jogo decorrem na TestZone.
 
 A faixa no canto inferior direito identifica a seleção a ciano. Os itens sem munições mantêm o seu ícone. No campo da Doca 07 aparecem os dez modelos do catálogo de treino em duas filas de cinco. O arsenal do campo continua independente do equipamento da Baía. Na simulação da Doca 09, a faixa segue as escolhas da loja pela ordem dos atalhos. Na galeria, compara [um espaço](Bruma/EmJogo/index.html#primeira), [três escolhas no inventário](Bruma/EmJogo/index.html#inventario) e [dez atalhos](Bruma/EmJogo/index.html#atalhos).
 

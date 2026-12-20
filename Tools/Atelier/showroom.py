@@ -1,4 +1,4 @@
-"""Compose the Pátio shop photographs in the Vértice studio style.
+"""Compose the TestZone shop photographs in the Vértice studio style.
 
 Usage: python -I showroom.py <capture folder> <destination folder>
 The capture folder holds Showroom_<n>.png and its custom-depth mask, written by

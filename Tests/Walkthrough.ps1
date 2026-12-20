@@ -87,7 +87,7 @@ function Start-ShadyportTest([string]$Role,[string]$Travel) {
     if ($Accessories) {
         # Distinct local preferences. A remote mesh must use the other player's selection.
         $selection=if ($Role -eq 'host') {63} else {42}
-        $profile=@('Vaga','Brasa','Salina','Falesia','Duna','Norte','Basalto','Corrente','Ancora') | ForEach-Object {"[Shadyport.Estaleiro]:$_=$selection"}
+        $profile=@('MK4A','PX9S','R880','AWX','KA47','MX7','GR12','VX9','DesertHawk') | ForEach-Object {"[Shadyport.Estaleiro]:$_=$selection"}
         $flags+=' -ShadyportEquippedTest -ini:GameUserSettings:'+($profile -join ',')
     }
     if ($DebugGame) { $flags+=' -Multiprocess' }
@@ -134,10 +134,10 @@ function Read-ShadyportResult([string]$Role) {
     return (Get-Content -LiteralPath $log -Tail 160 -Encoding utf8) -join "`n"
 }
 try {
-    $patio=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit','CameraStudy','ShoulderTest' -or ($Scenario -eq 'ViewTest' -and !$Pair)
-    # Shoulder checks need the same equipped weapon as Live -Patio, including after leaving a car.
-    $map=if ($Scenario -eq 'ShoulderTest') {'/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit'}
-         elseif ($patio) {'/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=0'}
+    $testzone=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit','CameraStudy','ShoulderTest' -or ($Scenario -eq 'ViewTest' -and !$Pair)
+    # Shoulder checks need the same equipped weapon as Live -TestZone, including after leaving a car.
+    $map=if ($Scenario -eq 'ShoulderTest') {'/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit'}
+         elseif ($testzone) {'/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=0'}
          else {'/Game/Shadyport/Maps/PortoGaia'}
     if ($Scenario -eq 'Duel' -and !$Pair) { throw 'Duel requires a second process (-Pair).' }
     if ($Scenario -in 'Pass','Range' -and $Pair) { throw "$Scenario uses a standalone runner." }

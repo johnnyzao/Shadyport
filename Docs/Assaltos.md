@@ -55,7 +55,7 @@ H1 corresponde ao ID 0 no catálogo. O ensaio isolado `heist_loot.cpp`, semente 
 
 A primeira entrada de assaltante fixa o prazo do banco. A frente dispensa cartão. As traseiras consomem o cartão do banco e dão 60 s adicionais. A chegada de um cúmplice não reinicia a contagem. A caixa abre em 3 s. Cada uma das 12 gavetas de aluguer tem duas células e custa uma gazua e 4 s.
 
-Na grade, introduz os três símbolos pela ordem indicada. Um erro reinicia a sequência. Monta a broca na porta e conta 90 s de trabalho efetivo. Pode encravar aos 30 e aos 60 s. Retoma com **E** sem gastar outra carga. O carrinho abre em 2 s e contém três barras independentes de 6 000 cr. Com ouro na mochila ficas limitado à marcha e não podes disparar. Divide a carga antes de sair. O Pátio conserva o seu exercício separado com uma mala.
+Na grade, introduz os três símbolos pela ordem indicada. Um erro reinicia a sequência. Monta a broca na porta e conta 90 s de trabalho efetivo. Pode encravar aos 30 e aos 60 s. Retoma com **E** sem gastar outra carga. O carrinho abre em 2 s e contém três barras independentes de 6 000 cr. Com ouro na mochila ficas limitado à marcha e não podes disparar. Divide a carga antes de sair. A TestZone conserva o seu exercício separado com uma mala.
 
 Na esquadra, a caixa de provas começa com um saco e diamantes. Sobram três células para apreensões da sessão. A armaria pode dar uma arma em 2% dos sorteios. A simulação ignora o valor de apreensões adicionais e não vende armas no cais.
 
@@ -96,7 +96,7 @@ python Tools/Testar.py -n 1 -- python -B Tests/heist_tier_two.py --development -
 python Tools/Testar.py -n 3 -- python -B Tests/heist_missions.py --development --port 18463
 python Tools/Testar.py -n 3 -- python -B Tests/heist_tier_three.py --development --port 18469
 python Tools/Testar.py -n 3 -- python -B Tests/heist_bank.py --development --port 18475
-python Tools/Testar.py -n 1 -- python -B Tests/heist_patio.py --development
+python Tools/Testar.py -n 1 -- python -B Tests/heist_testzone.py --development
 ```
 
 | Registo com PASS | Cobertura observada |
@@ -105,7 +105,7 @@ python Tools/Testar.py -n 1 -- python -B Tests/heist_patio.py --development
 | `tier1.log` | Venda de 1 388 cr, compra de 1 200, saldo 188. Viagem estimada em 418,8 s. |
 | `two1.log` e `missions2.log` | Nível 2 a solo com ferramentas fornecidas. Missões base em rede com entrada, saída, venda, falha, cancelamento e espera. |
 | `tier_three3.log` | 16 cenários nos quatro locais, 24 cliques de saque e 54 saídas durante alarme. |
-| `bank4.log` e `patio3.log` | Banco com entrada tardia, encravamento, morte, recuperação e venda de ouro. No Pátio, cartão, selo, erro, nova tentativa e mala única. |
+| `bank4.log` e `testzone3.log` | Banco com entrada tardia, encravamento, morte, recuperação e venda de ouro. Na TestZone, cartão, selo, erro, nova tentativa e mala única. |
 | `missions3.log` | First Night, Patrol e Pharmacy Run com recolha no hospital, falha, cancelamento e espera de 120 s. |
 | `econ2.log` e `inventory4.log` | Detenção sem perder placas, morte, recuperação, balcão, reconexão, colete, corrida, arrasto e bagageira. |
 | `store2.log` e `k2.log` | Compra das três ferramentas, recusa a saldo zero e comandos K de cada família, incluindo as 42 peças. |

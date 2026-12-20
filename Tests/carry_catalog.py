@@ -4,7 +4,7 @@ from pathlib import Path
 import struct
 import argparse
 
-WEAPONS = 'SM_Breaker SM_Ember SM_Brine SM_Crag SM_Dune SM_Northwind SM_Basalt SM_Riptide SM_Anchor'.split()
+WEAPONS = 'SM_MK4A SM_PX9S SM_R880 SM_AWX SM_KA47 SM_MX7 SM_GR12 SM_VX9 SM_DesertHawk'.split()
 MODELS = WEAPONS + 'Nevoa_HD Sismo_HD Lume_HD Alga_HD'.split()
 LEGACY = WEAPONS[:8] + 'Nevoa Sismo Lume Breu Farol Alga Eco'.split()
 CASES = {name + suffix for name in ('idle','run','sprint','aim','aim_fwd') for suffix in ('','_l')}
@@ -95,7 +95,7 @@ def inspect(folder, models=MODELS, *, kit=None, transitions=False, full_skin=Fal
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
-    parser.add_argument('--legacy', action='store_true', help='Pre-Anchor capture with seven original utilities')
+    parser.add_argument('--legacy', action='store_true', help='Pre-DesertHawk capture with seven original utilities')
     parser.add_argument('--kit', type=int, choices=range(4))
     parser.add_argument('--transitions', action='store_true')
     parser.add_argument('--full-skin', action='store_true')

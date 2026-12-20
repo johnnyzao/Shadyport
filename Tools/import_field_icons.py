@@ -2,7 +2,7 @@
 
 Also imports the weapon loot cards (Assets/Interface/Inventario/Armas/T_Weapon_<Name>_<Rarity>.png, made by
 Assets/Equipamento/Armas/Icones2D/gerar_cartoes.py) into /Game/Shadyport/Art/Barro/HUD/Inventario/Armas.
-Set only_icon = 'T_Weapon_Breaker_5' (or any stem) to import a single texture, or the environment
+Set only_icon = 'T_Weapon_MK4A_5' (or any stem) to import a single texture, or the environment
 variable SHADYPORT_FIELD_ICONS=Armas to import only the weapon cards.
 """
 

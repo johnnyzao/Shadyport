@@ -18,7 +18,7 @@
 #include "GameFramework/PlayerController.h"
 #include "UnrealClient.h"
 
-// Shadyport.TestRunOver in the Pátio: a car flattens people on the spot and rolls on over them.
+// Shadyport.TestRunOver in the TestZone: a car flattens people on the spot and rolls on over them.
 // No damage and no push at any speed. Someone a crawling car meets holds it like a wall.
 // Someone a car stops on gets up beside it, on the nearest side.
 struct FShadyportRunOverTest
@@ -26,7 +26,7 @@ struct FShadyportRunOverTest
     static void Run(UWorld* World)
     {
         if (!World || World->GetNetMode()!=NM_Standalone || !World->GetAuthGameMode<AShadyportGameMode>() ||
-            !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+            !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
         using namespace ShadyportImpact::RunOver;
         TGuardValue<bool> Training(World->GetGameState<AShadyportGameState>()->bCity,false);
         const FVector Centre(0,0,12000);
@@ -177,13 +177,13 @@ struct FShadyportRunOverTest
     }
 };
 
-// Shadyport.TestRunOverDrive in the Pátio: a real drive through the open-lane mark at 50 km/h, with the world ticking.
+// Shadyport.TestRunOverDrive in the TestZone: a real drive through the open-lane mark at 50 km/h, with the world ticking.
 // The car flattens the mark once and rolls on over the body. It never pushes or carries it.
 struct FShadyportRunOverDrive
 {
     static void Run(UWorld* World)
     {
-        if (!World || !World->GetAuthGameMode<AShadyportGameMode>() || !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+        if (!World || !World->GetAuthGameMode<AShadyportGameMode>() || !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
         AShadyportCharacter* Mark=nullptr;
         for (TActorIterator<AShadyportCharacter> It(World);It;++It) if (It->BotNumber==FShadyportBlock::RigLast) Mark=*It;
         if (!Mark) { UE_LOG(LogTemp,Error,TEXT("SHADYPORT_RUNOVER_DRIVE FAIL no mark")); return; }

@@ -133,7 +133,7 @@ Por esta ordem: corrigir o que D5 encontrou; testes de rede com dois e três cli
 
 ## Regras decididas
 
-- **Âmbito:** estas regras valem para o jogo principal (lobby, Bahia e casa). A Zona de Testes (Pátio da Foz) e as salas Alpha-Tester continuam a dar o inventário completo à entrada e nunca gravam nada no perfil. Aí também se dispara sem máscara.
+- **Âmbito:** estas regras valem para o jogo principal (lobby, Bahia e casa). A TestZone e as salas Alpha-Tester continuam a dar o inventário completo à entrada e nunca gravam nada no perfil. Aí também se dispara sem máscara.
 - **Bahia:** serve para lootear. Não tem nenhuma loja onde se compre. Retira a Casa da Maré do mapa, incluindo balcão, marcador, aviso de interação e textos.
 - **Início:** cada perfil novo recebe 10 000 créditos, uma só vez. Não recebe armas, utilitários nem consumíveis. Depois só ganha dinheiro a assaltar ou como polícia.
 - **Civil:** toda a gente começa civil. Não se entra na Bahia diretamente pelo menu, passa-se pelo lobby e pelo mapa.
@@ -159,7 +159,7 @@ Por esta ordem: corrigir o que D5 encontrou; testes de rede com dois e três cli
 - **Fechar o jogo na Bahia** conta como morte.
 - **Venda do loot:** continua no cais da Bahia.
 - **Lobby:** é local. Cada jogador tem o seu.
-- **Munições:** recarregar gasta munições da mochila em todos os modos, incluindo a Zona de Testes.
+- **Munições:** recarregar gasta munições da mochila em todos os modos, incluindo a TestZone.
 - **Granadas e restantes utilitários:** vendem-se só no black market.
 - **Perfis atuais:** limpam-se, sem conversão nem cópia. Apaga só os dados do perfil de jogo. Mantém definições, teclas, mira e guilda.
 - **Casa:** há uma, a inicial, por 100 000 créditos.
@@ -244,7 +244,7 @@ Confirma estas referências antes de as usares, porque há trabalho em curso nes
 
 - **Raridades:** `ERarity` e `LowestRarity` em `Gameplay/ShadyportFieldGrid.h/.cpp`. Há listas repetidas de nomes e cores em `UI/ShadyportFieldInventoryUI.cpp`, `UI/ShadyportAdminMenu.cpp` e `UI/ShadyportTradeUI.cpp`. Esta última só tem cinco níveis e não inclui o vermelho.
 - **Cartas das armas:** `T_Weapon_<Nome>_<número>`, em que o número é o valor da raridade.
-- **Inventário oferecido:** `BeginField` em `Gameplay/ShadyportFieldInventory.cpp` dá hoje utilitários a todos e as oito armas a quem não é civil, também na Bahia. `ShadyportAlpha::Equips` só cobre as salas Alpha e o Pátio a solo com `Kit`. Não o uses como única condição para reconhecer a Zona de Testes.
+- **Inventário oferecido:** `BeginField` em `Gameplay/ShadyportFieldInventory.cpp` dá hoje utilitários a todos e as oito armas a quem não é civil, também na Bahia. `ShadyportAlpha::Equips` só cobre as salas Alpha e a TestZone a solo com `Kit`. Não o uses como única condição para reconhecer a TestZone.
 - **Compras e perfil:** `ShadyportTradeRules.h`, `ShadyportTrade.cpp` e `FBase` em `ShadyportBase.cpp`. O ficheiro `Saved/SaveGames/Base-v1.txt` guarda saldo, mochila, colete e consumíveis. Não guarda armas, raridades nem posições na grelha.
 - **Itens pessoais:** `bPersonal` protege hoje as compras na morte, em `ClearFieldLoot`.
 - **Máscara:** não existe no Shadyport. Também não há nenhuma no catálogo do projeto local `../humanoit`, que para a cabeça só tem o gorro `beanie`.
@@ -287,7 +287,7 @@ Fica com A2 e A3. É a primeira entrega da cópia 1.
 - Aplica as regras da tabela **Pouch**. A2 trata das regras, no servidor, e A3 do inventário: pontos e básicos ocupados, espaços recusados durante o arrasto e um aviso com o motivo da recusa. Os limites valem também ao juntar pilhas e ao trocar de pouch. Uma troca que não respeite a nova pouch é recusada, sem perder nada.
 - Atualiza as descrições das três pouches, que hoje só dizem quantos itens protegem.
 - As compras deixam de estar protegidas na morte e passam a poder entrar na pouch. O que se perde fica na caixa do jogador caído, uma só vez, e os outros podem levá-lo.
-- Tira o inventário oferecido da Bahia e conserva-o na Zona de Testes e nas salas Alpha.
+- Tira o inventário oferecido da Bahia e conserva-o na TestZone e nas salas Alpha.
 - Verifica que a recarga gasta munições do calibre certo, incluindo recargas parciais, interrompidas e cartucho a cartucho. O HUD mostra o que resta. Acrescenta ao inventário predefinido dos testes munições para as armas que ele oferece.
 - Os recipientes da Bahia têm hoje conteúdo fixo, com uma mochila dourada Calafate em vários deles. Troca-o por um sorteio por raridade, com o dourado muito raro, para a loja fazer sentido. Regista as probabilidades numa tabela.
 
@@ -356,7 +356,7 @@ Fica com A2 e A3. É a primeira entrega da cópia 1.
 - Garante que todos os artigos e o Bica aparecem no Menu de Administrador, e que aí se pode pôr a máscara e mudar de papel para testar.
 - Adapta os testes que compravam na Casa da Maré ou contavam com armas oferecidas na Bahia. Não os apagues para os pôr a passar.
 - Acrescenta testes para preços e catálogos, compra sem saldo ou sem espaço, pouch, morte, detenção, fecho do jogo na Bahia, máscara, reputação, salário, percentagem da detenção, vagas da polícia, munições, perfil danificado, limpeza do perfil antigo e mudança de nível.
-- Confirma com dois clientes a Bahia e confirma que a Zona de Testes continua a dar o inventário completo.
+- Confirma com dois clientes a Bahia e confirma que a TestZone continua a dar o inventário completo.
 - Atualiza `Docs/Economia.md`, `Docs/BaiaAberta.md`, `Docs/Identidade/Entrada.md` e a lista de mapas e destinos do `AGENTS.md`.
 
 ## Fora do âmbito

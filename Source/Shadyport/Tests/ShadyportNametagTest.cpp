@@ -1,4 +1,4 @@
-// Nametag check over the network: -ShadyportNametagTest=<output folder> on a Pátio host and one client.
+// Nametag check over the network: -ShadyportNametagTest=<output folder> on a TestZone host and one client.
 // The host places both players 8 m apart, aims at the other one, looks away and writes three frames.
 // Every window logs SHADYPORT_NAMETAG with the replicated guild of each player.
 #include "ShadyportNametags.h"
@@ -38,7 +38,7 @@ void TestTick(APlayerController& PC,AShadyportCharacter& Self)
     const bool bHost=World->GetNetMode()==NM_ListenServer;
     const TCHAR* Who=bHost ? TEXT("host") : TEXT("client");
 
-    // -NametagOcclusion: alone in the Pátio, aim at a bot 8 m away, then put a wall and then a smoke
+    // -NametagOcclusion: alone in the TestZone, aim at a bot 8 m away, then put a wall and then a smoke
     // cloud between both. The dot and the name must only show while the bot is in sight.
     if (FParse::Param(FCommandLine::Get(),TEXT("NametagOcclusion")))
     {
@@ -115,7 +115,7 @@ void TestTick(APlayerController& PC,AShadyportCharacter& Self)
         return;
     }
 
-    // -NametagBots: alone in the Pátio, list every bot and photograph four of them under the aim.
+    // -NametagBots: alone in the TestZone, list every bot and photograph four of them under the aim.
     if (FParse::Param(FCommandLine::Get(),TEXT("NametagBots")))
     {
         static double Begin=0;

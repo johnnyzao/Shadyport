@@ -1,5 +1,5 @@
 // Network check: does a shot still land under the reticle after the shooter dies and respawns?
-// Pátio da Foz, attacker (profile 0) and victim (profile 1): a dedicated server with two clients, or with -Listen
+// TestZone, attacker (profile 0) and victim (profile 1): a dedicated server with two clients, or with -Listen
 // the attacker hosts the room. The attacker dies by gunfire, respawns and fires again down the sights.
 // Run with Tests/RespawnNet.ps1.
 #include "ShadyportDamageNet.h"
@@ -92,7 +92,7 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
 {
     UWorld* World=Runner.GetWorld();
     // The authority places the victim and judges each shot. On a listen server it is also the attacker,
-    // as when a player hosts a Pátio room for the others.
+    // as when a player hosts a TestZone room for the others.
     const bool Server=World->GetNetMode()==NM_DedicatedServer || World->GetNetMode()==NM_ListenServer;
     const auto* GS=World->GetGameState<AShadyportGameState>();
     if (!GS || GS->Elapsed()<0 || !Runner.GetPlayerState() || Runner.IsBot()) return;
@@ -115,7 +115,7 @@ void FShadyportDamageNet::TickRespawn(AShadyportCharacter& Runner)
             StageAt=Now+2.0;
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RESPAWN role=server life=%d back %s"),Life,*State(Runner));
         }
-        // The dedicated server hitches while it streams the Pátio in; let it settle first.
+        // The dedicated server hitches while it streams the TestZone in; let it settle first.
         if (!StageAt) StageAt=Now+12.0;
         if (Life>1) return;
         if (Stage==0 && Now>=StageAt)

@@ -19,7 +19,7 @@ import journey_profile
 ROOT = Path(__file__).resolve().parents[1]
 # The boot scenario needs a garage vehicle in the city.
 BAIA = "/Game/Shadyport/Maps/PortoGaia?Profile=0?Garagem=1"
-YARD = "/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit"
+TESTZONE = "/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit"
 PROBE_LINE = "SHADYPORT_FIELD_PROBE "
 PILLS = 21  # ShadyportTrade::Pills. Slot 15 is retired.
 
@@ -157,7 +157,7 @@ def exercise(probe, capture):
     probe.key("left", False)
     print("PASS / corrida, inventário não modal e clique imediato", flush=True)
 
-    probe.run("arm 2 -1 48")  # The kit has no spare weapon: take a Brine and go back to the Dune.
+    probe.run("arm 2 -1 48")  # The kit has no spare weapon: take a R-880 and go back to the KA-47.
     probe.run("arm 4 -1 120")
     state = probe.tap("B")
     weapon, old_primary = state["weapon"], state["primary"]
@@ -385,7 +385,7 @@ def exercise_container_hotbar(probe):
     probe.until(lambda s: s["ready"] and s["view"] == 0, "inventory ready")
     probe.run("largepack")
     probe.run("grenadekit city")
-    probe.run("arm 2 -1 48")  # The kit has no spare weapon: keep a Brine in the backpack.
+    probe.run("arm 2 -1 48")  # The kit has no spare weapon: keep a R-880 in the backpack.
     probe.run("arm 4 -1 120")
     for place, view in (("house", 2), ("car", 3)):
         probe.run(place)
@@ -458,7 +458,7 @@ def exercise_ammo(probe, capture):
 
 
 MAGAZINES = (30, 12, 6, 1, 30, 24, 12, 24)
-if 'TEXT("Anchor")' in (ROOT / "Source/Shadyport/Gameplay/Equipment/ShadyportEstaleiro.h").read_text(encoding="utf-8"):
+if 'TEXT("Desert Hawk")' in (ROOT / "Source/Shadyport/Gameplay/Equipment/ShadyportEstaleiro.h").read_text(encoding="utf-8"):
     MAGAZINES += (7,)
 
 
@@ -496,7 +496,7 @@ def exercise_reload(probe):
         assert probe.run("arm 1 -1 0")["ammo"] == 11
         assert probe.run("arm 8 -1 0")["ammo"] == 4
     else:
-        print("SKIP / Anchor absent from Estaleiro", flush=True)
+        print("SKIP / Desert Hawk absent from Estaleiro", flush=True)
     print("PASS / cada arma guarda as suas balas ao trocar", flush=True)
 
     # A swap in the middle of a reload cancels it and spends nothing.
@@ -508,11 +508,11 @@ def exercise_reload(probe):
     state = probe.run("state")
     assert (state["ammo"], state["reserve"]) == (1, 10), state
 
-    # Brine loads one shell at a time. Every intermediate transfer conserves rounds.
+    # R-880 loads one shell at a time. Every intermediate transfer conserves rounds.
     probe.run("arm 2 0 6")
     time.sleep(.6)
     probe.tap("R")
-    partial = probe.until(lambda s: 0 < s["ammo"] < 6 and s["reloading"], "first Brine shell")
+    partial = probe.until(lambda s: 0 < s["ammo"] < 6 and s["reloading"], "first R-880 shell")
     assert partial["ammo"] + partial["reserve"] == 6, partial
     probe.run("arm 4 1 10")
     time.sleep(1.7)
@@ -529,18 +529,18 @@ def exercise_reload(probe):
 
 
 def exercise_shop(probe, capture):
-    """The ammunition section of the yard shop and the starting kit of the test zone."""
+    """The ammunition section of the TestZone shop and the starting kit of TestZone."""
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
     probe.run("start")
     probe.screenshot(capture, "Kit")
     if capture:
-        # The spent shell leaves the Brine during the reload.
+        # The spent shell leaves the R-880 during the reload.
         probe.run("arm 2 1 48")
         time.sleep(.6)
         probe.tap("R")
         for frame in range(8):
-            probe.screenshot(capture, f"Brine-{frame}")
+            probe.screenshot(capture, f"R-880-{frame}")
     probe.run("shop")
     time.sleep(1)
     probe.screenshot(capture, "Loja-Balas", slate=True)
@@ -728,11 +728,11 @@ def main():
     parser.add_argument("--cash", action="store_true", help="Exercise cash stacks and their pictures")
     parser.add_argument("--ammo", action="store_true", help="Exercise ammunition stacks and their pictures")
     parser.add_argument("--pouch", action="store_true", help="Exercise the pouch in its three rarities")
-    parser.add_argument("--yard-death", action="store_true", help="What a death takes in the test zone")
+    parser.add_argument("--testzone-death", action="store_true", help="What a death takes in the TestZone")
     parser.add_argument("--delete-items", action="store_true")
     parser.add_argument("--reload", action="store_true", help="Reload every weapon from the backpack")
     parser.add_argument("--casings", action="store_true", help="Every shot throws out an empty case")
-    parser.add_argument("--shop", action="store_true", help="Starting kit and ammunition section in the test zone")
+    parser.add_argument("--shop", action="store_true", help="Starting kit and ammunition section in the TestZone")
     parser.add_argument("--container-hotbar", action="store_true", help="Bind hotbar keys with loot or a boot open")
     args = parser.parse_args()
     editor = (args.editor or engine_editor()).resolve(strict=True)
@@ -745,11 +745,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix="field-inventory-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
         # The tagged FieldTestHouse used by the pouch, drag and stack tests is spawned in Bahia.
-        yard = args.shop or args.casings or args.yard_death or args.delete_items or args.reload
-        if not yard and args.journey:
+        testzone = args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
+        if not testzone and args.journey:
             journey_profile.seed(folder, "field", rifle=True, utility=True)
         command = [
-            str(editor), str(ROOT / "Shadyport.uproject"), YARD if yard else BAIA, "-game", "-RenderOffscreen",
+            str(editor), str(ROOT / "Shadyport.uproject"), TESTZONE if testzone else BAIA, "-game", "-RenderOffscreen",
             "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
             "-ini:Engine:[SystemSettings]:r.ScreenPercentage=40",
             "-ini:Engine:[SystemSettings]:r.ShadowQuality=0",
@@ -768,12 +768,12 @@ def main():
         process = launch_game(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
         probe = Probe(process, folder)
         try:
-            if not yard and args.journey:
+            if not testzone and args.journey:
                 probe.run("state", timeout=180)
                 probe.until(lambda s: s["ready"], "profile ready", 30)
                 probe.tap("I")
                 time.sleep(2.5)
-            elif not yard:
+            elif not testzone:
                 # Bahia supplies the kit directly. A mask toggle belongs only to Journey.
                 probe.run("state", timeout=180)
                 probe.until(lambda s: s["ready"] and s["view"] == 0, "Bahia kit", 30)
@@ -814,11 +814,11 @@ def main():
                 exercise_casings(probe, args.capture)
             elif args.delete_items:
                 exercise_delete(probe, args.capture)
-            elif args.yard_death:
+            elif args.testzone_death:
                 probe.run("state", timeout=180)
                 probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
-                probe.run("yarddeath")
-                print("PASS / morte no Pátio: só fica a pouch, o kit volta ao reiniciar", flush=True)
+                probe.run("testzonedeath")
+                print("PASS / morte na TestZone: só fica a pouch, o kit volta ao reiniciar", flush=True)
             elif args.shop:
                 exercise_shop(probe, args.capture)
             elif args.fast_move:

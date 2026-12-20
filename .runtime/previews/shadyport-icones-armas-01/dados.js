@@ -69,7 +69,7 @@ const DADOS={
   {
    "id": "deagle",
    "conceito": "icon_deagle.jpg",
-   "nome": "Ember?",
+   "nome": "PX9-S?",
    "tipo": "Pistola pesada",
    "classe": "outras",
    "contagem": 7,
@@ -85,7 +85,7 @@ const DADOS={
   {
    "id": "pump_shotgun",
    "conceito": "icon_pump_shotgun.jpg",
-   "nome": "Basalt?",
+   "nome": "GR-12?",
    "tipo": "Espingarda de bomba",
    "classe": "outras",
    "contagem": 8,
@@ -115,9 +115,9 @@ const DADOS={
    ]
   },
   {
-   "id": "mp7_northwind",
-   "conceito": "icon_mp7_northwind.jpg",
-   "nome": "Northwind",
+   "id": "mp7_mx7",
+   "conceito": "icon_mp7_mx7.jpg",
+   "nome": "MX7",
    "tipo": "Pistola-metralhadora",
    "classe": "outras",
    "contagem": 40,
@@ -133,7 +133,7 @@ const DADOS={
   {
    "id": "drum_shotgun",
    "conceito": "icon_drum_shotgun.jpg",
-   "nome": "Dune?",
+   "nome": "KA-47?",
    "tipo": "Metralhadora com tambor",
    "classe": "outras",
    "contagem": 20,
@@ -160,9 +160,9 @@ const DADOS={
    ]
   },
   {
-   "id": "m4_breaker",
-   "conceito": "icon_m4_breaker.jpg",
-   "nome": "Breaker",
+   "id": "m4_mk4a",
+   "conceito": "icon_m4_mk4a.jpg",
+   "nome": "MK4-A",
    "tipo": "Carabina",
    "classe": "rifle",
    "contagem": 30,
@@ -175,7 +175,7 @@ const DADOS={
   {
    "id": "awp",
    "conceito": "icon_awp.jpg",
-   "nome": "Crag?",
+   "nome": "AWX?",
    "tipo": "Espingarda de precisão",
    "classe": "sniper",
    "contagem": 5,

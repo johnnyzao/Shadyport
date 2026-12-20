@@ -14,12 +14,12 @@ namespace ShadyportSC
 namespace
 {
     constexpr FProduct Catalog[] = {
-        {0, TEXT("Solstice"), TEXT("Breaker"), 1200, 0},
-        {1, TEXT("Polar"), TEXT("Crag"), 900, 0},
-        {2, TEXT("Granada"), TEXT("Anchor"), 500, 0},
-        {3, TEXT("Olival"), TEXT("Dune"), 750, 0},
-        {4, TEXT("Iris"), TEXT("Northwind"), 650, 0},
-        {5, TEXT("Ferrugem"), TEXT("Brine"), 400, 0},
+        {0, TEXT("Solstice"), TEXT("MK4-A"), 1200, 0},
+        {1, TEXT("Polar"), TEXT("AWX"), 900, 0},
+        {2, TEXT("Granada"), TEXT("Desert Hawk"), 500, 0},
+        {3, TEXT("Olival"), TEXT("KA-47"), 750, 0},
+        {4, TEXT("Iris"), TEXT("MX7"), 650, 0},
+        {5, TEXT("Ferrugem"), TEXT("R-880"), 400, 0},
         {PassId, TEXT("Season Pass"), TEXT(""), 1000, 0},
         {ClubId, TEXT("Shady Club"), TEXT(""), 0, 999},
         {FounderId, TEXT("Founder's Pack"), TEXT(""), 0, 1999},

@@ -1,4 +1,4 @@
-"""Exercise the cash table in a rendered standalone Pátio session.
+"""Exercise the cash table in a rendered standalone TestZone session.
 
 Run with: python Tools/Testar.py -n 1 -- Tests/cash_cycle.py --capture
 """
@@ -18,7 +18,7 @@ from shadyport_output import OUTPUT
 
 ROOT = OUTPUT.parent
 PROJECT = ROOT / "Shadyport.uproject"
-PATIO = "/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit"
+TESTZONE = "/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit"
 EXPECTED = [
     (1, 2050000, 50000, 41),
     (2, 1850000, 250000, 37),
@@ -58,7 +58,7 @@ def main():
     run = Path(tempfile.mkdtemp(prefix="run-", dir=output))
     log = run / "cash-cycle.log"
     command = [
-        str(editor), str(PROJECT), PATIO, "-game", "-CashProbe",
+        str(editor), str(PROJECT), TESTZONE, "-game", "-CashProbe",
         "-unattended", "-nosplash", "-nop4", "-NoSound", "-NoLiveCoding", "-NoAnalytics",
         "-NoCrashDialog", "-NoSteam", "-NoSaveConfig", "-multiprocess", "-NoAssetRegistryCacheWrite", "-forcelogflush", "-RenderOffscreen",
         "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
@@ -91,7 +91,7 @@ def main():
             shot = run / name
             if not shot.is_file() or not shot.stat().st_size:
                 raise SystemExit(f"Missing screenshot {shot}")
-    print("PASS Pátio cash pickup: full table by default, 465,000 picked up from stacks and loose bundles, and one refill")
+    print("PASS TestZone cash pickup: full table by default, 465,000 picked up from stacks and loose bundles, and one refill")
 
 
 if __name__ == "__main__":

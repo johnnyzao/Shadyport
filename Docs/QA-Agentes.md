@@ -22,12 +22,12 @@ python -B Tools/QA.py affected
 python -B Tools/QA.py affected Source/Shadyport/Gameplay/Vehicles/ShadyportCar.cpp
 python -B Tools/QA.py affected --base HEAD~1 --run
 python -B Tools/QA.py run qa guard mcp queues bulk buildqueue
-python -B Tools/QA.py run patio --package
+python -B Tools/QA.py run testzone --package
 python -B Tools/QA.py run pele amplitudes --capture output/minha-captura
 python -B Tools/QA.py run pele --capture output/minha-captura --release reload:0.4:0.7
 ```
 
-Por defeito, affected só apresenta o plano. Compara a árvore de trabalho com HEAD, incluindo alterações preparadas, ficheiros novos e eliminados. Em sessões concorrentes passa os caminhos relativos da tua tarefa. Para um ficheiro desconhecido com impacto potencial, a seleção inclui regras, Pátio e rede e exige revisão manual. As correspondências usam nomes de caminhos, sem análise das dependências C++.
+Por defeito, affected só apresenta o plano. Compara a árvore de trabalho com HEAD, incluindo alterações preparadas, ficheiros novos e eliminados. Em sessões concorrentes passa os caminhos relativos da tua tarefa. Para um ficheiro desconhecido com impacto potencial, a seleção inclui regras, TestZone e rede e exige revisão manual. As correspondências usam nomes de caminhos, sem análise das dependências C++.
 
 Com --run, os cenários Unreal passam por Tools/Testar.py. Walkthrough, Gallery e teams também usam a fila quando chamados diretamente. Quando houver uma reserva exterior, esta tem de cobrir o máximo de processos simultâneos do comando completo. Para os outros scripts Unreal mantém a chamada explícita por Testar.py. --offline omite os cenários Unreal e mantém a execução incompleta se os houver.
 

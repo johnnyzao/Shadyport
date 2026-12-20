@@ -1,5 +1,5 @@
-"""Compare carry_patio.py isolation --control (A) with isolation (B).
-Each run explicitly equips Breaker and Ember in subdirectories 0 and 1.
+"""Compare carry_testzone.py isolation --control (A) with isolation (B).
+Each run explicitly equips MK4-A and PX9-S in subdirectories 0 and 1.
 Older captures with both weapons in one run.log and skin.bin are accepted.
 This checks activation and isolation only. Run pele.py and amplitudes.py separately.
 """
@@ -31,7 +31,7 @@ def frames(folder, enabled, weapon=None):
             props = [source.read(72)[:32].rstrip(b'\0') for _ in range(int(count))]
             if design not in (0, 1) or (weapon is not None and design != weapon):
                 raise ValueError(f'{case}: unexpected design {design} in {folder}')
-            expected = (b'SM_Breaker', b'SM_Ember')[int(design)]
+            expected = (b'SM_MK4A', b'SM_PX9S')[int(design)]
             if expected not in props:
                 raise ValueError(f'{case}: expected {expected}, found {props}')
             source.seek(int(struct.unpack('<f', source.read(4))[0]) * 12, 1)

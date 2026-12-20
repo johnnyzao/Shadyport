@@ -155,8 +155,8 @@ namespace ShadyportSfx
                 if (Name.StartsWith(Material) || Name.Contains(FString(TEXT("_"))+Material+TEXT("_"))) return E::Impacts;
             if (Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Polpa")) ||
                 Name.StartsWith(TEXT("Ecos")) || Name.StartsWith(TEXT("Estaleiro_"))) return E::Weapons;
-            for (const TCHAR* Cue : {TEXT("Basalto"),TEXT("Brasa"),TEXT("Duna"),TEXT("Falesia"),
-                TEXT("Norte"),TEXT("Salina"),TEXT("Vaga"),TEXT("Latch"),TEXT("Equip")})
+            for (const TCHAR* Cue : {TEXT("GR12"),TEXT("PX9S"),TEXT("KA47"),TEXT("AWX"),
+                TEXT("MX7"),TEXT("R880"),TEXT("MK4A"),TEXT("Latch"),TEXT("Equip")})
                 if (Name==Cue) return E::Weapons;
             return E::Effects;
         }
@@ -367,7 +367,7 @@ namespace ShadyportSfx
                     {
                         auto* Player=Cast<AShadyportCharacter>(UGameplayStatics::GetPlayerPawn(World,0));
                         if (!Player) return;
-                        auto* Shot=LoadObject<USoundWave>(nullptr,TEXT("/Game/Shadyport/Equipamento/Armas/Dune/Estaleiro_Dune_Disparo"));
+                        auto* Shot=LoadObject<USoundWave>(nullptr,TEXT("/Game/Shadyport/Equipamento/Armas/KA47/Estaleiro_KA47_Disparo"));
                         if (!Shot) return;
                         Route(Shot);
                         UShadyportPanelAudio::NoteLocalShot(World);
@@ -429,7 +429,7 @@ namespace ShadyportSfx
                 Play(4.2f,TEXT("Equip"),.68f);
             }
             else if (bMaterials) {}
-            else if (bDistance && World->GetMapName().EndsWith(TEXT("Patio")))
+            else if (bDistance && World->GetMapName().EndsWith(TEXT("TestZone")))
             {
                 // Body near/far, then head near/far. Repeat over the same shot.
                 for (int32 I=0;I<8;++I)

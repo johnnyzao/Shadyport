@@ -3,7 +3,7 @@
 
 class UStaticMeshComponent;
 
-// The Crag's bolt sits on the right of the weapon and the right hand works it at the end of the reload.
+// The AWX's bolt sits on the right of the weapon and the right hand works it at the end of the reload.
 namespace ShadyportBolt
 {
     inline constexpr int32 Design=3;
@@ -15,7 +15,7 @@ namespace ShadyportBolt
     double Hand(double Phase);
 }
 
-// The Brine's fore-end slides on the magazine tube during the reload and the support hand goes with it.
+// The R-880's fore-end slides on the magazine tube during the reload and the support hand goes with it.
 namespace ShadyportPump
 {
     inline constexpr int32 Design=2;
@@ -25,7 +25,7 @@ namespace ShadyportPump
     double Hand(double Phase);
 }
 
-// The Basalt swaps its drum. From empty it starts a little sooner, to leave room for the charging handle on the left.
+// The GR-12 swaps its drum. From empty it starts a little sooner, to leave room for the charging handle on the left.
 // The beats are the contacts of the two approved takes.
 namespace ShadyportDrum
 {

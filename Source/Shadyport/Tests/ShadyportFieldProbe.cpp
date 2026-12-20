@@ -239,7 +239,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     if (World->GetNetMode()!=NM_Standalone)
     {
         if (!Controller.IsLocalController() || !FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")) ||
-            !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+            !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
         FString BindAddress;
         if (World->GetNetMode()==NM_ListenServer)
         {
@@ -438,7 +438,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     }
     else if (Verb==TEXT("start") && Parts.Num()==2 && Controller.FieldReady())
     {
-        // Every life: a legendary Dune and Ember, both full, with one stack each. Nothing else to shoot with.
+        // Every life: a legendary KA-47 and PX9-S, both full, with one stack each. Nothing else to shoot with.
         using namespace ShadyportFieldGrid;
         const auto& Worn=FShadyportFieldProbeAccess::Equipment(Controller);
         const auto& FieldPack=FShadyportFieldProbeAccess::Pack(Controller);
@@ -486,7 +486,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     }
     else if (Verb==TEXT("shop") && Parts.Num()==2)
     {
-        // The yard shop: the ammunition section, one purchase of each calibre and the page left open.
+        // The TestZone shop: the ammunition section, one purchase of each calibre and the page left open.
         using namespace ShadyportFieldGrid;
         auto* State=World->GetGameState<AShadyportGameState>();
         if (State && State->Block)
@@ -862,9 +862,9 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         }
         else bOk=!Runner->Downed() && !Runner->Out() && Runner->HP==100 && Pouch.Num()==1 && !Runner->CarriesSyringe();
     }
-    else if (Verb==TEXT("yarddeath") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
+    else if (Verb==TEXT("testzonedeath") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
     {
-        // Alone in the test zone the kit does not come back after a death. Starting the practice again fills it.
+        // Alone in the TestZone the kit does not come back after a death. Starting the practice again fills it.
         using namespace ShadyportFieldGrid;
         auto& Pack=FShadyportFieldProbeAccess::Pack(Controller);
         auto& Pouch=FShadyportFieldProbeAccess::Pouch(Controller);
@@ -886,9 +886,9 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         const bool bKept=!Runner->Out() && !Controller.Wallet.Carry && Units(Pouch,ShadyportTrade::Plate)==ShadyportAlpha::Plates &&
             !Units(Pack,ShadyportTrade::Posto) && !Units(Pack,ShadyportTrade::Seringa) && Controller.FieldPouchSpaces()==4;
         Game->ResetRunner(Runner,true);
-        Controller.ResetPatioInventory(*Runner);
+        Controller.ResetTestZoneInventory(*Runner);
         const bool bFilled=Own(ShadyportTrade::Posto)==ShadyportAlpha::Kits && Own(ShadyportTrade::Plate)==ShadyportAlpha::Plates && Pouch.IsEmpty();
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_YARD_DEATH kit=%d kept=%d filled=%d"),int32(bKit),int32(bKept),int32(bFilled));
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TESTZONE_DEATH kit=%d kept=%d filled=%d"),int32(bKit),int32(bKept),int32(bFilled));
         bOk=bKit && bKept && bFilled;
     }
     else if ((Verb==TEXT("estivamenu") || Verb==TEXT("bastilhamenu")) && Parts.Num()==2 && !Controller.FieldOpen())
@@ -949,7 +949,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     }
     else if (Verb==TEXT("estivacar") && Parts.Num()==2 && !Controller.FieldOpen())
     {
-        // Keep the fixture on the playable Patio floor, beside the player's actual spawn.
+        // Keep the fixture on the playable TestZone floor, beside the player's actual spawn.
         FActorSpawnParameters Params;
         Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
         TestCar=Runner->GetWorld()->SpawnActor<AShadyportCar>(Runner->GetActorLocation()+FVector(0,200,-28),
@@ -966,14 +966,14 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         using namespace ShadyportFieldGrid;
         using namespace ShadyportShops;
         auto& Pack=FShadyportFieldProbeAccess::Pack(Controller);
-        const bool bYard=Parts[2]==TEXT("yard");
+        const bool bTestZone=Parts[2]==TEXT("testzone");
         const auto Offers=Catalogue(EShop::BlackMarket);
         bOk=true;
         for (const auto Type:Caldeira::Active)
         {
             const uint8 Kind=UtilityBase+Type;
             const int32 Limit=Type==Caldeira::Shock ? 1 : 2;
-            bOk&=StackLimit(Kind)==Limit && Units(Pack,Kind)==(bYard ? Limit : 0);
+            bOk&=StackLimit(Kind)==Limit && Units(Pack,Kind)==(bTestZone ? Limit : 0);
             const auto* Offer=Offers.FindByPredicate([Kind](const FOffer& O){ return O.Kind==Kind; });
             if (!Offer) { bOk=false; break; }
             auto Profile=ShadyportProfile::Fresh();
@@ -1023,7 +1023,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             using namespace ShadyportTrade;
             bOk=HotbarSize(Empty)==2 && HotbarSize(Bica)==3 && HotbarSize(Vazante)==3 &&
                 HotbarSize(Giro)==4 && HotbarSize(Mareta)==5 && HotbarSize(Calafate)==6;
-            // Slot 1: any weapon but a pistol. Slot 2: pistols (Ember) only.
+            // Slot 1: any weapon but a pistol. Slot 2: pistols (PX9-S) only.
             bOk&=AcceptsShortcut(0,WeaponBase) && !AcceptsShortcut(0,WeaponBase+1) &&
                 AcceptsShortcut(1,WeaponBase+1) && !AcceptsShortcut(1,WeaponBase) && IsPistol(WeaponBase+1) &&
                 !IsPistol(WeaponBase) && FreeShortcut({0,0,0,0,0,0},WeaponBase+1)==1 && !AcceptsShortcut(1,Pills) &&

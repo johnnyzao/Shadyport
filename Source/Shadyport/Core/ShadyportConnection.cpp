@@ -164,22 +164,22 @@ void AShadyportPlayerController::ClientAdminStatus_Implementation(const FString&
     Menu.RemoteSpawned=Spawned;
 }
 
-void AShadyportPlayerController::ServerYardEquip_Implementation(int32 Design,int32 Rarity)
+void AShadyportPlayerController::ServerTestZoneEquip_Implementation(int32 Design,int32 Rarity)
 {
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     if (!Runner || !FShadyportBlockShop::Available(*Runner)) return;
     // Only the admin menu chooses a rarity; the server ignores it from anyone else.
-    if (!EquipPatioItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("No space in backpack"));
+    if (!EquipTestZoneItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("No space in backpack"));
 }
 
-void AShadyportPlayerController::ServerYardAmmo_Implementation(int32 Ammo)
+void AShadyportPlayerController::ServerTestZoneAmmo_Implementation(int32 Ammo)
 {
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     if (!Runner || !FShadyportBlockShop::Available(*Runner)) return;
-    if (!BuyPatioAmmo(Ammo)) CityNotice(TEXT("No space in backpack"));
+    if (!BuyTestZoneAmmo(Ammo)) CityNotice(TEXT("No space in backpack"));
 }
 
-void AShadyportPlayerController::ServerYardCar_Implementation(int32 Model)
+void AShadyportPlayerController::ServerTestZoneCar_Implementation(int32 Model)
 {
     auto* State=GetWorld()->GetGameState<AShadyportGameState>();
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
@@ -187,31 +187,31 @@ void AShadyportPlayerController::ServerYardCar_Implementation(int32 Model)
     State->Block->Shop.DeliverCar(*this,Model);
 }
 
-void AShadyportPlayerController::ServerYardPractice_Implementation(EShadyportYardPractice Action)
+void AShadyportPlayerController::ServerTestZonePractice_Implementation(EShadyportTestZonePractice Action)
 {
     auto* World=GetWorld();
     auto* State=World->GetGameState<AShadyportGameState>();
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     if (!AdminMode() || !ShadyportAlpha::Active(World) || !State->Block || !Runner) return;
-    auto& Yard=*State->Block;
+    auto& TestZone=*State->Block;
     switch (Action)
     {
-    case EShadyportYardPractice::Restart:
+    case EShadyportTestZonePractice::Restart:
         if (auto* Game=World->GetAuthGameMode<AShadyportGameMode>())
         {
             if (Runner->GetCharacterMovement()->IsFlying()) ApplyAdminFlight(*Runner,false);
             Game->ResetRunner(Runner,true);
-            ResetPatioInventory(*Runner);
-            Yard.Shop.ClearDeliveredCars(*this);
-            CityNotice(TEXT("Rivermouth Yard   /   Free practice"));
+            ResetTestZoneInventory(*Runner);
+            TestZone.Shop.ClearDeliveredCars(*this);
+            CityNotice(TEXT("TestZone   /   Free practice"));
         }
         break;
-    case EShadyportYardPractice::ClearCars:
-        if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the yard"));
-        else CityNotice(Yard.Shop.ClearDeliveredCars(*this) ? TEXT("Your empty cars were cleared") : TEXT("No empty cars of yours to clear"));
+    case EShadyportTestZonePractice::ClearCars:
+        if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the TestZone"));
+        else CityNotice(TestZone.Shop.ClearDeliveredCars(*this) ? TEXT("Your empty cars were cleared") : TEXT("No empty cars of yours to clear"));
         break;
-    case EShadyportYardPractice::Targets:
-        Yard.GoToTargets(*this);
+    case EShadyportTestZonePractice::Targets:
+        TestZone.GoToTargets(*this);
         break;
     }
 }

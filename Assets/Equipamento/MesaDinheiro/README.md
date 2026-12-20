@@ -15,7 +15,7 @@ Destino `/Game/Shadyport/Equipamento/Dinheiro`. Normais OpenGL, verde invertido 
 3. `fontes/` guarda os scripts de construção. Foram corridos em `output/mesa-dinheiro/` e usam caminhos dessa pasta. `gerar-regra.mjs` gera a tabela de `ShadyportCashRules.h` a partir de `piramide.mjs`.
 
 ## No jogo
-Só no Pátio, com admin. Nasce com 2 100 000 em três pirâmides de 14 pilhas. Retira-se sempre a última pilha colocada. Na integração o dinheiro ficou 3 cm mais perto do jogador do que na preview aprovada.
+Só na TestZone, com admin. Nasce com 2 100 000 em três pirâmides de 14 pilhas. Retira-se sempre a última pilha colocada. Na integração o dinheiro ficou 3 cm mais perto do jogador do que na preview aprovada.
 
 ## Verificação
 `Tests/CashRules.cpp` (apoio, sobreposição e conservação) e `Tests/cash_cycle.py --capture` passam no Unreal 5.9 em Development, duas vezes seguidas. Capturas vistas com a mesa cheia, a meio e vazia.

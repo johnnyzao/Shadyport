@@ -145,7 +145,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
             {
                 if (!Moving->GetController()) return;
                 auto* PC=Cast<AShadyportPlayerController>(Runner.GetController());
-                if (!PC || !PC->EquipPatioItem(Runner,0)) return;
+                if (!PC || !PC->EquipTestZoneItem(Runner,0)) return;
                 Begin=Time;
                 for (auto* P : {&Runner,Moving})
                 {
@@ -545,7 +545,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                 P->ForceNetUpdate();
             }
             auto* Controller=Cast<AShadyportPlayerController>(Runner.GetController());
-            if (!Controller || !Controller->EquipPatioItem(Runner,C.Model))
+            if (!Controller || !Controller->EquipTestZoneItem(Runner,C.Model))
             {
                 UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET FAIL inventory case=%d"),Index);
                 return;

@@ -1,6 +1,6 @@
 """python Tools/Testar.py -n 1 -- Tests/placa_gesto.py output/placa-test [--mode A]
 
-Filma o gesto da placa no Pátio (parado e a correr, de frente, de lado e sobre o ombro), mede as
+Filma o gesto da placa na TestZone (parado e a correr, de frente, de lado e sobre o ombro), mede as
 articulações e a pele e deixa uma folha de contacto por estado. Sem --mode usa a variante predefinida.
 """
 import argparse
@@ -28,7 +28,7 @@ shots, skin = out / 'shots', out / 'skin'
 shots.mkdir(parents=True)
 skin.mkdir()
 exe = Path(os.getenv('UE_ROOT') or 'E:/EpicGames/UE_5.9') / 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
-command = [str(exe), str(root / 'Shadyport.uproject'), '/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit',
+command = [str(exe), str(root / 'Shadyport.uproject'), '/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit',
            '-game', '-unattended', '-nosplash', '-nop4', '-NoSound', '-NoLiveCoding', '-NoAnalytics', '-NoSteam',
            '-NoSaveConfig', '-multiprocess', '-NoAssetRegistryCacheWrite', '-NoCrashDialog', '-NoShadyportFicha', '-NoBots',
            '-RenderOffscreen', '-windowed', '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384',

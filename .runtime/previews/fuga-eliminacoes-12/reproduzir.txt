@@ -17,7 +17,7 @@ Abre o painel para usar a linha de tempo, repetição, velocidade, modelo 3D,
 outros contactos e mistura. Arrasta o tempo no visor ou na barra. Cheia,
 Descida e Saída param o gesto em 52, 268 e 548 ms úteis. Os modos de velocidade
 são 1×, 0,5× e 0,25×. No modelo 3D arrasta para rodar, amplia com a roda e
-volta com Esc. 1, 2 e 3 escolhem Vaga, Salina e Basalto. R mostra a recarga.
+volta com Esc. 1, 2 e 3 escolhem MK4-A, R-880 e GR12. R mostra a recarga.
 Ouvir par reproduz cabeça e corpo. Ouvir tudo inclui os restantes contactos.
 O contacto Corpo, em Detalhes ou pela tecla C, não apresenta efeitos.
 A caixa Dano mostra ou esconde o valor fictício 48 na cabeça.

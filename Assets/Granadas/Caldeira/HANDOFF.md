@@ -32,6 +32,6 @@ O importador usa `/Game/Shadyport/Caldeira/{Nevoa,Sismo,Lume,Alga}_HD` para as m
 
 ## Verificações
 
-Reabri os quatro editáveis, confirmei as três texturas empacotadas de 2048 × 2048 e confirmei os pivôs no Blender. Inspecionei as seis direções ortográficas e a vista a três quartos com atlas e com material neutro. As folhas de inspeção ficam em `output/caldeira-hd/`. A validação do fecho dos dedos, das poses intermédias e do arremesso exige o teste no Pátio da Foz.
+Reabri os quatro editáveis, confirmei as três texturas empacotadas de 2048 × 2048 e confirmei os pivôs no Blender. Inspecionei as seis direções ortográficas e a vista a três quartos com atlas e com material neutro. As folhas de inspeção ficam em `output/caldeira-hd/`. A validação do fecho dos dedos, das poses intermédias e do arremesso exige o teste na TestZone.
 
 O importador UE 5.9 terminou com `CALDEIRA_HD_IMPORT PASS`. As quatro malhas guardadas têm Nanite ativo e dimensões iguais às do Blender. As malhas de recurso da Mist, Tremor, Glare e Kelp têm 1 759, 2 671, 1 964 e 2 481 triângulos, respetivamente. A primeira tentativa guardou só as texturas e o material da Mist porque o subsistema de edição da malha não está disponível no commandlet. O FBX final contém a caixa de colisão nomeada `UBX_<modelo>_00`, por isso o importador usa a colisão do próprio ficheiro.

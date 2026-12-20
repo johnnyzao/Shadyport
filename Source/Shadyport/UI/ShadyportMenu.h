@@ -9,7 +9,7 @@ namespace ShadyportMenu
 
     constexpr float Left = 76;
     constexpr const TCHAR* Names[Count] = {
-        TEXT("MAP"), TEXT("GUILD"), TEXT("WARDROBE"), TEXT("TEST ZONE"), TEXT("ALPHA-TESTER"), TEXT("STORE"), TEXT("SETTINGS"), TEXT("QUIT")
+        TEXT("MAP"), TEXT("GUILD"), TEXT("WARDROBE"), TEXT("TestZone"), TEXT("ALPHA-TESTER"), TEXT("STORE"), TEXT("SETTINGS"), TEXT("QUIT")
     };
     // The rows follow the edge of the cylinder, one for each chamber.
     constexpr float RowStep = 56, RowWidth = 380;

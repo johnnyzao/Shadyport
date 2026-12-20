@@ -23,12 +23,12 @@ struct FShadyportBlockShop
     void ClearFleet();
     int32 ClearDeliveredCars(AShadyportPlayerController& PC);
     void BuyCar(AShadyportPlayerController& PC);
-    // Authority only. A shared room delivers the car of every player through the host's yard.
+    // Authority only. A shared room delivers the car of every player through the host's TestZone.
     void DeliverCar(AShadyportPlayerController& PC,int32 Model);
     EView View=EView::Closed;
     TArray<int32> Slots;
     int32 Selected=INDEX_NONE,Previous=INDEX_NONE,Row=0;
-    // Section of the yard shop: weapons or ammunition.
+    // Section of the TestZone shop: weapons or ammunition.
     int32 Tab=0;
     bool SellsAmmo() const { return bLab && View==EView::Shop && Tab==1; }
     bool Open() const { return View!=EView::Closed; }

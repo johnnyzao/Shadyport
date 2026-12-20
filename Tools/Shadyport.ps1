@@ -7,7 +7,7 @@ param(
     [ValidateRange(1,65535)][int]$Port=7777,
     [ValidatePattern('^[a-zA-Z0-9_-]{1,10}$')][string]$Nickname,
     [switch]$Menu,
-    [switch]$Patio,
+    [switch]$TestZone,
     [switch]$CarryLayers,
     [switch]$Urus,
     [switch]$UrusLab,
@@ -22,18 +22,18 @@ param(
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
 $ErrorActionPreference='Stop'
-if ($CarryLayers -and ($Action -ne 'Live' -or !$Patio -or $Training)) {
-    throw 'Use Live -Patio -CarryLayers.'
+if ($CarryLayers -and ($Action -ne 'Live' -or !$TestZone -or $Training)) {
+    throw 'Use Live -TestZone -CarryLayers.'
 }
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
 $modes='Play','Solo','Pair','Host','Join'
 $portable=Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Shadyport/Binaries/Win64/Shadyport.exe')
-$legacyPatio=$Training -or $Action -eq 'Varanda'
-if ($legacyPatio) {
-    if ($Action -notin 'Varanda','Live','Solo' -or $Menu -or $Base -or $Wardrobe -or $CityServer) { throw 'Use Live -Patio on its own.' }
+$legacyTestZone=$Training -or $Action -eq 'Varanda'
+if ($legacyTestZone) {
+    if ($Action -notin 'Varanda','Live','Solo' -or $Menu -or $Base -or $Wardrobe -or $CityServer) { throw 'Use Live -TestZone on its own.' }
     if ($portable) { $Action='Solo' }
-    else { $Action='Live'; $Patio=$true; $FromSource=$false }
+    else { $Action='Live'; $TestZone=$true; $FromSource=$false }
 }
 if ($Alpha -and $Action -notin 'Host','Join','Pair') { throw 'Use -Alpha with Host, Join or Pair.' }
 if ($portable) {
@@ -45,16 +45,16 @@ if ($portable) {
     $dest=Join-Path $root 'Builds/Shadyport'
     $windows=Join-Path $dest 'Windows'
 }
-$patioTravel='/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit'
-if ($Patio -and !$portable) {
-    if (!(Test-Path -LiteralPath (Join-Path $root 'Content/Shadyport/Maps/Patio.umap'))) { throw 'Missing Patio.umap.' }
+$testzoneTravel='/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit'
+if ($TestZone -and !$portable) {
+    if (!(Test-Path -LiteralPath (Join-Path $root 'Content/Shadyport/Maps/TestZone.umap'))) { throw 'Missing TestZone.umap.' }
     $localEngine=Join-Path $HOME "Epic Games/UE_$version"
     if (!$EngineRoot -and (Test-Path "$localEngine/Engine/Binaries/Win64/UnrealEditor.exe")) { $EngineRoot=$localEngine }
 }
 $map=Join-Path $root 'Content/Shadyport/Maps/PortoGaia.umap'
 $game=Join-Path $windows 'Shadyport/Binaries/Win64/Shadyport.exe'
 if ($FromSource -and $Action -notin $modes) { throw 'FromSource requires a game mode.' }
-if ($Patio -and ($Action -ne 'Live' -or $Menu -or $Base -or $Wardrobe -or $CityServer)) { throw 'Use Live -Patio on its own.' }
+if ($TestZone -and ($Action -ne 'Live' -or $Menu -or $Base -or $Wardrobe -or $CityServer)) { throw 'Use Live -TestZone on its own.' }
 if ($Menu -and ($Action -ne 'Live' -or $Base -or $CityServer -or $Wardrobe)) { throw 'Use Live -Menu without another location.' }
 if (($Base -or $CityServer) -and ($Action -ne 'Live' -or $Wardrobe -or ($Base -and $CityServer))) { throw 'Use Live -Base or Live -CityServer.' }
 if ($Wardrobe -and ($Action -ne 'Live')) { throw 'Wardrobe requires Live without another location.' }
@@ -159,13 +159,13 @@ if ($Action -in 'Pair','Host' -and (Get-NetUDPEndpoint -LocalPort $Port -ErrorAc
     throw "UDP $Port is in use."
 }
 $nameOption=if ($Nickname) { "?ShadyportName=$Nickname" } else { '' }
-# An Alpha-Tester room is a listen game in the Pátio that equips everyone.
-$room=if ($Alpha) { '/Game/Shadyport/Maps/Patio?listen?Alpha?MaxPlayers=4' } else { '/Game/Shadyport/Maps/PortoGaia?listen' }
+# An Alpha-Tester room is a listen game in the TestZone that equips everyone.
+$room=if ($Alpha) { '/Game/Shadyport/Maps/TestZone?listen?Alpha?MaxPlayers=4' } else { '/Game/Shadyport/Maps/PortoGaia?listen' }
 $joinOption=if ($Alpha) { '?Alpha' } else { '' }
 $checkModule=Join-Path $PSScriptRoot 'Wait-ShadyportModule.ps1'
 $editorRunner=Join-Path $PSScriptRoot 'Invoke-ShadyportEditor.ps1'
 if ($Action -eq 'Live') {
-    if (!($Patio -or $Menu -or $Base -or $CityServer -or $Wardrobe)) {
+    if (!($TestZone -or $Menu -or $Base -or $CityServer -or $Wardrobe)) {
         $Menu=$true
     }
     # A packaged build does not refresh the editor DLL. Rebuild only when stale.
@@ -177,8 +177,8 @@ if ($Action -eq 'Live') {
     if (!$module -or $newer) {
         $active=Get-CimInstance Win32_Process -Filter "Name LIKE 'UnrealEditor%.exe'" |
             Where-Object { $_.CommandLine -like "*$project*" }
-        if ($active -and $legacyPatio -and $module) {
-            Write-Warning "Opening Patio with the existing module $($module.Name). Pending source changes are not compiled."
+        if ($active -and $legacyTestZone -and $module) {
+            Write-Warning "Opening TestZone with the existing module $($module.Name). Pending source changes are not compiled."
         } elseif ($active) {
             throw 'Shadyport Live needs a rebuild. Close the active session before relaunching.'
         } else {
@@ -186,8 +186,8 @@ if ($Action -eq 'Live') {
             $null=& $checkModule
         }
     }
-    if (!$Patio -and !(Test-Path -LiteralPath $map)) { New-ShadyportMap }
-    if (($Patio -or $Menu -or $Base -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Shadyport/Maps/Menu.umap'))) {
+    if (!$TestZone -and !(Test-Path -LiteralPath $map)) { New-ShadyportMap }
+    if (($TestZone -or $Menu -or $Base -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Shadyport/Maps/Menu.umap'))) {
         throw 'Missing Menu.umap. Restore the gallery map before starting Live.'
     }
     $options='"' + $project + '" '
@@ -198,9 +198,9 @@ if ($Action -eq 'Live') {
         $city=& $editorRunner -FilePath $serverPath -ArgumentList $options
         Write-Output "Porto/Gaia local 127.0.0.1:$Port   PID $($city.Id)"
         return
-    } elseif ($Patio) {
-        $patioMcp=if ($UrusLab) { 18595 } elseif ($CarryLayers) { 18596 } else { 18592 }
-        $options+="$patioTravel$nameOption -LiveCoding -ModelContextProtocolPort=$patioMcp"
+    } elseif ($TestZone) {
+        $testzoneMcp=if ($UrusLab) { 18595 } elseif ($CarryLayers) { 18596 } else { 18592 }
+        $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
         if ($CarryLayers) { $options+=' -CarryLayers' }
         if ($Urus -or $UrusLab) { $options+=" -TestUrus" }
         if ($UrusLab) { $options+=" -UrusLab" }
@@ -246,7 +246,7 @@ if (!$usePackage -and $Action -in 'Play','Package' -and !(Test-Path -LiteralPath
 switch ($Action) {
     'Play' { Start-ShadyportGame '/Game/Shadyport/Maps/Menu' 10 }
     'Editor' { $null=& $editorRunner -FilePath $editor -ArgumentList ('"' + $project + '"') -WindowStyle Normal }
-    'Solo' { if ($legacyPatio) { Start-ShadyportGame "$patioTravel$nameOption" 10 } else { Start-ShadyportGame "/Game/Shadyport/Maps/PortoGaia$nameOption" 10 } }
+    'Solo' { if ($legacyTestZone) { Start-ShadyportGame "$testzoneTravel$nameOption" 10 } else { Start-ShadyportGame "/Game/Shadyport/Maps/PortoGaia$nameOption" 10 } }
     'Host' { Start-ShadyportGame "$room$nameOption -port=$Port" 10 }
     'Join' { Start-ShadyportGame "$Address$joinOption$nameOption" 930 }
     'Pair' {
@@ -262,7 +262,7 @@ switch ($Action) {
     }
     'Package' {
         # Build-ShadyportEditor has just run. A second editor build would fail with a Live window open.
-        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Shadyport/Maps/PortoGaia+/Game/Shadyport/Maps/Marina+/Game/Shadyport/Maps/Menu+/Game/Shadyport/Maps/Patio -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
+        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Shadyport/Maps/PortoGaia+/Game/Shadyport/Maps/Marina+/Game/Shadyport/Maps/Menu+/Game/Shadyport/Maps/TestZone -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
         if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
         if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
         Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Shadyport.ps1')

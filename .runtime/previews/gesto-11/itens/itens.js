@@ -53,7 +53,7 @@ function manualControl(){
 }
 function start(n){
  test=n;baseItem=selected
- if((n===0||n===1||n===5||n===6)&&!isGun(baseItem))baseItem=byID('vaga')
+ if((n===0||n===1||n===5||n===6)&&!isGun(baseItem))baseItem=byID('mk4a')
  selected=baseItem
  reset();playing=true
 }
@@ -83,7 +83,7 @@ function sequence(t,prev){
   mode=2;aim=t>1.08&&t<3.48;break
  case 1:
   mode=2
-  for(const [stamp,id] of [[.84,1],[.98,0],[1.14,1],[1.24,0],[1.45,1],[2.67,0],[2.79,1],[2.97,0],[4.18,1],[4.35,0]])if(t>=stamp)target=id?(baseItem.id==='brasa'?catalog[0]:catalog[1]):baseItem
+  for(const [stamp,id] of [[.84,1],[.98,0],[1.14,1],[1.24,0],[1.45,1],[2.67,0],[2.79,1],[2.97,0],[4.18,1],[4.35,0]])if(t>=stamp)target=id?(baseItem.id==='px9s'?catalog[0]:catalog[1]):baseItem
   break
  case 2:
   mode=2;if(trigger(.9))startJump();break

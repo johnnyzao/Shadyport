@@ -40,10 +40,10 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
         const FTambor Strip{UI};
         UI.Fade(0,20,GS.bAlpha ? 760 : 470,72,.78f,0,true);
         Strip.Round(24,33,27,12);
-        UI.Say(GS.bAlpha ? TEXT("ALPHA-TESTER     /     RIVERMOUTH YARD") : TEXT("RIVERMOUTH YARD     /     ADMIN"),59,39,16,Paper);
+        UI.Say(GS.bAlpha ? TEXT("ALPHA-TESTER     /     TestZone") : TEXT("TestZone     /     ADMIN"),59,39,16,Paper);
         const TPair<EShadyportAction,const TCHAR*> Alpha[]={{EShadyportAction::Inventory,TEXT("Inventory")},{EShadyportAction::Caldeira,TEXT("Utilities")},
-            {EShadyportAction::YardCars,TEXT("Cars")},{EShadyportAction::YardShop,TEXT("Shop")},{EShadyportAction::Flight,TEXT("Flight")},{EShadyportAction::Leave,TEXT("Leave")}};
-        const TPair<EShadyportAction,const TCHAR*> Admin[]={{EShadyportAction::YardCars,TEXT("Cars")},{EShadyportAction::YardShop,TEXT("Shop")},{EShadyportAction::Trial3,TEXT("Bots")},{EShadyportAction::Flight,TEXT("Flight")}};
+            {EShadyportAction::TestZoneCars,TEXT("Cars")},{EShadyportAction::TestZoneShop,TEXT("Shop")},{EShadyportAction::Flight,TEXT("Flight")},{EShadyportAction::Leave,TEXT("Leave")}};
+        const TPair<EShadyportAction,const TCHAR*> Admin[]={{EShadyportAction::TestZoneCars,TEXT("Cars")},{EShadyportAction::TestZoneShop,TEXT("Shop")},{EShadyportAction::Trial3,TEXT("Bots")},{EShadyportAction::Flight,TEXT("Flight")}};
         float Next=26;
         for (const auto& Hint:GS.bAlpha ? MakeArrayView(Alpha) : MakeArrayView(Admin)) Next=Strip.Key(Next,69,ShadyportKeys::Name(Hint.Key),Hint.Value,14);
         int32 People=0;
@@ -77,7 +77,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
         if (ShadyportKeys::Down(&PC,EShadyportAction::Scores) || PC.MapOpen())
         {
             UI.Panel(Mid-326,H*.5f-217,652,434,Paint(0x0C1726,.98f),12);
-            UI.Say(TEXT("RIVERMOUTH YARD     /     CIRCUIT"),Mid-290,H*.5f-184,19,Paper);
+            UI.Say(TEXT("TestZone     /     CIRCUIT"),Mid-290,H*.5f-184,19,Paper);
             const FShadyportChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,true,false,true);
             const auto Mark=[&](double X,double Y,const TCHAR* Caption)
             {
@@ -109,7 +109,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
         FBruma{B}.Veil(Mid,H*.5f-238,476,1070);
         const float L=Mid-436,T=H*.5f-210;
 
-        B.Label(TEXT("TEST ZONE    /    ADMIN"),L+31,T+35,20,Light,460);
+        B.Label(TEXT("TestZone    /    ADMIN"),L+31,T+35,20,Light,460);
         B.Label(bPaused ? TEXT("Activity paused") : TEXT("Activity running"),L+627,T+35,17,Gold,212);
         const FShadyportChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,true);
         const auto Point=[&](FVector At){ return Chart.Project(At); };

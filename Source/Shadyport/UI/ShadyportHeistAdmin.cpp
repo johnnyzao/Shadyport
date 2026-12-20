@@ -110,7 +110,7 @@ namespace ShadyportHeistAdmin
         else if (Index < Piece && IsItem(Index - Item))
         {
             const uint8 Kind = uint8(Index - Item);
-            if (!PC.FieldReady()) Menu.Status = TEXT("Enter a city or the test zone to use the backpack.");
+            if (!PC.FieldReady()) Menu.Status = TEXT("Enter a city or TestZone to use the backpack.");
             else if (PC.GrantHeistItem(Kind))
                 Menu.Status = FString::Printf(TEXT("Added to the backpack: %s"), *Grid::Describe(Kind).Name);
             else Menu.Status = TEXT("No space in backpack");

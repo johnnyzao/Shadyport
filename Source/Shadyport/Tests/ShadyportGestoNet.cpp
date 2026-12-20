@@ -99,7 +99,7 @@ namespace ShadyportGestoTest
             if (Pistol>=0)
             {
                 auto* Control=Cast<AShadyportPlayerController>(P.GetController());
-                UE_LOG(LogTemp,Display,TEXT("GESTONET pistol=%d equipped=%d"),Pistol,int(Control && Control->EquipPatioItem(P,Pistol)));
+                UE_LOG(LogTemp,Display,TEXT("GESTONET pistol=%d equipped=%d"),Pistol,int(Control && Control->EquipTestZoneItem(P,Pistol)));
             }
             UE_LOG(LogTemp,Display,TEXT("GESTONET placed"));
             return;

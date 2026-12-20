@@ -1,4 +1,4 @@
-"""Compare the equipped mesh in wrist space with a pre-change Patio catalog.
+"""Compare the equipped mesh in wrist space with a pre-change TestZone catalog.
 Run on the same body, loadout and pose sequence. Use --partial only for diagnostics.
 """
 import argparse
@@ -7,7 +7,7 @@ import struct
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-MODELS = ('Breaker','Ember','Brine','Crag','Dune','Northwind','Basalt','Riptide','Anchor')
+MODELS = ('MK4A','PX9S','R880','AWX','KA47','MX7','GR12','VX9','DesertHawk')
 CASES = ('idle','run','sprint','aim','aim_fwd')
 
 

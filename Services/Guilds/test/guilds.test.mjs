@@ -343,6 +343,7 @@ test('room presence is informational and only the squad leader can invite', asyn
     const g = '/v1/guilds/' + (await call('POST', '/v1/guilds', { name: 'Estiva', tag: 'EST', open: true }, a.secret)).body.guild.id;
     for (const member of [b, c]) await call('POST', g + '/join', {}, member.secret);
     const publish = body => call('POST', '/v1/presence', { location: 'bay', profile: Civilian, availability: 1, ...body }, b.secret);
+    assert.equal((await publish({ location: 'testzone' })).status, 200);
     assert.equal((await publish({ roomSize: 4 })).status, 400);
     assert.equal((await publish({ roomSize: 3 })).status, 200);
     const local = (await call('GET', '/v1/me', null, a.secret)).body.guild.members.find(m => m.id === b.id);

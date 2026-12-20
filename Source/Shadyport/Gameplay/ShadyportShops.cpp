@@ -10,15 +10,15 @@ namespace
     // Price of each weapon at the rarities Uncommon, Rare, Epic, Covert and Legendary. Zero is not sold.
     struct FWeaponPrice { const TCHAR* Name; int32 At[5]; };
     const FWeaponPrice Weapons[]={
-        {TEXT("Ember"),{1500,3000,6000,12000,24000}},
-        {TEXT("Anchor"),{2000,4000,8000,16000,32000}},
-        {TEXT("Northwind"),{3500,7000,14000,28000,56000}},
-        {TEXT("Riptide"),{3500,7000,14000,28000,56000}},
-        {TEXT("Brine"),{4000,8000,16000,32000,64000}},
-        {TEXT("Basalt"),{4000,8000,16000,32000,64000}},
-        {TEXT("Breaker"),{0,0,18000,36000,72000}},
-        {TEXT("Dune"),{0,0,18000,36000,72000}},
-        {TEXT("Crag"),{0,0,0,50000,100000}}};
+        {TEXT("PX9-S"),{1500,3000,6000,12000,24000}},
+        {TEXT("Desert Hawk"),{2000,4000,8000,16000,32000}},
+        {TEXT("MX7"),{3500,7000,14000,28000,56000}},
+        {TEXT("VX-9"),{3500,7000,14000,28000,56000}},
+        {TEXT("R-880"),{4000,8000,16000,32000,64000}},
+        {TEXT("GR-12"),{4000,8000,16000,32000,64000}},
+        {TEXT("MK4-A"),{0,0,18000,36000,72000}},
+        {TEXT("KA-47"),{0,0,18000,36000,72000}},
+        {TEXT("AWX"),{0,0,0,50000,100000}}};
     constexpr int32 AmmoPrice=200,UtilityPrice=1500,PouchPrice=25000,BlackDiscount=30;
 
     int32 WeaponPrice(int32 Design,uint8 Rarity)

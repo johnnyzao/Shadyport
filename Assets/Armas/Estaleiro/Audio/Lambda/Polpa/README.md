@@ -2,7 +2,7 @@
 
 ## Recargas da Doca 07
 
-`python -B Assets/Armas/Estaleiro/Audio/Lambda/polpa_reload.py --out output/<execução>/wav` gera nove WAV a 48 kHz em PCM16 mono. Há uma recarga por arma e uma abertura adicional a vazio para a Salina e o Basalto. Estas duas armas recarregam por etapas na Doca 07.
+`python -B Assets/Armas/Estaleiro/Audio/Lambda/polpa_reload.py --out output/<execução>/wav` gera nove WAV a 48 kHz em PCM16 mono. Há uma recarga por arma e uma abertura adicional a vazio para a R880 e o GR12. Estas duas armas recarregam por etapas na Doca 07.
 
 Os contactos mecânicos e o tecido são os [foley gravados do estúdio Lambda](../Foley/README.md). Cada modelo usa uma gravação abaixo como camada breve de textura, sincronizada com os contactos do perfil de recarga da Doca 07. Os WAV são reproduzidos à velocidade original.
 

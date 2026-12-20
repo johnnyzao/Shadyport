@@ -92,7 +92,7 @@ def run():
         file.parent.mkdir()
         FILES.append(file)
         file.write_text(json.dumps({**p,"key":ready(),"url":url}),encoding="utf-8")
-        target = "/Game/Shadyport/Maps/Patio?listen?Admin?Parque" if i==0 else address
+        target = "/Game/Shadyport/Maps/TestZone?listen?Admin?Parque" if i==0 else address
         args = ["-NullRHI"]
         if hud:
             args = ["-RenderOffscreen","-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
@@ -108,7 +108,7 @@ def run():
     # Exercise the actual Gallery navigation on a fifth, initially guildless identity.
     visitor = call("players", body={"alias":"FozMenu"})
     for p in people[:3]:
-        result = call("presence",p,{"location":"patio","availability":0,"profile":2,"roomSize":3})
+        result = call("presence",p,{"location":"testzone","availability":0,"profile":2,"roomSize":3})
         assert result["revision"]
     assert sum(m["size"]==3 and m["profile"]==2 for m in call("me",lead)["guild"]["members"])==3
     assert "ticket" in call("identity/ticket",lead,{"challenge":uuid.uuid4().hex})
@@ -159,7 +159,7 @@ def run():
     stop(menu)
     host = launch(0)
     pattern = r"SHADYPORT_SOCIAL verified=1 guild=1 squad=([1-9]\d*) profile=2"
-    wait(lambda: re.search(pattern,log(0)), "Civil host verified in Patio")
+    wait(lambda: re.search(pattern,log(0)), "Civil host verified in TestZone")
     first_client = launch(1)
     launch(2)
     def replicated():
@@ -169,7 +169,7 @@ def run():
     assert len(ids)>=3 and len(set(ids))==1, ids
     assert all("secret" not in json.loads(f.read_text(encoding="utf-8-sig")) for f in FILES[1:])
     assert all(p["secret"] not in log(i) for p in people for i in range(3))
-    wait(lambda: sum(m["location"]=="patio" and m["profile"]==2 and m["size"]==3
+    wait(lambda: sum(m["location"]=="testzone" and m["profile"]==2 and m["size"]==3
                      for m in call("me",lead)["guild"]["members"])==3, "three Civil heartbeats", 35)
     print("PASS shared squad, Civil presence, protected credentials",flush=True)
     stop(first_client)

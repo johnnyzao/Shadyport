@@ -1,4 +1,4 @@
-// Final pass for the standalone Patio comparison. Rotations use the driver bind,
+// Final pass for the standalone TestZone comparison. Rotations use the driver bind,
 // distances and anatomical axes use the visible body (same axes, different lengths).
 namespace ShadyportCarryLimits
 {

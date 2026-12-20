@@ -125,11 +125,11 @@ void Shops()
     constexpr uint8 grades[]={0,1,1,2,3,5,1,1,2,3,5,2,5,2,1,0,1,2,3,1,5,1};
     static_assert(std::size(normal)==T::Count && std::size(grades)==T::Count);
     const std::map<FString,std::vector<int>> weapons={
-        {"Ember",{1500,3000,6000,12000,24000}},{"Anchor",{2000,4000,8000,16000,32000}},
-        {"Northwind",{3500,7000,14000,28000,56000}},{"Riptide",{3500,7000,14000,28000,56000}},
-        {"Brine",{4000,8000,16000,32000,64000}},{"Basalt",{4000,8000,16000,32000,64000}},
-        {"Breaker",{0,0,18000,36000,72000}},{"Dune",{0,0,18000,36000,72000}},
-        {"Crag",{0,0,0,50000,100000}}};
+        {"PX9-S",{1500,3000,6000,12000,24000}},{"Desert Hawk",{2000,4000,8000,16000,32000}},
+        {"MX7",{3500,7000,14000,28000,56000}},{"VX-9",{3500,7000,14000,28000,56000}},
+        {"R-880",{4000,8000,16000,32000,64000}},{"GR-12",{4000,8000,16000,32000,64000}},
+        {"MK4-A",{0,0,18000,36000,72000}},{"KA-47",{0,0,18000,36000,72000}},
+        {"AWX",{0,0,0,50000,100000}}};
     for(auto shop:{Legal,BlackMarket})
     {
         auto offers=Catalogue(shop);
@@ -416,9 +416,9 @@ void Storage()
     CHECK(p.Credits==10000 && p.Stash==full);
     for(int i=0;i<Estaleiro::Count;++i)
     {
-        const std::map<FString,int> calibres={{"Ember",PistolAmmo},{"Anchor",PistolAmmo},
-            {"Northwind",SMGAmmo},{"Riptide",SMGAmmo},{"Dune",RifleAmmo},{"Breaker",RifleAmmo},
-            {"Brine",ShotgunShells},{"Basalt",ShotgunShells},{"Crag",SniperAmmo}};
+        const std::map<FString,int> calibres={{"PX9-S",PistolAmmo},{"Desert Hawk",PistolAmmo},
+            {"MX7",SMGAmmo},{"VX-9",SMGAmmo},{"KA-47",RifleAmmo},{"MK4-A",RifleAmmo},
+            {"R-880",ShotgunShells},{"GR-12",ShotgunShells},{"AWX",SniperAmmo}};
         CHECK(AmmoOf(i)==AmmoBase+calibres.at(Estaleiro::Designs[i].Name));
         int size=ShadyportFps::Magazine(i);
         CHECK(ShadyportFps::ReloadAmount(size,size,9)==0);

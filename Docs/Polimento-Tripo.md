@@ -60,7 +60,7 @@ Para cada peça pergunta o que muda quando roda, abre, se parte, muda de cor ou 
 ## 6. Fecho antes de mostrar ao jogador
 
 - Reabre o Blender e o ficheiro exportado. Confere hierarquia, pivôs, materiais, texturas, orientação, escala, triângulos e LODs. A contagem pode mudar por deduplicação na exportação. Explica a diferença antes de aceitar o resultado.
-- No Unreal, recolhe as seis vistas possíveis, vistas a três quartos de ambos os lados e pormenores das juntas. Faz uma passagem à distância normal, outra próxima e outra a atravessar os LODs. Move a câmara e a luz para distinguir reflexo de defeito fixo. Revê os estados intermédios e os extremos de cada mecanismo. Usa o mapa e a iluminação de destino além do Pátio quando aplicável.
+- No Unreal, recolhe as seis vistas possíveis, vistas a três quartos de ambos os lados e pormenores das juntas. Faz uma passagem à distância normal, outra próxima e outra a atravessar os LODs. Move a câmara e a luz para distinguir reflexo de defeito fixo. Revê os estados intermédios e os extremos de cada mecanismo. Usa o mapa e a iluminação de destino além da TestZone quando aplicável.
 - Uma face com cor alheia, uma fresta involuntária, uma peça a atravessar outra ou um filho que fica para trás obriga a corrigir e repetir a vista que revelou o problema, a vista simétrica e a inspeção do conjunto. Um teste de geometria não valida o aspeto no motor.
 - Guarda em `output/<execução>/` as capturas, logs e medições. Regista no README origem, passos reproduzíveis, peças e ligações, materiais que conservam mapas, orçamento, testes executados e limites. Confirma a versão carregada pela Live e identifica ao jogador a janela e o local. Se faltar uma verificação, indica-a explicitamente.
 

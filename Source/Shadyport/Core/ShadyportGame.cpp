@@ -160,7 +160,7 @@ void AShadyportGameState::BeginPlay()
 {
     Super::BeginPlay();
     if (GetWorld()->GetAuthGameMode<AShadyportHomeMode>()) return;
-    if (!HasAuthority() && GetWorld()->GetMapName().EndsWith(TEXT("Patio")))
+    if (!HasAuthority() && GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
     {
         Block=MakeShared<FShadyportBlock>();
         Block->Shop.bLab=true;
@@ -413,11 +413,11 @@ void AShadyportGameMode::InitGameState()
     Super::InitGameState();
     auto* GS=GetGameState<AShadyportGameState>();
     GS->bCity=true;
-    if (GetWorld()->GetMapName().EndsWith(TEXT("Patio")))
+    if (GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
     {
         GS->Block=MakeShared<FShadyportBlock>();
         GS->bAlpha=UGameplayStatics::HasOption(OptionsString,TEXT("Alpha"));
-        // Opt into the original solo vault drill without changing the normal yard or Alpha.
+        // Opt into the original solo vault drill without changing the normal TestZone or Alpha.
         GS->Block->Shop.bLab=GS->bAlpha || GetNetMode()!=NM_Standalone ||
             !UGameplayStatics::HasOption(OptionsString,TEXT("VaultPractice"));
         GS->Pier=FShadyportBlock::Ferry;
@@ -904,7 +904,7 @@ AActor* AShadyportGameMode::ChoosePlayerStart_Implementation(AController* Player
             return Start;
         }
     }
-    // The patio has one entrance. Reserve a free position for each live visitor.
+    // TestZone has one entrance. Reserve a free position for each live visitor.
     if (const auto* GS=GetGameState<AShadyportGameState>(); GS && GS->Block)
     {
         const FVector Origin=GS->Block->Spawn(0);
@@ -916,7 +916,7 @@ AActor* AShadyportGameMode::ChoosePlayerStart_Implementation(AController* Player
                 if (*It!=Player->GetPawn() && !It->Out() && FVector::DistSquared2D(It->GetActorLocation(),P)<14400.)
                 { Taken=true; break; }
             if (Taken) continue;
-            const FName Tag(*FString::Printf(TEXT("Patio_%d"),I));
+            const FName Tag(*FString::Printf(TEXT("TestZone_%d"),I));
             for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
                 if (It->PlayerStartTag==Tag) return *It;
             FActorSpawnParameters Params;

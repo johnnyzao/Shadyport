@@ -124,7 +124,7 @@ namespace
         return Icons[Id].Get();
     }
 
-    // The Crag's scope: a round glass over a dark mask, with its own reticle. The rest of the HUD draws on top.
+    // The AWX's scope: a round glass over a dark mask, with its own reticle. The rest of the HUD draws on top.
     void DrawScope(UCanvas& Canvas,float Blend)
     {
         const FVector2D Centre(Canvas.SizeX*.5,Canvas.SizeY*.5);
@@ -657,7 +657,7 @@ void AShadyportHUD::DrawHUD()
     }
     if (GS->Block && GS->Block->Shop.bLab)
     {
-        const FObjective Target{P->GetActorLocation(),TEXT("ADMIN"),TEXT("Rivermouth Yard"),TEXT("Free practice"),EBrumaIcon::None};
+        const FObjective Target{P->GetActorLocation(),TEXT("ADMIN"),TEXT("TestZone"),TEXT("Free practice"),EBrumaIcon::None};
         if (!bMap)
         {
             DrawBruma(Bruma,nullptr,*P,*Menu,*GS,Target);

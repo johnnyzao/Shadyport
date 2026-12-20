@@ -67,7 +67,7 @@ Seguir [Tambor](Identidade/Menu.md), [Contentor](Identidade/Tipografia.md), [Sal
 | Menu principal, lobby e casa | Loja, Coleção, saldo e botão + |
 | Vestuário | Coleção e passagem contextual à loja |
 | Bahia | Sem loja, publicidade ou SC no HUD |
-| Pátio privado de experimentação | Regresso ao artigo sem saldo comercial no HUD |
+| TestZone privado de experimentação | Regresso ao artigo sem saldo comercial no HUD |
 
 Enquanto o lobby e a casa aguardarem integração, usar o menu e a base disponível. A Coleção não depende da compra de uma casa.
 
@@ -75,7 +75,7 @@ Enquanto o lobby e a casa aguardarem integração, usar o menu e a base disponí
 
 ### Percurso de referência
 
-1. Abrir o produto, rodar, aproximar e comparar com o visual equipado. Quando aplicável, experimentar no Pátio da Foz privado e regressar ao mesmo produto. Descartar estado temporário, sem saque, progressão ou propriedade.
+1. Abrir o produto, rodar, aproximar e comparar com o visual equipado. Quando aplicável, experimentar na TestZone privado e regressar ao mesmo produto. Descartar estado temporário, sem saque, progressão ou propriedade.
 2. Com 850 SC para uma skin de 1 200 SC, mostrar a falta de 350 SC. Oferecer 350 por 3,50 € quando possível ou 500 por 4,99 €, todos os packs e cancelamento.
 3. Regressar ao artigo após carregar. A compra continua por confirmar. Mostrar saldo atual, débito e saldo final de 0 ou 150 SC, conforme o percurso.
 4. Manter a confirmação durante um segundo. Largar antes cancela. Se mudar o preço, renovar a proposta e pedir nova confirmação. Uma operação pendente bloqueia repetições acidentais.

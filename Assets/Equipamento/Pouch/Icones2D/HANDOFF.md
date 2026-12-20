@@ -15,7 +15,7 @@
 - O que está dentro usa-se como se estivesse na mochila. Responde às teclas rápidas e ao botão direito, serve para recarregar e a seringa aparece no knock. A recarga gasta primeiro as balas da mochila.
 - Na morte, ficam a pouch vestida e o que está dentro. Os consumíveis da mochila perdem-se, comprados ou encontrados, e caem na caixa do jogador.
 - Não se tira com objetos dentro, nem se troca por uma onde não caibam.
-- Numa sala Alpha-Tester, o kit volta a encher em cada vida e desconta o que ficou na pouch. A solo, no Pátio, o que se perde só volta ao reiniciar o treino.
+- Numa sala Alpha-Tester, o kit volta a encher em cada vida e desconta o que ficou na pouch. A solo, na TestZone, o que se perde só volta ao reiniciar o treino.
 
 As regras estão em `FitsPouch` (`ShadyportFieldGrid.cpp`), `MoveToFieldPouch`, `ClearFieldLoot` e `FieldCarried` (`ShadyportFieldInventory.cpp`). Os testes são `Tests/field_inventory.py --pouch` e `Tests/AlphaNet.ps1`.
 

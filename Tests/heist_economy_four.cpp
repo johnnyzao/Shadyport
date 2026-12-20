@@ -18,7 +18,7 @@ namespace EconomyFour
 using namespace BahiaHeists;
 namespace Trade = ShadyportTrade;
 constexpr int N = 10000, Seed = 1254;
-constexpr int Ember = 33, Anchor = 40, Watch = 65, Cash = 67, Ammo = 80, Gold = 130, Evidence = 133;
+constexpr int PX9S = 33, DesertHawk = 40, Watch = 65, Cash = 67, Ammo = 80, Gold = 130, Evidence = 133;
 std::mt19937 Engine(Seed);
 int Rand(int Min, int Max)
 {
@@ -83,7 +83,7 @@ Item Describe(int K)
     case Watch: return {K,2,1,1,Trade::Goods{0,1}.Value()};
     case Evidence: return {K,2,1,1,1000};
     case Ammo: return {K,1,1,60,0};
-    case Ember: case Anchor: return {K,2,1,1,0};
+    case PX9S: case DesertHawk: return {K,2,1,1,0};
     default: assert(false); return {};
     }
 }
@@ -168,7 +168,7 @@ void Survey(int Id)
                 assert(Q > 0 && Q <= I.StackLimit && Stock.Insert(I));
                 Value += I.Credits*Q;
                 ++Stacks;
-                if (K == Ember || K == Anchor)
+                if (K == PX9S || K == DesertHawk)
                 {
                     assert(Id == 35 && B == 2);
                     ++Guns;

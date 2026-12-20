@@ -161,11 +161,11 @@ namespace BahiaHeists
         }
         else
         {
-            constexpr int Ember = 33, Anchor = 40;
+            constexpr int PX9S = 33, DesertHawk = 40;
             Put(Cash, Rand(1400, 2400));
             Put(PistolAmmo, Rand(6, 24));
             if (Rand(1, 5) == 1) Put(DrillKind, 1);
-            if (Rand(1, 50) == 1) Put(Rand(0, 1) ? Ember : Anchor, 1);
+            if (Rand(1, 50) == 1) Put(Rand(0, 1) ? PX9S : DesertHawk, 1);
         }
     }
 }

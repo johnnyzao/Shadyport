@@ -1,4 +1,4 @@
-"""Report same-action ABBA timings from Tests/carry_patio.py pairs."""
+"""Report same-action ABBA timings from Tests/carry_testzone.py pairs."""
 from collections import defaultdict
 from pathlib import Path
 import re

@@ -55,13 +55,13 @@ A sigla tem **exatamente 3 letras, de A a Z**.
 - **Registo de eliminações:** a killfeed mostra o mesmo emblema, sigla e nome da nametag, também nos bots. O emblema monocromático, de 20 px e com sombra, vem primeiro e a sigla segue-se, mais pequena e um pouco esbatida. Na assistência fica `+ emblema SIGLA Nome`. O servidor fixa nome e sigla no momento da eliminação. Quem cai em knock entra no registo quando é eliminado, seja acabado a tiro, por sangrar ou por desistir, com o crédito de quem o derrubou ou acabou. Os bots de treino da sala Alpha-Tester também aparecem, sem contar para a pontuação. As cores continuam a indicar o papel (ladrão ou polícia).
 - **Largura máxima:** a nametag inteira (emblema, sigla e nome) não passa de 9 vezes a altura do texto. Um nome largo, como `WWWWWWWWWW`, encolhe o carimbo todo em vez de crescer.
 
-## Bots da Zona de Testes
+## Bots da TestZone
 
-- No Pátio, cada bot nasce com um nome de rua diferente, por exemplo Ruca, Tico ou Vasco.
+- Na TestZone, cada bot nasce com um nome de rua diferente, por exemplo Ruca, Tico ou Vasco.
 - Cinco em cada seis bots têm guilda: metade usa uma das 6 predefinidas e a outra metade uma sigla e um emblema aleatórios. Os restantes não têm guilda, para se ver o caso só com o nome.
 - O servidor escreve estes valores (`ShadyportNametags::DressBot`) e marca-os como assinados, por isso não mudam durante a partida.
 - Os bots nunca são aliados, por isso aparecem sempre a vermelho.
-- **Repetir a captura:** `-NametagBots -ShadyportNametagTest=<pasta em output/>` no Pátio, a solo. O log lista nome e guilda de cada bot e grava `bot-1..4.png` com a mira em cima.
+- **Repetir a captura:** `-NametagBots -ShadyportNametagTest=<pasta em output/>` na TestZone, a solo. O log lista nome e guilda de cada bot e grava `bot-1..4.png` com a mira em cima.
 
 ## Código
 
@@ -79,12 +79,12 @@ A sigla tem **exatamente 3 letras, de A a Z**.
 
 ## Limites e pendências
 
-- **Validação no Unreal (17 dez 2026, DebugGame, Pátio, anfitrião + 1 cliente, 1280×720):**
+- **Validação no Unreal (17 dez 2026, DebugGame, TestZone, anfitrião + 1 cliente, 1280×720):**
   - A guilda chega aos dois lados: o anfitrião vê `Rival=FAR/530` e o cliente vê `Johnny=FAR/530`.
   - Sem apontar aparece só o ponto vermelho. Ao apontar entra o Carimbo `FAR RIVAL` com emblema e escorridos. Ao desviar a mira o nome fica 0,3 s e depois volta ao ponto. O mesmo acontece no cliente com `JOHNNY`.
   - Definições → Geral mostra os grupos Nametags (amostras de amigo e inimigo) e Guild emblem (150 px e 16/24/32 px).
   - O teste encontrou e corrigiu um assert no `Paint` do emblema, causado por um `TArray::Add` de um elemento do próprio array.
-  - **Oclusão (17 de dezembro de 2026, Pátio a solo):** com a mira num bot a 8 m, o nome aparece; uma parede entre os dois esconde ponto e nome; o fumo da Névoa também; ao limpar, o nome volta. Resultado `PASS` nos quatro passos, com capturas em `output/nametag-occl-1217/run1/`. **Repetir:** `-ShadyportNametagTest=<pasta em output/> -NametagOcclusion` no mapa `Patio`; cada passo regista `SHADYPORT_NAMETAG_OCCLUSION`.
+  - **Oclusão (17 de dezembro de 2026, TestZone a solo):** com a mira num bot a 8 m, o nome aparece; uma parede entre os dois esconde ponto e nome; o fumo da Névoa também; ao limpar, o nome volta. Resultado `PASS` nos quatro passos, com capturas em `output/nametag-occl-1217/run1/`. **Repetir:** `-ShadyportNametagTest=<pasta em output/> -NametagOcclusion` no mapa `TestZone`; cada passo regista `SHADYPORT_NAMETAG_OCCLUSION`.
   - **Por testar:** modo daltónico em jogo, mais de dois jogadores e a Baía com bilhete de esquadra.
   - **Repetir:** lança o anfitrião e o cliente com `-ShadyportNametagTest=<pasta em output/>`, como em `Tests/ShadyportNametagTest.cpp`. Cada janela grava `aim`, `linger` e `dot`, e o anfitrião grava também `settings-nametags` e `settings-emblem`.
 - **Inclinação do Stencil:** o texto do Canvas não inclina. Fica o traço Archivo em maiúsculas com sombra, halo escuro e escorridos de tinta, sem a inclinação de −9° da preview.

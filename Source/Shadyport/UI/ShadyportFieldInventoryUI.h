@@ -12,11 +12,11 @@ namespace ShadyportFieldInventoryUI
     enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch, Ground };
 
     // Loot card of a weapon design at a rarity (ShadyportFieldGrid::ERarity), loaded by the design's English
-    // name: /Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_<Name>_<Rarity>. A design added to
-    // Estaleiro::Designs (Anchor, Riptide) shows its card as soon as its textures are imported; until then the
+    // name: /Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_<Id>_<Rarity>. A design added to
+    // Estaleiro::Designs (Desert Hawk, VX-9) shows its card as soon as its textures are imported; until then the
     // inventory draws the plain fallback. Generator: Assets/Equipamento/Armas/Icones2D/gerar_cartoes.py.
     class UTexture2D* WeaponCard(int32 Design,uint8 Rarity);
-    // Transparent cutout of a weapon design for the closed hotbar: /Game/Shadyport/Art/HUD/Hotbar/T_Hotbar_<Name>,
+    // Transparent cutout of a weapon design for the closed hotbar: /Game/Shadyport/Art/HUD/Hotbar/T_Hotbar_<Id>,
     // imported by Tools/import_hotbar_icons.py from Assets/Interface/HUD/Hotbar.
     class UTexture2D* HotbarCutout(int32 Design);
 

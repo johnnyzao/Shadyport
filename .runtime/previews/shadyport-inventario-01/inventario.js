@@ -14,11 +14,11 @@ const RARITY=[['Common','#A8BDD0'],['Uncommon','#B8F25A'],['Rare','#4AD8E8'],['E
 const D={}
 const def=(key,o)=>D[key]=Object.assign({name:key,w:1,h:1,r:0,value:0,stack:1},o)
 for(const [k,d,mag,v,w,h,kind] of [
- ['Breaker','Assault rifle',30,3200,3,2,'long'],['Dune','Assault rifle',30,2900,3,2,'long'],['Crag','Sniper rifle',5,5200,3,2,'long'],
- ['Brine','Pump shotgun',6,1500,3,2,'long'],['Riptide','Drum shotgun',12,2600,3,2,'long'],
- ['Basalt','Submachine gun',30,1700,2,1,'long'],['Northwind','Submachine gun',40,1900,2,1,'long'],
- ['Anchor','Pistol',7,1100,2,1,'pistol'],['Ember','Suppressed pistol',12,800,2,1,'pistol']])
- def(k,{img:'armas/'+k+'.png',detail:d,mag,value:v,w,h,kind,weapon:true})
+ ['MK4-A','Assault rifle',30,3200,3,2,'long'],['KA-47','Assault rifle',30,2900,3,2,'long'],['AWX','Sniper rifle',5,5200,3,2,'long'],
+ ['R-880','Pump shotgun',6,1500,3,2,'long'],['VX-9','Drum shotgun',12,2600,3,2,'long'],
+ ['GR-12','Submachine gun',30,1700,2,1,'long'],['MX7','Submachine gun',40,1900,2,1,'long'],
+ ['Desert Hawk','Pistol',7,1100,2,1,'pistol'],['PX9-S','Suppressed pistol',12,800,2,1,'pistol']])
+ def(k,{img:'armas/'+k.replace(/[- ]/g,'')+'.png',detail:d,mag,value:v,w,h,kind,weapon:true})
 const PACKS=[['Pockets',12,2],['Drybag',18,2],['Courier',24,3],['Expedition',36,3],['Saddle',42,4],['Carry-On',54,4]]
 const PRICE=[0,1200,5000,9000,15000,40000,4000,7500,10000,15000,40000,2700,12000,750,50,75,125,350,180,180,25000]
 PACKS.slice(1).forEach(([k,cap,quick],i)=>def(k,{img:'itens/'+(i+1)+'.png',kind:'pack',cap,quick,r:i,value:PRICE[i+1],detail:'Backpack · '+cap+' slots · '+quick+' quick slots'}))
@@ -38,15 +38,15 @@ const accepts=(slot,d)=>slot==='primary'?d.kind==='long':slot==='secondary'?d.ki
 const MODES=[
  {id:'mala',name:'01 · Mala do carro',bg:'cenas/rua.jpg',title:'Maré GT',owner:['[FOZ]','Rui'],tabs:[['Trunk',48],['Glovebox',6]],
   finish:'Abrir a mala de um carro: o contentor entra à esquerda da mochila e o equipamento fica fixo à direita.',
-  seed:[[['Dune',30,3],['Riptide',12,2],['Bag'],['Bag'],['Watch',5],['Watch',5],['Watch',5],['Watch',4],['Watch',5],['Watch',3],['Silk',10],['Silk',10],['Silk',10],['Silk',7],['Comms'],['Harbor'],['Courier'],['Cocaine',8],['Armor plate',5],['Tin',4],['Watch',5],['Silk',10],['Wrap',6]],
-        [['Anchor',7,1],['Cocaine',3],['Station 9',2]]]},
+  seed:[[['KA-47',30,3],['VX-9',12,2],['Bag'],['Bag'],['Watch',5],['Watch',5],['Watch',5],['Watch',4],['Watch',5],['Watch',3],['Silk',10],['Silk',10],['Silk',10],['Silk',7],['Comms'],['Harbor'],['Courier'],['Cocaine',8],['Armor plate',5],['Tin',4],['Watch',5],['Silk',10],['Wrap',6]],
+        [['Desert Hawk',7,1],['Cocaine',3],['Station 9',2]]]},
  {id:'saque',name:'02 · Saque de um jogador',bg:'cenas/pe.jpg',title:'Tiago',owner:['[MAR]','Tiago · down'],tabs:[['Bag',24],['Gear',12]],
   finish:'Revistar um jogador caído: a mochila dele à esquerda, a tua à direita.',
-  seed:[[['Basalt',30,0],['Silk',4],['Watch',1],['Wrap',2],['Tin',1],['Fishmarket'],['Drybag'],['Spring',2]],[['Crag',5,4],['Lookout'],['Armor plate',2]]]},
+  seed:[[['GR-12',30,0],['Silk',4],['Watch',1],['Wrap',2],['Tin',1],['Fishmarket'],['Drybag'],['Spring',2]],[['AWX',5,4],['Lookout'],['Armor plate',2]]]},
  {id:'cofre',name:'03 · Cofre da base',bg:'cenas/pe.jpg',title:'Stash',owner:['','Private base'],tabs:[['Stash',72],['Rack',12]],
   finish:'Guardar na base privada: o cofre é grande e rola dentro do painel.',
-  seed:[[['Breaker',30,5],['Dune',30,4],['Brine',6,1],['Ember',12,5],['Carry-On'],['Saddle'],['Riverside'],['Silk',10],['Silk',10],['Silk',10],['Watch',5],['Watch',5],['Syringe',3],['Station 9',4],['Pathfinder'],['Bag']],
-        [['Riptide',12,3],['Northwind',40,3],['Anchor',7,4]]]},
+  seed:[[['MK4-A',30,5],['KA-47',30,4],['R-880',6,1],['PX9-S',12,5],['Carry-On'],['Saddle'],['Riverside'],['Silk',10],['Silk',10],['Silk',10],['Watch',5],['Watch',5],['Syringe',3],['Station 9',4],['Pathfinder'],['Bag']],
+        [['VX-9',12,3],['MX7',40,3],['Desert Hawk',7,4]]]},
  {id:'mochila',name:'04 · Só a mochila',bg:'cenas/pe.jpg',tabs:null,finish:'Tecla B sem nada aberto: só a mochila e o equipamento, a vista fica livre à esquerda.'}
 ]
 const MINI=id=>'mini/'+id+'.jpg'
@@ -61,9 +61,9 @@ function bagCap(){return packOf()[1]}
 function quickCount(){return packOf()[2]}
 function reset(){
  uid=0
- state={bag:freshGrid(36,9),eq:{primary:make('Breaker',30,3),secondary:make('Ember',12,1),vest:make('Shift'),pack:make('Expedition'),q:[make('Wrap',3),make('Cocaine',2),make('Syringe',1),null]}}
+ state={bag:freshGrid(36,9),eq:{primary:make('MK4-A',30,3),secondary:make('PX9-S',12,1),vest:make('Shift'),pack:make('Expedition'),q:[make('Wrap',3),make('Cocaine',2),make('Syringe',1),null]}}
  state.bag.cap=bagCap()
- for(const s of [['Northwind',40,2],['Bag'],['Silk',6],['Watch',2],['Cocaine',5],['Wrap',4],['Comms'],['Spring',2],['Tin',3],['Armor plate',3],['Station 9'],['Dockhand'],['Pathfinder'],['Silk',10],['Watch',5]])
+ for(const s of [['MX7',40,2],['Bag'],['Silk',6],['Watch',2],['Cocaine',5],['Wrap',4],['Comms'],['Spring',2],['Tin',3],['Armor plate',3],['Station 9'],['Dockhand'],['Pathfinder'],['Silk',10],['Watch',5]])
   addTo(state.bag,make(...s))
  containers={}
  for(const m of MODES)if(m.tabs)containers[m.id]=m.tabs.map(([n,cap],i)=>{const g=freshGrid(cap);for(const s of m.seed[i])addTo(g,make(...s));return g})

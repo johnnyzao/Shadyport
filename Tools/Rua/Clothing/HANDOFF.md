@@ -31,5 +31,5 @@ O Vestuário usa Leader Pose, as variações da personagem e as correções Fit_
 
 Para repetir o teste de integração, correr `python Tools/Testar.py -n 1 -- Tests/RuaWardrobe.ps1`. O teste guarda capturas em output sem gravar o perfil. O ensaio geométrico de 158 poses refere-se às bases. A inspeção dos restantes corpos no Vestuário não substitui medições de contacto de todas as combinações.
 
-Para uso em partida faltam o orçamento e os LOD do conjunto completo, os materiais finais e a validação no Pátio com armas físicas, transições, equipamento e ombros aplicáveis.
+Para uso em partida faltam o orçamento e os LOD do conjunto completo, os materiais finais e a validação na TestZone com armas físicas, transições, equipamento e ombros aplicáveis.
 O importador prepara M_RuaFit para malhas esqueléticas com morph targets. Conserva os resíduos Fstrong, Fcurvy, Mheavy e Mbulky e as tabelas Fvariants e Mvariants junto dos FBX. O ensaio de ajuste do Vestuário cobriu 38 amostras por corpo nos dez corpos, com máximo de 7,685 mm.

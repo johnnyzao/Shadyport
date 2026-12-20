@@ -20,7 +20,7 @@ root = Path(__file__).resolve().parents[1]
 cli = argparse.ArgumentParser()
 cli.add_argument('--port', type=int, default=18734)
 cli.add_argument('--capture', type=capture_directory)
-cli.add_argument('--hd', action='store_true',help='Four-grenade boundary and stacking tests in the Patio')
+cli.add_argument('--hd', action='store_true',help='Four-grenade boundary and stacking tests in the TestZone')
 cli.add_argument('--solo', action='store_true')
 cli.add_argument('--dock', action='store_true',help='Use Doca 09 and three staged NPCs')
 cli.add_argument('--mist', action='store_true',help='Solo: aim inside smoke and check that the HUD stays')
@@ -150,7 +150,7 @@ def stage(n,low=False):
     if not args.solo: send('kit back','b',.31)
 
 def dock():
-    start('a','/Game/Shadyport/Maps/Patio?Admin?Simulacao?Profile=0')
+    start('a','/Game/Shadyport/Maps/TestZone?Admin?Simulacao?Profile=0')
     check('a','n2=',420)
     verify_module('a')
     for kind,pattern,tag in [
@@ -178,7 +178,7 @@ def dock():
     print('CALDEIRA_DOCA_OK',flush=True)
 
 def mist():
-    start('a','/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=0')
+    start('a','/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=0')
     check('a','slot=',420)
     verify_module('a')
     stage(8)
@@ -195,7 +195,7 @@ def mist():
     print('CALDEIRA_MIST_OK',flush=True)
 
 def hd():
-    start('a','/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=0')
+    start('a','/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=0')
     check('a','slot=',420)
     verify_module('a')
     stage(1)
@@ -251,7 +251,7 @@ def run():
         return
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
         sock.bind(('127.0.0.1',args.port))
-    start('a','/Game/Shadyport/Maps/Patio?Admin?Parque?listen?Profile=0',f'-port={args.port}','-MULTIHOME=127.0.0.1')
+    start('a','/Game/Shadyport/Maps/TestZone?Admin?Parque?listen?Profile=0',f'-port={args.port}','-MULTIHOME=127.0.0.1')
     check('a','players=1',420)
     verify_module('a')
     if not args.solo:

@@ -24,7 +24,7 @@ try {
         $options+=" -PktLag=$([Math]::Round($LagMs/2))"
         $jobs[$role]= & "$root/Tools/Invoke-ShadyportEditor.ps1" -FilePath $exe -ArgumentList ('"'+$project+'" '+$travel+' '+$options) -WindowStyle Hidden
     }
-    Start-RewindPeer server "/Game/Shadyport/Maps/Patio?Admin?Parque -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1" $true
+    Start-RewindPeer server "/Game/Shadyport/Maps/TestZone?Admin?Parque -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1" $true
     $end=(Get-Date).AddSeconds(180)
     do { Start-Sleep 1; if ($jobs.server.HasExited -or (Get-Date) -gt $end) { throw 'Server startup failed' } } until (Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $jobs.server.Id -ErrorAction SilentlyContinue)
     foreach ($role in 'first','second') {

@@ -77,14 +77,14 @@ def quit_and_kit():
     assert p.house and p.stash == (Item(7, 14, 33),), p
     bay.retire("solo")
     before = path(bay.folder, "solo").read_bytes()
-    bay.start("solo", "/Game/Shadyport/Maps/Patio?Admin?Parque", *OPTIONS)
+    bay.start("solo", "/Game/Shadyport/Maps/TestZone?Admin?Parque", *OPTIONS)
     bay.wait("solo", "SHADYPORT_ALPHA kit .*armor=100", 240)
     bay.journey("solo", r"weapons=2 utilities=4 ammo=180 .*loaded=30 ")
     bay.send("solo", "press LeftMouseButton 1")
     bay.journey("solo", r"loaded=2\d ")
     bay.retire("solo")
-    assert path(bay.folder, "solo").read_bytes() == before, "yard changed the profile"
-    print("PASS / abandoned visit, protected pouch and storage, yard kit without mask", flush=True)
+    assert path(bay.folder, "solo").read_bytes() == before, "testzone changed the profile"
+    print("PASS / abandoned visit, protected pouch and storage, testzone kit without mask", flush=True)
 
 
 if __name__ == "__main__":

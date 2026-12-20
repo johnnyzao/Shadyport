@@ -15,7 +15,7 @@ enum class EShadyportAction : uint8
     Forward, Backward, Left, Right, Jump, Run, Crouch, Slide, Slow, Fire, Aim, Reload, Swap, Shoulder, Pendant,
     Use, Inventory, Car, LookBack, Drop, Pass, Caldeira, Ping, PingSecond, Map, Scores, Report, Guide, Menu, FastMove,
     Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10, NextItem, PreviousItem, CipherLeft, CipherUp, CipherRight,
-    Sound, SensitivityDown, SensitivityUp, Practice, Garage, Flight, Admin, YardCars, YardShop, Trial1, Trial2, Trial3, Trial4, Leave, PushToTalk,
+    Sound, SensitivityDown, SensitivityUp, Practice, Garage, Flight, Admin, TestZoneCars, TestZoneShop, Trial1, Trial2, Trial3, Trial4, Leave, PushToTalk,
     Count
 };
 
@@ -37,7 +37,7 @@ namespace ShadyportKeys
     bool Pressed(const APlayerController* PC,EShadyportAction Action);
     // Assigns Key to Action. A key already used by another action swaps with it.
     // Agachar and Deslizar may share a key, as they do by default. So may the quick
-    // sensitivity keys and the Pátio shops, where the shops take priority.
+    // sensitivity keys and the TestZone shops, where the shops take priority.
     // When the pair still needs the old key, the displaced action is left without one.
     // Only gamepad, touch and analog inputs are refused.
     EResult Set(EShadyportAction Action,const FKey& Key,EShadyportAction* Swapped=nullptr);

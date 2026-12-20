@@ -1,4 +1,4 @@
-// One dedicated Patio server and two separate clients. Only the fixture is
+// One dedicated TestZone server and two separate clients. Only the fixture is
 // installed on the server. Both requests go through the owning client's hotbar.
 #include "Misc/DelayedAutoRegister.h"
 #include "UObject/UObjectHash.h"
@@ -15,7 +15,7 @@ namespace
 void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
 {
     using namespace ShadyportTrade;
-    if (!World || !World->IsGameWorld() || !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+    if (!World || !World->IsGameWorld() || !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
     const bool Server=World->GetNetMode()==NM_DedicatedServer;
     if (!Server && World->GetNetMode()!=NM_Client) return;
     static int Phase=0;

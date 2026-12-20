@@ -2,7 +2,7 @@
 #
 # Uso (modo background):
 #   blender -b --factory-startup -P modelar_icones.py -- --renders DIR [--glb DIR] [--blend FICHEIRO]
-#           [--props fiel,contorno,...] [--armas breaker,ember,...] [--samples 96] [--largura 2000]
+#           [--props fiel,contorno,...] [--armas MK4A,PX9S,...] [--samples 96] [--largura 2000]
 #
 # Cada arma é modelada em milímetros (×0.001 m) com perfis extrudidos, tornos (lathe), booleanos
 # e bevels. O cano aponta para -X, o eixo do cano fica em z=0 e o lado visível é o -Y.
@@ -323,9 +323,9 @@ def red_dot_tube(A, x0, length, z, r=17, mat='anod'):
 # ---------------------------------------------------------------------------------------------
 # Armas
 # ---------------------------------------------------------------------------------------------
-def build_breaker():
+def build_MK4A():
     """Carabina modular: recetor anodizado, guarda-mão M-LOK grafite, mira holográfica."""
-    A = Arma('breaker')
+    A = Arma('MK4A')
     # recetor superior
     port = A.cutter(bm_extrude(fillet([(42, -5), (104, -5), (104, 11), (42, 11)], 2), -30, -9.5, MAP_XZ))
     A.side('recetor_sup', [(-22, -14), (176, -14), (176, 17), (168, 22), (-22, 22)], 13, 'anod', r=1.5,
@@ -413,9 +413,9 @@ def build_breaker():
     return A
 
 
-def build_ember():
+def build_PX9S():
     """Pistola de serviço: corrediça carvão com serrilhas, armação polimérica, talas de nogueira."""
-    A = Arma('ember')
+    A = Arma('PX9S')
     serr = A.cutter(bm_extrude([(0, -2), (2.2, -2), (6.2, 24), (4, 24)], -30, -10.8, MAP_XZ), loc=(48, 0, 0),
                     array=(8, (4.6, 0, 0)))
     serrf = A.cutter(bm_extrude([(0, -2), (2.2, -2), (6.2, 24), (4, 24)], -30, -10.8, MAP_XZ), loc=(-94, 0, 0),
@@ -458,9 +458,9 @@ def build_ember():
     return A
 
 
-def build_brine():
-    """Bullpup: casco cor de areia, peças basalto, alça de transporte com trilho."""
-    A = Arma('brine')
+def build_R880():
+    """Bullpup: casco cor de areia, peças GR12, alça de transporte com trilho."""
+    A = Arma('R880')
     eject = A.cutter(bm_extrude(fillet([(262, -4), (312, -4), (312, 14), (262, 14)], 3), -40, -18, MAP_XZ))
     chslot = A.cutter(bm_extrude(fillet([(-120, 13), (120, 13), (120, 20), (-120, 20)], 3.4), -40, -19, MAP_XZ))
     A.side('casco', [(-246, -30), (-246, 22), (-232, 32), (318, 32), (344, 26), (364, 6), (366, -74), (358, -84),
@@ -469,26 +469,26 @@ def build_brine():
     # painéis moldados em relevo e linha de junta
     A.side_y('casco_painel', [(-100, -30), (160, -30), (172, -22), (172, 6), (-100, 6)], -23.2, -20, 'fde', r=5,
              bevel=1.6, seg=3)
-    A.side_y('casco_painel', [(272, -40), (350, -40), (350, -74), (272, -74)], -23.2, -20, 'basalt', r=6,
+    A.side_y('casco_painel', [(272, -40), (350, -40), (350, -74), (272, -74)], -23.2, -20, 'GR12', r=6,
              bevel=1.6, seg=3)
     A.box('ferrolho', 266, 310, -2, 12, -16, 16, 'steel_dark', r=1)
-    A.side('manipulo', [(-60, 14), (-44, 14), (-44, 19), (-60, 19)], 6, 'basalt', r=1.5, y=-24, bevel=.6)
+    A.side('manipulo', [(-60, 14), (-44, 14), (-44, 19), (-60, 19)], 6, 'GR12', r=1.5, y=-24, bevel=.6)
     A.lathe('manipulo_eixo', [(0, 3), (6, 3)], 'steel_dark', loc=(-52, -19, 16.5), axis='-Y', segs=16)
-    # guarda-mão basalto com ventilação inclinada
+    # guarda-mão GR12 com ventilação inclinada
     vents = A.slot_cuts(-224, 6, -40, -21.6, 26, 6, 5, 22, angle=-28)
     A.side('guarda_mao', [(-252, -40), (-118, -40), (-112, -30), (-112, 26), (-120, 34), (-238, 34),
-                          (-252, 24)], 23.2, 'basalt', r=6, cut=(vents,), bevel=5, seg=4)
-    A.side('apoio_face', [(196, 28), (336, 28), (352, 22), (352, 36), (340, 38), (204, 38)], 21, 'basalt', r=4,
+                          (-252, 24)], 23.2, 'GR12', r=6, cut=(vents,), bevel=5, seg=4)
+    A.side('apoio_face', [(196, 28), (336, 28), (352, 22), (352, 36), (340, 38), (204, 38)], 21, 'GR12', r=4,
            bevel=1.6)
     A.side('almofada', [(364, 28), (376, 26), (378, -82), (366, -86)], 22.5, 'rubber', r=5, bevel=2.0)
     for x, z in ((-200, -30), (-140, -30), (150, 20), (230, -30), (330, -60)):
         A.screw(x, z, -22.8 if x < -110 else -22, r=2.8)
     # alça de transporte
     inner = A.hole_cut([(-150, 30), (-140, 56), (230, 56), (248, 30)], r=8)
-    A.side('alca', [(-196, 30), (-176, 68), (266, 68), (290, 30)], 9, 'basalt', r=8, cut=(inner,), bevel=1.6)
+    A.side('alca', [(-196, 30), (-176, 68), (266, 68), (290, 30)], 9, 'GR12', r=8, cut=(inner,), bevel=1.6)
     A.rail('trilho', -170, 262, 68, 'anod', half=10)
-    A.side('mira_frente', [(-178, 76), (-162, 76), (-164, 90), (-172, 92), (-176, 90)], 7, 'basalt', r=2)
-    A.side('mira_tras', [(236, 76), (256, 76), (256, 88), (240, 88)], 8, 'basalt', r=2)
+    A.side('mira_frente', [(-178, 76), (-162, 76), (-164, 90), (-172, 92), (-176, 90)], 7, 'GR12', r=2)
+    A.side('mira_tras', [(236, 76), (256, 76), (256, 88), (240, 88)], 8, 'GR12', r=2)
     # punho, guarda-mato e gatilho
     A.side('punho', [(94, -36), (142, -36), (150, -60), (162, -118), (156, -126), (122, -126), (114, -112),
                      (110, -96), (106, -84), (102, -66)], 14, 'polymer_grip', r=4, bevel=2.4)
@@ -504,13 +504,13 @@ def build_brine():
         back.append((246 - 10 * t ** 1.5, -42 - 128 * t))
     mag = front + [(front[-1][0] - 3, front[-1][1] - 3), (front[-1][0] - 2, front[-1][1] - 11),
                    (back[-1][0] + 3, back[-1][1] - 9), (back[-1][0] + 4, back[-1][1] - 1)] + back[::-1]
-    A.side('carregador', mag, 11.5, 'basalt', r=2, bevel=1.2)
+    A.side('carregador', mag, 11.5, 'GR12', r=2, bevel=1.2)
     for t in (.7, .78, .86):
         z = -42 - 128 * t
         A.side_y('carregador_nervura', [(180 - 14 * t ** 1.5 + 4, z), (246 - 10 * t ** 1.5 - 4, z),
                                          (246 - 10 * t ** 1.5 - 4, z + 3.5), (180 - 14 * t ** 1.5 + 4, z + 3.5)],
-                 -12.6, 12.6, 'basalt', r=1, bevel=.5)
-    A.box('retem', 250, 262, -52, -44, -23.5, -21, 'basalt', r=1.5)
+                 -12.6, 12.6, 'GR12', r=1, bevel=.5)
+    A.box('retem', 250, 262, -52, -44, -23.5, -21, 'GR12', r=1.5)
     # cano e freio de boca
     barrel(A, -240, -318, 9.5, crown=False)
     brake = A.cutter(bm_extrude(fillet([(0, -5), (6, -5), (6, 5), (0, 5)], 1), -40, -6, MAP_XZ),
@@ -520,9 +520,9 @@ def build_brine():
     return A
 
 
-def build_crag():
+def build_AWX():
     """Espingarda de precisão: cano canelado inox, ação de ferrolho, luneta, coronha de nogueira."""
-    A = Arma('crag')
+    A = Arma('AWX')
     flutes = []
     for ang in (-60, -30, 0, 30, 60):
         a = math.radians(ang)
@@ -584,9 +584,9 @@ def build_crag():
     return A
 
 
-def build_dune():
+def build_KA47():
     """Metralhadora ligeira: recetor oliva, tampa grafite, tambor de 24, bipé dobrado."""
-    A = Arma('dune')
+    A = Arma('KA47')
     port = A.cutter(bm_extrude(fillet([(40, -10), (110, -10), (110, 8), (40, 8)], 2.5), -40, -12, MAP_XZ))
     chslot = A.cutter(bm_extrude(fillet([(-100, 14), (20, 14), (20, 22), (-100, 22)], 4), -40, -14, MAP_XZ))
     A.side('recetor', [(-124, -30), (-124, 26), (-114, 34), (250, 34), (258, 28), (258, -42), (120, -42),
@@ -649,9 +649,9 @@ def build_dune():
     return A
 
 
-def build_northwind():
+def build_MX7():
     """Pistola-metralhadora compacta: recetor azul-petróleo, carregador no punho, coronha de arame."""
-    A = Arma('northwind')
+    A = Arma('MX7')
     port = A.cutter(bm_extrude(fillet([(20, -6), (80, -6), (80, 12), (20, 12)], 2), -40, -12, MAP_XZ))
     A.side('recetor', [(-104, -26), (-104, 22), (-94, 30), (166, 30), (174, 22), (174, -30), (96, -30),
                        (88, -26)], 16, 'petrol', r=2.5, cut=(port,), bevel=3, seg=4)
@@ -692,9 +692,9 @@ def build_northwind():
     return A
 
 
-def build_basalt():
+def build_GR12():
     """Espingarda de bomba: recetor de óxido negro, telha e coronha de madeira, tubo de carregador."""
-    A = Arma('basalt')
+    A = Arma('GR12')
     port = A.cutter(bm_extrude(fillet([(28, -6), (112, -6), (112, 16), (28, 16)], 3), -40, -12, MAP_XZ))
     A.side('recetor', [(-62, -40), (-62, 22), (-52, 27), (186, 27), (204, 16), (210, -8), (204, -40)], 17,
            'oxide', r=3, cut=(port,), bevel=3, seg=4)
@@ -737,8 +737,8 @@ def build_basalt():
     return A
 
 
-BUILDERS = {'breaker': build_breaker, 'ember': build_ember, 'brine': build_brine, 'crag': build_crag,
-            'dune': build_dune, 'northwind': build_northwind, 'basalt': build_basalt}
+BUILDERS = {'MK4A': build_MK4A, 'PX9S': build_PX9S, 'R880': build_R880, 'AWX': build_AWX,
+            'KA47': build_KA47, 'MX7': build_MX7, 'GR12': build_GR12}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -762,7 +762,7 @@ FINISH = {
     'fde': (srgb(150, 120, 86), 0.0, .56, 'paint'),
     'olive': (srgb(88, 94, 64), .1, .52, 'paint'),
     'petrol': (srgb(44, 76, 88), .45, .4, 'paint'),
-    'basalt': (srgb(42, 40, 38), 0.0, .46, 'poly'),
+    'GR12': (srgb(42, 40, 38), 0.0, .46, 'poly'),
     'oxide': (srgb(36, 33, 31), .85, .34, 'metal'),
     'walnut': (srgb(96, 50, 24), 0.0, .38, 'wood'),
     'lens': (srgb(4, 10, 24), 0.0, .03, 'lens'),

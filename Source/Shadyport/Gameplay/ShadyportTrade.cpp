@@ -137,7 +137,7 @@ void AShadyportPlayerController::DeliverReservedPicks(AShadyportCharacter& Runne
 
 void AShadyportPlayerController::ClientStatement_Implementation(const FString& Data,int32 Job,int32 Value)
 {
-    // The free equipment of an Alpha-Tester room or the test zone never reaches the vault on this computer.
+    // The free equipment of an Alpha-Tester room or the TestZone never reaches the vault on this computer.
     if (ShadyportAlpha::Equips(GetWorld()) || !VaultSession) return;
     ShadyportCity::FBase NewBase;
     auto& Journal=VaultSession->Journal;

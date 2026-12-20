@@ -139,7 +139,7 @@ def de_tras(t,t0,org,passo=.045,dur=.5):
 # ---------- entradas
 DUR=5.2
 if NOME=='duelo':
-    G1=arma('Brasa',2.35);G2=arma('Brasa',2.35);ex=explosao(46,0,3);T0=1.62
+    G1=arma('PX9-S',2.35);G2=arma('PX9-S',2.35);ex=explosao(46,0,3);T0=1.62
     def quadro(t):
         c=V((0,-1.2,0));sobe=sai(t,0,.95,2.4);gira=t*13*(1-sm(t,.75,1.15)*.0)
         rot=mix(0,6*math.pi,sai(t,0,1.15,2.2));rr=.8
@@ -165,7 +165,7 @@ elif NOME=='mala':
         for j in range(3):
             if j==1 and 1<=i<=3:continue
             m=maco(b,.7);m.location=((i-2)*.74,.02,(j-1)*.72);m.rotation_euler=(math.pi/2,0,0);m.scale=(1,1.35,1);MA.append(m)
-    P1=arma('Brasa',1.75);P1.parent=b;P1.location=(0,-.06,0);ex=explosao(70,0,11,.6);T0=1.5
+    P1=arma('PX9-S',1.75);P1.parent=b;P1.location=(0,-.06,0);ex=explosao(70,0,11,.6);T0=1.5
     def quadro(t):
         q=ent(t,0,.34,2);z=mix(5,0,q)+(abs(math.sin(pr(t,.34,.78)*math.pi))*.32*(1-pr(t,.34,.78)) if t>.34 else 0);f=ent(t,2.0,2.75,2.2)
         M.location=(0,mix(0,1.2,f),z-f*7);M.rotation_euler=(f*.5,.07*math.sin(t*30)*math.exp(-max(0,t-.34)*8) if t>.34 else .1*(1-q),0)
@@ -230,7 +230,7 @@ elif NOME=='cortina':
         if x<.05:return T0+.35+.65*(x+.9)/.95
         return T0+1.0+.35*math.sqrt(min(1,(x-.05)/7))
 elif NOME=='arsenal':
-    NA=['Norte','Vaga','Salina','Brasa','Duna','Basalto','Falesia'];LG=[1.75,2.05,1.85,1.45,2.0,2.1,2.2];GG=[arma(n,l) for n,l in zip(NA,LG)];MS=[maco(None,.6) for _ in range(7)];ex=explosao(44,0,9,.5);T0=2.15
+    NA=['MX7','MK4-A','R-880','PX9-S','KA-47','GR-12','AWX'];LG=[1.75,2.05,1.85,1.45,2.0,2.1,2.2];GG=[arma(n,l) for n,l in zip(NA,LG)];MS=[maco(None,.6) for _ in range(7)];ex=explosao(44,0,9,.5);T0=2.15
     for o in MS:o.rotation_euler=(math.pi/2,0,0)
     def quadro(t):
         e=mola(t,0,.35,1.4);roda=ent(t,1.65,T0,2.4)*1.5+.06*t;fo=ent(t,T0,T0+.55,1.5)

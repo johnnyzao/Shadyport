@@ -2,7 +2,7 @@
 
 **Arquivado a 20 de dezembro de 2026.** O jogador escolheu a segunda das cinco óticas para experimentar no Unreal e decidiu manter a câmara sobre o ombro. A Reflex fica como referência para um eventual regresso da primeira pessoa. O jogo deixou de ter este modo e o atalho F10 do estudo.
 
-## Comparação no Pátio da Foz
+## Comparação na TestZone
 
 | Câmara habitual | Reflex à direita | Reflex à esquerda |
 | --- | --- | --- |

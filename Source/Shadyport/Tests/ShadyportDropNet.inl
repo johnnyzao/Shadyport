@@ -4,7 +4,7 @@
 #include "ShadyportTrade.h"
 #include "Components/InstancedStaticMeshComponent.h"
 
-// Only under -ShadyportDamageNet -ShadyportDropNet in the local Patio test room.
+// Only under -ShadyportDamageNet -ShadyportDropNet in the local TestZone test room.
 static void TickDropNet(AShadyportCharacter& Runner)
 {
     using namespace ShadyportFieldInventoryUI;

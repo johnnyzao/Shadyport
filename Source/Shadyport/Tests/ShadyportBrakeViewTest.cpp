@@ -18,7 +18,7 @@ namespace
 {
     void CaptureBrakes(UWorld* World,ELevelTick,float)
     {
-        if (!World || !World->IsGameWorld() || !World->GetMapName().EndsWith(TEXT("Patio")) ||
+        if (!World || !World->IsGameWorld() || !World->GetMapName().EndsWith(TEXT("TestZone")) ||
             World->GetNetMode()!=NM_Standalone) return;
         auto* PC=World->GetFirstPlayerController();
         if (!PC || !PC->GetPawn() || World->TimeSeconds<2.) return;

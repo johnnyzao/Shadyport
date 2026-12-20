@@ -75,7 +75,7 @@ python Tests/idiomas.py
 ./Tools/Compilar.ps1
 python Tools/Testar.py -n 2 -- Tests/Urus.ps1
 python Tools/Testar.py -n 1 -- Tests/Lambo.ps1
-./Tools/Shadyport.ps1 Live -Patio -Urus
+./Tools/Shadyport.ps1 Live -TestZone -Urus
 ~~~
 
 Repetir o teste Lambo com cada opção em separado, -CloseUp, -Tyres, -Panels, -Cabin, -Inspect e -Reference. As capturas do piloto ficam em output/urus-unreal-*. Os intermédios da redução ficam em output/urus-fase2.
@@ -94,12 +94,12 @@ Reutilizar os cortes, a transferência de normais e o escritor FVC2 de FleetPane
 
 ## Validação no Unreal 5.9 Development
 
-A execução output/urus-unreal-20261220-011837-658579 passou nos oito modos. Foram revistas as 55 capturas, incluindo as 16 comparações com câmara e luz comuns no Pátio. O arquivo output/urus-integracao/Comparativo-Patio.zip contém essas 16 imagens. Registos em output/urus-integracao/revision.log.
+A execução output/urus-unreal-20261220-011837-658579 passou nos oito modos. Foram revistas as 55 capturas, incluindo as 16 comparações com câmara e luz comuns na TestZone. O arquivo output/urus-integracao/Comparativo-TestZone.zip contém essas 16 imagens. Registos em output/urus-integracao/revision.log.
 
 - Compare e Details cobrem frente, lado, três quartos, óticas, juntas, vidros e cavas. Após a primeira passagem foram revistos a grelha, os LEDs, o pilar central, as juntas do capô e o recorte dos farolins.
 - Panels e Tyres mostram os quatro painéis laterais, a mala, o capô, o habitáculo e as rodas nos dois extremos da direção. As vistas de inspeção impõem os ângulos. O ensaio Drive testa separadamente a porta do condutor, capô e mala em movimento, rotação das quatro rodas, direção, deslocação, entrada, mudança de lugar, saída, deformação e oito vidros independentes.
 - Admin abriu K na base, procurou Urus e gerou o veículo. O menu mostra o símbolo genérico de veículo. Bay registou quatro vistas na Baía.
-- Network confirmou no Pátio a entrada de dois jogadores, a mudança do passageiro para trás e a saída de ambos com um anfitrião jogável e um cliente remoto na mesma máquina.
+- Network confirmou na TestZone a entrada de dois jogadores, a mudança do passageiro para trás e a saída de ambos com um anfitrião jogável e um cliente remoto na mesma máquina.
 - Os processos de teste usam NoSound. O código seleciona o perfil de motor do Apex. As capturas permitem rever a postura, mas não quantificam o contacto de cada dedo nem a distância da pele em todos os fotogramas. O brilho em cada condição meteorológica e a ausência absoluta de interseções não foram certificados.
 - Os SHA-256 de vertice, verticeBay, lambo e lamboBay coincidiram com os valores anteriores ao piloto. Os testes urus_uv e lambo_uv passaram. A geração do Urus reproduziu os seis ficheiros FVC2 byte a byte.
 - O índice 8 aplica-se à raiz testada. Na integração futura com as motas 8 e 9, manter o Urus no fim da tabela, atualizar LastGarageCar e repetir a validação antes de publicar.

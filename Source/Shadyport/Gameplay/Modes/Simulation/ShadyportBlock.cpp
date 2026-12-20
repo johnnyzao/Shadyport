@@ -121,7 +121,7 @@ void FShadyportBlock::BuildBots(AShadyportGameMode& GM,bool bOneTarget)
         NextTarget=Last+1;
         if (NextTarget<=LabLast) return;
         bPracticeBuilt=true;
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PATIO bots=%d cars=%d rig=%d"),GM.GetGameState<AShadyportGameState>()->BotCount,
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TESTZONE bots=%d cars=%d rig=%d"),GM.GetGameState<AShadyportGameState>()->BotCount,
             int32(RigCars[0].IsValid())+int32(RigCars[1].IsValid()),int32(RigBots[0].IsValid())+int32(RigBots[1].IsValid()));
     }
 }
@@ -159,12 +159,12 @@ void FShadyportBlock::Reset(AShadyportGameMode& GM,bool Cycle)
         Shop.ClearFleet();
         Shop.Reset(*PC,*P);
         GM.ResetRunner(P,true);
-        PC->ResetPatioInventory(*P);
+        PC->ResetTestZoneInventory(*P);
         for (auto& Agent:Agents) if (Agent.Pawn.IsValid()) GM.ResetRunner(Agent.Pawn.Get(),true);
         ResetRig(GM);
         Falls=0;
         bReady=true;
-        Announce(World,TEXT("Rivermouth Yard   /   Free practice"));
+        Announce(World,TEXT("TestZone   /   Free practice"));
         return;
     }
     GM.ResetBank();
@@ -458,9 +458,9 @@ bool FShadyportBlock::Input(AShadyportPlayerController& PC,const FKey& Key)
         }
         if (Shop.Input(PC,Key)) return true;
         if (!PC.AdminMode()) return false;
-        if (ShadyportKeys::Is(EShadyportAction::Trial1,Key)) { PC.ServerYardPractice(EShadyportYardPractice::Restart); return true; }
-        if (ShadyportKeys::Is(EShadyportAction::Trial2,Key)) { PC.ServerYardPractice(EShadyportYardPractice::ClearCars); return true; }
-        if (ShadyportKeys::Is(EShadyportAction::Trial3,Key)) { PC.ServerYardPractice(EShadyportYardPractice::Targets); return true; }
+        if (ShadyportKeys::Is(EShadyportAction::Trial1,Key)) { PC.ServerTestZonePractice(EShadyportTestZonePractice::Restart); return true; }
+        if (ShadyportKeys::Is(EShadyportAction::Trial2,Key)) { PC.ServerTestZonePractice(EShadyportTestZonePractice::ClearCars); return true; }
+        if (ShadyportKeys::Is(EShadyportAction::Trial3,Key)) { PC.ServerTestZonePractice(EShadyportTestZonePractice::Targets); return true; }
         if (!ShadyportKeys::Is(EShadyportAction::Flight,Key)) return false;
         auto* P=Cast<AShadyportCharacter>(PC.GetPawn());
         if (P && !P->Ride && !P->Out())
@@ -487,9 +487,9 @@ bool FShadyportBlock::Input(AShadyportPlayerController& PC,const FKey& Key)
             if (auto* P=Visitor(World); P && !P->Ride)
             {
                 Shop.ClearFleet();
-                Announce(World,TEXT("Yard cleared of cars"));
+                Announce(World,TEXT("TestZone cleared of cars"));
             }
-            else Announce(World,TEXT("Exit the car before clearing the yard"));
+            else Announce(World,TEXT("Exit the car before clearing the TestZone"));
         }
         else return false;
     }

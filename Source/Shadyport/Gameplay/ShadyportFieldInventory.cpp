@@ -27,7 +27,7 @@ namespace
     using ShadyportFieldInventoryUI::EMode;
     using ShadyportFieldInventoryUI::EZone;
     constexpr int32 MissionId=MAX_int32;
-    // Everyone starts with the Dune and the Ember. Other weapons come from the shop, loot or the administrator.
+    // Everyone starts with the KA-47 and the PX9-S. Other weapons come from the shop, loot or the administrator.
     constexpr uint8 StartRifle=4, StartPistol=1;
     constexpr uint8 Mode(EMode Value) { return static_cast<uint8>(Value); }
 
@@ -179,7 +179,7 @@ bool AShadyportPlayerController::CanSelectUtility(uint8 Slot) const
     });
 }
 
-void AShadyportPlayerController::ResetPatioInventory(AShadyportCharacter& Runner)
+void AShadyportPlayerController::ResetTestZoneInventory(AShadyportCharacter& Runner)
 {
     if (!AdminMode() || !GetWorld()->GetGameState<AShadyportGameState>()->Block) return;
     CloseFieldInventory();
@@ -198,14 +198,14 @@ void AShadyportPlayerController::ResetPatioInventory(AShadyportCharacter& Runner
     SyncFieldPack(Runner);
 }
 
-bool AShadyportPlayerController::EquipPatioItem(AShadyportCharacter& Runner,int32 Design,int32 Rarity)
+bool AShadyportPlayerController::EquipTestZoneItem(AShadyportCharacter& Runner,int32 Design,int32 Rarity)
 {
     if (!GetWorld()->GetGameState<AShadyportGameState>()->Block || !IsWeapon(WeaponBase+Design)) return false;
     if (!HasAuthority())
     {
         // The pack belongs to the server. It answers with a notice when the pack is full.
         if (!AdminMode() || !bFieldReady) return false;
-        ServerYardEquip(Design,Rarity);
+        ServerTestZoneEquip(Design,Rarity);
         return true;
     }
     bool Allowed=AdminMode();
@@ -700,12 +700,12 @@ bool AShadyportPlayerController::GrantFieldAmmo(int32 Ammo)
     return true;
 }
 
-bool AShadyportPlayerController::BuyPatioAmmo(int32 Ammo)
+bool AShadyportPlayerController::BuyTestZoneAmmo(int32 Ammo)
 {
     const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
     if (!State || !State->Block || !AdminMode() || !bFieldReady || Ammo<0 || Ammo>=AmmoCount) return false;
     if (HasAuthority()) return GrantFieldAmmo(Ammo);
-    ServerYardAmmo(Ammo);
+    ServerTestZoneAmmo(Ammo);
     return true;
 }
 
@@ -1363,7 +1363,7 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
         ProcessTrade(Item->Kind,false,true,ItemId);
         return;
     }
-    // The test yard uses a temporary wallet, independent of the city account.
+    // TestZone uses a temporary wallet, independent of the city account.
     if (Item->bPersonal && ((!AdminMode() && !ShadyportAlpha::Active(GetWorld())) || !ShadyportTrade::Amount(Wallet.Carry,Item->Kind))) return;
     StartUse(*Runner,Item->Kind);
     FieldApplying=Applying ? ItemId : 0;

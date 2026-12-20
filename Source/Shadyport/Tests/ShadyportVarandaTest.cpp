@@ -23,7 +23,7 @@ static const FVector VarandaRoad=FShadyportBlock::Origin+FVector(0,8175,0);
 
 void BuildVarandaPlatform(UWorld& World)
 {
-    // Match the case flight height while using the Pátio track as the road.
+    // Match the case flight height while using the TestZone track as the road.
     auto* Fixture=World.SpawnActor<AActor>();
     auto* Box=NewObject<UBoxComponent>(Fixture);
     Fixture->SetRootComponent(Box);
@@ -181,7 +181,7 @@ void TickVaranda(AShadyportCharacter& Runner)
         if (GS->Courier!=Other || GS->Revision!=Race+1) { Finish(false); return; }
         Next();
     }
-    // Only humans: the Patio practice rig adds bots that BotCount does not include.
+    // Only humans: the TestZone practice rig adds bots that BotCount does not include.
     else if (Step==13 && !Other && Ground && GS->PlayerArray.FilterByPredicate([](const APlayerState* S){ return S && !S->IsABot(); }).Num()==1 && GS->Revision==Revision+6)
     {
         // The controller drops the case while the departing pawn still has a position.

@@ -68,16 +68,16 @@ int main()
             }
             return 10.;
         };
-        const double vaga=elapsed(4,ShadyportFps::VagaInterval);
-        const double norte=elapsed(6,ShadyportFps::NorteInterval);
-        const double basalto=elapsed(2,ShadyportFps::BasaltoInterval);
-        assert(basalto>=.93 && basalto<=.93+1.0/fps+1e-9);
-        assert(fps<60 ? norte<=vaga : norte<vaga);
-        assert(elapsed(8,ShadyportFps::NorteInterval)>vaga);
+        const double mk4a=elapsed(4,ShadyportFps::MK4AInterval);
+        const double mx7=elapsed(6,ShadyportFps::MX7Interval);
+        const double gr12=elapsed(2,ShadyportFps::GR12Interval);
+        assert(gr12>=.93 && gr12<=.93+1.0/fps+1e-9);
+        assert(fps<60 ? mx7<=mk4a : mx7<mk4a);
+        assert(elapsed(8,ShadyportFps::MX7Interval)>mk4a);
     }
-    assert(ShadyportFps::BrasaInterval==.050);
-    assert(ShadyportFps::BasaltoInterval==.93);
-    assert(ShadyportFps::CorrenteInterval==.060 && ShadyportFps::DunaInterval==.150);
+    assert(ShadyportFps::PX9SInterval==.050);
+    assert(ShadyportFps::GR12Interval==.93);
+    assert(ShadyportFps::VX9Interval==.060 && ShadyportFps::KA47Interval==.150);
 
     DamageEvent fan;
     for(int i=0;i<7;++i) fan.Add(Designs[2],HitZone::Upper,25.);
@@ -85,9 +85,9 @@ int main()
     DamageEvent close;
     for(int i=0;i<7;++i) close.Add(Designs[6],HitZone::Upper,5.);
     assert(close.Resolve({100,100},false,false).Applied==105);
-    DamageEvent salinaClose;
-    for(int i=0;i<7;++i) salinaClose.Add(Designs[2],HitZone::Upper,5.);
-    assert(salinaClose.Resolve({100,100},false,false).Applied==110);
+    DamageEvent r880Close;
+    for(int i=0;i<7;++i) r880Close.Add(Designs[2],HitZone::Upper,5.);
+    assert(r880Close.Resolve({100,100},false,false).Applied==110);
     DamageEvent mixed;
     mixed.Add(Designs[6],HitZone::Upper,5.);
     mixed.Add(Designs[6],HitZone::Head,5.);

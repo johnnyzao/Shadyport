@@ -1,4 +1,4 @@
-"""Luz e colisão comuns aos mapas de cidade e ao Pátio."""
+"""Luz e colisão comuns aos mapas de cidade e à TestZone."""
 import unreal as ue
 
 

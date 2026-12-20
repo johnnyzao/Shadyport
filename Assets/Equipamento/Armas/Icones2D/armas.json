@@ -28,7 +28,7 @@
     {
       "id": "usps",
       "conceito": "icon_usps.jpg",
-      "nome": "Ember",
+      "nome": "PX9S",
       "tipo": "Pistola com silenciador",
       "classe": "outras",
       "contagem": 12
@@ -36,7 +36,7 @@
     {
       "id": "deagle",
       "conceito": "icon_deagle.jpg",
-      "nome": "Anchor",
+      "nome": "DesertHawk",
       "tipo": "Pistola pesada",
       "classe": "outras",
       "contagem": 7
@@ -44,7 +44,7 @@
     {
       "id": "pump_shotgun",
       "conceito": "icon_pump_shotgun.jpg",
-      "nome": "Brine",
+      "nome": "R880",
       "tipo": "Espingarda de bomba",
       "classe": "outras",
       "contagem": 8
@@ -52,15 +52,15 @@
     {
       "id": "superi_smg",
       "conceito": "icon_superi_smg.jpg",
-      "nome": "Riptide",
+      "nome": "VX9",
       "tipo": "Pistola-metralhadora",
       "classe": "outras",
       "contagem": 25
     },
     {
-      "id": "mp7_northwind",
-      "conceito": "icon_mp7_northwind.jpg",
-      "nome": "Northwind",
+      "id": "mp7_MX7",
+      "conceito": "icon_mp7_MX7.jpg",
+      "nome": "MX7",
       "tipo": "Pistola-metralhadora",
       "classe": "outras",
       "contagem": 40
@@ -68,7 +68,7 @@
     {
       "id": "drum_shotgun",
       "conceito": "icon_drum_shotgun.jpg",
-      "nome": "Basalt",
+      "nome": "GR12",
       "tipo": "Metralhadora com tambor",
       "classe": "outras",
       "contagem": 20
@@ -76,15 +76,15 @@
     {
       "id": "ak47",
       "conceito": "icon_ak47.jpg",
-      "nome": "Dune",
+      "nome": "KA47",
       "tipo": "Espingarda de assalto",
       "classe": "rifle",
       "contagem": 30
     },
     {
-      "id": "m4_breaker",
-      "conceito": "icon_m4_breaker.jpg",
-      "nome": "Breaker",
+      "id": "m4_MK4A",
+      "conceito": "icon_m4_MK4A.jpg",
+      "nome": "MK4A",
       "tipo": "Carabina",
       "classe": "rifle",
       "contagem": 30
@@ -92,7 +92,7 @@
     {
       "id": "awp",
       "conceito": "icon_awp.jpg",
-      "nome": "Crag",
+      "nome": "AWX",
       "tipo": "Espingarda de precisão",
       "classe": "sniper",
       "contagem": 5

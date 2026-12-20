@@ -132,8 +132,8 @@ uint8 ShadyportFieldGrid::LowestRarity(int32 Design)
     if (Design<0 || Design>=Estaleiro::Count) return Common;
     // By weapon name so new designs need no entry here unless they are a sniper or a rifle.
     const FString Name=Estaleiro::Designs[Design].Name;
-    if (Name==TEXT("Crag")) return Covert;
-    if (Name==TEXT("Dune") || Name==TEXT("Breaker")) return Epic;
+    if (Name==TEXT("AWX")) return Covert;
+    if (Name==TEXT("KA-47") || Name==TEXT("MK4-A")) return Epic;
     return Common;
 }
 

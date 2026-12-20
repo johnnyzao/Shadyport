@@ -68,7 +68,7 @@ def wait(who, pattern, seconds):
 
 passed = False
 try:
-    start("host", "/Game/Shadyport/Maps/Patio?listen?Admin?Profile=1", "-NullRHI", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
+    start("host", "/Game/Shadyport/Maps/TestZone?listen?Admin?Profile=1", "-NullRHI", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
     wait("host", rf"listening on port {args.port}", 300)
     start("guest", f"127.0.0.1:{args.port}?Profile=1", "-RenderOffscreen", "-windowed", "-ResX=1600", "-ResY=900",
           "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384", "-ExecCmds=t.MaxFPS 45", f"-SeatShot={out / 'lugares.png'}")

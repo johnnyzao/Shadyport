@@ -1,4 +1,4 @@
-"""Exercise the legacy simulation fixture directly. The menu now opens Pátio da Foz."""
+"""Exercise the legacy simulation fixture directly. The menu now opens TestZone."""
 import hashlib
 import re
 import tempfile

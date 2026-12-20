@@ -54,7 +54,7 @@ if ($Suite -in 'Game','All') {
         & $walk -Executable $Executable -Scenario Varanda -Fps $fps
     }
     & python -B $teams --executable $Executable --solo --port $Port
-    if ($LASTEXITCODE) { throw 'Patio solo failed.' }
+    if ($LASTEXITCODE) { throw 'TestZone solo failed.' }
 }
 if ($Suite -in 'Smoke','Network','All') {
     & $walk -Executable $Executable -Scenario Varanda -Pair -Port $Port
@@ -66,7 +66,7 @@ if ($Suite -in 'Network','All') {
     $pictures=@()
     if ($TeamPictures) { $pictures=@('--pictures',$TeamPictures) }
     & python -B $teams --executable $Executable --port $Port @pictures
-    if ($LASTEXITCODE) { throw 'Patio network failed.' }
+    if ($LASTEXITCODE) { throw 'TestZone network failed.' }
 }
 if ((Get-FileHash -LiteralPath $Executable -Algorithm SHA256).Hash -ne $binary.Hash) {
     throw 'The game changed during validation. Run the tests again on the same build.'

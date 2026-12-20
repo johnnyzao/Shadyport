@@ -20,7 +20,7 @@ namespace ShadyportPerspective
         float Blend=1.f,Wanted=1.f;
     };
 
-    // Scope view of the Crag (19 Dec 2026): past this much of the aim, the lens leaves the shoulder for the head.
+    // Scope view of the AWX (19 Dec 2026): past this much of the aim, the lens leaves the shoulder for the head.
     // Its height follows the held weapon, not the low eye: crouched, the eye drops below the barrel.
     inline constexpr float ScopeAt=.9f, ScopeFov=30.f;
     inline constexpr float ScopeZoomFovs[]={30.f,18.f,10.f};

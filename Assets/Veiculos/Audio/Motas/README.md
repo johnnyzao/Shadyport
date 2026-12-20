@@ -34,9 +34,9 @@ WAV PCM 16 bits mono a 48 kHz. Start dura 2,14 s e toca uma vez. As seis camadas
 - Carga 2 em Intake, com a admissão filtrada entre 430 e 4900 Hz.
 - A velocidade de leitura de Torque, Exhaust e Intake foi multiplicada por 1,55 na Wind e 2,16 na Spark antes da modulação pelo jogo. As rotações dos pedidos servem de orientação artística e não constituem medições de motores reais.
 
-## Integração e revisão no Pátio
+## Integração e revisão na TestZone
 
-As 14 camadas estão importadas em /Game/Shadyport/Audio/Motores. Verificação PCM dos 14 assets PASS. Em Development a solo no Pátio da Foz, FleetEchoTest e FleetGearTest PASS.
+As 14 camadas estão importadas em /Game/Shadyport/Audio/Motores. Verificação PCM dos 14 assets PASS. Em Development a solo na TestZone, FleetEchoTest e FleetGearTest PASS.
 
 Na audição das duas passagens de 10,41 s da mistura do Unreal, a Wind tem uma pulsação mais grave e separada. A Spark sobe com um som mais contínuo e agudo. Ambas se distinguem sobre o ambiente e perdem intensidade à medida que se afastam. As capturas incluem ambiente e começam com um ataque curto. Não permitem avaliar o arranque completo nem todas as mudanças na perspetiva do condutor.
 

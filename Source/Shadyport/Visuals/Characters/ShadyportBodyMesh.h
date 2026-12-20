@@ -115,7 +115,7 @@ private:
     TBitArray<> MirrorUpper;
     int32 MirrorHips=INDEX_NONE, MirrorSpine=INDEX_NONE;
     int32 GripBone=INDEX_NONE, GripPartner=INDEX_NONE;
-    // When the Brine's last reload ended, for the support hand to let go of the fore-end.
+    // When the R-880's last reload ended, for the support hand to let go of the fore-end.
     double PumpDone=-1., FistDone=-1.;
     FTransform GripRight;
     FMatrix GripLeft=FMatrix::Identity;

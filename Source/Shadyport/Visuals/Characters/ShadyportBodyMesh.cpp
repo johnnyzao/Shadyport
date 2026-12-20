@@ -942,7 +942,7 @@ namespace ShadyportReady
 #endif
     }
 
-    // Drawing and holstering the Dune: with the hand at the hip the forearm ran along the stock and through it.
+    // Drawing and holstering the KA-47: with the hand at the hip the forearm ran along the stock and through it.
     // The wrist turns the butt away from the arm, on the weapon's own axes, and the hand keeps its grip.
     void ClearStock(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight,double Stride,int32 GripBone,const FQuat& Hold)
     {
@@ -960,7 +960,7 @@ namespace ShadyportReady
     void ApplyUp(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight,int32 GripBone,const FQuat& Hold,int32 Design)
     {
         if (Weight<=.001) return;
-        // The Dune's stock is long: the elbow opens away from it, and the barrel leans a little further forward
+        // The KA-47's stock is long: the elbow opens away from it, and the barrel leans a little further forward
         // so the wrist stays inside its range.
         const bool bLongStock=Design==4;
         const int32 Shoulder[2]={Ref.FindBoneIndex(Arms[0].Upper),Ref.FindBoneIndex(Arms[1].Upper)};
@@ -1866,7 +1866,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                         const FQuat Closed=FQuat::Slerp(Now,Pose[Wrist].GetRotation()*Finger.Rotation,Swing).GetNormalized();
                         TransformBranch(Pose,Ref,Bone,Closed*Now.Inverse(),Pose[Bone].GetLocation());
                     }
-                    // Open the fist around the Breaker grip without passing through it, fitted against the weapon mesh:
+                    // Open the fist around the MK4-A grip without passing through it, fitted against the weapon mesh:
                     // degrees about each chain's curl axis at the 01, 02 and 03 joints, then a sideways swing at 01.
                     static const struct { const TCHAR* Chain[4]; double Angle[4]; } GripOpen[]={
                         {{TEXT("index_metacarpal_r"),TEXT("index_01_r"),TEXT("index_02_r"),TEXT("index_03_r")},{0.,4.,0.,6.}},
@@ -2231,8 +2231,8 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             if (!bMotionFree) PlaceHeldModel(Bones,Ref);
         }
     }
-    // The support hand takes the Breaker's, the Crag's, the Dune's, the Northwind's, the Basalt's and the Riptide's handguard when the sights come up.
-    // The Brine keeps it on the fore-end through the reload as well, and works the pump with it.
+    // The support hand takes the MK4-A's, the AWX's, the KA-47's, the MX7's, the GR-12's and the VX-9's handguard when the sights come up.
+    // The R-880 keeps it on the fore-end through the reload as well, and works the pump with it.
     const bool bPump=Runner && Runner->DesignIndex()==ShadyportPump::Design && Runner->ReloadUntil>Runner->Clock() && !Runner->HasCase();
     const double PumpPhase=bPump ? 1.-(Runner->ReloadUntil-Runner->Clock())/ShadyportFps::MatchSlot(Runner->bCompact).ReloadSeconds : 1.;
     const double PumpBack=ShadyportPump::Back(PumpPhase);
@@ -2244,7 +2244,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     const double PumpHand=bPump ? ShadyportPump::Hand(PumpPhase) : Since>=0. && Since<LetGo ? 1.-Since/LetGo : 0.;
     if (!bPump && PumpHand<=0.) PumpDone=-1.;
     const double PumpAway=bPump || ShootWeight>=PumpHand ? 0. : 9.;
-    // The Basalt's support hand takes the drum out and in, and works the charging handle when it was empty.
+    // The GR-12's support hand takes the drum out and in, and works the charging handle when it was empty.
     // That is only known to the player who holds it, and the handle is out of reach from the left shoulder.
     const bool bDrum=Runner && Runner->DesignIndex()==ShadyportDrum::Design && Runner->ReloadUntil>Runner->Clock() && !Runner->HasCase() && !Runner->Utility;
     const double DrumPhase=bDrum ? 1.-(Runner->ReloadUntil-Runner->Clock())/ShadyportFps::MatchSlot(Runner->bCompact).ReloadSeconds : 1.;
@@ -2312,7 +2312,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         Pose=MoveTemp(Before);
         ShadyportSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight,PumpBack,PumpAway,50.*PumpHand);
     };
-    // Basalt: its stock is taller and wider than the others, so the head goes up 10 degrees and leans 11 away from it.
+    // GR-12: its stock is taller and wider than the others, so the head goes up 10 degrees and leans 11 away from it.
     // Side is 1 with the weapon on the right shoulder and -1 on the left.
     const auto ClearCheek=[&](TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const FQuat& Weapon,double Side)
     {
@@ -2473,7 +2473,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
     }
 #endif
-    // Brine: the hand that holds it goes from the shared grip to the wrist of the stock. The model stays where it was placed.
+    // R-880: the hand that holds it goes from the shared grip to the wrist of the stock. The model stays where it was placed.
     if (FTransform Stock; bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !Runner->Utility &&
         Estaleiro::StockGrip(Gesto.Model==INDEX_NONE ? Runner->DesignIndex() : Gesto.Model,Stock) &&
         Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() && !Runner->ShowConsumeGesture() && !IsSimulatingPhysics())
@@ -2492,7 +2492,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             }
         }
     }
-    // Crag: once the magazine is in, the right hand works the bolt while the model stays where it was held.
+    // AWX: once the magazine is in, the right hand works the bolt while the model stays where it was held.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->DesignIndex()==ShadyportBolt::Design &&
         Runner->ReloadUntil>Runner->Clock() && Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() && !IsSimulatingPhysics())
     {

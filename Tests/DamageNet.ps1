@@ -30,7 +30,7 @@ try {
     $dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/damage-net-'+[guid]::NewGuid().ToString('N')))).FullName
     # -Knock and -Bleed use the Alpha-Tester room, where the kit's syringe knocks everyone before the elimination.
     $room=if ($Repair -or $Knock -or $Bleed) {'?Alpha'} else {'?Admin?Parque'}
-    Start-DamagePeer server "/Game/Shadyport/Maps/Patio$room -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
+    Start-DamagePeer server "/Game/Shadyport/Maps/TestZone$room -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
     $end=(Get-Date).AddSeconds(180)
     do {
         Start-Sleep -Seconds 1

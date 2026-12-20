@@ -6,7 +6,7 @@ struct FReferenceSkeleton;
 
 namespace ShadyportSupportGrip
 {
-    // Grips on moving parts of the Basalt, to use as Design. Weapon is then where that part took the model.
+    // Grips on moving parts of the GR-12, to use as Design. Weapon is then where that part took the model.
     inline constexpr int32 Drum=8, DrumHandle=9;
     inline constexpr bool HasHandguard(int32 Design) { return Design==0 || (Design>=2 && Design<Drum); }
     void AlignRoll(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Mid,int32 Hand,

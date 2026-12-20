@@ -38,7 +38,7 @@ def run():
                     assert image.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", image
                     shutil.move(image, bay.args.capture / f"house-{tag}.png")
         bay.retire("house")
-    print("PASS / two distinct Breakers, 36000 debited once, storage intact after restart")
+    print("PASS / two distinct MK4-A rifles, 36000 debited once, storage intact after restart")
 
 
 if __name__ == "__main__":

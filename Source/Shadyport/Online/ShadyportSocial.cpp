@@ -32,9 +32,9 @@ namespace
         M->TryGetNumberField(TEXT("profile"),Profile);
         M->TryGetNumberField(TEXT("availability"),Available);
         FString Text=ShadyportText::Show(Location==TEXT("bay") ? TEXT("In the city") : Location==TEXT("base") ? TEXT("At home") :
-            Location==TEXT("wardrobe") ? TEXT("Wardrobe") : Location==TEXT("patio") ? TEXT("Test yard") :
+            Location==TEXT("wardrobe") ? TEXT("Wardrobe") : Location==TEXT("testzone") ? TEXT("TestZone") :
             Location==TEXT("lobby") ? TEXT("Lobby") : Location==TEXT("menu") ? TEXT("In the menu") : TEXT("Online"));
-        if (Profile>=0 && (Location==TEXT("bay") || Location==TEXT("patio")))
+        if (Profile>=0 && (Location==TEXT("bay") || Location==TEXT("testzone")))
             Text+=TEXT(" / ")+ShadyportText::Show(Profile==2 ? TEXT("Civilian") : Profile==1 ? TEXT("Police") : TEXT("Thief"));
         if (Available || Profile<0)
             Text+=TEXT(" / ")+ShadyportText::Show(Available==4 ? TEXT("Do not disturb") : Available==3 ? TEXT("Busy") :
@@ -278,12 +278,12 @@ bool UShadyportGuild::SocialTick(float)
     FString Location=TEXT("menu");
     if (const auto* Gallery=Cast<AShadyportGallery>(PC))
         Location=Gallery->bFitting ? TEXT("wardrobe") : Gallery->bBase ? TEXT("base") : TEXT("menu");
-    else if (World->GetMapName().Contains(TEXT("Patio"))) Location=TEXT("patio");
+    else if (World->GetMapName().Contains(TEXT("TestZone"))) Location=TEXT("testzone");
     else if (World->GetMapName().Contains(TEXT("PortoGaia")) ||
         World->GetMapName().EndsWith(TEXT("Marina"))) Location=TEXT("bay");
     else if (World->GetMapName().Contains(TEXT("Lobby"))) Location=TEXT("lobby");
     else Location=TEXT("base");
-    const int32 Profile=PS && (Location==TEXT("bay") || Location==TEXT("patio")) ? PS->Profile : -1;
+    const int32 Profile=PS && (Location==TEXT("bay") || Location==TEXT("testzone")) ? PS->Profile : -1;
     int32 RoomSize=0;
     if (PS && Profile>=0 && PS->Squad)
         if (const auto* GS=World->GetGameState<AShadyportGameState>())

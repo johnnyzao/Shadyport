@@ -10,7 +10,7 @@ $log=Join-Path $run.FullName 'studio.log'
 Write-Host $log
 # PrintGarage bypasses stored thumbnails, forcing the same Pose path as a cache miss.
 $options=@(
-    ('"'+$root+'/Shadyport.uproject"'), '/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit', '-game',
+    ('"'+$root+'/Shadyport.uproject"'), '/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit', '-game',
     '-RenderOffscreen', '-windowed', '-ResX=1280', '-ResY=720', '-Multiprocess',
     '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384', '-NoLiveCoding', '-NoSteam',
     '-NoSound', '-unattended', '-NoCrashDialog', '-NoAnalytics', '-nosplash', '-nop4',

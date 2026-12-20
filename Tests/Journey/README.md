@@ -37,6 +37,6 @@ python Tools/Testar.py -n 3 -- Tests/placas_rede.py --development
 - O lobby aceita também `--arrival skip` para saltar a chegada com Esc. Sem a opção, começa diretamente no lobby.
 - A casa abre duas vezes com o mesmo perfil. Confere o saldo, a identidade das duas armas e a arrumação após reiniciar.
 - `economia_solo.py` interrompe o próprio processo de teste durante uma visita ativa e confirma o saldo, a perda da mochila e a proteção da pouch ao arrancar de novo.
-- `journey_net.py` começa com dois jogadores, verifica uma só caixa, a recolha pelo outro jogador e os inventários após reinício. Depois usa uma gravação marcada como visita interrompida e entra no Pátio com o mesmo perfil.
+- `journey_net.py` começa com dois jogadores, verifica uma só caixa, a recolha pelo outro jogador e os inventários após reinício. Depois usa uma gravação marcada como visita interrompida e entra na TestZone com o mesmo perfil.
 - `economia.py` e `baia_aberta.py` aceitam `--quota` para a variante de polícia indicada acima. O segundo usa três processos, um deles servidor local. A contagem de máscaras mede o papel replicado. A aparência da máscara exige inspeção no Unreal.
 - Para fotografar as mochilas, usa `python Tools/Testar.py -n 2 -- Tests/mochilas.py --development --capture mochilas` com uma pasta nova por execução.

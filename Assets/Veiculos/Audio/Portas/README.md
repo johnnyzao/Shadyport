@@ -6,7 +6,7 @@ Em 18 de dezembro de 2026, o jogador escolheu o Direto 01 para o Maré GT, Bica,
 - `ElevenLabs-01.wav` conserva a primeira tomada original em estéreo. [Geração no ElevenLabs Sound Effects v3](https://elevenlabs.io/app/sound-effects/history?id=HEPujNcepDQ2aP7XSdcY), duração pedida de 0,5 s, influência de 30%, sem repetição.
 - SHA-256 do ficheiro aprovado `7085ccd8cb201ea1626084156ed963969248b8b60fae9253e361868784062ed0`.
 
-O jogo carrega o PCM de `Content/Shadyport/Frota/door-direto01.pcm`. O ensaio `Shadyport.TestSideDoors` no Pátio verifica os seis modelos de garagem e a reposição da carroçaria após fechar. O GT de estúdio e o Lambo mantêm o comportamento próprio.
+O jogo carrega o PCM de `Content/Shadyport/Frota/door-direto01.pcm`. O ensaio `Shadyport.TestSideDoors` na TestZone verifica os seis modelos de garagem e a reposição da carroçaria após fechar. O GT de estúdio e o Lambo mantêm o comportamento próprio.
 
 ## Pedido original
 
