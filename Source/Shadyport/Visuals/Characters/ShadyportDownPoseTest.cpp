@@ -2,8 +2,13 @@
 // Knockdown pose review: -ShadyportDownPoseTest -DownShots=<folder> [-DownExit], standalone.
 // Knocks the local runner, crawls, is revived by a spawned squad mate, injects the syringe and stands alone, then repeats
 // the knock from the player's own camera and revives the mate. Writes captures and SHADYPORT_TEST lines to the log.
+// -DownSyringeOnly makes three injections from matching poses for close, profile and player captures.
+// Use -UseFixedTimeStep -FPS=60 and -PoseDrawn -DownSkin=<folder> for frame samples.
+// -DownPerf instead measures wall-clock frame intervals with no skin dumps or screenshot readbacks.
 #include "ShadyportCharacter.h"
 #include "ShadyportBodyMesh.h"
+#include "ShadyportDownClip.h"
+#include "HAL/FileManager.h"
 #include "ShadyportConnection.h"
 #include "ShadyportDownRules.h"
 #include "ShadyportTradeRules.h"
@@ -20,6 +25,11 @@
 #include "HAL/IConsoleManager.h"
 #include "GameFramework/HUD.h"
 
+namespace ShadyportPoseSkin
+{
+    void Dump(AShadyportCharacter&,USkeletalMeshComponent&,const FString&,const TCHAR*,int32,double);
+}
+
 namespace ShadyportDownPoseTest
 {
     void Tick(AShadyportCharacter& R)
@@ -27,7 +37,12 @@ namespace ShadyportDownPoseTest
         static double Origin=-1;
         static int32 Next=0;
         static bool bDone=false;
-        static FString Folder;
+        static FString Folder, SkinFolder;
+        static const bool bPerf=FParse::Param(FCommandLine::Get(),TEXT("DownPerf"));
+        static const bool bSyringeOnly=bPerf || FParse::Param(FCommandLine::Get(),TEXT("DownSyringeOnly"));
+        static int32 Injections=0, SkinSamples=0;
+        static double StartAt=-1., PriorFrame=-1.;
+        static TArray<double> FrameMs;
         static TWeakObjectPtr<ACameraActor> Lens;
         static TWeakObjectPtr<AShadyportCharacter> Mate;
         auto* PC=Cast<APlayerController>(R.GetController());
@@ -38,6 +53,15 @@ namespace ShadyportDownPoseTest
         {
             Origin=Now;
             FParse::Value(FCommandLine::Get(),TEXT("DownShots="),Folder);
+            FParse::Value(FCommandLine::Get(),TEXT("DownSkin="),SkinFolder);
+            if (bPerf) { Folder.Reset(); SkinFolder.Reset(); }
+            for (const FString* Path : {&Folder,&SkinFolder})
+                if (!Path->IsEmpty()) IFileManager::Get().MakeDirectory(**Path,true);
+            if (!SkinFolder.IsEmpty() && IFileManager::Get().FileExists(*(SkinFolder/TEXT("skin.bin"))))
+            {
+                UE_LOG(LogTemp,Error,TEXT("SHADYPORT_TEST down_pose skin output already exists: %s"),*SkinFolder);
+                SkinFolder.Reset();
+            }
             Lens=World->SpawnActor<ACameraActor>();
             Lens->GetCameraComponent()->SetFieldOfView(55);
             // A cut between framings must not smear the pose.
@@ -47,7 +71,7 @@ namespace ShadyportDownPoseTest
             Lens->GetCameraComponent()->bConstrainAspectRatio=false;
             FActorSpawnParameters Params;
             Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-            Mate=World->SpawnActor<AShadyportCharacter>(R.GetClass(),R.GetActorLocation()+R.GetActorRightVector()*400.,R.GetActorRotation(),Params);
+            if (!bSyringeOnly) Mate=World->SpawnActor<AShadyportCharacter>(R.GetClass(),R.GetActorLocation()+R.GetActorRightVector()*400.,R.GetActorRotation(),Params);
             // Every framing, the player's own camera included, without blur or HUD over the pose.
             for (const TCHAR* Name : {TEXT("r.MotionBlurQuality"),TEXT("r.MotionBlur.Amount"),TEXT("r.MotionBlur.Max")})
                 if (IConsoleVariable* Var=IConsoleManager::Get().FindConsoleVariable(Name)) Var->Set(0,ECVF_SetByConsole);
@@ -59,7 +83,7 @@ namespace ShadyportDownPoseTest
         const FVector Floor=R.GetActorLocation()-Up*R.GetSimpleCollisionHalfHeight();
         // Camera framings around the runner, relative to its own facing.
         // Own is the player's own (shoulder) camera.
-        enum EView { Front34, Profile, Back, Hands, Own, Wide };
+        enum EView { Front34, Profile, Back, Hands, Own, Wide, InjectionClose, InjectionProfile };
         const auto View=[&](EView Kind)
         {
             if (Kind==Own) { PC->SetViewTarget(&R); return; }
@@ -70,6 +94,17 @@ namespace ShadyportDownPoseTest
             case Profile: Eye=Floor+Right*-240.+Up*60.; Look=Floor+Up*40.; break;
             case Back: Eye=Floor-Fwd*230.+Right*60.+Up*140.; break;
             case Hands: Eye=Floor+Fwd*95.-Right*80.+Up*75.; Look=Floor+Fwd*15.+Up*22.; break;
+            case InjectionClose:
+            {
+                // Keep both the gripping hand and the outer thigh in frame.
+                const FVector Hand=R.GetMesh()->GetBoneLocation(TEXT("hand_r"));
+                const FVector Hip=R.GetMesh()->GetBoneLocation(TEXT("thigh_r"));
+                const FVector Knee=R.GetMesh()->GetBoneLocation(TEXT("calf_r"));
+                Look=FMath::Lerp(Hand,FMath::Lerp(Hip,Knee,.35),.45);
+                Eye=Look+Right*80.+Fwd*24.+Up*44.;
+                break;
+            }
+            case InjectionProfile: Eye=Floor+Right*225.+Up*63.; Look=Floor+Up*37.; break;
             default: Eye=Floor+Fwd*260.-Right*260.+Up*170.; Look=Floor+Right*40.+Up*50.; break;
             }
             Lens->SetActorLocationAndRotation(Eye,(Look-Eye).Rotation());
@@ -108,6 +143,33 @@ namespace ShadyportDownPoseTest
             {37.,8,Own,TEXT("revive_mate")},{38.5,0,Own,TEXT("42_own_reviver")},{38.7,12,Front34,TEXT("third")},
             {39.,0,Front34,TEXT("43_reviver_34")},{39.6,0,Profile,TEXT("44_reviver_profile")},{40.2,0,Hands,TEXT("45_reviver_hands")},{41.6,0,Hands,TEXT("46_reviver_grip")},
             {45.,9,Front34,TEXT("end")}};
+        static const FBeat InjectionBeats[]={
+            {4.,1,InjectionClose,TEXT("knock")},{5.5,6,InjectionClose,TEXT("syringe")},
+            {7.2,0,InjectionClose,TEXT("close_golpe")},{7.7,0,InjectionClose,TEXT("close_embolo")},
+            {8.5,0,InjectionClose,TEXT("close_saida")},{9.5,10,InjectionClose,TEXT("stand")},
+            {13.,1,InjectionProfile,TEXT("knock")},{14.5,6,InjectionProfile,TEXT("syringe")},
+            {16.2,0,InjectionProfile,TEXT("perfil_golpe")},{16.7,0,InjectionProfile,TEXT("perfil_embolo")},
+            {17.5,0,InjectionProfile,TEXT("perfil_saida")},{18.5,10,InjectionProfile,TEXT("stand")},
+            {22.,1,Own,TEXT("knock")},{23.5,6,Own,TEXT("syringe")},
+            {25.2,0,Own,TEXT("jogador_golpe")},{25.7,0,Own,TEXT("jogador_embolo")},
+            {26.5,0,Own,TEXT("jogador_saida")},{27.5,10,Own,TEXT("stand")},
+            {30.,9,Own,TEXT("end")}};
+        const TArrayView<const FBeat> Schedule=bSyringeOnly
+            ? MakeArrayView(InjectionBeats) : MakeArrayView(Beats);
+        const double WallNow=FPlatformTime::Seconds();
+        const double Age=T-StartAt;
+        if (StartAt>=0. && Age<=4.+KINDA_SMALL_NUMBER)
+        {
+            if (bPerf && PriorFrame>=0.) FrameMs.Add((WallNow-PriorFrame)*1000.);
+            // The body and props are from the pose evaluated on the previous tick.
+            if (!SkinFolder.IsEmpty() && Injections==1 && Age>0.)
+            {
+                ShadyportPoseSkin::Dump(R,*R.GetMesh(),SkinFolder,TEXT("seringa"),R.DesignIndex(),
+                    FMath::Max(0.,Age-double(World->GetDeltaSeconds())));
+                ++SkinSamples;
+            }
+        }
+        PriorFrame=WallNow;
         static int32 Move=0;
         if (Move==1) R.AddMovementInput(Fwd,1.f);
         if (Move==2) R.AddMovementInput(-Right,1.f);
@@ -124,14 +186,18 @@ namespace ShadyportDownPoseTest
             R.Consuming=0;
             R.StandUp(ShadyportDown::SyringeHealth);
         }
-        while (Next<int32(UE_ARRAY_COUNT(Beats)) && T>=Beats[Next].At)
+        while (Next<Schedule.Num() && T+KINDA_SMALL_NUMBER>=Schedule[Next].At)
         {
-            const FBeat& B=Beats[Next++];
+            const FBeat& B=Schedule[Next++];
             if (B.Kind!=Own) View(B.Kind);
+            else if (bSyringeOnly) View(Own);
             switch (B.Action)
             {
             case 0:
+                if (bPerf) break;
                 if (B.Kind==Own) View(Own);
+                if (bSyringeOnly)
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST syringe_capture name=%s age=%.4f"),B.Name,Age);
                 if (!Folder.IsEmpty()) FScreenshotRequest::RequestScreenshot(Folder/FString(B.Name)+TEXT(".png"),false,false);
                 {
                     const auto* Body=CastChecked<UShadyportBodyMesh>(R.GetMesh());
@@ -162,6 +228,10 @@ namespace ShadyportDownPoseTest
                 }
                 break;
             case 6:
+                StartAt=T;
+                ++Injections;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST syringe_variant=%s attempt=%d design=%d"),
+                    ShadyportDownClip::SyringeClip()==ShadyportDownClip::EClip::SeringaGASP ? TEXT("B") : TEXT("A"),Injections,R.DesignIndex());
                 R.Consuming=ShadyportTrade::Seringa;
                 R.ConsumeStart=R.Clock();
                 R.ConsumeEnd=R.Clock()+ShadyportDown::SyringeSeconds;
@@ -191,6 +261,21 @@ namespace ShadyportDownPoseTest
             case 9:
                 bDone=true;
                 R.Patient=nullptr;
+                if (bPerf && !FrameMs.IsEmpty())
+                {
+                    double Total=0.;
+                    for (double Ms : FrameMs) Total+=Ms;
+                    FrameMs.Sort();
+                    const double Mean=Total/FrameMs.Num();
+                    const auto Percentile=[&](double Fraction)
+                    {
+                        return FrameMs[FMath::CeilToInt(Fraction*FrameMs.Num())-1];
+                    };
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST syringe_perf n=%d fps=%.2f mean_ms=%.3f p50_ms=%.3f p95_ms=%.3f p99_ms=%.3f"),
+                        FrameMs.Num(),1000./Mean,Mean,Percentile(.50),Percentile(.95),Percentile(.99));
+                }
+                if (!SkinFolder.IsEmpty())
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST syringe_skin ticks=%d output=%s"),SkinSamples,*SkinFolder);
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST down_pose done"));
                 if (FParse::Param(FCommandLine::Get(),TEXT("DownExit"))) FPlatformMisc::RequestExit(false);
                 break;

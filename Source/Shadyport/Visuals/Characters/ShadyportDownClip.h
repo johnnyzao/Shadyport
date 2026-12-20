@@ -13,8 +13,11 @@ namespace ShadyportDownClip
     enum class EClip : uint8
     {
         Queda, Caido, Frente, Tras, Esquerda, Direita, Seringa, Erguer,
-        ReviverCaido, ReviverAjuda, LevantarCaido, LevantarAjuda, Num
+        ReviverCaido, ReviverAjuda, LevantarCaido, LevantarAjuda, SeringaGASP, Num
     };
+
+    EClip SyringeClip();
+    FTransform SyringeGrip(float Phase);
 
     // Crawl stride of the study: one cycle carries the body this far (cm).
     constexpr double CrawlStride=58.;

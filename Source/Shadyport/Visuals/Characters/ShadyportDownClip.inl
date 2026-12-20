@@ -1,6 +1,7 @@
 // Included once by ShadyportBodyMesh.cpp (kept out of its own translation unit so Live Coding can patch it).
 #include "ShadyportDownClip.h"
 #include "Engine/SkeletalMesh.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/MemoryReader.h"
@@ -9,7 +10,8 @@ namespace
 {
     constexpr int32 DownClipContacts=6;
     const TCHAR* const DownClipFiles[]={TEXT("queda"),TEXT("caido"),TEXT("frente"),TEXT("tras"),TEXT("esquerda"),TEXT("direita"),
-        TEXT("seringa"),TEXT("erguer"),TEXT("reviver_caido"),TEXT("reviver_ajuda"),TEXT("levantar_caido"),TEXT("levantar_ajuda")};
+        TEXT("seringa"),TEXT("erguer"),TEXT("reviver_caido"),TEXT("reviver_ajuda"),TEXT("levantar_caido"),TEXT("levantar_ajuda"),TEXT("seringa_gasp")};
+    TAutoConsoleVariable<int32> CVarDownSyringe(TEXT("Shadyport.Seringa"),1,TEXT("0: original syringe, 1: GASPALS v6"));
     static_assert(UE_ARRAY_COUNT(DownClipFiles)==int32(ShadyportDownClip::EClip::Num),"One file per clip");
 
     // Weight of a contact the study holds on the floor: full below 8 cm, none from 20 cm.
@@ -86,12 +88,42 @@ namespace
 
     struct FDownClipLibrary
     {
+        TArray<FTransform> Grips;
+        bool LoadGrips()
+        {
+            TArray<uint8> Bytes;
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Caido/seringa_gasp_grip.bin"))) ||
+                Bytes.Num()!=241*7*sizeof(float)) return false;
+            FMemoryReader Reader(Bytes);
+            Grips.Reserve(241);
+            for (int32 I=0;I<241;++I)
+            {
+                float X,Y,Z,Qx,Qy,Qz,Qw;
+                Reader << X << Y << Z << Qx << Qy << Qz << Qw;
+                const FVector P(X,Y,Z);
+                const FQuat Q(Qx,Qy,Qz,Qw);
+                if (P.ContainsNaN() || Q.ContainsNaN() || !Q.IsNormalized()) return false;
+                Grips.Emplace(Q.GetNormalized(),P);
+            }
+            return !Reader.IsError();
+        }
         FDownClipData Clips[int32(ShadyportDownClip::EClip::Num)];
         FDownClipLibrary()
         {
             for (int32 I=0;I<UE_ARRAY_COUNT(DownClipFiles);++I)
             {
                 Clips[I].bValid=Clips[I].Load(DownClipFiles[I]);
+                if (I==int32(ShadyportDownClip::EClip::SeringaGASP))
+                {
+                    const auto& Original=Clips[int32(ShadyportDownClip::EClip::Seringa)];
+                    if (!Clips[I].bValid || Clips[I].Frames!=241 || Clips[I].Hz!=60.f ||
+                        Clips[I].Duration!=4.f || Clips[I].Names!=Original.Names || !LoadGrips())
+                    {
+                        Clips[I].bValid=false;
+                        UE_LOG(LogTemp,Warning,TEXT("ShadyportDownClip: GASP syringe unavailable, using original"));
+                        continue;
+                    }
+                }
                 if (Clips[I].bValid)
                 {
                     UE_LOG(LogTemp,Display,TEXT("ShadyportDownClip: %s %d frames of %d bones, %.2f s"),DownClipFiles[I],Clips[I].Frames,Clips[I].Names.Num(),Clips[I].Duration);
@@ -140,6 +172,23 @@ namespace
         if (!Map.bReady) UE_LOG(LogTemp,Error,TEXT("ShadyportDownClip: incompatible skeleton %s"),*Mesh.GetName());
         return Map.bReady ? &Map : nullptr;
     }
+}
+
+ShadyportDownClip::EClip ShadyportDownClip::SyringeClip()
+{
+    return CVarDownSyringe.GetValueOnAnyThread()==1 && DownClipLibrary().Clips[int32(EClip::SeringaGASP)].bValid
+        ? EClip::SeringaGASP : EClip::Seringa;
+}
+
+FTransform ShadyportDownClip::SyringeGrip(float Phase)
+{
+    const auto& Grips=DownClipLibrary().Grips;
+    if (Grips.Num()!=241) return FTransform::Identity;
+    const float Frame=FMath::Clamp(Phase,0.f,1.f)*240.f;
+    const int32 I=FMath::Min(239,FMath::FloorToInt(Frame));
+    FTransform Grip;
+    Grip.Blend(Grips[I],Grips[I+1],Frame-I);
+    return Grip;
 }
 
 double ShadyportDownClip::Seconds(EClip Clip)

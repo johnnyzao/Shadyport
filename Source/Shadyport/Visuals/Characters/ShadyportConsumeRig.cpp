@@ -12,6 +12,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "ShadyportSyringe.inl"
 
 namespace
 {
@@ -171,7 +172,7 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
         const FVector Origin=Position-Rotation.RotateVector(Bounds.GetCenter()*BodySupply->GetComponentScale());
         BodySupply->SetRelativeLocationAndRotation(Socket.InverseTransformPosition(Origin),Socket.GetRotation().Inverse()*Rotation);
     }
-    if (bInject && bUsing && bProp) ShadyportConsume::AimSyringe(BodySupply,*GetMesh());
+    if (bInject || bSupplyShown) ShadyportSyringe::Update(*this,*BodySupply,bInject && bUsing && bProp,Phase);
     if (bBag && bUsing && bProp) PlaceInHand(BodySupply,*GetMesh(),TEXT("hand_r"),BagInHand);
     ShowPowder(this,bUsing && bPowder && !bRagdoll,PowderInHand,GetMesh()->bOwnerNoSee);
     if (bUsing)

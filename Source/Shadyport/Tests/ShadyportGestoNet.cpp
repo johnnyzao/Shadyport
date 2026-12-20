@@ -4,6 +4,9 @@
 #include "ShadyportCarryStudy.h"
 #include "ShadyportBodyMesh.h"
 #include "ShadyportKeys.h"
+#include "ShadyportTradeRules.h"
+#include "ShadyportConnection.h"
+#include "ShadyportDownClip.h"
 #include "EngineUtils.h"
 #include "Components/BoxComponent.h"
 #include "GameFramework/WorldSettings.h"
@@ -45,9 +48,37 @@ namespace ShadyportGestoTest
             Box->RegisterComponent();
             Floor=Box;
         }
+        // Optional replicated pose fixture. Actual inventory/use rules run in ShadyportDownTest.
+        static const bool SyringeNet=FParse::Param(FCommandLine::Get(),TEXT("DownSyringeNet"));
+        // -GestoPistol=8 runs the sequence with that pistol in the second slot. Each side names the model it draws.
+        static const int32 Pistol=[]{int32 N=INDEX_NONE;FParse::Value(FCommandLine::Get(),TEXT("GestoPistol="),N);return N;}();
         if (World->GetNetMode()==NM_DedicatedServer)
         {
             static bool Placed=false;
+            if (SyringeNet && Placed && Actor)
+            {
+                auto* Owner=Cast<AShadyportPlayerController>(P.GetController());
+                if (!Owner) return;
+                static const double Start=P.Clock();
+                static int32 Phase=0;
+                if (!Phase && P.Clock()-Start>3.)
+                {
+                    if (!ShadyportTrade::Amount(Owner->Wallet.Carry,ShadyportTrade::Seringa))
+                        Owner->Wallet.Carry+=ShadyportTrade::Unit(ShadyportTrade::Seringa);
+                    P.HP=0;
+                    P.Knock();
+                    P.ForceNetUpdate();
+                    Phase=1;
+                }
+                if (Phase==1 && P.Clock()-Start>6.)
+                {
+                    Owner->BeginSyringeHold(P);
+                    UE_LOG(LogTemp,Display,TEXT("SYR_NET server down=%d use=%d"),int32(P.Downed()),int32(P.Consuming));
+                    P.ForceNetUpdate();
+                    Phase=2;
+                }
+                return;
+            }
             if (Placed || !Actor || !Other->GetController() || !P.GetController()) return;
             Placed=true;
             for (auto* Player:{&P,Other})
@@ -62,6 +93,27 @@ namespace ShadyportGestoTest
             return;
         }
         if (World->GetNetMode()!=NM_Client) return;
+        if (SyringeNet)
+        {
+            if (!Actor) return;
+            static bool Seen=false;
+            if (P.Downed() && P.Consuming==ShadyportTrade::Seringa)
+            {
+                Seen=true;
+                const auto* Mesh=P.GetMesh();
+                const FVector Hand=Mesh->GetSocketTransform(TEXT("hand_r"),RTS_Component).GetLocation()
+                    -Mesh->GetSocketTransform(TEXT("thigh_r"),RTS_Component).GetLocation();
+                UE_LOG(LogTemp,Display,TEXT("SYR_NET owner=%d gasp=%d t=%.4f hand=%.3f %.3f %.3f"),
+                    int32(P.IsLocallyControlled()),int32(ShadyportDownClip::SyringeClip()==ShadyportDownClip::EClip::SeringaGASP),
+                    P.Clock()-P.ConsumeStart,Hand.X,Hand.Y,Hand.Z);
+            }
+            else if (Seen && !P.Downed())
+            {
+                UE_LOG(LogTemp,Display,TEXT("SYR_NET stood"));
+                Seen=false;
+            }
+            return;
+        }
         if (P.IsLocallyControlled())
         {
             P.PerspectiveOptions.bAimToggle=false;
