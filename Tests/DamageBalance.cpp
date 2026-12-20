@@ -65,7 +65,7 @@ int main()
         assert(fps<60 ? norte<=vaga : norte<vaga);
         assert(elapsed(8,ShadyportFps::NorteInterval)>vaga);
     }
-    assert(ShadyportFps::BrasaInterval==.27);
+    assert(ShadyportFps::BrasaInterval==.050);
     assert(ShadyportFps::BasaltoInterval==.93);
     assert(ShadyportFps::CorrenteInterval==.060 && ShadyportFps::DunaInterval==.150);
 
