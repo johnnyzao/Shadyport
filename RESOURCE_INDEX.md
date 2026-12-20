@@ -1,0 +1,30 @@
+# Shadyport · Recursos para construir a cidade
+
+Parte da [skill da cidade](.agents/skills/shadyport-city/SKILL.md). Escolhe uma linha e abre apenas as referências úteis, além das leituras obrigatórias. Caminhos relativos à raiz. Confirma o estado local antes de reutilizar. A presença em Content prova que existe um ficheiro, não que esteja carregado, aprovado ou em uso.
+
+## Onde procurar primeiro
+
+Para materiais e iluminação segue o [método da Cave](Docs/Regras/Assets.md#método-da-cave). No ensaio nativo, `brushed_concrete` e `rusty_metal_04` vieram da Poly Haven. Consulta [a preparação dos materiais](Tools/import_cabeco_polyhaven.py) sem executar a importação. A grelha local em `output/cave-native/qa-p5r4kodu/grid.jpg`, quando disponível, mostra por ordem o original, Maré alta, Fundição, Sala branca, Turno violeta e Doca molhada. O estudo ficou numa cópia isolada.
+
+| Tarefa | Origem e ponto de entrada | O que confirmar |
+|---|---|---|
+| Ensaio na plantação privada | [A Cave](Docs/Plantacao.md) · [ShadyportBunker.cpp](Source/Shadyport/Gameplay/Farm/ShadyportBunker.cpp) | BuildEntrance e BuildRoom montam o espaço. Refresh trata das variantes. O destino é a base no Menu. |
+| Mobiliário e instalações | [Encaixes F3](Assets/Ambientes/Farm/README.md#f3) · [catálogo](Assets/Ambientes/Farm/catalog.json) · [originais](Assets/Ambientes/Farm/Meshes) | Dimensões em cm, triângulos e materiais. Comparar com [pacotes Unreal](Content/Shadyport/Ambientes/Farm). Separar SM_Vent de SM_Rotor e SM_Table de SM_Irrigation. |
+| Vasos e circulação | [Modelo provisório](Assets/Ambientes/Farm/Coca/README.md) · [estações](Source/Shadyport/Gameplay/Farm/ShadyportFarmStations.cpp) · [regras](Source/Shadyport/Gameplay/Farm/ShadyportFarmRules.h) | As seis fases de Refresh excluem Wild. Conferir os acessos com quatro e doze vasos. [FarmRules](Tests/FarmRules.cpp) cobre lógica, sem validar geometria. |
+| Betão e ferro | [Origem do estudo](Assets/Ambientes/Foz/Modelos/Estudos/CabecoPolyHaven/README.md) · [materiais](Content/Shadyport/Ambientes/Estudos/CabecoPolyHaven) | A Cave referencia M_Cabeco_Betao_PH e M_Cabeco_Ferro_PH. O cabeço é um estudo. As referências antigas a Barro não aprovam uma direção. |
+| Vãos e fachadas | [Window](Assets/Ambientes/Interiores/Window/README.md) · [Door](Assets/Ambientes/Interiores/Door/README.md) · [Gate](Assets/Ambientes/Interiores/Gate/README.md) | Window é um bloco técnico de 135 × 5 × 110 cm. Confirmar sentido da frente e abertura livre antes de definir a grelha. |
+| Comércio e cais | [ShopShelf](Assets/Ambientes/Interiores/ShopShelf/README.md) · [ShippingContainer](Assets/Ambientes/Interiores/ShippingContainer/README.md) · [WoodCrate](Assets/Ambientes/Interiores/WoodCrate/README.md) | Candidatos locais. Comparar medidas e estado com [Interiores](Assets/Ambientes/Interiores) antes de importar. |
+| Edifícios jogáveis | `Docs/Assaltos.md` · `Source/Shadyport/Gameplay/Heists/HouseLayout.h` · `Source/Shadyport/Gameplay/Heists/HouseBlocks.inl` | Preservar entradas, volumes de interação, linhas de visão e percursos. |
+| Repetição e distância | [BlockScene](Source/Shadyport/Visuals/ShadyportBlockScene.cpp) · [Scenery](Source/Shadyport/Visuals/ShadyportScenery.cpp) · `Docs/Baia-Streaming.md` | Procurar ISM e HISM. Na Baía, a grelha ClientOnlyVisible só admite decoração sem colisão nem replicação. |
+
+## Bibliotecas externas para lacunas concretas
+
+Fontes consultadas a partir do [artigo de Offsyntax](https://x.com/offsyntax/status/2134386081701228681). Candidatos sem importação nesta pesquisa.
+
+| Necessidade | Recurso e licença consultada | Primeiro teste |
+|---|---|---|
+| Superfícies de interior | [Poly Haven](https://polyhaven.com/textures) · [CC0 para assets](https://polyhaven.com/license) | Comparar uma amostra com o betão da Cave à mesma escala. Excluir imagens editoriais do site. |
+| Asfalto, pavimento, alvenaria | [ambientCG](https://ambientcg.com/) · [CC0](https://docs.ambientcg.com/license/) | Verificar dimensão real da repetição, orientação da normal e memória das texturas. |
+| Módulos de referência | Kenney [City Kit Commercial](https://kenney.nl/assets/city-kit-commercial) e [City Kit Roads](https://kenney.nl/assets/city-kit-roads), ambos CC0 | Medir encaixes, passeio, raio de curva e largura útil face aos veículos do jogo. |
+
+Ao incorporar um recurso, regista no README da família o autor, URL do item, licença e data, original, alterações, destino Unreal e evidência de teste. Atualiza a linha correspondente quando o caminho ou estado mudar. Propõe uma alternativa se o índice estiver desatualizado ou faltar cobertura.

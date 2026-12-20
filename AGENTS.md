@@ -18,6 +18,10 @@ Se a base do Estaleiro 07 estiver indisponível, usa a pasta `Galeria/` do [kit 
 
 Lê [Assets](Docs/Regras/Assets.md) antes de trabalhar em assets 2D ou 3D, Blender, GLB, Tripo, armas, veículos, som, animação, mocap, vídeo, trailers ou cinemáticas. Para decidir se deves usar Tripo, aplica primeiro a regra de gráficos e créditos abaixo.
 
+Para construção modular da cidade, pesquisa de recursos urbanos ou ensaios de cenário na Cave da base, começa pelo [índice de recursos](RESOURCE_INDEX.md) e aplica [shadyport-city](.agents/skills/shadyport-city/SKILL.md) em conjunto com shadyport-graphics.
+
+Nos acabamentos de cenários, segue o [método da Cave](Docs/Regras/Assets.md#método-da-cave). Testa primeiro materiais PBR e iluminação sobre a geometria existente. Valida no Unreal antes de aplicar a solução a outras zonas. Trata a remodelação como trabalho separado.
+
 ## Git e entregas
 
 - Trabalha sempre na `main`. Faz os commits autorizados diretamente na `main` e envia-os para `origin/main`. Não cries nem publiques branches paralelas.
