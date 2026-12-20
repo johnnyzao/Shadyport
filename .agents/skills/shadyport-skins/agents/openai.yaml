@@ -1,0 +1,4 @@
+interface:
+  display_name: "Shadyport Skins"
+  short_description: "Criar skins PBR sobre peças já aprovadas"
+  default_prompt: "Usa $shadyport-skins para criar uma skin PBR numa cópia da peça aprovada, mantendo o molde e os UV."

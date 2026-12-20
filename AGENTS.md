@@ -22,6 +22,8 @@ Para construção modular da cidade, pesquisa de recursos urbanos ou ensaios de 
 
 Nos acabamentos de cenários, segue o [método da Cave](Docs/Regras/Assets.md#método-da-cave). Testa primeiro materiais PBR e iluminação sobre a geometria existente. Valida no Unreal antes de aplicar a solução a outras zonas. Trata a remodelação como trabalho separado.
 
+Para skins, estampados e variantes de acabamento de peças já aprovadas, usa [shadyport-skins](.agents/skills/shadyport-skins/SKILL.md) de forma autónoma. Altera apenas a superfície e preserva o molde, os UV e o rig.
+
 ## Git e entregas
 
 - Trabalha sempre na `main`. Faz os commits autorizados diretamente na `main` e envia-os para `origin/main`. Não cries nem publiques branches paralelas.
