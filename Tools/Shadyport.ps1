@@ -8,6 +8,8 @@ param(
     [ValidatePattern('^[a-zA-Z0-9_-]{1,10}$')][string]$Nickname,
     [switch]$Menu,
     [switch]$Patio,
+    [switch]$Urus,
+    [switch]$UrusLab,
     [switch]$BikePair,
     [switch]$Training,
     [switch]$Base,
@@ -191,7 +193,10 @@ if ($Action -eq 'Live') {
         Write-Output "Baía local 127.0.0.1:$Port   PID $($city.Id)"
         return
     } elseif ($Patio) {
-        $options+="$patioTravel$nameOption -LiveCoding -ModelContextProtocolPort=18592"
+        $patioMcp=if ($UrusLab) { 18595 } else { 18592 }
+        $options+="$patioTravel$nameOption -LiveCoding -ModelContextProtocolPort=$patioMcp"
+        if ($Urus -or $UrusLab) { $options+=" -TestUrus" }
+        if ($UrusLab) { $options+=" -UrusLab" }
         if ($BikePair) { $options+=' -BikePair -ExecCmds="Shadyport.DoorLineup"' }
     } elseif ($Menu) {
         $options+='/Game/Shadyport/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593'

@@ -342,9 +342,9 @@ namespace ShadyportDriving
             {130,9.65f,.227f,8.2f},
             {150,11.8f,.254f,9.65f}
         };
-        if (variant>=0 && variant<8)
+        if ((variant>=0 && variant<8) || variant==10)
         {
-            const auto spec=road[variant];
+            const auto spec=road[variant==10 ? 4 : variant]; // Urus shares the Apex drivetrain.
             if (!car.GearSpeed) car.GearSpeed=car.ForwardSpeed;
             car.ForwardSpeed=spec.Kmh/.036f;
             car.Launch=spec.Launch;

@@ -14,6 +14,8 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Serialization/MemoryReader.h"
 #include "StaticMeshAttributes.h"
@@ -63,6 +65,14 @@ namespace
     {
         if (Slot=="window" && Model=="Door-1") return 4;
         if (Slot=="window" && Model=="Door1") return 8;
+        if (Slot=="window")
+        {
+            if (Model=="Front-1") return 4;
+            if (Model=="Front1") return 8;
+            if (Model=="Rear-1") return 16;
+            if (Model=="Rear1") return 32;
+            if (Model=="urus") return P.X < -100.f ? (P.Y<0 ? 64 : 128) : 1;
+        }
         const bool SUV=Model=="vertice";
         if (SUV ? (Slot!="glass" || P.Z<110.f) : Slot!="window") return 0;
         if (Model=="mare")
@@ -438,7 +448,7 @@ namespace
                         if (UV[I].ContainsNaN()) return false;
                     }
                 }
-                bool Moving=false;
+                bool Moving=Geometry.BodyModel=="urus" && Slot=="Bay272A30";
                 if (Geometry.BodyModel=="lambo")
                 {
                     Moving=LamboWheel(Slot,Index/3);
@@ -605,6 +615,7 @@ namespace
         TStrongObjectPtr<UStaticMesh> Mesh;
         FMeshDescription Description;
         TArray<FSlot> Slots;
+        TArray<TUniquePtr<FMeshDescription>> Lower;
     };
     using FPreparedFleet=TMap<const ShadyportFleetMeshes::FGeometry*,FPreparedPart>;
     TFuture<FPreparedFleet> Preparing;
@@ -724,6 +735,17 @@ namespace
         }
     }
 
+    void PrepareIntact(const ShadyportFleetMeshes::FGeometry& Geometry,FPreparedPart& Prepared)
+    {
+        PrepareLayout(Geometry,Geometry.Points,Prepared);
+        for (const auto& Level:Geometry.LowerLODs)
+        {
+            FPreparedPart Lower;
+            PrepareLayout(*Level,Level->Points,Lower);
+            Prepared.Lower.Add(MakeUnique<FMeshDescription>(MoveTemp(Lower.Description)));
+        }
+    }
+
     UStaticMesh* MakePart(const ShadyportFleetMeshes::FGeometry& Geometry,const FPreparedPart& Prepared)
     {
         using namespace ShadyportFleetMeshes;
@@ -735,7 +757,14 @@ namespace
             const TCHAR* Colour=Finish(Slot,*Paint);
             const FString Path=FString::Printf(TEXT("/Game/Shadyport/Art/Palette/M_%s.M_%s"),Colour,Colour);
             auto* Surface=Pane ? WindowMaterial() : LoadObject<UMaterialInterface>(nullptr,*Path);
-            if (Index!=INDEX_NONE && Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=0.f)
+            if (Slot.ToString().StartsWith(TEXT("Lab")))
+            {
+                const FString Asset=TEXT("/Game/Shadyport/Art/UrusLab/M_")+Slot.ToString();
+                Surface=LoadObject<UMaterialInterface>(nullptr,*Asset);
+                if (!Surface) return nullptr;
+                UE_LOG(LogTemp,Display,TEXT("URUS_LAB surface=%s"),*Surface->GetName());
+            }
+            else if (Index!=INDEX_NONE && Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=0.f)
             {
                 Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Lambo/Bodywork/QuarterGlass/M_Lambo.M_Lambo"));
                 if (!Surface) return nullptr;
@@ -760,17 +789,27 @@ namespace
         return Mesh;
     }
 
-    bool BuildPart(UStaticMesh* Mesh,const FMeshDescription& Description)
+    bool BuildPart(UStaticMesh* Mesh,const FPreparedPart& Prepared)
     {
         UStaticMesh::FBuildMeshDescriptionsParams Params;
         Params.bMarkPackageDirty=false;
         Params.bCommitMeshDescription=false;
         Params.bFastBuild=true;
-        return Mesh->BuildFromMeshDescriptions({&Description},Params);
+        TArray<const FMeshDescription*> Levels{&Prepared.Description};
+        for (const auto& Lower:Prepared.Lower) Levels.Add(Lower.Get());
+        return Mesh->BuildFromMeshDescriptions(Levels,Params);
     }
 }
 UStaticMesh* ShadyportFleetMeshes::BuildDentable(const FGeometry& Geometry)
 {
+    if (!Geometry.LowerLODs.IsEmpty())
+    {
+        // Keep all LODs and give each car its own deformable vertex buffers.
+        FPreparedPart Prepared;
+        PrepareIntact(Geometry,Prepared);
+        auto* Unique=MakePart(Geometry,Prepared);
+        return Unique && BuildPart(Unique,Prepared) ? Unique : nullptr;
+    }
     auto* Source=Build(Geometry,Geometry.Points);
     if (!Source) return nullptr;
     // Fleet parts are single-LOD transient meshes with CPU buffers. Preserve
@@ -849,10 +888,11 @@ UStaticMesh* ShadyportFleetMeshes::Build(const FGeometry& Geometry,const TArray<
         return Bent->BuildFromMeshDescriptions({&Layout},Fast) ? Bent : nullptr;
     }
     FPreparedPart Prepared;
-    PrepareLayout(Geometry,Points,Prepared);
+    if (&Points==&Geometry.Points) PrepareIntact(Geometry,Prepared);
+    else PrepareLayout(Geometry,Points,Prepared);
     auto& Description=Prepared.Description;
     auto* Mesh=MakePart(Geometry,Prepared);
-    if (!Mesh || !BuildPart(Mesh,Description)) return nullptr;
+    if (!Mesh || !BuildPart(Mesh,Prepared)) return nullptr;
     if (Intact) *Intact=Mesh;
     if (Cached && &Points==&Geometry.Points)
     {
@@ -926,17 +966,32 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
         return true;
     }
     TArray<uint8> Bytes;
-    const auto Path=FPaths::ProjectContentDir()/TEXT("Shadyport/Frota")/(FString(Slug)+TEXT(".fvc"));
+    FString FileSlug(Slug);
+#if !UE_BUILD_SHIPPING
+    // Process-wide opt-in. The normal garage, saved vehicle ID and damage rig stay unchanged.
+    if (FileSlug.RemoveFromStart(TEXT("urus")) && FParse::Param(FCommandLine::Get(),TEXT("UrusLab")))
+    {
+        FileSlug=TEXT("UrusLab/lab")+FileSlug;
+        UE_LOG(LogTemp,Display,TEXT("URUS_LAB geometry=%s"),*FileSlug);
+    }
+    else FileSlug=Slug;
+#endif
+    const auto Path=FPaths::ProjectContentDir()/TEXT("Shadyport/Frota")/(FileSlug+TEXT(".fvc"));
     if (!FFileHelper::LoadFileToArray(Bytes,*Path) || Bytes.Num()<8) return false;
     const bool HasUV=FMemory::Memcmp(Bytes.GetData(),"FVC2",4)==0;
     if (!HasUV && FMemory::Memcmp(Bytes.GetData(),"FVC1",4)!=0) return false;
-    if (HasUV && FName(Slug)!="lambo" && FName(Slug)!="lamboBay") return false;
+    FString Base(Slug);
+    const bool Reduced=Base.RemoveFromEnd(TEXT("LOD1")) || Base.RemoveFromEnd(TEXT("LOD2"));
+    const bool Urus=Base==TEXT("urus") || Base==TEXT("urusBay");
+    if (Reduced && !Urus) return false;
+    if (Urus && !HasUV) return false;
+    if (HasUV && !Urus && FName(Slug)!="lambo" && FName(Slug)!="lamboBay") return false;
     FMemoryReader Reader(Bytes,true);
     Reader.Seek(4);
     uint32 Count=0;
     Reader << Count;
     const bool Bike=FName(Slug)=="vento" || FName(Slug)=="faisca";
-    if ((Bike ? (Count!=3 && Count!=4) : Count<5) || Count>(FString(Slug).EndsWith(TEXT("Bay")) ? 9u : 8u)) return false;
+    if (Urus ? Count!=(Base==TEXT("urus") ? 11u : 5u) : (Bike ? (Count!=3 && Count!=4) : Count<5) || Count>(FString(Slug).EndsWith(TEXT("Bay")) ? 9u : 8u)) return false;
     TArray<FPart> Loaded;
     FGeometry Mirrors;
     for (uint32 I=0;I<Count;++I)
@@ -949,10 +1004,10 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
         Part.Offset=FVector(Offset);
         Part.Geometry=MakeShared<FGeometry>();
         Part.Geometry->Paint=FName(Paint);
-        if (I==0) Part.Geometry->BodyModel=FName(Slug);
+        if (I==0) Part.Geometry->BodyModel=FName(*Base);
         // The scissor windows are stored relative to their own hinges.
-        const bool SideDoor=Part.Name=="Door-1" || Part.Name=="Door1";
-        const FName Model=SideDoor ? Part.Name : Part.Name=="Boot" ? FName(TEXT("Hatch")) : FName(Slug);
+        const bool SideDoor=Part.Name=="Door-1" || Part.Name=="Door1" || (Urus && I>=6 && I<=9);
+        const FName Model=SideDoor ? Part.Name : Part.Name=="Boot" ? FName(TEXT("Hatch")) : FName(*Base);
         if (!ReadGeometry(FName(Slug)=="mare" && Part.Name=="Trim",Model,HasUV,Reader,*Part.Geometry,Mirrors)) return false;
         if (SideDoor && !Mirrors.Points.IsEmpty())
         {
@@ -994,6 +1049,19 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
             }
         Geometry.Tyre=ShadyportTyreMeshes::Shape(Geometry,Rubber,Trim);
         if (!Geometry.Tyre) return false;
+    }
+    if (Urus && !Reduced)
+    {
+        for (const TCHAR* Suffix:{TEXT("LOD1"),TEXT("LOD2")})
+        {
+            TArray<FPart> Lower;
+            if (!Load(*(Base+Suffix),Paint,Lower) || Lower.Num()!=Loaded.Num()) return false;
+            for (int32 I=0;I<Loaded.Num();++I)
+            {
+                if (Lower[I].Name!=Loaded[I].Name || !Lower[I].Offset.Equals(Loaded[I].Offset,.01)) return false;
+                Loaded[I].Geometry->LowerLODs.Add(Lower[I].Geometry);
+            }
+        }
     }
     Cache.Add(FName(Slug),Loaded);
     Parts=MoveTemp(Loaded);
@@ -1064,7 +1132,7 @@ namespace
 UStaticMesh* ShadyportFleetMeshes::BuildSteering(int32 Variant,const TArray<FPart>& Parts)
 {
     if (!ShadyportDrivingPose::HasProfile(Variant) || ShadyportDrivingPose::IsRider(Variant)) return nullptr;
-    static TWeakObjectPtr<UStaticMesh> Cache[8];
+    static TWeakObjectPtr<UStaticMesh> Cache[UE_ARRAY_COUNT(ShadyportDrivingPose::Profiles)];
     if (Cache[Variant].IsValid()) return Cache[Variant].Get();
     TSharedPtr<FGeometry> Wheel;
     if (!Variant)
@@ -1081,7 +1149,7 @@ UStaticMesh* ShadyportFleetMeshes::BuildSteering(int32 Variant,const TArray<FPar
     // Re-centre around the actual steering shaft, in unraised FVC space.
     static const FVector3f Centres[]={
         {11.62f,-33.12f,95.29f},{11.62f,-33.12f,95.29f},{63.64f,-38.71f,118.79f},
-        {106.2f,-49.f,193.5f},{24.08f,-37.3f,116.55f},{14.41f,-37.3f,106.55f},{14.85f,-33.9f,76.25f},{26.f,-35.f,71.f}};
+        {106.2f,-49.f,193.5f},{24.08f,-37.3f,116.55f},{14.41f,-37.3f,106.55f},{14.85f,-33.9f,76.25f},{26.f,-35.f,71.f},{0,0,0},{0,0,0},{29.f,-37.f,106.f}};
     static_assert(UE_ARRAY_COUNT(Centres)==UE_ARRAY_COUNT(Cache));
     TArray<FVector3f> Points=Wheel->Points;
     for (auto& P:Points)
@@ -1241,10 +1309,10 @@ bool ShadyportFleetMeshes::Prepare(int32 Variant,const TCHAR* Slug,const TCHAR* 
         for (const FString& Key:{Model,Model+TEXT("Bay")})
         {
             TArray<FPart> Parts;
-            if (Variant>=8 && Key!=Model) break;
+            if (ShadyportDrivingPose::IsRider(Variant) && Key!=Model) break;
             if (!ReadRaised(Variant,*Key,*Colour,Parts)) break;
             for (const auto& Part:Parts)
-                PrepareLayout(*Part.Geometry,Part.Geometry->Points,Result.FindOrAdd(Part.Geometry.Get()));
+                PrepareIntact(*Part.Geometry,Result.FindOrAdd(Part.Geometry.Get()));
         }
         return Result;
     });
@@ -1263,7 +1331,7 @@ bool ShadyportFleetMeshes::Prepare(int32 Variant,const TCHAR* Slug,const TCHAR* 
             Building=Async(EAsyncExecution::ThreadPool,[]
             {
                 for (auto& Pair:PreparedFleet)
-                    if (Pair.Value.Mesh.IsValid() && !BuildPart(Pair.Value.Mesh.Get(),Pair.Value.Description)) return false;
+                    if (Pair.Value.Mesh.IsValid() && !BuildPart(Pair.Value.Mesh.Get(),Pair.Value)) return false;
                 return true;
             });
             return true;

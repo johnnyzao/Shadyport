@@ -226,6 +226,7 @@ void AShadyportCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AShadyportCar,FleetVariant);
+    DOREPLIFETIME(AShadyportCar,bRearAccessLeft);
     DOREPLIFETIME(AShadyportCar,ChassisStamp);
     DOREPLIFETIME(AShadyportCar,bEast);
     DOREPLIFETIME(AShadyportCar,bOpen);
@@ -1056,7 +1057,7 @@ void AShadyportCar::Tick(float Dt)
         USoundWave* Idle=nullptr;
         USoundWave* Start=nullptr;
         USoundWave* Drive=nullptr;
-        const FString Model=FString(FleetName()).Replace(TEXT(" "),TEXT("_"));
+        const FString Model=FString(FleetVariant==UrusVariant ? FleetName(4) : FleetName()).Replace(TEXT(" "),TEXT("_"));
         // Keep the generic engine available in builds without the bike bank.
         if (!IsMotorcycle() || FPackageName::DoesPackageExist(TEXT("/Game/Shadyport/Audio/Motores/")+Model+TEXT("_Start")))
         {
@@ -1158,7 +1159,7 @@ void AShadyportCar::Tick(float Dt)
             const bool bReverse=Speed<-5.f;
             const float Ratio=bReverse ? -Speed/DriveTune().ReverseSpeed : V;
             const float Pedal=Gas*Speed<0.f && FMath::Abs(Speed)>50.f ? 0.f : Throttle;
-            MotorGears.Update(FleetVariant,Ratio,Pedal,bReverse,Dt);
+            MotorGears.Update(FleetVariant==UrusVariant ? 4 : FleetVariant,Ratio,Pedal,bReverse,Dt);
         }
         else MotorGears={};
         const float Rev=MotorGears.Rev;
@@ -1329,6 +1330,11 @@ void AShadyportCharacter::ServerUseCar_Implementation(FRotator ExitView)
     uint8 Free=0;
     while (Car->Occupant(Free)) ++Free;
     if (Free>=Car->SeatCount()) return;
+    if (Free==2 && Car->FleetIndex()==AShadyportCar::UrusVariant)
+    {
+        Car->bRearAccessLeft=Car->GetActorTransform().InverseTransformPosition(GetActorLocation()).Y<0.;
+        Car->ForceNetUpdate();
+    }
     RideSeat=Free;
     Ride=Car;
     if (!Free) Car->TakeWheel(this);
@@ -1353,7 +1359,8 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
     bool Free=false;
     const bool bRollingExit=!bForce && FMath::Abs(Car->Speed)>420;
     const FVector Extent=Car->CollisionExtent();
-    const double Side=(RideSeat>0 ? -1. : 1.)*(Extent.Y+88.), End=Extent.X+102.;
+    const bool ExitLeft=RideSeat==0 || (RideSeat==2 && Car->FleetIndex()==AShadyportCar::UrusVariant && Car->bRearAccessLeft);
+    const double Side=(ExitLeft ? 1. : -1.)*(Extent.Y+88.), End=Extent.X+102.;
     for (FVector Offset : {FVector(0,-Side,0),FVector(0,Side,0),FVector(-End,0,0),FVector(End+1.,0,0)})
     {
         // Avoid stepping directly into the path of a rolling chassis.

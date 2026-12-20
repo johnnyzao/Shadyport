@@ -5,7 +5,7 @@ namespace ShadyportPassengerPose
 {
     constexpr bool HasSeat(int32 Model,int32 Seat)
     {
-        return Model>=0 && Model<=7 && (Seat==1 || (Seat==2 && Model<7));
+        return ShadyportDrivingPose::HasProfile(Model) && !ShadyportDrivingPose::IsRider(Model) && (Seat==1 || (Seat==2 && Model!=7));
     }
 
     // Give knees clearance behind the front passenger on short wheelbases.
@@ -28,7 +28,7 @@ namespace ShadyportPassengerPose
             constexpr FRear Rear[]={
                 {-94,35,42,52,-26}, {-92,36,61,48,-34}, {-122,39,134,54,-24},
                 {-16,54,176,51,-42}, {-96,41,88,49,-36}, {-101,41,76,51,-35},
-                {-99,34,54,49,-26}
+                {-99,34,54,49,-26}, {}, {}, {}, {-97,39,61,49,-36}
             };
             const auto& R=Rear[Model];
             Pose.X=R.X;
@@ -44,7 +44,7 @@ namespace ShadyportPassengerPose
     // independent of the front buckets and of the 1.2 cm test tolerance.
     constexpr double RearTop(int32 Model)
     {
-        constexpr double Drop[]={12.35,14.,12.,15.85,14.6,14.1,12.35};
+        constexpr double Drop[]={12.35,14.,12.,15.85,14.6,14.1,12.35,0.,0.,0.,14.6};
         return Fit(Model,2).Z-Drop[Model];
     }
     constexpr double DonorPanTop=74.637497;

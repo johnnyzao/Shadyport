@@ -390,6 +390,7 @@
 {TEXT("CHANGE VEHICLE"),TEXT("TROCAR DE VEÍCULO")},
 {TEXT("Change vehicle"),TEXT("Trocar de veículo")},
 {TEXT("Lambo"),TEXT("Lambo")},
+{TEXT("Urus"),TEXT("Urus")},
 {TEXT("Tidal GT"),TEXT("Maré GT")},
 {TEXT("Trunk"),TEXT("Bagageira")},
 {TEXT("Underseat storage"),TEXT("Sob o banco")},

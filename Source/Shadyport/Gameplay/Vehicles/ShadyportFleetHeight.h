@@ -19,6 +19,7 @@ namespace ShadyportFleetHeight
         {70.,121.,121.}, // Lambo
         {60.,145.52,145.52}, // Wind RS
         {60.,138.23,138.23}, // Spark 600
+        {40.,163.8,163.8}, // Urus
     };
     // Height of the GT mesh origin above the road.
     inline constexpr double GTBase=14.;

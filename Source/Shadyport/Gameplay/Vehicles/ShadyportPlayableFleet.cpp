@@ -56,6 +56,10 @@ namespace
         Section(-189,190,110,14,87), Section(185,235,96,14,72), Section(-233,-186,100,14,86),
         Section(-137,80,74,85,119), Section(-81,29,60,117,143)
     };
+    const FShadyportCarShape Urus[]={
+        Section(-216,211,100.8,16,96), Section(205,255.6,92,17,82), Section(-255.6,-211,94,18,106),
+        Section(-218,101,86,94,132), Section(-157,47,73,129,161)
+    };
     const FShadyportCarShape Lambo[]={
         Section(-234,-155,94,16,85), Section(-155,145,98,13,80),
         Section(145,235,91,14,61), Section(-110,75,74,79,119)
@@ -79,6 +83,7 @@ namespace
         {TEXT("lambo"),TEXT("Lambo"),TEXT("foam"),ShadyportDriving::VehicleClass::Supercar,235.,Lambo},
         {TEXT("vento"),TEXT("Wind RS"),TEXT("foam"),ShadyportDriving::VehicleClass::TouringBike,90.,Vento},
         {TEXT("faisca"),TEXT("Spark 600"),TEXT("slate"),ShadyportDriving::VehicleClass::StreetBike,86.,Faisca},
+        {TEXT("urus"),TEXT("Urus"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSUV,235.,Urus},
     };
     static_assert(UE_ARRAY_COUNT(Variants)==AShadyportCar::LastGarageCar+1);
     static_assert(UE_ARRAY_COUNT(ShadyportFleetHeight::Profiles)==UE_ARRAY_COUNT(Variants));
@@ -233,8 +238,11 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         Sources.Add(Part.Geometry);
     }
     TArray<ShadyportFleetMeshes::FPart> Bay;
-    if (bRender && Variant && Variant<=LastFourWheelVariant && (!ShadyportFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay) || (Bay.Num()!=5 && Bay.Num()!=6 && Bay.Num()!=9))) return false;
+    if (bRender && Variant && (Variant<=LastFourWheelVariant || Variant==UrusVariant) && (!ShadyportFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay) || (Bay.Num()!=5 && Bay.Num()!=6 && Bay.Num()!=9))) return false;
     ResetSideDoors();
+    DoorOccupied[0]=DoorOccupied[1]=DoorOccupied[2]=false;
+    DoorTime[0]=DoorTime[1]=DoorTime[2]=0.f;
+    DoorRiders=0;
     for (auto& Piece:MotorParts) Piece->DestroyComponent();
     MotorParts.Reset();
     ReleaseGTBonnet();
@@ -282,7 +290,7 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         }
     }
     if (!FleetReady) return true;
-    if (bRender && (Variant>LastFourWheelVariant || !ShadyportDrivingPose::HasProfile(Variant))) SteeringWheel->SetStaticMesh(nullptr);
+    if (bRender && ((Variant>LastFourWheelVariant && Variant!=UrusVariant) || !ShadyportDrivingPose::HasProfile(Variant))) SteeringWheel->SetStaticMesh(nullptr);
     else if (bRender)
     {
         const auto Fit=ShadyportDrivingPose::Fit(Variant);
@@ -301,6 +309,7 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         auto* Component=NewObject<UStaticMeshComponent>(this);
         Component->SetupAttachment(Body);
         Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        if (Variant==UrusVariant) Component->ComponentTags.Add(Part.Name);
         Component->SetStaticMesh(Meshes[FleetParts.Num()]);
         Component->SetRelativeLocation(Part.Offset+FVector(0,0,-14));
         Component->RegisterComponent();
@@ -339,6 +348,7 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         const int32 Index=MotorParts.Num();
         const FVector Origin=Part.Offset+FVector(0,0,-14);
         if (Index<5) HoodAnchors[Index]=Origin;
+        if (Variant==UrusVariant) Piece->ComponentTags.Add(Part.Name);
         if (Part.Name=="Boot") FleetDoors.Add(Piece);
         // Keep the upper strut mount in the moving hatch frame, the lower one in body space.
         if (Index>=5 && Part.Name.ToString().StartsWith(TEXT("shaft")) && FleetDoors.Num()==1)
@@ -401,6 +411,23 @@ void AShadyportCar::MoveFleetParts(float Dt)
         if (FleetBrakes.IsValidIndex(Index))
             FleetBrakes[Index]->SetRelativeLocationAndRotation(Centre,FRotator(0,Yaw,0));
     }
+    if (FleetVariant==UrusVariant && FleetParts.Num()==11)
+    {
+        const bool Occupied[]={Occupant(0)!=nullptr,Occupant(1)!=nullptr,Occupant(2)!=nullptr};
+        const int32 Riders=int32(Occupied[0])+int32(Occupied[1])+int32(Occupied[2]);
+        // The rear passenger sits on the right, with a second hinge for left-side access.
+        for (int32 I=0;I<3;++I)
+        {
+            if (Riders!=DoorRiders && Occupied[I]!=DoorOccupied[I]) DoorTime[I]=1.f;
+            DoorOccupied[I]=Occupied[I];
+            DoorTime[I]=FMath::Max(0.f,DoorTime[I]-Dt);
+            const float Swing=FMath::Sin(PI*DoorTime[I]);
+            const bool Left=I==0 || (I==2 && bRearAccessLeft);
+            if (I==2) FleetParts[Left ? 9 : 8]->SetRelativeRotation(FRotator::ZeroRotator);
+            FleetParts[I==2 ? (Left ? 8 : 9) : 6+I]->SetRelativeRotation(FRotator(0,(Left ? 60. : -60.)*Swing*Swing,0));
+        }
+        DoorRiders=Riders;
+    }
     for (const auto& Door:FleetDoors)
     {
         const double Travel=OpenAngle/68.;
@@ -411,7 +438,7 @@ void AShadyportCar::MoveFleetParts(float Dt)
             continue;
         }
         // OpenAngle stays in the replicated 0..68 range used for receiving bags.
-        const double Pitch=IsMotorcycle() ? -55. :
+        const double Pitch=(IsMotorcycle() || FleetVariant==UrusVariant) ? -55. :
             FleetVariant==3 ? FMath::RadiansToDegrees(1.56) : FleetVariant==6 ? -35. : -40.;
         const FQuat Swing=FRotator(Pitch*Travel,0,0).Quaternion();
         Door->SetRelativeRotation(Swing);

@@ -29,6 +29,7 @@ namespace ShadyportFleetMeshes
 
         TSharedPtr<FGeometry> Steering;
         TArray<TSharedPtr<FGeometry>> Brakes;
+        TArray<TSharedPtr<FGeometry>> LowerLODs;
         FName Paint;
         FName BodyModel;
         TArray<FVector3f> Normals;

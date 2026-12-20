@@ -149,11 +149,11 @@ struct FShadyportDamageTest
         Box->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
         Box->SetCollisionResponseToAllChannels(ECR_Block);
         Box->RegisterComponent();
-        // Variant order: original GT, Bica, Wharf, Thunder, Apex, Regent, Tidal GT, Lambo, Wind RS, Spark 600.
+        // Variant order: original GT, Bica, Wharf, Thunder, Apex, Regent, Tidal GT, Lambo, Wind RS, Spark 600, Urus.
         constexpr int32 FleetSize=AShadyportCar::LastGarageCar+1;
         constexpr int32 Hits[][4]={
             {17,14,10,8},{14,11,8,6},{23,19,15,12},{27,23,19,15},{20,16,13,10},
-            {20,16,13,10},{17,14,10,8},{17,14,10,8},{10,7,5,4},{10,7,5,4}
+            {20,16,13,10},{17,14,10,8},{17,14,10,8},{10,7,5,4},{10,7,5,4},{20,16,13,10}
         };
         static_assert(UE_ARRAY_COUNT(Hits)==FleetSize);
         constexpr float PairSpeeds[]={10,20,29.99f,30,40,60,80,100,120,160,180};

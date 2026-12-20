@@ -141,7 +141,9 @@ public:
     bool SelectFleetCar(int32 Variant);
     const TCHAR* FleetName() const;
     static const TCHAR* FleetName(int32 Variant);
-    static constexpr int32 FirstGarageCar=1, LastGarageCar=9;
+    static constexpr int32 FirstGarageCar=1, LastGarageCar=10;
+    static constexpr int32 UrusVariant=LastGarageCar;
+    UPROPERTY(Replicated) bool bRearAccessLeft=false;
     bool IsMotorcycle() const { return FleetVariant==8 || FleetVariant==9; }
     static constexpr int32 LastFourWheelVariant=7;
     static int32 GarageSelection(int32 Variant)
@@ -168,6 +170,9 @@ private:
         double Started = 0.;
         bool bActive = false;
     };
+    bool DoorOccupied[3]={};
+    int32 DoorRiders=0;
+    float DoorTime[3]={};
     FDoorMotion SideMotion[4];
     uint32 DoorCrumple = 0;
     uint64 DoorFolds = 0;

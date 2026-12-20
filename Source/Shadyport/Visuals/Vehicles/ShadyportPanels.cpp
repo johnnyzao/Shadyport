@@ -26,7 +26,8 @@ namespace
     int32 PitFace(uint64 Anchor) { return int32(Anchor&0x1ffff); }
     constexpr uint64 FlipBit=1ull<<44;
     constexpr int32 ShellPart=0,WindowPart=1,LidPart=2,WheelPart=3;
-    int32 PitPart(uint64 Anchor) { return (Anchor>>45)&7; }
+    // Urus has 11 interactive parts. Take one bit from its sequence only.
+    int32 PitPart(uint64 Anchor,int32 Variant) { return (Anchor>>45)&(Variant==AShadyportCar::UrusVariant ? 15 : 7); }
 
     struct FGTGeometry : FShadyportPanelSource
     {
@@ -110,7 +111,7 @@ namespace
 
 struct FShadyportPanelGeometry
 {
-    TSharedPtr<FShadyportPanelSource> Shapes[8];
+    TSharedPtr<FShadyportPanelSource> Shapes[11];
     uint8 Broken=0;
     bool Fleet=false;
     bool HasSource(int32 Part) const
@@ -188,9 +189,9 @@ UStaticMeshComponent* AShadyportCar::ContactPart(int32 Part) const
 bool AShadyportCar::IsAudioLamp(uint64 Anchor) const
 {
     if (!Panels) return false;
-    const int32 Part=PitPart(Anchor);
+    const int32 Part=PitPart(Anchor,FleetVariant);
     if (!Panels->Fleet) return Part==WindowPart;
-    if (!Panels->Shapes[Part]) return false;
+    if (Part>=int32(UE_ARRAY_COUNT(Panels->Shapes)) || !Panels->Shapes[Part]) return false;
     const auto& Shape=Panels->Source(Part);
     const int32 Face=PitFace(Anchor);
     if (!Shape.Faces.IsValidIndex(Face)) return false;
@@ -440,7 +441,7 @@ bool AShadyportCar::TestPaneAnchor(uint8 Bit,uint64& Anchor)
         FHitResult Hit;
         uint8 Kind=0;
         return PanelContact(P+N,P-N,Hit,Anchor,Kind) && Kind==ShadyportContact::Glass &&
-            PitPart(Anchor)==Part && Source.Pane(PitFace(Anchor))==Bit;
+            PitPart(Anchor,FleetVariant)==Part && Source.Pane(PitFace(Anchor))==Bit;
     }
     return false;
 }
@@ -635,7 +636,7 @@ bool AShadyportCar::PanelContact(const FVector& Start,const FVector& End,FHitRes
 
 bool AShadyportCar::ReadPit(uint64 Anchor,FVector& Point,FVector& Normal,bool& Glass) const
 {
-    const int32 Part=PitPart(Anchor);
+    const int32 Part=PitPart(Anchor,FleetVariant);
     const auto* Piece=ContactPart(Part);
     if (!IsValid(Piece) || !Panels || !Panels->HasSource(Part)) return false;
     const auto& Faces=Panels->Source(Part).Faces;
@@ -658,8 +659,8 @@ bool AShadyportCar::RegisterModuleHit(ShadyportDriving::Module Zone)
 
 bool AShadyportCar::BreakPane(uint64 Anchor)
 {
-    if (!HasAuthority() || bBurnt || !Panels || !Panels->HasSource(PitPart(Anchor)) || !ContactPart(PitPart(Anchor))) return false;
-    const uint8 Bit=Panels->Source(PitPart(Anchor)).Pane(PitFace(Anchor));
+    if (!HasAuthority() || bBurnt || !Panels || !Panels->HasSource(PitPart(Anchor,FleetVariant)) || !ContactPart(PitPart(Anchor,FleetVariant))) return false;
+    const uint8 Bit=Panels->Source(PitPart(Anchor,FleetVariant)).Pane(PitFace(Anchor));
     if (!Bit || (BrokenPanes&Bit)) return false;
     BrokenPanes|=Bit;
     GlassBurst(Anchor);
@@ -670,7 +671,7 @@ bool AShadyportCar::BreakPane(uint64 Anchor)
 void AShadyportCar::GlassBurst_Implementation(uint64 Anchor)
 {
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || IsHidden()) return;
-    const int32 Part=PitPart(Anchor), Face=PitFace(Anchor);
+    const int32 Part=PitPart(Anchor,FleetVariant), Face=PitFace(Anchor);
     if (FleetVariant && !FleetParts.IsValidIndex(Part)) return;
     PreparePanels();
     auto* Piece=ContactPart(Part);
@@ -692,7 +693,7 @@ void AShadyportCar::GlassBurst_Implementation(uint64 Anchor)
 void AShadyportCar::RegisterPulse(uint64 Anchor,bool CountDamage)
 {
     if (!HasAuthority() || bBurnt) return;
-    const int32 Part=PitPart(Anchor);
+    const int32 Part=PitPart(Anchor,FleetVariant);
     if (!Panels || !Panels->HasSource(Part) || !ContactPart(Part)) return;
     const auto& Shape=Panels->Source(Part);
     if (!Shape.Faces.IsValidIndex(PitFace(Anchor))) return;
@@ -702,7 +703,7 @@ void AShadyportCar::RegisterPulse(uint64 Anchor,bool CountDamage)
         Pits.RemoveAt(0,1,EAllowShrinking::No);
         PitsDirty=true;
     }
-    Pits.Add(Anchor|(uint64(++Stamp)<<48));
+    Pits.Add(Anchor|(uint64(++Stamp)<<(FleetVariant==UrusVariant ? 49 : 48)));
     if (Part==ShellPart && !Shape.Glazing[PitFace(Anchor)] && CountDamage)
     {
         FVector N;
@@ -734,7 +735,7 @@ void AShadyportCar::RefreshPits(bool Rebuild)
     for (;DisplayedPits<Pits.Num();++DisplayedPits)
     {
         const uint64 Address=Pits[DisplayedPits];
-        const int32 Part=PitPart(Address);
+        const int32 Part=PitPart(Address,FleetVariant);
         auto* Piece=ContactPart(Part);
         if (!Piece || !Panels || !Panels->HasSource(Part)) continue;
         const auto& Faces=Panels->Source(Part).Faces;
@@ -744,7 +745,7 @@ void AShadyportCar::RefreshPits(bool Rebuild)
         const FVector P=Barycentre(Panels->Vertices(Part),Faces[PitFace(Address)],Address,N);
         const bool Glass=Panels->Glass(Part,PitFace(Address));
         if (BrokenPanes & Panels->Source(Part).Pane(PitFace(Address))) continue;
-        Pitting->Add(*Piece,P,N,Glass,int32(Address>>48));
+        Pitting->Add(*Piece,P,N,Glass,int32(Address>>(FleetVariant==UrusVariant ? 49 : 48)));
     }
 }
 
