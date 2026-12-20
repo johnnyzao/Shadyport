@@ -6,6 +6,7 @@ import sys
 import time
 
 from field_inventory import ROOT, YARD, Probe, engine_editor
+from shadyport_editor import launch_game
 
 out = Path(sys.argv[1]).resolve()
 assert os.getenv('SHADYPORT_TESTAR') and out.is_relative_to((ROOT/'output').resolve())
@@ -18,7 +19,7 @@ command = [str(engine_editor()), str(ROOT/'Shadyport.uproject'), YARD, '-game', 
            '-ModelContextProtocolPort=18647', f'-UserDir={out / "user"}', f'-abslog={out / "field.log"}',
            f'-ShadyportBayProbe={out / "field.cmd"}', '-ShadyportFieldTest']
 with open(out/'stdout.log','wb') as stdout:
-    process = subprocess.Popen(command, cwd=ROOT, stdout=stdout, stderr=subprocess.STDOUT)
+    process = launch_game(command, cwd=ROOT, stdout=stdout, stderr=subprocess.STDOUT)
     probe = Probe(process, out)
     try:
         probe.run("state", timeout=200)

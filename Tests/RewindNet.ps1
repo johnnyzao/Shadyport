@@ -22,7 +22,7 @@ try {
         $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
         # Split the requested RTT between outgoing packets on both peers.
         $options+=" -PktLag=$([Math]::Round($LagMs/2))"
-        $jobs[$role]=Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList ('"'+$project+'" '+$travel+' '+$options) -WindowStyle Hidden -PassThru
+        $jobs[$role]= & "$root/Tools/Invoke-ShadyportEditor.ps1" -FilePath $exe -ArgumentList ('"'+$project+'" '+$travel+' '+$options) -WindowStyle Hidden
     }
     Start-RewindPeer server "/Game/Shadyport/Maps/Patio?Admin?Parque -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1" $true
     $end=(Get-Date).AddSeconds(180)

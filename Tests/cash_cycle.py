@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from shadyport_editor import run_game
 import re
 import subprocess
 import tempfile
@@ -74,7 +75,7 @@ def main():
         command.append(f"-CashProbeShots={run}")
     print(f"Cash cycle output: {run}", flush=True)
     try:
-        result = subprocess.run(command, cwd=ROOT, timeout=args.timeout,
+        result = run_game(command, cwd=ROOT, timeout=args.timeout,
                                 creationflags=subprocess.CREATE_NO_WINDOW)
     except subprocess.TimeoutExpired as error:
         raise SystemExit(f"Unreal timed out after {args.timeout}s. See {log}") from error

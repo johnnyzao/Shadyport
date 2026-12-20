@@ -12,6 +12,7 @@ import subprocess
 import time
 
 from shadyport_output import OUTPUT
+from shadyport_editor import launch_game
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +39,7 @@ class Process:
         self.log = out / f"{name}.log"
         lab = out.name.startswith("urus-lab-")
         mcp = (18674 if lab else 18664) + int(name == "guest")
-        self.process = subprocess.Popen(
+        self.process = launch_game(
             [str(editor), str(ROOT / "Shadyport.uproject"), url, "-game",
              f"-ModelContextProtocolPort={mcp}", "-RenderOffscreen", "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
              "-windowed", "-ResX=1280", "-ResY=720", "-ExecCmds=t.MaxFPS 45",

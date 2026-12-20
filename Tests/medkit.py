@@ -2,6 +2,7 @@
 import argparse
 import os
 from pathlib import Path
+from shadyport_editor import run_game
 import re
 import subprocess
 import sys
@@ -34,7 +35,7 @@ if args.heavy:
 if args.skin:
     command.append(f'-PoseSkin={out}')
 with (out / 'stdout.log').open('wb') as stdout:
-    subprocess.run(command, cwd=root, stdout=stdout, stderr=subprocess.STDOUT, timeout=360, check=True)
+    run_game(command, cwd=root, stdout=stdout, stderr=subprocess.STDOUT, timeout=360, check=True)
 log = (out / 'run.log').read_text(encoding='utf-8', errors='replace')
 rows = re.findall(r'POSE_MEDKIT shot=(\d+) age=([\d.]+) speed=([\d.]+) props=(\d+)', log)
 print(rows, flush=True)

@@ -1,5 +1,6 @@
 """Run via python Tools/Testar.py -n 1 -- Tests/commerce.py [--render]."""
 from pathlib import Path
+from shadyport_editor import run_game
 import argparse, os, subprocess, sys, uuid, winreg
 
 if os.environ.get('SHADYPORT_TESTAR') != '1':
@@ -28,7 +29,7 @@ if args.render:
 else:
     cmd += ['-NullRHI', '-ExecCmds=Automation RunTests Shadyport.Commerce', '-TestExit=Automation Test Queue Empty']
 with (out/'console.log').open('wb') as stream:
-    run = subprocess.run(cmd, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=360)
+    run = run_game(cmd, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=360)
 lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
 for line in lines:
     if any(t in line for t in ('SC_PROBE', 'Test Completed.', 'Fatal error:', 'Ensure condition failed', 'LogAutomationController: Error')):

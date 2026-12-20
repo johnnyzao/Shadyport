@@ -12,6 +12,7 @@ Tools/Atelier/Duffel.py, em output/duffel-1219/bodies (ou --bodies-dir).
 import argparse, json, re, struct, subprocess, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from shadyport_editor import launch_game
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,13 +32,13 @@ def run(args):
             # Com --shots desenha e fotografa quatro vistas por ação em vez de gravar a pele.
             size = ['-ResX=720', '-ResY=900', f'-PoseShots={folder}'] if args.shots else ['-ResX=320', '-ResY=180', '-ExecCmds=ShowFlag.Rendering 0', f'-PoseSkin={folder}', '-PoseDrawn']
             log = folder / 'run.log'
-            live.append((body, log, time.monotonic(), subprocess.Popen([str(args.editor), str(args.project.resolve()),
+            live.append((body, log, time.monotonic(), launch_game([str(args.editor), str(args.project.resolve()),
                 '/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit', '-game', '-unattended', '-nosplash', '-nop4', '-NoSound',
                 '-NoLiveCoding', '-NoAnalytics', '-NoSteam', '-NoSaveConfig', '-multiprocess', '-NoAssetRegistryCacheWrite', '-NoCrashDialog',
                 '-NoShadyportFicha', '-RenderOffscreen', '-windowed', '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384',
                 '-UseFixedTimeStep', '-FPS=60', '-ShadyportPoseMotionTest', '-PoseWeapon=0', '-PosePack=5',
                 '-StreetPick', f'-StreetSex={sex}', f'-StreetBody={shape}', f'-abslog={log}', f'-UserDir={folder / "user"}',
-                *size, *style], creationflags=subprocess.CREATE_NO_WINDOW)))
+                *size, *style], cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)))
         time.sleep(.5)
         for job in live[:]:
             body, log, start, process = job

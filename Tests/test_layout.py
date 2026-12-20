@@ -25,10 +25,13 @@ class ProjectLayout(unittest.TestCase):
                 source = path.read_text(encoding="utf-8-sig")
                 if not re.search(r"UnrealEditor|Shadyport\.uproject|ShadyportEditor\b", source, re.I):
                     continue
+                if relative == "Tests/Compilar.ps1":
+                    # The queue fixture spawns PowerShell workers, never the editor.
+                    source = source.replace("Start-Process powershell.exe ", "")
                 if relative == "Tools/Shadyport.ps1":
                     # The portable launcher only has the packaged game.
                     source = source.replace("Start-Process -FilePath $app -ArgumentList $opts", "")
-                self.assertNotRegex(source, r"(?i)\bStart-Process\b|subprocess\.(Popen|run)\(\s*\[?(?:str\()?(?:editor|launch|command|args|opts)\b",
+                self.assertNotRegex(source, r"(?i)\bStart-Process\b|subprocess\.(Popen|run)\(\s*\[?(?:str\()?(?:(?:args\.)?editor|launch|command|cmd|args|opts)\b",
                                     relative)
 
     def test_editable_assets(self):
@@ -80,10 +83,16 @@ class ProjectLayout(unittest.TestCase):
         for source in MODULE.rglob("*"):
             if source.suffix not in (".h", ".cpp", ".inl"):
                 continue
-            includes = re.findall(r'#include "(Shadyport\w+\.(?:h|inl))"', source.read_text(encoding="utf-8-sig"))
-            for header in includes:
+            text = source.read_text(encoding="utf-8-sig")
+            includes = re.finditer(r'#include "(Shadyport\w+\.(?:h|inl))"', text)
+            for match in includes:
+                header = match[1]
                 candidates = {folder / header for folder in [source.parent, *paths]}
-                self.assertEqual(sum(p.is_file() for p in candidates), 1, (source, header))
+                count = sum(p.is_file() for p in candidates)
+                guard = f'#if __has_include("{header}")\n'
+                if not count and text.endswith(guard, 0, match.start()):
+                    continue
+                self.assertEqual(count, 1, (source, header))
 
 
 if __name__ == "__main__":

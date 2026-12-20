@@ -18,7 +18,7 @@ function Start-DuffelPeer([string]$role,[string]$url) {
         ('-ModelContextProtocolPort='+($Port+10+$jobs.Count)),('-UserDir="'+(Join-Path $dir $role)+'"'),
         ('-DropFolder="'+$dir+'"'),('-abslog="'+(Join-Path $dir "$role.log")+'"')
     )
-    $jobs[$role]=Start-Process -FilePath $exe -ArgumentList $argsList -WindowStyle Hidden -PassThru
+    $jobs[$role]= & "$root/Tools/Invoke-ShadyportEditor.ps1" -FilePath $exe -ArgumentList $argsList -WindowStyle Hidden
 }
 function Wait-DuffelCondition([scriptblock]$condition) {
     $end=(Get-Date).AddSeconds(480)

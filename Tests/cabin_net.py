@@ -6,6 +6,7 @@ read from the observer log and checked for stable attached mesh/head transforms.
 """
 from argparse import ArgumentParser
 from pathlib import Path
+from shadyport_editor import launch_game
 import json
 import os
 import re
@@ -43,7 +44,7 @@ def start(role, travel, host=False):
                  "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384", "-CabinProbe"]
     if a.lag:
         opts.append(f"-PktLag={a.lag}")
-    processes[role] = subprocess.Popen([str(editor), str(ROOT / "Shadyport.uproject"), travel, *opts],
+    processes[role] = launch_game([str(editor), str(ROOT / "Shadyport.uproject"), travel, *opts],
                                        cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
 
 

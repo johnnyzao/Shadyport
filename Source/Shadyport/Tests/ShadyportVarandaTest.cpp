@@ -81,7 +81,9 @@ void TickVaranda(AShadyportCharacter& Runner)
     const bool Ground=!GS->bLocked && !GS->bFlying && !GS->Cargo && !GS->Courier && GS->Carrier<0;
     const bool Caught=GS->Cargo && !GS->bFlying && !GS->Courier && GS->Carrier<0 &&
         !GS->Cargo->bOpen && GS->Cargo->OpenAngle<1 && GS->Cargo->Speed>500;
-    if (Wait>25) { Finish(false); return; }
+    // Match Walkthrough.ps1's startup allowance only while waiting for the peer.
+    const bool WaitingForPeer=Step==0 && W->GetNetMode()==NM_ListenServer;
+    if (Wait>(WaitingForPeer ? 180. : 25.)) { Finish(false); return; }
     if (W->GetNetMode()==NM_Client)
     {
         // Verify both vehicles by their fixture identity, independently of player profile.
@@ -108,7 +110,13 @@ void TickVaranda(AShadyportCharacter& Runner)
     const bool Pair=W->GetNetMode()==NM_ListenServer;
     if (Step==0)
     {
-        if (Pair && !Other) return;
+        if (Pair)
+        {
+            // The server can spawn the pawn while the client is still loading.
+            // Wait for possession so the client observes the first throw too.
+            const auto* Remote=Other ? Cast<APlayerController>(Other->GetController()) : nullptr;
+            if (!Remote || Remote->AcknowledgedPawn.Get()!=Other) return;
+        }
         if (!GM->Trial) GM->PrepareTrial(1);
         if (!Runner.HasCase()) return;
         if (Other) Other->StartLife(VarandaRoad+FVector(1310,-220,294),FRotator::ZeroRotator);

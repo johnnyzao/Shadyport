@@ -1,6 +1,7 @@
 """Run with python Tools/Testar.py -n 3 -- Tests/guild_social.py. Isolated identities and SQLite."""
 import base64, json, os, re, socket, subprocess, sys, time, urllib.request, uuid
 from pathlib import Path
+from shadyport_editor import launch_game
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
@@ -29,8 +30,12 @@ def wait(check, description, timeout=300):
     raise RuntimeError(f"Timeout: {description}")
 
 def start(args):
-    p = subprocess.Popen(args, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    options = dict(cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    if args[0] == "node":
+        p = subprocess.Popen(["node", *args[1:]], **options)
+    else:
+        p = launch_game(args, **options)
     PROCS.append(p)
     return p
 

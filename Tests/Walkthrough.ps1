@@ -139,15 +139,26 @@ try {
     if ($Scenario -eq 'Duel' -and !$Pair) { throw 'Duel requires a second process (-Pair).' }
     if ($Scenario -in 'Pass','Range' -and $Pair) { throw "$Scenario uses a standalone runner." }
     if ($Pair) {
-        Start-ShadyportTest 'host' "${map}?listen -port=$Port -MULTIHOME=127.0.0.1"
-        $startupSeconds=if ($Scenario -eq 'Contacts') { 360 } else { 180 }
-        $end=(Get-Date).AddSeconds($startupSeconds)
-        do {
-            Start-Sleep -Seconds 2
-            if ($sessions['host'].HasExited -or (Get-Date) -gt $end) {throw 'Host failed to start'}
-        } until (Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $sessions['host'].Id -ErrorAction SilentlyContinue)
-        $profile=if ($Scenario -eq 'Duel') {1} else {0}
-        Start-ShadyportTest 'client' "127.0.0.1:${Port}?Admin?Profile=$profile"
+        # Keep a build from replacing the DLL between host and client. The
+        # editor launcher re-enters this mutex on the same PowerShell thread.
+        $gate=$null
+        if ($prefix) {
+            $gate=[Threading.Mutex]::new($false, 'Local\ShadyportEditorStartup')
+            try { $null=$gate.WaitOne() } catch [Threading.AbandonedMutexException] { }
+        }
+        try {
+            Start-ShadyportTest 'host' "${map}?listen -port=$Port -MULTIHOME=127.0.0.1"
+            $startupSeconds=if ($Scenario -eq 'Contacts') { 360 } else { 180 }
+            $end=(Get-Date).AddSeconds($startupSeconds)
+            do {
+                Start-Sleep -Seconds 2
+                if ($sessions['host'].HasExited -or (Get-Date) -gt $end) {throw 'Host failed to start'}
+            } until (Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $sessions['host'].Id -ErrorAction SilentlyContinue)
+            $profile=if ($Scenario -eq 'Duel') {1} else {0}
+            Start-ShadyportTest 'client' "127.0.0.1:${Port}?Admin?Profile=$profile"
+        } finally {
+            if ($gate) { $gate.ReleaseMutex(); $gate.Dispose() }
+        }
     } else {
         Start-ShadyportTest 'solo' $map
     }

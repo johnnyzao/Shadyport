@@ -84,3 +84,18 @@ def launch_game(args, **options):
             raise
         proc.shadyport_module = dll
         return proc
+
+
+def run_game(args, *, timeout, check=False, **options):
+    """Synchronous equivalent of launch_game for probes with a deadline."""
+    with launch_game(args, **options) as proc:
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except BaseException:
+            proc.kill()
+            proc.wait()
+            raise
+        result = subprocess.CompletedProcess(args, proc.returncode, stdout, stderr)
+        if check:
+            result.check_returncode()
+        return result

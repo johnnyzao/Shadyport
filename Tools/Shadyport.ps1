@@ -99,8 +99,8 @@ if (!$usePackage) {
 function Build-ShadyportEditor {
     $build=Join-Path $EngineRoot "Engine/Build/BatchFiles/Build.bat"
     $buildArgs=@('ShadyportEditor','Win64','Development',"-Project=$project",'-WaitMutex','-NoHotReloadFromIDE')
-    if ($Action -eq "Package" -and (Get-Process UnrealEditor,UnrealEditor-Cmd -ErrorAction SilentlyContinue)) {
-        # Preserve the editor modules used by open sessions during package preparation.
+    if ($Action -in 'Build','Package' -and (Get-Process UnrealEditor,UnrealEditor-Cmd -ErrorAction SilentlyContinue)) {
+        # A regular build can also try to delete hot-reload DLLs held by live sessions.
         do { $suffix=Get-Random -Minimum 1000 -Maximum 9999 }
         while (Test-Path "$root/Binaries/Win64/UnrealEditor-Shadyport-$suffix.dll")
         $buildArgs+="-ModuleWithSuffix=Shadyport,$suffix"

@@ -1,6 +1,7 @@
 """Run with python Tools/Testar.py -n 1 -- Tests/bastilha.py output/Bastilha01/field"""
 import os
 from pathlib import Path
+from shadyport_editor import launch_game
 import subprocess
 import sys
 import time
@@ -18,7 +19,7 @@ command = [str(engine_editor()), str(ROOT/'Shadyport.uproject'), YARD, '-game', 
            '-ModelContextProtocolPort=18761', f'-UserDir={out / "user"}', f'-abslog={out / "field.log"}',
            f'-ShadyportBayProbe={out / "field.cmd"}', '-ShadyportFieldTest']
 with open(out/'stdout.log','wb') as stdout:
-    process = subprocess.Popen(command, cwd=ROOT, stdout=stdout, stderr=subprocess.STDOUT)
+    process = launch_game(command, cwd=ROOT, stdout=stdout, stderr=subprocess.STDOUT)
     probe = Probe(process, out)
     try:
         probe.run("state", timeout=200)
