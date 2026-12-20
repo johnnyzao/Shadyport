@@ -1,10 +1,11 @@
-"""Leave a utility in hand for a weapon, ready and while it recharges, via player-controller input."""
+"""Switch weapons and throw consecutive smokes through player-controller input."""
 
 import argparse
 from pathlib import Path
 import socket
 import subprocess
 import tempfile
+import time
 
 from field_inventory import BAIA, YARD, ROOT, Probe, engine_editor
 from shadyport_editor import launch_game
@@ -19,17 +20,13 @@ def in_hand(probe):
         return False
 
 
-def exercise(probe, primary=0):
+def exercise(probe, primary=4):
     probe.run("state", timeout=180)
     probe.until(lambda s: s["ready"] and s["view"] == 0, "inventory ready")
-    if primary == 6:
-        # The road probe uses Baia coordinates. Stay on the Patio spawn floor.
-        probe.until(lambda s: s["vz"] == 0 and not s["sliding"], "grounded in Patio")
-    else:
-        probe.run("road")
+    # Use the actual spawn. The retired road fixture can put the player below the city.
+    probe.until(lambda s: s["vz"] == 0 and not s["sliding"], "grounded at spawn", 20)
+    probe.run("grenadekit yard" if primary == 6 else "grenadekit city")
     probe.run("supply 14")  # The large backpack opens the utility keys.
-    # Bind the actual Mist card. The old "utilities" fixture needs seven
-    # utility cards and fails on a yard kit with retired models removed.
     inventory = probe.tap("B")
     assert inventory["view"] == 1 and inventory["grenade"], inventory
     bound = probe.press("pack", inventory["grenade_cell"], "Three")
@@ -70,23 +67,23 @@ def exercise(probe, primary=0):
     leave("Two", 1)
     print("PASS / utilitário pronto: 1 e 2 sacam a arma", flush=True)
 
-    take()
-    for _ in range(20):
-        probe.tap("left")
-        try:
-            probe.run("thrown")
-            break
-        except AssertionError:
-            pass
-    else:
-        raise AssertionError("Mist was not thrown")
-    take()
-    probe.tap("left")
-    assert in_hand(probe), "a recharging utility must not be thrown"
-    leave("One", primary)
-    take()
-    leave("Two", 1)
-    print("PASS / utilitário em recarga: 1 e 2 sacam a arma", flush=True)
+    for remaining in (1, 0):
+        take()
+        deadline = time.monotonic() + 3
+        while in_hand(probe) and time.monotonic() < deadline:
+            probe.tap("left")
+        probe.run("thrown")
+        assert bool(probe.run("state")["hot3"]) == bool(remaining)
+        if remaining:
+            probe.run("grenadenext")
+            first = time.monotonic()
+    elapsed = time.monotonic() - first
+    assert elapsed < 5, elapsed
+    print(f"PASS / consecutive smokes in {elapsed:.2f}s without a countdown", flush=True)
+    probe.tap("Three")
+    assert not in_hand(probe)
+    assert not probe.tap("B")["grenade"]
+    print("PASS / smoke esgotada, atalho limpo", flush=True)
 
 
 def main():
@@ -118,7 +115,7 @@ def main():
             f"-abslog={folder / 'field.log'}", f"-ShadyportBayProbe={folder / 'field.cmd'}", "-ShadyportFieldTest",
         ], cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
         try:
-            exercise(Probe(process, folder), 6 if args.carry_layers else 0)
+            exercise(Probe(process, folder), 6 if args.carry_layers else 4)
         finally:
             if process.poll() is None:
                 process.terminate()

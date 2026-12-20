@@ -27,7 +27,6 @@
 namespace
 {
     const TCHAR* IDs[]={TEXT("Nevoa"),TEXT("Sismo"),TEXT("Lume"),TEXT("Breu"),TEXT("Farol"),TEXT("Alga"),TEXT("Eco")};
-    const double Recharge[]={12,16,14,16,10,16,10};
     // Time since activation. The same envelope drives the material and game rules.
     constexpr double Lifetime[]={30.,3.4,5.4,10.,12.,10.,9.};
     constexpr double Radius[]={245.,720.,1750.,260.,0.,320.,1800.};
@@ -153,7 +152,7 @@ void AShadyportCharacter::ServerUtility_Implementation(uint8 Slot)
     if ((Slot && !Caldeira::IsActive(Slot-1)) || Slot==Utility) return;
     const double Now=Clock();
     if (WindingUp()) return;
-    if (Slot && (!Eligible(*this) || Now<ThrowAt+.48 || (!Utility && EquipUntil>Now) || Now<UtilitySwitch+.075)) return;
+    if (Slot && (!Eligible(*this) || (!Utility && EquipUntil>Now) || Now<UtilitySwitch+.075)) return;
     if (const auto* Player=Cast<AShadyportPlayerController>(Controller); Slot && Player && !Player->CanSelectUtility(Slot)) return;
     PreparedUtility=HeldUtility=0;
     HoldStarted=-1.;
@@ -263,9 +262,8 @@ void AShadyportCharacter::ServerCast_Implementation(uint8 Slot)
     if (!HoldingThrow() || Slot!=HeldUtility || WindingUp()) return;
     HeldUtility=0;
     ForceNetUpdate();
-    if (!Caldeira::IsActive(Slot-1) || !Eligible(*this) || Now<EquipUntil || Now<ThrowAt+.6) return;
-    if (UtilityReady.Num()!=Caldeira::Count) UtilityReady.Init(0.,Caldeira::Count);
-    if (Now<UtilityReady[Slot-1] || WindingUp()) return;
+    if (!Caldeira::IsActive(Slot-1) || Utility!=Slot || !Eligible(*this) || Now<EquipUntil) return;
+    if (const auto* Player=Cast<AShadyportPlayerController>(Controller); Player && !Player->FieldReady() && !Player->CanSelectUtility(Slot)) return;
     // A quick tap still plays the pullback. A held grenade is already cocked.
     ThrowReleaseAt=FMath::Max(Now+ThrowForward,HoldStarted+ThrowWindup);
     HoldStarted=-1.;
@@ -284,6 +282,14 @@ void AShadyportCharacter::ReleaseUtility(uint8 Slot)
     const FVector AimDir=ThrowAim.Vector();
     AShadyportCloud* Cloud=GetWorld()->SpawnActor<AShadyportCloud>(HandPoint,AimDir.Rotation(),Args);
     if (!Cloud) return;
+    if (auto* Player=Cast<AShadyportPlayerController>(Controller); Player && Player->FieldReady() &&
+        !Player->ConsumeFieldSupply(ShadyportFieldGrid::UtilityBase+Slot-1))
+    {
+        Cloud->Destroy();
+        PreparedUtility=Utility=0;
+        ForceNetUpdate();
+        return;
+    }
     Cloud->ReleasedAt=Now;
     Cloud->Launch(*this,Slot-1,CastVelocity(*this,AimDir));
     Cloud->PlayThrowCue(HandPoint,false);
@@ -298,9 +304,8 @@ void AShadyportCharacter::ReleaseUtility(uint8 Slot)
     ThrowAt=Now;
     UpdateFacing();
     UE_LOG(LogTemp, Display, TEXT("GrenadeCast Yaw=%.2f Aim=%.2f Velocity=%s"),GetActorRotation().Yaw,ThrowAim.Yaw,*GetVelocity().ToString());
-    UtilityReady[Slot-1]=Now+Recharge[Slot-1];
     Utility=0;
-    EquipUntil=ServerReady=Now+.55;
+    ServerReady=Now+.55;
     ForceNetUpdate();
 }
 void AShadyportCharacter::UtilityTick()
@@ -379,7 +384,6 @@ void AShadyportCharacter::ResetUtilities()
     ThrowReleaseAt=-1.;
     ThrowPull=ThrowSwing=0.f;
     LastBurnTick=LastGasTick=ThrowAt=UtilitySwitch=LuredUntil=-10;
-    // Keep recharge times across a manual reset.
 }
 void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source,FVector Origin,uint8 Kind)
 {

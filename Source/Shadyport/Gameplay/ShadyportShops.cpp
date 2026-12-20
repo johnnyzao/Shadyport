@@ -1,4 +1,5 @@
 #include "ShadyportShops.h"
+#include "ShadyportProfile.h"
 #include "ShadyportEstaleiro.h"
 #include "ShadyportTradeRules.h"
 
@@ -78,5 +79,45 @@ int32 ShadyportShops::Worth(const FShadyportFieldItem& Item)
     return IsAmmo(Item.Kind) ? Unit*Item.Count/StackLimit(Item.Kind) : Unit*Item.Count;
 }
 
-// Contract only. C2 writes the purchase.
-ShadyportShops::EResult ShadyportShops::Buy(FShadyportProfile&,EShop,const FOffer&,bool) { return EResult::NotSold; }
+ShadyportShops::EResult ShadyportShops::Buy(FShadyportProfile& Profile,EShop Shop,const FOffer& Offer,bool bStash)
+{
+    if (Shop!=EShop::BlackMarket || !Profile.bHouse || !IsUtility(Offer.Kind)) return EResult::NotSold;
+    const int32 Cost=Price(Shop,Offer.Kind,Offer.Rarity);
+    if (Cost<=0 || Offer.Price!=Cost || Offer.Units!=1 || Offer.Rarity!=Describe(Offer.Kind).Rarity)
+        return EResult::NotSold;
+    if (Profile.Credits<Cost) return EResult::NoCredits;
+
+    auto& Items=bStash ? Profile.Stash : Profile.Pack;
+    if (const int32 Stack=FindStack(Items,{0,Offer.Kind}); Stack!=INDEX_NONE)
+        ++Items[Stack].Count;
+    else
+    {
+        // Grenades occupy one cell. The house has two contiguous pages of 30 cells.
+        int32 Id=1;
+        for (const auto* Grid : {&Profile.Pack,&Profile.Equipment,&Profile.Pouch,&Profile.Stash})
+            for (const auto& Entry:*Grid)
+            {
+                if (Entry.Id==MAX_int32) return EResult::NoSpace;
+                Id=FMath::Max(Id,Entry.Id+1);
+            }
+        FShadyportFieldItem Item{Id,Offer.Kind};
+        Item.Rarity=Offer.Rarity;
+        for (int32 Page=0;Page<(bStash ? 2 : 1);++Page)
+        {
+            const int32 Offset=Page*Capacity;
+            TArray<FShadyportFieldItem> Grid;
+            for (const auto& Entry:Items)
+                if (Entry.Cell>=Offset && Entry.Cell<Offset+Capacity)
+                    Grid.Add_GetRef(Entry).Cell-=Offset;
+            const int32 Cell=FirstFit(Grid,Item);
+            if (Cell==INDEX_NONE) continue;
+            Item.Cell=uint8(Offset+Cell);
+            Items.Add(Item);
+            Profile.Credits-=Cost;
+            return EResult::Ok;
+        }
+        return EResult::NoSpace;
+    }
+    Profile.Credits-=Cost;
+    return EResult::Ok;
+}

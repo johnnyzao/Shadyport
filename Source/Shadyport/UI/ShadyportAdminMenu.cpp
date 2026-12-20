@@ -534,7 +534,12 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
     }
 
     case CaldeiraUtility:
-        if (Runner.UtilityReady.IsValidIndex(Entry.Index)) Runner.UtilityReady[Entry.Index] = 0.0;
+        if (PC.FieldReady() && !PC.CanSelectUtility(uint8(Entry.Index+1)) &&
+            !PC.GrantHeistItem(uint8(ShadyportFieldGrid::UtilityBase+Entry.Index)))
+        {
+            Status = TEXT("No space in backpack");
+            break;
+        }
         Runner.ServerUtility(uint8(Entry.Index + 1));
         Status = FString::Printf(TEXT("Utility ready: %s"), *Entry.Name);
         break;

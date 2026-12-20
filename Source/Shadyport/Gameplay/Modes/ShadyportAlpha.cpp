@@ -85,7 +85,6 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
     using namespace ShadyportTrade;
     Applying=FieldApplying=Meals=0;
     Runner.Consuming=0;
-    Runner.UtilityReady.Reset();
     // A room fills the kit again for every life. Alone in the test zone, what a death took stays lost until a restart.
     const bool bFill=!bFieldReady || ShadyportAlpha::Active(GetWorld());
     const uint64 Left=Wallet.Carry;

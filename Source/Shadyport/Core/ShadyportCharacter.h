@@ -187,7 +187,6 @@ public:
     UPROPERTY(Replicated) double GasUntil = 0;
     UPROPERTY(Replicated) double BurnUntil = 0;
     UPROPERTY(Replicated) double ThrowAt = -10;
-    UPROPERTY(Replicated) TArray<double> UtilityReady;
     UFUNCTION(Server,Reliable) void ServerUtility(uint8 Slot);
     UFUNCTION(Server,Reliable) void ServerCast(uint8 Slot);
     void UtilityInput();

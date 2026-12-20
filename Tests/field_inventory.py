@@ -384,6 +384,7 @@ def exercise_container_hotbar(probe):
     probe.run("state", timeout=180)
     probe.until(lambda s: s["ready"] and s["view"] == 0, "inventory ready")
     probe.run("largepack")
+    probe.run("grenadekit city")
     probe.run("arm 2 -1 48")  # The kit has no spare weapon: keep a Brine in the backpack.
     probe.run("arm 4 -1 120")
     for place, view in (("house", 2), ("car", 3)):
@@ -778,7 +779,7 @@ def main():
                 probe.until(lambda s: s["ready"] and s["view"] == 0, "Bahia kit", 30)
                 probe.run("start")
                 ready = probe.tap("B")
-                assert ready["view"] == 1 and ready["grenade"] and ready["primary"], ready
+                assert ready["view"] == 1 and not ready["grenade"] and ready["primary"], ready
                 assert probe.tap("B")["view"] == 0
             if args.dual:
                 probe.run("state", timeout=180)

@@ -3,6 +3,8 @@
 
 #if !UE_BUILD_SHIPPING
 #include "ShadyportBlock.h"
+#include "ShadyportProfile.h"
+#include "ShadyportShops.h"
 #include "ShadyportFpsRules.h"
 #include "ShadyportGameMode.h"
 #include "ShadyportGameState.h"
@@ -959,6 +961,49 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         TestCar=AShadyportCar::Near(Runner);
         if (TestCar.IsValid()) { TestCar->Integrity=45; bOk=true; }
     }
+    else if (Verb==TEXT("grenadekit") && Parts.Num()==3 && Controller.FieldReady())
+    {
+        using namespace ShadyportFieldGrid;
+        using namespace ShadyportShops;
+        auto& Pack=FShadyportFieldProbeAccess::Pack(Controller);
+        const bool bYard=Parts[2]==TEXT("yard");
+        const auto Offers=Catalogue(EShop::BlackMarket);
+        bOk=true;
+        for (const auto Type:Caldeira::Active)
+        {
+            const uint8 Kind=UtilityBase+Type;
+            const int32 Limit=Type==Caldeira::Shock ? 1 : 2;
+            bOk&=StackLimit(Kind)==Limit && Units(Pack,Kind)==(bYard ? Limit : 0);
+            const auto* Offer=Offers.FindByPredicate([Kind](const FOffer& O){ return O.Kind==Kind; });
+            if (!Offer) { bOk=false; break; }
+            auto Profile=ShadyportProfile::Fresh();
+            bOk&=Offer->Price==1500 && Offer->Units==1 &&
+                Buy(Profile,EShop::BlackMarket,*Offer)==EResult::NotSold;
+            Profile.bHouse=true;
+            bOk&=Buy(Profile,EShop::Legal,*Offer)==EResult::NotSold;
+            for (int32 I=0;I<=Limit;++I) bOk&=Buy(Profile,EShop::BlackMarket,*Offer)==EResult::Ok;
+            bOk&=Profile.Pack.Num()==2 && Profile.Pack[0].Count==Limit && Profile.Pack[1].Count==1 &&
+                Profile.Credits==FShadyportProfile::StartCredits-1500*(Limit+1);
+            Profile.Credits=1499;
+            bOk&=Buy(Profile,EShop::BlackMarket,*Offer)==EResult::NoCredits && Profile.Credits==1499;
+            Profile.Credits=1500;
+            for (int32 I=0;I<2*Capacity;++I) Profile.Stash.Add(FShadyportFieldItem{100+I,Cash,uint8(I)});
+            bOk&=Buy(Profile,EShop::BlackMarket,*Offer,true)==EResult::NoSpace && Profile.Credits==1500;
+            Profile.Stash.Pop();
+            bOk&=Buy(Profile,EShop::BlackMarket,*Offer,true)==EResult::Ok && Profile.Stash.Last().Cell==2*Capacity-1;
+        }
+        // Seed the city input test only after proving the starting pack is empty of grenades.
+        if (bOk && Parts[2]==TEXT("city"))
+            bOk=AddUnits(Pack,UtilityBase,2,false,[World]{return World->GetAuthGameMode<AShadyportGameMode>()->AllocateFieldItem();});
+    }
+    else if (Verb==TEXT("grenadenext"))
+    {
+        const auto View=Controller.FieldView();
+        bOk=View.Hotbar.ContainsByPredicate([](const FItem& Item)
+            { return Item.UtilityIndex==Caldeira::Mist && Item.Count==1 && Item.Wait==0; });
+    }
+    else if (Verb==TEXT("idle")) bOk=Runner->Utility!=0 && !Runner->PreparingThrow();
+    else if (Verb==TEXT("thrown")) bOk=!Runner->Utility && !Runner->PreparingThrow() && Runner->ThrowAt>=0;
     else if (Verb==TEXT("utilities") && Controller.FieldReady())
     {
         Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);
@@ -966,7 +1011,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         const auto Initial=Controller.FieldView();
         for (const auto& Card:Initial.Pack)
             if (Card.UtilityIndex!=INDEX_NONE) Ids.Add(Card.Id);
-        if (Ids.Num()==7)
+        if (Ids.Num()==UE_ARRAY_COUNT(Caldeira::Active))
         {
             auto Bind=[&]()
             {
@@ -1006,7 +1051,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             bOk&=Bind()==Initial.UtilityCapacity;
             Controller.ServerFieldUse(Ids[0]);
             bOk&=Runner->Utility==1;
-            Controller.ServerFieldMove(0,Ids[4],uint8(EZone::Hotbar),0);
+            Controller.ServerFieldMove(0,Ids.Last(),uint8(EZone::Hotbar),0);
             bOk&=Controller.FieldView().UtilityCount==Initial.UtilityCapacity;
         }
     }

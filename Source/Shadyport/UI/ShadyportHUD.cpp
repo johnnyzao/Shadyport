@@ -530,15 +530,6 @@ void AShadyportHUD::DrawHUD()
                 }
     }
 
-    if (Caldeira::IsActive(P->Utility-1) && !bDriving && !bOwn && !bMap && !Menu->FieldOpen())
-    {
-        const int32 Slot=P->Utility-1;
-        const float T=Height-193;
-        const double Wait=P->UtilityReady.IsValidIndex(Slot)?P->UtilityReady[Slot]-Now:0;
-        FTambor{{Board}}.Band(CX,T,640,46,.8f);
-        Board.Label(Caldeira::Label(Slot),CX-181,T+23,20,Caldeira::Color(Slot),224);
-        Board.Label(Wait>0 ? FString::Printf(TEXT("%.1f s"),Wait):FString(TEXT("Ready")),CX+137,T+24,15,Ivory,88,true);
-    }
     const auto* LocalProfile=P->GetPlayerState<AShadyportPlayerState>();
     if (!bMap && !Menu->FieldOpen() && !bOwn && !bDriving && !FShadyportBlockShop::EmptyHands(*P) &&
         !(GS->bCity && LocalProfile && LocalProfile->Profile==ShadyportCity::Civil))

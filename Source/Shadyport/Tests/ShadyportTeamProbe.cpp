@@ -264,7 +264,6 @@ void AShadyportPlayerController::Probe()
                         It->StartLife(Base+FVector(Host ? 0 : 675,Host ? 0 : 75,0),FRotator::ZeroRotator);
                         It->ShieldUntil=0;
                         It->Armor=0;
-                        It->UtilityReady.Init(0.,Caldeira::Count);
                         if (auto* C=It->GetController()) C->SetControlRotation(FRotator(Host?-9:0,Host?0:180,0));
                     }
                     if (auto* D=GS->Block.Get())

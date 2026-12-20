@@ -94,7 +94,6 @@ void AShadyportCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME(AShadyportCharacter,BlindUntil);
     DOREPLIFETIME(AShadyportCharacter,GasUntil);
     DOREPLIFETIME(AShadyportCharacter,BurnUntil);
-    DOREPLIFETIME_CONDITION(AShadyportCharacter,UtilityReady,COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(AShadyportCharacter,Charge,COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(AShadyportCharacter,SpareCharge,COND_OwnerOnly);
     DOREPLIFETIME(AShadyportCharacter,ReloadUntil);

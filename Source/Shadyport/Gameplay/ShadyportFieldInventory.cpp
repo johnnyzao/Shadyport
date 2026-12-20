@@ -67,6 +67,19 @@ namespace
         else if (!Find(Grid,MissionId)) Insert(Grid,{MissionId,Case,0,false});
     }
 
+    void GiveTestZoneGrenades(UWorld& World,TArray<FShadyportFieldItem>& Pack)
+    {
+        const auto* State=World.GetGameState<AShadyportGameState>();
+        auto* Game=World.GetAuthGameMode<AShadyportGameMode>();
+        if (!Game || !State || State->bAlpha || !State->Block || !State->Block->Shop.bLab) return;
+        for (const auto Type:Caldeira::Active)
+        {
+            auto Item=NewItem(*Game,UtilityBase+Type,true);
+            Item.Count=StackLimit(Item.Kind);
+            Insert(Pack,Item);
+        }
+    }
+
     bool Bay(const UWorld* World)
     {
         const auto* State=World ? World->GetGameState<AShadyportGameState>() : nullptr;
@@ -158,11 +171,12 @@ void AShadyportGameMode::SpawnFieldCaches()
 bool AShadyportPlayerController::CanSelectUtility(uint8 Slot) const
 {
     if (!Caldeira::IsActive(Slot-1)) return false;
-    if (!bFieldReady || AdminMode()) return true;
-    for (const auto& Item:FieldPack)
-        if (Item.Kind==UtilityBase+Slot-1)
-            return FieldAuthorityMode==Mode(EMode::Player) || FieldShortcuts.Contains(Item.Id);
-    return false;
+    if (!bFieldReady) return AdminMode() && !Bay(GetWorld());
+    return FieldPack.ContainsByPredicate([&](const FShadyportFieldItem& Item)
+    {
+        return Item.Kind==UtilityBase+Slot-1 && Item.Count>0 &&
+            (AdminMode() || FieldAuthorityMode==Mode(EMode::Player) || FieldShortcuts.Contains(Item.Id));
+    });
 }
 
 void AShadyportPlayerController::ResetPatioInventory(AShadyportCharacter& Runner)
@@ -179,8 +193,7 @@ void AShadyportPlayerController::ResetPatioInventory(AShadyportCharacter& Runner
         EquipAlpha(Runner);
         return;
     }
-    for (const auto Grenade:Caldeira::Active)
-        Insert(FieldPack,NewItem(*GetWorld()->GetAuthGameMode<AShadyportGameMode>(),UtilityBase+Grenade,true));
+    GiveTestZoneGrenades(*GetWorld(),FieldPack);
     bFieldReady=true;
     SyncFieldPack(Runner);
 }
@@ -265,8 +278,7 @@ void AShadyportPlayerController::BeginField(AShadyportCharacter& Runner)
     const auto* Identity=Runner.GetPlayerState<AShadyportPlayerState>();
     if (!Game || !Identity) return;
     FieldShortcuts.Init(0,HotbarSize(Wallet.Pack));
-    for (const auto Grenade:Caldeira::Active)
-        Insert(FieldPack,NewItem(*GetWorld()->GetAuthGameMode<AShadyportGameMode>(),UtilityBase+Grenade,true));
+    GiveTestZoneGrenades(*GetWorld(),FieldPack);
     if (Identity->Profile!=ShadyportCity::Civil)
     {
         FShadyportFieldItem Primary=NewItem(*Game,WeaponBase+StartRifle,true);
@@ -585,24 +597,35 @@ bool AShadyportPlayerController::FieldOwnsDesign(uint8 Design) const
 
 bool AShadyportPlayerController::ConsumeFieldSupply(int32 Kind)
 {
-    auto& Holder=Find(FieldPouch,FieldApplying) ? FieldPouch : FieldPack;
-    auto* P=Find(Holder,FieldApplying);
-    if (!P || P->Kind!=Kind || P->bPersonal) return false;
+    const bool bGrenade=Kind>=UtilityBase && Kind<UtilityBase+Caldeira::Count && IsUtility(uint8(Kind));
+    int32 Id=FieldApplying;
+    if (bGrenade)
+    {
+        // Throws are independent of any medical item being applied.
+        const auto Matches=[Kind](const FShadyportFieldItem& Item){ return Item.Kind==Kind && Item.Count>0; };
+        const auto* Stack=FieldPack.FindByPredicate([&](const FShadyportFieldItem& Item)
+            { return Matches(Item) && FieldShortcuts.Contains(Item.Id); });
+        if (!Stack) Stack=FieldPack.FindByPredicate(Matches);
+        if (!Stack) return false;
+        Id=Stack->Id;
+    }
+    auto& Holder=Find(FieldPouch,Id) ? FieldPouch : FieldPack;
+    auto* P=Find(Holder,Id);
+    if (!P || P->Kind!=Kind || (!bGrenade && P->bPersonal)) return false;
+    if (!bGrenade) FieldApplying=0;
     if (P->Count>1)
     {
         --P->Count;
-        FieldApplying=0;
         ForceNetUpdate();
         return true;
     }
-    // Cocaine keeps its hotbar slot while another bag is carried, so the slot can count down to the next dose.
+    // Keep the countdown on the same shortcut while another stack is carried.
     const auto Carried=FieldCarried();
-    const FShadyportFieldItem* Next=Kind==ShadyportTrade::Cocaine ? Carried.FindByPredicate([&](const FShadyportFieldItem& Item)
-        { return Item.Kind==Kind && Item.Id!=FieldApplying && !FieldShortcuts.Contains(Item.Id); }) : nullptr;
+    const FShadyportFieldItem* Next=(bGrenade || Kind==ShadyportTrade::Cocaine) ? Carried.FindByPredicate([&](const FShadyportFieldItem& Item)
+        { return Item.Kind==Kind && Item.Id!=Id && !FieldShortcuts.Contains(Item.Id); }) : nullptr;
     const int32 NextId=Next ? Next->Id : 0;
-    for (int32& Key : FieldShortcuts) if (Key==FieldApplying) Key=NextId;
-    Remove(Holder,FieldApplying);
-    FieldApplying=0;
+    for (int32& Key : FieldShortcuts) if (Key==Id) Key=NextId;
+    Remove(Holder,Id);
     ForceNetUpdate();
     return true;
 }
@@ -644,7 +667,7 @@ bool AShadyportPlayerController::HasHeistGold() const
 
 bool AShadyportPlayerController::GrantHeistItem(uint8 Kind)
 {
-    if (!HasAuthority() || !bFieldReady || (Kind<100 && Kind!=ShadyportFieldGrid::Silk && Kind!=ShadyportFieldGrid::Watch) || Kind==109 || Kind>137) return false;
+    if (!HasAuthority() || !bFieldReady || (Kind<100 && !IsUtility(Kind) && Kind!=ShadyportFieldGrid::Silk && Kind!=ShadyportFieldGrid::Watch) || Kind==109 || Kind>137) return false;
     auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
     if (!Game || !AddUnits(FieldPack,Kind,1,false,[Game]{return Game->AllocateFieldItem();})) return false;
     ForceNetUpdate();

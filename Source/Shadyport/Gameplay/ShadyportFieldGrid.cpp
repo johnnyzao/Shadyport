@@ -262,6 +262,7 @@ int32 ShadyportFieldGrid::Used(const TArray<FShadyportFieldItem>& Items)
 
 int32 ShadyportFieldGrid::StackLimit(uint8 Kind)
 {
+    if (IsUtility(Kind)) return Kind==UtilityBase+Caldeira::Shock ? 1 : 2;
     if (Kind==Cash) return CashStack;
     if (Kind==100) return 5;
     if (IsAmmo(Kind)) return Ammunition[Kind-AmmoBase].Stack;
