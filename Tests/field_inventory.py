@@ -583,15 +583,27 @@ def exercise_pouch(probe, capture):
         hover, _ = probe.drag("pack", 1, "pouch", 1)
         assert hover["dragged"] and hover["can_drop"], hover
         probe.run(f"pouchcount {spaces} 1")
-        # Ctrl + click sends an object in and out.
-        probe.key("LeftControl", True)
+        # A single bandage stack blocks a two-cell kit in the smallest pouch.
+        if grade == 0:
+            hover, _ = probe.drag("pack", 2, "pouch", 0)
+            assert hover["dragged"] and not hover["can_drop"], hover
         probe.click("pack", 2)
-        probe.run(f"pouchcount {spaces} 2")
-        probe.click("pouch", 0)
+        probe.run(f"pouchcount {spaces} {1 if grade == 0 else 2}")
+        probe.click("pouch", 1)
+        probe.run(f"pouchcount {spaces} {0 if grade == 0 else 1}")
+        if grade == 0:
+            probe.click("pack", 2)
+            probe.run("pouchcount 2 1")
+        probe.point("pack", 29)
+        time.sleep(.5)
+        probe.screenshot(capture, f"Pouch-{name}-Medkit")
+        # Either half of the kit returns the whole stack.
+        probe.click("pouch", 1 if grade == 0 else 3)
+        probe.run(f"pouchcount {spaces} 0")
+        probe.key("LeftControl", True)
+        probe.click("pack", 0)
         probe.key("LeftControl", False)
         probe.run(f"pouchcount {spaces} 1")
-        probe.drag("pack", 0, "pouch", 0)
-        probe.run(f"pouchcount {spaces} 2")
         probe.point("pack", 29)
         time.sleep(.5)
         probe.screenshot(capture, f"Pouch-{name}")

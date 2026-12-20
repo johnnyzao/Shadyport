@@ -37,7 +37,7 @@ namespace
         {TEXT("Medkit"),2,2,1},
         {TEXT("Cocaine"),3,1,1},
         {TEXT("Armor plate"),0,1,1},
-        {TEXT("Self-revive while knocked"),5,1,1},
+        {TEXT("Self-revive while knocked"),5,2,1},
         {TEXT("Painkillers"),1,1,1}
     };
     static_assert(UE_ARRAY_COUNT(TradeTraits)==ShadyportTrade::Count);
@@ -47,9 +47,9 @@ namespace
     static_assert(ShadyportFieldGrid::Epic+ShadyportFieldGrid::PouchCount==ShadyportFieldGrid::RarityCount);
 
     constexpr const TCHAR* PouchDetails[]={
-        TEXT("Keeps 2 consumables when you die"),
-        TEXT("Keeps 4 consumables when you die"),
-        TEXT("Keeps 6 consumables when you die")
+        TEXT("Keeps 2 slots of consumables when you die"),
+        TEXT("Keeps 4 slots of consumables when you die"),
+        TEXT("Keeps 6 slots of consumables when you die")
     };
     static_assert(UE_ARRAY_COUNT(PouchDetails)==ShadyportFieldGrid::PouchCount);
     static_assert(ShadyportFieldGrid::WeaponBase+Estaleiro::Count<=ShadyportFieldGrid::Silk);
@@ -257,11 +257,34 @@ bool ShadyportFieldGrid::FitsPouch(uint8 Kind)
     return IsAmmo(Kind) || (Kind>=ShadyportTrade::Estiva && Kind<ShadyportTrade::Count);
 }
 
-int32 ShadyportFieldGrid::FreePouchSpace(const TArray<FShadyportFieldItem>& Pouch,int32 Spaces)
+int32 ShadyportFieldGrid::PouchSize(uint8 Kind)
 {
-    for (int32 Cell=0;Cell<Spaces;++Cell)
-        if (!Pouch.ContainsByPredicate([Cell](const FShadyportFieldItem& Present){ return Present.Cell==Cell; })) return Cell;
-    return INDEX_NONE;
+    const auto Shape=Traits(Kind);
+    return Shape.Width*Shape.Height;
+}
+
+bool ShadyportFieldGrid::FitsPouchLimits(const TArray<FShadyportFieldItem>& Pouch,int32 Spaces)
+{
+    if (Spaces<0 || Spaces>PouchCapacity || Spaces%2) return false;
+    for (const auto& Item : Pouch)
+    {
+        if (!FitsPouch(Item.Kind) || Item.Count<1 || Item.Count>StackLimit(Item.Kind)) return false;
+        Spaces-=PouchSize(Item.Kind);
+    }
+    return Spaces>=0;
+}
+
+// Columns run top to bottom. Fill complete columns before placing single cells.
+void ShadyportFieldGrid::CompactPouch(TArray<FShadyportFieldItem>& Pouch)
+{
+    int32 Cell=0;
+    for (int32 Size : {2,1})
+        for (auto& Item : Pouch)
+            if (PouchSize(Item.Kind)==Size)
+            {
+                Item.Cell=uint8(Cell);
+                Cell+=Size;
+            }
 }
 
 int32 ShadyportFieldGrid::FindPouchStack(const TArray<FShadyportFieldItem>& Pouch,const FShadyportFieldItem& Item,int32 Cell)
@@ -269,16 +292,62 @@ int32 ShadyportFieldGrid::FindPouchStack(const TArray<FShadyportFieldItem>& Pouc
     return Pouch.IndexOfByPredicate([&](const FShadyportFieldItem& Present)
     {
         return Present.Id!=Item.Id && Present.Kind==Item.Kind && Present.Count<StackLimit(Item.Kind) &&
-            (Cell==INDEX_NONE || Present.Cell==Cell);
+            (Cell==INDEX_NONE || (Cell>=Present.Cell && Cell<Present.Cell+PouchSize(Present.Kind)));
     });
+}
+
+bool ShadyportFieldGrid::PlaceInPouch(TArray<FShadyportFieldItem>& Pouch,int32 Spaces,FShadyportFieldItem Item,int32 Cell)
+{
+    if (!FitsPouch(Item.Kind) || Cell<INDEX_NONE || Cell>=Spaces || !FitsPouchLimits(Pouch,Spaces)) return false;
+    const int32 Size=PouchSize(Item.Kind);
+    auto Next=Pouch;
+    auto* Inside=Next.FindByPredicate([&](const auto& P){return P.Id==Item.Id;});
+    if (Inside && (Inside->Kind!=Item.Kind || Inside->Count!=Item.Count || Cell==INDEX_NONE)) return false;
+    if (Cell==INDEX_NONE)
+    {
+        for (int32 I=0;I<Spaces;I+=Size)
+            if (PlaceInPouch(Pouch,Spaces,Item,I)) return true;
+        Next.Add(Item);
+        if (!FitsPouchLimits(Next,Spaces)) return false;
+        CompactPouch(Next);
+    }
+    else
+    {
+        if (Size==2) Cell-=Cell%2;
+        if (Inside)
+        {
+            for (auto& P : Next)
+                if (P.Id!=Item.Id && Cell>=P.Cell && Cell<P.Cell+PouchSize(P.Kind))
+                    P.Cell=uint8(PouchSize(P.Kind)==2 ? Inside->Cell/2*2 : Inside->Cell);
+            Inside->Cell=uint8(Cell);
+        }
+        else
+        {
+            Item.Cell=uint8(Cell);
+            Next.Add(Item);
+        }
+        if (!FitsPouchLimits(Next,Spaces)) return false;
+        int32 Used=0;
+        for (const auto& P : Next)
+        {
+            const int32 N=PouchSize(P.Kind);
+            if (P.Cell+N>Spaces || (N==2 && P.Cell%2)) return false;
+            const int32 Mask=((1<<N)-1)<<P.Cell;
+            if (Used&Mask) return false;
+            Used|=Mask;
+        }
+    }
+    Pouch=MoveTemp(Next);
+    return true;
 }
 
 bool ShadyportFieldGrid::CanPouch(const TArray<FShadyportFieldItem>& Pouch,int32 Spaces,const FShadyportFieldItem& Item,int32 Cell)
 {
-    if (Cell<0 || Cell>=Spaces || !FitsPouch(Item.Kind)) return false;
-    if (Pouch.ContainsByPredicate([&Item](const FShadyportFieldItem& Present){ return Present.Id==Item.Id; })) return true;
-    return !Pouch.ContainsByPredicate([Cell](const FShadyportFieldItem& Present){ return Present.Cell==Cell; }) ||
-        FindPouchStack(Pouch,Item,Cell)!=INDEX_NONE;
+    if (Cell<0 || Cell>=Spaces || !FitsPouch(Item.Kind) || Item.Count<1 || Item.Count>StackLimit(Item.Kind) ||
+        !FitsPouchLimits(Pouch,Spaces)) return false;
+    if (FindPouchStack(Pouch,Item,Cell)!=INDEX_NONE) return true;
+    auto Next=Pouch;
+    return PlaceInPouch(Next,Spaces,Item,Cell);
 }
 
 bool ShadyportFieldGrid::AddUnits(TArray<FShadyportFieldItem>& Items,uint8 Kind,int32 Units,bool bPersonal,TFunctionRef<int32()> NextId)

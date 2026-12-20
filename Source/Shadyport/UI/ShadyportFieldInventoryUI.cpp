@@ -75,6 +75,11 @@ namespace
         return Items.FindByPredicate([Index](const FItem& I){return I.Id && I.Cell==Index;});
     }
 
+    const FItem* AtPouchCell(const TArray<FItem>& Items,int32 Index)
+    {
+        return Items.FindByPredicate([Index](const FItem& I){return I.Id && Index>=I.Cell && Index<I.Cell+I.Width*I.Height;});
+    }
+
     const FItem* AtCell(const TArray<FItem>& Items,int32 Index)
     {
         return Items.FindByPredicate([Index](const FItem& I)
@@ -181,6 +186,14 @@ namespace
         }
 
         // Mounts[3] is the backpack worn, which is not an equipment slot.
+        FArea PouchArea(int32 Cell,const FItem& I) const
+        {
+            const bool Pair=I.Width*I.Height==2;
+            FArea A=Spaces[Pair ? Cell/2*2 : Cell];
+            if (Pair) A.H=Pouch.H;
+            return A;
+        }
+
         const FArea& Slot(int32 Cell) const
         {
             return Cell==ShadyportFieldGrid::PouchMount ? Pouch : Mounts[FMath::Clamp(Cell,0,2)];
@@ -200,7 +213,7 @@ namespace
             for (int32 I=0;I<V.PouchSpaces && I<ShadyportFieldGrid::PouchCapacity;++I)
                 if (Spaces[I].Contains(Point))
                 {
-                    const auto* P=AtSlot(V.Pouch,I);
+                    const auto* P=AtPouchCell(V.Pouch,I);
                     return {EZone::Pouch,I,P ? P->Id : 0};
                 }
             for (int32 I=0;I<=ShadyportFieldGrid::PouchMount;++I)
@@ -227,7 +240,7 @@ namespace
             if (Find(V.Pack,I.Id)) return CellArea(PackGrid,I.Cell,G,I.Width,I.Height);
             if (V.Mode!=EMode::Player && Find(V.External,I.Id)) return CellArea(ExternalGrid,I.Cell,G,I.Width,I.Height);
             if (Find(V.Equipment,I.Id)) return Slot(I.Cell);
-            if (Find(V.Pouch,I.Id)) return Spaces[FMath::Clamp(I.Cell,0,ShadyportFieldGrid::PouchCapacity-1)];
+            if (Find(V.Pouch,I.Id)) return PouchArea(FMath::Clamp(I.Cell,0,ShadyportFieldGrid::PouchCapacity-1),I);
             return Keys[FMath::Clamp(I.Cell,0,MaxKeys-1)];
         }
     };
@@ -624,10 +637,10 @@ namespace
         return Total;
     }
 
-    int32 Occupied(const TArray<FItem>& Items)
+    int32 Occupied(const TArray<FItem>& Items,bool bCells=false)
     {
         int32 Count=0;
-        for (const auto& I:Items) if (I.Id) ++Count;
+        for (const auto& I:Items) if (I.Id) Count+=bCells ? I.Width*I.Height : 1;
         return Count;
     }
 
@@ -771,7 +784,7 @@ namespace
         // The pouch worn and what it protects. The spaces this pouch does not have are crossed out.
         const float PouchSub=L.PouchY+18*S+8.5f*S;
         B.DrawLabel(Caps(TEXT("Pouch")),L.Mounts[0].X,PouchSub,17*S,White,L.Mounts[0].W*.6f,0,EFace::Title,0);
-        B.DrawLabel(FString::Printf(TEXT("%d / %d"),Occupied(V.Pouch),V.PouchSpaces),L.Mounts[0].X+L.Mounts[0].W,PouchSub,
+        B.DrawLabel(FString::Printf(TEXT("%d / %d"),Occupied(V.Pouch,true),V.PouchSpaces),L.Mounts[0].X+L.Mounts[0].W,PouchSub,
             15*S,Pale,0,2,EFace::Label,60);
         const bool PouchHover=!V.Dragged && Over.Zone==EZone::Equipment && Over.Cell==ShadyportFieldGrid::PouchMount;
         if (const auto* I=AtSlot(V.Equipment,ShadyportFieldGrid::PouchMount)) Tile(B,V,L,L.Pouch,*I,PouchHover,true);
@@ -780,7 +793,10 @@ namespace
         {
             const bool SpaceHover=!V.Dragged && Over.Zone==EZone::Pouch && Over.Cell==N;
             if (N>=V.PouchSpaces) Locked(L.Spaces[N]);
-            else if (const auto* I=AtSlot(V.Pouch,N)) Tile(B,V,L,L.Spaces[N],*I,SpaceHover,true);
+            else if (const auto* I=AtPouchCell(V.Pouch,N))
+            {
+                if (I->Cell==N) Tile(B,V,L,L.PouchArea(N,*I),*I,!V.Dragged && Over.Zone==EZone::Pouch && Over.Id==I->Id,true);
+            }
             else Plain(L.Spaces[N],SpaceHover);
         }
 
@@ -866,7 +882,7 @@ namespace
         if (!I) return;
         if (Over.Zone==EZone::Hotbar) Highlight(B,L,L.Keys[Over.Cell],V.bCanDrop);
         else if (Over.Zone==EZone::Equipment) Highlight(B,L,L.Slot(Over.Cell),V.bCanDrop);
-        else if (Over.Zone==EZone::Pouch) Highlight(B,L,L.Spaces[Over.Cell],V.bCanDrop);
+        else if (Over.Zone==EZone::Pouch) Highlight(B,L,L.PouchArea(Over.Cell,*I),V.bCanDrop);
         else if (Over.Zone==EZone::Pack || Over.Zone==EZone::External)
         {
             const auto& Grid=Over.Zone==EZone::Pack ? L.PackGrid : L.ExternalGrid;

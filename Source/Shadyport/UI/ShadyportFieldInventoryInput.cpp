@@ -238,7 +238,7 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
             // Equipping only works with the backpack alone (the server refuses it with a container open).
             else if (Target.Zone==EZone::Equipment)
                 V.bCanDrop=V.Mode==EMode::Player && (Target.Cell==2 ? IsVest(Item->Kind) :
-                    Target.Cell==PouchMount ? IsPouch(Item->Kind) : IsWeapon(Item->Kind));
+                    Target.Cell==PouchMount ? IsPouch(Item->Kind) && FitsPouchLimits(FieldPouch,PouchSpaces(Item->Kind)) : IsWeapon(Item->Kind));
             else if (Target.Zone==EZone::Pouch) V.bCanDrop=CanPouch(FieldPouch,V.PouchSpaces,*Item,Target.Cell);
             else if (Target.Zone==EZone::Hotbar)
                 V.bCanDrop=Find(FieldExternal,FieldPressed) ? CanTakeToShortcut(FieldShortcuts,FieldPack,*Item,Target.Cell) :
@@ -525,9 +525,17 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Hotbar),Target.Cell);
     else if (Target.Id)
     {
-        // Inventory study 01: one click moves the object. With a container open it swaps sides (equipment goes
-        // back to the backpack); with only the backpack, weapons and vests go on or off. Anything else is only
-        // selected, for Enter, the right button or a shortcut key.
+        if (FieldLocalMode==Mode(EMode::Player) && bPouchMove)
+        {
+            const auto* InPack=Find(FieldPack,Target.Id);
+            if (Target.Zone==EZone::Pouch || (InPack && FitsPouch(InPack->Kind)))
+            {
+                FieldSelected=0;
+                TransferCue(this);
+                ServerFieldMove(FieldRequest,Target.Id,Zone(InPack ? EZone::Pouch : EZone::Pack),INDEX_NONE);
+                return true;
+            }
+        }
         FieldSelected=Target.Id;
         const auto* Packed=FindCarried(Target.Id);
         const bool Moves=FieldLocalMode!=Mode(EMode::Player) || !Packed || IsWeapon(Packed->Kind) || IsVest(Packed->Kind) ||

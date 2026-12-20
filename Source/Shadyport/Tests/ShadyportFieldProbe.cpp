@@ -683,11 +683,22 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             const int32 Spaces=2*(Grade+1);
             Pack.Reset();
             Controller.GrantFieldPouch(Grade);
-            Give(Pack,Seringa,Spaces+1);
             Move(IdOf(Pack,Kind),EZone::Equipment);
             Check(TEXT("worn"),IdOf(Worn,Kind) && Controller.FieldPouchSpaces()==Spaces);
-            for (int32 I=Pouch.Num();I<=Spaces;++I) Move(IdOf(Pack,Seringa),EZone::Pouch);
-            Check(TEXT("spaces"),Pouch.Num()==Spaces && IdOf(Pack,Seringa));
+            Pouch.Reset();
+            for (int32 I=0;I<=Spaces/2;++I)
+            {
+                Give(Pack,Posto,StackLimit(Posto));
+                Move(IdOf(Pack,Posto),EZone::Pouch);
+            }
+            Check(TEXT("two slots per stack"),Pouch.Num()==Spaces/2 && Units(Pack,Posto)==StackLimit(Posto));
+            Pouch.Reset();
+            for (int32 I=0;I<Spaces;++I)
+            {
+                Give(Pack,Dobra,StackLimit(Dobra));
+                Move(IdOf(Pack,Dobra),EZone::Pouch);
+            }
+            Check(TEXT("spaces"),Pouch.Num()==Spaces && IdOf(Pack,Posto));
             Move(IdOf(Worn,Kind),EZone::Pack);
             Check(TEXT("full pouch stays on"),IdOf(Worn,Kind) && Pouch.Num()==Spaces);
         }
@@ -712,15 +723,18 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             if (!Pouch.IsEmpty() || Pack.Num()!=1) UE_LOG(LogTemp,Error,TEXT("SHADYPORT_POUCH kind %d"),Kind);
             Check(TEXT("refused"),Pouch.IsEmpty() && Pack.Num()==1);
         }
+        Pack.Reset();
+        Controller.GrantFieldPouch(2);
+        Move(IdOf(Pack,PouchBase+2),EZone::Equipment);
+        Check(TEXT("gold capacity"),Controller.FieldPouchSpaces()==6);
         const int32 Accepted[]={ShadyportTrade::Estiva,ShadyportTrade::Fonte,Dobra,ShadyportTrade::Conserva,Posto,ShadyportTrade::Cocaine,Plate,Seringa,ShadyportTrade::Pills,
             AmmoBase,AmmoBase+1,AmmoBase+2,AmmoBase+3,AmmoBase+4};
         for (const int32 Kind : Accepted)
         {
-            // The medkit takes two cells of the backpack and one space here: the neighbour stays free.
             Pack.Reset();
             Pouch.Reset();
-            Give(Pouch,Seringa,1);
-            Pouch[0].Cell=1;
+            Give(Pouch,Kind==ShadyportTrade::Fonte ? ShadyportTrade::Conserva : ShadyportTrade::Fonte,1);
+            Pouch[0].Cell=2;
             Give(Pack,uint8(Kind),1);
             Move(IdOf(Pack,Kind),EZone::Pouch,0);
             if (Pouch.Num()!=2) UE_LOG(LogTemp,Error,TEXT("SHADYPORT_POUCH kind %d"),Kind);
@@ -746,7 +760,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         {
             const int32 Moved=Pouch[0].Id;
             Move(Moved,EZone::Pouch,0);
-            Check(TEXT("traded places"),Pouch[0].Cell==0 && Pouch[1].Cell==1);
+            Check(TEXT("traded places"),Pouch[0].Cell==0 && Pouch[1].Cell==2);
             Move(Moved,EZone::Pouch,2);
             Check(TEXT("outside the spaces"),Pouch[0].Cell==0);
         }
@@ -791,7 +805,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         Own(ShadyportTrade::Unit(Posto)*2+ShadyportTrade::Unit(Seringa)+ShadyportTrade::Unit(Plate)*3);
         Give(Pack,Rounds,50);
         Give(Pack,Cash,9000);
-        Controller.GrantFieldPouch(2);
+        Controller.GrantFieldPouch(0);
         Move(IdOf(Pack,Plate),EZone::Pouch);
         Controller.ServerFieldAccess(0,0,nullptr);
         Check(TEXT("value"),Controller.FieldLootValue()==9000);
@@ -804,11 +818,11 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         };
         const int32 Before=Boxes();
         Game->Eliminate(Runner);
-        Check(TEXT("death"),Runner->Out() && !Controller.Wallet.Carry && IdOf(Worn,PouchBase) && Units(Pouch,Plate)==3 && Pouch.Num()==1 &&
-            !IdOf(Pack,Posto) && !IdOf(Pack,Seringa) && !IdOf(Pack,Rounds) && !IdOf(Pack,Cash) && !IdOf(Pack,PouchBase+2));
+        Check(TEXT("death"),Runner->Out() && !Controller.Wallet.Carry && IdOf(Worn,PouchBase+2) && Units(Pouch,Plate)==3 && Pouch.Num()==1 &&
+            !IdOf(Pack,Posto) && !IdOf(Pack,Seringa) && !IdOf(Pack,Rounds) && !IdOf(Pack,Cash) && !IdOf(Pack,PouchBase));
         Check(TEXT("dropped once"),Boxes()==Before+1);
         Game->ResetRunner(Runner,true);
-        Check(TEXT("respawn"),!Runner->Out() && IdOf(Worn,PouchBase) && Units(Pouch,Plate)==3 && !Controller.Wallet.Carry &&
+        Check(TEXT("respawn"),!Runner->Out() && IdOf(Worn,PouchBase+2) && Units(Pouch,Plate)==3 && !Controller.Wallet.Carry &&
             !IdOf(Pack,Posto) && !IdOf(Pack,Seringa));
     }
     else if (Verb==TEXT("pouchheal") && Parts.Num()==3 && Controller.FieldReady() && !Controller.FieldOpen())
@@ -823,7 +837,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             FShadyportFieldProbeAccess::Pack(Controller).Reset();
             Pouch.Reset();
             Pouch.Add({920001,ShadyportTrade::Dobra,0,false,0,0,2});
-            Pouch.Add({920002,ShadyportTrade::Seringa,1,false});
+            Pouch.Add({920002,ShadyportTrade::Seringa,2,false});
             Runner->HP=50;
             Controller.ServerFieldUse(920001);
             bOk=Controller.Applying==ShadyportTrade::Dobra;

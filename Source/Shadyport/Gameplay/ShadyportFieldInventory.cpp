@@ -620,6 +620,9 @@ void AShadyportPlayerController::MoveToFieldPouch(AShadyportCharacter& Runner,TA
     if (!Spaces) { CityNotice(TEXT("Equip a pouch first")); return; }
     if (!FitsPouch(Item.Kind)) { CityNotice(TEXT("The pouch only takes consumables")); return; }
     if (Cell<INDEX_NONE || Cell>=Spaces || (bInside && Cell==INDEX_NONE)) return;
+    const auto* Current=Find(Source,Item.Id);
+    if (!Current || !(*Current==Item) || Item.Count<1 || Item.Count>StackLimit(Item.Kind) ||
+        !FitsPouchLimits(FieldPouch,Spaces) || (!bInside && Find(FieldPouch,Item.Id))) return;
     const bool bOwned=Item.bPersonal;
     const int32 Whole=Item.Count;
     if (bOwned && ShadyportTrade::Amount(Wallet.Carry,Item.Kind)<Whole) return;
@@ -648,25 +651,14 @@ void AShadyportPlayerController::MoveToFieldPouch(AShadyportCharacter& Runner,TA
     int32 Left=Item.Count;
     if (Left && (!bJoined || Cell==INDEX_NONE))
     {
-        if (Cell==INDEX_NONE) Cell=FreePouchSpace(FieldPouch,Spaces);
-        auto* Other=FieldPouch.FindByPredicate([Cell](const FShadyportFieldItem& Entry){ return Entry.Cell==Cell; });
-        if (bInside)
+        if (PlaceInPouch(FieldPouch,Spaces,Item,Cell))
         {
-            // Two objects of the pouch trade places.
-            if (Other) Other->Cell=Item.Cell;
-            Find(FieldPouch,Item.Id)->Cell=uint8(Cell);
-        }
-        else if (Cell!=INDEX_NONE && !Other)
-        {
-            // The object keeps its identity and its key.
-            Remove(Source,Item.Id);
-            Item.Cell=uint8(Cell);
-            FieldPouch.Add(Item);
+            if (!bInside) Remove(Source,Item.Id);
             Left=0;
         }
         else if (!bJoined)
         {
-            CityNotice(FieldPouch.Num()>=Spaces ? TEXT("The pouch is full") : TEXT("The item does not fit there"));
+            CityNotice(Cell==INDEX_NONE ? TEXT("Not enough space in the pouch") : TEXT("The item does not fit there"));
             return;
         }
     }
@@ -900,7 +892,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         if (Item.Cell==Cell && Source==Destination) return;
         const auto* Identity=Runner->GetPlayerState<AShadyportPlayerState>();
         if (!Identity || (Identity->Profile==ShadyportCity::Civil && IsWeapon(Item.Kind))) return;
-        if (IsPouch(Item.Kind) && FieldPouch.Num()>PouchSpaces(Item.Kind))
+        if (IsPouch(Item.Kind) && !FitsPouchLimits(FieldPouch,PouchSpaces(Item.Kind)))
         {
             CityNotice(TEXT("Your items do not fit in that pouch"));
             return;
@@ -942,7 +934,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             // A smaller pouch closes up the gaps between the objects.
             const int32 Spaces=PouchSpaces(Item.Kind);
             if (FieldPouch.ContainsByPredicate([Spaces](const FShadyportFieldItem& P){return P.Cell>=Spaces;}))
-                for (int32 I=0;I<FieldPouch.Num();++I) FieldPouch[I].Cell=uint8(I);
+                CompactPouch(FieldPouch);
         }
         if (IsVest(Item.Kind))
         {
