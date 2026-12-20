@@ -87,7 +87,7 @@ namespace ShadyportDriving
     {
         return closing>0 ? closing*(closing>170.f ? .565f : .5f) : 0.f;
     }
-    // Mass is relative to the Maré GT. All distances are in cm.
+    // Mass is relative to a standard supercar. All distances are in cm.
     constexpr float HalfLength=222.f,HalfWidth=107.f;
     struct Body
     {

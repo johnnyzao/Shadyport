@@ -280,27 +280,16 @@ void AShadyportCar::WreckBurst_Implementation()
 
 void AShadyportCar::UpdateBodyDamage(float Dt)
 {
-    if (FleetVariant) UpdateFleetDamage();
+    UpdateFleetDamage();
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
-    // Coalesce consecutive GT mesh builds during sustained contact. Always
-    // flush resets, window breaks and the latest shape after the cooldown.
-    DentCooldown=Dt>0.f ? FMath::Max(0.f,DentCooldown-Dt) : 0.f;
-    const bool ShapeChanged=VisibleDents!=Crumple || VisibleSideFolds!=SideFolds;
-    bool Bent=VisiblePanes!=BrokenPanes || (ShapeChanged && (FleetVariant || DentCooldown<=0.f));
+    const bool Bent=VisiblePanes!=BrokenPanes || VisibleDents!=Crumple || VisibleSideFolds!=SideFolds;
     if (Bent || VisibleIntegrity!=Integrity)
     {
-        if (!Dents) Dents=MakeShared<FShadyportDents>();
-        if (Bent && !FleetVariant)
-        {
-            Bent=Dents->Apply(Body,Crumple,Integrity,SideFolds,BrokenPanes);
-            if (Bent && ShapeChanged && Dt>0.f) DentCooldown=.10f;
-        }
         VisiblePanes=BrokenPanes;
         if (Bent) VisibleSideFolds=SideFolds;
         if (Bent) VisibleDents=Crumple;
         VisibleIntegrity=Integrity;
         if (Integrity==100) BurstAge=10;
-        Scheme=-1;
     }
     if (Bent || PitsDirty || DisplayedPits!=Pits.Num()) RefreshPits(Bent || PitsDirty);
     if (Integrity>45 && BurstAge>2)

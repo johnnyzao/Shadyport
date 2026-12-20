@@ -5,7 +5,7 @@
 
 ## Ícones internos · Bruma
 
-- Usa por defeito os [ícones Bruma em Sal & Cobalto](../../Docs/Identidade/Icones.md). Reutiliza os cinco desenhos aprovados para a mala, o Maré GT, o ferry, o farol e a bússola. A variante **Cobalto** é a principal para o HUD e o mapa. A variante **Sal** destina-se a fundos claros.
+- Usa por defeito os [ícones Bruma em Sal & Cobalto](../../Docs/Identidade/Icones.md). Reutiliza os cinco desenhos aprovados para a mala, o veículo, o ferry, o farol e a bússola. A variante **Cobalto** é a principal para o HUD e o mapa. A variante **Sal** destina-se a fundos claros.
 - Para novos ícones internos, segue a mesma linguagem de traço, cantos arredondados e acentos de orientação. Guarda os SVG na família `Assets/Interface/HUD/BrumaIcons/` e verifica a leitura a 16, 24 e 32 px. No mapa mantém proteção escura por trás dos glifos claros.
 
 ## Ícones 2D de itens, armas e inventário

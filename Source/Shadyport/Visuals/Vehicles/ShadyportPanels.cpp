@@ -25,80 +25,9 @@ namespace
     constexpr uint64 WeightMask=16383, UMask=8191;
     int32 PitFace(uint64 Anchor) { return int32(Anchor&0x1ffff); }
     constexpr uint64 FlipBit=1ull<<44;
-    constexpr int32 ShellPart=0,WindowPart=1,LidPart=2,WheelPart=3;
+    constexpr int32 ShellPart=0;
     // Urus has 11 interactive parts. Take one bit from its sequence only.
     int32 PitPart(uint64 Anchor,int32 Variant) { return (Anchor>>45)&(Variant==AShadyportCar::UrusVariant ? 15 : 7); }
-
-    struct FGTGeometry : FShadyportPanelSource
-    {
-        TWeakObjectPtr<UStaticMesh> Source;
-
-        void Load(UStaticMesh* Mesh)
-        {
-            if (!Mesh) return;
-            Source=Mesh;
-            Bounds=Mesh->GetBoundingBox();
-            const auto* Rest=FShadyportDents::RestMesh(*Mesh);
-            if (!Rest || Rest->Triangles().Num()>65535)
-            {
-                UE_LOG(LogTemp,Warning,TEXT("SHADYPORT_GT no usable panel geometry %s"),*Mesh->GetName());
-                return;
-            }
-            const auto P=Rest->GetVertexPositions();
-            Points.SetNum(Rest->Vertices().GetArraySize());
-            Bounds=FBox(ForceInit);
-            for (auto V:Rest->Vertices().GetElementIDs())
-            {
-                Points[V.GetValue()]=P[V];
-                Bounds+=FVector(P[V]);
-            }
-            Faces.Reserve(Rest->Triangles().Num());
-            Glazing.Init(false,Rest->Triangles().Num());
-            Upholstery.Init(false,Rest->Triangles().Num());
-            const bool Shell=Mesh->GetFName()==TEXT("SM_SportsCar");
-            FStaticMeshConstAttributes Attributes(*Rest);
-            const auto UV=Attributes.GetVertexInstanceUVs();
-            const auto Slots=Attributes.GetPolygonGroupMaterialSlotNames();
-            TBitArray<> Rubber(false,Rest->Triangles().Num());
-            for (auto T:Rest->Triangles().GetElementIDs())
-            {
-                const auto V=Rest->GetTriangleVertices(T);
-                const int32 Index=Faces.Emplace(V[0].GetValue(),V[1].GetValue(),V[2].GetValue());
-                Rubber[Index]=Slots[Rest->GetTrianglePolygonGroup(T)].ToString().Contains(TEXT("Tire"));
-                if (!Shell) continue;
-                // The four tinted panes occupy separate UV islands in the GT
-                // paint atlas. The surrounding seals, roof and pillars belong
-                // to different islands. The small lenses are a separate part.
-                const auto F=Faces[Index];
-
-                const auto Corners=Rest->GetTriangleVertexInstances(T);
-                const auto Mid=(UV.Get(Corners[0],0)+UV.Get(Corners[1],0)+UV.Get(Corners[2],0))/3.f;
-                using namespace ShadyportFleetHeight;
-                FVector3f Centre=(Points[F.X]+Points[F.Y]+Points[F.Z])/3.f;
-                Centre.Z=float(Restore(0,Centre.Z+GTBase)-GTBase);
-                PaneBits.Add(FShadyportDents::GTPane(Centre,Mid));
-                Glazing[Index]=PaneBits.Last()!=0;
-                const FName Slot=Slots[Rest->GetTrianglePolygonGroup(T)];
-                Upholstery[Index]=Slot==TEXT("GT_rubber") || Slot==TEXT("GT_slate");
-            }
-            if (Rubber.Contains(true)) Tyre=ShadyportTyreMeshes::Shape(*this,Rubber,TBitArray<>(false,Faces.Num()));
-            UE_LOG(LogTemp,Verbose,TEXT("SHADYPORT_GT mesh=%s triangles=%d"),*Mesh->GetName(),Faces.Num());
-        }
-    };
-
-    // The four source buffers are shared by all vehicles. Folded positions are
-    // computed only for the GT that was struck, once per new damage signature.
-    TSharedPtr<FGTGeometry> GTSource(int32 Part,UStaticMesh* Mesh)
-    {
-        static TSharedPtr<FGTGeometry> Cache[4];
-        auto& Data=Cache[FMath::Min(Part,WheelPart)];
-        if (!Data || Data->Source.Get()!=Mesh)
-        {
-            Data=MakeShared<FGTGeometry>();
-            Data->Load(Mesh);
-        }
-        return Data;
-    }
 
     FVector Barycentre(const TArray<FVector3f>& Points,FIntVector Face,uint64 Anchor,FVector& N)
     {
@@ -113,20 +42,18 @@ struct FShadyportPanelGeometry
 {
     TSharedPtr<FShadyportPanelSource> Shapes[11];
     uint8 Broken=0;
-    bool Fleet=false;
     bool HasSource(int32 Part) const
     {
-        // GT wheels share one mesh, but each still has its own deformation slot.
         return Part>=0 && Part<int32(UE_ARRAY_COUNT(Shapes)) &&
-            Shapes[Fleet ? Part : FMath::Min(WheelPart,Part)].IsValid();
+            Shapes[Part].IsValid();
     }
     const FShadyportPanelSource& Source(int32 Part) const
     {
-        return *Shapes[Fleet ? Part : FMath::Min(WheelPart,Part)];
+        return *Shapes[Part];
     }
     bool Glass(int32 Part,int32 Face) const
     {
-        return (!Fleet && Part==WindowPart) || Source(Part).Glazing[Face];
+        return Source(Part).Glazing[Face];
     }
     TArray<FVector3f> Bent[UE_ARRAY_COUNT(Shapes)];
     // Intact render positions of this car's fleet meshes, in buffer order.
@@ -163,34 +90,17 @@ struct FShadyportPanelGeometry
         return Source(Part).Points;
     }
 
-    void Update(UStaticMesh& Body,uint32 Packed,uint64 Side)
-    {
-        if (Damage==Packed && Folds==Side) return;
-        Damage=Packed;
-        Folds=Side;
-        for (int32 I=0;I<2;++I)
-        {
-            if (!Packed && !Side) { Bent[I].Reset(); continue; }
-            Bent[I]=Shapes[I]->Points;
-            FShadyportDents::Bend(Bent[I],Body,Packed,Side);
-        }
-    }
 };
 
 UStaticMeshComponent* AShadyportCar::ContactPart(int32 Part) const
 {
-    if (FleetVariant) return FleetParts.IsValidIndex(Part) ? FleetParts[Part].Get() : nullptr;
-    if (Part==ShellPart) return Body;
-    if (Part==WindowPart) return Lenses;
-    if (Part==LidPart) return Lid;
-    return Wheels.IsValidIndex(Part-WheelPart) ? Wheels[Part-WheelPart].Get() : nullptr;
+    return FleetParts.IsValidIndex(Part) ? FleetParts[Part].Get() : nullptr;
 }
 
 bool AShadyportCar::IsAudioLamp(uint64 Anchor) const
 {
     if (!Panels) return false;
     const int32 Part=PitPart(Anchor,FleetVariant);
-    if (!Panels->Fleet) return Part==WindowPart;
     if (Part>=int32(UE_ARRAY_COUNT(Panels->Shapes)) || !Panels->Shapes[Part]) return false;
     const auto& Shape=Panels->Source(Part);
     const int32 Face=PitFace(Anchor);
@@ -215,7 +125,6 @@ void AShadyportCar::PrepareFleetPanels(const TArray<TSharedPtr<FShadyportPanelSo
     PitsDirty=true;
     if (Sources.IsEmpty() || Sources.Num()>FShadyportPanelGeometry::BayStart) return;
     Panels=MakeShared<FShadyportPanelGeometry>();
-    Panels->Fleet=true;
     for (int32 I=0;I<Sources.Num();++I) Panels->Shapes[I]=Sources[I];
     // Warm large immutable inputs while assembling the car. A first hit should
     // only schedule the fold, even when both cars have a high vertex count.
@@ -242,7 +151,7 @@ bool AShadyportCar::FleetFoldsReady() const
 
 void AShadyportCar::UpdateFleetDamage()
 {
-    if (!Panels || !Panels->Fleet || FleetParts.IsEmpty() || !Panels->HasSource(0) ||
+    if (!Panels || FleetParts.IsEmpty() || !Panels->HasSource(0) ||
         (Panels->Damage==Crumple && Panels->Folds==SideFolds && Panels->Broken==BrokenPanes)) return;
     const uint8 Changed=Panels->Broken^BrokenPanes;
     Panels->Broken=BrokenPanes;
@@ -402,16 +311,7 @@ void AShadyportCar::PublishFleetPart(int32 Part,bool Moved,TArray<FVector3f>&& P
 
 void AShadyportCar::PreparePanels()
 {
-    if (FleetVariant) { UpdateFleetDamage(); return; }
-    if (!Panels || Panels->Fleet)
-    {
-        Panels=MakeShared<FShadyportPanelGeometry>();
-        Panels->Shapes[0]=GTSource(0,OriginalBody);
-        Panels->Shapes[1]=GTSource(1,OriginalGlass);
-        Panels->Shapes[2]=GTSource(2,Lid->GetStaticMesh());
-        Panels->Shapes[3]=GTSource(3,OriginalWheel);
-    }
-    if (OriginalBody) Panels->Update(*OriginalBody,Crumple,SideFolds);
+    UpdateFleetDamage();
 }
 
 #if !UE_BUILD_SHIPPING
@@ -419,7 +319,7 @@ bool AShadyportCar::TestPaneAnchor(uint8 Bit,uint64& Anchor)
 {
     PreparePanels();
     if (!Bit || !Panels) return false;
-    for (int32 Part=0;Part<(FleetVariant ? FleetParts.Num() : 1);++Part)
+    for (int32 Part=0;Part<(FleetParts.Num());++Part)
     {
         if (!Panels->HasSource(Part)) continue;
         const auto& Source=Panels->Source(Part);
@@ -448,7 +348,7 @@ bool AShadyportCar::TestPaneAnchor(uint8 Bit,uint64& Anchor)
 
 bool AShadyportCar::FleetBodyDented() const
 {
-    return Panels && Panels->Fleet && Panels->Dented[0];
+    return Panels && Panels->Dented[0];
 }
 
 float AShadyportCar::PartDrift(FString& Worst)
@@ -473,7 +373,7 @@ float AShadyportCar::PartDrift(FString& Worst)
     };
     float Stray=0.f;
     int32 WorstCount=0;
-    const int32 Count=FleetVariant ? FleetParts.Num() : WindowPart+1;
+    const int32 Count=FleetParts.Num();
     for (int32 Part=0;Part<Count;++Part)
     {
         auto* Piece=ContactPart(Part);
@@ -537,7 +437,6 @@ ShadyportTyres::State AShadyportCar::PanelTyre(int32 Part) const
 UStaticMesh* AShadyportCar::WornWheel(int32 Wheel) const
 {
     if (TyreState(Wheel)==ShadyportTyres::State::Sound) return nullptr;
-    if (!FleetVariant) return OriginalWheel ? ShadyportTyreMeshes::GT(*OriginalWheel,*GTSource(WheelPart,OriginalWheel)) : nullptr;
     const int32 Part=FleetParts.IndexOfByKey(FleetWheels[Wheel]);
     return Panels && Panels->HasSource(Part)
         ? ShadyportTyreMeshes::Fleet(static_cast<const ShadyportFleetMeshes::FGeometry&>(Panels->Source(Part))) : nullptr;
@@ -545,8 +444,6 @@ UStaticMesh* AShadyportCar::WornWheel(int32 Wheel) const
 
 float AShadyportCar::WheelRim(int32 Wheel)
 {
-    if (!FleetVariant && OriginalWheel)
-        if (const auto& Tyre=GTSource(WheelPart,OriginalWheel)->Tyre) return Tyre->Rim;
     const int32 Part=FleetVariant ? FleetParts.IndexOfByKey(FleetWheels[Wheel]) : INDEX_NONE;
     if (Panels && Panels->HasSource(Part) && Panels->Source(Part).Tyre) return Panels->Source(Part).Tyre->Rim;
     return float(WheelHub(Wheel).Z+14.)*.75f;
@@ -557,17 +454,15 @@ bool AShadyportCar::PanelContact(const FVector& Start,const FVector& End,FHitRes
     const FVector Ray=End-Start;
     if (Ray.IsNearlyZero()) return false;
     double Best=Hit.bBlockingHit ? Ray.Dot(Hit.ImpactPoint-Start)/Ray.SizeSquared() : 1.;
-    if (!FleetVariant && (!Body || !OriginalBody || !Lid || Wheels.IsEmpty() ||
-        !FMath::LineBoxIntersection(Body->Bounds.GetBox().ExpandBy(130.),Start,Start+Ray*Best,Ray*Best))) return false;
     PreparePanels();
-    if (!Panels || Panels->Fleet!=(FleetVariant!=0)) return false;
+    if (!Panels) return false;
     int32 Closest=INDEX_NONE;
     // Seats and trim do not stop a shot that came in through an open window.
     // They are kept apart until the nearest open pane on the ray is known.
     double Opening=2.,Soft=2.;
     int32 SoftPart=INDEX_NONE;
     uint64 SoftAnchor=0;
-    const int32 Count=FleetVariant ? FleetParts.Num() : WheelPart+Wheels.Num();
+    const int32 Count=FleetParts.Num();
     for (int32 Part=0;Part<Count;++Part)
     {
         const auto* Piece=ContactPart(Part);
@@ -713,7 +608,6 @@ void AShadyportCar::RegisterPulse(uint64 Anchor,bool CountDamage)
             const FVector Local=(P-Shape.Bounds.GetCenter())/Shape.Bounds.GetExtent();
             P=FVector(Local.X*ShadyportDriving::HalfLength,Local.Y*ShadyportDriving::HalfWidth,59.+Local.Z*48.);
         }
-        else P.Z=ShadyportFleetHeight::Restore(0,P.Z+ShadyportFleetHeight::GTBase)-ShadyportFleetHeight::GTBase;
         if (RegisterModuleHit(ShadyportDriving::ModuleAt(P.X,P.Y,P.Z))) return;
     }
     ForceNetUpdate();

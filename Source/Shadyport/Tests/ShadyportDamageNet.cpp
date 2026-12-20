@@ -314,7 +314,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         static const bool AllPanes=FParse::Param(FCommandLine::Get(),TEXT("ShadyportAllPanes"));
         static const bool Front=FParse::Param(FCommandLine::Get(),TEXT("ShadyportWindshield"));
         const FVector Offset=Front ? FVector(600,0,0) : FVector(0,-600,0);
-        static int32 Model=0, Stage=0, Triangles=0;
+        static int32 Model=1, Stage=0, Triangles=0;
         static double Ready=0;
         static TWeakObjectPtr<ACameraActor> Camera;
         if (Model>AShadyportCar::LastGarageCar) return;
@@ -404,7 +404,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
             {
                 Driver->Ride=nullptr;
                 Car->Destroy();
-                ++Model;
+                do { ++Model; } while (Model<=AShadyportCar::LastGarageCar && !AShadyportCar::IsGarageCar(Model));
                 Stage=0;
                 if (Model>AShadyportCar::LastGarageCar) UE_LOG(LogTemp,Display,TEXT("GLASS_NET PASS"));
             }
@@ -468,7 +468,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         if (!Ok) return;
         FFileHelper::SaveStringToFile(TEXT("ok"),*File(int(Victim)));
         Ready=0;
-        if (++Stage>RepairStage) { ++Model; Stage=0; }
+        if (++Stage>RepairStage) { do { ++Model; } while (Model<=AShadyportCar::LastGarageCar && !AShadyportCar::IsGarageCar(Model)); Stage=0; }
         if (Model>AShadyportCar::LastGarageCar) UE_LOG(LogTemp,Display,TEXT("GLASS_NET PASS"));
         return;
     }

@@ -171,7 +171,8 @@ static FAutoConsoleCommand RollTestCommand(TEXT("Shadyport.TestRollover"),TEXT("
             UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
             if (!W || !W->HasBegunPlay()) return true;
             if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Patio"))) return false;
-            for (int32 Model=0;Model<=AShadyportCar::LastFourWheelVariant;++Model)
+            for (int32 Model:AShadyportCar::GarageCars)
+            if (Model<=AShadyportCar::LastFourWheelVariant)
             for (int32 Side : {-1,1})
             for (int32 Hz : {30,60,120})
             {
@@ -253,7 +254,7 @@ static FAutoConsoleCommand WheelTestCommand(TEXT("Shadyport.TestWheelTravel"),TE
             UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
             if (!W || !W->HasBegunPlay()) return true;
             if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Patio"))) return false;
-            for (int32 Model=0;Model<=AShadyportCar::LastGarageCar;++Model)
+            for (int32 Model:AShadyportCar::GarageCars)
             for (int32 Lane=0;Lane<2;++Lane)
             for (int32 Side : {-1,1})
             {
@@ -310,7 +311,8 @@ static FAutoConsoleCommand RampTestCommand(TEXT("Shadyport.TestRamps"),TEXT("Dri
             UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
             if (!W || !W->HasBegunPlay()) return true;
             if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Patio"))) return false;
-            for (int32 Model=0;Model<=AShadyportCar::LastFourWheelVariant;++Model)
+            for (int32 Model:AShadyportCar::GarageCars)
+            if (Model<=AShadyportCar::LastFourWheelVariant)
             for (int32 Lane=0;Lane<2;++Lane)
             for (float Approach : {600.f,2000.f,3600.f})
             {

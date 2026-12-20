@@ -61,7 +61,7 @@ namespace BahiaRoadTest
     {
         int32 Only=-1;
         FParse::Value(FCommandLine::Get(),TEXT("RoadModel="),Only);
-        for (int32 Model=0;Model<=AShadyportCar::LastGarageCar;++Model)
+        for (int32 Model:AShadyportCar::GarageCars)
         {
             if (Only>=0 && Model!=Only) continue;
             auto* Car=Create(W,Model,FVector(0,0,10000));
@@ -132,10 +132,10 @@ namespace BahiaRoadTest
                 if (It->Get() && !It->Get()->IsLocalController())
                     Driver=Cast<AShadyportCharacter>(It->Get()->GetPawn());
             if (!Driver) return true;
-            const int32 Count=AShadyportCar::LastGarageCar+1;
+            const int32 Count=AShadyportCar::GarageCount;
             if (Index>=Routes.Num()*Count) return false;
             const auto& R=Routes[Index/Count];
-            const int32 Model=Index%Count;
+            const int32 Model=AShadyportCar::GarageCars[Index%Count];
             const double Now=W->TimeSeconds;
             auto* Car=Vehicle.Get();
             if (!Car)

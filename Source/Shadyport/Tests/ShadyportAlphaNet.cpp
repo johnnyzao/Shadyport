@@ -281,7 +281,7 @@ void FShadyportAlphaNet::Host(UWorld& World)
         if (const FString Error=Duel(); !Error.IsEmpty()) { Finish(Error); return; }
         HostPracticeStart=Own->GetActorLocation();
         GuestPracticeStart=Rival->GetActorLocation();
-        PC->ServerYardCar(0);
+        PC->ServerYardCar(1);
         for (const auto& Entry:Yard.Shop.Deliveries)
             if (Entry.Value.Get()==PC) HostCar=Entry.Key;
         if (!HostCar.IsValid()) { Finish(TEXT("missing host delivery")); return; }
@@ -343,7 +343,7 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
             {
                 if (!PC.AdminMode()) { Finish(TEXT("guest without admin")); return; }
                 Asked=Runner.Clock();
-                PC.ServerYardCar(0);
+                PC.ServerYardCar(1);
                 PC.ServerAdminItem(FShadyportAdminMenu::BuiltInProp,0,FString(),TEXT("Bag"),false);
                 if (!PC.ToggleAdminFlight(Runner)) { Finish(TEXT("flight did not start")); return; }
                 return;
@@ -457,7 +457,7 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
         if (!Waited(2.) || Runner.Armor!=100) return;
         if (const FString Error=Fault(PC,Runner,ShadyportAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
         ++Visits;
-        PC.ServerYardCar(0);
+        PC.ServerYardCar(1);
         PC.GetWorld()->GetGameState<AShadyportGameState>()->Block->Input(PC,ShadyportKeys::Get(EShadyportAction::Trial3));
         Advance(Stage,TEXT("rejoined"));
         break;

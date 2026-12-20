@@ -127,7 +127,7 @@ struct FShadyportLowShotTest
             for (float Side:{-1.f,1.f})
             {
             CheckedBlocked=CheckedOpen=false;
-            for (int32 Model=0;Model<=AShadyportCar::LastGarageCar;++Model)
+            for (int32 Model:AShadyportCar::GarageCars)
             {
                 if (!Car->SelectFleetCar(Model)) { bPassed=false; continue; }
                 int32 Clear=0,Beside=0,Mismatch=0,On=0,Lost=0,Tucked=0;
@@ -153,7 +153,7 @@ struct FShadyportLowShotTest
             }
 
             // Scenery still covers the body, even with the reticle clear.
-            Car->SelectFleetCar(0);
+            Car->SelectFleetCar(1);
             const FVector Post(Garage.X,Garage.Y-300,Ground);
             Runner->SetActorLocation(Post+FVector(0,0,Half));
             const auto Block=[&](const FVector& Centre,const FVector& Extent)

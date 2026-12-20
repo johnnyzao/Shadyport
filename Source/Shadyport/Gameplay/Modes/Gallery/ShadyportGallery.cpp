@@ -91,15 +91,16 @@ void AShadyportGallery::BeginPlay()
                 return GarageCar.IsValid() && GarageCarIndex==Variant && GarageCar->FleetIndex()==Variant &&
                     FString(GarageCar->FleetName())==AShadyportCar::FleetName(Variant);
             };
-            bool OK=Check(1);
+            bool OK=Check(1) && !GarageCar->SelectFleetCar(0) && Check(1) && !*AShadyportCar::FleetName(0);
             BaseRow=8;
             Action(Enter);
             OK=OK && bGarageMenu;
             Action(Down);
             Action(EKeys::Escape);
             OK=OK && Check(1) && !bGarageMenu;
-            for (int32 Variant=2;Variant<=AShadyportCar::LastGarageCar && OK;++Variant)
+            for (int32 Variant:AShadyportCar::GarageCars)
             {
+                if (!OK || Variant==1) continue;
                 Action(Enter);
                 Action(Down);
                 Action(Enter);
@@ -108,7 +109,7 @@ void AShadyportGallery::BeginPlay()
             if (GarageTest!=GarageCarIndex)
             {
                 Action(Enter);
-                for (int32 Step=GarageCarIndex;Step>GarageTest;--Step) Action(EKeys::Up);
+                for (int32 Step=GarageCarIndex;Step>GarageTest;--Step) if (AShadyportCar::IsGarageCar(Step)) Action(EKeys::Up);
                 Action(Enter);
                 OK=OK && Check(GarageTest);
             }

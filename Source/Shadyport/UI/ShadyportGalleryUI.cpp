@@ -492,9 +492,10 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         {
             Pen.Heading(TEXT("Garage"),T*.12f,1,108);
             Text(X,161,13,TEXT("CHANGE VEHICLE"),Lime,FName("Bold"));
-            for (int32 Variant=AShadyportCar::FirstGarageCar;Variant<=AShadyportCar::LastGarageCar;++Variant)
+            for (int32 GarageRow=0;GarageRow<AShadyportCar::GarageCount;++GarageRow)
             {
-                const float Y=192+(Variant-AShadyportCar::FirstGarageCar)*32;
+                const int32 Variant=AShadyportCar::GarageCars[GarageRow];
+                const float Y=192+GarageRow*32;
                 const bool Focus=Player.GarageFocus==Variant,Active=Player.GarageCarIndex==Variant;
                 Round(X,Y,378,29,8,Focus ? Gold : Dark,Active ? Lime : Dark,Active ? 2 : 0);
                 Text(X+20,Y+1,16,AShadyportCar::FleetName(Variant),Focus ? Cobalt : White,FName("Bold"));
@@ -831,9 +832,10 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
     {
         if (P->bGarageMenu)
         {
-            for (int32 Variant=AShadyportCar::FirstGarageCar;Variant<=AShadyportCar::LastGarageCar;++Variant)
+            for (int32 GarageRow=0;GarageRow<AShadyportCar::GarageCount;++GarageRow)
             {
-                const float Top=192+(Variant-AShadyportCar::FirstGarageCar)*32;
+                const int32 Variant=AShadyportCar::GarageCars[GarageRow];
+                const float Top=192+GarageRow*32;
                 if (!ShadyportBruma::In(V,ShadyportMenu::Left,Top,378,29)) continue;
                 P->GarageFocus=Variant;
                 P->BaseAction(EKeys::Enter);

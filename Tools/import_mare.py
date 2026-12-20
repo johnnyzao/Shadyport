@@ -1,4 +1,4 @@
-"""Import the original Maré GT and case via Unreal Editor's -ExecutePythonScript."""
+"""Import the case via Unreal Editor's -ExecutePythonScript."""
 from pathlib import Path
 
 import unreal as ue
@@ -8,9 +8,6 @@ SOURCE = Path(__file__).resolve().parents[1] / "Assets/Veiculos/Modelos/Mare"
 DESTINATION = "/Game/Shadyport/Art/Mare"
 PALETTE = "/Game/Shadyport/Art/Palette"
 MODELS = {
-    "SM_MareBody": ((449, 211, 133), {"Clay", "rubber", "slate", "glass", "paving", "foam", "red", "steel"}),
-    "SM_MareWheel": ((77, 33, 77), {"rubber", "slate", "paving", "steel"}),
-    "SM_MareLid": ((53, 128, 8), {"Clay", "rubber", "slate", "steel"}),
     "SM_MareBag": ((32, 68, 54), {"bag", "ochre", "rubber", "slate"}),
 }
 

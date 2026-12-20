@@ -17,7 +17,7 @@ namespace ShadyportStudio
         enum EKind : uint8 { None, Mesh, Car, Bag, Safe, Plate, Cash, Ammo, Pouch, Card };
         EKind Kind=None;
         FString Path;      // Mesh and Card
-        int32 Index=0;     // Car: 0 and 1 are the two Tidal GT, then the garage, as in the administrator menu
+        int32 Index=0;     // Car portraits use the stable garage ID plus one.
         FString Key() const;
     };
     FSubject Mesh(const FString& Path);

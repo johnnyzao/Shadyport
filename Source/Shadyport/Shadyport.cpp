@@ -11,7 +11,7 @@
 class FShadyportGameModule final : public FDefaultGameModuleImpl
 {
 #if WITH_EDITOR
-    // Keep only the GT's query meshes CPU-readable in a cooked game. This
+    // Keep only query meshes CPU-readable in a cooked game. This
     // affects the cook, never a designer's source assets or an editor save.
     FDelegateHandle MeshSave;
     virtual void StartupModule() override
@@ -32,10 +32,7 @@ class FShadyportGameModule final : public FDefaultGameModuleImpl
             auto* Mesh=Cast<UStaticMesh>(Object);
             if (!Mesh) return;
             const auto Path=Mesh->GetPathName();
-            if (Path==TEXT("/Game/Vehicles/SportsCar/SM_SportsCar.SM_SportsCar") ||
-                Path==TEXT("/Game/Vehicles/SportsCar/SM_SportsCar_Glass.SM_SportsCar_Glass") ||
-                Path==TEXT("/Game/Vehicles/SportsCar/SM_SportsCar_Wheel.SM_SportsCar_Wheel") ||
-                Path==TEXT("/Engine/BasicShapes/Cube.Cube"))
+            if (Path==TEXT("/Engine/BasicShapes/Cube.Cube"))
                 Mesh->bAllowCPUAccess=true;
         });
     }

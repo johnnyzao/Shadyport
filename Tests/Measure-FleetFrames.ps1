@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Run,[int]$FleetOffset=0,[switch]$HeadlessObserver)
 $ErrorActionPreference="Stop"
-$names="Mare GT","Bica","Cais","Trovao","Vertice","Regente","Tidal GT","Lambo","Vento RS","Faisca 600"
+$names="Bica","Cais","Trovao","Vertice","Regente","Tidal GT","Lambo","Vento RS","Faisca 600","Urus"
 $zones="Front","Rear","Left","Right"
 $roles=if ($HeadlessObserver) {"first"} else {"first","second"}
 $report=foreach($role in $roles){

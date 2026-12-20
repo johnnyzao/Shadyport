@@ -30,7 +30,6 @@ namespace
     {
         return {{(Front+Rear)*.5,0,(Bottom+Top)*.5-73}, {(Front-Rear)*.5,HalfWidth,(Top-Bottom)*.5}};
     }
-    const FShadyportCarShape Mare[]={{{0,0,0},{ShadyportDriving::HalfLength,ShadyportDriving::HalfWidth,48}}};
     const FShadyportCarShape Bica[]={
         Section(-148,143,82,17,95), Section(138,193,75,17,81), Section(-186,-143,76,17,99),
         Section(-161,53,67,86,127), Section(-148,18,60,124,142)
@@ -51,7 +50,6 @@ namespace
         Section(-221,219,104,17,100), Section(214,281,91,16,88), Section(-281,-216,94,17,104),
         Section(-183,105,87,98,134), Section(-140,47,75,129,156)
     };
-    // The studio GT remains at index 0. Garage IDs are stable across travel.
     const FShadyportCarShape Tidal[]={
         Section(-189,190,110,14,87), Section(185,235,96,14,72), Section(-233,-186,100,14,86),
         Section(-137,80,74,85,119), Section(-81,29,60,117,143)
@@ -73,7 +71,7 @@ namespace
         Section(32,90,33.4,63,124), Section(52,117,10.4,12,71)
     };
     const FVariant Variants[]={
-        {TEXT("mare"),TEXT("Tidal GT"),TEXT("sea"),ShadyportDriving::VehicleClass::Supercar,183.,Mare},
+        {}, // Retired ID
         {TEXT("bica"),TEXT("Bica"),TEXT("foam"),ShadyportDriving::VehicleClass::Compact,162.70,Bica},
         {TEXT("cais"),TEXT("Wharf"),TEXT("foam"),ShadyportDriving::VehicleClass::Van,231.80,Cais},
         {TEXT("trovao"),TEXT("Thunder"),TEXT("slate"),ShadyportDriving::VehicleClass::OffRoad,357.35,Trovao},
@@ -109,7 +107,7 @@ namespace
 const TCHAR* AShadyportCar::FleetName() const { return FleetName(FleetVariant); }
 const TCHAR* AShadyportCar::FleetName(int32 Variant)
 {
-    return Variant>=0 && Variant<UE_ARRAY_COUNT(Variants) ? Variants[Variant].Label : TEXT("");
+    return IsGarageCar(Variant) ? Variants[Variant].Label : TEXT("");
 }
 #if !UE_BUILD_SHIPPING
 static TAutoConsoleVariable<int32> FleetHandlingMode(TEXT("Shadyport.FleetHandling"),0,
@@ -155,7 +153,7 @@ FVector AShadyportCar::FleetExtent(int32 Variant)
 TConstArrayView<FShadyportCarShape> AShadyportCar::CollisionShapes(int32 Variant)
 {
     static const FRaisedShapes Raised;
-    return Raised.Shapes[Variant>=0 && Variant<=LastGarageCar ? Variant : 0];
+    return Raised.Shapes[GarageSelection(Variant)];
 }
 
 ShadyportDriving::Body AShadyportCar::CollisionBody() const
@@ -186,7 +184,8 @@ void AShadyportCar::ReleaseGarageOwner()
 
 bool ShadyportFleetMeshes::PrepareGarageCar(int32 Variant)
 {
-    if (Variant<=0 || Variant>=UE_ARRAY_COUNT(Variants) || !FApp::CanEverRender()) return true;
+    if (!AShadyportCar::IsGarageCar(Variant)) return false;
+    if (!FApp::CanEverRender()) return true;
     const auto& Entry=Variants[Variant];
     return ShadyportFleetMeshes::Prepare(Variant,Entry.Slug,Entry.Paint);
 }
@@ -194,7 +193,7 @@ bool ShadyportFleetMeshes::PrepareGarageCar(int32 Variant)
 bool AShadyportCar::SelectFleetCar(int32 Variant)
 {
     if (!HasAuthority() || Seats() || FMath::Abs(Speed)>25.f ||
-        Variant<0 || Variant>=UE_ARRAY_COUNT(Variants)) return false;
+        !IsGarageCar(Variant)) return false;
     if (Variant==FleetVariant) return true;
     if (!ApplyFleetVariant(Variant)) return false;
     FleetVariant=Variant;
@@ -206,7 +205,7 @@ bool AShadyportCar::SelectFleetCar(int32 Variant)
 
 bool AShadyportCar::ApplyFleetVariant(int32 Variant)
 {
-    if (Variant<0 || Variant>=UE_ARRAY_COUNT(Variants)) return false;
+    if (!IsGarageCar(Variant)) return false;
     // FleetLineup selects the model before BeginPlay. Validate the constructor's
     // chassis before replacing any parts or changing collision on the actor.
     if (!IsValid(GetRootComponent()) || Hull.Get()!=GetRootComponent())
@@ -245,7 +244,6 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
     DoorRiders=0;
     for (auto& Piece:MotorParts) Piece->DestroyComponent();
     MotorParts.Reset();
-    ReleaseGTBonnet();
     Bonnet=nullptr;
     HoodPhase=0;
     HoodOpen=false;
@@ -298,12 +296,6 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         SteeringWheel->SetRelativeLocation(FVector(Fit.RimX,Fit.Y,Fit.RimZ+59.));
         SteeringWheel->SetRelativeRotation(ShadyportDrivingPose::WheelRotation(Variant,SteeringPose()));
     }
-    if (!Variant) VisibleIntegrity=255;
-    Body->SetVisibility(!Variant);
-    if (Lenses) Lenses->SetVisibility(!Variant);
-    if (Lid) Lid->SetVisibility(!Variant);
-    for (const auto& Wheel:Wheels) Wheel->SetVisibility(!Variant);
-
     for (const auto& Part:Parts)
     {
         auto* Component=NewObject<UStaticMeshComponent>(this);

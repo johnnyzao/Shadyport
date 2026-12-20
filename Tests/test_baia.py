@@ -67,7 +67,7 @@ class TestBaia(unittest.TestCase):
             for transform in pieces:
                 self.assertTrue(all(map(math.isfinite,transform)))
                 self.assertGreater(min(transform[3:6]),0)
-        for model in ("Body","Wheel","Lid","Bag"):
+        for model in ("Bag",):
             self.assertTrue((ROOT/"Content/Shadyport/Art/Mare"/("SM_Mare"+model+".uasset")).is_file())
 
     def test_practice(self):

@@ -329,7 +329,7 @@ namespace ShadyportSfx
                 {
                     auto* Car=World->SpawnActor<AShadyportCar>(FVector(0,0,5000),FRotator::ZeroRotator);
                     if (!Car) return;
-                    for (int32 Model=0;Model<=AShadyportCar::LastGarageCar;++Model)
+                    for (int32 Model:AShadyportCar::GarageCars)
                     {
                         if (!Car->SelectFleetCar(Model)) break;
                         const auto Pose=Car->GetActorTransform();

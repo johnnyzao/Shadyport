@@ -83,7 +83,7 @@ namespace
         case FShadyportAdminMenu::CashStack: return Cash(Entry.Index);
         case FShadyportAdminMenu::AmmoStack: return Ammo(Entry.Index);
         case FShadyportAdminMenu::PouchItem: return Pouch(ShadyportFieldGrid::Epic + Entry.Index);
-        case FShadyportAdminMenu::CarOption: return Mesh(TEXT("/Game/Shadyport/Art/Mare/SM_MareWheel"));
+        case FShadyportAdminMenu::CarOption: return Card(TEXT("/Game/Shadyport/Art/HUD/Seats/T_Seat_Wheel.T_Seat_Wheel"));
         case FShadyportAdminMenu::BuiltInProp:
             return {Entry.Index == 0 ? FSubject::Bag : Entry.Index == 1 ? FSubject::Safe : FSubject::Plate};
         default: return Mesh(Entry.AssetPath);
@@ -255,9 +255,7 @@ void FShadyportAdminMenu::RefreshCatalog()
     }
 
     // 4. Vehicles. The playable catalogue also feeds the garage.
-    Items.Add({TEXT("Tidal GT · West"), TEXT("Drivable · Green"), {}, Vehicles, DrivableCar, 0});
-    Items.Add({TEXT("Tidal GT · East"), TEXT("Drivable · Orange"), {}, Vehicles, DrivableCar, 1});
-    for (int32 Variant=AShadyportCar::FirstGarageCar; Variant<=AShadyportCar::LastGarageCar; ++Variant)
+    for (int32 Variant:AShadyportCar::GarageCars)
         Items.Add({AShadyportCar::FleetName(Variant), TEXT("Drivable · Garage"), {}, Vehicles, DrivableCar, Variant+1});
     Items.Add({TEXT("Armored tires"), TEXT("Nearest car · Fit or remove"), {}, Vehicles, CarOption, 0});
 
@@ -574,8 +572,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 90.f, 0.f);
         if (auto* Car = World->SpawnActor<AShadyportCar>(At, Facing))
         {
-            Car->bEast = Entry.Index == 1;
-            if (Entry.Index>1 && !Car->SelectFleetCar(Entry.Index-1))
+            if (!Car->SelectFleetCar(Entry.Index-1))
             {
                 Car->Destroy();
                 Status = TEXT("Could not load the car.");

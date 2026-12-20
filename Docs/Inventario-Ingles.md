@@ -82,7 +82,6 @@ Levantado do código em `Source/Shadyport/` (sem os testes), dos letreiros do ma
 
 | Português | Inglês | Classe |
 | --- | --- | --- |
-| Maré GT | Tidal GT | Desportivo |
 | Bica | Bica | Compacto |
 | Cais | Wharf | Furgão. No mapa, o local «Cais» passa a **Dock** |
 | Trovão | Thunder | Todo-o-terreno |
@@ -848,10 +847,7 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | Colete | Vest |
 | Utilitário | Utility |
 | Consumível | Consumable |
-| Maré GT · Poente | Tidal GT · West |
-| Maré GT · Nascente | Tidal GT · East |
-| Conduzível · Verde | Drivable · Green |
-| Conduzível · Laranja | Drivable · Orange |
+| Tidal GT | Tidal GT |
 | Conduzível · Garagem | Drivable · Garage |
 | Objeto de jogo | Game object |
 | Placa de treino | Practice plate |

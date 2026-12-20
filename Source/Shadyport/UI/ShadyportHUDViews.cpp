@@ -265,7 +265,7 @@ namespace ShadyportHUDCanvas
             if (State.bCity) ShadyportTrade::DrawMap(B,PC,Loc,L,T);
             else
             {
-                const TCHAR* Captions[]={TEXT("You"),TEXT("Team"),TEXT("Tidal GT"),TEXT("Bag"),TEXT("Ping")};
+                const TCHAR* Captions[]={TEXT("You"),TEXT("Team"),TEXT("Vehicle"),TEXT("Bag"),TEXT("Ping")};
                 for(int J=0;J<5;++J)
                 {
                     KeyIcon(B,A+12,T+159+49*J,J,J==4 ? Sea : Paper);

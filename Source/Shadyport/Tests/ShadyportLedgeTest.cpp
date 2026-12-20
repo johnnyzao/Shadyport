@@ -33,7 +33,7 @@ static FAutoConsoleCommand LedgeTestCommand(TEXT("Shadyport.TestLedge"),TEXT("Ch
             for (double Height : {35.,120.})
             {
                 auto* Lip=Box({-800,0,Height*.5},{800,600,Height*.5});
-                for (int32 Model=0;Model<=AShadyportCar::LastGarageCar;++Model)
+                for (int32 Model:AShadyportCar::GarageCars)
                 {
                     FActorSpawnParameters Params;
                     Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;

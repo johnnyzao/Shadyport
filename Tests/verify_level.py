@@ -64,7 +64,9 @@ def verify():
         check(isinstance(cue, ue.SoundWave), name)
     for name in ("EngineLoop","Horn","Siren","CatchBag"):
         check(isinstance(ue.load_asset("/Game/Shadyport/Audio/"+name),ue.SoundWave),name)
-    check(ue.load_asset("/Game/Vehicles/SportsCar/SM_SportsCar"),"sports car")
+    fleet = Path(__file__).resolve().parents[1] / "Content/Shadyport/Frota"
+    for model in ("bica", "cais", "trovao", "vertice", "regente", "mare", "lambo", "vento", "faisca", "urus"):
+        check((fleet / (model + ".fvc")).is_file(), model)
     for asset in ("Audio/MS_Pulse","Effects/NS_Ricochet"):
         check(ue.load_asset("/Game/Shadyport/"+asset),asset)
     ue.log(f"SHADYPORT_MAP PASS meshes={len(meshes)} starts={len(starts)} targets={len(TARGETS)} "

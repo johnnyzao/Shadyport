@@ -113,8 +113,8 @@ int32 FShadyportBlockShop::ClearDeliveredCars(AShadyportPlayerController& PC)
 
 void FShadyportBlockShop::BuyCar(AShadyportPlayerController& PC)
 {
-    if (!PC.AdminMode() || !bLab || Row<0 || Row>AShadyportCar::LastGarageCar) return;
-    const int32 Model=Row;
+    if (!PC.AdminMode() || !bLab || Row<0 || Row>=AShadyportCar::GarageCount) return;
+    const int32 Model=AShadyportCar::GarageCars[Row];
     SetView(PC,EView::Closed);
     if (PC.HasAuthority()) DeliverCar(PC,Model);
     else PC.ServerYardCar(Model);
@@ -123,7 +123,7 @@ void FShadyportBlockShop::BuyCar(AShadyportPlayerController& PC)
 void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model)
 {
     auto* World=PC.GetWorld();
-    if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || Model<0 || Model>AShadyportCar::LastGarageCar) return;
+    if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || !AShadyportCar::IsGarageCar(Model)) return;
     // A cold order waits for render buffers without blocking play. Revalidate
     // the controller, world and request on every retry, including after F5/F6.
     PendingCars.Remove(&PC);
@@ -275,7 +275,7 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
         }
         if (View==EView::Cars)
         {
-            constexpr int32 Count=AShadyportCar::LastGarageCar+1;
+            constexpr int32 Count=AShadyportCar::GarageCount;
             if (Key==EKeys::Escape || ShadyportKeys::Is(EShadyportAction::Use,Key)) SetView(PC,EView::Closed);
             else if (Browse(PC,Key,Row,Count)) return true;
             else if (Key==EKeys::Enter) BuyCar(PC);
@@ -393,15 +393,14 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
     Out.Hints.Add({TEXT("Enter"),View==EView::Inventory || (!SellsAmmo() && View==EView::Shop && Slots.Contains(Row)) ? TEXT("Equip") : TEXT("Buy")});
     if (View==EView::Cars)
     {
-        ShadyportFleetMeshes::PrepareGarageCar(Row);
+        if (Row>=0 && Row<AShadyportCar::GarageCount) ShadyportFleetMeshes::PrepareGarageCar(AShadyportCar::GarageCars[Row]);
         Out.Title=TEXT("Buy car");
         Out.Corner=TEXT("Unlimited balance");
         Out.Note=TEXT("Delivered to the first free spot.");
         static const TCHAR* Models[]={TEXT("Sports car"),TEXT("Compact"),TEXT("Van"),TEXT("Off-road"),TEXT("SUV"),TEXT("Sedan"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Motorcycle"),TEXT("Motorcycle"),TEXT("SUV")};
         static_assert(UE_ARRAY_COUNT(Models)==AShadyportCar::LastGarageCar+1);
-        // Car 0 of the studio is the same Tidal GT the yard delivers.
-        for (int32 I=0;I<UE_ARRAY_COUNT(Models);++I)
-            Out.Cards.Add({ShadyportStudio::Car(I ? I+1 : 0),AShadyportCar::FleetName(I),Models[I]});
+        for (int32 I:AShadyportCar::GarageCars)
+            Out.Cards.Add({ShadyportStudio::Car(I+1),AShadyportCar::FleetName(I),Models[I]});
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
         Out.Hints.Add({ShadyportKeys::Name(EShadyportAction::YardCars),TEXT("Close")});
         return;

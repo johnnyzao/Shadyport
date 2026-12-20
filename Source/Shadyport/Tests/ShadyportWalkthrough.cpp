@@ -1563,7 +1563,7 @@ namespace ShadyportWalkthrough
         if (World->GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FleetMotorTest")))
         {
             static TWeakObjectPtr<AShadyportCar> Subject;
-            static int32 Model=FParse::Param(Args,TEXT("BikeMotorsOnly")) ? AShadyportCar::LastFourWheelVariant+1 : 0;
+            static int32 Model=FParse::Param(Args,TEXT("BikeMotorsOnly")) ? AShadyportCar::LastFourWheelVariant+1 : 1;
             static int32 Stage=0;
             static double Since=0.;
             if (GS->Elapsed()<200) return;

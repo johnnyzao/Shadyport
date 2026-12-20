@@ -21,7 +21,7 @@ void FShadyportDamageTest::FleetSync(UWorld* World,ELevelTick,float)
     const bool Server=World->GetNetMode()==NM_DedicatedServer ||
         (World->GetNetMode()==NM_ListenServer && FParse::Param(FCommandLine::Get(),TEXT("FleetListenHost")));
     if (!Server && World->GetNetMode()!=NM_Client) return;
-    constexpr int32 N=AShadyportCar::LastGarageCar+1;
+    constexpr int32 N=AShadyportCar::GarageCount;
     constexpr int32 Matrix=4*N*4+3;
     static const bool AllModels=FParse::Param(FCommandLine::Get(),TEXT("FleetAllFPS"));
     const int32 Steps=Matrix+8*(AllModels ? N : 1);
@@ -91,7 +91,7 @@ void FShadyportDamageTest::FleetSync(UWorld* World,ELevelTick,float)
         FParse::Value(FCommandLine::Get(),TEXT("FleetOffset="),Value);
         return FMath::Max(0,Value);
     }();
-    const int32 Subject=Pair && AllModels ? ((Step-Matrix)/8+Offset%N)%N : 5;
+    const int32 Subject=Pair && AllModels ? ((Step-Matrix)/8+Offset%N)%N : 4;
     const int32 Shift=Pair || Final ? 0 : Step/16;
     constexpr float Angles[]={180,0,-90,90};
     const double Z=20000.+Step*5.;
@@ -104,7 +104,7 @@ void FShadyportDamageTest::FleetSync(UWorld* World,ELevelTick,float)
         {
             if (Step==0) Staged[K]=World->SpawnActor<AShadyportCar>(At(K),FRotator::ZeroRotator);
             auto* C=Staged[K].Get();
-            const int32 Model=Pair && K==10 ? Subject : Pair && K==11 ? (Subject+1)%N : (K/2+(K%2)*Shift)%N;
+            const int32 Model=AShadyportCar::GarageCars[Pair && K==10 ? Subject : Pair && K==11 ? (Subject+1)%N : (K/2+(K%2)*Shift)%N];
             if (!C) { UE_LOG(LogTemp,Error,TEXT("FLEET_SYNC FAIL spawn")); Step=Steps; return; }
             C->SetActorTickEnabled(false);
             C->Speed=C->Slip=C->YawKick=0;

@@ -19,5 +19,4 @@ namespace ShadyportTyreMeshes
     TSharedPtr<FShadyportTyreShape> Shape(const FShadyportPanelSource& Source,const TBitArray<>& Rubber,const TBitArray<>& Trim);
     // The wheel without its tyre. Built once per model, then shared.
     UStaticMesh* Fleet(const ShadyportFleetMeshes::FGeometry& Source);
-    UStaticMesh* GT(UStaticMesh& Wheel,const FShadyportPanelSource& Source);
 }

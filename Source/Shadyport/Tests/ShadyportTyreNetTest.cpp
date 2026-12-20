@@ -147,7 +147,7 @@ void FShadyportDamageNet::TickTyres(AShadyportCharacter& Runner)
         return FPaths::GetPath(Log);
     }();
     if (!FPaths::GetCleanFilename(Dir).StartsWith(TEXT("tyre-net-"))) return;
-    static int32 Model=0,Step=0,Run=0;
+    static int32 Model=1,Step=0,Run=0;
     static double Since=0;
     static bool bActed=false,bDone=false;
     if (bDone) return;
@@ -318,7 +318,7 @@ void FShadyportDamageNet::TickTyres(AShadyportCharacter& Runner)
             Car->Driver=nullptr;
             Car->Destroy();
             Run=Step=0;
-            ++Model;
+            do { ++Model; } while (Model<=AShadyportCar::LastGarageCar && !AShadyportCar::IsGarageCar(Model));
             return;
         }
         return;
@@ -443,6 +443,6 @@ void FShadyportDamageNet::TickTyres(AShadyportCharacter& Runner)
     if (!bSame) return Fail(TEXT("drive"));
     Signal(Path(TEXT("drove"),Model,Run));
     Since=Now;
-    if (++Run==TyreRuns) { Run=Step=0; ++Model; }
+    if (++Run==TyreRuns) { Run=Step=0; do { ++Model; } while (Model<=AShadyportCar::LastGarageCar && !AShadyportCar::IsGarageCar(Model)); }
 }
 #endif

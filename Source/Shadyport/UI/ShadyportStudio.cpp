@@ -240,11 +240,10 @@ namespace ShadyportStudio
                 {
                     auto* Car=GetWorld()->SpawnActor<AShadyportCar>();
                     if (!Car) return nullptr;
-                    Car->bEast=Subject.Index==1;
                     // BeginPlay prepares the stationary model, including wheel orientation and paint.
                     Car->SetActorTickEnabled(false);
                     if (!Car->HasActorBegunPlay()) Car->DispatchBeginPlay();
-                    if (Subject.Index>1 && !Car->SelectFleetCar(Subject.Index-1)) { Car->Destroy(); return nullptr; }
+                    if (!Car->SelectFleetCar(Subject.Index-1)) { Car->Destroy(); return nullptr; }
                     return Car;
                 }
                 if (Subject.Kind==FSubject::Plate)
@@ -293,7 +292,6 @@ namespace ShadyportStudio
                 if (Subject.Path.Contains(TEXT("/Estaleiro/"))) return -62;
                 // Printed or dished on one side only, modelled facing away from the camera.
                 if (Subject.Path.Contains(TEXT("Nota"))) return 118;
-                if (Subject.Path.Contains(TEXT("MareWheel"))) return Extent.X>Extent.Y ? 118 : 208;
                 if (Cast<USkeletalMesh>(FSoftObjectPath(Subject.Path).ResolveObject())) return 66;
                 if (Extent.X>Extent.Y*2.2f) return -62;
                 if (Extent.Y>Extent.X*2.2f) return 28;
@@ -577,7 +575,7 @@ namespace ShadyportStudio
             if (bPrintingGarage || !FApp::CanEverRender()) return;
             bPrintingGarage=true;
             const FString Folder=FPaths::ProjectDir()/TEXT("output")/(TEXT("garage-")+FGuid::NewGuid().ToString());
-            FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Folder,Id=0,Frames=0](float) mutable
+            FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Folder,Id=2,Frames=0](float) mutable
             {
                 UTexture* Image=nullptr;
                 const auto State=Portrait(Car(Id),Image);

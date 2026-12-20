@@ -8,6 +8,7 @@
 #include "ShadyportCar.generated.h"
 class AShadyportCharacter;
 class UBoxComponent;
+class UStaticMesh;
 
 struct FShadyportCarShape
 {
@@ -146,9 +147,16 @@ public:
     UPROPERTY(Replicated) bool bRearAccessLeft=false;
     bool IsMotorcycle() const { return FleetVariant==8 || FleetVariant==9; }
     static constexpr int32 LastFourWheelVariant=7;
+    // Stable travel and network IDs. Never reuse retired slots.
+    inline static constexpr int32 GarageCars[]={1,2,3,4,5,6,7,8,9,10};
+    static constexpr int32 GarageCount=UE_ARRAY_COUNT(GarageCars);
+    static constexpr bool IsGarageCar(int32 Variant)
+    {
+        return Variant>=FirstGarageCar && Variant<=LastGarageCar;
+    }
     static int32 GarageSelection(int32 Variant)
     {
-        return Variant>=FirstGarageCar && Variant<=LastGarageCar ? Variant : FirstGarageCar;
+        return IsGarageCar(Variant) ? Variant : FirstGarageCar;
     }
     ShadyportDriving::Tune DriveTune() const;
     static AShadyportCar* Near(AActor* Player,bool Rear=false);
@@ -219,9 +227,7 @@ private:
                         const FRotator& Facing,FVector Velocity,FVector Normal);
     UFUNCTION(NetMulticast,Unreliable) void GlassBurst(uint64 Anchor);
     UFUNCTION(NetMulticast,Unreliable) void WreckBurst();
-    TSharedPtr<struct FShadyportDents> Dents;
     uint8 VisiblePanes=0;
-    float DentCooldown=0.f;
     uint32 VisibleDents=0;
     uint64 VisibleSideFolds=0;
     uint8 VisibleIntegrity=100;
@@ -240,9 +246,6 @@ private:
     UPROPERTY() TArray<TObjectPtr<UBoxComponent>> FleetCollision;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Body;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> SteeringWheel;
-    UPROPERTY() TObjectPtr<class UStaticMesh> OriginalBody;
-    UPROPERTY() TObjectPtr<class UStaticMeshComponent> Lenses;
-    UPROPERTY() TObjectPtr<class UStaticMesh> OriginalGlass;
 #if !UE_BUILD_SHIPPING
 public:
     friend struct FShadyportDamageTest;
@@ -259,8 +262,6 @@ public:
     bool HasBurst() const { return BurstAge<2.f; }
 private:
 #endif
-    UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> Wheels;
-    UPROPERTY() TObjectPtr<class UStaticMeshComponent> Lid;
     UPROPERTY() TObjectPtr<class UAudioComponent> Motor;
     UPROPERTY() TObjectPtr<class UAudioComponent> RoadAudio;
     UPROPERTY() TObjectPtr<class UAudioComponent> SlipAudio;
@@ -277,12 +278,10 @@ private:
     float AudioLoad=0.f;
     float MotorDistanceGain=-1.f;
     float AudioSlide=0.f;
-    UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Paint;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Bonnet;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> MotorParts;
     FVector HoodAnchors[5]{};
     float HoodPhase=0;
-    void ReleaseGTBonnet();
     bool HoodOpen=false;
     void MoveFleetParts(float Dt);
     // Resting hub in body space, before any flat.
@@ -295,7 +294,6 @@ private:
     float WheelRim(int32 Wheel);
     // Hits and bullet marks ignore a tyre that is gone.
     ShadyportTyres::State PanelTyre(int32 Part) const;
-    UPROPERTY() TObjectPtr<class UStaticMesh> OriginalWheel;
     UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> SoundWheels;
     // Bare metal on the road, one voice on each side of the car.
     UPROPERTY() TObjectPtr<class UAudioComponent> RimAudio[2];
@@ -318,7 +316,7 @@ private:
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetWheels;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetBrakes;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetDoors;
-    UPROPERTY(ReplicatedUsing=OnRep_FleetVariant) int32 FleetVariant=0;
+    UPROPERTY(ReplicatedUsing=OnRep_FleetVariant) int32 FleetVariant=FirstGarageCar;
     UFUNCTION() void OnRep_FleetVariant();
     bool ApplyFleetVariant(int32 Variant);
     bool FleetReady=false;
@@ -333,8 +331,6 @@ private:
     float LeanPitch=0,LeanRoll=0,LeanLastSpeed=0;
     double LeanLastYaw=0;
     double BootDistance=183.;
-    float Spin=0;
-    int32 Scheme=-1;
     bool bCoasting=false;
     bool bSlidingExit=false;
     FVector ContactVelocity=FVector::ZeroVector;

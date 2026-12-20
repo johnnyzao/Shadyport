@@ -61,18 +61,6 @@ static bool BahiaDeck(const FHitResult& Hit,FTransform* Transform=nullptr)
     return !Transform || Pieces->GetInstanceTransform(Hit.Item,*Transform,true);
 }
 
-namespace
-{
-    const double LidHeight=ShadyportFleetHeight::Raise(0,82.+ShadyportFleetHeight::GTBase)-ShadyportFleetHeight::GTBase;
-
-    void ApplyPaint(UMaterialInstanceDynamic* Paint,int32& Scheme,bool bBurnt,bool bEast)
-    {
-        const int32 Tint=bBurnt ? 2 : int32(bEast);
-        if (!Paint || Scheme==Tint) return;
-        Scheme=Tint;
-        Paint->SetVectorParameterValue(TEXT("Paint Tint"),bBurnt ? FLinearColor(.036f,.047f,.060f) : bEast ? FLinearColor(1,.094f,.008f) : FLinearColor(.025f,.52f,.47f));
-    }
-}
 
 USceneComponent* AShadyportCar::CabinFrame() const
 {
@@ -120,7 +108,7 @@ AShadyportCar::AShadyportCar()
     Hull->SetCollisionProfileName(TEXT("BlockAllDynamic"));
     Hull->SetCollisionResponseToChannel(ECC_Camera,ECR_Ignore);
     Hull->SetCollisionResponseToChannel(ECC_PhysicsBody,ECR_Ignore);
-    Body=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mare"));
+    Body=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("VehicleFrame"));
     Body->SetupAttachment(Hull);
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Body->SetRelativeLocation(FVector(0,0,-59));
@@ -147,49 +135,6 @@ AShadyportCar::AShadyportCar()
 void AShadyportCar::BeginPlay()
 {
     Super::BeginPlay();
-    auto SportsCarMesh=[](const TCHAR* Name){
-        return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Vehicles/SportsCar/SM_SportsCar%s"),Name));
-    };
-    OriginalBody=SportsCarMesh(TEXT(""));
-    Body->SetStaticMesh(OriginalBody);
-    auto Part=[&](UStaticMesh* Asset,FVector Position)
-    {
-        auto* C=NewObject<UStaticMeshComponent>(this);
-        C->SetupAttachment(Body);
-        C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        C->SetStaticMesh(Asset);
-        C->SetRelativeLocation(Position);
-        C->RegisterComponent();
-        return C;
-    };
-    auto* Wheel=SportsCarMesh(TEXT("_Wheel"));
-    OriginalWheel=Wheel;
-    for (double X : {151.,-141.})
-        for (int32 Side : {-1,1})
-        {
-            auto* Rim=Part(Wheel,FVector(X,Side*87,26));
-            if (Side<0) Rim->SetRelativeRotation(FRotator(0,180,0));
-            Wheels.Add(Rim);
-        }
-    OriginalGlass=SportsCarMesh(TEXT("_Glass"));
-    Lenses=Part(OriginalGlass,FVector::ZeroVector);
-    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
-    {
-        Dents=MakeShared<FShadyportDents>();
-        Dents->Prepare(Body,Lenses);
-    }
-    for (int32 Slot=0;Slot<Body->GetNumMaterials();++Slot)
-        if (Body->GetMaterial(Slot) && Body->GetMaterial(Slot)->GetName().Contains(TEXT("Body")) &&
-            Slot!=Body->GetStaticMesh()->GetMaterialIndex(TEXT("GTBonnet")))
-            Paint=Body->CreateDynamicMaterialInstance(Slot);
-    if (Paint && Body->GetStaticMesh())
-    {
-        const int32 HoodSlot=Body->GetStaticMesh()->GetMaterialIndex(TEXT("GTBonnet"));
-        if (HoodSlot!=INDEX_NONE) Body->SetMaterial(HoodSlot,Paint);
-    }
-    Lid=Part(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube")),FVector(-175,0,LidHeight));
-    Lid->SetRelativeScale3D(FVector(.53,1.28,.045));
-    Lid->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Palette/M_rubber")));
     if (ShadyportSfx::CanPlay(GetWorld()))
         if (auto* Bank=GetWorld()->GetSubsystem<UShadyportPanelAudio>()) Bank->Prepare();
     if (ShadyportSfx::CanPlay(GetWorld()))
@@ -208,7 +153,6 @@ void AShadyportCar::BeginPlay()
     if (GetNetMode()!=NM_DedicatedServer) WreckSound=ShadyportSfx::Load(TEXT("GT_Wreck"));
     Smooth=GetActorLocation();
     SmoothYaw=GetActorRotation().Yaw;
-    ApplyPaint(Paint,Scheme,bBurnt,bEast);
     FleetReady=true;
     ApplyFleetVariant(FleetVariant);
 }
@@ -335,7 +279,6 @@ bool AShadyportCar::IsAudioPanel(const UPrimitiveComponent* Part) const
 {
     if (!Part || IsAudioTyre(Part)) return false;
     // The GT has a separate lens mesh.
-    if (!FleetVariant) return Part==Body.Get() || Part==Lid.Get() || TyreIndex(Part)!=INDEX_NONE;
     for (const auto& Panel:FleetParts) if (Part==Panel.Get()) return true;
     return false;
 }
@@ -924,38 +867,14 @@ void AShadyportCar::Tick(float Dt)
         SteeringWheel->SetRelativeRotation(ShadyportDrivingPose::WheelRotation(FleetVariant,RenderedHandwheel));
     const float TargetSteer=Driver && Running() ? (FMath::Abs(Speed)<5.f ? Turn : Rack) : 0.f;
     UpdateBodyDamage(Dt);
-    ApplyPaint(Paint,Scheme,bBurnt,bEast);
     const float K=FMath::Abs(Speed)/DriveTune().ForwardSpeed;
     UpdateTyres(Dt);
-    Spin=FMath::Fmod(Spin-Speed*Dt*1.46f,360.f);
-    for (int32 I=0; I<Wheels.Num(); ++I)
-    {
-        const double Damage=(I<2 ? Crumple&255u : (Crumple>>8)&255u)*.01;
-        const double Buckled=FMath::Max(0.,2*Damage-1.);
-        const double Side=I%2 ? 1. : -1.;
-        const int32 Panel=(I%2 ? 3 : 0)+(I<2 ? 2 : 0);
-        const double SideDamage=((SideFolds>>(8*Panel))&255ull)*.01;
-        const float Lift=!FleetVariant && TyreLift.IsValidIndex(I) ? TyreLift[I] : 0.f;
-        const FVector Centre(I<2 ? 151.-23.*Damage : -141.+17.*Damage,Side*(87.-6.*Damage-23.*SideDamage),26.+Lift);
-        const double Yaw=(I%2 ? 0 : 180)+(I<2 ? (Speed==0 ? Handwheel : Rack)*24 : 0)+Side*(Buckled*(I%2 ? 13. : 20.)+SideDamage*(I<2 ? 14. : -14.));
-        Wheels[I]->SetRelativeLocationAndRotation(Centre+FVector(0,0,WheelStroke(I)),FRotator(I%2 ? -Spin : Spin,Yaw,Buckled*10.));
-    }
-    // Recover progress from the physical angle so reversing mid-stroke stays continuous.
-    const bool FleetBoot=FleetVariant!=0;
-    if (FleetBoot && HasAuthority() && (bOpen ? OpenAngle<68.f : OpenAngle>0.f))
+    if (HasAuthority() && (bOpen ? OpenAngle<68.f : OpenAngle>0.f))
     {
         // Invert smoothstep before stepping so a reversal preserves the current angle.
         const float U=.5f-FMath::Sin(FMath::Asin(FMath::Clamp(1.f-2.f*OpenAngle/68.f,-1.f,1.f))/3.f);
         const float T=FMath::Clamp(U+(bOpen ? Dt/.95f : -Dt/.72f),0.f,1.f);
         OpenAngle=68.f*T*T*(3.f-2.f*T);
-    }
-    else if (HasAuthority() && (bOpen ? OpenAngle<68.f : OpenAngle>0.f))
-    {
-        const float Travel=FleetDoors.IsEmpty() ? 1.f : 1.16f;
-        const float Remaining=FMath::Sqrt(FMath::Clamp(1.f-OpenAngle/68.f,0.f,1.f));
-        const float Step=Dt/(Travel*(bOpen ? .54f : .34f));
-        const float Phase=FMath::Clamp(Remaining+(bOpen ? -Step : Step),0.f,1.f);
-        OpenAngle=68.f*(1.f-Phase*Phase);
     }
     // Observe replicated motion locally, including automatic closure after catching a bag.
     const bool bRelease=LastBootAngle==0.f && OpenAngle>0.f;
@@ -968,25 +887,13 @@ void AShadyportCar::Tick(float Dt)
         {
             const FVector Point=Boot();
             const float Gain=FMath::Clamp(1.f-FVector::Distance(Listener->PlayerCameraManager->GetCameraLocation(),Point)/1800.f,0.f,1.f);
-            if (Gain>0.f && FleetBoot) PlayHoodAudio(this,bRelease);
-            else if (Gain>0.f)
-            {
-                const float Pitch=FleetDoors.IsEmpty() ? 1.f : .86f;
-                if (auto* Click=ShadyportSfx::Load(TEXT("Latch")))
-                    UGameplayStatics::PlaySoundAtLocation(this,Click,Point,Gain*(bRelease ? .38f : .21f),Pitch*(bRelease ? 1.12f : .92f));
-                if (bShut)
-                    if (auto* Thump=ShadyportSfx::Load(TEXT("GT_Metal")))
-                        UGameplayStatics::PlaySoundAtLocation(this,Thump,Point,Gain*.34f,Pitch*.81f);
-            }
+            if (Gain>0.f) PlayHoodAudio(this,bRelease);
         }
     }
     MoveFleetParts(Dt);
     if (bSideDoorMoving) TickSideDoors(Dt);
     Handwheel=FMath::FInterpConstantTo(Handwheel,TargetSteer,Dt,4.5f);
     UpdateHood(Dt);
-    const double Tail=((Crumple>>8)&255u)*.01;
-    const FRotator Tilt(-OpenAngle+10.*Tail,0,3.*Tail);
-    Lid->SetRelativeLocationAndRotation(FVector(-149+18.*Tail,0,LidHeight+6.*Tail)+Tilt.RotateVector(FVector(-26,0,0)),Tilt);
     const bool SnapChassis=FVector::DistSquared(Smooth,GetActorLocation())>1e6;
     if (SnapChassis) Smooth=GetActorLocation();
     Smooth=FMath::VInterpTo(Smooth,GetActorLocation(),Dt,20);
@@ -1466,8 +1373,6 @@ bool AShadyportCar::BodyMatchesDamage() const
 bool AShadyportCar::HasDentMesh() const
 {
     // Fleet cars fold their own mesh in place, so the pointer does not change.
-    if (FleetVariant) return (Crumple || SideFolds) && BodyMatchesDamage() && FleetBodyDented();
-    // The intact GT already uses a built mesh, so the pointer alone is not enough.
-    return (Crumple || SideFolds) && BodyMatchesDamage() && OriginalBody && PanelMesh()!=OriginalBody;
+    return (Crumple || SideFolds) && BodyMatchesDamage() && FleetBodyDented();
 }
 #endif

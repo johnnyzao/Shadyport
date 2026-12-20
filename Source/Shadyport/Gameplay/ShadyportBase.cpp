@@ -178,7 +178,7 @@ void AShadyportGallery::LeaveGarage()
 
 bool AShadyportGallery::ChooseGarageCar(int32 Variant)
 {
-    if (!bBase || Variant<AShadyportCar::FirstGarageCar || Variant>AShadyportCar::LastGarageCar) return false;
+    if (!bBase || !AShadyportCar::IsGarageCar(Variant)) return false;
     if (!GarageCar.IsValid() || !GarageCar->SelectFleetCar(Variant))
     {
         Status=TEXT("Could not load the car.");
@@ -199,10 +199,14 @@ void AShadyportGallery::BaseAction(FKey Key)
         if (Key==EKeys::Escape) bGarageMenu=false;
         if (Key==EKeys::Up || Key==EKeys::Down)
         {
-            constexpr int32 Count=AShadyportCar::LastGarageCar-AShadyportCar::FirstGarageCar+1;
+            constexpr int32 Count=AShadyportCar::GarageCount;
             const int32 Step=Key==EKeys::Down ? 1 : -1;
-            GarageFocus=AShadyportCar::FirstGarageCar+
-                (GarageFocus-AShadyportCar::FirstGarageCar+Step+Count)%Count;
+            for (int32 I=0;I<Count;++I)
+                if (AShadyportCar::GarageCars[I]==GarageFocus)
+                {
+                    GarageFocus=AShadyportCar::GarageCars[(I+Step+Count)%Count];
+                    break;
+                }
         }
         if (Key==EKeys::Enter && ChooseGarageCar(GarageFocus)) bGarageMenu=false;
         return;

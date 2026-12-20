@@ -98,7 +98,7 @@ void AShadyportCar::TickSideDoors(float Dt)
         bMoving |= Motion.bActive;
         if (!Motion.bActive) Closed |= 1 << I;
     }
-    SideDoorVisual->Update(FleetVariant, Degrees, Body.Get(), Lenses.Get(), FleetParts);
+    SideDoorVisual->Update(FleetVariant, Degrees, Body.Get(), nullptr, FleetParts);
     for (int32 I = 0; I < 4; ++I)
     {
         if (!(Closed & (1 << I))) continue;

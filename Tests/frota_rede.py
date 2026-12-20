@@ -27,7 +27,7 @@ output_root = (ROOT / "output").resolve()
 output_root.mkdir(exist_ok=True)
 out = Path(tempfile.mkdtemp(prefix="frota-rede-", dir=output_root))
 processes = {}
-speeds = {5: round(132 / .036), 6: 5500}  # SportSedan and Supercar, cm/s
+speeds = {5: round(120 / .036), 6: round(130 / .036)}  # SportSedan and Supercar, cm/s
 models = {
     1: ("bica", "Bica", 4, 1), 2: ("cais", "Wharf", 4, 2),
     3: ("trovao", "Thunder", 6, 1), 4: ("vertice", "Apex", 4, 1),

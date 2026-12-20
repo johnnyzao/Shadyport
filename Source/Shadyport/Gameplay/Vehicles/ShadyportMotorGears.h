@@ -21,7 +21,7 @@ struct FShadyportMotorGears
         case 4: return {3,.29f,{.43f,.74f,1.f}};       // Apex
         case 5: return {3,.33f,{.42f,.73f,1.f}};       // Regent
         case 7: return {4,.26f,{.40f,.66f,.86f,1.f}}; // Lambo 60 / 99 / 129 km/h
-        default:return {4,.30f,{.38f,.64f,.85f,1.f}}; // Tidal GT
+        default:return {4,.30f,{.38f,.64f,.85f,1.f}};
         }
     }
 

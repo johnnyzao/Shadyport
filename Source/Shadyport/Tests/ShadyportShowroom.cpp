@@ -66,8 +66,8 @@ namespace
         const bool ApexCabin=FParse::Param(FCommandLine::Get(),TEXT("ApexCabinTest"));
         const bool FleetCabin=FParse::Param(FCommandLine::Get(),TEXT("FleetCabinTest"));
         const bool Cabin=ApexCabin || FleetCabin;
-        if (S.Variant>(ApexCabin ? 1 : FleetCabin ? 2*AShadyportCar::LastGarageCar+1 : AShadyportCar::LastGarageCar)) return Stop(true);
-        const int32 Model=ApexCabin ? 4 : FMath::Max(S.Variant,0)/(FleetCabin ? 2 : 1);
+        if (S.Variant>(ApexCabin ? 1 : FleetCabin ? 2*AShadyportCar::GarageCount-1 : AShadyportCar::GarageCount-1)) return Stop(true);
+        const int32 Model=ApexCabin ? 4 : AShadyportCar::GarageCars[FMath::Max(S.Variant,0)/(FleetCabin ? 2 : 1)];
         if (S.Phase==0)
         {
             if (S.Car.IsValid()) S.Car->Destroy();

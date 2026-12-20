@@ -31,10 +31,10 @@ Indica a ligação concreta e a decisão ou teste que fundamentou. Se a fonte es
 | Responsável | Área e limites | Evidência pedida |
 | --- | --- | --- |
 | Design de jogo | Objetivos, regras, economia, modos, ritmo da partida e equilíbrio. | Cenário jogável e critério mensurável para avaliar a alteração. |
-| Direção de arte | Coerência visual, formas, paleta, luz e proporções. O barro mate (C2) foi retirado a 17 de dezembro de 2026 e a nova direção está por aprovar. Manter a referência aprovada do Maré GT verde. | Estudos comparáveis com luz e câmara equivalentes no Unreal. Validar mudanças de identidade com o jogador antes de as propagar. |
+| Direção de arte | Coerência visual, formas, paleta, luz e proporções. O barro mate (C2) foi retirado a 17 de dezembro de 2026 e a nova direção está por aprovar. A referência do Maré GT verde fica em arquivo. A 20 de dezembro de 2026 saiu o Maré GT original (ID 0). Mantém o Tidal GT da garagem (ID 6, 130 km/h), incluindo a malha mare.fvc e o áudio Tidal_GT. | Estudos comparáveis com luz e câmara equivalentes no Unreal. Validar mudanças de identidade com o jogador antes de as propagar. |
 | QA | Testes de regressão, rede, orçamento de fotogramas e capturas nativas. Pode rejeitar uma integração com erro reproduzível. | Cenário, ambiente, hash e resultado. Registar o que ficou por testar. |
 | Assets | Catálogo, modelos, materiais, personagens, provador e origem/licença dos recursos. | Entrada acessível no Menu de Administrador (`K`), escala e materiais validados no Unreal. |
-| Veículos | Condução, derrapagem, saída, ocupantes, colisões, mala e replicação. | Testar ocupação, inércia, obstáculos e divergências em rede. Usar o Maré GT de Impacto como referência. |
+| Veículos | Condução, derrapagem, saída, ocupantes, colisões, mala e replicação. | Testar ocupação, inércia, obstáculos e divergências em rede. Testar os modelos disponíveis em AShadyportCar::GarageCars. |
 | Combate e física dos impactos | Regras fictícias da partida, resposta visual aos eventos, sincronização, conforto e acessibilidade. | Testes com alvos de jogo, consistência de eventos cliente/servidor e legibilidade. |
 | Animação | Mãos, rig, locomoção, transições e câmara. | Terceira pessoa em movimento, sobre os dois ombros. O jogo corre sempre com o movimento completo, sem opção de movimento reduzido. Preservar o ragdoll aprovado. |
 | Interface | Navegação, HUD, menu e definições. | Capturas nativas em formatos distintos, rato e teclado. Dicas de teclas da partida só em Definições. |

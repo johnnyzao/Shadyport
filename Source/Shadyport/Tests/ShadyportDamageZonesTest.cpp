@@ -93,7 +93,7 @@ struct FShadyportDamageTest
         auto* Car=World->SpawnActor<AShadyportCar>(Origin,FRotator::ZeroRotator);
         if (!Car) { UE_LOG(LogTemp,Error,TEXT("PANEL_CONTACT spawn failed")); return; }
         bool Ok=true;
-        for (int32 Model:{8,9,1,0,8})
+        for (int32 Model:{8,9,1,7,8})
         {
             if (!Car->SelectFleetCar(Model)) { Ok=false; break; }
             int32 Hits=0;
@@ -149,7 +149,7 @@ struct FShadyportDamageTest
         Box->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
         Box->SetCollisionResponseToAllChannels(ECR_Block);
         Box->RegisterComponent();
-        // Variant order: original GT, Bica, Wharf, Thunder, Apex, Regent, Tidal GT, Lambo, Wind RS, Spark 600, Urus.
+        // Variant order: reserved, Bica, Wharf, Thunder, Apex, Regent, Tidal GT, Lambo, Wind RS, Spark 600, Urus.
         constexpr int32 FleetSize=AShadyportCar::LastGarageCar+1;
         constexpr int32 Hits[][4]={
             {17,14,10,8},{14,11,8,6},{23,19,15,12},{27,23,19,15},{20,16,13,10},
@@ -161,7 +161,7 @@ struct FShadyportDamageTest
         constexpr float PeerYaw[]={180,0,-90,90};
         int32 Pairs=0;
         bool Ok=true;
-        for (int32 I=0;I<UE_ARRAY_COUNT(Hits);++I)
+        for (int32 I:AShadyportCar::GarageCars)
         {
             Car->Speed=0;
             if (!Car->SelectFleetCar(I)) { Ok=false; break; }
@@ -263,7 +263,7 @@ struct FShadyportDamageTest
                     I,Speeds[K],Count,Car->Integrity,Passed ? TEXT("PASS") : TEXT("FAIL"));
             }
             const int32 Before=Pairs;
-            for (int32 J=0;J<FleetSize;++J)
+            for (int32 J:AShadyportCar::GarageCars)
             {
                 Peer->Speed=Peer->Slip=0;
                 if (!Peer->SelectFleetCar(J)) { Ok=false; break; }
@@ -301,7 +301,7 @@ struct FShadyportDamageTest
             }
             UE_LOG(LogTemp,Display,TEXT("FLEET_COLLISION model=%d pairs=%d"),I,Pairs-Before);
         }
-        constexpr int32 ExpectedPairs=FleetSize*FleetSize*UE_ARRAY_COUNT(PairSpeeds)*UE_ARRAY_COUNT(PeerYaw);
+        constexpr int32 ExpectedPairs=AShadyportCar::GarageCount*AShadyportCar::GarageCount*UE_ARRAY_COUNT(PairSpeeds)*UE_ARRAY_COUNT(PeerYaw);
         UE_LOG(LogTemp,Display,TEXT("FLEET_COLLISION %s pairs=%d"),Ok && Pairs==ExpectedPairs ? TEXT("PASS") : TEXT("FAIL"),Pairs);
         Car->Destroy();
         Peer->Destroy();
@@ -319,7 +319,7 @@ struct FShadyportDamageTest
         if (Car && Mechanic)
         {
             Mechanic->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-            for (int32 Model=0;Model<=AShadyportCar::LastGarageCar;++Model)
+            for (int32 Model:AShadyportCar::GarageCars)
             {
                 const bool Selected=Car->SelectFleetCar(Model);
                 int32 Passed=0;
@@ -679,8 +679,9 @@ struct FShadyportDamageTest
         if (Car)
         {
             GS->StartSeconds=-1;
-            for (int32 Model=AShadyportCar::LastGarageCar;Model>=0;--Model)
+            for (int32 Row=AShadyportCar::GarageCount-1;Row>=0;--Row)
             {
+                const int32 Model=AShadyportCar::GarageCars[Row];
                 if (!Car->SelectFleetCar(Model)) { UE_LOG(LogTemp,Error,TEXT("SHADYPORT_GLASS_MODEL FAIL select=%d"),Model); continue; }
                 Target->Ride=Car;
                 const FVector Head=Target->SeatedHead();

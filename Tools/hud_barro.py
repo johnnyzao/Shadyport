@@ -111,7 +111,7 @@ new()
 layer(black,4,poly(64,6,113,113,64,92,15,113))
 layer(cream,4,poly(64,18,103,103,64,84,25,103))
 finish(13)
-# Bonnet of the Maré GT
+# Vehicle marker
 new()
 layer(black,3,rect(16,71,20,35,6),rect(92,71,20,35,6))
 layer(mint,6,poly(15,73,32,28,95,28,113,73),rect(9,60,110,35,10))
