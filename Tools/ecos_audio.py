@@ -6,7 +6,6 @@ from dataclasses import dataclass
 import io
 import json
 from pathlib import Path
-import re
 import wave
 
 import numpy as np
@@ -63,11 +62,14 @@ SURFACES = {
 
 
 def reload_profiles():
-    header = (ROOT / "Source/Shadyport/Gameplay/Modes/ShootingRange/ShadyportRange.h").read_text(encoding="utf-8-sig")
-    rows = re.findall(r'EReload::(Full|Step),\s*\d+,\s*([0-9.]+)f,', header)
-    if len(rows) != len(MODELS):
-        raise ValueError(f"Expected {len(MODELS)} reload profiles, found {len(rows)}")
-    return [(kind == "Step", float(duration)) for kind, duration in rows]
+    # Original Ecos 07 and Lambda timings from FugaRange.h before 8230b250.
+    # These archived banks predate the current match slots.
+    profiles = {
+        "Vaga": (False, 1.15), "Brasa": (False, .92), "Salina": (True, .55),
+        "Falesia": (False, 1.49), "Duna": (False, 1.33), "Norte": (False, .81),
+        "Basalto": (True, .73),
+    }
+    return [profiles[name] for name in MODELS]
 
 
 def clock(seconds):

@@ -14,12 +14,13 @@ else:
     names = ['Barro', 'Baia']
 for name in names:
     src = Path(__file__).resolve().parents[1]/'Assets/Interface/HUD'/(name+'.png')
+    asset_name = 'T_BaiaHUD' if name == 'Baia' else name
     task = ue.AssetImportTask()
-    for key,value in dict(filename=str(src),destination_path=dest,automated=True,save=False,
+    for key,value in dict(filename=str(src),destination_path=dest,destination_name=asset_name,automated=True,save=False,
                           replace_existing=True,replace_existing_settings=True).items():
         task.set_editor_property(key,value)
     ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-    tex = ue.EditorAssetLibrary.load_asset(dest+'/'+name)
+    tex = ue.EditorAssetLibrary.load_asset(dest+'/'+asset_name)
     assert tex, name
     tex.set_editor_property('compression_settings',ue.TextureCompressionSettings.TC_EDITOR_ICON)
     tex.set_editor_property('lod_group',ue.TextureGroup.TEXTUREGROUP_UI)
