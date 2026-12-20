@@ -50,7 +50,7 @@ struct FShadyportConsumeTest
         static const bool bWatch=FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateWatch"));
         if (bWatch) { Watch(R); return; }
         using namespace ShadyportTrade;
-        static constexpr int Items[]={Plate,Cocaine,Fonte,Conserva,Posto,Estiva,Barra,Bica};
+        static constexpr int Items[]={Plate,Cocaine,Fonte,Conserva,MedicKit,RepairKit,Barra,Bica};
         constexpr int N=UE_ARRAY_COUNT(Items);
         static int Seen=0, Last=-1, Released=0;
         static bool RemoteSeated=false;
@@ -62,8 +62,8 @@ struct FShadyportConsumeTest
             struct FUse { int Id; double Duration, Active; };
             static constexpr FUse Uses[]={
                 {Cocaine,3.2,3.2},{Fonte,1.,1.},{Conserva,2.,2.},
-                {Posto,5.,2.2},{Estiva,6.,6.},{Plate,2.,2.},{Barra,2.,2.},
-                {Conserva,2.5,2.5},{Posto,5.,5.},{Fonte,1.,1.},{Fonte,1.,1.}
+                {MedicKit,5.,2.2},{RepairKit,6.,6.},{Plate,2.,2.},{Barra,2.,2.},
+                {Conserva,2.5,2.5},{MedicKit,5.,5.},{Fonte,1.,1.},{Fonte,1.,1.}
             };
             static const double Origin=R.Clock()+1.5;
             static int32 Checked=0;

@@ -52,7 +52,9 @@ namespace
             }
             const auto Asset=FString::Printf(TEXT("T_Field_%d"),Kind);
             Entry=LoadObject<UTexture2D>(nullptr,
-                Kind==ShadyportTrade::Estiva ? TEXT("/Game/Shadyport/Equipamento/Estiva/HD/T_Field_13.T_Field_13") :
+                Kind==ShadyportTrade::Pills ? TEXT("/Game/Shadyport/Equipment/Pills/Icons2D/T_Supply_Painkillers.T_Supply_Painkillers") :
+                Kind==ShadyportTrade::MedicKit ? TEXT("/Game/Shadyport/Equipment/MedicKit/Icons2D/T_Supply_MedicKit.T_Supply_MedicKit") :
+                Kind==ShadyportTrade::RepairKit ? TEXT("/Game/Shadyport/Equipment/RepairKit/HD/T_Field_13.T_Field_13") :
                 *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/%s.%s"),*Asset,*Asset));
         }
         return Entry.Get();
@@ -221,7 +223,7 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
         else if (IsUtility(Selected->Kind)) V.PrimaryAction=TEXT("Use");
         else if (Selected->Kind>=ShadyportTrade::Escuta && Selected->Kind<ShadyportTrade::Count &&
-            Selected->Kind!=ShadyportTrade::Estiva) V.PrimaryAction=TEXT("Use");
+            Selected->Kind!=ShadyportTrade::RepairKit) V.PrimaryAction=TEXT("Use");
         if (V.Mode==EMode::Player && Selected->Kind!=Case &&
             (V.bSelectedBound || ((!IsWeapon(Selected->Kind) || Equipped) && FreeShortcut(FieldShortcuts,Selected->Kind)!=INDEX_NONE)))
             V.SecondaryAction=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
@@ -337,7 +339,7 @@ void AShadyportPlayerController::FieldButton(int32 Action)
     }
     else
     {
-        if (Item->Kind==ShadyportTrade::Estiva) return;
+        if (Item->Kind==ShadyportTrade::RepairKit) return;
         const bool Throw=IsUtility(Item->Kind);
         SelectFieldItem(FieldSelected);
         if (Throw) CloseFieldInventory();
@@ -347,13 +349,13 @@ void AShadyportPlayerController::FieldButton(int32 Action)
 void AShadyportPlayerController::SelectFieldItem(int32 Id)
 {
     const auto* Item=FindCarried(Id);
-    if (Item && Item->Kind==ShadyportTrade::Estiva)
+    if (Item && Item->Kind==ShadyportTrade::RepairKit)
     {
         if (!FieldOpen() && !Applying && FieldShortcuts.Contains(Id)) ServerFieldUse(Id);
         return;
     }
     // Every supply is used at once, without a second click. The selected weapon stays selected and comes back after the use.
-    if (Item && Item->Kind>ShadyportTrade::Estiva && Item->Kind<ShadyportTrade::Count && FieldOpen()) CloseFieldInventory();
+    if (Item && Item->Kind>ShadyportTrade::RepairKit && Item->Kind<ShadyportTrade::Count && FieldOpen()) CloseFieldInventory();
     ServerFieldUse(Id);
 }
 
@@ -427,7 +429,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         {
             const auto Carried=FieldCarried();
             const auto* Supply=Carried.FindByPredicate([](const FShadyportFieldItem& Item)
-                { return Item.Kind>=ShadyportTrade::Escuta && Item.Kind<ShadyportTrade::Count && Item.Kind!=ShadyportTrade::Estiva; });
+                { return Item.Kind>=ShadyportTrade::Escuta && Item.Kind<ShadyportTrade::Count && Item.Kind!=ShadyportTrade::RepairKit; });
             if (Supply) { FieldSelected=Supply->Id; SelectFieldItem(Supply->Id); }
         }
         return true;

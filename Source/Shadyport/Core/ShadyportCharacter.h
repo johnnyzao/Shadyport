@@ -151,6 +151,10 @@ public:
     bool SquadMate(const AShadyportCharacter& Other) const;
     bool CarriesSyringe() const;
     void DownTick(float Dt);
+    bool RecoveringFromPainkillers() const { return PainkillerRecoveryStart >= 0.; }
+    void StartPainkillerRecovery(double Now);
+    int32 TickPainkillerRecovery(double Now);
+    void SetHealthAfterDamage(int32 Health,int32 Protection);
     void StopRescue(bool bNotice);
     void Knock();
     void StandUp(int32 Health);
@@ -244,6 +248,8 @@ public:
     void KnockOver(const FVector& Direction);
     UFUNCTION(NetMulticast,Reliable) void Tumble(FVector_NetQuantizeNormal Direction);
 private:
+    double PainkillerRecoveryStart=-1.;
+    int32 PainkillerRecoveryGranted=0;
     void LoadMatchSettings();
     ShadyportPerspective::FShoulder Shoulder;
     void UpdateScopeZoom(float DeltaSeconds);

@@ -1,9 +1,9 @@
 """Import the approved equipment of the Tide House.
 
 SHADYPORT_EQUIPAMENTO=Carvao imports only the approved plate and its icon.
-SHADYPORT_EQUIPAMENTO=Seringa imports only the legendary syringe and its icon.
+SHADYPORT_EQUIPAMENTO=Syringe imports only the legendary syringe and its icon.
 SHADYPORT_EQUIPAMENTO=Cocaine imports only the approved bag (Do bolso) and its icon.
-SHADYPORT_EQUIPAMENTO=Estiva imports only the screwdriver of the car repair kit (its icon stays as it is).
+SHADYPORT_EQUIPAMENTO=RepairKit imports only the screwdriver of the car repair kit (its icon stays as it is).
 SHADYPORT_EQUIPAMENTO=Faltam imports only the pieces without a model and leaves the others untouched.
 """
 
@@ -47,17 +47,18 @@ assert clay, "M_Clay"
 
 choice = os.environ.get("SHADYPORT_EQUIPAMENTO")
 plate = choice == "Carvao"
-syringe = choice == "Seringa"
+syringe = choice == "Syringe"
 # Single pieces with their own folder in Assets/Equipamento and their field inventory icon.
-icons = {"Carvao": "T_Field_19", "Seringa": "T_Field_20", "Cocaine": "T_Field_18", "Estiva": None}
+icons = {"Carvao": "T_Field_19", "Syringe": "T_Field_20", "Cocaine": "T_Field_18", "RepairKit": None}
 single = choice in icons
 missing = choice == "Faltam"
 if missing:
     packs = {k: v for k, v in packs.items() if not assets.does_asset_exist(f"{destination}/SM_{v}")}
 if single:
-    staging = project / "Assets/Equipamento" / choice
+    family = "Equipamento" if plate else "Equipment"
+    staging = project / "Assets" / family / choice
     colors = json.loads((staging / "paleta.json").read_text())
-    destination += "/" + choice
+    destination = f"/Game/Shadyport/{family}/{choice}"
 else:
     with zipfile.ZipFile(kit) as source:
         colors = json.loads(source.read("malhas/paleta.json"))

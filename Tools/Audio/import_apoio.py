@@ -32,13 +32,13 @@ COCAINE = "-shadyportcocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-shadyportscrewdriver" in ue.SystemLibrary.get_command_line().lower()
 if GESTO:
     BANK = BANK.with_name("GestoArma")
-    NAMES = [f"{item}_{v}" for item in ("Estiva_60", "Estiva_65", "Colete_20") for v in "ABC"] + ["Cocaine_32_A", "Cocaine_32_B"]
+    NAMES = [f"{item}_{v}" for item in ("RepairKit_60", "RepairKit_65", "Colete_20") for v in "ABC"] + ["Cocaine_32_A", "Cocaine_32_B"]
 elif PLACAKIT:
     BANK = BANK.with_name("PlacaKit")
     NAMES = [f"{item}_{v}" for item in ("Placa_20", "Kit_50", "Kit_55") for v in "ABC"]
 elif SCREWDRIVER:
     BANK = BANK.with_name("Screwdriver")
-    NAMES = [f"Estiva_{d}_{v}" for d in (60, 65) for v in "ABC"]
+    NAMES = [f"RepairKit_{d}_{v}" for d in (60, 65) for v in "ABC"]
 elif COCAINE:
     BANK = BANK.with_name("Cocaine")
     NAMES = ["Cocaine_32_A", "Cocaine_32_B"]

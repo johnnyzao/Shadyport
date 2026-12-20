@@ -491,7 +491,7 @@ void FShadyportBunker::Refresh(UWorld& World,const State& Farm)
         const double X=Large ? (Bay-2)*40.+(Cell%2 ? 10. : -10.) : (Bay-2)*25.;
         const double Z=20.+40.*((Cell/(Large ? 2 : 1))%4);
         const FVector At=Layout.Shelf()+FVector(Cell>=PerBay/2 ? -10. : 10.,-X,Z);
-        Display(Goods,TEXT("/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine"),At,-90,18.);
+        Display(Goods,TEXT("/Game/Shadyport/Equipment/Cocaine/SM_Cocaine"),At,-90,18.);
     }
     int Slot=0;
     for (int I=0;I<PartCount;++I)

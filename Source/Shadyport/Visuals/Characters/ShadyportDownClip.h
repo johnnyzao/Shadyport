@@ -12,8 +12,8 @@ namespace ShadyportDownClip
 {
     enum class EClip : uint8
     {
-        Queda, Caido, Frente, Tras, Esquerda, Direita, Seringa, Erguer,
-        ReviverCaido, ReviverAjuda, LevantarCaido, LevantarAjuda, SeringaGASP, Num
+        Queda, Caido, Frente, Tras, Esquerda, Direita, Syringe, Erguer,
+        ReviverCaido, ReviverAjuda, LevantarCaido, LevantarAjuda, SyringeGASP, Num
     };
 
     EClip SyringeClip();

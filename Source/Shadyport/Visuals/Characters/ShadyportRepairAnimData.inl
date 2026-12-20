@@ -1,5 +1,5 @@
-// Auto-baked 24 Hz (145-sample, 6.0 s) key track of Anim_RepararCarro_ClayGraph.usda (Assets/Equipamento/Estiva),
-// rebuilt from its rig controls by Assets/Equipamento/Estiva/bake_reparar.py. Hands are relative to the shoulder
+// Auto-baked 24 Hz (145-sample, 6.0 s) key track of Anim_RepararCarro_ClayGraph.usda (Assets/Equipment/RepairKit),
+// rebuilt from its rig controls by Assets/Equipment/RepairKit/bake_reparar.py. Hands are relative to the shoulder
 // centre (+X the runner's left, +Y front, Z up, cm); trunk and head in degrees; fingers are wrist to middle knuckle.
 // Included by ShadyportConsume.cpp.
 struct FRepairKey

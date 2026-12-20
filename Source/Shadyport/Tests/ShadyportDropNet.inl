@@ -40,7 +40,7 @@ static void TickDropNet(AShadyportCharacter& Runner)
         if (World->GetNetMode()==NM_ListenServer)
         {
             static int32 Count=0;
-            const int32 Current=ShadyportFieldGrid::Units(It->Stock,ShadyportTrade::Posto);
+            const int32 Current=ShadyportFieldGrid::Units(It->Stock,ShadyportTrade::MedicKit);
             if (Current!=Count)
             {
                 UE_LOG(LogTemp,Display,TEXT("DROP_NET server kits=%d mesh=%s"),Current,*GetNameSafe(Mesh->GetStaticMesh()));
@@ -97,7 +97,7 @@ static void TickDropNet(AShadyportCharacter& Runner)
         }
         const auto View=PC->FieldView();
         if (View.Mode!=EMode::Loot) return;
-        const FString Name=ShadyportFieldGrid::Describe(ShadyportTrade::Posto).Name;
+        const FString Name=ShadyportFieldGrid::Describe(ShadyportTrade::MedicKit).Name;
         if (Step==3)
         {
             for (const auto& Item:View.External)

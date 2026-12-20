@@ -770,19 +770,19 @@ extern "C" int RunTests()
         CHECK(Order(K,-1,0)==Invalid && Order(K,Count,0)==Invalid);
         K.Credits=100000;
         CHECK(Order(K,Mareta,0)==Ok && K.Capacity()==8);
-        CHECK(Order(K,Estiva,0)==Ok && K.Used()==3);
-        CHECK(Order(K,Estiva,0)==Ok && Order(K,Estiva,0)==Ok && K.Used()==3); // Three repair kits share one stack.
-        CHECK(Order(K,Estiva,0)==Ok && K.Used()==6);
+        CHECK(Order(K,RepairKit,0)==Ok && K.Used()==3);
+        CHECK(Order(K,RepairKit,0)==Ok && Order(K,RepairKit,0)==Ok && K.Used()==3); // Three repair kits share one stack.
+        CHECK(Order(K,RepairKit,0)==Ok && K.Used()==6);
         CHECK(Order(K,Calafate,0)==Ok && K.Used()==4 && K.Capacity()==5);
         const int Before=K.Credits;
         CHECK(Order(K,Bica,0)==Full && K.Pack==Calafate && K.Credits==Before);
         CHECK(Order(K,Barra,0)==Ok && K.Capacity()==5);
         CHECK(Order(K,Escuta,0)==Ok && Order(K,Escuta,0)==Already);
         CHECK(Order(K,Barra,0,true)==Ok && !K.Vest);
-        CHECK(Order(K,Estiva,1,true)==Ok && K.Used()==2);
+        CHECK(Order(K,RepairKit,1,true)==Ok && K.Used()==2);
         const int Held=K.Credits;
-        CHECK(Order(K,Estiva,0)==Ok && K.Credits==Held);
-        CHECK(CanContinueUse(Estiva,true,0.) && !CanContinueUse(Estiva,true,1.) && !CanContinueUse(Estiva,false,0.));
+        CHECK(Order(K,RepairKit,0)==Ok && K.Credits==Held);
+        CHECK(CanContinueUse(RepairKit,true,0.) && !CanContinueUse(RepairKit,true,1.) && !CanContinueUse(RepairKit,false,0.));
         for (int Id=Fonte;Id<Count;++Id)
         {
             if (!Valid(Id)) { CHECK(!CanContinueUse(Id,true,0.) && !Price[Id]); continue; }
@@ -796,15 +796,15 @@ extern "C" int RunTests()
         Kit Legacy;
         Legacy.Owned=1<<RetiredVest;
         Legacy.Vest=RetiredVest;
-        Legacy.Carry=3*Unit(Seringa);
+        Legacy.Carry=3*Unit(Syringe);
         CHECK(!Legacy.Check());
         UpgradeVest(Legacy);
         CHECK(Legacy.Check() && Legacy.Vest==Barra && Legacy.Owned==(1<<Barra));
-        CHECK(Legacy.Carry==2*Unit(Seringa) && Legacy.Reserve==Unit(Seringa));
+        CHECK(Legacy.Carry==2*Unit(Syringe) && Legacy.Reserve==Unit(Syringe));
         Kit PlateStock;
         PlateStock.Owned=1<<Bica;
         PlateStock.Pack=Bica;
-        CHECK(Stack(Plate)==5 && Stack(Posto)==3 && Stack(Estiva)==3 && Stack(Cocaine)==10 && Stack(Seringa)==1 && Stack(Pills)==5);
+        CHECK(Stack(Plate)==5 && Stack(MedicKit)==3 && Stack(RepairKit)==3 && Stack(Cocaine)==10 && Stack(Syringe)==1 && Stack(Pills)==6);
         // Five plates fill one space and the sixth opens another. Three goods leave room for a single stack.
         PlateStock.Credits=6*Price[Plate];
         for (int I=0;I<5;++I) CHECK(Order(PlateStock,Plate,3)==Ok && PlateStock.Used()==1);
@@ -812,8 +812,8 @@ extern "C" int RunTests()
         CHECK(Order(PlateStock,Plate,0)==Ok && PlateStock.Used()==2 && PlateStock.Check());
         // Syringes never share a space.
         Kit Doses;
-        Doses.Credits=3*Price[Seringa];
-        CHECK(Order(Doses,Seringa,0)==Ok && Order(Doses,Seringa,0)==Ok && Doses.Used()==2 && Order(Doses,Seringa,0)==Full);
+        Doses.Credits=3*Price[Syringe];
+        CHECK(Order(Doses,Syringe,0)==Ok && Order(Doses,Syringe,0)==Ok && Doses.Used()==2 && Order(Doses,Syringe,0)==Full);
         // A full cocaine stack is also the most a player can carry.
         Kit Bags;
         Bags.Credits=11*Price[Cocaine];

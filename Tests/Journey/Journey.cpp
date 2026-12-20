@@ -71,7 +71,7 @@ void Profile()
     now.DutySeconds=1799;
     now.Pouch.Add(Make(4,T::Cocaine,0,10));
     now.Pack={Make(5,T::Plate,0,3),Make(6,Cash,1,123),Make(7,Silk,2),Make(8,AmmoBase,3,33),
-              Make(9,UtilityBase,4),Make(10,T::Seringa,5)};
+              Make(9,UtilityBase,4),Make(10,T::Syringe,5)};
     now.Pack[0].bPersonal=true;
     now.Equipment.Add(Make(11,WeaponBase,0));
     now.Equipment.Add(Make(12,T::Barra,2));
@@ -101,16 +101,16 @@ void Profile()
     }
     now.Equipment[2]=Make(12,T::Ribeira,2);
     CHECK(Units(Settle(entry,now,EEnd::Arrest).Equipment,T::Ribeira)==0);
-    now.Pack={Make(13,T::Estiva,0),Make(14,AmmoBase,2,50)};
+    now.Pack={Make(13,T::RepairKit,0),Make(14,AmmoBase,2,50)};
     auto dock=Settle(entry,now,EEnd::Dock);
     CHECK(dock.Pack==now.Pack && dock.Equipment==now.Equipment);
     now.Pack.Add(Make(15,Cash,4,753));
     now.Pack.Add(Make(16,Watch,5));
     CHECK(Settle(entry,now,EEnd::Dock).Pack==dock.Pack);
     now.Equipment.Add(Make(17,T::Calafate,4));
-    now.Pack={Make(18,T::Posto,6,2),Make(19,T::Plate,8),Make(20,T::Pills,9)};
+    now.Pack={Make(18,T::MedicKit,6,2),Make(19,T::Plate,8),Make(20,T::Pills,9)};
     auto pockets=Settle(entry,now,EEnd::Arrest);
-    CHECK(pockets.Pack.Num()==1 && Units(pockets.Pack,T::Posto)==2 && pockets.Pack[0].Cell==0);
+    CHECK(pockets.Pack.Num()==1 && Units(pockets.Pack,T::MedicKit)==2 && pockets.Pack[0].Cell==0);
     CHECK(!Units(pockets.Equipment,T::Calafate));
     now.Equipment.back()=Make(17,T::Giro,4);
     CHECK(Settle(entry,now,EEnd::Arrest).Pack==now.Pack);
@@ -161,9 +161,9 @@ void Shops()
             int price=normal[k];
             CHECK(Describe(k).Rarity==r && T::Price[k]==price);
             if(T::Wear(k)) price=legal==(r<=Rare)?price:0;
-            else if(k==T::Plate || k==T::Posto || k==T::Estiva || k==T::Pills)
+            else if(k==T::Plate || k==T::MedicKit || k==T::RepairKit || k==T::Pills)
                 price=legal?price:price*70/100;
-            else if(legal==(k==T::Cocaine || k==T::Seringa || k==T::Norteiro)) price=0;
+            else if(legal==(k==T::Cocaine || k==T::Syringe || k==T::Norteiro)) price=0;
             check(k,r,price);
         }
         for(uint8 k=AmmoBase;k<AmmoBase+AmmoCount;++k) check(k,Uncommon,legal?200:0);
@@ -187,11 +187,11 @@ void Shops()
 #endif
         }
     }
-    CHECK(Price(Legal,T::Posto,Rare)==350 && Price(BlackMarket,T::Posto,Rare)==245);
+    CHECK(Price(Legal,T::MedicKit,Rare)==350 && Price(BlackMarket,T::MedicKit,Rare)==245);
     CHECK(Worth(Make(1,Cash,0,1234))==1234 && Worth(Make(2,Silk,0))==450 && Worth(Make(3,Watch,0))==950);
-    CHECK(Worth(Make(4,T::Posto,0,2))==700 && Worth(Make(5,AmmoBase,0,60))==200);
+    CHECK(Worth(Make(4,T::MedicKit,0,2))==700 && Worth(Make(5,AmmoBase,0,60))==200);
     auto p=Fresh();
-    FOffer kit{T::Posto,Rare,1,350};
+    FOffer kit{T::MedicKit,Rare,1,350};
     p.Credits=349;
     CHECK(Buy(p,Legal,kit)==EResult::NoCredits && p.Credits==349 && p.Pack.IsEmpty());
     p.Credits=350;
@@ -199,14 +199,14 @@ void Shops()
     auto full=p.Pack;
     CHECK(Buy(p,Legal,kit)==EResult::NoSpace && p.Credits==350 && p.Pack==full);
     p.Pack.Reset();
-    CHECK(Buy(p,Legal,kit)==EResult::Ok && !p.Credits && Units(p.Pack,T::Posto)==1);
+    CHECK(Buy(p,Legal,kit)==EResult::Ok && !p.Credits && Units(p.Pack,T::MedicKit)==1);
     p=Fresh();
     p.Credits=25000;
     FOffer gold{PouchBase+2,Legendary,1,25000};
     CHECK(Buy(p,BlackMarket,gold)==EResult::NotSold);
     CHECK(Buy(p,Legal,kit,true)==EResult::NotSold);
     p.bHouse=true;
-    for(auto invalid:{FOffer{T::Posto,Rare,1,1},FOffer{T::Posto,Rare,2,350},FOffer{T::Posto,Epic,1,350}})
+    for(auto invalid:{FOffer{T::MedicKit,Rare,1,1},FOffer{T::MedicKit,Rare,2,350},FOffer{T::MedicKit,Epic,1,350}})
         CHECK(Buy(p,Legal,invalid)==EResult::NotSold);
     p.bInBay=true;
     CHECK(Buy(p,Legal,kit)==EResult::NotSold);
@@ -261,8 +261,8 @@ void Pouches()
     for(uint8 k=0;k<PouchBase+PouchCount;++k)
     {
         bool basic=k==T::Pills || k==T::Plate || k==T::Fonte || k==T::Conserva || IsAmmo(k);
-        bool blue=k==T::Posto || k==T::Estiva;
-        CHECK(FitsPouch(k)==(basic || blue || k==T::Cocaine || k==T::Seringa));
+        bool blue=k==T::MedicKit || k==T::RepairKit;
+        CHECK(FitsPouch(k)==(basic || blue || k==T::Cocaine || k==T::Syringe));
         if(basic || blue) CHECK(Describe(k).Rarity==(basic?Uncommon:Rare));
     }
     for(int grade=0;grade<3;++grade)
@@ -273,7 +273,7 @@ void Pouches()
         CHECK(CanPouch(bag,spaces,Make(3,T::Plate,2),2)==(spaces>2));
         CHECK(CanPouch(bag,spaces,Make(3,T::Pills,0),0));
         CHECK(!CanPouch(bag,spaces,Make(3,AmmoBase,1),1));
-        for(auto kind:{T::Posto,T::Estiva,T::Seringa})
+        for(auto kind:{T::MedicKit,T::RepairKit,T::Syringe})
         {
             CHECK(Describe(kind).Width*Describe(kind).Height==2);
             Items full;
@@ -290,7 +290,7 @@ void Pouches()
     }
 #ifndef CONTRACT_ONLY
     Items split={Make(1,T::Pills,0),Make(2,T::Plate,2)};
-    CHECK(PlaceInPouch(split,4,Make(3,T::Seringa,0),INDEX_NONE));
+    CHECK(PlaceInPouch(split,4,Make(3,T::Syringe,0),INDEX_NONE));
     CHECK(split[2].Cell==0 && split[0].Cell==2 && split[1].Cell==3);
     CHECK(!CanPouch({},6,Make(1,T::Cocaine,0,11),0));
     CHECK(!CanPouch({},6,Make(1,T::Pills,0,0),0));
@@ -370,7 +370,7 @@ void Codec()
     corrupt.Pouch[0]=Make(5,Cash,0,1234);
     reject(Encode(corrupt));
     corrupt=p;
-    corrupt.Pouch[0]=Make(5,T::Seringa,0);
+    corrupt.Pouch[0]=Make(5,T::Syringe,0);
     reject(Encode(corrupt));
     corrupt=p;
     corrupt.bHouse=false;
@@ -402,7 +402,7 @@ void Storage()
     CHECK(frequencies[1]==7500 && frequencies[2]==1900 && frequencies[3]==550 &&
           frequencies[4]==45 && frequencies[5]==5);
     auto p=Fresh();
-    p.Pack.Add(Make(2,T::Posto,0));
+    p.Pack.Add(Make(2,T::MedicKit,0));
     p.Shortcuts={0,0,2};
     CHECK(!Transfer(p,2,true));
     p.bHouse=true;
@@ -411,8 +411,8 @@ void Storage()
     CHECK(!Transfer(p,2,true) && Transfer(p,2,false) && !Transfer(p,2,false));
     for(int i=29;i<60;++i) p.Stash.Add(Make(3+i,T::Conserva,i));
     auto full=p.Stash;
-    CHECK(!Transfer(p,2,true) && p.Stash==full && Units(p.Pack,T::Posto)==1);
-    CHECK(Buy(p,EShop::BlackMarket,{T::Posto,Rare,1,245},true)==EResult::NoSpace);
+    CHECK(!Transfer(p,2,true) && p.Stash==full && Units(p.Pack,T::MedicKit)==1);
+    CHECK(Buy(p,EShop::BlackMarket,{T::MedicKit,Rare,1,245},true)==EResult::NoSpace);
     CHECK(p.Credits==10000 && p.Stash==full);
     for(int i=0;i<Estaleiro::Count;++i)
     {

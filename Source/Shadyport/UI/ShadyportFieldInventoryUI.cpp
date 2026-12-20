@@ -1113,7 +1113,7 @@ UTexture2D* AmmoPicture(int32 Ammo,bool bCard)
     {
         const FString Asset=FString::Printf(TEXT("T_Ammo_%s%s"),Names[Ammo],bCard ? TEXT("_Card") : TEXT(""));
         Entry=LoadObject<UTexture2D>(nullptr,
-            *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Municoes/%s.%s"),*Asset,*Asset),
+            *FString::Printf(TEXT("/Game/Shadyport/Equipment/Ammo/Icons2D/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
     return Entry.Get();

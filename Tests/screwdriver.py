@@ -26,7 +26,7 @@ def repair_frames(folder, *, rotations=False):
         offset += 32
         driver = None
         for _ in range(int(count)):
-            if data[offset:offset+32].split(b"\0")[0] == b"SM_Estiva":
+            if data[offset:offset+32].split(b"\0")[0] == b"SM_RepairKit":
                 driver = np.array(struct.unpack_from("<10f", data, offset+32))
             offset += 72
         offset += 4 + 12 * int(struct.unpack_from("<f", data, offset)[0])

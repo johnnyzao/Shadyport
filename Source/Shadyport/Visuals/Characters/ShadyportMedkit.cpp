@@ -77,7 +77,7 @@ static const FClip* GetClip()
     const int32 Pick=Variant.GetValueOnGameThread();
     if (Pick==1)
     {
-        static const FClip* Costelas=LoadOnce(TEXT("Posto.bin"),5.,0.,0.);
+        static const FClip* Costelas=LoadOnce(TEXT("MedicKit.bin"),5.,0.,0.);
         return Costelas;
     }
     if (Pick!=2) return nullptr;
@@ -245,16 +245,16 @@ bool PlacePlate(const AShadyportCharacter& Owner,double Phase,FTransform& Centre
 
 struct FPiece { const TCHAR* Name; const TCHAR* Mesh; const TCHAR* Bone; int32 Set; };
 static constexpr FPiece Pieces[]={
-    {TEXT("PostoKit"),TEXT("SM_Posto_Kit"),TEXT("hand_l"),1},
-    {TEXT("PostoLid"),TEXT("SM_Posto_Lid"),TEXT("hand_l"),1},
-    {TEXT("PostoGauze"),TEXT("SM_Posto_Gauze"),TEXT("hand_r"),1},
-    {TEXT("PostoWrapper"),TEXT("SM_Posto_Wrapper"),TEXT("hand_r"),1},
+    {TEXT("MedicKitKit"),TEXT("SM_MedicKit_Kit"),TEXT("hand_l"),1},
+    {TEXT("MedicKitLid"),TEXT("SM_MedicKit_Lid"),TEXT("hand_l"),1},
+    {TEXT("MedicKitGauze"),TEXT("SM_MedicKit_Gauze"),TEXT("hand_r"),1},
+    {TEXT("MedicKitWrapper"),TEXT("SM_MedicKit_Wrapper"),TEXT("hand_r"),1},
     // Hollow case of the Ombro study, with its contents and both latches.
-    {TEXT("PostoCaixa"),TEXT("SM_KitAberto_Caixa"),TEXT("hand_l"),2},
-    {TEXT("PostoTampa"),TEXT("SM_KitAberto_Tampa"),TEXT("hand_l"),2},
-    {TEXT("PostoFechoL"),TEXT("SM_KitAberto_FechoL"),TEXT("hand_l"),2},
-    {TEXT("PostoFechoR"),TEXT("SM_KitAberto_FechoR"),TEXT("hand_l"),2},
-    {TEXT("PostoCompressa"),TEXT("SM_KitAberto_Compressa"),TEXT("hand_r"),2}
+    {TEXT("MedicKitCase"),TEXT("SM_OpenKit_Case"),TEXT("hand_l"),2},
+    {TEXT("MedicKitLid"),TEXT("SM_OpenKit_Lid"),TEXT("hand_l"),2},
+    {TEXT("MedicKitLatchL"),TEXT("SM_OpenKit_LatchL"),TEXT("hand_l"),2},
+    {TEXT("MedicKitLatchR"),TEXT("SM_OpenKit_LatchR"),TEXT("hand_l"),2},
+    {TEXT("MedicKitPad"),TEXT("SM_OpenKit_Pad"),TEXT("hand_r"),2}
 };
 
 bool Props(AShadyportCharacter& Owner,bool Active,double Phase)
@@ -277,7 +277,7 @@ bool Props(AShadyportCharacter& Owner,bool Active,double Phase)
             Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Part->SetGenerateOverlapEvents(false);
             Part->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*FString::Printf(
-                TEXT("/Game/Shadyport/Equipamento/Posto/%s.%s"),Piece.Mesh,Piece.Mesh)));
+                TEXT("/Game/Shadyport/Equipment/MedicKit/%s.%s"),Piece.Mesh,Piece.Mesh)));
             Part->RegisterComponent();
         }
         Ready &= Part->GetStaticMesh()!=nullptr;

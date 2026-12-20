@@ -193,7 +193,7 @@ FString FShadyportAdminMenu::TakeHit(AShadyportCharacter& Runner)
         if (Runner.DownHP <= 0) GM->Eliminate(&Runner);
         return Runner.Out() ? TEXT("Finished.") : TEXT("Hit while knocked.");
     }
-    Runner.HP = FMath::Max(0, Runner.HP - 60);
+    Runner.SetHealthAfterDamage(FMath::Max(0, Runner.HP - 60), Runner.Armor);
     if (Runner.HP <= 0) GM->Fall(&Runner);
     Runner.ForceNetUpdate();
     return Runner.Out() ? TEXT("Eliminated. No squad mate standing and no syringe.") :
@@ -232,11 +232,11 @@ void FShadyportAdminMenu::RefreshCatalog()
         // The shop and the field inventory call the same item by different names: the card shows both.
         // Bags and Kevlar share a name across levels. Show the rarity.
         const auto Def = ShadyportFieldGrid::Describe(uint8(Id));
-        const FString Field = ShadyportTrade::Wear(Id) ? FString(Rarities[Def.Rarity]) : Def.Detail;
+        const FString Field = (ShadyportTrade::Wear(Id) || Id == ShadyportTrade::Syringe) ? FString(Rarities[Def.Rarity]) : Def.Detail;
         const FString Label = Field.IsEmpty() || Field == ShadyportTrade::ItemName(Id) ? FString(KindLabel) :
             FString::Printf(TEXT("%s · %s"), KindLabel, *Field);
         Items.Add({ShadyportTrade::ItemName(Id), FString::Printf(TEXT("%s · %d cr"), *Label, ShadyportTrade::Price[Id]),
-            Id == ShadyportTrade::Plate ? TEXT("/Game/Shadyport/Equipamento/Bastilha/SM_Bastilha.SM_Bastilha") : TEXT(""),
+            Id == ShadyportTrade::Plate ? TEXT("/Game/Shadyport/Equipment/ArmorPlate/SM_ArmorPlate.SM_ArmorPlate") : TEXT(""),
             Gear, TradeItem, Id});
     }
 
@@ -306,7 +306,7 @@ void FShadyportAdminMenu::LoadObjects()
         if (Type != TEXT("StaticMesh") && Type != TEXT("SkeletalMesh")) continue;
         const FString Pkg = Asset.PackageName.ToString();
         // Already listed as trade items: the plate and the cocaine bag.
-        if (Pkg == TEXT("/Game/Shadyport/Equipamento/Bastilha/SM_Bastilha") || Pkg == TEXT("/Game/Shadyport/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine")) continue;
+        if (Pkg == TEXT("/Game/Shadyport/Equipment/ArmorPlate/SM_ArmorPlate") || Pkg == TEXT("/Game/Shadyport/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Shadyport/Equipment/Cocaine/SM_Cocaine")) continue;
         if (Pkg.StartsWith(TEXT("/Game/Shadyport/Estaleiro/")) ||
             Pkg.StartsWith(TEXT("/Game/Shadyport/Caldeira/"))) continue;
         FString Nice = Asset.AssetName.ToString();
@@ -645,7 +645,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
             else if (Runner.Armor <= 0) Status = TEXT("No armor left. Add a plate first.");
             else
             {
-                Runner.Armor = FMath::Max(0, Runner.Armor - 60);
+                Runner.SetHealthAfterDamage(Runner.HP, FMath::Max(0, Runner.Armor - 60));
                 Runner.UseStart = 0;
                 Runner.React(-Runner.GetActorForwardVector());
                 Runner.ForceNetUpdate();

@@ -120,7 +120,9 @@ namespace
         if (!Icons[Id].IsValid())
             Icons[Id].Reset(LoadObject<UTexture2D>(nullptr,
                 Id>=ShadyportTrade::Barra && Id<=ShadyportTrade::Ribeira ? TEXT("/Game/Shadyport/Equipamento/Colete/T_Vest.T_Vest") :
-                Id==ShadyportTrade::Estiva ? TEXT("/Game/Shadyport/Equipamento/Estiva/HD/T_Field_13.T_Field_13") :
+                Id==ShadyportTrade::Pills ? TEXT("/Game/Shadyport/Equipment/Pills/Icons2D/T_Supply_Painkillers.T_Supply_Painkillers") :
+                Id==ShadyportTrade::MedicKit ? TEXT("/Game/Shadyport/Equipment/MedicKit/Icons2D/T_Supply_MedicKit.T_Supply_MedicKit") :
+                Id==ShadyportTrade::RepairKit ? TEXT("/Game/Shadyport/Equipment/RepairKit/HD/T_Field_13.T_Field_13") :
                 *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/T_Field_%d.T_Field_%d"),Id,Id)));
         return Icons[Id].Get();
     }
@@ -453,7 +455,7 @@ void AShadyportHUD::DrawHUD()
         if (P->Downed())
         {
             // Knock health, then how to get up.
-            const bool bInjecting=P->Consuming==ShadyportTrade::Seringa;
+            const bool bInjecting=P->Consuming==ShadyportTrade::Syringe;
             FTambor{{Board}}.Band(CX,CY+60,560,96,.82f);
             Board.Title(TEXT("Knocked"),CX,CY+82,30,Coral,240,true);
             Board.Bar(CX-200,CY+104,400,8,FMath::Clamp(P->DownHP*.01f,0.f,1.f),Coral);
@@ -461,14 +463,14 @@ void AShadyportHUD::DrawHUD()
                 P->CarriesSyringe() ? *FString::Printf(TEXT("Hold %s to use the syringe"),*UseKey) : TEXT("Crawl to cover and wait for your squad"),
                 CX,CY+116,Ivory,.94f,520,true);
             if (P->Rescuer) Progress(TEXT("Being revived"),P->RescueStart,P->RescueEnd,Sand);
-            else if (bInjecting) Progress(TEXT("Injecting"),P->ConsumeStart,P->ConsumeEnd,Sand,ShadyportTrade::Seringa);
+            else if (bInjecting) Progress(TEXT("Injecting"),P->ConsumeStart,P->ConsumeEnd,Sand,ShadyportTrade::Syringe);
             else if (P->UseStart) Progress(TEXT("Release to cancel"),P->UseStart,P->UseStart+ShadyportDown::GiveUpSeconds,Coral);
             else
             {
                 Board.Label(TEXT("Hold Space to give up"),CX,CY+180,17,Ivory,380,true);
                 if (!P->Consuming && P->ConsumeStart==0 && P->ConsumeEnd>Now && P->CarriesSyringe())
                     ShadyportOrbit::Draw(Board,CX,Height*5.f/6.f,TEXT("Injecting"),P->ConsumeEnd-Now,
-                        ShadyportDown::SyringeSeconds,Muted,SupplyIcon(ShadyportTrade::Seringa),false,1.f,true);
+                        ShadyportDown::SyringeSeconds,Muted,SupplyIcon(ShadyportTrade::Syringe),false,1.f,true);
             }
         }
         else if (const auto* Down=P->Patient.Get())
@@ -491,7 +493,7 @@ void AShadyportHUD::DrawHUD()
             double Reach=ShadyportDown::ReviveReach;
             for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
             {
-                if (!P->SquadMate(**It) || !It->Downed() || It->Rescuer || It->Consuming==ShadyportTrade::Seringa) continue;
+                if (!P->SquadMate(**It) || !It->Downed() || It->Rescuer || It->Consuming==ShadyportTrade::Syringe) continue;
                 const double Distance=FVector::Dist(It->GetActorLocation(),P->GetActorLocation());
                 if (Distance<=Reach) { Nearest=*It; Reach=Distance; }
             }

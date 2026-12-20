@@ -487,16 +487,16 @@ namespace ShadyportStudio
     FSubject Gear(int32 Id)
     {
         using namespace ShadyportTrade;
-        if (Id==Plate) return Card(TEXT("/Game/Shadyport/Equipamento/Bastilha/T_Supply_Bastilha_Card.T_Supply_Bastilha_Card"));
-        if (Id==Estiva)
-            return Card(TEXT("/Game/Shadyport/Equipamento/Estiva/HD/T_Supply_Estiva_Card.T_Supply_Estiva_Card"));
-        // The medical HD items use their neutral Sombra cards (Assets/Equipamento/Medicos/Icones2D).
-        if (Id==Posto || Id==Seringa || Id==Pills)
+        if (Id==Plate) return Card(TEXT("/Game/Shadyport/Equipment/ArmorPlate/T_Supply_ArmorPlate_Card.T_Supply_ArmorPlate_Card"));
+        if (Id==RepairKit)
+            return Card(TEXT("/Game/Shadyport/Equipment/RepairKit/HD/T_Supply_RepairKit_Card.T_Supply_RepairKit_Card"));
+        // The medical HD items use their neutral Sombra cards (Assets/Equipment/Medical/Icons2D).
+        if (Id==MedicKit || Id==Syringe || Id==Pills)
         {
-            const TCHAR* Name=Id==Posto ? TEXT("Posto") : Id==Seringa ? TEXT("Seringa") : TEXT("Pills");
-            return Card(FString::Printf(TEXT("/Game/Shadyport/Equipamento/Medicos/Icones2D/T_Supply_%s_Card.T_Supply_%s_Card"),Name,Name));
+            const TCHAR* Name=Id==MedicKit ? TEXT("MedicKit") : Id==Syringe ? TEXT("Syringe") : TEXT("Pills");
+            return Card(FString::Printf(TEXT("/Game/Shadyport/Equipment/Medical/Icons2D/T_Supply_%s_Card.T_Supply_%s_Card"),Name,Name));
         }
-        if (Id==Cocaine) return Mesh(TEXT("/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine.SM_Cocaine"));
+        if (Id==Cocaine) return Card(TEXT("/Game/Shadyport/Equipment/Cocaine/Icons2D/T_Supply_Cocaine_Card.T_Supply_Cocaine_Card"));
         if (Id>=Bica && Id<=Calafate)
         {
             const int32 Rarity=ShadyportFieldGrid::Describe(uint8(Id)).Rarity;

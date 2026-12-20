@@ -13,8 +13,8 @@ d=open(sys.argv[1],'rb').read(); v,nb,nf=struct.unpack_from('<3I',d,4); o=36; na
 for i in range(nb):
     n=struct.unpack_from('<H',d,o)[0];o+=2;names.append(d[o:o+n].decode());o+=n
 D=np.frombuffer(d,'<f4',offset=o).reshape(nf,-1).astype(float).copy(); t=D[:,0]
-MALHA=json.load(open('Assets/Equipamento/Cocaine/pulsos.json'))
-ref=json.load(open('Assets/Equipamento/Posto/Movimento/reference.json'))
+MALHA=json.load(open('Assets/Equipment/Cocaine/pulsos.json'))
+ref=json.load(open('Assets/Equipment/MedicKit/Motion/reference.json'))
 q=lambda n:D[:,17+4*names.index(n):21+4*names.index(n)]
 def mul(a,b):
     a,b=np.broadcast_arrays(a,b); x,y,z,w=np.moveaxis(a,-1,0); X,Y,Z,W=np.moveaxis(b,-1,0)

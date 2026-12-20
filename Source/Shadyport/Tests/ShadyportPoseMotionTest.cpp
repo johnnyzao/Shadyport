@@ -64,7 +64,7 @@ namespace ShadyportPoseSkin
         const FSkinWeightVertexBuffer& Weights=*Worn->GetSkinWeightBuffer(0);
         const auto& Ref=Worn->GetSkeletalMeshAsset()->GetRefSkeleton();
         static const bool FullSkin=FParse::Param(FCommandLine::Get(),TEXT("PoseFullSkin"));
-        const uint32 Every=(FullSkin || FCString::Strcmp(Case,TEXT("medkit"))==0 || FCString::Strcmp(Case,TEXT("wrap"))==0 || FCString::Strcmp(Case,TEXT("seringa"))==0 ||
+        const uint32 Every=(FullSkin || FCString::Strcmp(Case,TEXT("medkit"))==0 || FCString::Strcmp(Case,TEXT("wrap"))==0 || FCString::Strcmp(Case,TEXT("syringe"))==0 ||
             FCString::Strncmp(Case,TEXT("plate_"),6)==0) ? 1 : 3;
         TArray<FVector3f> Rest;
         ShadyportSkinSample::Bind(*Worn,Rest);
@@ -263,7 +263,7 @@ struct FShadyportPoseMotionTest
             TestCar->UpdateHood(0.f,false,float(FMath::Clamp(FMath::Min(RequestedAge/.95,(Use+.72-RequestedAge)/.72),0.,1.)));
         R.ConsumeStart=At+Lead;
         R.ConsumeEnd=R.ConsumeStart+Use;
-        R.Consuming=RequestedAge>=0. && RequestedAge<Use ? uint8(ShadyportTrade::Estiva) : 0;
+        R.Consuming=RequestedAge>=0. && RequestedAge<Use ? uint8(ShadyportTrade::RepairKit) : 0;
         if (Age>=0. && Age<Use && Pass==0)
         {
             auto* Body=CastChecked<UShadyportBodyMesh>(R.GetMesh());
@@ -273,7 +273,7 @@ struct FShadyportPoseMotionTest
                 return Frame.RotateVector(Body->GetBoneLocation(Bone,EBoneSpaces::ComponentSpace)-Body->GetBoneLocation(From,EBoneSpaces::ComponentSpace));
             };
             const FVector Hr=Near(TEXT("hand_r"),TEXT("clavicle_r")), Hl=Near(TEXT("hand_l"),TEXT("clavicle_l"));
-            const auto Want=ShadyportConsume::Body(ShadyportConsume::EGesture::Repair,ShadyportConsume::HandProgress(ShadyportTrade::Estiva,0.,Use,Age),Age);
+            const auto Want=ShadyportConsume::Body(ShadyportConsume::EGesture::Repair,ShadyportConsume::HandProgress(ShadyportTrade::RepairKit,0.,Use,Age),Age);
             // The driving skeleton's arm and the right hand in the frame of ShadyportConsume::FBody
             // (component space from the midpoint of the upper arms), to check the targets are within reach.
             const FVector Ua=Body->GetBoneLocation(TEXT("upperarm_r"),EBoneSpaces::ComponentSpace);
@@ -379,7 +379,7 @@ struct FShadyportPoseMotionTest
         {
             static double Start=-1.;
             static FString Skin,Shots;
-            static int32 Shot=0,Speed=0,Supply=ShadyportTrade::Posto;
+            static int32 Shot=0,Speed=0,Supply=ShadyportTrade::MedicKit;
             static double Seconds=5.;
             const double Now=R.Clock();
             if (!R.GetController() || R.GetWorld()->GetTimeSeconds()<2.) return;
@@ -393,7 +393,7 @@ struct FShadyportPoseMotionTest
                 FParse::Value(FCommandLine::Get(),TEXT("PoseSupplySeconds="),Seconds);
                 Start=Now+.6;
             }
-            const double Duration=Supply!=ShadyportTrade::Posto ? Seconds :
+            const double Duration=Supply!=ShadyportTrade::MedicKit ? Seconds :
                 FParse::Param(FCommandLine::Get(),TEXT("MedkitHeavy")) ? 5.5 : 5.;
             const double Age=Now-Start;
             R.ConsumeStart=Start;
@@ -412,7 +412,7 @@ struct FShadyportPoseMotionTest
                 int32 Visible=0;
                 TInlineComponentArray<UStaticMeshComponent*> Parts(&R);
                 for (auto* Part:Parts)
-                    if (Part->GetName().StartsWith(TEXT("Posto")) && Part->IsVisible() && !Part->bHiddenInGame) ++Visible;
+                    if (Part->GetName().StartsWith(TEXT("MedicKit")) && Part->IsVisible() && !Part->bHiddenInGame) ++Visible;
                 UE_LOG(LogTemp,Display,TEXT("POSE_MEDKIT shot=%d age=%.3f speed=%.1f props=%d"),Shot,Age,R.GetVelocity().Size2D(),Visible);
                 if (!Shots.IsEmpty()) FScreenshotRequest::RequestScreenshot(Shots/FString::Printf(TEXT("medkit_%02d.png"),Shot),false,false);
                 ++Shot;

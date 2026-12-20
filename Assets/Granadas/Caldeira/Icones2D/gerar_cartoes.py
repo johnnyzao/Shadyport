@@ -4,7 +4,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[3]
-pipeline_path = PROJECT / "Assets/Equipamento/Municoes/Icones2D/gerar_cartoes.py"
+pipeline_path = PROJECT / "Assets/Equipment/Ammo/Icons2D/build_cards.py"
 spec = spec_from_file_location("sombra", pipeline_path)
 sombra = module_from_spec(spec)
 spec.loader.exec_module(sombra)

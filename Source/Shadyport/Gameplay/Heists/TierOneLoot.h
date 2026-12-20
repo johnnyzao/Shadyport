@@ -54,7 +54,7 @@ namespace BahiaHeists
             else
             {
                 Put(Cash, Rand(300, 550));
-                Put(ShadyportTrade::Estiva, 1);
+                Put(ShadyportTrade::RepairKit, 1);
                 if (Rand(0, 1)) Put(PistolAmmo, Rand(6, 18));
             }
             return;

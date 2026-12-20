@@ -100,8 +100,8 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
         Identity->MarketPack=uint8(Calafate);
         Identity->ForceNetUpdate();
     }
-    const TPair<int32,int32> Kit[]={{Plate,ShadyportAlpha::Plates},{Posto,ShadyportAlpha::Kits},
-        {Seringa,ShadyportAlpha::Syringes},{Cocaine,ShadyportAlpha::Cocaines},{Estiva,ShadyportAlpha::RepairKits}};
+    const TPair<int32,int32> Kit[]={{Plate,ShadyportAlpha::Plates},{MedicKit,ShadyportAlpha::Kits},
+        {Syringe,ShadyportAlpha::Syringes},{Cocaine,ShadyportAlpha::Cocaines},{RepairKit,ShadyportAlpha::RepairKits}};
     Wallet.Carry=Left;
     if (bFill)
     {
@@ -116,7 +116,7 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
     Runner.Armor=ShadyportRules::PlateCapacity(Runner.PlateVest);
     SyncFieldPack(Runner);
     // Bind the kit's supplies to their keys, but never move a shortcut the player chose.
-    for (const uint8 Kind : {uint8(Plate),uint8(Posto)})
+    for (const uint8 Kind : {uint8(Plate),uint8(MedicKit)})
     {
         const auto Bound=[&](const FShadyportFieldItem& Item){ return Item.Kind==Kind && FieldShortcuts.Contains(Item.Id); };
         const auto Carried=FieldCarried();

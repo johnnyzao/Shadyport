@@ -44,7 +44,7 @@ bool AShadyportCharacter::CarriesSyringe() const
 {
     const auto* PC=Cast<AShadyportPlayerController>(GetController());
     if (!PC) return false;
-    return ShadyportTrade::Amount(PC->Wallet.Carry,ShadyportTrade::Seringa) || PC->FieldCarries(ShadyportTrade::Seringa);
+    return ShadyportTrade::Amount(PC->Wallet.Carry,ShadyportTrade::Syringe) || PC->FieldCarries(ShadyportTrade::Syringe);
 }
 
 bool AShadyportPlayerController::FieldCarries(uint8 Kind) const
@@ -121,7 +121,7 @@ void AShadyportCharacter::DownTick(float Dt)
         }
     }
     // Bleeding pauses while a squad mate revives or the syringe is going in.
-    if (Rescuer || Consuming==ShadyportTrade::Seringa)
+    if (Rescuer || Consuming==ShadyportTrade::Syringe)
     {
         UseStart=0;
         return;
@@ -171,6 +171,7 @@ void AShadyportCharacter::Knock()
     ConsumeStart=ConsumeEnd=0;
     BleedCarry=0;
     HP=0;
+    PainkillerRecoveryStart=-1.;
     ReloadUntil=EquipUntil=UseStart=0;
     bFiring=bAiming=false;
     ForceNetUpdate();
@@ -220,7 +221,7 @@ bool AShadyportGameMode::SquadInteract(AShadyportCharacter* Player)
     double BestDistance=ShadyportDown::ReviveReach;
     for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
     {
-        if (!Player->SquadMate(**It) || !It->Downed() || It->Rescuer || It->Consuming==ShadyportTrade::Seringa) continue;
+        if (!Player->SquadMate(**It) || !It->Downed() || It->Rescuer || It->Consuming==ShadyportTrade::Syringe) continue;
         const double Distance=FVector::Dist(It->GetActorLocation(),Player->GetActorLocation());
         if (Distance<=BestDistance) { Best=*It; BestDistance=Distance; }
     }

@@ -114,14 +114,14 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Ribeira | Riverside | Colete de regata | Regatta vest |
 | Escuta | Comms | Rádio | Radio |
 | Norteiro | Pathfinder | Bússola | Compass |
-| Estiva | Dockhand | Estojo de reparação | Repair kit |
+| Kit de reparação | Repair Kit | Kit de reparação | Repair Kit |
 | Fonte | Spring | Cantil | Canteen |
 | Conserva | Tin | Sardinhas | Sardines |
-| Posto 9 | Station 9 | Kit médico | Medkit |
+| Kit médico | Medic kit | Kit médico | Medic kit |
 | Cocaína | Cocaine | Cocaína | Cocaine |
 | Placa balística | Armor plate | Placa balística | Armor plate |
-| Seringa | Syringe | Seringa lendária | Syringe |
-| Comprimidos | Pills | Analgésicos | Painkillers |
+| Seringa de reanimação | Revive Syringe | Levanta-te sozinho quando caído | Self-revive while knocked |
+| Analgésicos | Painkillers | Recupera 50 pontos de vida em 4 s | Restores 50 HP over 4 s |
 
 ### 2.6 Locais
 
@@ -672,7 +672,7 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | 5 espaços · Mala de correio | 5 slots · Messenger bag |
 | 6 espaços · Mochila de caminhada | 6 slots · Hiking backpack |
 | 8 espaços · Acima de 6, usar demora mais 0,5 s | 8 slots · Above 6, using items takes 0.5 s longer |
-| 5 espaços · A primeira Estiva só ocupa 1 | 5 slots · The first Dockhand takes only 1 |
+| 5 espaços · O primeiro kit de reparação só ocupa 1 | 5 slots · The first Repair Kit takes only 1 |
 | Comum · proteção máxima em 4 placas | Common · full protection with 4 plates |
 | Raro · proteção máxima em 3 placas | Rare · full protection with 3 plates |
 | Épico · proteção máxima em 2 placas | Epic · full protection with 2 plates |

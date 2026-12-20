@@ -161,13 +161,13 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
     case 4:
         if (P->Out() || B->Out()) { Mark=Now+.5; return; }
         PS->Squad=0;
-        PC->Wallet.Carry+=ShadyportTrade::Unit(ShadyportTrade::Seringa);
+        PC->Wallet.Carry+=ShadyportTrade::Unit(ShadyportTrade::Syringe);
         P->HP=0;
         Mode.Fall(P);
         Check(P->Downed(),TEXT("solo_syringe_knocks"),State(*P));
         P->GiveUpInput(true);
         P->TryPickup();
-        Check(!P->UseStart && P->Consuming==ShadyportTrade::Seringa,TEXT("syringe_starts"),State(*P));
+        Check(!P->UseStart && P->Consuming==ShadyportTrade::Syringe,TEXT("syringe_starts"),State(*P));
         P->ReleaseUse();
         Check(!PC->Applying && !P->Consuming && P->Downed() && P->CarriesSyringe(),TEXT("release_keeps_syringe"),State(*P));
         P->TryPickup();
@@ -183,15 +183,15 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         Check(P->Downed() && !P->Consuming && P->CarriesSyringe() && P->DownHP<ShadyportDown::Health,
             TEXT("syringe_decay_bleeds"),State(*P));
         P->TryPickup();
-        Check(P->Consuming==ShadyportTrade::Seringa && FMath::Abs(Now-P->ConsumeStart-2.)<.15 &&
+        Check(P->Consuming==ShadyportTrade::Syringe && FMath::Abs(Now-P->ConsumeStart-2.)<.15 &&
             FMath::Abs(PC->ApplyEnd-Now-2.)<.15,TEXT("syringe_resume_3_minus_1"),State(*P));
         Step=5;
         Next(2.4);
         return;
     case 6:
         Check(!P->bKnocked && P->HP==ShadyportDown::SyringeHealth &&
-            !ShadyportTrade::Amount(PC->Wallet.Carry,ShadyportTrade::Seringa),TEXT("syringe_stands_100"),State(*P));
-        PC->Wallet.Carry+=ShadyportTrade::Unit(ShadyportTrade::Seringa);
+            !ShadyportTrade::Amount(PC->Wallet.Carry,ShadyportTrade::Syringe),TEXT("syringe_stands_100"),State(*P));
+        PC->Wallet.Carry+=ShadyportTrade::Unit(ShadyportTrade::Syringe);
         P->HP=0;
         Mode.Fall(P);
         P->TryPickup();
@@ -204,7 +204,7 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         return;
     case 51:
         P->TryPickup();
-        Check(P->Consuming==ShadyportTrade::Seringa && FMath::Abs(P->ConsumeStart-Now)<.05,
+        Check(P->Consuming==ShadyportTrade::Syringe && FMath::Abs(P->ConsumeStart-Now)<.05,
             TEXT("syringe_decay_to_zero"),State(*P));
         Step=52;
         Mark=Now+.5;
@@ -215,7 +215,7 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         Next(.3);
         return;
     case 8:
-        Check(P->Downed() && !P->Consuming && ShadyportTrade::Amount(PC->Wallet.Carry,ShadyportTrade::Seringa),
+        Check(P->Downed() && !P->Consuming && ShadyportTrade::Amount(PC->Wallet.Carry,ShadyportTrade::Syringe),
             TEXT("damage_interrupts_syringe"),State(*P));
         Check(Mode.SquadInteract(B)==false || !P->Rescuer,TEXT("no_revive_outside_squad"),State(*P));
         Next(.1);
@@ -231,7 +231,7 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
             R->HitRunner(P,MakeArrayView(&Body,1));
         }
         Check(P->Out() && R->KOs==Before+1,TEXT("finisher_eliminates"),State(*P));
-        PC->Wallet.Carry&=~(uint64(15)<<((ShadyportTrade::Seringa-ShadyportTrade::Escuta)*4));
+        PC->Wallet.Carry&=~(uint64(15)<<((ShadyportTrade::Syringe-ShadyportTrade::Escuta)*4));
         if (auto* MS=B ? B->GetPlayerState<AShadyportPlayerState>() : nullptr) MS->Squad=0;
         Mate.Reset();
         Next(6);

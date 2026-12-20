@@ -10,8 +10,8 @@ namespace
 {
     constexpr int32 DownClipContacts=6;
     const TCHAR* const DownClipFiles[]={TEXT("queda"),TEXT("caido"),TEXT("frente"),TEXT("tras"),TEXT("esquerda"),TEXT("direita"),
-        TEXT("seringa"),TEXT("erguer"),TEXT("reviver_caido"),TEXT("reviver_ajuda"),TEXT("levantar_caido"),TEXT("levantar_ajuda"),TEXT("seringa_gasp")};
-    TAutoConsoleVariable<int32> CVarDownSyringe(TEXT("Shadyport.Seringa"),1,TEXT("0: original syringe, 1: GASPALS v6"));
+        TEXT("syringe"),TEXT("erguer"),TEXT("reviver_caido"),TEXT("reviver_ajuda"),TEXT("levantar_caido"),TEXT("levantar_ajuda"),TEXT("syringe_gasp")};
+    TAutoConsoleVariable<int32> CVarDownSyringe(TEXT("Shadyport.Syringe"),1,TEXT("0: original syringe, 1: GASPALS v6"));
     static_assert(UE_ARRAY_COUNT(DownClipFiles)==int32(ShadyportDownClip::EClip::Num),"One file per clip");
 
     // Weight of a contact the study holds on the floor: full below 8 cm, none from 20 cm.
@@ -92,7 +92,7 @@ namespace
         bool LoadGrips()
         {
             TArray<uint8> Bytes;
-            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Caido/seringa_gasp_grip.bin"))) ||
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Caido/syringe_gasp_grip.bin"))) ||
                 Bytes.Num()!=241*7*sizeof(float)) return false;
             FMemoryReader Reader(Bytes);
             Grips.Reserve(241);
@@ -113,9 +113,9 @@ namespace
             for (int32 I=0;I<UE_ARRAY_COUNT(DownClipFiles);++I)
             {
                 Clips[I].bValid=Clips[I].Load(DownClipFiles[I]);
-                if (I==int32(ShadyportDownClip::EClip::SeringaGASP))
+                if (I==int32(ShadyportDownClip::EClip::SyringeGASP))
                 {
-                    const auto& Original=Clips[int32(ShadyportDownClip::EClip::Seringa)];
+                    const auto& Original=Clips[int32(ShadyportDownClip::EClip::Syringe)];
                     if (!Clips[I].bValid || Clips[I].Frames!=241 || Clips[I].Hz!=60.f ||
                         Clips[I].Duration!=4.f || Clips[I].Names!=Original.Names || !LoadGrips())
                     {
@@ -176,8 +176,8 @@ namespace
 
 ShadyportDownClip::EClip ShadyportDownClip::SyringeClip()
 {
-    return CVarDownSyringe.GetValueOnAnyThread()==1 && DownClipLibrary().Clips[int32(EClip::SeringaGASP)].bValid
-        ? EClip::SeringaGASP : EClip::Seringa;
+    return CVarDownSyringe.GetValueOnAnyThread()==1 && DownClipLibrary().Clips[int32(EClip::SyringeGASP)].bValid
+        ? EClip::SyringeGASP : EClip::Syringe;
 }
 
 FTransform ShadyportDownClip::SyringeGrip(float Phase)

@@ -1,4 +1,4 @@
-"""Rebuild Estiva from ElevenLabs takes with numpy, scipy and soundfile."""
+"""Rebuild RepairKit from ElevenLabs takes with numpy, scipy and soundfile."""
 from pathlib import Path
 
 import numpy as np
@@ -52,7 +52,7 @@ def render(tenths, take):
 if __name__ == "__main__":
     for duration in (60, 65):
         for variant in CUTS:
-            path = BANK / f"Estiva_{duration}_{variant}.wav"
+            path = BANK / f"RepairKit_{duration}_{variant}.wav"
             data, turns = render(duration, variant)
             wavfile.write(path, SR, data)
             rate, check = wavfile.read(path)

@@ -24,9 +24,9 @@ namespace ShadyportFieldInventoryUI
     // imported by Tools/import_cash_pictures.py from Assets/Interface/Inventario/Dinheiro.
     class UTexture2D* CashPicture(int32 Count);
 
-    // Picture of a calibre (ShadyportFieldGrid::EAmmo): /Game/Shadyport/Art/Barro/HUD/Inventario/Municoes/T_Ammo_<Name>, a
+    // Picture of a calibre (ShadyportFieldGrid::EAmmo): /Game/Shadyport/Equipment/Ammo/Icons2D/T_Ammo_<Name>, a
     // cutout for the tiles, or T_Ammo_<Name>_Card, the neutral card of the administrator menu. Both imported by
-    // Tools/import_ammo_pictures.py from Assets/Equipamento/Municoes/Icones2D.
+    // Tools/import_ammo_pictures.py from Assets/Equipment/Ammo/Icons2D.
     FString GrenadePicturePath(int32 Kind,bool bCard);
     class UTexture2D* GrenadePicture(int32 Kind);
     class UTexture2D* AmmoPicture(int32 Ammo,bool bCard=false);

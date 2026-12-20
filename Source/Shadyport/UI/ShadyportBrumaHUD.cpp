@@ -202,7 +202,7 @@ namespace ShadyportHUDCanvas
                 Mate ? Tag+Mate->GetPlayerName() : TEXT("Teammate");
             const bool Out=R.Out(), Down=R.Downed(), Standing=!Down && !Out;
             const double Now=GS.GetServerWorldTimeSeconds();
-            const bool Injecting=R.Consuming==ShadyportTrade::Seringa;
+            const bool Injecting=R.Consuming==ShadyportTrade::Syringe;
             const double Start=Injecting ? R.ConsumeStart : R.RescueStart, End=Injecting ? R.ConsumeEnd : R.RescueEnd;
             const bool Reviving=Down && End>Start && (Injecting || R.Rescuer);
             const int HP=Standing ? FMath::Clamp(R.HP,0,100) : 0;

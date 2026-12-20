@@ -14,8 +14,8 @@ namespace
         {ShadyportTrade::Cocaine,32,0,TEXT("Cocaine"),TEXT("GestoArma"),2},
         {ShadyportTrade::Fonte,10,1,TEXT("Fonte")}, {ShadyportTrade::Fonte,15,1,TEXT("Fonte")},
         {ShadyportTrade::Conserva,20,2,TEXT("Conserva")}, {ShadyportTrade::Conserva,25,2,TEXT("Conserva")},
-        {ShadyportTrade::Posto,50,4,TEXT("Kit"),TEXT("PlacaKit")}, {ShadyportTrade::Posto,55,4,TEXT("Kit"),TEXT("PlacaKit")},
-        {ShadyportTrade::Estiva,60,5,TEXT("Estiva"),TEXT("GestoArma")}, {ShadyportTrade::Estiva,65,5,TEXT("Estiva"),TEXT("GestoArma")},
+        {ShadyportTrade::MedicKit,50,4,TEXT("Kit"),TEXT("PlacaKit")}, {ShadyportTrade::MedicKit,55,4,TEXT("Kit"),TEXT("PlacaKit")},
+        {ShadyportTrade::RepairKit,60,5,TEXT("RepairKit"),TEXT("GestoArma")}, {ShadyportTrade::RepairKit,65,5,TEXT("RepairKit"),TEXT("GestoArma")},
         {ShadyportTrade::Plate,20,6,TEXT("Placa"),TEXT("PlacaKit")}, {ShadyportTrade::Barra,20,7,TEXT("Colete"),TEXT("GestoArma")}
     };
 }

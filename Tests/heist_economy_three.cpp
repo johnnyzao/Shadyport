@@ -75,7 +75,7 @@ Item Describe(int K)
     case Silk: return {K,1,1,1,Trade::Goods{1,0}.Value()};
     case Watch: return {K,2,1,1,Trade::Goods{0,1}.Value()};
     case Ammo: return {K,1,1,60,0};
-    case Trade::Pills: case Trade::Posto: return {K,K == Trade::Pills ? 1 : 2,1,Trade::Stack(K),0};
+    case Trade::Pills: case Trade::MedicKit: return {K,K == Trade::Pills ? 1 : 2,1,Trade::Stack(K),0};
     case MedicalPass: case PolicePass: case BankPass: return {K,1,1,1,0};
     case PickKind: return {K,1,1,5,0};
     case CrowbarKind: return {K,2,1,1,0};
@@ -160,7 +160,7 @@ Haul Draw(int Id, Grid& Pack, Grid& Cargo)
         });
         assert(Value > 0 && Stock.Used <= Cells && Stock.Used == Compact.Used);
         if (Id == 31 && B == 0) assert(Seen[129] && (Seen[119] != Seen[123]));
-        if (Id == 31 && B == 1) assert(Seen[119] && (Seen[Trade::Pills] != Seen[Trade::Posto]));
+        if (Id == 31 && B == 1) assert(Seen[119] && (Seen[Trade::Pills] != Seen[Trade::MedicKit]));
         if (Id == 32 && B < 4) assert(Seen[Watch]+Seen[117]+Seen[120] == 1);
         if (Id == 32 && B == 4) assert(Seen[125]);
         if (Id == 33 && B == 0) assert(Seen[Cash]);

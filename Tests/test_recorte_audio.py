@@ -55,7 +55,7 @@ class RecorteBank(unittest.TestCase):
         """Repair, cocaine and vests, with the stow and the draw inside the same time."""
         with (ROOT / 'Docs/Identidade/Inventario-Audio.csv').open(encoding='utf-8-sig') as file:
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Gesto e arma']
-        expected = {f'{name}_{t}_{take}': t * 4800 for name, t, takes in (('Estiva', 60, 'ABC'), ('Estiva', 65, 'ABC'),
+        expected = {f'{name}_{t}_{take}': t * 4800 for name, t, takes in (('RepairKit', 60, 'ABC'), ('RepairKit', 65, 'ABC'),
                     ('Colete', 20, 'ABC'), ('Cocaine', 32, 'AB')) for take in takes}
         self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, set(expected))
         for row in rows:

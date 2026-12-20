@@ -46,9 +46,9 @@ int32 ShadyportShops::Price(EShop Shop,uint8 Kind,uint8 Rarity)
     if (Wear(Kind)) return bLegal==(Describe(Kind).Rarity<=Rare) ? Normal : 0;
     switch (Kind)
     {
-    case Plate: case Posto: case Estiva: case Pills:
+    case Plate: case MedicKit: case RepairKit: case Pills:
         return bLegal ? Normal : Normal*(100-BlackDiscount)/100;
-    case Cocaine: case Seringa: case Norteiro:
+    case Cocaine: case Syringe: case Norteiro:
         return bLegal ? 0 : Normal;
     default:
         return bLegal ? Normal : 0;

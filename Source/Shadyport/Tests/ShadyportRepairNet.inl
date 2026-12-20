@@ -56,7 +56,7 @@ void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
             OwnerPC->FieldShortcuts.SetNumZeroed(4);
             auto& Kit=OwnerPC->FieldPack.AddDefaulted_GetRef();
             Kit.Id=KitId;
-            Kit.Kind=Estiva;
+            Kit.Kind=RepairKit;
             OwnerPC->FieldShortcuts[2]=KitId;
             OwnerPC->ForceNetUpdate();
             Phase=1;
@@ -65,7 +65,7 @@ void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
         }
         auto* Car=TargetCar.Get();
         if (!Car) return;
-        const bool Using=Player->Consuming==Estiva && Car->bRepairHood;
+        const bool Using=Player->Consuming==RepairKit && Car->bRepairHood;
         const bool Kept=OwnerPC->FieldShortcuts.Contains(KitId);
         if ((Phase==1 || Phase==3) && Using) { At=Now; ++Phase; }
         if ((Phase==2 || Phase==4) && !Player->Consuming && !Car->bRepairHood)
@@ -85,9 +85,9 @@ void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
     if (!Local || !PC->FieldReady()) return;
     const auto HasCase=[](AShadyportCharacter* Pawn)
     {
-        const auto* Box=FindObjectFast<UStaticMeshComponent>(Pawn,TEXT("EstivaCase"));
+        const auto* Box=FindObjectFast<UStaticMeshComponent>(Pawn,TEXT("RepairKitCase"));
         return Box && Box->IsVisible() && Box->GetStaticMesh() &&
-            Box->GetStaticMesh()->GetFName()==TEXT("SM_Estiva_Case");
+            Box->GetStaticMesh()->GetFName()==TEXT("SM_RepairKit_Case");
     };
     if (!Local->East())
     {
@@ -147,9 +147,9 @@ void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
         if (Car->bRepairHood) Opening=true;
         else Closing=true;
     }
-    if (Angle>39 && Mechanic->Consuming==Estiva && Mechanic->DressedSupply==Estiva &&
+    if (Angle>39 && Mechanic->Consuming==RepairKit && Mechanic->DressedSupply==RepairKit &&
         Mechanic->BodySupply && Mechanic->BodySupply->IsVisible() && Mechanic->BodySupply->GetStaticMesh() &&
-        Mechanic->BodySupply->GetStaticMesh()->GetFName()==TEXT("SM_Estiva") && HasCase(Mechanic) &&
+        Mechanic->BodySupply->GetStaticMesh()->GetFName()==TEXT("SM_RepairKit") && HasCase(Mechanic) &&
         Mechanic->GetMesh()->IsVisible() && Car->Bonnet->IsVisible())
     {
         const FVector Hand=Mechanic->GetMesh()->GetSocketTransform(TEXT("hand_r"),RTS_Component).GetLocation();

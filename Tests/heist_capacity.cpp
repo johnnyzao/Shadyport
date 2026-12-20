@@ -40,7 +40,7 @@ namespace
         case 80: return {Kind,1,1,60,0};
         case PickKind: return {Kind,1,1,5,0};
         case Trade::Pills: case Trade::Fonte: case Trade::Conserva: return {Kind,1,1,Trade::Stack(Kind),0};
-        case Trade::Estiva: case Trade::Posto: return {Kind,2,1,Trade::Stack(Kind),0};
+        case Trade::RepairKit: case Trade::MedicKit: return {Kind,2,1,Trade::Stack(Kind),0};
         case 64: case 102: case 103: case 104: case MedicalPass: case PolicePass: case BankPass:
             return {Kind,1,1,1,0};
         case 33: case 40: case 65: case CrowbarKind: case Missions::Evidence: case 135: case 136: case 137:

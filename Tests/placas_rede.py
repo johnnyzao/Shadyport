@@ -88,7 +88,7 @@ def verify(start, before, after):
         check(len(use) > (2 if after is None else 5) and len({s["start"] for s in use}) == 1, "one gesture", use)
         check(all(s["armor"] == before for s in use[:-1]), "no early protection", use)
         held = during(use, 8, 74)
-        check(held and all(s["mesh"] == "SM_Bastilha" and not s["gun"] for s in held), "Bastilha in hand", use)
+        check(held and all(s["mesh"] == "SM_ArmorPlate" and not s["gun"] for s in held), "ArmorPlate in hand", use)
     check(uses[0][0]["start"] == uses[1][0]["start"], "same start", uses)
     check(all(s["body"] for s in during(uses[1], 8, 74)), "seen by other player", uses[1])
     check(all(s["body"] for s in during(uses[0], 8, 74)), "plate seen by owner", uses[0])

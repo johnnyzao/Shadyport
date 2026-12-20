@@ -782,7 +782,7 @@ void UShadyportBodyMesh::BuildDown(TArrayView<FTransform> Pose,const FReferenceS
     const double Help=FMath::SmoothStep(0.,1.,double(HelpWeight));
     if (Help>0. && Sample(*Mesh,EClip::ReviverCaido,Now-Runner.RescueStart,false,Part)) Mix(Body,Part,Help);
     // The syringe, stretched over the use.
-    if (Runner.Consuming==ShadyportTrade::Seringa && Now<Runner.ConsumeEnd && Now>=Runner.ConsumeStart)
+    if (Runner.Consuming==ShadyportTrade::Syringe && Now<Runner.ConsumeEnd && Now>=Runner.ConsumeStart)
     {
         const double Weight=ShadyportConsume::Blend(Runner.ConsumeStart,Runner.ConsumeEnd,Now);
         const EClip Injection=SyringeClip();

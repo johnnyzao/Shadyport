@@ -1,21 +1,21 @@
 """Import the ammunition pictures with UnrealEditor-Cmd -run=pythonscript.
 
-From Assets/Equipamento/Municoes/Icones2D (made by gerar_cartoes.py), at 256x256:
-  recortes/quadrado -> T_Ammo_<Name>       transparent cutout, for the inventory tiles, which paint their own box
-  cartoes/sombra    -> T_Ammo_<Name>_Card  neutral Sombra card, for the administrator menu
-Both land in /Game/Shadyport/Art/Barro/HUD/Inventario/Municoes. Neither has a number: the code draws the stack.
+From Assets/Equipment/Ammo/Icons2D (made by build_cards.py), at 256x256:
+  cutouts/square -> T_Ammo_<Name>       transparent cutout, for the inventory tiles, which paint their own box
+  cards/shadow    -> T_Ammo_<Name>_Card  neutral Sombra card, for the administrator menu
+Both land in /Game/Shadyport/Equipment/Ammo/Icons2D. Neither has a number: the code draws the stack.
 """
 
 from pathlib import Path
 
 import unreal as ue
 
-source = Path(__file__).resolve().parents[1] / 'Assets/Equipamento/Municoes/Icones2D'
-destination = '/Game/Shadyport/Art/Barro/HUD/Inventario/Municoes'
+source = Path(__file__).resolve().parents[1] / 'Assets/Equipment/Ammo/Icons2D'
+destination = '/Game/Shadyport/Equipment/Ammo/Icons2D'
 names = {'pistol': 'Pistol', 'smg': 'SMG', 'rifle': 'Rifle', 'sniper': 'Sniper', 'shotgun': 'Shotgun'}
 icons = [(source / folder / f'{key}_q256.png', f'T_Ammo_{name}{suffix}')
          for key, name in names.items()
-         for folder, suffix in (('recortes/quadrado', ''), ('cartoes/sombra', '_Card'))]
+         for folder, suffix in (('cutouts/square', ''), ('cards/shadow', '_Card'))]
 assert all(icon.is_file() for icon, _ in icons), f'Ammunition pictures missing in {source}'
 
 tasks = []

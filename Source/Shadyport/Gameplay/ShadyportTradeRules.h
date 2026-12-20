@@ -10,7 +10,7 @@ namespace ShadyportTrade
     {
         Empty, Bica, Vazante, Giro, Mareta, Calafate,
         RetiredVest, Barra, Turno, Vigia, Ribeira, Escuta, Norteiro,
-        Estiva, Fonte, Retired, Conserva, Posto, Cocaine, Plate, Seringa, Pills, Count
+        RepairKit, Fonte, Retired, Conserva, MedicKit, Cocaine, Plate, Syringe, Pills, Count
     };
     constexpr int Price[Count]={0,1200,5000,9000,15000,40000,0,7500,10000,15000,40000,
                                 2700,12000,750,50,0,125,350,180,180,25000,150};
@@ -27,7 +27,7 @@ namespace ShadyportTrade
     // Units of one supply that share the same space, in the grid and in the cargo. One means it never stacks.
     constexpr int Stack(int Id)
     {
-        return Id==Cocaine ? 10 : Id==Plate || Id==Pills ? 5 : Id==Posto || Id==Estiva ? 3 : 1;
+        return Id==Cocaine ? 10 : Id==Pills ? 6 : Id==Plate ? 5 : Id==MedicKit || Id==RepairKit ? 3 : 1;
     }
     // Four bits per supply. Plate is the first slot above the old 32-bit stock.
     constexpr int StockBits=4*(Count-Escuta);
@@ -35,10 +35,10 @@ namespace ShadyportTrade
     constexpr bool Wear(int Id) { return Id>=Bica && Id<=Ribeira && Id!=RetiredVest; }
     constexpr bool Valid(int Id) { return Id>=Bica && Id<Count && Id!=Retired && Id!=RetiredVest; }
     constexpr bool Walk(int Id) { return Id==Vigia || Id==Ribeira; }
-    constexpr bool MobileUse(int Id) { return Valid(Id) && !Wear(Id) && Id!=Estiva; }
+    constexpr bool MobileUse(int Id) { return Valid(Id) && !Wear(Id) && Id!=RepairKit; }
     constexpr bool CanContinueUse(int Id,bool Grounded,double Speed)
     {
-        if (Id==Estiva) return Grounded && Speed<.1;
+        if (Id==RepairKit) return Grounded && Speed<.1;
         return MobileUse(Id) || (Wear(Id) && Grounded && Speed<=(Walk(Id) ? 565. : 5.));
     }
     constexpr int Amount(uint64_t Stock,int Id)
@@ -64,7 +64,7 @@ namespace ShadyportTrade
         {
             int Total=0;
             for (int I=Escuta;I<Count;++I) Total+=Size[I-Escuta]*((Amount(Carry,I)+Stack(I)-1)/Stack(I));
-            return Total-((Pack==Calafate && Amount(Carry,Estiva)) ? 2 : 0);
+            return Total-((Pack==Calafate && Amount(Carry,RepairKit)) ? 2 : 0);
         }
         constexpr bool Check() const
         {

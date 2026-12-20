@@ -118,7 +118,7 @@ void AShadyportGameMode::SpawnFieldCaches()
 {
     using namespace ShadyportTrade;
     using namespace ShadyportFieldGrid;
-    const TArray<uint8> House={Conserva,Fonte,Cocaine,Pills,Silk,Conserva,Calafate,Silk,Posto,Fonte,
+    const TArray<uint8> House={Conserva,Fonte,Cocaine,Pills,Silk,Conserva,Calafate,Silk,MedicKit,Fonte,
         Norteiro,Escuta,Bica,Pills,Fonte,Conserva};
 #if !UE_BUILD_SHIPPING
     if (GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportFieldTest")))
@@ -147,7 +147,7 @@ void AShadyportGameMode::SpawnFieldCaches()
         return;
     }
     const TArray<uint8> Locker={Barra,Pills,Fonte,Calafate,Pills,Conserva,Silk,Fonte,Cocaine,Escuta,
-        Posto,Pills,Pills,Norteiro,Fonte,Conserva};
+        MedicKit,Pills,Pills,Norteiro,Fonte,Conserva};
     const TArray<uint8> Crate={Conserva,Bica,Fonte,Pills,Vazante,Silk,Cocaine,Fonte,Pills,Watch,
         Escuta,Pills,Silk,Fonte,Pills,Conserva};
     for (const auto& Entry:ShadyportMaps::Entries(GetWorld()).LootSites)
@@ -1333,10 +1333,10 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
     if (!Item) Item=FindCarried(ItemId);
     if (!Item) return;
     // Knocked: only the syringe.
-    if (Runner->Downed() && Item->Kind!=ShadyportTrade::Seringa) return;
+    if (Runner->Downed() && Item->Kind!=ShadyportTrade::Syringe) return;
     const bool Portable=Item->Kind>=ShadyportTrade::Fonte && Item->Kind<ShadyportTrade::Count;
     if (Runner->Ride && !Portable) return;
-    if (Item->Kind<ShadyportTrade::Estiva && !FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player)) return;
+    if (Item->Kind<ShadyportTrade::RepairKit && !FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player)) return;
     if (IsUtility(Item->Kind))
     {
         const uint8 Slot=Item->Kind-UtilityBase+1;
@@ -1350,7 +1350,7 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
         return;
     }
     if (!Supplies(Item->Kind) || Applying) return;
-    if (Item->Kind==ShadyportTrade::Estiva && (FieldAuthorityMode || !FieldShortcuts.Contains(ItemId))) return;
+    if (Item->Kind==ShadyportTrade::RepairKit && (FieldAuthorityMode || !FieldShortcuts.Contains(ItemId))) return;
     if (Item->bPersonal && !GetWorld()->GetGameState<AShadyportGameState>()->Block)
     {
         ProcessTrade(Item->Kind,false,true,ItemId);

@@ -26,7 +26,7 @@ void AShadyportCar::UpdateHood(float Dt,bool Toggle,float Cycle)
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
         {
             const auto* PC=Cast<AShadyportPlayerController>(It->Get());
-            if (PC && PC->Applying==ShadyportTrade::Estiva && PC->RepairTarget.Get()==this && PC->GetPawn())
+            if (PC && PC->Applying==ShadyportTrade::RepairKit && PC->RepairTarget.Get()==this && PC->GetPawn())
             {
                 Active=true;
                 break;

@@ -244,6 +244,8 @@ def exercise_consumables(probe, capture):
     probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
     probe.run("road")
     probe.run("health 100")
+    probe.tap("One")  # Draw the primary before checking fire during the dose.
+    time.sleep(.6)
 
     def select(kind):
         probe.run(f"supply {kind}")
@@ -318,11 +320,15 @@ def exercise_consumables(probe, capture):
     probe.key("SpaceBar", False)
     probe.key("Three", False)
     assert start["vz"] and start["applying"] == PILLS, start
-    probe.tap("left")
-    probe.until(lambda s: s["ammo"] < start["ammo"] and s["applying"] == PILLS, "attack during use")
-    assert finish(PILLS, start)["hp"] >= start["hp"] + 15
+    probe.key("left", True)
+    try:
+        probe.until(lambda s: s["ammo"] < start["ammo"] and s["applying"] == PILLS, "attack during use")
+    finally:
+        probe.key("left", False)
+    finish(PILLS, start)
+    exercise_healing(probe, start["hp"])
 
-    probe.run("house")
+    probe.run("fieldbox")
     box = probe.tap("E")
     assert box["view"] == 2 and box["pills"], box
     taken = probe.click("external", box["pills_cell"])
@@ -333,7 +339,8 @@ def exercise_consumables(probe, capture):
     probe.click("pack", bag["cell"])
     probe.run("health 20")
     loot = probe.tap("Enter")
-    assert finish(PILLS, loot)["hp"] >= loot["hp"] + 15
+    finish(PILLS, loot)
+    exercise_healing(probe, loot["hp"])
 
     select(17)
     probe.run("health 20")
@@ -351,7 +358,7 @@ def exercise_consumables(probe, capture):
     assert meal["meals"] == 6
     healed = probe.until(lambda s: not s["meals"], "six food ticks", 15)
     assert healed["hp"] >= meal["hp"] + 30, healed
-    probe.run("repair")
+    probe.run("repairkitcar")
     # The repair kit only works from the hotbar.
     select(13)
     probe.tap("Three")
@@ -440,20 +447,30 @@ def exercise_cash(probe, capture):
     print("PASS / dinheiro: limite, patamares, transferência e menu de administrador", flush=True)
 
 
+def exercise_healing(probe, initial):
+    target = min(initial + 50, 100)
+    middle = probe.until(lambda s: s["hp"] > initial, "first painkiller tick", 3)
+    assert middle["hp"] < target, middle
+    end = probe.until(lambda s: s["hp"] >= target, "last painkiller tick", 7)
+    assert end["hp"] == target, end
+    print(f"PASS / Painkillers {initial} -> {middle['hp']} -> {target}", flush=True)
+
+
 def exercise_ammo(probe, capture):
     """Ammunition from the administrator menu: five calibres, their pictures and stacks, in and out of a box."""
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
-    probe.run("house")
+    probe.run("supplycards")
+    probe.run("fieldbox")
     probe.run("ammo")
     assert probe.tap("B")["view"] == 1
     probe.point("pack", 17)  # Away from the pictures, so no tooltip covers them.
     time.sleep(.5)
-    probe.screenshot(capture, "Municoes")
+    probe.screenshot(capture, "Ammo")
     probe.tap("Escape")
     probe.run("ammomenu")
     time.sleep(1)
-    probe.screenshot(capture, "Municoes-Admin", slate=True)
+    probe.screenshot(capture, "Ammo-Admin", slate=True)
     print("PASS / munições: ícones, pilhas, transferência e menu de administrador", flush=True)
 
 
@@ -588,7 +605,7 @@ def exercise_pouch(probe, capture):
     """The pouch in its three rarities: menu, box, spaces, what it refuses, and what it keeps after a death."""
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
-    probe.run("house")
+    probe.run("fieldbox")
     probe.run("pouch")
     assert probe.tap("B")["view"] == 1
     probe.point("pack", 29)  # Away from the pictures, so no tooltip covers them.
@@ -633,12 +650,13 @@ def exercise_pouch(probe, capture):
         time.sleep(.5)
         probe.screenshot(capture, f"Pouch-{name}")
         probe.tap("Escape")
-    probe.run("house")
+    probe.run("fieldbox")
     probe.run("pouchuse")
     print("PASS / pouch: espaços, só consumíveis, pilhas, recarga, teclas, caixa e morte", flush=True)
     time.sleep(1)
     probe.run("pouchheal 0")
-    time.sleep(3.5)
+    probe.until(lambda s: not s["applying"], "painkiller dose", 8)
+    exercise_healing(probe, 50)
     probe.run("pouchheal 1")
     probe.run("pouchheal 2")
     time.sleep(5.5)
@@ -726,6 +744,7 @@ def main():
     parser.add_argument("--supply-keys", action="store_true", help="Use each supply with one hotbar key press")
     parser.add_argument("--stacks", action="store_true", help="Exercise stack limits and transfers")
     parser.add_argument("--cash", action="store_true", help="Exercise cash stacks and their pictures")
+    parser.add_argument("--painkillers", action="store_true", help="Check gradual recovery and the medical hotbar")
     parser.add_argument("--ammo", action="store_true", help="Exercise ammunition stacks and their pictures")
     parser.add_argument("--pouch", action="store_true", help="Exercise the pouch in its three rarities")
     parser.add_argument("--testzone-death", action="store_true", help="What a death takes in the TestZone")
@@ -804,6 +823,28 @@ def main():
                 exercise_stacks(probe, args.capture)
             elif args.cash:
                 exercise_cash(probe, args.capture)
+            elif args.painkillers:
+                probe.run("supplycards")
+                probe.run("supply 17")
+                state = probe.tap("B")
+                probe.click("pack", state["cell"])
+                probe.tap("Four")
+                probe.tap("Escape")
+                time.sleep(.5)
+                probe.screenshot(args.capture, "MedicKit-Hotbar")
+                probe.run("pouchheal 0")
+                probe.until(lambda s: not s["applying"], "ingestion", 8)
+                exercise_healing(probe, 50)
+                probe.run("pouchheal 1")
+                probe.run("pouchheal 0")
+                probe.until(lambda s: not s["applying"] and 50 < s["hp"] < 100, "active dose", 8)
+                probe.run("pouchheal 4")
+                probe.run("health 30")
+                time.sleep(.35)
+                assert probe.run("state")["hp"] == 30
+                probe.run("pouchheal 5")
+                probe.until(lambda s: not s["applying"], "second ingestion", 8)
+                exercise_healing(probe, 30)
             elif args.ammo:
                 exercise_ammo(probe, args.capture)
             elif args.pouch:

@@ -39,7 +39,7 @@ struct Stock
         assert(Kind > 0 && Kind <= MedicalPass && Count > 0 && !Units[Kind]);
         switch (Kind)
         {
-        case Trade::Fonte: case Trade::Conserva: case Trade::Pills: case Trade::Estiva:
+        case Trade::Fonte: case Trade::Conserva: case Trade::Pills: case Trade::RepairKit:
             assert(Count <= Trade::Stack(Kind)); break;
         case Cash: assert(Count <= 50000); break;
         case Ammo: assert(Count <= 60); break;
@@ -50,7 +50,7 @@ struct Stock
         default: assert(false); // Includes weapons, backpacks and the bank case.
         }
         Units[Kind] = Count;
-        Cells += Kind == Watch || Kind == CrowbarKind || Kind == Trade::Estiva ? 2 : 1;
+        Cells += Kind == Watch || Kind == CrowbarKind || Kind == Trade::RepairKit ? 2 : 1;
     }
 
     int Value() const

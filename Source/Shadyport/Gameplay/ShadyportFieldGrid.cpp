@@ -31,15 +31,15 @@ namespace
         {TEXT("Vest"),5,2,2},
         {TEXT("Radio"),2,1,1},
         {TEXT("Compass"),5,1,1},
-        {TEXT("Repair kit"),2,2,1},
+        {TEXT("Repair Kit"),2,2,1},
         {TEXT("Canteen"),1,1,1},
         {TEXT(""),0,0,0},
         {TEXT("Sardines"),1,1,1},
-        {TEXT("Medkit"),2,2,1},
+        {TEXT("Medic kit"),2,2,1},
         {TEXT("Cocaine"),3,1,1},
         {TEXT("Armor plate"),1,1,1},
-        {TEXT("Self-revive while knocked"),5,2,1},
-        {TEXT("Painkillers"),1,1,1}
+        {TEXT("Self-revive while knocked"),ShadyportFieldGrid::Legendary,2,1},
+        {TEXT("Restores 50 HP over 4 s"),1,1,1}
     };
     static_assert(UE_ARRAY_COUNT(TradeTraits)==ShadyportTrade::Count);
     static_assert(ShadyportTrade::Count<=ShadyportFieldGrid::WeaponBase);
@@ -61,7 +61,7 @@ namespace
         int32 Stack;
     };
 
-    // Approved pictures: Assets/Equipamento/Municoes/Icones2D/municoes.json. Stack sizes set by the player.
+    // Approved pictures: Assets/Equipment/Ammo/Icons2D/municoes.json. Stack sizes set by the player.
     constexpr FAmmo Ammunition[]={
         {TEXT("Pistol Ammo"),60},
         {TEXT("SMG Ammo"),144},
@@ -282,7 +282,7 @@ int32 ShadyportFieldGrid::FindStack(const TArray<FShadyportFieldItem>& Items,con
 
 bool ShadyportFieldGrid::FitsPouch(uint8 Kind)
 {
-    return IsAmmo(Kind) || (Kind>=ShadyportTrade::Estiva && ShadyportTrade::Valid(Kind));
+    return IsAmmo(Kind) || (Kind>=ShadyportTrade::RepairKit && ShadyportTrade::Valid(Kind));
 }
 
 int32 ShadyportFieldGrid::PouchSize(uint8 Kind)
@@ -450,7 +450,7 @@ bool ShadyportFieldGrid::AcceptsShortcut(int32 Cell,uint8 Kind)
     case 0: return IsWeapon(Kind) && !IsPistol(Kind);
     case 1: return IsPistol(Kind);
     case 2: case 3: return Kind!=Case && Kind!=Cash && !IsAmmo(Kind) && !IsPouch(Kind) && !IsWeapon(Kind);
-    case 5: return Kind==Posto || Kind==Conserva || Kind==Pills;
+    case 5: return Kind==MedicKit || Kind==Conserva || Kind==Pills;
     default: return false;
     }
 }

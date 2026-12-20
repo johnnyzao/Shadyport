@@ -191,8 +191,7 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
     const auto After=Result.Remaining;
     const bool Head=Event.Head;
     RunnerImpact(FVector_NetQuantize10(Point),Head,uint8(FMath::RandRange(0,1)));
-    Other->HP=After.HP;
-    Other->Armor=After.Armor;
+    Other->SetHealthAfterDamage(After.HP,After.Armor);
     Other->UseStart=0;
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
     if (!After.HP)
@@ -282,6 +281,7 @@ void AShadyportCharacter::StartLife(FVector Where,FRotator Facing)
     Rescuer=Patient=nullptr;
     RescueStart=RescueEnd=0;
     HP=100;
+    PainkillerRecoveryStart=-1.;
     Armor=0;
     // Every target in TestZone returns with a full vest.
     if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>(); IsBot() && GS && GS->Block && GS->Block->Shop.bLab)

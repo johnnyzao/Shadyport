@@ -80,14 +80,14 @@ EGesture For(int32 Item)
     case Conserva: return EGesture::Eat;
     // Pills: the right hand keeps the bottle at the chest, the left takes the pills to the mouth.
     case Pills: return EGesture::Eat;
-    case Posto: return EGesture::Kit;
-    case Estiva: return EGesture::Repair;
-    case Seringa: return EGesture::Inject;
+    case MedicKit: return EGesture::Kit;
+    case RepairKit: return EGesture::Repair;
+    case Syringe: return EGesture::Inject;
     default: return Wear(Item) ? EGesture::Vest : EGesture::None;
     }
 }
 
-bool ShotCancels(int32 Item) { return Item==ShadyportTrade::Plate || Item==ShadyportTrade::Posto; }
+bool ShotCancels(int32 Item) { return Item==ShadyportTrade::Plate || Item==ShadyportTrade::MedicKit; }
 
 float Progress(double Start,double End,double Now)
 {
@@ -104,8 +104,8 @@ constexpr double StowSeconds=.28, SeatSeconds=1.64, DrawSeconds=.2;
 bool HasBeats(int32 Item)
 {
     using namespace ShadyportTrade;
-    return (Item==Plate && PlatePalma()) || (Item==Posto && ShadyportMedkit::KitOmbro()) ||
-        Item==Estiva || Item==Cocaine || Wear(Item);
+    return (Item==Plate && PlatePalma()) || (Item==MedicKit && ShadyportMedkit::KitOmbro()) ||
+        Item==RepairKit || Item==Cocaine || Wear(Item);
 }
 
 double StowTime(int32 Item) { return Item==ShadyportTrade::Cocaine ? .4 : StowSeconds; }
@@ -119,7 +119,7 @@ EBeat GestureBeat(int32 Item,double Start,double End,double Now)
 float HandProgress(int32 Item,double Start,double End,double Now)
 {
     if (!HasBeats(Item)) return Progress(Start,End,Now);
-    if (Item==ShadyportTrade::Posto)
+    if (Item==ShadyportTrade::MedicKit)
     {
         // Seconds of the 5 s clip: both latches are shut at 4.54 and the case is away before 4.9.
         constexpr double Shut=4.54, Away=4.9, Treat=.885;
@@ -138,7 +138,7 @@ float HandProgress(int32 Item,double Start,double End,double Now)
     if (Item!=ShadyportTrade::Plate)
     {
         const double At=FMath::Clamp((Age-StowSeconds)/FMath::Max(.1,End-Start-StowSeconds-DrawSeconds),0.,1.);
-        if (Item!=ShadyportTrade::Estiva) return float(At);
+        if (Item!=ShadyportTrade::RepairKit) return float(At);
         // Seconds of the 6 s repair: the approach and the way out keep their pace and the five strokes give the time.
         // Assets/Partilhados/Audio/GestoArma/montar.py follows the same clock.
         constexpr double First=.96, Last=5.17, Reach=.92/5.52, Leave=4.72/5.52;
@@ -441,7 +441,7 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
     // Sizes in metres of the 1 m basic shapes; placed in the grip so the palm closes on the article.
     case Plate:
     {
-        auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Bastilha/SM_Bastilha.SM_Bastilha"));
+        auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/ArmorPlate/SM_ArmorPlate.SM_ArmorPlate"));
         Holder->SetStaticMesh(Mesh);
         // Preserve the nylon, webbing and thread materials.
         Holder->EmptyOverrideMaterials();
@@ -457,7 +457,7 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
     case Cocaine:
         // The approved "Do bolso" bag (4 x 5 cm, zip on +Z), pinched by its top corner. On the body
         // UpdateConsume moves it each frame to the hand_r place recorded from the study (Cheirar.bin).
-        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine.SM_Cocaine")))
+        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Cocaine/SM_Cocaine.SM_Cocaine")))
         {
             Holder->SetStaticMesh(Mesh);
             Holder->EmptyOverrideMaterials();
@@ -468,10 +468,10 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
         Look={Cube,TEXT("M_foam"),FVector(.04,.006,.05),FVector(2,0,2.2),FRotator(0,0,0)}; break;
     case Fonte:    Look={Round,TEXT("M_sea"),FVector(.085,.085,.19),FVector(3,0,6),FRotator(0,0,0)}; break;
     case Conserva: Look={Round,TEXT("M_steel"),FVector(.075,.075,.10),FVector(3,0,4),FRotator(0,0,0)}; break;
-    case Posto:
-        // The HD case closed (Assets/Equipamento/Medicos): 26 x 21 x 9 cm, stood on its side like the old placeholder
+    case MedicKit:
+        // The HD case closed (Assets/Equipment/Medical): 26 x 21 x 9 cm, stood on its side like the old placeholder
         // block, the thin side across the palm. The red block stays as fallback.
-        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Posto/SM_Posto_Closed.SM_Posto_Closed")))
+        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/MedicKit/SM_MedicKit_Closed.SM_MedicKit_Closed")))
         {
             Holder->SetStaticMesh(Mesh);
             Holder->EmptyOverrideMaterials();
@@ -482,7 +482,7 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
         Look={Cube,TEXT("M_red"),FVector(.20,.07,.14),FVector(3,-2,6),FRotator(0,0,0)}; break;
     case Pills:
         // The HD bottle (87 mm, centred, cap on +Z) upright in the grip, where the tin sits.
-        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Pills/SM_Pills.SM_Pills")))
+        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Pills/SM_Pills.SM_Pills")))
         {
             Holder->SetStaticMesh(Mesh);
             Holder->EmptyOverrideMaterials();
@@ -491,10 +491,10 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
             return true;
         }
         Look={Round,TEXT("M_amber"),FVector(.058,.058,.087),FVector(3,0,4),FRotator(0,0,0)}; break;
-    case Estiva:
-        // The kit's screwdriver (Assets/Equipamento/Estiva/exportar_hd.py): 24 cm standing in Z, the palm on the
+    case RepairKit:
+        // The kit's screwdriver (Assets/Equipment/RepairKit/exportar_hd.py): 24 cm standing in Z, the palm on the
         // bottom of the handle and the blade above the fist; the steel bar stays as fallback.
-        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Estiva/HD/SM_Estiva.SM_Estiva")))
+        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/RepairKit/HD/SM_RepairKit.SM_RepairKit")))
         {
             Holder->SetStaticMesh(Mesh);
             Holder->EmptyOverrideMaterials();
@@ -504,9 +504,9 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
         }
         Look={Cube,TEXT("M_steel"),FVector(.035,.035,.24),FVector(2,0,10),FRotator(0,0,0)}; break;
     // Placed each frame by AimSyringe.
-    case Seringa:
+    case Syringe:
         // The modelled syringe (length along X, needle at +X); the amber cylinder stays as fallback.
-        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Seringa/SM_Seringa.SM_Seringa")))
+        if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Syringe/SM_Syringe.SM_Syringe")))
         {
             Holder->SetStaticMesh(Mesh);
             Holder->EmptyOverrideMaterials();
@@ -546,8 +546,8 @@ void AimSyringe(UStaticMeshComponent* Holder,const USkeletalMeshComponent& Hand)
     constexpr double Length=13.;
     const FVector Centre=Fist+Across*(Length*.5-4.);
     const FVector Axis=Socket.InverseTransformVectorNoScale(Across);
-    // SM_Seringa lies along X with the needle on the pinky side; the fallback cylinder stands along Z.
-    const bool Modelled=Holder->GetStaticMesh()->GetName()==TEXT("SM_Seringa");
+    // SM_Syringe lies along X with the needle on the pinky side; the fallback cylinder stands along Z.
+    const bool Modelled=Holder->GetStaticMesh()->GetName()==TEXT("SM_Syringe");
     Holder->SetRelativeLocationAndRotation(Socket.InverseTransformPositionNoScale(Centre),FQuat::FindBetweenNormals(Modelled ? FVector::ForwardVector : FVector::UpVector,Axis));
 }
 }

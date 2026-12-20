@@ -22,11 +22,19 @@ void AShadyportCharacter::ApplyImpactLoss(int32 Loss)
     if (!HasAuthority() || Loss <= 0 || !OnFootNow() || HP <= 0) return;
     auto* Mode = GetWorld()->GetAuthGameMode<AShadyportGameMode>();
     if (!Mode) return;
-    HP = FMath::Max(0, HP - Loss);
+    SetHealthAfterDamage(FMath::Max(0, HP - Loss),Armor);
     UseStart = 0;
     React(FVector::UpVector);
     if (!HP) Mode->Fall(this);
     ForceNetUpdate();
+}
+
+void AShadyportCharacter::SetHealthAfterDamage(int32 Health,int32 Protection)
+{
+    if (!HasAuthority()) return;
+    if (Health<HP || Protection<Armor) PainkillerRecoveryStart=-1.;
+    HP=Health;
+    Armor=Protection;
 }
 
 void AShadyportCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
@@ -565,7 +573,7 @@ void AShadyportCharacter::ServerInteract_Implementation(int32 ExpectedRevision,b
         }
         if (ExpectedRevision!=KnockRevision(DownAt)) return;
         if (bDrop) UseStart=0;
-        else if (!UseStart && !Rescuer && Consuming!=ShadyportTrade::Seringa) UseStart=Clock();
+        else if (!UseStart && !Rescuer && Consuming!=ShadyportTrade::Syringe) UseStart=Clock();
         ForceNetUpdate();
         return;
     }
