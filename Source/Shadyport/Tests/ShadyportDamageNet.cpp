@@ -40,7 +40,6 @@ namespace
         bool Close=false;
         bool Shield=false;
         int Range=0;
-        bool Third=false;
         int Lateral=0;
         int Pitch=0;
         bool Wall=false;
@@ -57,32 +56,35 @@ namespace
         TArray<FDamageCase> Out;
         // Independent expected losses for the 17 m fixture. The torso surface
         // is at 16.6 m, the sides at ~16.75 m and the head near 17 m.
-        constexpr int Values[][5]={{35,30,25,25,22},{27,20,17,17,15},{5,5,4,4,3},
-            {100,95,73,73,62},{35,28,24,24,21},{21,14,12,12,11},{24,18,15,15,13},{18,12,10,10,9}};
+        // Full magazines fix the first ring at 30 degrees. Sum the seven
+        // contacts at their individual ranges before rounding once.
+        // Include both the camera ray and the sight line from the eyes.
+        constexpr int Values[][5]={{35,30,25,25,22},{27,20,17,17,15},{12,18,17,17,10},
+            {100,95,73,73,62},{35,28,24,24,21},{23,16,14,14,12},{15,23,16,16,18},{19,13,11,11,10}};
         for (int Model=0;Model<8;++Model)
             for (int Zone=0;Zone<5;++Zone) Out.Add(FDamageCase{Model,Zone,Values[Model][Zone]});
-        Out.Add(FDamageCase{2,1,84,100,true});
-        Out.Add(FDamageCase{6,1,54,100,true});
+        Out.Add(FDamageCase{2,1,110,200,true});
+        Out.Add(FDamageCase{6,1,105,200,true});
         Out.Add(FDamageCase{0,1,0,100,false,true});
         Out.Add(FDamageCase{0,1,7,7});
         Out.Add(FDamageCase{6,1,31,31,true});
         struct FRangeLoss { int Cm,Loss; };
-        constexpr FRangeLoss Ranges[]={{500,35},{4400,35},{4600,35},{8000,35},{12000,34}};
+        constexpr FRangeLoss Ranges[]={{500,35},{4400,34},{4600,33},{8000,28},{12000,25}};
         for (const auto& Range : Ranges)
-            Out.Add(FDamageCase{0,0,Range.Loss,100,false,false,Range.Cm,true});
+            Out.Add(FDamageCase{0,0,Range.Loss,100,false,false,Range.Cm});
         for (int Pitch : {-12,12})
-            Out.Add(FDamageCase{0,0,35,100,false,false,4600,true,0,Pitch});
+            Out.Add(FDamageCase{0,0,33,100,false,false,4600,0,Pitch});
         for (int Side : {-32,32})
-            Out.Add(FDamageCase{0,0,0,100,false,false,4600,true,Side});
+            Out.Add(FDamageCase{0,0,0,100,false,false,4600,Side});
         Out.Add(FDamageCase{0,0,0,100,false,false,82});
         Out.Add(FDamageCase{0,0,35,100,false,false,115});
-        Out.Add(FDamageCase{0,1,0,100,false,false,0,true,0,0,true});
+        Out.Add(FDamageCase{0,1,0,100,false,false,0,0,0,true});
         Out.Add(FDamageCase{0,1,30});
         // Test the full sniper damage with extra fixture HP, including beyond the old falloff.
         for (int Cm : {500,8000,12000,16000})
             Out.Add(FDamageCase{3,0,150,200,false,false,Cm});
-        Out.Add(FDamageCase{0,0,35,100,false,false,2000,true});
-        Out.Add(FDamageCase{0,0,35,100,false,false,6000,true});
+        Out.Add(FDamageCase{0,0,35,100,false,false,2000});
+        Out.Add(FDamageCase{0,0,31,100,false,false,6000});
         return Out;
     }
 
@@ -515,9 +517,12 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
     if (!C.Wall && Wall.IsValid()) Wall->DestroyComponent();
     const double Side[]={0,0,-30,30,0}, Height[]={74,0,0,0,-45};
     const FRotator Look(C.Pitch,0,0);
-    const FVector Shoulder=C.Third ? Look.RotateVector(FVector(-257,82,21)) : FVector::ZeroVector;
-    const FVector End=C.Range ? Origin+FVector(0,C.Lateral,68-74)+Shoulder+Look.Vector()*(C.Range+(C.Third ? 257 : 0)) :
-        Origin+FVector(C.Close ? 100 : 1700,Side[C.Zone],68-Height[C.Zone]);
+    // Player RPCs always use the standing right shoulder. Keep the 82 cm
+    // obstruction on the chest axis, not on the offset camera ray.
+    const FVector Lens=Origin+FVector(0,0,68)+Look.RotateVector(FVector(-195,62,12));
+    const FVector End=C.Range==82 ? Origin+FVector(82,0,-6) :
+        C.Range ? Lens+Look.Vector()*(C.Range+195)+FVector(0,C.Lateral,-74) :
+        Lens+FVector((C.Close ? 100 : 1700)+195,Side[C.Zone],-Height[C.Zone]);
     if (Server)
     {
         AShadyportCharacter* Target=nullptr;
@@ -546,7 +551,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
             Target->Armor=Vest;
             Runner.bCompact=C.Model==1;
             Runner.PrimaryDesign=Runner.bCompact ? 0 : C.Model;
-            Runner.Charge=Runner.SpareCharge=10;
+            Runner.Charge=Runner.SpareCharge=Runner.Capacity();
             Runner.ReloadUntil=Runner.EquipUntil=Runner.ServerReady=0;
             Target->HP=C.Life;
             if (C.Shield) Target->ShieldUntil=Target->Clock()+15;
@@ -564,7 +569,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         }
         if (!Has(TEXT("seen")) || !Has(TEXT("drawn"))) return;
         const int Loss=Before-Target->HP-Target->Armor;
-        if (Blocked && (!Runner.bTucked || Runner.Ammo()!=10 || Runner.ServerReady!=0))
+        if (Blocked && (!Runner.bTucked || Runner.Ammo()!=Runner.Capacity() || Runner.ServerReady!=0))
             UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET FAIL server clearance case=%d"),Index);
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_NET %s role=server case=%d value=%d model=%d zone=%d"),
             Loss==C.Loss ? TEXT("OK") : TEXT("FAIL"),Index,Loss,C.Model,C.Zone);
@@ -625,9 +630,9 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                     Folded=Down<-.45;
                 }
                 // Keep the original deadline and require the next two frames to agree.
-                if (Folded && (Victim || Runner.Ammo()==10) && ++StableFrames<3) return;
+                if (Folded && (Victim || Runner.Ammo()==Runner.Capacity()) && ++StableFrames<3) return;
                 StableFrames=0;
-                if (!Folded || (!Victim && Runner.Ammo()!=10))
+                if (!Folded || (!Victim && Runner.Ammo()!=Runner.Capacity()))
                     UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET FAIL client clearance case=%d role=%s"),Index,Role);
             }
             const int Absorbed=FMath::Min(Vest,C.Loss);

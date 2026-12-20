@@ -51,7 +51,16 @@ try {
     $expected=(Wait-TyreLine server 'TYRE_SERVER LATE hits=(\d+)' 600).Matches[0].Groups[1].Value
     $steps=@(Select-String -LiteralPath (Join-Path $dir 'first.log') -Pattern 'TYRE_CLIENT OK')
     $drives=@(Select-String -LiteralPath (Join-Path $dir 'first.log') -Pattern 'TYRE_DRIVE client OK')
-    if ($steps.Count -ne 30 -or $drives.Count -ne 36) { throw "Incomplete: $($steps.Count) steps, $($drives.Count) drives" }
+    $models=10
+    foreach ($model in 0..($models-1)) {
+        foreach ($step in 0..4) {
+            if (@($steps | Where-Object { $_.Line -match "model=$model step=$step\b" }).Count -ne 1) { throw "Missing or duplicate model=$model step=$step" }
+        }
+        foreach ($run in 0..5) {
+            if (@($drives | Where-Object { $_.Line -match "model=$model run=$run\b" }).Count -ne 1) { throw "Missing or duplicate model=$model run=$run" }
+        }
+    }
+    if ($steps.Count -ne 5*$models -or $drives.Count -ne 6*$models) { throw "Incomplete: $($steps.Count) steps, $($drives.Count) drives" }
     # This client joins after the damage, so it only knows what replication tells it.
     Start-TyrePeer late ($client -f 1)
     $late=(Wait-TyreLine late 'TYRE_LATE hits=(\d+) .*' 180).Matches[0]
@@ -59,7 +68,7 @@ try {
     Select-String -LiteralPath (Join-Path $dir 'server.log') -Pattern 'TYRE_DRIVE server.*' | ForEach-Object { $_.Matches[0].Value }
     Select-String -LiteralPath (Join-Path $dir 'first.log') -Pattern 'TYRE_CLIENT OK.*' | ForEach-Object { $_.Matches[0].Value }
     Write-Output $late.Value
-    Write-Output "PASS 6 models, 30 tyre steps, 36 drives, late client, requested lag $LagMs ms"
+    Write-Output "PASS $models models, $($steps.Count) tyre steps, $($drives.Count) drives, late client, requested lag $LagMs ms"
     $passed=$true
 } catch {
     foreach ($role in @($jobs.Keys)) {

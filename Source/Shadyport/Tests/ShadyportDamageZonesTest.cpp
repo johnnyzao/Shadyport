@@ -713,18 +713,26 @@ struct FShadyportDamageTest
                     // Check the solid geometry independently with the glazing removed.
                     Car->BrokenPanes=0xff;
                     FHitResult Interior;
-                    const bool Solid=Car->PanelContact(Line-FVector(0,400,0),Line+FVector(0,400,0),Interior,Anchor,Surface);
-                    Car->BrokenPanes=0;
-                    if (!Solid) ++Lines;
-                    Target->StartLife(FVector(Line.X,Garage.Y+300,Line.Z),Facing);
-                    Target->Armor=0;
-                    Target->ShieldUntil=0;
+                    // Match the server shot exactly, including its origin relative
+                    // to the garage rather than the offset of the seated head.
+                    const FVector Origin(Line.X,Garage.Y-400,Line.Z);
                     Source->BotNumber=1;
                     Source->bBotEast=false;
                     Source->PrimaryDesign=0;
                     Source->bCompact=false;
                     Source->AimBot=FVector::RightVector;
-                    Source->SetActorLocation(FVector(Line.X,Garage.Y-400,Line.Z-Source->LowEyeHeight()));
+                    Source->SetActorLocation(Origin-FVector(0,0,Source->LowEyeHeight()));
+                    const FVector Eye=Source->ShotOrigin();
+                    const FVector End=Eye+Source->AimBot.Rotation().Vector()*4500.;
+                    const bool Solid=Car->PanelContact(Eye,End,Interior,Anchor,Surface);
+                    if (Solid)
+                        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GLASS_BLOCKER model=%d back=%.0f point=%s distance=%.2f surface=%d"),
+                            Model,Back,*(Interior.ImpactPoint-Garage).ToString(),Interior.Distance,int(Surface));
+                    Car->BrokenPanes=0;
+                    if (!Solid) ++Lines;
+                    Target->StartLife(FVector(Line.X,Garage.Y+300,Line.Z),Facing);
+                    Target->Armor=0;
+                    Target->ShieldUntil=0;
                     Source->Charge=Source->Capacity();
                     Source->ServerReady=Source->EquipUntil=Source->ReloadUntil=0;
                     Source->ServerAttempt_Implementation();
@@ -738,7 +746,7 @@ struct FShadyportDamageTest
                     Crossed+=Reached;
                     if (Reached) continue;
                     FHitResult Stop;
-                    Car->PanelContact(Line-FVector(0,400,0),Line+FVector(0,400,0),Stop,Anchor,Surface);
+                    Car->PanelContact(Eye,End,Stop,Anchor,Surface);
                     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GLASS_CROSS model=%d back=%.0f hp=%d panes=%d stop=%s"),
                         Model,Back,Target->HP,int(Car->BrokenPanes),*(Stop.ImpactPoint-Garage).ToString());
                 }

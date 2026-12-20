@@ -275,7 +275,19 @@ void FShadyportDamageNet::TickTyres(AShadyportCharacter& Runner)
             }
             const double Elapsed=Now-Since;
             static bool bReported=false;
-            if (Elapsed<3.)
+            // The slower cars cannot cover 20 m in 3 s even on sound tyres.
+            // Compare launch speed at 3 s, then finish the same 20 m minimum.
+            static float CleanSpeed=0.f;
+            static bool LaunchChecked=false;
+            const double Distance=FVector::Dist2D(Car->GetActorLocation(),TyreTestAt);
+            if (!LaunchChecked && Elapsed>=3.)
+            {
+                if (!Run) CleanSpeed=Car->Speed;
+                UE_LOG(LogTemp,Display,TEXT("TYRE_LAUNCH model=%d run=%d speed=%.1f clean=%.1f distance=%.0f"),Model,Run,Car->Speed,CleanSpeed,Distance);
+                if (Car->Speed<=CleanSpeed*.75f) return Fail(TEXT("launch"));
+                LaunchChecked=true;
+            }
+            if (Elapsed<3. || (Distance<2000. && Elapsed<4.5))
             {
                 Car->Gas=1.f;
                 Car->Turn=0.f;
@@ -288,7 +300,7 @@ void FShadyportDamageNet::TickTyres(AShadyportCharacter& Runner)
             if (!bReported)
             {
                 const double Yaw=Car->GetActorRotation().Yaw;
-                const double Distance=FVector::Dist2D(Car->GetActorLocation(),TyreTestAt);
+
                 const double Side=Run==1 || Run==3 ? -1. : Run==2 || Run==4 ? 1. : 0.;
                 UE_LOG(LogTemp,Display,TEXT("TYRE_DRIVE server model=%d run=%d yaw=%.1f distance=%.0f hits=%u"),Model,Run,Yaw,Distance,Car->TyreHits);
                 // With every tyre gone the tail wanders by itself, so only the sound car must hold its line.
@@ -299,7 +311,7 @@ void FShadyportDamageNet::TickTyres(AShadyportCharacter& Runner)
             }
             if (Elapsed>40.) return Fail(TEXT("timeout"));
             if (!FPaths::FileExists(Path(TEXT("drove"),Model,Run))) return;
-            bReported=bActed=false;
+            LaunchChecked=bReported=bActed=false;
             Since=Now;
             if (++Run<TyreRuns) return;
             Runner.Ride=nullptr;

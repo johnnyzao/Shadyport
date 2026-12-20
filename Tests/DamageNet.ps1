@@ -89,7 +89,7 @@ try {
         }
         if ((Get-Date) -gt $end) { throw 'Damage test timeout' }
     } until ($done -eq 3)
-    $expectedCount=if ($Vest) {5} else {66}
+    $expectedCount=if ($Vest) {5} else {64}
     $matrix=@{}
     foreach ($role in $jobs.Keys) {
         $rows=Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'SHADYPORT_NET OK role=(\w+) case=(\d+) value=(\d+)'
@@ -105,16 +105,21 @@ try {
     }
     if ($Vest) { Write-Output 'PASS 5/5 vest damage, HUD digits and head markers'; return }
     foreach ($peer in 'first','second') {
-        $frames=@(Select-String -LiteralPath (Join-Path $dir "$peer.log") -Pattern 'SHADYPORT_FOLD role=(attacker|victim) down=([-.0-9]+) yaw=([-.0-9]+)')
+        $frames=@(Select-String -LiteralPath (Join-Path $dir "$peer.log") -Pattern 'SHADYPORT_FOLD role=(attacker|victim) down=(-?\d+\.\d+) blend=(\d+\.\d+)')
         if ($frames.Count -ne 6) { throw "Expected three pose frames per obstruction on $peer, got $($frames.Count)" }
         Write-Output $frames[0].Line
         $side=$frames[0].Matches[0].Groups[1].Value
-        $axis=if ($side -eq 'victim') { 2 } else { 3 }
-        $samples=$frames | ForEach-Object { $_.Matches[0].Groups[$axis].Value }
+        $samples=foreach ($frame in $frames) {
+            $fields=$frame.Matches[0].Groups
+            if ($fields[1].Value -ne $side -or [double]$fields[2].Value -ge -0.45 -or [double]$fields[3].Value -lt 0.95) {
+                throw "Invalid folded pose on $peer at $($frame.Line)"
+            }
+            $fields[2].Value
+        }
         Write-Output "FOLD $side $($samples -join ',')"
     }
-    Write-Output "PASS 66/66 server = HUD = victim, requested lag $LagMs ms"
-    Write-Output ((0..65 | ForEach-Object { $matrix["server-$_"] }) -join ',')
+    Write-Output "PASS 64/64 server = HUD = victim, requested lag $LagMs ms"
+    Write-Output ((0..63 | ForEach-Object { $matrix["server-$_"] }) -join ',')
 } catch {
     $KeepLogs=$true
     foreach ($role in $jobs.Keys) {
