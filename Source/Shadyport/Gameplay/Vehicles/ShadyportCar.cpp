@@ -1,6 +1,7 @@
 #include "ShadyportCar.h"
 #include "ShadyportRewind.h"
 #include "AudioDeviceManager.h"
+#include "Misc/PackageName.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundSubmix.h"
 #include "SubmixEffects/AudioMixerSubmixEffectReverb.h"
@@ -1024,9 +1025,9 @@ void AShadyportCar::Tick(float Dt)
         {
             Voice->Stop();
             Voice->SetSound(nullptr);
-            Voice->bAllowSpatialization=!IsMotorcycle();
+            Voice->bAllowSpatialization=true;
             FSoundAttenuationSettings Spatial;
-            Spatial.bSpatialize=!IsMotorcycle();
+            Spatial.bSpatialize=true;
             Spatial.bAttenuate=false; // Distance gain is applied once below.
             Spatial.NonSpatializedRadiusStart=2700.f;
             Spatial.NonSpatializedRadiusEnd=600.f;
@@ -1036,9 +1037,10 @@ void AShadyportCar::Tick(float Dt)
         USoundWave* Idle=nullptr;
         USoundWave* Start=nullptr;
         USoundWave* Drive=nullptr;
-        if (!IsMotorcycle())
+        const FString Model=FString(FleetName()).Replace(TEXT(" "),TEXT("_"));
+        // Keep the generic engine available in builds without the bike bank.
+        if (!IsMotorcycle() || FPackageName::DoesPackageExist(TEXT("/Game/Shadyport/Audio/Motores/")+Model+TEXT("_Start")))
         {
-            const FString Model=FString(FleetName()).Replace(TEXT(" "),TEXT("_"));
             auto LoadCue=[&Model](const TCHAR* Cue)
             {
                 const FString Name=Model+TEXT("_")+Cue;
@@ -1083,7 +1085,7 @@ void AShadyportCar::Tick(float Dt)
     const float Near=MotorDistanceGain;
     auto Mix=[this,Near,Close](UAudioComponent* Layer,float Gain,float Pitch,float Echo=0.f)
     {
-        const float Falloff=Layer==RoadAudio || Layer==SlipAudio || IsMotorcycle() ? Close : Near;
+        const float Falloff=Layer==RoadAudio || Layer==SlipAudio ? Close : Near;
         if (!Layer->GetSound()) return;
         if (Gain*Falloff<.001f)
         {

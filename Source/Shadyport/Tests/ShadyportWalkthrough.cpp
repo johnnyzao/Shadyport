@@ -1563,7 +1563,7 @@ namespace ShadyportWalkthrough
         if (World->GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FleetMotorTest")))
         {
             static TWeakObjectPtr<AShadyportCar> Subject;
-            static int32 Model=0;
+            static int32 Model=FParse::Param(Args,TEXT("BikeMotorsOnly")) ? AShadyportCar::LastFourWheelVariant+1 : 0;
             static int32 Stage=0;
             static double Since=0.;
             if (GS->Elapsed()<200) return;
@@ -1572,6 +1572,7 @@ namespace ShadyportWalkthrough
                 const FVector Point=PatioRoad+FVector(2094,0,73);
                 Subject=PutTestCar(*World,Point);
                 if (!Subject.IsValid()) return Finish(false);
+                if (Model && !Subject->SelectFleetCar(Model)) return Finish(false);
                 Runner.StartLife(Point+FVector(-300,0,32),FRotator::ZeroRotator);
                 Since=Now;
                 return;
@@ -1652,7 +1653,9 @@ namespace ShadyportWalkthrough
                     for (float Sample : Samples) PcmData.Add(int16(FMath::Clamp(Sample,-1.f,1.f)*32767.f));
                     TArray<uint8> WavData;
                     SerializeWaveFile(WavData,reinterpret_cast<const uint8*>(PcmData.GetData()),PcmData.Num()*2,int32(Channels),int32(Hz));
-                    const FString File=FPaths::ProjectDir()/TEXT("output")/(Echo ? FString::Printf(TEXT("FleetEcho_%d.wav"),Model) : FString::Printf(TEXT("FleetMix_%d.wav"),Model));
+                    FString RunDirectory;
+                    FParse::Value(Args,TEXT("FleetAudioRun="),RunDirectory);
+                    const FString File=FPaths::ProjectDir()/TEXT("output")/FPaths::MakeValidFileName(RunDirectory)/(Echo ? FString::Printf(TEXT("FleetEcho_%d.wav"),Model) : FString::Printf(TEXT("FleetMix_%d.wav"),Model));
                     if (!FFileHelper::SaveArrayToFile(WavData,*File)) return Finish(false);
                     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK recorded %s %.2fs"),Vehicle->FleetName(),Samples.Num()/Channels/Hz);
                 }
@@ -1691,7 +1694,7 @@ namespace ShadyportWalkthrough
                 if (Playing(TEXT("_Torque")) || Playing(TEXT("_Idle")) || Playing(TEXT("_Start")) ||
                     Playing(TEXT("_Bass")) || Playing(TEXT("_Exhaust")) || Playing(TEXT("_Intake")) ||
                     Playing(TEXT("_Shift"))) return Finish(false);
-                if (++Model==8) return Finish(true);
+                if (++Model>AShadyportCar::LastGarageCar) return Finish(true);
                 if (FParse::Param(Args,TEXT("FleetGearTest")))
                     Vehicle->SetActorLocation(PatioRoad+FVector(2094,0,73));
                 if (!Vehicle->SelectFleetCar(Model)) return Finish(false);

@@ -23,7 +23,8 @@ V3 = "-shadyportsupportv3" in ue.SystemLibrary.get_command_line().lower()
 LAMPS = "-shadyportcarlamps" in ue.SystemLibrary.get_command_line().lower()
 TYRES = "-shadyportcartyres" in ue.SystemLibrary.get_command_line().lower()
 PANELS = TYRES or "-shadyportcarpanels" in ue.SystemLibrary.get_command_line().lower()
-MOTORS = "-fleetmotors" in ue.SystemLibrary.get_command_line().lower()
+BIKES = "-bikemotors" in ue.SystemLibrary.get_command_line().lower()
+MOTORS = BIKES or "-fleetmotors" in ue.SystemLibrary.get_command_line().lower()
 REBITE = "-shadyportrebite" in ue.SystemLibrary.get_command_line().lower()
 COCAINE = "-shadyportcocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-shadyportscrewdriver" in ue.SystemLibrary.get_command_line().lower()
@@ -34,8 +35,9 @@ elif COCAINE:
     BANK = BANK.with_name("Cocaine")
     NAMES = ["Cocaine_32_A", "Cocaine_32_B"]
 elif MOTORS:
-    BANK = ROOT / "Assets/Veiculos/Audio/Motores"
-    NAMES = [f"{car}_{cue}" for car in "Tidal_GT Bica Wharf Thunder Apex Regent Lambo".split() for cue in ("Start", "Idle", "Torque", "Bass", "Exhaust", "Intake", "Shift")]
+    BANK = ROOT / "Assets/Veiculos/Audio" / ("Motas" if BIKES else "Motores")
+    models = ("Wind_RS", "Spark_600") if BIKES else "Tidal_GT Bica Wharf Thunder Apex Regent Lambo".split()
+    NAMES = [f"{model}_{cue}" for model in models for cue in ("Start", "Idle", "Torque", "Bass", "Exhaust", "Intake", "Shift")]
     LOOPS = {name for name in NAMES if not name.endswith("_Start")}
 elif REBITE:
     BANK = ROOT / "Assets/Veiculos/Audio/Rebite"
