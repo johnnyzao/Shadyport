@@ -20,6 +20,7 @@
 #include "ShadyportText.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformApplicationMisc.h"
+#include "HAL/PlatformTime.h"
 #include "HAL/FileManager.h"
 #include "ShadyportIntro.h"
 #include "ShadyportFicha.h"
@@ -155,6 +156,14 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         Round(PX,PY,Rad*2.f,Rad*2.f,Rad,Color(255,252,240,Twinkle*SceneA));
     }
 
+    if (const UShadyportGuild* GuildAlert=Player.GetGameInstance()->GetSubsystem<UShadyportGuild>();
+        GuildAlert && !GuildAlert->Notice.IsEmpty() && GuildAlert->AlertUntil>FPlatformTime::Seconds())
+    {
+        const auto AlertFill=Color(12,23,38,.96f);
+        Round(810,139,394,48,8,AlertFill,Gold.CopyWithNewOpacity(.55f),1.f);
+        Text(832,151,13,*GuildAlert->Notice,White,FName("Bold"));
+    }
+
     const float MenuMaster=bShowBoot ? EaseOut(.15f,1.05f,RevealT) : 1.f;
 
     // Farol left architectural readability gradient (fades in with the menu UI)
@@ -221,7 +230,8 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
             Text(X,172,13,Page.Step==EStep::Setup ? TEXT("GUILD SERVICE") : TEXT("SIGNING IN…"),Fog,FName("Bold"));
         else if (!St.bGuild)
         {
-            const TCHAR* Where=Page.Step==EStep::Create ? TEXT("NEW GUILD") : Page.Step==EStep::Find ? TEXT("FIND A GUILD") : TEXT("NOT IN A GUILD");
+            const TCHAR* Where=Page.Step==EStep::Create ? TEXT("NEW GUILD") : Page.Step==EStep::Find ? TEXT("FIND A GUILD") :
+                Page.Step==EStep::Restore ? TEXT("RESTORE IDENTITY") : TEXT("NOT IN A GUILD");
             Text(X,172,13,Where,Fog,FName("Bold"));
             Text(X+260,172,13,*Who,White,FName("Bold"));
         }
@@ -234,15 +244,19 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
                 Layer=ShadyportGuildEmblem::Paint(Out,Layer,G,S,Origin,Emblem,X+14,180,28,FLinearColor::White,
                     ShadyportGuildEmblem::AccentColor(Emblem.Color));
             Text(X+(bEmblem ? 38 : 0),172,13,*Title,Gold,FName("Bold"));
+            Text(X+300,172,13,*Who,White,FName("Bold"));
         }
         const auto List=Rows(*Guild,Page);
-        const auto Free=Recruits(*Guild);
+        const auto Free=Recruits(*Guild,St.bSquad ? St.SquadSide : Page.Side);
         const bool bLeader=St.bSquad && St.SquadLeader==Guild->PlayerId;
-        for (int32 I=0;I<List.Num();++I)
+        const int32 First=FMath::Clamp(Page.Scroll,0,FMath::Max(0,List.Num()-VisibleRows));
+        const int32 VisibleCount=FMath::Min(VisibleRows,List.Num()-First);
+        for (int32 I=0;I<VisibleCount;++I)
         {
-            const FRow Row=List[I];
+            const int32 Index=First+I;
+            const FRow Row=List[Index];
             const float Y=RowTop(I),Middle=Y+Height*.5f;
-            const bool Focus=Page.Focus==I;
+            const bool Focus=Page.Focus==Index;
             if (Focus) Pen.Round(X,Y,Width+Height*.6f,Height);
             else Round(X,Y,Width,Height,4,Dark,Color(255,255,255,.14f),1.f);
             const auto Ink=Focus ? Cobalt : White;
@@ -255,16 +269,22 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
             case ERow::Server: Caption=TEXT("ADDRESS"); Value=Page.Server; break;
             case ERow::Name: Caption=TEXT("YOUR NAME"); Value=Page.Name; break;
             case ERow::Connect: Label=TEXT("Try again"); break;
+            case ERow::StartRestore: Label=TEXT("Restore identity with a code"); break;
             case ERow::StartCreate: Label=TEXT("Create a guild"); break;
             case ERow::StartFind: Label=TEXT("Find a guild"); break;
             case ERow::GuildName: Caption=TEXT("GUILD NAME"); Value=Page.GuildName; break;
             case ERow::GuildTag: Caption=TEXT("TAG"); Value=Page.GuildTag; break;
+            case ERow::EmblemShape: Caption=TEXT("SHAPE"); Value=DesignValue(Page,Row.Kind); break;
+            case ERow::EmblemSymbol: Caption=TEXT("SYMBOL"); Value=DesignValue(Page,Row.Kind); break;
+            case ERow::EmblemAccent: Caption=TEXT("ACCENT"); Value=DesignValue(Page,Row.Kind); break;
+            case ERow::EmblemColor: Caption=TEXT("COLOUR"); Value=DesignValue(Page,Row.Kind); break;
+            case ERow::GuildOpen: Caption=TEXT("MEMBERSHIP"); Value=Page.bGuildOpen ? TEXT("Open") : TEXT("Closed · request to join"); break;
             case ERow::Create: Label=TEXT("Create guild"); break;
             case ERow::Search: Caption=TEXT("SEARCH"); Value=Page.Search; break;
             case ERow::Result:
             {
                 const auto& Hit=Guild->Found[Row.Index];
-                Caption=nullptr;
+                Caption=Hit.bOpen ? TEXT("OPEN") : TEXT("CLOSED");
                 Value=FString::Printf(TEXT("[%s] %s"),*Hit.Tag,*Hit.Name);
                 const FString Count=Hit.Members>=ShadyportGuild::MaxGuild ? FString(TEXT("FULL"))
                     : FString::Printf(TEXT("%d/%d"),Hit.Members,ShadyportGuild::MaxGuild);
@@ -272,11 +292,38 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
                 break;
             }
             case ERow::Cancel: Label=TEXT("Cancel"); break;
-            case ERow::Invite:
-                Caption=St.Invites[Row.Index].Side==ShadyportGuild::Police ? TEXT("POLICE SQUAD") : TEXT("THIEF SQUAD");
-                Value=St.Invites[Row.Index].From;
+            case ERow::GuildInvite:
+                if (St.Incoming.IsValidIndex(Row.Index))
+                {
+                    const auto& Invite=St.Incoming[Row.Index];
+                    Caption=TEXT("GUILD INVITE");
+                    Value=FString::Printf(TEXT("%s · %s"),*Invite.From,*Invite.Name);
+                }
                 break;
-            case ERow::Side: Caption=TEXT("SIDE"); Label=Page.Side==ShadyportGuild::Police ? TEXT("Police") : TEXT("Thieves"); break;
+            case ERow::GuildRequest:
+                if (St.Requests.IsValidIndex(Row.Index))
+                {
+                    const auto& Request=St.Requests[Row.Index]; Caption=TEXT("JOIN REQUEST");
+                    Value=Request.Name+TEXT("#")+Request.Tag;
+                }
+                break;
+            case ERow::GuildSent:
+                if (St.Sent.IsValidIndex(Row.Index))
+                {
+                    const auto& Invite=St.Sent[Row.Index]; Caption=TEXT("INVITE SENT");
+                    Value=Invite.Name+TEXT("#")+Invite.Tag;
+                }
+                break;
+            case ERow::SquadInvite:
+                if (St.Invites.IsValidIndex(Row.Index))
+                {
+                    Caption=St.Invites[Row.Index].Side==ShadyportGuild::Police ? TEXT("POLICE SQUAD") :
+                        St.Invites[Row.Index].Side==ShadyportGuild::Civil ? TEXT("CIVILIAN SQUAD") : TEXT("THIEF SQUAD");
+                    Value=St.Invites[Row.Index].From;
+                }
+                break;
+            case ERow::Side: Caption=TEXT("SIDE"); Value=Page.Side==ShadyportGuild::Police ? TEXT("Police") :
+                Page.Side==ShadyportGuild::Civil ? TEXT("Civilian") : TEXT("Thieves"); break;
             case ERow::NewSquad: Label=TEXT("Create squad"); break;
             case ERow::Recruit:
                 Caption=TEXT("INVITE");
@@ -291,6 +338,42 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
                 Label=bLeader ? TEXT("Enter the Bay") : St.bLaunch ? TEXT("Join your squad") : TEXT("Waiting for the leader");
                 break;
             case ERow::LeaveSquad: Label=TEXT("Leave squad"); break;
+            case ERow::Availability: Caption=TEXT("ACTIVITY"); Value=AvailabilityName(Guild->Availability); break;
+            case ERow::StartSocial: Label=TEXT("Invite players"); break;
+            case ERow::DirectPlayer: Caption=TEXT("PLAYER NAME#CODE"); Value=Page.DirectPlayer; break;
+            case ERow::InvitePlayer: Label=TEXT("Send guild invite"); break;
+            case ERow::RecentPlayer:
+                if (Guild->Recent.IsValidIndex(Row.Index))
+                {
+                    const auto& Recent=Guild->Recent[Row.Index];
+                    Caption=TEXT("RECENT PLAYER"); Value=Recent.Name+TEXT("#")+Recent.Tag;
+                }
+                break;
+            case ERow::StartEdit: Label=TEXT("Edit guild identity"); break;
+            case ERow::SaveEdit: Label=TEXT("Save guild changes"); break;
+            case ERow::StartMembers: Label=TEXT("Manage members"); break;
+            case ERow::StartBlocked: Label=TEXT("Blocked players"); break;
+            case ERow::BlockedPlayer:
+                if (St.Blocked.IsValidIndex(Row.Index)) { Caption=TEXT("BLOCKED"); Value=St.Blocked[Row.Index].Name+TEXT("#")+St.Blocked[Row.Index].Tag; }
+                break;
+            case ERow::Member:
+                if (St.Members.IsValidIndex(Row.Index))
+                {
+                    const auto& M=St.Members[Row.Index]; Caption=!Guild->bReached ? TEXT("UNKNOWN") : M.bOnline ? TEXT("ONLINE") : TEXT("OFFLINE");
+                    Value=M.Alias+TEXT("#")+M.Tag;
+                }
+                break;
+            case ERow::Promote: Label=TEXT("Promote to officer"); break;
+            case ERow::Demote: Label=TEXT("Demote to member"); break;
+            case ERow::Kick: Label=Page.bConfirmManage && Page.ConfirmAction==ERow::Kick ? TEXT("Press Enter again to remove") : TEXT("Remove from guild"); break;
+            case ERow::Transfer: Label=Page.bConfirmManage && Page.ConfirmAction==ERow::Transfer ? TEXT("Press Enter again to transfer") : TEXT("Transfer leadership"); break;
+            case ERow::Block: Label=TEXT("Block player"); break;
+            case ERow::Unblock: Label=TEXT("Unblock player"); break;
+            case ERow::StartRecovery: Label=TEXT("Recovery code"); break;
+            case ERow::RecoveryCode: Caption=TEXT("RECOVERY CODE"); Value=FString::ChrN(Page.RecoveryCode.Len(),TCHAR(0x2022)); break;
+            case ERow::GenerateRecovery: Label=TEXT("Generate recovery code"); break;
+            case ERow::RestoreIdentity: Label=TEXT("Restore Shadyport identity"); break;
+            case ERow::Dissolve: Label=Page.bConfirmDissolve ? TEXT("Press Enter again to dissolve") : TEXT("Dissolve guild"); break;
             case ERow::LeaveGuild: Label=Page.bConfirmLeave ? TEXT("Press Enter again to leave") : TEXT("Leave guild"); break;
             case ERow::Back: Label=TEXT("Back"); break;
             }
@@ -304,62 +387,98 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
                     ->Measure(Value,ShadyportType::Font(ShadyportType::Face(FName("Bold")),15)).X;
                 Round(Left+3+Caret,Middle-9,2,18,0,Cobalt);
             }
-            if (Focus && (Row.Kind==ERow::Side || (Row.Kind==ERow::Recruit && Free.Num()>1)))
+            if (Focus && (Row.Kind==ERow::Side || Row.Kind==ERow::Availability || Row.Kind==ERow::GuildOpen ||
+                Row.Kind==ERow::EmblemShape || Row.Kind==ERow::EmblemSymbol || Row.Kind==ERow::EmblemAccent ||
+                Row.Kind==ERow::EmblemColor || (Row.Kind==ERow::Recruit && Free.Num()>1)))
                 Text(X+Width-40,Middle-11,15,TEXT("← →"),Cobalt,FName("Bold"));
+            if (Focus && (Row.Kind==ERow::GuildInvite || Row.Kind==ERow::GuildRequest || Row.Kind==ERow::GuildSent || Row.Kind==ERow::SquadInvite))
+                Text(X+Width-112,Middle-9,10,TEXT("ENTER / DEL"),Note,FName("Bold"));
         }
-        const float Below=RowTop(List.Num())+6;
+        const float Below=RowTop(VisibleCount)+6;
         if (Guild->bBusy || Page.bGo) Text(X,Below,13,TEXT("Waiting for the guild service…"),White);
         else if (!Guild->Error.IsEmpty()) Text(X,Below,13,*Guild->Error,Color(255,154,61));
         else if (!Player.Status.IsEmpty()) Text(X,Below,13,*Player.Status,White);
-        else if (St.bGuild) Text(X,Below,12,TEXT("Squads take up to three guild members from one side. Civilians play solo."),Fog);
         else if (Page.Step==EStep::Find && Guild->bSearched && Guild->Found.IsEmpty()) Text(X,Below,13,TEXT("No guild matches. Try another name or tag."),White);
-        else if (Page.Step==EStep::Find) Text(X,Below,12,TEXT("Type a name or tag and press Enter. Enter on a guild joins it."),Fog);
-        else if (Page.Step==EStep::Create) Text(X,Below,12,TEXT("Tags have three letters. The emblem comes from Settings → General → Guild emblem."),Fog);
-        else if (Guild->Registered()) Text(X,Below,12,TEXT("Guilds hold up to 50 players. Members form squads of three to enter the Bay together."),Fog);
-        if (Page.Step==EStep::Create && !St.bGuild)
+        else if (Page.Step==EStep::Find) Text(X,Below,12,TEXT("Open guilds can be joined. Closed guilds accept requests."),Fog);
+        else if (Page.Step==EStep::Create || Page.Step==EStep::Edit) Text(X,Below,12,TEXT("Choose an emblem and set guild access with the arrow keys."),Fog);
+        else if (Page.Step==EStep::Social) Text(X,Below,12,TEXT("Invite with a player name and code, or choose someone you recently met."),Fog);
+        else if (Page.Step==EStep::Recovery) Text(X,Below,12,TEXT("Keep this code somewhere safe."),Fog);
+        else if (St.bSquad)
         {
-            // The new guild's card: the emblem drawn in Settings with the name and tag being typed.
-            constexpr float CardX=640,CardW=400;
-            Round(CardX,200,CardW,180,6,Dark,Color(255,255,255,.10f),1.f);
-            ShadyportGuildEmblem::FDesign Design=ShadyportNametags::Prefs().Guild;
-            Layer=ShadyportGuildEmblem::Paint(Out,Layer,G,S,Origin,Design,CardX+80,290,96,FLinearColor::White,
-                ShadyportGuildEmblem::AccentColor(Design.Color));
-            const FString Tag=Page.GuildTag.IsEmpty() ? FString(TEXT("···")) : Page.GuildTag;
-            Text(CardX+150,248,28,*FString::Printf(TEXT("[%s]"),*Tag),Gold,FName("Bold"));
-            Text(CardX+150,292,17,Page.GuildName.IsEmpty() ? TEXT("Guild name") : *Page.GuildName,
-                Page.GuildName.IsEmpty() ? Fog : White,FName("Bold"));
-            Text(CardX+150,326,11,TEXT("1/50 MEMBERS"),Fog,FName("Bold"));
+            const FString SideLabel=ShadyportText::Show(St.SquadSide==2 ? TEXT("CIVILIAN SQUAD") :
+                St.SquadSide==1 ? TEXT("POLICE SQUAD") : TEXT("THIEF SQUAD"));
+            Text(X,Below,13,*FString::Printf(TEXT("%s   %d/3"),*SideLabel,St.SquadMembers.Num()),Gold,FName("Bold"));
         }
-        if (St.bGuild)
+        else if (St.bGuild) Text(X,Below,12,TEXT("Up to three players with the same role."),Fog);
+        else if (Guild->Registered()) Text(X,Below,12,TEXT("Guilds hold up to 50 players. Members form squads of three to enter the Bay together."),Fog);
+        if ((Page.Step==EStep::Create || Page.Step==EStep::Edit) && (!St.bGuild || Page.Step==EStep::Edit))
         {
-            // Members, online first, with their rank and squad.
+            constexpr float CardX=640,CardW=400;
+            Round(CardX,200,CardW,300,6,Dark,Color(255,255,255,.10f),1.f);
+            ShadyportGuildEmblem::FDesign Design=Page.Design;
+            Design.Name=Page.Step==EStep::Create ? Page.GuildName : St.GuildName;
+            Design.Tag=Page.Step==EStep::Create ? Page.GuildTag : St.GuildTag;
+            Layer=ShadyportGuildEmblem::Paint(Out,Layer,G,S,Origin,Design,CardX+96,300,112,FLinearColor::White,
+                ShadyportGuildEmblem::AccentColor(Design.Color));
+            Text(CardX+178,260,25,*FString::Printf(TEXT("[%s]"),*Design.Tag),Gold,FName("Bold"));
+            Text(CardX+178,300,17,Design.Name.IsEmpty() ? TEXT("Guild name") : *Design.Name,White,FName("Bold"));
+            Text(CardX+178,334,11,Page.bGuildOpen ? TEXT("OPEN GUILD") : TEXT("CLOSED · REQUEST TO JOIN"),Fog,FName("Bold"));
+        }
+        if (St.bGuild && Page.Step!=EStep::Edit && Page.Step!=EStep::Recovery && Page.Step!=EStep::Blocked)
+        {
             constexpr float ListX=640,ListW=400;
             Round(ListX,200,ListW,440,6,Dark,Color(255,255,255,.10f),1.f);
-            Text(ListX+20,214,11,TEXT("MEMBERS"),Fog,FName("Bold"));
+            Text(ListX+20,214,11,Page.Step==EStep::Manage ? TEXT("MEMBER DETAILS") :
+                Page.Step==EStep::Recovery ? TEXT("ACCOUNT RECOVERY") : TEXT("MEMBERS · ONLINE FIRST"),Fog,FName("Bold"));
             const FString Count=FString::Printf(TEXT("%d/%d"),St.Members.Num(),ShadyportGuild::MaxGuild);
             Text(ListX+ListW-70,214,11,*Count,White,FName("Bold"));
             TArray<const ShadyportGuild::FMember*> Order;
             for (const auto& M : St.Members) Order.Add(&M);
             Order.StableSort([](const ShadyportGuild::FMember& A,const ShadyportGuild::FMember& B){ return A.bOnline>B.bOnline; });
-            constexpr int32 Shown=15;
-            for (int32 I=0;I<FMath::Min(Shown,Order.Num());++I)
+            constexpr int32 MemberRowsShown=7;
+            for (int32 I=0;I<FMath::Min(MemberRowsShown,Order.Num());++I)
             {
                 const auto& M=*Order[I];
-                const float Y=244+I*25;
-                Round(ListX+20,Y+5,8,8,4,M.bOnline ? Lime : Color(255,255,255,.22f));
+                const float Y=244+I*43;
+                Round(ListX+20,Y+5,8,8,4,Guild->bReached && M.bOnline ? Lime : Color(255,255,255,.22f));
                 const FString Name=M.Alias+TEXT("#")+M.Tag;
                 Text(ListX+38,Y-2,13,*Name,M.Id==Guild->PlayerId ? Gold : White,FName("Bold"));
-                if (M.Role==2) Text(ListX+200,Y,10,TEXT("LEADER"),Gold,FName("Bold"));
-                else if (M.Role==1) Text(ListX+200,Y,10,TEXT("OFFICER"),Fog,FName("Bold"));
-                if (!M.Squad.IsEmpty())
-                    Text(ListX+290,Y,10,M.Squad==St.SquadId ? TEXT("YOUR SQUAD") : TEXT("IN A SQUAD"),M.Squad==St.SquadId ? Lime : Fog,FName("Bold"));
-                else if (St.SquadPending.Contains(M.Id)) Text(ListX+290,Y,10,TEXT("INVITED"),Fog,FName("Bold"));
+                if (M.Role==2) Text(ListX+278,Y,10,TEXT("LEADER"),Gold,FName("Bold"));
+                else if (M.Role==1) Text(ListX+278,Y,10,TEXT("OFFICER"),Fog,FName("Bold"));
+                const FString Presence=Guild->bReached && !M.Activity.IsEmpty() ? M.Activity : FString(TEXT("Unknown activity"));
+                Text(ListX+38,Y+17,10,*Presence,M.bOnline ? Fog : Color(120,140,159));
             }
-            if (Order.Num()>Shown)
+            if (Page.Step==EStep::Members || Page.Step==EStep::Manage)
             {
-                const FString More=FString::Printf(TEXT("+%d"),Order.Num()-Shown);
-                Text(ListX+38,244+Shown*25,12,*More,Fog,FName("Bold"));
+                const ShadyportGuild::FMember* Member=St.Members.FindByPredicate([&](const ShadyportGuild::FMember& M){ return M.Id==Page.SelectedMember; });
+                if (Member)
+                {
+                    Text(ListX+24,552,12,*(Member->Alias+TEXT("#")+Member->Tag),White,FName("Bold"));
+                    const FString Presence=Guild->bReached && !Member->Activity.IsEmpty() ? Member->Activity : FString(TEXT("Unknown activity"));
+                    Text(ListX+24,579,11,*Presence,Fog);
+                }
             }
+            else if (Order.Num()>MemberRowsShown)
+            {
+                const FString More=FString::Printf(TEXT("+%d more members"),Order.Num()-MemberRowsShown);
+                Text(ListX+38,244+MemberRowsShown*43,12,*More,Fog,FName("Bold"));
+            }
+        }
+        if (Page.Step==EStep::Recovery)
+        {
+            constexpr float CardX=640,CardW=400;
+            Round(CardX,200,CardW,180,6,Dark,Color(255,255,255,.10f),1.f);
+            Text(CardX+24,220,12,TEXT("Keep this code somewhere safe."),Fog);
+            Text(CardX+24,260,14,*Guild->Recovery.Left(22),Gold,FName("Bold"));
+            Text(CardX+24,286,14,*Guild->Recovery.Mid(22),Gold,FName("Bold"));
+        }
+        if (Page.Step==EStep::Blocked)
+        {
+            constexpr float CardX=640,CardW=400;
+            Round(CardX,200,CardW,180,6,Dark,Color(255,255,255,.10f),1.f);
+            Text(CardX+24,220,11,TEXT("BLOCKED PLAYERS"),Fog,FName("Bold"));
+            Text(CardX+24,254,13,TEXT("Select a name and press Enter to unblock."),White);
+            Text(CardX+24,292,12,*FString::Printf(TEXT("%d blocked"),St.Blocked.Num()),Fog);
         }
         Out.PopClip();
         return Layer;
@@ -676,11 +795,17 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
     if (P->GuildPage.bOpen && P->View==EGalleryView::Menu)
     {
         const auto List=ShadyportGuildPage::Rows(*P->GetGameInstance()->GetSubsystem<UShadyportGuild>(),P->GuildPage);
-        for (int32 Row=0;Row<List.Num();++Row)
+        const int32 First=FMath::Clamp(P->GuildPage.Scroll,0,FMath::Max(0,List.Num()-ShadyportGuildPage::VisibleRows));
+        const int32 Shown=FMath::Min(ShadyportGuildPage::VisibleRows,List.Num()-First);
+        for (int32 Visible=0;Visible<Shown;++Visible)
         {
-            if (!ShadyportBruma::In(V,ShadyportMenu::Left,ShadyportGuildPage::RowTop(Row),ShadyportGuildPage::Width,ShadyportGuildPage::Height)) continue;
-            P->GuildPage.Focus=Row;
-            if (!ShadyportGuildPage::IsField(List[Row].Kind)) P->Action(EKeys::Enter);
+            if (!ShadyportBruma::In(V,ShadyportMenu::Left,ShadyportGuildPage::RowTop(Visible),ShadyportGuildPage::Width,ShadyportGuildPage::Height)) continue;
+            P->GuildPage.Focus=First+Visible;
+            if (P->GuildPage.Step==ShadyportGuildPage::EStep::Members && List.IsValidIndex(P->GuildPage.Focus) &&
+                List[P->GuildPage.Focus].Kind==ShadyportGuildPage::ERow::Member &&
+                P->GetGameInstance()->GetSubsystem<UShadyportGuild>()->State.Members.IsValidIndex(List[P->GuildPage.Focus].Index))
+                P->GuildPage.SelectedMember=P->GetGameInstance()->GetSubsystem<UShadyportGuild>()->State.Members[List[P->GuildPage.Focus].Index].Id;
+            if (!ShadyportGuildPage::IsField(List[P->GuildPage.Focus].Kind)) P->Action(EKeys::Enter);
             break;
         }
         return FReply::Handled();
@@ -767,6 +892,9 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPoin
 FReply UShadyportGalleryUI::NativeOnMouseWheel(const FGeometry&,const FPointerEvent& E)
 {
     if (auto* P=GetOwningPlayer<AShadyportGallery>(); P && (!(P->bSettings && P->View==EGalleryView::Menu) || P->SettingsPanel.OnKeys()))
-        P->Action(E.GetWheelDelta()>0 ? EKeys::MouseScrollUp : EKeys::MouseScrollDown);
+    {
+        if (P->GuildPage.bOpen && P->View==EGalleryView::Menu) P->GuildAction(E.GetWheelDelta()>0 ? EKeys::MouseScrollUp : EKeys::MouseScrollDown);
+        else P->Action(E.GetWheelDelta()>0 ? EKeys::MouseScrollUp : EKeys::MouseScrollDown);
+    }
     return FReply::Handled();
 }

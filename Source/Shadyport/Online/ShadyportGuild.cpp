@@ -1,5 +1,13 @@
 #include "ShadyportGuild.h"
 #include "ShadyportFicha.h"
+#include "Misc/Base64.h"
+#include "HAL/FileManager.h"
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"
+#include "Windows/AllowWindowsPlatformTypes.h"
+#include <dpapi.h>
+#include "Windows/HideWindowsPlatformTypes.h"
+#endif
 #include "ShadyportNametags.h"
 
 #include "Dom/JsonObject.h"
@@ -18,7 +26,7 @@
 
 namespace
 {
-    FString IdentityFile() { return FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Shadyport"),TEXT("Guild.json")); }
+
     constexpr TCHAR DefaultUrl[]=TEXT("http://127.0.0.1:8787");
 
     FString Field(const TSharedPtr<FJsonObject>& Json,const TCHAR* Name)
@@ -26,6 +34,32 @@ namespace
         FString Value;
         if (Json.IsValid()) Json->TryGetStringField(Name,Value);
         return Value;
+    }
+    FString GuildFailure(const TSharedPtr<FJsonObject>& Json,int32 Status)
+    {
+        const FString Id=Field(Json,TEXT("code"));
+        if (Id==TEXT("guild_full")) return TEXT("This guild is full.");
+        if (Id==TEXT("squad_full")) return TEXT("The squad is full.");
+        if (Id==TEXT("tag_taken")) return TEXT("That tag is taken. Choose another.");
+        if (Id==TEXT("player_unavailable")) return TEXT("That player is unavailable.");
+        if (Id==TEXT("rate_limit")) return TEXT("Too many requests. Wait a moment and try again.");
+        if (Id==TEXT("invite_cooldown")) return TEXT("An invitation is already pending or was recently declined.");
+        if (Id==TEXT("invite_expired")) return TEXT("This invite has expired.");
+        if (Id==TEXT("request_expired")) return TEXT("This request has expired.");
+        if (Id==TEXT("invalid_recovery")) return TEXT("Invalid recovery code.");
+        if (Id==TEXT("has_guild")) return TEXT("That player already belongs to a guild.");
+        if (Id==TEXT("has_squad")) return TEXT("That player is already in a squad.");
+        if (Id==TEXT("wrong_profile")) return TEXT("Choose a squad with the same profile.");
+        if (Id==TEXT("no_launch")) return TEXT("The squad leader must start a new visit.");
+        if (Id==TEXT("request_limit")) return TEXT("You have too many pending requests or the guild has changed.");
+        if (Id==TEXT("identity_unknown")) return TEXT("Restore your Shadyport identity.");
+        if (Id==TEXT("invalid_emblem")) return TEXT("Invalid emblem.");
+        if (Id==TEXT("name_taken")) return TEXT("That name is taken. Choose another.");
+        if (Id==TEXT("guild_missing")) return TEXT("That guild no longer exists.");
+        if (Id==TEXT("squad_missing")) return TEXT("That squad no longer exists.");
+        if (Status==403) return TEXT("You do not have permission for this action.");
+        if (Status==401) return TEXT("Restore your Shadyport identity.");
+        return TEXT("The guild service refused the request.");
     }
     // Ids from the service are lowercase letters and digits. Anything else is refused before it reaches a URL.
     bool SafeId(const FString& Id)
@@ -36,13 +70,29 @@ namespace
     }
 }
 
+FString UShadyportGuild::IdentityFile()
+{
+#if !UE_BUILD_SHIPPING
+    FString Slot;
+    if (FParse::Value(FCommandLine::Get(),TEXT("GuildTestSlot="),Slot) && SafeId(Slot))
+        return FPaths::Combine(FPaths::ProjectDir(),TEXT("output"),Slot,TEXT("Guild.json"));
+#endif
+    return FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Shadyport"),TEXT("Guild.json"));
+}
+
 void UShadyportGuild::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
     Url=DefaultUrl;
     Load();
     FString Override;
-    if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportGuild="),Override)) Url=Override;
+    if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportGuild="),Override) && Override!=Url)
+    {
+        Url=Override;
+        PlayerId.Reset(); Secret.Reset(); PublicKey.Reset(); Recent.Reset(); Tag.Reset();
+    }
+    if (Registered()) Save();
+    SocialTicker=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this,&UShadyportGuild::SocialTick),.5f);
 }
 
 void UShadyportGuild::Load()
@@ -56,7 +106,32 @@ void UShadyportGuild::Load()
     Alias=Field(Json,TEXT("alias"));
     Tag=Field(Json,TEXT("tag"));
     Secret=Field(Json,TEXT("secret"));
+#if PLATFORM_WINDOWS
+    const FString Wrapped=Field(Json,TEXT("protected"));
+    if (!Wrapped.IsEmpty())
+    {
+        TArray<uint8> Encoded;
+        if (!FBase64::Decode(Wrapped,Encoded)) return;
+        DATA_BLOB Input{DWORD(Encoded.Num()),Encoded.GetData()},Output{};
+        if (!CryptUnprotectData(&Input,nullptr,nullptr,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&Output)) return;
+        Secret=FString(FUTF8ToTCHAR(reinterpret_cast<const ANSICHAR*>(Output.pbData),Output.cbData));
+        SecureZeroMemory(Output.pbData,Output.cbData);
+        LocalFree(Output.pbData);
+    }
+#endif
     PublicKey=Field(Json,TEXT("key"));
+    Json->TryGetNumberField(TEXT("availability"),Availability);
+    const TArray<TSharedPtr<FJsonValue>>* Items=nullptr;
+    if (Json->TryGetArrayField(TEXT("recent"),Items))
+        for (const auto& Item:*Items)
+        {
+            const auto M=Item->AsObject();
+            if (!M || Recent.Num()>=50) break;
+            ShadyportGuild::FSocial R;
+            R.Id=R.Player=Field(M,TEXT("id")); R.Name=Field(M,TEXT("name")); R.Tag=Field(M,TEXT("tag"));
+            M->TryGetNumberField(TEXT("seen"),R.Seen);
+            if (SafeId(R.Id) && R.Seen>FDateTime::UtcNow().ToUnixTimestamp()-604800) Recent.Add(R);
+        }
 }
 
 void UShadyportGuild::Save() const
@@ -66,33 +141,60 @@ void UShadyportGuild::Save() const
     Json->SetStringField(TEXT("id"),PlayerId);
     Json->SetStringField(TEXT("alias"),Alias);
     Json->SetStringField(TEXT("tag"),Tag);
+#if PLATFORM_WINDOWS
+    if (!Secret.IsEmpty())
+    {
+        FTCHARToUTF8 Bytes(*Secret);
+        DATA_BLOB Input{DWORD(Bytes.Length()),reinterpret_cast<BYTE*>(const_cast<ANSICHAR*>(Bytes.Get()))},Output{};
+        if (!CryptProtectData(&Input,L"Shadyport",nullptr,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&Output)) return;
+        Json->SetStringField(TEXT("protected"),FBase64::Encode(Output.pbData,Output.cbData));
+        LocalFree(Output.pbData);
+    }
+#else
     Json->SetStringField(TEXT("secret"),Secret);
+#endif
     Json->SetStringField(TEXT("key"),PublicKey);
+    Json->SetNumberField(TEXT("availability"),Availability);
+    TArray<TSharedPtr<FJsonValue>> Items;
+    for (const auto& R:Recent)
+    {
+        auto M=MakeShared<FJsonObject>();
+        M->SetStringField(TEXT("id"),R.Id); M->SetStringField(TEXT("name"),R.Name);
+        M->SetStringField(TEXT("tag"),R.Tag); M->SetNumberField(TEXT("seen"),R.Seen);
+        Items.Add(MakeShared<FJsonValueObject>(M));
+    }
+    Json->SetArrayField(TEXT("recent"),Items);
     FString Text;
     FJsonSerializer::Serialize(Json,TJsonWriterFactory<>::Create(&Text));
-    FFileHelper::SaveStringToFile(Text,*IdentityFile());
+    const FString Path=IdentityFile();
+    IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path),true);
+    if (FFileHelper::SaveStringToFile(Text,*(Path+TEXT(".tmp")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+        IFileManager::Get().Move(*Path,*(Path+TEXT(".tmp")),true);
 }
 
 void UShadyportGuild::SetUrl(const FString& Next)
 {
     FString Clean=Next.TrimStartAndEnd();
     while (Clean.EndsWith(TEXT("/"))) Clean.LeftChopInline(1);
-    if (Clean.IsEmpty() || Clean==Url) return;
+    if (Clean.IsEmpty()) return;
     if (!Clean.StartsWith(TEXT("http://")) && !Clean.StartsWith(TEXT("https://"))) Clean=TEXT("http://")+Clean;
+    if (Clean==Url) return;
     // Another service does not know this identity. Keep the alias to register again there.
     Url=Clean;
+    bHeartbeat=false; bBusy=false; Retry=0; bRefreshPending=true;
     PlayerId.Reset();
     Tag.Reset();
     Secret.Reset();
     PublicKey.Reset();
-    State={};
+    bSigningIn=false; PendingNews.Reset(); SeenNews.Reset();
+    State={}; Recent.Reset(); Recovery.Reset(); LastRevision.Reset(); NextBeat=0;
     bReached=false;
     ++Revision;
     Save();
 }
 
 void UShadyportGuild::Send(const FString& Verb,const FString& Path,const TSharedPtr<FJsonObject>& Body,
-    TFunction<void(int32,const TSharedPtr<FJsonObject>&)> Done)
+    TFunction<void(int32,const TSharedPtr<FJsonObject>&)> Done,bool bBackground)
 {
     auto Request=FHttpModule::Get().CreateRequest();
     Request->SetURL(Url+Path);
@@ -100,7 +202,7 @@ void UShadyportGuild::Send(const FString& Verb,const FString& Path,const TShared
     Request->SetTimeout(8.f);
     Request->SetHeader(TEXT("Accept"),TEXT("application/json"));
     Request->SetHeader(TEXT("X-Shadyport-Version"),FNetworkVersion::GetProjectVersion());
-    if (!Secret.IsEmpty()) Request->SetHeader(TEXT("Authorization"),TEXT("Bearer ")+Secret);
+    if (!Secret.IsEmpty() && Path!=TEXT("/v1/identity/restore")) Request->SetHeader(TEXT("Authorization"),TEXT("Bearer ")+Secret);
     if (Body.IsValid())
     {
         FString Text;
@@ -108,20 +210,22 @@ void UShadyportGuild::Send(const FString& Verb,const FString& Path,const TShared
         Request->SetHeader(TEXT("Content-Type"),TEXT("application/json"));
         Request->SetContentAsString(Text);
     }
-    bBusy=true;
+    if (!bBackground) bBusy=true;
     TWeakObjectPtr<UShadyportGuild> Self(this);
-    Request->OnProcessRequestComplete().BindLambda([Self,Done](FHttpRequestPtr,FHttpResponsePtr Response,bool bOk)
+    Request->OnProcessRequestComplete().BindLambda([Self,Done,bBackground,Origin=Url,Auth=Secret](FHttpRequestPtr,FHttpResponsePtr Response,bool bOk)
     {
-        if (!Self.IsValid()) return;
-        Self->bBusy=false;
+        if (!Self.IsValid() || Self->Url!=Origin || Self->Secret!=Auth) return;
+        if (!bBackground) Self->bBusy=false;
         TSharedPtr<FJsonObject> Json;
         const int32 Code=bOk && Response.IsValid() ? Response->GetResponseCode() : 0;
         if (Code) FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Response->GetContentAsString()),Json);
-        Self->bReached=Code!=0;
+        Self->bReached=Code>0 && Code<500 && Code!=401;
+        if (bBackground) { Done(Code,Json); return; }
         if (!Code) Self->Error=TEXT("The guild service is not answering. Check its address.");
-        else if (Code>=400) Self->Error=Field(Json,TEXT("error")).IsEmpty() ? FString(TEXT("The guild service refused the request.")) : Field(Json,TEXT("error"));
+        else if (Code>=400) Self->Error=GuildFailure(Json,Code);
         else Self->Error.Reset();
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GUILD http=%d busy=0"),Code);
+        if (!Self->Error.IsEmpty()) Self->Alert(Self->Error);
         Done(Code,Json);
         ++Self->Revision;
     });
@@ -179,6 +283,7 @@ void UShadyportGuild::Read(const TSharedPtr<FJsonObject>& Json)
         I->TryGetNumberField(TEXT("side"),Invite.Side);
         Next.Invites.Add(Invite);
     }
+    ReadSocial(Json,Next);
     State=MoveTemp(Next);
     SinceRefresh=0;
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GUILD state guild=%s members=%d squad=%s size=%d launch=%d invites=%d"),
@@ -209,9 +314,10 @@ void UShadyportGuild::Register(const FString& Name)
         Alias=Field(Json,TEXT("alias"));
         Tag=Field(Json,TEXT("tag"));
         Secret=Field(Json,TEXT("secret"));
+        bSigningIn=false;
         Save();
         FetchKey();
-        Refresh();
+        bRefreshPending=true; NextBeat=0;
     });
 }
 
@@ -231,13 +337,18 @@ void UShadyportGuild::Post(const FString& Path,const TSharedPtr<FJsonObject>& Bo
     if (!Registered() || bBusy) return;
     Send(TEXT("POST"),Path,Body.IsValid() ? Body : MakeShared<FJsonObject>(),[this](int32 Code,const TSharedPtr<FJsonObject>& Json)
     {
-        if (Code>=200 && Code<300) Read(Json);
+        if (Code>=200 && Code<300)
+        {
+            Read(Json);
+            if (Code==202) Alert(TEXT("Membership requested"));
+        }
     });
 }
 
-void UShadyportGuild::CreateGuild(const FString& Name,const FString& GuildTag,const FString& Emblem)
+void UShadyportGuild::CreateGuild(const FString& Name,const FString& GuildTag,const FString& Emblem,bool bOpen)
 {
     const auto Body=MakeShared<FJsonObject>();
+    Body->SetBoolField(TEXT("open"),bOpen);
     Body->SetStringField(TEXT("name"),Name);
     Body->SetStringField(TEXT("tag"),GuildTag);
     if (!Emblem.IsEmpty()) Body->SetStringField(TEXT("emblem"),Emblem);
@@ -284,7 +395,7 @@ void UShadyportGuild::LeaveGuild()
 void UShadyportGuild::CreateSquad(int32 Side)
 {
     const auto Body=MakeShared<FJsonObject>();
-    Body->SetNumberField(TEXT("side"),Side==ShadyportGuild::Police ? 1 : 0);
+    Body->SetNumberField(TEXT("side"),FMath::Clamp(Side,0,2));
     Post(TEXT("/v1/squads"),Body);
 }
 
@@ -322,8 +433,9 @@ void UShadyportGuild::Launch(const FString& Address)
 void UShadyportGuild::Poll(float Dt,bool bPageOpen)
 {
     if (!Registered()) return;
+    if (!bPageOpen) return;
     SinceRefresh+=Dt;
-    if (SinceRefresh>=(bPageOpen ? 5.f : 30.f)) Refresh();
+    if (SinceRefresh>=5.f && !Retry) Refresh();
 }
 
 FString UShadyportGuild::TravelOptions() const
@@ -331,7 +443,7 @@ FString UShadyportGuild::TravelOptions() const
     if (!State.bLaunch) return FString();
     // Ticket and ids are base64url and lowercase ids, so they never contain ? or =.
     return FString::Printf(TEXT("?Profile=%d?ShadyportName=%s?Squad=%s?Player=%s"),
-        State.SquadSide==ShadyportGuild::Police ? 1 : 0,*TravelName(),*State.Launch.Ticket,*PlayerId);
+        State.SquadSide,*TravelName(),*State.Launch.Ticket,*PlayerId);
 }
 
 FString UShadyportGuild::TravelName() const

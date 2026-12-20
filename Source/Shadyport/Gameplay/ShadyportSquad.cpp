@@ -1,6 +1,7 @@
 // Squads inside a room, knockdown, revive and the legendary syringe.
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameMode.h"
+#include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
 #include "ShadyportDownRules.h"
@@ -240,13 +241,13 @@ bool AShadyportGameMode::SquadInteract(AShadyportCharacter* Player)
 
     // 2. Invite the same-side player in front, or accept their invitation.
     auto* Mine=Player->GetPlayerState<AShadyportPlayerState>();
-    if (Player->IsBot() || !Mine || Mine->Profile==ShadyportCity::Civil) return false;
+    if (Player->IsBot() || !Mine || !Mine->PendingSquad.IsEmpty()) return false;
     const FVector View=Player->GetControlRotation().Vector().GetSafeNormal2D();
     AShadyportCharacter* Target=nullptr;
     double Closest=250.;
     for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
     {
-        if (*It==Player || It->IsBot() || !It->OnFootNow() || It->East()!=Player->East()) continue;
+        if (*It==Player || It->IsBot() || !It->OnFootNow() || !It->GetPlayerState<AShadyportPlayerState>() || It->GetPlayerState<AShadyportPlayerState>()->Profile!=Mine->Profile) continue;
         const FVector Offset=It->GetActorLocation()-Player->GetActorLocation();
         const double Distance=Offset.Size2D();
         if (Distance>Closest || FVector::DotProduct(Offset.GetSafeNormal2D(),View)<.85) continue;
@@ -254,13 +255,14 @@ bool AShadyportGameMode::SquadInteract(AShadyportCharacter* Player)
         Closest=Distance;
     }
     auto* Theirs=Target ? Target->GetPlayerState<AShadyportPlayerState>() : nullptr;
-    if (!Theirs || Theirs->Profile==ShadyportCity::Civil || (Mine->Squad && Mine->Squad==Theirs->Squad)) return false;
+    if (!Theirs || !Theirs->PendingSquad.IsEmpty() || (Mine->Squad && Mine->Squad==Theirs->Squad)) return false;
 
     const auto Members=[this](int32 Squad)
     {
         int32 Count=0;
         if (Squad)
-            for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It) Count+=It->SquadId()==Squad;
+            for (const APlayerState* Entry:GetGameState<AShadyportGameState>()->PlayerArray)
+                if (const auto* Member=Cast<AShadyportPlayerState>(Entry); Member && Member->Squad==Squad) ++Count;
         return Count;
     };
     if (Mine->SquadInviteFrom==Theirs->GetPlayerId() && Now<=Mine->SquadInviteUntil)
@@ -273,6 +275,8 @@ bool AShadyportGameMode::SquadInteract(AShadyportCharacter* Player)
         }
         LeaveSquad(Mine);
         Mine->Squad=Theirs->Squad;
+        Mine->SquadProfile=Mine->Profile;
+        Theirs->SquadProfile=Theirs->Profile;
         Mine->SquadInviteFrom=0;
         Mine->ForceNetUpdate();
         Theirs->ForceNetUpdate();
@@ -285,6 +289,8 @@ bool AShadyportGameMode::SquadInteract(AShadyportCharacter* Player)
         Notice(Player,TEXT("Your squad is full"));
         return true;
     }
+    if (Now<Mine->NextLocalInvite || (Theirs->SquadInviteFrom==Mine->GetPlayerId() && Now<Theirs->SquadInviteUntil)) return true;
+    Mine->NextLocalInvite=Now+10.;
     Theirs->SquadInviteFrom=Mine->GetPlayerId();
     Theirs->SquadInviteUntil=Now+20.;
     Theirs->ForceNetUpdate();

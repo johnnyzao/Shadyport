@@ -29,6 +29,7 @@ public class Shadyport : ModuleRules
         PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI", "GeometryCore", "GeometryFramework", "HTTP", "Json",
             // The first-entry cinematic plays Content/Movies/Ficha.mp4 through Electra (UI/ShadyportFicha.cpp).
             "Media", "MediaAssets" });
+        if (Target.Platform == UnrealTargetPlatform.Win64) PublicSystemLibraries.Add("Crypt32.lib");
         // Ed25519 check of the guild squad tickets (Online/ShadyportGuildTicket.cpp).
         AddEngineThirdPartyPrivateStaticDependencies(Target, "OpenSSL");
         PublicDependencyModuleNames.AddRange(new[] {

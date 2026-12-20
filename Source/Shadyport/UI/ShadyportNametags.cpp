@@ -594,7 +594,7 @@ void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCh
 void AShadyportPlayerState::ServerGuild_Implementation(const FString& Tag,int32 Look)
 {
     // A guild signed by the squad ticket (JoinGuildSquad) is never replaced by the client.
-    if (bGuildSigned) return;
+    if (bGuildSigned || GetNetMode()!=NM_Standalone) return;
     // Only three letters and the packed emblem cross the network; anything else clears the tag.
     if (Tag.IsEmpty() || Look<0)
     {

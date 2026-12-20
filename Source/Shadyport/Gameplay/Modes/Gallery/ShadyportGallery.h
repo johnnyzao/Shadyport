@@ -38,6 +38,7 @@ private:
     friend class UShadyportGalleryUI;
     friend struct FShadyportAlphaNet;
     friend class UShadyportPlayTime;
+    friend class UShadyportGuild;
     EGalleryView View=EGalleryView::Menu;
     TArray<FShadyportClip> Clips;
     // Vestuário. See ShadyportGalleryStreet.cpp.

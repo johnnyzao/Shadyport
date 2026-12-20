@@ -24,9 +24,17 @@ public:
     UPROPERTY(Replicated) int32 Squad = 0;
     // Pending invitation: the player id that invited this player, or zero.
     UPROPERTY(Replicated) int32 SquadInviteFrom = 0;
-    double SquadInviteUntil = 0;
+    double SquadInviteUntil = 0, NextLocalInvite = 0;
     // Guild shown on the nametag (UI/ShadyportNametags.cpp): exactly three letters A to Z and the
     // packed emblem of ShadyportGuildEmblem, or an empty tag and -1 without a guild.
+    UPROPERTY(Replicated) FString SocialPlayerId;
+    UPROPERTY(Replicated) FString SocialName;
+    UPROPERTY(Replicated) FString SocialChallenge;
+    UFUNCTION(Server,Reliable) void ServerSocialProof(const FString& Ticket);
+    UFUNCTION(Server,Reliable) void ServerSocialChallenge();
+    FString ExpectedPlayer,PendingSquad,PendingGuild;
+    double ChallengeAt=-100,ProofUntil=0,ReservationUntil=0;
+    int32 SquadProfile=INDEX_NONE;
     UPROPERTY(Replicated) FString GuildTag;
     UPROPERTY(Replicated) int32 GuildLook = -1;
     UFUNCTION(Server,Reliable) void ServerGuild(const FString& Tag,int32 Look);

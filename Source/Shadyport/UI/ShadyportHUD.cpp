@@ -1,4 +1,6 @@
 #include "ShadyportHUD.h"
+#include "ShadyportGuild.h"
+#include "Misc/ScopeExit.h"
 #include "ShadyportHomeMode.h"
 #include "Engine/Texture2D.h"
 #include "UObject/StrongObjectPtr.h"
@@ -259,6 +261,71 @@ void AShadyportHUD::BeginPlay()
     BrumaIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/BrumaIcons.BrumaIcons"));
 }
 
+struct FShadyportSocialCanvas
+{
+    const ShadyportHUDCanvas::FBruma& B;
+    APlayerController& PC;
+    const AShadyportGameState& GS;
+    float W,H;
+};
+
+void UShadyportGuild::DrawSocial(const FShadyportSocialCanvas& View)
+{
+    using namespace ShadyportHUDCanvas;
+    const auto& B=View.B;
+    auto& PC=View.PC;
+    const float X=View.W-335,Y=View.H*.5f-150;
+    if (AlertUntil>FPlatformTime::Seconds() && !Notice.IsEmpty())
+    {
+        B.Panel(View.W*.5f-235,96,470,40,Night.CopyWithNewOpacity(.95f),9);
+        B.Say(Notice,View.W*.5f,116,18,Paper,440,1);
+    }
+    if (!Registered() || !ShadyportKeys::Down(&PC,EShadyportAction::Scores)) return;
+    struct FRow { FString Id,Name; int32 Kind; };
+    TArray<FRow> Rows;
+    for (const auto& I:State.Incoming) Rows.Add({I.Id,I.Name,1});
+    for (const auto& I:State.Invites) Rows.Add({I.Squad,I.From,2});
+    for (const APlayerState* Entry:View.GS.PlayerArray)
+        if (const auto* Other=Cast<AShadyportPlayerState>(Entry); Other && !Other->IsABot() &&
+            !Other->SocialPlayerId.IsEmpty() && Other->SocialPlayerId!=PlayerId)
+            Rows.Add({Other->SocialPlayerId,Other->SocialName,0});
+    if (Rows.IsEmpty()) return;
+    int32 Index=Rows.IndexOfByPredicate([this](const FRow& Row){return Row.Id==Selected;});
+    const bool Lost=Index<0 && !Selected.IsEmpty();
+    if (Index<0) Index=0;
+    if (PC.WasInputKeyJustPressed(EKeys::Down)) Index=(Index+1)%Rows.Num();
+    if (PC.WasInputKeyJustPressed(EKeys::Up)) Index=(Index+Rows.Num()-1)%Rows.Num();
+    const auto Row=Rows[Index];
+    Selected=Row.Id;
+    B.Panel(X,Y,312,300,Night.CopyWithNewOpacity(.97f),12);
+    B.Say(TEXT("Players and invitations"),X+18,Y+26,20,Sand,276);
+    const int32 Start=FMath::Clamp(Index-3,0,FMath::Max(0,Rows.Num()-6));
+    for (int32 J=Start;J<FMath::Min(Start+6,Rows.Num());++J)
+    {
+        const float Top=Y+48+(J-Start)*29;
+        if (J==Index) B.Panel(X+10,Top,292,28,Sand.CopyWithNewOpacity(.2f),5);
+        B.Say(Rows[J].Name,X+18,Top+14,17,Paper,190);
+        if (Rows[J].Kind) B.Say(Rows[J].Kind==1 ? TEXT("Guild") : TEXT("Squad"),X+290,Top+14,15,Mint,86,2);
+    }
+    const bool Blocked=State.Blocked.ContainsByPredicate([&](const auto& R){return R.Player==Row.Id;});
+    const bool CanInvite=State.bGuild && State.Role>0 && !Blocked;
+    const bool SquadMate=State.bSquad && State.SquadLeader==PlayerId && State.Find(Row.Id)!=nullptr;
+    B.Say(Row.Kind ? TEXT("Enter  Accept     Del  Decline") : Blocked ? TEXT("Del  Unblock") :
+        CanInvite ? TEXT("Enter  Invite to guild     Del  Block") : TEXT("Del  Block"),X+18,Y+247,16,Paper,280);
+    if (!Row.Kind && SquadMate) B.Say(TEXT("Right  Invite to squad"),X+18,Y+276,16,Mint,280);
+    if (Lost || bBusy) return;
+    const bool Yes=PC.WasInputKeyJustPressed(EKeys::Enter);
+    const bool No=PC.WasInputKeyJustPressed(EKeys::Delete);
+    if (!Row.Kind && SquadMate && PC.WasInputKeyJustPressed(EKeys::Right)) Invite(Row.Id);
+    else if (Yes || No)
+    {
+        if (Row.Kind==1) ReplyGuild(Row.Id,Yes);
+        else if (Row.Kind==2) { if (Yes) Accept(Row.Id); else Decline(Row.Id); }
+        else if (No) Block(Row.Id,!Blocked);
+        else if (CanInvite) InviteGuild(Row.Id);
+    }
+}
+
 void AShadyportHUD::DrawHUD()
 {
     Super::DrawHUD();
@@ -331,6 +398,12 @@ void AShadyportHUD::DrawHUD()
     // A flash can outlast the entire feed entry. Only the feed sits above the occlusion layer.
     if (!bMap && !Menu->Trading() && !Menu->FieldOpen()) DrawKillFeed(Bruma,GS->Kills,World->GetTimeSeconds());
     if (bFlashed) return;
+    ON_SCOPE_EXIT
+    {
+        if (!bMap && !Menu->Trading() && !Menu->FieldOpen())
+            if (auto* Social=GetGameInstance()->GetSubsystem<UShadyportGuild>())
+                Social->DrawSocial({Bruma,*PC,*GS,W/FMath::Min(W/1600.f,H/900.f),H/FMath::Min(W/1600.f,H/900.f)});
+    };
     const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr;
     const bool bTransport=bDriving && GS->Cargo==P->Ride;
 

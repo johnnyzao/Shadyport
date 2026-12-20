@@ -36,6 +36,7 @@ const server = createServer(async (incoming, outgoing) => {
     }
     const headers = new Headers();
     for (const [name, value] of Object.entries(incoming.headers)) if (typeof value === 'string') headers.set(name, value);
+    headers.delete('cf-connecting-ip'); // Only the Worker receives this from a trusted edge.
     headers.set('x-shadyport-peer', incoming.socket.remoteAddress || 'local');
     const request = new Request(`http://${incoming.headers.host || 'localhost'}${incoming.url}`, {
         method: incoming.method,
