@@ -268,6 +268,24 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         auto* L=Lent.Get();
         if (!L) { Step=99; return; }
         L->SetActorLocation(P->GetActorLocation()+P->GetActorForwardVector()*600.,false,nullptr,ETeleportType::TeleportPhysics);
+        auto& Menu=PC->AdminMenu();
+        Menu.RefreshCatalog();
+        const auto* Vest=Menu.Items.FindByPredicate([](const FShadyportAdminMenu::FEntry& Item)
+        {
+            return Item.Kind==FShadyportAdminMenu::TestAction && Item.Name==TEXT("Hit vest");
+        });
+        Check(Vest!=nullptr,TEXT("admin_vest_button"),State(*P));
+        if (Vest)
+        {
+            const int32 HP=P->HP, Armor=P->Armor;
+            P->Armor=100;
+            for (int32 Expected : {40,0,0})
+            {
+                Menu.Apply(*PC,*P,*Vest,false);
+                Check(P->HP==HP && P->Armor==Expected,TEXT("admin_vest_only"),Menu.Status);
+            }
+            P->Armor=Armor;
+        }
         FShadyportAdminMenu::TakeHit(*P);
         const FString Hit=FShadyportAdminMenu::TakeHit(*P);
         Check(P->Downed(),TEXT("admin_take_hit_knocks"),Hit+TEXT(" ")+State(*P));

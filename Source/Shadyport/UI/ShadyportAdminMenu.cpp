@@ -269,6 +269,7 @@ void FShadyportAdminMenu::RefreshCatalog()
     // 6. Tests — knockdown and squads, with the test zone bots.
     Items.Add({TEXT("Squad bot"), TEXT("Test zone · Join your squad or leave it"), {}, Testing, TestAction, 0});
     Items.Add({TEXT("Take a hit"), TEXT("60 damage to yourself · Knocks you or finishes you"), {}, Testing, TestAction, 1});
+    Items.Add({TEXT("Hit vest"), TEXT("Up to 60 armor damage · No health loss"), {}, Testing, TestAction, 2});
 #if UE_BUILD_DEVELOPMENT
     Items.Add({TEXT("Advance farm time by 1 hour"),TEXT("The Basement"),{},Testing,TestAction,121901});
     Items.Add({TEXT("Advance farm time by 10 hours"),TEXT("The Basement"),{},Testing,TestAction,121910});
@@ -621,7 +622,22 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         break;
 
     case TestAction:
-        Status = Entry.Index == 0 ? SquadBot(Runner) : TakeHit(Runner);
+        if (Entry.Index == 0) Status = SquadBot(Runner);
+        else if (Entry.Index == 1) Status = TakeHit(Runner);
+        else if (Entry.Index == 2)
+        {
+            if (!Runner.HasAuthority() || Runner.Out() || Runner.Downed()) Status = TEXT("Not available right now.");
+            else if (Runner.Ride) Status = TEXT("Get out of the car first.");
+            else if (Runner.Armor <= 0) Status = TEXT("No armor left. Add a plate first.");
+            else
+            {
+                Runner.Armor = FMath::Max(0, Runner.Armor - 60);
+                Runner.UseStart = 0;
+                Runner.React(-Runner.GetActorForwardVector());
+                Runner.ForceNetUpdate();
+                Status = Runner.Armor ? TEXT("Vest hit.") : TEXT("Armor depleted.");
+            }
+        }
         break;
 
     case BuiltInProp:
