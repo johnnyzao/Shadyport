@@ -1,3 +1,4 @@
+#include "Misc/DelayedAutoRegister.h"
 #include "CoreMinimal.h"
 #if !UE_BUILD_SHIPPING
 #include "ShadyportCar.h"
@@ -17,6 +18,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -24,6 +26,52 @@
 
 struct FShadyportDoorTest
 {
+    static void Network(UWorld* World,ELevelTick,float Dt)
+    {
+        if (!World || !World->IsGameWorld() || !World->GetMapName().EndsWith(TEXT("Patio")) ||
+            (World->GetNetMode()!=NM_ListenServer && World->GetNetMode()!=NM_Client)) return;
+        auto* PC=World->GetFirstPlayerController();
+        auto* Me=PC ? Cast<AShadyportCharacter>(PC->GetPawn()) : nullptr;
+        if (!Me || !Me->IsLocallyControlled()) return;
+        static TWeakObjectPtr<AShadyportCar> Target;
+        static double Ready=0,End=0;
+        static bool Started=false,Partial=false,Full=false,Closing=false;
+        const double Now=World->GetTimeSeconds();
+        const bool Client=World->GetNetMode()==NM_Client;
+        if (!Target.IsValid())
+        {
+            if (Client) { if (Me->Ride) { Target=Me->Ride.Get(); Ready=Now; } return; }
+            for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+            {
+                if (*It==Me || !It->IsPlayerControlled() || It->IsLocallyControlled()) continue;
+                if (!Ready) Ready=Now;
+                if (Now-Ready<4.) return;
+                auto* Vehicle=World->SpawnActor<AShadyportCar>(FShadyportBlock::Origin+FVector(-2300,0,73),FRotator::ZeroRotator);
+                if (!Vehicle || !Vehicle->SelectFleetCar(1)) return;
+                Target=Vehicle;
+                Vehicle->Driver=*It;
+                It->Ride=Vehicle;
+                It->RideSeat=0;
+                Me->SetActorLocation(Vehicle->GetActorLocation()+FVector(-310,-240,30));
+                PC->SetControlRotation(FRotator(-10,38,0));
+                break;
+            }
+            return;
+        }
+        if (Client && !Started && Now-Ready>2.) { Me->PressCar(); Started=true; }
+        auto& Door=Target->SideMotion[0];
+        if (Door.Preparing && Door.Angle>1 && Door.Angle<29) Partial=true;
+        if (Door.Angle>=29) Full=true;
+        if (Full && Door.Angle>1 && Door.Angle<28 && !Door.Preparing) Closing=true;
+        if (Door.bActive)
+            UE_LOG(LogTemp,Display,TEXT("EXIT_SAMPLE ring=%.3f angle=%.2f dt=%.4f"),Me->CarHoldFraction(),Door.Angle,Dt);
+        if (Closing && !Door.bActive && !End)
+        {
+            UE_LOG(LogTemp,Display,TEXT("EXIT_NET %s"),Partial && !Target->Driver && Door.Angle==0 ? TEXT("PASS") : TEXT("FAIL"));
+            End=Now;
+        }
+        if (End && Now-End>(Client ? .6 : 2.)) FPlatformMisc::RequestExit(false);
+    }
     TWeakObjectPtr<AShadyportCar> Car;
     TWeakObjectPtr<ACameraActor> Camera;
     float Wait=0;
@@ -101,6 +149,43 @@ struct FShadyportDoorTest
             if(!Audit && !Car->SelectFleetCar(Model)) return false;
             Inspect();
             return true;
+        }
+        if (Model<=7 && Phase>=5)
+        {
+            auto* Rider=CastChecked<AShadyportCharacter>(PC->GetPawn());
+            Car->TickSideDoors(Dt);
+            const float Fraction=Rider->CarHoldFraction();
+            const auto& Door=Car->SideMotion[0];
+            if (Phase==5 && Fraction>=.35f)
+            {
+                if (!Door.Preparing || FMath::Abs(Door.Angle-30.f*Fraction*Fraction*(3.f-2.f*Fraction))>.2f) ++Errors;
+                Rider->ReleaseCar();
+                Wait=0;
+                Phase=6;
+                return true;
+            }
+            if (Phase==6 && Wait>.3f)
+            {
+                if (!Rider->Ride || Door.Angle!=0.f) ++Errors;
+                Rider->PressCar();
+                Wait=0;
+                Phase=7;
+                return true;
+            }
+            if (Phase==7 && !Rider->Ride)
+            {
+                UE_LOG(LogTemp,Display,TEXT("DOOR_SYNC model=%d angle=%.2f elapsed=%.3f"),Model,Door.Angle,Wait);
+                if (!Door.bExit || Door.Preparing || Door.Angle<29.f) ++Errors;
+                Phase=8;
+                Wait=0;
+                return true;
+            }
+            if (Phase==8 && Wait>.55f)
+            {
+                if (Car->bSideDoorMoving || Door.Angle!=0.f) ++Errors;
+            }
+            else if (Wait<2.f) return true;
+            else { ++Errors; Rider->ReleaseCar(); }
         }
         // Let newly loaded paint materials finish their first render before capture.
         if (Wait<(Phase==1 ? 1.5f : .45f) || FScreenshotRequest::IsScreenshotRequested()) return true;
@@ -224,11 +309,11 @@ struct FShadyportDoorTest
                 Camera->SetActorLocationAndRotation(Aim+Dir*Car->CollisionExtent().X*1.95,(-Dir).Rotation());
             }
         }
-        if (Phase==4)
+        if (Phase==4 || Phase==8)
         {
             if (Model<=7) Car->TickSideDoors(.45f);
             Check(!Car->bSideDoorMoving && Car->FleetParts[0]->IsVisible(),TEXT("close passengers"));
-            if (Model<=7 && FParse::Param(FCommandLine::Get(),TEXT("DoorTestExit")))
+            if (Phase==4 && Model<=7 && FParse::Param(FCommandLine::Get(),TEXT("DoorTestExit")))
             {
                 auto* Runner=Cast<AShadyportCharacter>(PC->GetPawn());
                 if (!Runner) { Check(false,TEXT("no player")); return false; }
@@ -240,6 +325,13 @@ struct FShadyportDoorTest
                 if (Runner->Ride==Car.Get())
                 {
                     Car->TickSideDoors(.7f);
+                    if (FParse::Param(FCommandLine::Get(),TEXT("ExitRingTest")))
+                    {
+                        Runner->PressCar();
+                        Phase=5;
+                        Wait=0;
+                        return true;
+                    }
                     Runner->ServerUseCar(FRotator::ZeroRotator);
                     Check(!Runner->Ride && Car->SideMotion[0].bActive && Car->SideMotion[0].bExit,TEXT("exit"));
                     Car->TickSideDoors(.7f);
@@ -262,6 +354,12 @@ struct FShadyportDoorTest
         return true;
     }
 };
+
+static FDelayedAutoRegisterHelper GExitNetRegistration(EDelayedRegisterRunPhase::EndOfEngineInit,[]()
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("ExitRingNet")))
+        FWorldDelegates::OnWorldTickEnd.AddStatic(&FShadyportDoorTest::Network);
+});
 
 static FAutoConsoleCommandWithWorld DoorLineupCommand(TEXT("Shadyport.DoorLineup"),TEXT("Park the six door models in the standalone yard."),
     FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)

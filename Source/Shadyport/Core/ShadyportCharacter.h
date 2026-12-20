@@ -209,7 +209,7 @@ public:
     void Dismount(bool bForce,FRotator ExitView=FRotator::ZeroRotator);
     void UpdateState(float Dt);
     void UseCar();
-    // Entering is instant; leaving a car needs the key held for CarHoldSeconds (local only).
+    // The local exit ring and door opening share the same hold duration.
     void PressCar();
     void ReleaseCar();
     void CarHoldTick();
@@ -222,6 +222,7 @@ public:
     void Pass();
     void ReleaseUse();
     UFUNCTION(Server,Reliable) void ServerUseCar(FRotator ExitView);
+    UFUNCTION(Server,Reliable) void ServerExitHold(bool Start);
     UFUNCTION(Server,Reliable) void ServerHatch();
     UFUNCTION(Server,Reliable) void ServerPass(int32 ExpectedRevision);
     UFUNCTION(Server,Reliable) void ServerRelease();
