@@ -140,10 +140,10 @@ namespace
             // The leading edge rolls under while the upper bonnet buckles
             // along an oblique ridge. Keep the sill and glass line intact.
             const double Upper=Fold(Local.Z,-.52,-.03);
-            const double BonnetFold=1.-Fold(FMath::Abs(Local.X-.66+.045*Local.Y),.015,.30);
-            const double BootFold=1.-Fold(FMath::Abs(Local.X+.756-.11*Local.Y),.029,.17);
+            const double BonnetFold=Front==0. ? 0. : 1.-Fold(FMath::Abs(Local.X-.66+.045*Local.Y),.015,.30);
+            const double BootFold=Rear==0. ? 0. : 1.-Fold(FMath::Abs(Local.X+.756-.11*Local.Y),.029,.17);
             const double Buckle=(.18*BonnetFold*Front+.24*BootFold*Rear)*Upper*Height*CentreCrease;
-            const double Kink=1.-Fold(FMath::Abs(Local.X+.1+.23*Local.Z),.025,.18);
+            const double Kink=(Left==0. && Right==0.) ? 0. : 1.-Fold(FMath::Abs(Local.X+.1+.23*Local.Z),.025,.18);
             P.X+=Extent.X*(.19*Tail-.195*Nose)*CentreCrease;
             P.Y+=Extent.Y*(.23+.14*Kink)*(Left-Right)*DoorCrease;
             P.Z+=Extent.Z*(Buckle-(.12*Nose+.24*Tail)*CentreCrease*Upper
@@ -310,16 +310,31 @@ namespace
             const FVector P(Positions[Vertex]);
             const FVector Bent=Shape.Evaluate(P);
             if (P.Equals(Bent,.0001)) continue;
+            // Reuse identical tangent frames at shared corners, preserving hard edges.
+            FVector LastN,LastT;
+            FVector3f BentN,BentT;
+            bool HaveFrame=false;
             for (const FVertexInstanceID Corner:Description.GetVertexVertexInstanceIDs(Vertex))
             {
                 const FVector N(Normals[Corner]);
                 const FVector T(Tangents[Corner]);
+                if (HaveFrame && N==LastN && T==LastT)
+                {
+                    Normals[Corner]=BentN;
+                    Tangents[Corner]=BentT;
+                    continue;
+                }
                 const FVector NewT=Shape.Direction(P,T);
                 const FVector NewB=Shape.Direction(P,FVector::CrossProduct(N,T));
                 const FVector NewN=FVector::CrossProduct(NewT,NewB).GetSafeNormal();
                 if (NewN.IsNearlyZero()) continue;
-                Normals[Corner]=FVector3f(NewN);
-                Tangents[Corner]=FVector3f(NewT);
+                LastN=N;
+                LastT=T;
+                HaveFrame=true;
+                BentN=FVector3f(NewN);
+                BentT=FVector3f(NewT);
+                Normals[Corner]=BentN;
+                Tangents[Corner]=BentT;
             }
             Positions[Vertex]=FVector3f(Bent);
         }

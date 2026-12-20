@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=19221,[ValidateRange(0,200)][int]$LagMs=0,[switch]$LowGraphics,[ValidateRange(10,120)][int]$ObserverFPS=120,
-    [switch]$Packaged,[switch]$HeadlessObserver,[switch]$AllModels,[ipaddress]$ServerAddress="127.0.0.1",[string]$JoinRun)
+    [ValidateRange(0,9)][int]$FleetOffset=0,[switch]$Packaged,[switch]$HeadlessObserver,[switch]$AllModels,[ipaddress]$ServerAddress="127.0.0.1",[string]$JoinRun)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
@@ -35,20 +35,29 @@ if ($Packaged) {
 $expected=if ($AllModels) {4860} else {3420}
 function Start-FleetPeer([string]$role,[string]$travel){
     $log=Join-Path $dir "$role.log"
-    $options='-FleetSync -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
+    $options='-FleetSync -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($LowGraphics -and $role -ne "server") {
         $options+=" -NoRayTracing -ini:Engine:[SystemSettings]:r.ShadowQuality=0,[SystemSettings]:r.DynamicGlobalIlluminationMethod=0,[SystemSettings]:r.ReflectionMethod=0,[SystemSettings]:r.AntiAliasingMethod=0"
     }
-    if ($AllModels) {$options+=" -FleetAllFPS"}
+    if ($AllModels) {$options+=" -FleetAllFPS -FleetOffset=$FleetOffset"}
+    if (!$Packaged) {$options+=" -forcelogflush"}
     if ($joining) {$options+=' -FleetAckDir="'+$JoinRun+'"'}
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
     $arguments=$travel+' '+$options
     if (!$Packaged) {$arguments='"'+$project+'" '+$arguments}
     $jobs[$role]=& (Join-Path $root 'Tools/Invoke-ShadyportEditor.ps1') -FilePath $editor -ArgumentList $arguments
     if ($Packaged) {
-        if ($jobs[$role].Path -ne $editor -or (Get-FileHash -LiteralPath $editor).Hash -ne $packageHash) {
-            throw "Unexpected packaged binary for $role"
+        $proc=$jobs[$role]
+        $deadline=(Get-Date).AddSeconds(30)
+        do {
+            $proc.Refresh()
+            if ($proc.HasExited) {throw "$role exited at startup with code $($proc.ExitCode)"}
+            $loaded=$proc.Path
+            if (!$loaded) {Start-Sleep -Milliseconds 100}
+        } until ($loaded -or (Get-Date) -gt $deadline)
+        if ($loaded -ne $editor -or (Get-FileHash -LiteralPath $editor).Hash -ne $packageHash) {
+            throw "Unexpected packaged binary for $role ($loaded vs $editor)"
         }
         Write-Output "$role Shadyport.exe PID $($jobs[$role].Id)"
         return
@@ -75,7 +84,8 @@ try {
     }
     try {
     if (!$joining) {
-    Start-FleetPeer server "/Game/Shadyport/Maps/Patio?Alpha -server -nullrhi -port=$Port -MULTIHOME=$ServerAddress"
+    $hostTravel=if ($Packaged) {"/Game/Shadyport/Maps/Patio?listen?Alpha?MaxPlayers=4 -FleetListenHost"} else {"/Game/Shadyport/Maps/Patio?Alpha -server"}
+    Start-FleetPeer server "$hostTravel -nullrhi -port=$Port -MULTIHOME=$ServerAddress"
     $end=(Get-Date).AddSeconds(180)
     do {
         Start-Sleep -Seconds 1
@@ -149,7 +159,7 @@ try {
             throw "Unexpected collision or repair geometry in slot $slot"
         }
     }
-    if ($AllModels) {& (Join-Path $PSScriptRoot "Measure-FleetFrames.ps1") -Run $dir -HeadlessObserver:$HeadlessObserver}
+    if ($AllModels) {& (Join-Path $PSScriptRoot "Measure-FleetFrames.ps1") -Run $dir -FleetOffset $FleetOffset -HeadlessObserver:$HeadlessObserver}
     Write-Output "PASS $LagMs ms, $expected server states matched both clients. Mesh checks on $($mesh.Count) rendering client(s)."
 } finally {
     foreach ($p in $jobs.Values) {if (!$p.HasExited) {$p.Kill();$p.WaitForExit()}}

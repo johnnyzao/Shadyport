@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Run,[switch]$HeadlessObserver)
+param([Parameter(Mandatory)][string]$Run,[int]$FleetOffset=0,[switch]$HeadlessObserver)
 $ErrorActionPreference="Stop"
 $names="Mare GT","Bica","Cais","Trovao","Vertice","Regente","Tidal GT","Lambo","Vento RS","Faisca 600"
 $zones="Front","Rear","Left","Right"
@@ -19,7 +19,7 @@ $report=foreach($role in $roles){
         $frames=@($samples[$step] | Sort-Object)
         if($idle.Count -lt 60 -or $frames.Count -lt 60){throw "Incomplete $role step $step"}
         $stats=$frames | Measure-Object -Average -Maximum
-        $model=[int][math]::Floor($i/4)
+        $model=([int][math]::Floor($i/4)+$FleetOffset)%10
         [pscustomobject]@{
             Client=$role
             Vehicle=$names[$model]

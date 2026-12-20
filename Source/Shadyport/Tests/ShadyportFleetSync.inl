@@ -17,7 +17,9 @@ namespace
 void FShadyportDamageTest::FleetSync(UWorld* World,ELevelTick,float)
 {
     if (!World || !World->IsGameWorld() || !World->GetMapName().EndsWith(TEXT("Patio"))) return;
-    const bool Server=World->GetNetMode()==NM_DedicatedServer;
+    // The Windows Game target exposes a listen server instead of a dedicated target.
+    const bool Server=World->GetNetMode()==NM_DedicatedServer ||
+        (World->GetNetMode()==NM_ListenServer && FParse::Param(FCommandLine::Get(),TEXT("FleetListenHost")));
     if (!Server && World->GetNetMode()!=NM_Client) return;
     constexpr int32 N=AShadyportCar::LastGarageCar+1;
     constexpr int32 Matrix=4*N*4+3;
@@ -84,7 +86,12 @@ void FShadyportDamageTest::FleetSync(UWorld* World,ELevelTick,float)
     const bool Final=!Pair && Step>=Matrix-3;
     const int32 Phase=Pair ? ((Step-Matrix)%2)*3 : Final ? Step-(Matrix-3) : Step%4;
     const int32 Zone=Pair ? ((Step-Matrix)/2)%4 : Final ? 0 : (Step/4)%4;
-    const int32 Subject=Pair && AllModels ? (Step-Matrix)/8 : 5;
+    static const int32 Offset=[](){
+        int32 Value=0;
+        FParse::Value(FCommandLine::Get(),TEXT("FleetOffset="),Value);
+        return FMath::Max(0,Value);
+    }();
+    const int32 Subject=Pair && AllModels ? ((Step-Matrix)/8+Offset%N)%N : 5;
     const int32 Shift=Pair || Final ? 0 : Step/16;
     constexpr float Angles[]={180,0,-90,90};
     const double Z=20000.+Step*5.;
