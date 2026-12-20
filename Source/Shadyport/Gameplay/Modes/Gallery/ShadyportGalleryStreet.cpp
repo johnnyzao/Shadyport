@@ -80,6 +80,7 @@ void AShadyportGallery::FrameStreet()
     struct FFrame { double Lift,Zoom,Yaw,Pitch; };
     static constexpr FFrame Frames[Sections]={{.475,.812,17,3},{.475,.812,17,3},{.905,.2,12,1},{.925,.225,28,2},{.895,.19,14,1},{.912,.18,6,1},{.905,.195,10,1},{.70,.49,14,2},{.713,.48,12,2}};
     FFrame F=Frames[StreetSection];
+    if (StreetSection==Clothing && StreetPieces==StreetFitting::Onda) F=Frames[Faces];
     if (StreetSection==Tattoos)
     {
         static constexpr FFrame Areas[InkAreas]={{.905,.195,8,1},{.845,.2,12,1},{.75,.31,6,1},{.75,.33,186,1},{.62,.42,48,1},{.62,.42,-48,1}};
@@ -110,12 +111,14 @@ void AShadyportGallery::WearStreet(const ShadyportStreet::FLook& Next,int32 Piec
     }
     if (StreetHistory.Num()>=24) StreetHistory.RemoveAt(0);
     StreetHistory.Add(FStreetEdit{Street,StreetPieces});
+    const bool bReframe=StreetSection==StreetPage::Clothing && (StreetPieces==StreetFitting::Onda || Pieces==StreetFitting::Onda);
     StreetPieces=Pieces;
     Street=Next;
     ShadyportStreet::Check(Street);
     Status.Reset();
     ShadyportStreet::Apply(*StreetRig,Street);
     StreetFitting::Dress(*StreetRig,Street,StreetPieces);
+    if (bReframe) FrameStreet();
 }
 
 void AShadyportGallery::ChooseStreet(int32 Field,int32 Choice)
@@ -151,10 +154,12 @@ bool AShadyportGallery::StreetKey(FKey Key)
         if (StreetHistory.IsEmpty() || !StreetRig) return true;
         const auto Previous=StreetHistory.Pop();
         Street=Previous.Look;
+        const bool bReframe=StreetSection==Clothing && (StreetPieces==StreetFitting::Onda || Previous.Pieces==StreetFitting::Onda);
         StreetPieces=Previous.Pieces;
         Status.Reset();
         ShadyportStreet::Apply(*StreetRig,Street);
         StreetFitting::Dress(*StreetRig,Street,StreetPieces);
+        if (bReframe) FrameStreet();
     }
     else if (Key==EKeys::BackSpace) WearStreet(StreetSaved,StreetPiecesSaved);
     else if (Key==EKeys::Up || Key==EKeys::Down) OpenStreetSection(StreetSection+(Key==EKeys::Up ? -1 : 1));
@@ -163,7 +168,8 @@ bool AShadyportGallery::StreetKey(FKey Key)
         const int32 Step=Key==EKeys::Left ? -1 : 1, Field=Main[StreetSection];
         if (StreetSection==Clothing)
         {
-            WearStreet(Street,(StreetPieces+Step+4)%4);
+            const int32 CountFits=StreetFitting::HasOnda() ? 6 : 4;
+            WearStreet(Street,(StreetPieces+Step+CountFits)%CountFits);
             return true;
         }
         if (Field!=INDEX_NONE)
@@ -242,8 +248,11 @@ int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometr
     const int32 Field=Main[Section];
     if (Section==Clothing)
     {
-        Chip(Grid,Top,144,TEXT("Jacket"),(P.StreetPieces&StreetFitting::Jacket)!=0);
-        Chip(Grid+152,Top,144,TEXT("Mask"),(P.StreetPieces&StreetFitting::Mask)!=0);
+        const bool bOnda=StreetFitting::HasOnda();
+        const float Width=bOnda ? 94.f : 144.f;
+        Chip(Grid,Top,Width,TEXT("Jacket"),(P.StreetPieces&StreetFitting::Jacket)!=0);
+        Chip(Grid+Width+8,Top,Width,TEXT("Mask"),(P.StreetPieces&StreetFitting::Mask)!=0);
+        if (bOnda) Chip(Grid+2*(Width+8),Top,Width,TEXT("Wave"),(P.StreetPieces&StreetFitting::Onda)!=0);
         for (int32 I=0;I<2;++I) Chip(Grid+I*152,Top+48,144,I ? TEXT("Woman") : TEXT("Man"),Sex==I);
         D.Label(Grid,Top+106,14,TEXT("Wardrobe only"),Fog,380);
     }
@@ -313,9 +322,19 @@ bool UShadyportGalleryUI::StreetClick(AShadyportGallery& P,FVector2D V)
 
     if (Section==Clothing)
     {
+        const bool bOnda=StreetFitting::HasOnda();
+        const float Width=bOnda ? 94.f : 144.f;
+        for (int32 I=0;I<(bOnda ? 3 : 2);++I)
+        {
+            if (!Hit(Grid+I*(Width+8),Top,Width,28)) continue;
+            const int32 Bit=1<<I;
+            const int32 Next=I==0 ? P.StreetPieces^Bit :
+                (P.StreetPieces&~StreetFitting::FaceSlot) | ((P.StreetPieces&Bit) ? 0 : Bit);
+            P.WearStreet(P.Street,Next);
+            return true;
+        }
         for (int32 I=0;I<2;++I)
         {
-            if (Hit(Grid+I*152,Top,144,28)) { P.WearStreet(P.Street,P.StreetPieces^(1<<I)); return true; }
             if (Hit(Grid+I*152,Top+48,144,28)) { P.ChooseStreet(ShadyportStreet::Sex,I); P.FrameStreet(); return true; }
         }
         return false;

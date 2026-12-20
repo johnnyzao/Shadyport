@@ -1,0 +1,4 @@
+interface:
+  display_name: "Shadyport · Construção da cidade"
+  short_description: "Pesquisa módulos urbanos e testa encaixes na Cave"
+  default_prompt: "Usa $shadyport-city para identificar módulos reutilizáveis na Cave da base e verificar as suas dependências sem alterar mapas."

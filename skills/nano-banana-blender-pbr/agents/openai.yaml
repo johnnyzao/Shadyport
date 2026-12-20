@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nano Banana → Blender PBR"
+  short_description: "Reconstruir e validar objetos 3D do Shadyport"
+  default_prompt: "Usa $nano-banana-blender-pbr para reconstruir o item no Blender e comparar o acabamento com a imagem de referência."

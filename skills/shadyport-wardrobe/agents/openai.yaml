@@ -1,0 +1,4 @@
+interface:
+  display_name: "Shadyport · Vestuário"
+  short_description: "Criar e ajustar roupa modular nos dois Humanoits"
+  default_prompt: "Usa $shadyport-wardrobe para criar uma máscara e testar o ajuste nos dois Humanoits."

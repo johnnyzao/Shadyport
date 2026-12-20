@@ -50,12 +50,12 @@ void AShadyportGallery::StreetProbe()
                         const auto* Part=Cast<USkeletalMeshComponent>(Child);
                         ++Found;
                         Expect(Part && Part->LeaderPoseComponent.Get()==StreetRig.Get() && Part->IsVisible(),TEXT("outfit leader"));
-                        const FString Asset=FString(Bit==1 ? TEXT("SK_Jacket_") : TEXT("SK_Mask_"))+(Street[Sex] ? TEXT("F") : TEXT("M"));
+                        const FString Asset=FString(Bit==1 ? TEXT("SK_Jacket_") : (Pieces&StreetFitting::Onda) ? TEXT("SK_Onda_") : TEXT("SK_Mask_"))+(Street[Sex] ? TEXT("F") : TEXT("M"));
                         Expect(Part && GetNameSafe(Part->GetSkeletalMeshAsset())==Asset,TEXT("outfit asset"));
                         if (Part && Bit==1)
                             Expect(Part->GetMorphTarget(TEXT("Fit_idle0"))>0.f,TEXT("idle correction"));
                     }
-                    Expect(Found==((Pieces&Bit) ? 1 : 0),TEXT("outfit component count"));
+                    Expect(Found==((Pieces&(Bit==1 ? Bit : StreetFitting::FaceSlot)) ? 1 : 0),TEXT("outfit component count"));
                 }
             };
             for (int32 S=0;S<2;++S)
@@ -71,6 +71,14 @@ void AShadyportGallery::StreetProbe()
                 {
                     Acts.Add([this,B]{ ChooseStreet(ShadyportStreet::Body,B); FrameStreet(); });
                     Acts.Add([Verify,Shot,S,B]{ Verify(3); Shot(FString::Printf(TEXT("body-%d-%d"),S,B),true); });
+                }
+                if (StreetFitting::HasOnda())
+                {
+                    Acts.Add([this]{ ChooseStreet(ShadyportStreet::Body,0); StreetKey(EKeys::Right); });
+                    Acts.Add([Verify,Shot,S]{ Verify(4); Shot(FString::Printf(TEXT("wave-%d"),S),true); });
+                    Acts.Add([this]{ StreetKey(EKeys::Right); });
+                    Acts.Add([Verify,Shot,S]{ Verify(5); Shot(FString::Printf(TEXT("wave-coat-%d"),S),true); });
+                    Acts.Add([this,Verify]{ StreetKey(EKeys::Right); Verify(0); StreetKey(EKeys::Z); Verify(5); });
                 }
                 Acts.Add([this]{ ChooseStreet(ShadyportStreet::Body,0); FrameStreet(); Action(EKeys::SpaceBar); });
                 Acts.Add([Shot,S]{ Shot(FString::Printf(TEXT("motion-%d"),S),true); });

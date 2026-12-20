@@ -3,7 +3,12 @@
 
 namespace StreetFitting
 {
-    constexpr int32 Jacket=1, Mask=2, Both=Jacket|Mask;
+    constexpr int32 Jacket=1, Mask=2, Both=Jacket|Mask, Onda=4, FaceSlot=Mask|Onda;
+    bool HasOnda();
+    constexpr int32 Normalize(int32 Pieces)
+    {
+        return (Pieces&Jacket) | ((Pieces&Onda) ? Onda : (Pieces&Mask));
+    }
     bool Installed();
     int32 Read();
     bool Save(const ShadyportStreet::FLook& Look,int32 Pieces);

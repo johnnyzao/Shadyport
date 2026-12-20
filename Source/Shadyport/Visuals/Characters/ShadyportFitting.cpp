@@ -24,6 +24,8 @@ namespace
 
     FString Path(int32 Piece,int32 Sex)
     {
+        if (Piece==Onda)
+            return FString::Printf(TEXT("/Game/Shadyport/Pessoas/Rua/Clothing/Onda/SK_Onda_%s"),Sex ? TEXT("F") : TEXT("M"));
         return FString::Printf(TEXT("/Game/Shadyport/Pessoas/Rua/Clothing/SK_%s_%s"),
             Piece==Jacket ? TEXT("Jacket") : TEXT("Mask"),Sex ? TEXT("F") : TEXT("M"));
     }
@@ -76,6 +78,12 @@ namespace
     }
 }
 
+bool HasOnda()
+{
+    static const bool Ready=FPackageName::DoesPackageExist(Path(Onda,0)) && FPackageName::DoesPackageExist(Path(Onda,1));
+    return Ready;
+}
+
 bool Installed()
 {
     static const bool Ready=[]{
@@ -91,7 +99,7 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
 {
     using namespace ShadyportStreet;
     const int32 S=Look[Sex];
-    for (const int32 Piece : {Jacket,Mask})
+    for (const int32 Piece : {Jacket,(Pieces&Onda) ? Onda : Mask})
     {
         const FName Tag=Piece==Jacket ? TEXT("RuaJacket") : TEXT("RuaMask");
         auto* Part=Find(Rig,Tag);
@@ -120,7 +128,7 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
             // Match the approved fitting materials until the texture pass replaces them.
             const FLinearColor Colors[]={{.04f,.04f,.055f},{.012f,.012f,.017f},{.08f,.105f,.15f},
                 {.14f,.155f,.20f},{.026f,.028f,.034f}};
-            auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Pessoas/Rua/Clothing/M_RuaFit.M_RuaFit"));
+            auto* Base=Piece==Onda ? nullptr : LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Pessoas/Rua/Clothing/M_RuaFit.M_RuaFit"));
             for (int32 I=0;Base && I<Part->GetNumMaterials();++I)
                 if (auto* Mat=Part->CreateDynamicMaterialInstance(I,Base))
                     Mat->SetVectorParameterValue(TEXT("Color"),Colors[Piece==Jacket ? 2 : I%5]);

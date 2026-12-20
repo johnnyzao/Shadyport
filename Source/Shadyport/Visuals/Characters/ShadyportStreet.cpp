@@ -517,13 +517,13 @@ int32 Read()
     int32 Pieces=0;
     if (!Profile.GetInt(TEXT("Wardrobe"),TEXT("Pieces"),Pieces) &&
         FParse::Param(FCommandLine::Get(),TEXT("ShadyportWardrobe")) && Installed()) Pieces=Both;
-    return Pieces&Both;
+    return Normalize(HasOnda() ? Pieces : (Pieces&Both));
 }
 
 bool Save(const FLook& Look,int32 Pieces)
 {
     FConfigFile Profile;
-    Profile.SetString(TEXT("Wardrobe"),TEXT("Pieces"),*FString::FromInt(Pieces&Both));
+    Profile.SetString(TEXT("Wardrobe"),TEXT("Pieces"),*FString::FromInt(Normalize(Pieces)));
     for (int32 I=0;I<Count;++I) Profile.SetString(TEXT("Rua"),*FString::FromInt(I),*FString::FromInt(Look[I]));
     FString Data;
     Profile.WriteToString(Data,File());
