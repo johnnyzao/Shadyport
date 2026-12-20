@@ -1,4 +1,6 @@
 #include "ShadyportAdminMenu.h"
+#include "ShadyportPremiumStore.h"
+#include "../Commerce/ShadyportLocalCommerce.h"
 #include "ShadyportHomeMode.h"
 #include "Farm/ShadyportFarmStore.h"
 #include "ShadyportBlockShop.h"
@@ -40,8 +42,21 @@ namespace
         TEXT("Equipment"),
         TEXT("Vehicles"),
         TEXT("Objects"),
-        TEXT("Tests")
+        TEXT("Tests"),
+        TEXT("Economy")
     };
+    enum ESCAction : int32
+    {
+        Shop, TopUp, Grant, SetZero, Starter, SetTenK, ShowHistory, GrantAll,
+        GrantPass, LevelUp, GrantClub, DeclineNext, DelayNext, Complete, Cancel, ResetProfile, Skin
+    };
+    constexpr const TCHAR* SCLabels[]={
+        TEXT("Open store"),TEXT("Top up SC"),TEXT("Add 500 SC"),TEXT("Set 0 SC"),
+        TEXT("Set 850 SC"),TEXT("Set 10000 SC"),TEXT("SC history"),TEXT("Unlock all finishes"),
+        TEXT("Grant pass"),TEXT("Advance pass"),TEXT("Grant Club"),TEXT("Decline next payment"),
+        TEXT("Delay next payment"),TEXT("Approve pending"),TEXT("Cancel pending"),TEXT("Reset SC profile")
+    };
+    static_assert(UE_ARRAY_COUNT(SCLabels)==Skin);
 
     // Accents do not matter when searching.
     FString Plain(const FString& Source)
@@ -60,6 +75,8 @@ namespace
         using namespace ShadyportStudio;
         switch (Entry.Kind)
         {
+        case FShadyportAdminMenu::LocalEconomy:
+            return Entry.Index>=Skin ? Card(Entry.AssetPath) : FSubject{};
         case FShadyportAdminMenu::CaldeiraUtility: return Utility(Entry.Index);
         case FShadyportAdminMenu::TradeItem: return ShadyportStudio::Gear(Entry.Index);
         case FShadyportAdminMenu::DrivableCar: return Car(Entry.Index);
@@ -75,6 +92,8 @@ namespace
 
     const TCHAR* Verb(const FShadyportAdminMenu::FEntry& Entry)
     {
+        if (Entry.Kind==FShadyportAdminMenu::LocalEconomy)
+            return Entry.Index>=Skin ? TEXT("Unlock and equip") : TEXT("Use");
         if (Entry.Kind == FShadyportAdminMenu::TestAction) return TEXT("Use");
         if (Entry.Kind == FShadyportAdminMenu::CashStack || Entry.Kind == FShadyportAdminMenu::AmmoStack ||
             Entry.Kind == FShadyportAdminMenu::PouchItem) return TEXT("Add");
@@ -255,6 +274,14 @@ void FShadyportAdminMenu::RefreshCatalog()
     Items.Add({TEXT("Advance farm time by 10 hours"),TEXT("The Basement"),{},Testing,TestAction,121910});
 #endif
 
+    for (int32 Id=0;Id<Skin;++Id)
+        Items.Add({SCLabels[Id],TEXT("Simulated credits only"),{},Economy,LocalEconomy,Id});
+    for (const auto& Product:ShadyportSC::Products())
+    {
+        if (Product.Id>=ShadyportSC::CosmeticCount) break;
+        const FString Icon=FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_%s_5"),Product.Weapon);
+        Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
+    }
     Filter();
 }
 
@@ -305,6 +332,7 @@ void FShadyportAdminMenu::Filter()
 void FShadyportAdminMenu::SetOpen(AShadyportPlayerController& PC, bool bEnable)
 {
     bOpen = bEnable;
+    ConfirmResetUntil=0;
     bTyping = false;
     if (bOpen)
     {
@@ -365,6 +393,53 @@ AActor* FShadyportAdminMenu::SpawnMeshInFront(AShadyportPlayerController& PC, AS
 
 void FShadyportAdminMenu::Execute(AShadyportPlayerController& PC, AShadyportCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn)
 {
+    if (Entry.Kind==LocalEconomy)
+    {
+        if (!PC.IsLocalController() || PC.GetNetMode()!=NM_Standalone || !PC.AdminMode())
+        {
+            Status=TEXT("Private session only");
+            return;
+        }
+        using ShadyportSC::EResult;
+        auto& Wallet=ShadyportSC::Get();
+        EResult Result=EResult::Ok;
+        if (Entry.Index!=ResetProfile) ConfirmResetUntil=0;
+        switch (Entry.Index)
+        {
+        case Shop: case TopUp: case ShowHistory:
+            ShadyportPremiumStore::Open(PC, Entry.Index==Shop ? 0 : Entry.Index==TopUp ? 6 : 5);
+            return;
+        case Grant: Result=Wallet.AddCredits(500); break;
+        case SetZero: Result=Wallet.SetBalance(0); break;
+        case Starter: Result=Wallet.SetBalance(850); break;
+        case SetTenK: Result=Wallet.SetBalance(10000); break;
+        case GrantAll: Result=Wallet.UnlockAll(); break;
+        case GrantPass: Result=Wallet.Unlock(ShadyportSC::PassId); break;
+        case GrantClub: Result=Wallet.Unlock(ShadyportSC::ClubId); break;
+        case LevelUp: Result=Wallet.AdvancePass(); break;
+        case DeclineNext: Wallet.SetNextPayment(EResult::Failed); break;
+        case DelayNext: Wallet.SetNextPayment(EResult::Pending); break;
+        case Complete: Result=Wallet.ResolvePending(true); break;
+        case Cancel: Result=Wallet.ResolvePending(false); break;
+        case ResetProfile:
+            if (ConfirmResetUntil<FPlatformTime::Seconds())
+            {
+                ConfirmResetUntil=FPlatformTime::Seconds()+4;
+                Status=TEXT("Repeat within 4 s to reset SC and purchases");
+                return;
+            }
+            ConfirmResetUntil=0;
+            Result=Wallet.Reset();
+            break;
+        default:
+            const int32 Id=Entry.Index-Skin;
+            if (!Wallet.Owns(Id)) Result=Wallet.Unlock(Id);
+            if (Result==EResult::Ok) Result=Wallet.SetEquipped(Id,true);
+        }
+        Status=ShadyportSC::ResultText(Result);
+        ShadyportSfx::Menu(&PC,ShadyportSfx::EMenu::Latch);
+        return;
+    }
 #if UE_BUILD_DEVELOPMENT
     if (Entry.Kind==TestAction && (Entry.Index==121901 || Entry.Index==121910))
     {
@@ -395,6 +470,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
 
     switch (Entry.Kind)
     {
+    case LocalEconomy: return;
     case WeaponDesign:
     {
         const int32 Design = Entry.Index & 0xff;
@@ -644,6 +720,7 @@ bool FShadyportAdminMenu::Input(AShadyportPlayerController& PC, const FKey& Key)
     if (Key == EKeys::F) { bTyping = true; return true; }
     if (Key == EKeys::BackSpace)
     {
+        if (Tab==Economy) return true;
         ClearSpawned(PC);
         ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Latch);
         return true;
@@ -682,6 +759,11 @@ void FShadyportAdminMenu::Page(ShadyportStore::FPage& Out) const
     Out.Corner = FString::Printf(TEXT("%d items   ·   %d spawned"), Items.Num(), SpawnedCount());
     for (const TCHAR* Label : CategoryLabels) Out.Tabs.Add(Label);
     Out.Tab = Tab;
+    if (Tab==Economy)
+    {
+        Out.Title=TEXT("Economy");
+        Out.Corner=FString::Printf(TEXT("%d SC"),ShadyportSC::Get().Balance());
+    }
     Out.Row = Row;
     Out.bSearch = true;
     Out.bTyping = bTyping;
@@ -689,10 +771,21 @@ void FShadyportAdminMenu::Page(ShadyportStore::FPage& Out) const
     Out.Empty = Query.IsEmpty() ? TEXT("No items in this category.") : TEXT("No item matches your search.");
     Out.Status = Status;
     for (const int32 I : Visible)
+    {
         Out.Cards.Add({Subject(Items[I]), Items[I].Name, Items[I].Detail});
+        if (Items[I].Kind==LocalEconomy)
+        {
+            const int32 Id=Items[I].Index-Skin;
+            Out.Cards.Last().bEmpty=Id<0;
+            if (Id>=0 && ShadyportSC::Get().Equipped(Id)) Out.Cards.Last().Mark=TEXT("Equipped");
+        }
+    }
     Out.Action = [this](int32 I) { return Visible.IsValidIndex(I) ? FString(Verb(Items[Visible[I]])) : FString(); };
-    Out.Second = TEXT("Clear spawned  (Backspace)");
-    Out.bSecondLive = SpawnedCount() > 0;
+    if (Tab!=Economy)
+    {
+        Out.Second = TEXT("Clear spawned  (Backspace)");
+        Out.bSecondLive = SpawnedCount() > 0;
+    }
     if (Visible.IsValidIndex(Row))
     {
         const auto& Entry = Items[Visible[Row]];

@@ -10,7 +10,7 @@ namespace ShadyportStore { struct FPage; }
 
 struct FShadyportAdminMenu
 {
-    enum ECategory : int32 { Weapons, Utilities, Gear, Vehicles, Objects, Testing, CategoryCount };
+    enum ECategory : int32 { Weapons, Utilities, Gear, Vehicles, Objects, Testing, Economy, CategoryCount };
     enum EKind : uint8
     {
         WeaponDesign,
@@ -23,7 +23,8 @@ struct FShadyportAdminMenu
         CashStack,
         AmmoStack,
         PouchItem,
-        TestAction
+        TestAction,
+        LocalEconomy // Beyond the accepted ServerAdminItem range.
     };
 
     static FString SquadBot(class AShadyportCharacter& Runner);
@@ -45,6 +46,7 @@ struct FShadyportAdminMenu
     FString Status;
     FString Query;
     bool bTyping = false;
+    double ConfirmResetUntil = 0;
     TArray<FEntry> Items;
     TArray<int32> Visible;
     TArray<TWeakObjectPtr<AActor>> Spawned;

@@ -1,4 +1,5 @@
 #include "ShadyportConnection.h"
+#include "ShadyportSCView.h"
 #include "ShadyportChatComponent.h"
 #include "ShadyportVoiceComponent.h"
 #include "ShadyportText.h"
@@ -232,6 +233,11 @@ void AShadyportPlayerController::BeginPlay()
     bAdminMode=GetNetMode()==NM_Standalone && GetWorld() && GetWorld()->URL.HasOption(TEXT("Admin"));
 #endif
     if (AdminMode()) AdminMenu();
+    ShadyportSCView::BeginTrial(*this);
+#if !UE_BUILD_SHIPPING
+    extern void RunShadyportSCProbe(APlayerController&);
+    RunShadyportSCProbe(*this);
+#endif
     if (GetNetMode()!=NM_Standalone)
         GetGameInstance()->GetSubsystem<UShadyportConnection>()->Notice.Reset();
 #if !UE_BUILD_SHIPPING

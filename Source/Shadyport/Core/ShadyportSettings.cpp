@@ -9,6 +9,8 @@
 #include "ShadyportSettingsPanel.h"
 #include "ShadyportSettingsWidget.h"
 #include "ShadyportAdminMenu.h"
+#include "ShadyportPremiumStore.h"
+#include "ShadyportSCView.h"
 #include "ShadyportConnection.h"
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
@@ -547,6 +549,8 @@ void AShadyportPlayerController::SetMapOpen(bool bOpen)
 
 bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
 {
+    if (IsLocalController() && ShadyportPremiumStore::IsOpen()) return true;
+    if (IsLocalController() && Args.Event==IE_Pressed && ShadyportSCView::Shortcut(*this,Args.Key)) return true;
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     if (IsLocalController())
     {

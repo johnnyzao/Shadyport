@@ -309,7 +309,9 @@ namespace ShadyportStore
             const auto& Card=Page.Cards[Seen];
             const float X=PanelX+24*(1-In2);
             Pen.Box(X,Top,PanelW,Deck-Top,RGB(0x0F1C2E,.9f*In2),8);
-            Photograph(Pen,Card,true,X,Top,PanelW,PhotoH,In2);
+            if (Card.bEmpty && Page.Title==TEXT("Economy") && !Page.Corner.IsEmpty())
+                Pen.Label(X+PanelW*.5f,Top+PhotoH*.5f,24,Page.Corner,Gold.CopyWithNewOpacity(In2),PanelW-24,true);
+            else Photograph(Pen,Card,true,X,Top,PanelW,PhotoH,In2);
             Pen.Box(X,Top+PhotoH,PanelW,3,Gold.CopyWithNewOpacity(In2));
             Pen.Title(X+18,Top+PhotoH+36,30,Trim(ShadyportType::Upper(ShadyportText::Show(Card.Name)),30,PanelW-36,ShadyportType::EFace::Title),Ivory.CopyWithNewOpacity(In2),PanelW-36,false,true);
             const bool bTint=Card.Tint.A>0;

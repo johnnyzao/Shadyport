@@ -36,6 +36,7 @@ public:
     virtual bool InputKey(const FInputKeyEventArgs& Args) override;
 private:
     friend class UShadyportGalleryUI;
+    friend struct FShadyportSCProbe;
     friend struct FShadyportAlphaNet;
     friend class UShadyportPlayTime;
     friend class UShadyportGuild;

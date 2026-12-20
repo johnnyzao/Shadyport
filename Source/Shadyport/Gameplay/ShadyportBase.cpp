@@ -5,6 +5,7 @@
 #include "ShadyportCity.h"
 #include "ShadyportCar.h"
 #include "ShadyportGallery.h"
+#include "../Commerce/ShadyportSCOutfits.h"
 #include "ShadyportConnection.h"
 #include "ShadyportGuild.h"
 #include "Engine/GameInstance.h"
@@ -226,6 +227,8 @@ void AShadyportGallery::BaseAction(FKey Key)
     Link->bAlpha=false;
     Link->LastAddress=Address;
     Link->LastProfile=BaseProfile;
+    if (BaseProfile>=0 && BaseProfile<ShadyportSC::ProfessionCount)
+        ShadyportSC::Outfits().Rotate(static_cast<ShadyportSC::EProfession>(BaseProfile));
     Link->Notice.Reset();
     const bool bAdmin=BaseRow==6;
     const FString Options=FString::Printf(TEXT("Profile=%d%s?ShadyportName=%s"),BaseProfile,

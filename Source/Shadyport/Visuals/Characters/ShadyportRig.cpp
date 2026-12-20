@@ -1,4 +1,5 @@
 #include "ShadyportRewind.h"
+#include "ShadyportSCView.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
@@ -385,6 +386,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
     {
         Gesture.Shown=WorldDesign;
         OuterProp->SetStaticMesh(Models[WorldDesign]);
+        ShadyportSCView::Dress(*OuterProp,Utility || Releasing ? INDEX_NONE : WorldDesign,Local);
         Estaleiro::AttachModel(OuterProp,WorldDesign,true);
         Estaleiro::SetTag(RemoteTag,WorldDesign,Pendant);
         if (Utility || Releasing)
