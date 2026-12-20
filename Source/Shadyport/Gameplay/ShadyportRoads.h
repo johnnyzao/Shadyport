@@ -153,19 +153,48 @@ namespace ShadyportRoads
                     if (Lower || Upper)
                     {
                         const FVector A(36,380,4),B(1,343,15.7),C(-35,309,27.7);
-                        const auto Replacement=Lower ? Span(A,B,1.4) : Span(B,C,1.4);
-                        if (Upper) Ramps.Add(Span(C,FVector(-41,303.333,27.7),1.4));
+                        // Ease into the slope from rest and round the crest
+                        // before the last axle can launch off the bridge.
+                        const FVector Lead(32.5,376.3,4.35),Rise(29,372.6,5.25);
+                        const FVector Mid(-17,326,23.1),Shoulder(-26,317.5,26.05);
+                        const FVector Crown(-30.5,313.25,27.08);
+                        const auto Replacement=Lower ? Span(Rise,B,1.4) : Span(B,Mid,1.4);
+                        if (Lower)
+                        {
+                            Ramps.Add(Span(A,Lead,.4));
+                            Ramps.Add(Span(Lead,Rise,.7));
+                        }
+                        else
+                        {
+                            Ramps.Add(Span(Mid,Shoulder,1.4));
+                            Ramps.Add(Span(Shoulder,Crown,1.4));
+                            Ramps.Add(Span(Crown,C,1.4));
+                            Ramps.Add(Span(C,FVector(-41,303.333,28.05),1.4));
+                            Ramps.Add(Span(FVector(-41,303.333,28.05),FVector(-47,297.667,28.05),1.4));
+                        }
                         if (Mesh->UpdateInstanceTransform(I,Replacement,true,false,true)) {Dirty=true; ++Changed;}
                         continue;
                     }
-                    const FVector Start(23,612,4.),Join(28,622,5.75),End(62,694,43.6);
-                    if (Hill) Ramps.Add(Span(End,FVector(67,704.59,47.1),1.2));
+                    const FVector Start(23,612,4.),Join(28,622,5.75),End(62,694,46.15);
+                    // Meet the upper road on its near shoulder. Continuing to
+                    // its centreline exposes the side edge to through traffic.
+                    const FVector Bend(56.333333,682,41.35);
+                    if (Hill)
+                    {
+                        // Round off the grade over several wheelbases. Keep
+                        // the nose of a long truck above the transverse slab.
+                        const FVector Middle(58.222222,686,43.35),UpperBend(60.111111,690,44.95);
+                        Ramps.Add(Span(Bend,Middle,1.2));
+                        Ramps.Add(Span(Middle,UpperBend,1.2));
+                        Ramps.Add(Span(UpperBend,End,1.2));
+                        Ramps.Add(Span(End,FVector(65.4,701.2,47.12),1.2));
+                    }
                     const FVector Low=FMath::Lerp(Start,Join,.45);
                     const FVector High=FMath::Lerp(Join,End,.075);
                     const FVector First(Low.X,Low.Y,4.35),Last(High.X,High.Y,7.96);
                     if (Approach) Ramps.Add(Span(First,Join,.4));
                     else Ramps.Add(Span(Join,Last,1.2));
-                    const auto Replacement=Approach ? Span(Start,First,.4) : Span(Last,End,1.2);
+                    const auto Replacement=Approach ? Span(Start,First,.4) : Span(Last,Bend,1.2);
                     if (Mesh->UpdateInstanceTransform(I,Replacement,true,false,true)) {Dirty=true; ++Changed;}
                     continue;
                 }

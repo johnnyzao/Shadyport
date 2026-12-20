@@ -186,3 +186,11 @@ Em Development sem renderização, `Tests/bahia_roads.py` percorreu 437 troços 
 Com `--network`, um cliente conduziu ligado a um anfitrião local. Passaram os dez modelos em North Wall, Ferro, Marina, Colina, Cais e Gaia. A validação compara o movimento recebido pelo cliente com a chegada no anfitrião. Estes 60 casos não cobrem todo o percurso a solo nem latência de Internet.
 
 Na Transversal de Gaia, 40 passagens adicionais completaram os 415 m em ambos os sentidos a Y=759,55 m e Y=761,50 m. A segunda linha fica já fora do asfalto. O eixo a Y=754 m continua bloqueado. Em Porto Este, os desvios a Y+3 m e Y+6 m mantiveram as colisões. Começar um metro mais perto em cada eixo na Ribeira recuperou o piso inicial, mas manteve a colisão. Estes ensaios não substituem o percurso original.
+
+## Cinco zonas da Bahia · 20 de dezembro de 2026
+
+Resolvidas as pendências de 19 de dezembro nos percursos ensaiados. Na montagem do mundo, ShadyportRoads ajusta o relevo de Porto Este e Gaia Este, reduz os socalcos da Transversal, retira as construções sobre o traçado da Ribeira e do Morro e suaviza as rampas. A leitura inicial das rodas reconhece a inclinação do asfalto sob o centro do veículo. O mapa gravado permanece intacto. A revisão visual dos recortes e apoios fica pendente.
+
+Development sem renderização, módulo 8536, dez veículos. Passaram os 437 troços a solo nos dois sentidos (8 740 tentativas). Em rede local, com um anfitrião e um cliente a acelerar, passaram 320 tentativas nas cinco zonas e 20 na ligação à subida de Gaia. A amostra do cliente mais próxima da chegada do servidor ficou a menos de 81 cm em cada caso. Esta medida não descreve a divergência durante o percurso.
+
+Usar `Tests/bahia_roads.py --five` e `Tests/bahia_roads.py --five --network` para repetir os 17 troços nos dois sentidos. Sem argumentos, o ensaio percorre os 437 troços a solo. Os testes começam cada troço separadamente.

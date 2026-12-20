@@ -9,7 +9,7 @@ import sys
 import tempfile
 import time
 
-from shadyport_editor import launch_game, ROOT
+from shadyport_editor import launch_game, startup_gate, ROOT
 from shadyport_output import OUTPUT
 
 NETWORK = """North 55 -218 1 55 -203 0
@@ -75,12 +75,13 @@ def main():
             rows = []
             for line in routes.read_text().splitlines():
                 name, *coords = line.split()
-                if name.split("_")[0] in zones:
+                if name.split("_")[0] in zones or name == "GaiaSubida_005":
                     rows.append(line)
                     if args.network:
                         rows.append(" ".join([name+"_back", *coords[3:], *coords[:3]]))
-            if len(rows) != (32 if args.network else 16):
+            if len(rows) != (34 if args.network else 17):
                 raise RuntimeError("Unexpected Douro route count")
+            rows.sort(key=lambda row: (not row.startswith("GaiaMorro"), not row.startswith(("PortoRibeira", "GaiaSubida"))))
             routes.write_text("\n".join(rows)+"\n", encoding="ascii")
     engine = Path(os.environ.get("UE_ROOT") or Path.home() / "Epic Games/UE_5.9")
     sessions = {}
@@ -110,9 +111,14 @@ def main():
 
     try:
         if args.network:
-            start("host", "/Game/Shadyport/Maps/Baia?listen?Profile=2", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
-            wait("host", f"listening on port {args.port}", 180)
-            start("client", f"127.0.0.1:{args.port}?Profile=1")
+            # Keep the recursive Windows startup mutex across both launches
+            # so another editor build cannot change the DLL between players.
+            with startup_gate():
+                start("host", "/Game/Shadyport/Maps/Baia?listen?Profile=2", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
+                wait("host", f"listening on port {args.port}", 180)
+                start("client", f"127.0.0.1:{args.port}?Profile=1")
+                if sessions["host"].shadyport_module != sessions["client"].shadyport_module:
+                    raise RuntimeError("Mismatched server and client modules")
             server = wait("host", "BROAD_DONE", 3600 if args.five else 780)
             check_network(server, (folder / "client.log").read_text(errors="replace"), routes.read_text())
         else:

@@ -71,7 +71,7 @@ def roads():
                              (-83,start+sign*9,23),(-28,start,32),(13,end,39),
                              (73,end,48),(80,end,48)]
     yield "PortoRibeira", [(45,389,4),(36,380,4),(1,343,15.7),(-35,309,27.7)]
-    yield "GaiaMorro", [(23,612,4),(28,622,5.75),(62,694,43.6)]
+    yield "GaiaMorro", [(23,612,4),(28,622,5.75),(62,694,46.15)]
     yield from marina_roads()
     # Core avenues have lampposts on the painted centreline, so exercise
     # each side separately. Stop before the rise at the southern gate.
