@@ -35,10 +35,10 @@ namespace ShadyportFps
     };
     constexpr double BurstInterval=.103;
     inline constexpr FPattern Patterns[]={
-        {ETrigger::Repeat,VagaInterval,1,.022}, {ETrigger::Tap,.27,1,.010},
+        {ETrigger::Repeat,VagaInterval,1,.022}, {ETrigger::Tap,BrasaInterval,1,.010},
         {ETrigger::Tap,.72,7,0},        {ETrigger::Tap,.82,1,0},
         {ETrigger::Repeat,DunaInterval,1,.015}, {ETrigger::Repeat,NorteInterval,1,.036},
-        {ETrigger::Tap,.93,7,0},        {ETrigger::Repeat,CorrenteInterval,1,.038}
+        {ETrigger::Tap,BasaltoInterval,7,0},        {ETrigger::Repeat,CorrenteInterval,1,.038}
     };
 
     // Limits are in game units. ADS and walk share the same steady response.
@@ -52,7 +52,7 @@ namespace ShadyportFps
 
     // Salina and Basalto: one pellet on the centre and six on a ring, in radians.
     // Each shot turns the ring by a fixed step, so server and client stay in step.
-    constexpr double ShotgunRing=.065, ShotgunTurn=23.;
+    constexpr double BrineShotgunRing=.030, BasaltShotgunRing=.023, ShotgunTurn=23.;
     constexpr bool IsShotgun(int32 Index) { return Index==2 || Index==6; }
 
     // Only motion shifts the centre. The authored side samples move as a group.
@@ -72,8 +72,9 @@ namespace ShadyportFps
             if (Sample)
             {
                 const double Angle=FMath::DegreesToRadians(30.+60.*(Sample-1)+ShotgunTurn*(Sequence%16));
-                X=FMath::Cos(Angle)*ShotgunRing;
-                Y=FMath::Sin(Angle)*ShotgunRing;
+                const double Ring=Index==2 ? BrineShotgunRing : BasaltShotgunRing;
+                X=FMath::Cos(Angle)*Ring;
+                Y=FMath::Sin(Angle)*Ring;
             }
         }
         return View.RotateVector(FVector(1,X+XY[0]*Offset,Y+XY[1]*Offset).GetSafeNormal());

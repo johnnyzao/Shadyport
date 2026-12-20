@@ -8,53 +8,21 @@ Os valores abaixo são decisões de equilíbrio do Shadyport para personagens co
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Vaga | Rifle convencional | 35 | 30 | 25 | 22 | 1 |
 | Brasa | Pistola convencional | 27 | 20 | 17 | 15 | 1 |
-| Salina | Shotgun convencional | 13 | 12 | 10 | 8 | até 7 |
+| Salina | Shotgun convencional | 17 | 16 | 13 | 11 | até 7 |
 | Falésia | Sniper convencional | 150 | 95 | 73 | 62 | 1 |
 | Duna | Espingarda automática, 400 tiros/min | 35 | 28 | 24 | 21 | 1 |
-| Norte | SMG convencional | 22 | 15 | 13 | 11 | 1 |
-| Basalto | Shotgun de tiro único | 10 | 9 | 8 | 7 | até 7 |
-| Corrente (Riptide) | SMG silenciada, 1000 tiros/min | 19 | 13 | 11 | 9 | 1 |
+| Norte | SMG convencional | 24 | 17 | 15 | 13 | 1 |
+| Basalto | Shotgun de tiro único | 16 | 15 | 9 | 8 | até 7 |
+| Corrente (Riptide) | SMG silenciada, 1000 tiros/min | 21 | 15 | 13 | 11 | 1 |
 
-Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Sete contactos da Salina no tronco somam 84. Na Basalto, sete contactos somam 63 no tronco e chegam ao teto de 70 na cabeça. Basta um contacto na cabeça para a confirmação indicar cabeça. A confirmação usa a perda efetiva de colete e vida. O X da mira mantém sempre o tamanho e a espessura da cruz branca. Fica laranja nos tiros na cabeça e vermelho no tiro que elimina o adversário, mesmo que acerte na cabeça. O dano absorvido pelo colete aparece a azul e o dano na vida a branco. Quando o mesmo tiro esgota o colete e tira vida, os dois valores aparecem separados por um sinal de soma, primeiro o colete e depois a vida. A quebra exata mostra só o número azul. A prioridade dos sons mantém-se.
+Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Com sete contactos no tronco à queima-roupa, a Salina atinge o teto de 110 e a Basalto o de 105. Basta um contacto na cabeça para a confirmação indicar cabeça. A confirmação usa a perda efetiva de colete e vida. O X da mira mantém sempre o tamanho e a espessura da cruz branca. Fica laranja nos tiros na cabeça e vermelho no tiro que elimina o adversário, mesmo que acerte na cabeça. O dano absorvido pelo colete aparece a azul e o dano na vida a branco. Quando o mesmo tiro esgota o colete e tira vida, os dois valores aparecem separados por um sinal de soma, primeiro o colete e depois a vida. A quebra exata mostra só o número azul. A prioridade dos sons mantém-se.
 
 O servidor preserva as restrições de equipa, proteção inicial e imunidade dos civis na cidade. Os efeitos de área, veículos e alvos de pontuação seguem regras próprias. Esta tabela exprime dano direto sem modificadores de distância ou equipamento de proteção.
 
-## Equilíbrio por distância · 16 de dezembro de 2026
+## Equilíbrio por distância · 19 de dezembro de 2026
 
-A Vaga mantém o dano até aos 100 m. A Norte tem vantagem de cadência nos primeiros 10 m. Os intervalos são 146 ms e 70 ms, respetivamente. Com 100 de vida, sem colete e só acertos no tronco, os tempos teóricos desde o primeiro acerto são 438 ms e 420 ms. A quantização por fotograma pode produzir empates.
+A [identidade de dano por distância](Identidade/Dano-Distancia.md) fixa as curvas, a dispersão das caçadeiras e os tempos de abate com e sem colete.
 
-| Metros | Vaga cabeça | Vaga tronco | Norte cabeça | Norte tronco |
-| ---: | ---: | ---: | ---: | ---: |
-| 0–10 | 35 | 30 | 22 | 15 |
-| 20 | 35 | 30 | 20 | 14 |
-| 35 | 35 | 30 | 17 | 12 |
-| 50 | 35 | 30 | 14 | 10 |
-| 75 | 35 | 30 | 11 | 8 |
-| 100 | 35 | 30 | 9 | 6 |
-| 150 | 32 | 27 | 8 | 5 |
-| 200 | 30 | 25 | 8 | 5 |
-
-### Tempos de referência no tronco
-
-Com 100 de vida, sem colete, sem falhas e com o primeiro acerto no instante zero, o tempo teórico é o intervalo multiplicado pelo número de acertos menos um. A Norte faz cerca de 857 disparos por minuto e a Vaga cerca de 411.
-
-| Distância | Vaga | Norte |
-| --- | ---: | ---: |
-| 0–10 m | 438 ms | 420 ms |
-| 20 m | 438 ms | 490 ms |
-| 35 m | 438 ms | 560 ms |
-| 50 m | 438 ms | 630 ms |
-| 100 m | 438 ms | 1120 ms |
-
-A simulação de [DamageBalance.cpp](../Tests/DamageBalance.cpp) registou empate a 30 e 45 FPS ao perto. A Norte ganhou a 60, 90, 120, 144 e 240 FPS. Aos 20 m, a Vaga ganhou em todos os casos. Estes tempos não incluem latência de rede.
-
-### Curvas e limites
-
-A interpolação é linear entre pontos. Braços e pernas seguem a proporção do tronco. O servidor arredonda uma vez por evento e alvo.
-
-A Duna mantém o dano até 100 m e conserva 83% aos 200 m. A Brasa e a Basalto mantêm o dano até 18 m e descem até 50% aos 45 m e 35% aos 40 m, respetivamente. A Salina desce de 100% aos 6 m para 20% aos 20 m. A Salina conserva o teto de 90 por evento e alvo. A Basalto tem teto de 70. As duas lançam sete bagos em cone, um ao centro e seis num anel de 0,065 rad, e a Basalto dá entre 60 e 70 à queima-roupa (17 de dezembro de 2026). A Falésia mantém o dano a todas as distâncias.
-
-A Corrente (valores aprovados a 19 de dezembro de 2026) dispara a cada 60 ms. No tronco faz 13 até aos 10 m, 12 aos 20, 10 aos 35, 8 aos 50, 7 aos 75, 5 aos 100 e 4 a partir dos 150. Ao perto precisa de oito acertos, ou seja 420 ms, o mesmo tempo teórico da Norte com menos dano por tiro.
 
 ## Referências anteriores à V2 para futuros modelos
 

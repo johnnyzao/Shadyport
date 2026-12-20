@@ -1,3 +1,4 @@
+#include "../Source/Shadyport/Tests/ShadyportFalloffTest.h"
 #include "../Source/Shadyport/Gameplay/ShadyportRules.h"
 #include "../Source/Shadyport/Gameplay/Equipment/ShadyportCadence.h"
 #include <cassert>
@@ -8,12 +9,13 @@ int main()
 {
     using namespace ShadyportRules;
     constexpr int expected[][4]={
-        {35,30,25,22},{27,20,17,15},{13,12,10,8},{150,95,73,62},
-        {35,28,24,21},{22,15,13,11},{10,9,8,7},{19,13,11,9}};
-    static_assert(sizeof(Designs)/sizeof(Designs[0])==8);
+        {35,30,25,22},{27,20,17,15},{17,16,13,11},{150,95,73,62},
+        {35,28,24,21},{24,17,15,13},{16,15,9,8},{21,15,13,11}};
+    constexpr int models=sizeof(Designs)/sizeof(Designs[0]);
+    static_assert(models==8 && models==sizeof(expected)/sizeof(expected[0]));
     constexpr int armorLevels[]={0,25,33,50,67,75,100};
     int cases=0;
-    for(int i=0;i<8;++i)
+    for(int i=0;i<models;++i)
     for(int j=0;j<4;++j)
     for(int armor:armorLevels)
     {
@@ -31,15 +33,14 @@ int main()
         assert(!event.Resolve({0,armor},false,false).Applied);
         ++cases;
     }
-    constexpr int ranges[][5]={{0,35,30,22,15},{10,35,30,22,15},{20,35,30,20,14},
-        {35,35,30,17,12},{50,35,30,14,10},{75,35,30,11,8},{100,35,30,9,6},
-        {150,32,27,8,5},{200,30,25,8,5},{300,30,25,8,5}};
-    for (const auto& r:ranges)
-        for (int j=0;j<4;++j)
+    assert(ShadyportCheckFalloff());
+    constexpr int knots[][4]={{0,40,35,30},{4,45,35,28},{5,15,24,17},{7,12,21,15},{2,8,17,16},{6,10,16,15}};
+    for (const auto& k:knots)
+        for (int zone=0;zone<2;++zone)
         {
             DamageEvent hit;
-            hit.Add(Designs[j<2 ? 0 : 5],j%2 ? HitZone::Torso : HitZone::Head,r[0]);
-            assert(hit.Resolve({100,0},false,false).Applied==r[j+1]);
+            hit.Add(Designs[k[0]],static_cast<HitZone>(zone),k[1]);
+            assert(hit.Resolve({100,0},false,false).Applied==k[zone+2]);
         }
     for (int fps:{30,45,60,90,120,144,240})
     {
@@ -58,29 +59,38 @@ int main()
             return 10.;
         };
         const double vaga=elapsed(4,ShadyportFps::VagaInterval);
-        const double norte=elapsed(7,ShadyportFps::NorteInterval);
+        const double norte=elapsed(6,ShadyportFps::NorteInterval);
+        const double basalto=elapsed(2,ShadyportFps::BasaltoInterval);
+        assert(basalto>=.93 && basalto<=.93+1.0/fps+1e-9);
         assert(fps<60 ? norte<=vaga : norte<vaga);
         assert(elapsed(8,ShadyportFps::NorteInterval)>vaga);
     }
+    assert(ShadyportFps::BrasaInterval==.27);
+    assert(ShadyportFps::BasaltoInterval==.93);
+    assert(ShadyportFps::CorrenteInterval==.060 && ShadyportFps::DunaInterval==.150);
+
     DamageEvent fan;
     for(int i=0;i<7;++i) fan.Add(Designs[2],HitZone::Torso,25.);
-    assert(fan.Resolve({100,0},false,false).Applied==17);
+    assert(fan.Resolve({100,0},false,false).Applied==0);
     DamageEvent close;
     for(int i=0;i<7;++i) close.Add(Designs[6],HitZone::Torso,5.);
-    assert(close.Resolve({100,0},false,false).Applied==63);
+    assert(close.Resolve({100,100},false,false).Applied==105);
+    DamageEvent salinaClose;
+    for(int i=0;i<7;++i) salinaClose.Add(Designs[2],HitZone::Torso,5.);
+    assert(salinaClose.Resolve({100,100},false,false).Applied==110);
     DamageEvent mixed;
     mixed.Add(Designs[6],HitZone::Torso,5.);
     mixed.Add(Designs[6],HitZone::Head,5.);
     mixed.Add(Designs[6],HitZone::Legs,5.);
-    assert(mixed.Head && mixed.Resolve({7,25},false,false).Applied==26);
-    assert(mixed.Resolve({100,25},false,false).Remaining.HP==99);
+    assert(mixed.Head && mixed.Resolve({7,25},false,false).Applied==32);
+    assert(mixed.Resolve({100,25},false,false).Remaining.HP==86);
     for (int model : {2,6})
     {
         DamageEvent shot;
         for (int n=0;n<7;++n) shot.Add(Designs[model],HitZone::Head,0.);
-        assert(shot.Resolve({100,0},false,false).Applied==(model==2 ? 90 : 70));
+        assert(shot.Resolve({100,100},false,false).Applied==(model==2 ? 110 : 105));
         for (int n=0;n<10;++n) shot.Add(Designs[model],HitZone::Head,0.);
-        assert(shot.Resolve({100,0},false,false).Applied==(model==2 ? 90 : 70));
+        assert(shot.Resolve({100,100},false,false).Applied==(model==2 ? 110 : 105));
     }
     for (double distance : {0.,100.,150.,500.})
     {

@@ -4,6 +4,8 @@
 
 #if !UE_BUILD_SHIPPING
 #include "ShadyportCar.h"
+#include "ShadyportFalloffTest.h"
+#include "ShadyportFpsRules.h"
 #include "ShadyportConnection.h"
 #include "ShadyportTrade.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -407,6 +409,21 @@ struct FShadyportDamageTest
         if (!World || World->GetNetMode()!=NM_Standalone || !World->GetAuthGameMode<AShadyportGameMode>() ||
             !World->GetMapName().EndsWith(TEXT("Patio"))) return;
 
+        bool Falloff=ShadyportCheckFalloff();
+        for (int Model : {2,6})
+        {
+            const auto& Pattern=ShadyportFps::Patterns[Model];
+            Falloff &= Pattern.Trigger==ShadyportFps::ETrigger::Tap && Pattern.Samples==7 &&
+                Pattern.Interval==(Model==2 ? .72 : .93);
+            for (int Sequence=0;Sequence<16;++Sequence)
+            for (int Sample=0;Sample<7;++Sample)
+            {
+                const FVector Ray=ShadyportFps::SampleDirection(FRotator::ZeroRotator,Model,Sample,Sequence,0.f);
+                const double Radius=FMath::Sqrt(Ray.Y*Ray.Y+Ray.Z*Ray.Z)/Ray.X;
+                Falloff &= FMath::IsNearlyEqual(Radius,Sample==0 ? 0. : (Model==2 ? .030 : .023),1.e-6);
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FALLOFF %s"),Falloff ? TEXT("PASS") : TEXT("FAIL"));
         // Synthetic runners have no city profiles. Restore city rules when the command ends.
         TGuardValue<bool> Training(World->GetGameState<AShadyportGameState>()->bCity,false);
         const FVector Centre(0,0,12000);
@@ -426,8 +443,8 @@ struct FShadyportDamageTest
         Target->Armor=0; // Patio spawns wear a vest, these checks measure unarmoured damage.
         // Independent expected HP deltas in documentation order, with both arms.
         constexpr int Expected[][5]={
-            {35,30,25,25,22},{27,20,17,17,15},{13,12,10,10,8},{150,95,73,73,62},
-            {35,28,24,24,21},{22,15,13,13,11},{10,9,8,8,7},{19,13,11,11,9}
+            {35,30,25,25,22},{27,20,17,17,15},{17,16,13,13,11},{150,95,73,73,62},
+            {35,28,24,24,21},{24,17,15,15,13},{16,15,9,9,8},{21,15,13,13,11}
         };
         int Passed=0;
         for (const float Half : {92.f,ShadyportLocomotion::CrouchHalfHeight})
@@ -551,22 +568,41 @@ struct FShadyportDamageTest
         Source->SetActorLocationAndRotation(Centre-Facing.Vector()*100-FVector(0,0,68),Facing);
         for (const int Profile : {2,6})
         {
-            Target->HP=100;
+            Target->HP=200;
             Source->PrimaryDesign=Profile;
+            Source->Charge=Source->Capacity();
             Source->ServerReady=0;
             Source->ServerAttempt_Implementation();
-            if (Target->HP==(Profile==2 ? 16 : 37)) ++Passed;
+            if (Target->HP==(Profile==2 ? 90 : 95)) ++Passed;
             else UE_LOG(LogTemp,Error,TEXT("SHADYPORT_DAMAGE fan=%d hp=%d"),Profile,Target->HP);
         }
+        // A fired shell must hit the stationary target inside the cone and miss beyond reach.
+        // Check the magazine too, so a blocked trigger cannot pass the out-of-range case.
+        for (const int Profile : {2,6})
+        for (const int Metres : {5,12,21})
+        {
+            Source->SetActorLocation(Centre-Facing.Vector()*(100.*Metres)-FVector(0,0,68));
+            Source->PrimaryDesign=Profile;
+            Source->Charge=Source->Capacity();
+            Source->ServerReady=0;
+            Target->HP=200;
+            Source->ServerAttempt_Implementation();
+            const int Loss=200-Target->HP;
+            const bool Fired=Source->Ammo()==Source->Capacity()-1;
+            const bool InRange=Metres<20;
+            if (Fired && (InRange ? Loss>0 : Loss==0)) ++Passed;
+            else UE_LOG(LogTemp,Error,TEXT("SHADYPORT_DAMAGE cone=%d metres=%d fired=%d loss=%d"),Profile,Metres,Fired,Loss);
+        }
+        Source->SetActorLocation(Centre-Facing.Vector()*100-FVector(0,0,68));
         Source->BotNumber=0;
         Target->HP=100;
         const FVector Mixed[]={Centre,Centre+FVector(0,0,75),Centre-FVector(0,0,40)};
         Source->HitRunner(Target,Mixed);
-        if (Target->HP==74 && Source->Feedback.Damage==26 && Source->Feedback.Head) ++Passed;
+        if (Target->HP==61 && Source->Feedback.Damage==39 && Source->Feedback.Head) ++Passed;
         GS->StartSeconds=SavedStart;
         // Distance falloff measured from the shooter to each contact.
         struct FRange { int Profile; double Metres; bool Head; int Expected; };
-        constexpr FRange Ranges[]={{0,15,true,35},{5,50,true,14},{0,150,true,32},{0,100,false,30},{3,100,true,150},{2,30,false,2}};
+        constexpr FRange Ranges[]={{0,15,true,35},{5,50,true,12},{0,150,true,23},{0,100,false,21},{3,100,true,150},{2,30,false,0},{5,5,false,17},{7,5,false,15},{5,150,false,5},{7,150,false,4}};
         for (const FRange& R : Ranges)
         {
             Source->PrimaryDesign=R.Profile;
@@ -576,7 +612,7 @@ struct FShadyportDamageTest
             const FVector Contact=R.Head ? Centre+FVector(0,0,75) : Centre;
             Source->HitRunner(Target,MakeArrayView(&Contact,1));
             const int Applied=200-Target->HP;
-            if (Applied==R.Expected && Source->Feedback.Damage==Applied && Source->Feedback.Head==R.Head) ++Passed;
+            if (Applied==R.Expected && (!Applied || (Source->Feedback.Damage==Applied && Source->Feedback.Head==R.Head))) ++Passed;
             else UE_LOG(LogTemp,Error,TEXT("SHADYPORT_DAMAGE range profile=%d metres=%.0f applied=%d expected=%d"),R.Profile,R.Metres,Applied,R.Expected);
         }
         Source->SetActorLocation(Centre+FVector(500,0,0));
@@ -630,7 +666,7 @@ struct FShadyportDamageTest
         if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
         Source->StartLife(Centre+FVector(500,0,0),Facing);
         if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DAMAGE %s checks=%d/174"),Passed==174 && ShoulderPassed && BodyOnly && ThroughVest && Digits && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DAMAGE %s checks=%d/184"),Passed==184 && Falloff && ShoulderPassed && BodyOnly && ThroughVest && Digits && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
         // Drive the same server path as regular play, away from level geometry.
         const FVector Garage=Centre+FVector(2500,0,0);
         auto* Car=World->SpawnActor<AShadyportCar>(Garage,FRotator::ZeroRotator);

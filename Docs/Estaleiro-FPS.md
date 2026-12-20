@@ -46,8 +46,8 @@ Cada arma tem o seu carregador e gasta balas da mochila (19/12/2026). O servidor
 | --- | --- | --- | --- |
 | Rifle | Dune, Breaker | 30 | 120 |
 | SMG | Northwind, Riptide | 24 | 144 |
-| Pistola | Ember | 12 | 60 |
-| Shotgun | Basalt (automática) | 12 | 24 |
+| Pistola | Ember (semiautomática, 270 ms) | 12 | 60 |
+| Shotgun | Basalt (tiro único, 930 ms) | 12 | 24 |
 | Shotgun | Brine (bomba) | 6 | 24 |
 | Sniper | Crag | 1 | 15 |
 

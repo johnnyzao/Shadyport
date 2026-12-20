@@ -57,11 +57,11 @@ namespace ShadyportRules
     }
 
     struct DamagePoint { double Metres, Head, Torso; };
-    inline constexpr DamagePoint VagaCurve[]={{150,32,27},{200,30,25}};
-    inline constexpr DamagePoint NorteCurve[]={
-        {20,20,14},{35,17,12},{50,14,10},{75,11,8},{100,9,6},{150,8,5}};
-    inline constexpr DamagePoint CorrenteCurve[]={
-        {20,18,12},{35,15,10},{50,12,8},{75,9,7},{100,8,5},{150,7,4}};
+    // Head/torso knots in metres. See Docs/Identidade/Dano-Distancia.md for TTK thresholds.
+    inline constexpr DamagePoint VagaCurve[]={{50,32,26},{75,29,23},{100,26,21},{150,23,18}};
+    inline constexpr DamagePoint DunaCurve[]={{50,32,26},{75,30,24},{100,28,22},{150,25,19}};
+    inline constexpr DamagePoint NorteCurve[]={{20,21,14},{35,16,10},{50,12,7},{75,9,5},{100,8,5}};
+    inline constexpr DamagePoint CorrenteCurve[]={{20,18,12},{35,13,8},{50,10,6},{75,8,4},{100,7,4}};
 
     struct DamageProfile
     {
@@ -99,14 +99,14 @@ namespace ShadyportRules
 
     // Estaleiro design order. Player and bot use the same selected model.
     inline constexpr DamageProfile Designs[]={
-        {{35,30,25,22},100,200,25./30.,0,VagaCurve,sizeof(VagaCurve)/sizeof(DamagePoint)},    // Vaga · automatic rifle
+        {{35,30,25,22},40,150,18./30.,0,VagaCurve,sizeof(VagaCurve)/sizeof(DamagePoint)},    // Vaga · automatic rifle
         {{27,20,17,15},18,45,.50},    // Brasa · pistol
-        {{13,12,10,8},6,20,.20,90},      // Salina · seven pellets
+        {{17,16,13,11},8,20,0.,110},      // Salina · seven pellets
         {{150,95,73,62},50,150,1.},  // Falesia · precision rifle
-        {{35,28,24,21},100,200,.83},    // Duna · automatic rifle (Dune, 400 rpm)
-        {{22,15,13,11},10,150,5./15.,0,NorteCurve,sizeof(NorteCurve)/sizeof(DamagePoint)},    // Norte · compact automatic
-        {{10,9,8,7},18,40,.35,70},       // Basalto · single shot, seven pellets in a cone: 63 torso, 70 head up close
-        {{19,13,11,9},10,150,4./13.,0,CorrenteCurve,sizeof(CorrenteCurve)/sizeof(DamagePoint)} // Corrente · compact automatic (Riptide, 1000 rpm)
+        {{35,28,24,21},45,150,19./28.,0,DunaCurve,sizeof(DunaCurve)/sizeof(DamagePoint)},    // Duna · automatic rifle (Dune, 400 rpm)
+        {{24,17,15,13},15,100,5./17.,0,NorteCurve,sizeof(NorteCurve)/sizeof(DamagePoint)},    // Norte · compact automatic
+        {{16,15,9,8},10,20,0.,105},       // Basalto · seven pellets capped per target
+        {{21,15,13,11},12,100,4./15.,0,CorrenteCurve,sizeof(CorrenteCurve)/sizeof(DamagePoint)} // Corrente · compact automatic (Riptide, 1000 rpm)
     };
 
     constexpr int AfterHit(int hp, bool friendly, bool protectedNow, int damage)
