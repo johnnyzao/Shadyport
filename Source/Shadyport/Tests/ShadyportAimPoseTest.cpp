@@ -1,5 +1,6 @@
 #if !UE_BUILD_SHIPPING
 #include "ShadyportCharacter.h"
+#include "ShadyportConnection.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -13,6 +14,68 @@
 // Runs solo in Patio?Admin?Parque?Profile=1?Kit, whose kit holds the Duna (4) and the Brasa (1).
 struct FShadyportAimPoseTest
 {
+    // -ShadyportAimPoseTest -RecoilTest in the standalone Patio. Measure actual
+    // control rotation and ammo after the normal input and shot paths have run.
+    static void CheckRecoil(AShadyportCharacter& Runner,APlayerController& PC,double Now)
+    {
+        static constexpr int32 Models[]={0,4,5,7,1,8,2,6};
+        static constexpr double ExpectedPeak[]={2.24,1.82,1.26,1.40,.14,.70,1.10,1.45};
+        static int32 Index=0,Phase=0;
+        static double At=0,Peak=0,Yaw=0;
+        static bool Ok=true;
+        if (Index>=UE_ARRAY_COUNT(Models)) return;
+        const int32 Target=Index<4 ? 10 : 1;
+        if (Phase==0)
+        {
+            Runner.StopFire();
+            auto& Player=*CastChecked<AShadyportPlayerController>(&PC);
+            if (!Player.FieldReady() && Now<5.) return;
+            Ok&=Player.EquipPatioItem(Runner,Models[Index]);
+            Ok&=Runner.DesignIndex()==Models[Index];
+            (Runner.bCompact ? Runner.SpareCharge : Runner.Charge)=Runner.Capacity();
+            Yaw=PC.GetControlRotation().Yaw;
+            At=Now+1.;
+            Phase=1;
+            return;
+        }
+        if (Now<At) return;
+        if (Phase==1)
+        {
+            if (!Runner.bAiming) Runner.StartAim();
+            if (Runner.Aim<.999f && Now-At<1.) return;
+            PC.SetControlRotation(FRotator(15,Yaw,0));
+            Runner.StartFire();
+            Phase=2;
+            At=Now;
+            return;
+        }
+        const int32 Count=Runner.Capacity()-Runner.Ammo();
+        const FRotator View=PC.GetControlRotation();
+        const double Rise=View.Pitch-15.;
+        if (Phase==2)
+        {
+            if (Count<Target && Now-At<4.) return;
+            // Keep the trigger held on single-shot weapons through recovery.
+            if (Target>1) Runner.StopFire();
+            Peak=Rise;
+            Phase=3;
+            At=Now+.55;
+            return;
+        }
+        Runner.StopFire();
+        const bool Pass=Count==Target && FMath::Abs(Peak-ExpectedPeak[Index])<.02 &&
+            FMath::Abs(Rise-.3*Peak)<.04 && FMath::Abs(FRotator::NormalizeAxis(View.Yaw-Yaw))<.01;
+        Ok&=Pass;
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RECOIL model=%d shots=%d peak=%.4f residual=%.4f ok=%d"),
+            Models[Index],Count,Peak,Rise,int(Pass));
+        Phase=0;
+        if (++Index==UE_ARRAY_COUNT(Models))
+        {
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s recoil"),Ok ? TEXT("PASS") : TEXT("FAIL"));
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+
     static void Tick(AShadyportCharacter& Runner)
     {
         static const float Pitches[]={0.f,-60.f,40.f};
@@ -26,6 +89,7 @@ struct FShadyportAimPoseTest
         auto* PC=Cast<APlayerController>(Runner.GetController());
         const double Now=Runner.GetWorld()->GetTimeSeconds();
         if (!PC || Step>Count) return;
+        if (FParse::Param(FCommandLine::Get(),TEXT("RecoilTest"))) return CheckRecoil(Runner,*PC,Now);
         // -AimLeft repeats every check over the left shoulder, with the mirrored left-handed hold.
         static const bool bLeft=FParse::Param(FCommandLine::Get(),TEXT("AimLeft"));
         if (bLeft) Runner.PerspectiveOptions.ShoulderMode=ShadyportSettings::EShoulderMode::Left;

@@ -640,6 +640,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     TumbleTick();
     if (!OnFootNow())
     {
+        VerticalRecoil={};
         if (HasAuthority() || IsLocallyControlled()) bTucked=false;
         TuckBlend=0;
         FootAudio={};
@@ -707,6 +708,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         Shop->Selected!=DesignIndex())
         ServerDesign(uint8(Shop->Selected));
     const bool bCanLook=PC && !PC->SettingsOpen() && !PC->Trading() && !PC->MapOpen() && !PC->FieldOpen() && !(Shop && Shop->Open());
+    if (!bCanLook || Utility || bHolstered || HasCase()) VerticalRecoil={};
     if (bCanLook)
     {
         float X=0,Y=0;
@@ -727,8 +729,11 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         if (ShadyportKeys::Pressed(PC,EShadyportAction::Pendant)) ServerPendant();
         PC->GetInputMouseDelta(X,Y);
         const float Turn=Sensitivity*LookScale();
+        const bool Continuous=ShadyportFps::Patterns[DesignIndex()].Trigger==ShadyportFps::ETrigger::Repeat &&
+            bFiring && !bPressPending && Ammo()>0 && !bTucked && !ReloadUntil && Now>=EquipUntil;
+        const double Drop=VerticalRecoil.Update(Now,DesignIndex(),Y*Turn,Continuous);
         PC->SetControlRotation(FRotator(
-            FMath::ClampAngle(PC->GetControlRotation().Pitch + Y*Turn,-84.f,84.f),
+            FMath::ClampAngle(PC->GetControlRotation().Pitch + Y*Turn-Drop,-84.,84.),
             PC->GetControlRotation().Yaw + X*Turn,0));
     }
     const auto* Identity=GetPlayerState<AShadyportPlayerState>();
@@ -794,7 +799,19 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
                 if (ShadyportRewind::Testing()) UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TRAIL_TEST event=click frame=%llu"),GFrameCounter);
                 Seen=TraceAttempt(Look,1.f,Zoom/255.f,ShoulderSide/127.f,FMath::Max(0,Capacity()-Ammo()),true);
             }
+            const int32 LoadedBefore=Ammo();
             ServerViewAttempt(Look,Zoom,ShoulderSide,Seen);
+            // Both traces use the pre-kick view. Predict locally on remote clients.
+            if (bCanLook && !bTucked && (!HasAuthority() || Ammo()<LoadedBefore))
+            {
+                FRotator View=PC->GetControlRotation().GetNormalized();
+                const double Rise=VerticalRecoil.Fire(Now,DesignIndex(),bAiming,bIsCrouched,View.Pitch,Pattern.Interval);
+                if (Rise>0.)
+                {
+                    View.Pitch+=Rise;
+                    PC->SetControlRotation(View);
+                }
+            }
         }
         else
         {
@@ -903,6 +920,18 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
     FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
     static_assert(UE_ARRAY_COUNT(ShadyportRules::Designs)==Estaleiro::Count);
     static_assert(UE_ARRAY_COUNT(ShadyportFps::Patterns)==Estaleiro::Count);
+    static_assert(UE_ARRAY_COUNT(ShadyportFps::Climb)==Estaleiro::Count,
+        "Add a vertical recoil profile for each new Estaleiro firearm.");
+    static_assert([]() constexpr
+    {
+        for (int32 I=0; I<UE_ARRAY_COUNT(ShadyportFps::Climb); ++I)
+        {
+            // Only the original AWX still awaits tuning.
+            if (ShadyportFps::Climb[I]==0. && I==3) continue;
+            if (!(ShadyportFps::Climb[I]>0.)) return false;
+        }
+        return true;
+    }(), "New firearms require positive vertical recoil.");
     static_assert(UE_ARRAY_COUNT(ShadyportFps::Magazines)==Estaleiro::Count);
     struct FContacts
     {

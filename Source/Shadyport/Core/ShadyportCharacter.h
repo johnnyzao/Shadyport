@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "ShadyportRules.h"
 #include "ShadyportFpsRules.h"
+#include "ShadyportRecoil.h"
 #include "ShadyportPings.h"
 #include "ShadyportReloadView.h"
 #include "ShadyportPerspective.h"
@@ -308,6 +309,7 @@ private:
     UPROPERTY() TObjectPtr<USoundBase> Ping;
     UPROPERTY() TObjectPtr<USoundBase> Chime;
     double NextAttempt = 0;
+    ShadyportFps::FVerticalRecoil VerticalRecoil;
     double NextAutoReload = 0;
     double ServerReady = 0;
     bool bFiring = false;
