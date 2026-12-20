@@ -20,6 +20,8 @@ namespace
 
     constexpr int32 Columns=6, Rows=5, MaxKeys=6;
     constexpr float Gap=5.f;
+    // Every cutout fills its room, so a short pistol would come out as wide as a rifle and taller.
+    constexpr float PistolSize=.72f;
     const auto White=Paint(0xffffff), Gold=Paint(0xffc01a), Pale=Paint(0xa8bdd0), Night=Paint(0x0c1726);
     const auto Lime=Paint(0xb8f25a), Alert=Paint(0xff6b3d), Cyan=Paint(0x4ad8e8);
     const auto Deep=Paint(0x0c1726,.94f);
@@ -429,6 +431,11 @@ namespace
             B.Panel(A.X+U,A.Y+U,A.W-2*U,A.H-2*U,Paint(0x0c1726,.85f*Alpha),2*U);
             B.Label(Name,A.CX(),A.CY(),12*U,C.CopyWithNewOpacity(Alpha),W-4*U,true);
         };
+        const auto WeaponRoom=[](const FArea& A,bool bPistol)
+        {
+            const float Size=bPistol ? PistolSize : 1.f;
+            return FArea{A.CX()-A.W*.42f*Size,A.CY()-A.H*.39f*Size,A.W*.84f*Size,A.H*.78f*Size};
+        };
         const auto Slot=[&](const FArea& A,const FItem* I,int32 N,bool Open)
         {
             const bool Active=I && V.ActiveSlot==N;
@@ -446,7 +453,7 @@ namespace
                 const bool Weapon=I->Ammo.Capacity>0 || N==-1 && I->Cutout;
                 const float Alpha=Active ? 1.f : .55f;
                 if (I->Cutout)
-                    Fit(B,I->Cutout,{A.CX()-A.W*.42f,A.CY()-A.H*.39f,A.W*.84f,A.H*.78f},FLinearColor(1,1,1,Alpha));
+                    Fit(B,I->Cutout,WeaponRoom(A,I->bPistol),FLinearColor(1,1,1,Alpha));
                 else
                     Art(B,*I,{A.CX()-A.W*.37f,A.CY()-A.H*.37f,A.W*.74f,A.H*.74f});
                 if (Weapon && Active)
@@ -464,7 +471,7 @@ namespace
             else if (UTexture2D* Silhouette=N>=0 ? Ghost(N) : nullptr)
             {
                 const float Alpha=Open ? (N<2 ? .26f : .30f) : .15f;
-                const FArea Room=N<2 ? FArea{A.CX()-A.W*.42f,A.CY()-A.H*.39f,A.W*.84f,A.H*.78f} : FArea{A.CX()-17*U,A.CY()-17*U,34*U,34*U};
+                const FArea Room=N<2 ? WeaponRoom(A,N==1) : FArea{A.CX()-17*U,A.CY()-17*U,34*U,34*U};
                 Fit(B,Silhouette,Room,FLinearColor(1,1,1,Alpha));
             }
             else if (N>=0)
@@ -570,7 +577,8 @@ namespace
             B.Panel(A.X,A.Y,A.W,A.H,Paint(0xffffff,.07f),3*S);
             Outline(B,A,Gold,2*S,3*S);
         }
-        const float WShare=bSlot ? .82f : .84f, HShare=bSlot ? .70f : .80f;
+        const float Size=I.bPistol ? PistolSize : 1.f;
+        const float WShare=(bSlot ? .82f : .84f)*Size, HShare=(bSlot ? .70f : .80f)*Size;
         const FArea Room{A.CX()-A.W*WShare*.5f,A.CY()-A.H*HShare*.52f,A.W*WShare,A.H*HShare};
         if (I.Cutout) Fit(B,I.Cutout,Room,FLinearColor::White);
         else Art(B,I,Room,false);

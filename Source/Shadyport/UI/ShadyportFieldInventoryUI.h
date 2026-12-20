@@ -46,6 +46,8 @@ namespace ShadyportFieldInventoryUI
         bool bMissionCase=false;
         // Weapons only: the transparent cutout drawn in the closed hotbar instead of the loot card.
         UTexture2D* Cutout=nullptr;
+        // Pistols only: their cutout is drawn smaller in the tiles and the hotbar, so they never look bigger than a rifle.
+        bool bPistol=false;
         FShadyportAmmoCard Ammo{};
         int32 UtilityIndex=INDEX_NONE;
         // Seconds until this item can be used again (cocaine doses). Zero hides the countdown.

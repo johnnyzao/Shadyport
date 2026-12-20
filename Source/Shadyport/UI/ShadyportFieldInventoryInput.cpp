@@ -63,6 +63,7 @@ namespace
         }
         if (IsUtility(Item.Kind)) Result.UtilityIndex=Item.Kind-UtilityBase;
         if (IsWeapon(Item.Kind)) Result.Cutout=HotbarCutout(Item.Kind-WeaponBase);
+        Result.bPistol=IsPistol(Item.Kind);
         return Result;
     }
 
