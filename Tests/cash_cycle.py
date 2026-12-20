@@ -1,0 +1,100 @@
+"""Exercise the cash table in a rendered standalone PÃ¡tio session.
+
+Run with: python Tools/Testar.py -n 1 -- Tests/cash_cycle.py --capture
+"""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import winreg
+
+from shadyport_output import OUTPUT
+
+
+ROOT = OUTPUT.parent
+PROJECT = ROOT / "Shadyport.uproject"
+PATIO = "/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit"
+EXPECTED = [
+    (1, 500000, 50000, 50),
+    (2, 550000, 0, 50),
+    (3, 500000, 50000, 50),
+    (4, 0, 550000, 0),
+    (5, 25000, 0, 3),
+    (6, 0, 25000, 0),
+    (7, 10000, 0, 1),
+    (8, 0, 10000, 0),
+    (9, 5000, 0, 1),
+    (10, 0, 5000, 0),
+]
+
+
+def find_engine():
+    if engine := os.environ.get("UE_ROOT"):
+        return Path(engine)
+    version = json.loads(PROJECT.read_text(encoding="utf-8-sig"))["EngineAssociation"]
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, rf"SOFTWARE\EpicGames\Unreal Engine\{version}") as key:
+        return Path(winreg.QueryValueEx(key, "InstalledDirectory")[0])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine-root", type=Path, help="Override the Unreal Engine installation")
+    parser.add_argument("--skin", action="store_true", help="Record the visible body every frame for amplitudes.py and pele.py")
+    parser.add_argument("--capture", action="store_true", help="Save full and partial table screenshots")
+    parser.add_argument("--timeout", type=int, default=240, help="Unreal process timeout in seconds")
+    args = parser.parse_args()
+    if not os.environ.get("SHADYPORT_TESTAR"):
+        parser.error("Use python Tools/Testar.py -n 1 -- Tests/cash_cycle.py")
+    try:
+        editor = (args.engine_root or find_engine()) / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
+    except OSError as error:
+        parser.error(f"Cannot find Unreal Engine: {error}")
+    if not editor.is_file():
+        parser.error(f"Missing editor: {editor}")
+
+    output = OUTPUT / "cash-cycle"
+    output.mkdir(parents=True, exist_ok=True)
+    run = Path(tempfile.mkdtemp(prefix="run-", dir=output))
+    log = run / "cash-cycle.log"
+    command = [
+        str(editor), str(PROJECT), PATIO, "-game", "-CashProbe",
+        "-unattended", "-nosplash", "-nop4", "-NoSound", "-NoLiveCoding", "-NoAnalytics",
+        "-NoCrashDialog", "-NoSteam", "-NoSaveConfig", "-multiprocess", "-NoAssetRegistryCacheWrite", "-forcelogflush", "-RenderOffscreen",
+        "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
+        "-windowed", "-ResX=1280", "-ResY=720", "-ExecCmds=t.MaxFPS 60",
+        f"-abslog={log}", f"-UserDir={run / 'user'}",
+    ]
+    if args.skin:
+        command.extend(["-PoseDrawn", "-PoseEveryFrame", f"-CashProbeSkin={run}"])
+    if args.capture:
+        command.append(f"-CashProbeShots={run}")
+    print(f"Cash cycle output: {run}", flush=True)
+    try:
+        result = subprocess.run(command, cwd=ROOT, timeout=args.timeout,
+                                creationflags=subprocess.CREATE_NO_WINDOW)
+    except subprocess.TimeoutExpired as error:
+        raise SystemExit(f"Unreal timed out after {args.timeout}s. See {log}") from error
+
+    contents = log.read_text(encoding="utf-8-sig", errors="replace") if log.is_file() else ""
+    samples = re.findall(r"CASH_PROBE CHECK step=(\d+) table=(\d+) pocket=(\d+) pile=(\d+)", contents)
+    actual = [tuple(map(int, sample)) for sample in samples]
+    deltas = [int(value) for value in re.findall(r"CASH_TRANSFER delta=(-?\d+)", contents)]
+    expected_deltas = [50000] * 11 + [-50000] * 11 + [25000, -25000, 10000, -10000, 5000, -5000]
+    if (result.returncode or "CASH_PROBE PASS" not in contents or "CASH_PROBE FAIL" in contents
+            or actual != EXPECTED or deltas != expected_deltas):
+        raise SystemExit(f"Cash cycle failed (Unreal exit {result.returncode}, checkpoints {actual}, "
+                         f"deltas {deltas}). See {log}")
+    if args.capture:
+        for name in ("full-table.png", "partial-table.png"):
+            shot = run / name
+            if not shot.is_file() or not shot.stat().st_size:
+                raise SystemExit(f"Missing screenshot {shot}")
+    print("PASS PÃ¡tio cash cycle: 550,000, 25,000, 10,000 and 5,000 in both directions")
+
+
+if __name__ == "__main__":
+    main()

@@ -5,6 +5,7 @@
 #include "ShadyportGesto10.h"
 #include "ShadyportMotionPlayer.h"
 #include "ShadyportFreeArm.h"
+#include "ShadyportCashCadence.h"
 #include "ShadyportSkinClearance.h"
 #include "ShadyportBodyMesh.generated.h"
 
@@ -120,6 +121,7 @@ private:
     TBitArray<> ShootTracked;
     FQuat ShootRoot=FQuat::Identity;
     FShadyportFreeArm FreeArm;
+    ShadyportCashCadence::FGripSurface CashSurface;
     FShadyportSkinClearance SkinClearance;
     // Hip turn the one-handed carry follows, eased.
     double CarryStanceYaw=0.;

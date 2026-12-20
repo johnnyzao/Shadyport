@@ -1,4 +1,5 @@
 #include "ShadyportHUD.h"
+#include "ShadyportText.h"
 #include "ShadyportGuild.h"
 #include "Misc/ScopeExit.h"
 #include "ShadyportHomeMode.h"
@@ -358,6 +359,12 @@ void AShadyportHUD::DrawHUD()
     {
         ShadyportStore::Show(*Menu);
         return;
+    }
+    if (Menu && Menu->bCashNear && !bMenu)
+    {
+        const FString Pattern=ShadyportText::Show(TEXT("Table {0}   |   Available {1}   |   E Deposit   R Withdraw"));
+        Board.Label(FString::Format(*Pattern,{Menu->CashBalance,Menu->PocketCash()}),CX,Height-168,17,Ivory,590,true);
+        if (!Menu->bCashHome) Board.Label(TEXT("T  Add 50,000 practice credits"),CX,Height-144,15,Ivory,360,true);
     }
     if (auto* Home=World->GetAuthGameMode<AShadyportHomeMode>())
     {

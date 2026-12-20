@@ -557,8 +557,15 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
         const FKey& Key=Args.Key;
         if (Args.Event==IE_Released)
             if (auto* Voice=FindComponentByClass<UShadyportVoiceComponent>()) Voice->Release(Key);
+        if (Args.Event==IE_Released) CashKey(Key,Args.Event);
         if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
+        if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
+            Args.Event==IE_Pressed && CashKey(Key,Args.Event))
+        {
+            MenuKeys.Add(Key);
+            return true;
+        }
         // Consume each wheel notch before hotbar shortcuts or remapped actions see it.
         if (Runner && (Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown) && Runner->ScopeView())
         {

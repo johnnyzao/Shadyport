@@ -37,6 +37,7 @@ class AShadyportCharacter : public ACharacter
     GENERATED_BODY()
 public:
     AShadyportCharacter(const FObjectInitializer& ObjectInitializer);
+    bool CashGrip(FTransform& WorldCentre,float& HeightCm,float& Weight,bool& TwoHands) const;
     int32 VisiblePack=0;
     virtual void Landed(const FHitResult& Hit) override;
     virtual void PostNetReceiveLocationAndRotation() override;

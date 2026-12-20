@@ -13,6 +13,7 @@
 #include "ShadyportCity.h"
 #include "ShadyportEstaleiro.h"
 #include "ShadyportPlateMotion.h"
+#include "ShadyportCashCadence.h"
 #include "ShadyportWearPack.h"
 #include "ShadyportCarryStudy.h"
 #include "ShadyportRunnerAppearance.h"
@@ -281,13 +282,21 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (bStreet) UpdateStreet(Local);
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
-        if (Identity && VisiblePack!=Identity->MarketPack)
+        // A withdrawal at the home desk can start without an equipped backpack.
+        // Borrow the same visual only, without modifying inventory or player state.
+        const bool bWithdraw=Local && ShadyportCashCadence::Phase(*this)>=0.;
+        const uint8 Equipped=Identity ? Identity->MarketPack : 0;
+        const uint8 DisplayPack=bWithdraw && !Equipped ? uint8(ShadyportTrade::Bica) : Equipped;
+        if ((Identity || bWithdraw) && VisiblePack!=DisplayPack)
         {
-            ShadyportWearPack::Apply(this,Identity->MarketPack);
-            VisiblePack=Identity->MarketPack;
-            if (Local && VisiblePack && FootAudio.Started)
+            ShadyportWearPack::Apply(this,DisplayPack);
+            VisiblePack=DisplayPack;
+            if (Local && Equipped && FootAudio.Started)
                 FootAudio.Play(this,FShadyportFootAudio::Pack);
         }
+        if (bWithdraw)
+            if (auto* Duffel=FindComponentByClass<UShadyportDuffelPart>(); Duffel && Duffel->GetComponentTickInterval()>0)
+                Duffel->SetComponentTickIntervalAndCooldown(0.f);
         if (Local) ShadyportRunnerAppearance::Atelier(Eyes.Get());
     }
     const double Now=Clock();
@@ -516,7 +525,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
         Body->SetUpCarry(bGun && !bSliding && !bRagdoll && !HasCase() && Action!=2,Dt);
     }
     // The weapon comes back once the runner is up again, not while still on one knee.
-    const bool bStow=Downed() || Tumbling() || bReviving || CastChecked<UShadyportBodyMesh>(GetMesh())->IsRising(Clock()+.15);
+    const auto* CashOwner=Cast<AShadyportPlayerController>(GetController());
+    const bool bStow=(CashOwner && CashOwner->CashWeight>0) || Downed() || Tumbling() || bReviving || CastChecked<UShadyportBodyMesh>(GetMesh())->IsRising(Clock()+.15);
     UpdateConsume(Carry);
     // Keep the weapon on the sling during Arco. Restore the canonical socket on
     // every exit, including a shot, damage, an item switch or a live A/B change.

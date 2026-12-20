@@ -27,6 +27,7 @@ namespace ShadyportCity
 
     struct FBase : ShadyportTrade::Kit
     {
+        int32 TableCash=0;
         int32 Hauls=0, Arrests=0, Deliveries=0;
         bool Load();
         bool Decode(const FString& Data);

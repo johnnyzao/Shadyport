@@ -377,6 +377,7 @@ void AShadyportCharacter::UpdateClearance(FRotator Look)
 }
 void AShadyportCharacter::StartFire()
 {
+    if (const auto* OwnerPC=Cast<AShadyportPlayerController>(Controller); OwnerPC && OwnerPC->CashDirection) return;
     if (const auto* PC=Cast<AShadyportPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FShadyportBlockShop::EmptyHands(*this)) return;
     if (Utility)
@@ -563,6 +564,8 @@ bool AShadyportCharacter::HasCase() const
 void AShadyportCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (IsLocallyControlled() && GetNetMode()==NM_Standalone)
+        if (auto* LocalPC=Cast<AShadyportPlayerController>(Controller)) LocalPC->CashTick(*this);
     UpdateScopeZoom(DeltaSeconds);
     if (HasAuthority() && GetNetMode()!=NM_Standalone) ShadyportRewind::Record(this);
 #if !UE_BUILD_SHIPPING

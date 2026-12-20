@@ -59,7 +59,7 @@ bool ShadyportCity::FBase::Decode(const FString& Data)
     if (Data.Len()>130) return false;
     TArray<FString> Values;
     Data.ParseIntoArray(Values,TEXT(","),false);
-    if (Values.Num()!=4 && Values.Num()!=9) return false;
+    if (Values.Num()!=4 && Values.Num()!=9 && Values.Num()!=10) return false;
     FBase Next;
     int32* Fields[]={&Next.Credits,&Next.Hauls,&Next.Arrests,&Next.Deliveries,&Next.Owned,&Next.Pack,&Next.Vest};
     for (int32 I=0;I<Values.Num();++I)
@@ -72,6 +72,11 @@ bool ShadyportCity::FBase::Decode(const FString& Data)
             if (V>ShadyportTrade::Limit) return false;
             *Fields[I]=int32(V);
         }
+        else if (I==9)
+        {
+            if (V>ShadyportTrade::Limit) return false;
+            Next.TableCash=int32(V);
+        }
         else (I==7 ? Next.Carry : Next.Reserve)=uint64(V);
     }
     if (!Next.Check()) return false;
@@ -82,9 +87,10 @@ bool ShadyportCity::FBase::Decode(const FString& Data)
 FString ShadyportCity::FBase::Encode() const
 {
     FString Data=FString::Printf(TEXT("%d,%d,%d,%d"),Credits,Hauls,Arrests,Deliveries);
-    if (Owned || Carry || Reserve)
+    if (Owned || Carry || Reserve || TableCash)
         Data+=FString::Printf(TEXT(",%d,%d,%d,%llu,%llu"),Owned,Pack,Vest,
             static_cast<unsigned long long>(Carry),static_cast<unsigned long long>(Reserve));
+    if (TableCash) Data+=FString::Printf(TEXT(",%d"),TableCash);
     return Data;
 }
 

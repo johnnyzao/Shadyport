@@ -1,4 +1,7 @@
 // European Portuguese (pt-PT). Left: the English text used in the source. Right: what the player reads.
+{TEXT("Table {0}   |   Available {1}   |   E Deposit   R Withdraw"),TEXT("Mesa {0}   |   Disponível {1}   |   E Depositar   R Levantar")},
+{TEXT("T  Add 50,000 practice credits"),TEXT("T  Adicionar 50 000 créditos de treino")},
+{TEXT("Cash transfer failed"),TEXT("Falha na transferência de dinheiro")},
 {TEXT("Finishes"),TEXT("Acabamentos")},
 {TEXT("Finish sets"),TEXT("Conjuntos de acabamentos")},
 {TEXT("Save set"),TEXT("Guardar conjunto")},
