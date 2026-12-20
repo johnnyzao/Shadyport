@@ -5,8 +5,8 @@ $temp=New-Item -ItemType Directory -Path (Join-Path $root ('output/test-'+[guid]
 try {
     python -B (Join-Path $PSScriptRoot 'test_layout.py') -v
     if($LASTEXITCODE){throw 'Project layout test failed'}
-    python -B (Join-Path $PSScriptRoot 'test_baia.py') -v
-    if($LASTEXITCODE){throw 'Map or audio test failed'}
+    python -B (Join-Path $PSScriptRoot 'test_base_sounds.py') -v
+    if($LASTEXITCODE){throw 'Base sound test failed'}
     python -B (Join-Path $PSScriptRoot 'test_shadyport_sfx.py') -v
     if($LASTEXITCODE){throw 'Barro mate sound tests failed'}
     $binary=Join-Path $temp.FullName 'rules.exe'

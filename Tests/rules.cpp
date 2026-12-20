@@ -785,16 +785,17 @@ extern "C" int RunTests()
         CHECK(CanContinueUse(Estiva,true,0.) && !CanContinueUse(Estiva,true,1.) && !CanContinueUse(Estiva,false,0.));
         for (int Id=Fonte;Id<Count;++Id)
         {
+            if (!Valid(Id)) { CHECK(!CanContinueUse(Id,true,0.) && !Price[Id]); continue; }
             CHECK(CanContinueUse(Id,false,950.));
             CHECK(CanContinueUse(Id,true,1200.));
         }
         CHECK(!CanContinueUse(Lota,true,10.) && !CanContinueUse(Vigia,false,0.));
         CHECK(CanContinueUse(Vigia,true,560.) && !CanContinueUse(Ribeira,true,600.));
-        CHECK(!Walk(Lota) && !Walk(Dobra) && Walk(Vigia) && Walk(Ribeira));
+        CHECK(!Walk(Lota) && !Walk(Pills) && Walk(Vigia) && Walk(Ribeira));
         Kit PlateStock;
         PlateStock.Owned=1<<Bica;
         PlateStock.Pack=Bica;
-        CHECK(Stack(Plate)==5 && Stack(Dobra)==5 && Stack(Pills)==5 && Stack(Posto)==3 && Stack(Estiva)==3 && Stack(Cocaine)==10 && Stack(Seringa)==1);
+        CHECK(Stack(Plate)==5 && Stack(Posto)==3 && Stack(Estiva)==3 && Stack(Cocaine)==10 && Stack(Seringa)==1 && Stack(Pills)==5);
         // Five plates fill one space and the sixth opens another. Three goods leave room for a single stack.
         PlateStock.Credits=6*Price[Plate];
         for (int I=0;I<5;++I) CHECK(Order(PlateStock,Plate,3)==Ok && PlateStock.Used()==1);
@@ -826,6 +827,7 @@ extern "C" int RunTests()
         for (int Id=Bica;Id<Count;++Id)
         {
             Kit Sample;
+            if (!Valid(Id)) { CHECK(Order(Sample,Id,0)==Invalid); continue; }
             Sample.Credits=Price[Mareta]+Price[Id]-1;
             CHECK(Order(Sample,Mareta,0)==Ok);
             if (Id==Mareta) continue;
@@ -838,10 +840,10 @@ extern "C" int RunTests()
         Kit Packed;
         Packed.Credits=200000;
         CHECK(Order(Packed,Mareta,0)==Ok && Order(Packed,Lota,0)==Ok);
-        for (int J=0;J<10;++J) CHECK(Order(Packed,Dobra,0)==Ok);
+        for (int J=0;J<10;++J) CHECK(Order(Packed,Pills,0)==Ok);
         CHECK(Packed.Used()==2);
         const int Saved=Packed.Credits;
-        CHECK(Order(Packed,Dobra,0)==Full && Packed.Credits==Saved);
+        CHECK(Order(Packed,Pills,0)==Full && Packed.Credits==Saved);
         CHECK(Order(Packed,Turno,7)==Full && !Packed.Has(Turno) && Packed.Vest==Lota);
         CHECK(Order(Packed,Giro,7)==Full && !Packed.Has(Giro) && Packed.Pack==Mareta);
         CHECK(Packed.Credits==Saved && Packed.Check());

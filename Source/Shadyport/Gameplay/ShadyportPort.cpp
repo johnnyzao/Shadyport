@@ -1,4 +1,5 @@
 ﻿#include "ShadyportPort.h"
+#include "ShadyportMaps.h"
 
 #include "ShadyportCity.h"
 #include "ShadyportRoads.h"
@@ -17,12 +18,11 @@ namespace
     const FName PortDressingTag(TEXT("ShadyportPortDressing"));
     const FBox QuayZone(FVector(15000, -175, 45), FVector(15500, 175, 180));
 
-    void AddSign(AActor* Owner, const FVector& Position, const TCHAR* Label, float Size)
+    void AddSign(AActor* Owner, const FTransform& At, const FVector& Position, const TCHAR* Label, float Size)
     {
         auto* Text = NewObject<UTextRenderComponent>(Owner);
         Text->SetupAttachment(Owner->GetRootComponent());
-        Text->SetRelativeLocation(Position);
-        Text->SetRelativeRotation(FRotator(0, 180, 0));
+        Text->SetRelativeLocationAndRotation(At.TransformPosition(Position), FRotator(0, At.Rotator().Yaw + 180, 0));
         Text->SetHorizontalAlignment(EHTA_Center);
         Text->SetVerticalAlignment(EVRTA_TextCenter);
         Text->SetTextRenderColor(FColor(255, 241, 220));
@@ -32,14 +32,23 @@ namespace
     }
 }
 
-FVector ShadyportPort::Destination()
+FVector ShadyportPort::Destination(const UWorld* World, const FVector& Near)
 {
-    return FVector(15250, 0, 95);
+    const FVector Lane(15250, 0, 95);
+    FVector Best = ShadyportMaps::Quay(World, 0).TransformPosition(Lane);
+    for (int32 I = 1; I < ShadyportMaps::Counters(World); ++I)
+    {
+        const FVector Other = ShadyportMaps::Quay(World, I).TransformPosition(Lane);
+        if (FVector::DistSquared(Near, Other) < FVector::DistSquared(Near, Best)) Best = Other;
+    }
+    return Best;
 }
 
-bool ShadyportPort::AtQuay(const FVector& Position)
+bool ShadyportPort::AtQuay(const UWorld* World, const FVector& Position)
 {
-    return QuayZone.IsInsideOrOn(Position);
+    for (int32 I = 0; I < ShadyportMaps::Counters(World); ++I)
+        if (QuayZone.IsInsideOrOn(ShadyportMaps::Quay(World, I).InverseTransformPosition(Position))) return true;
+    return false;
 }
 
 void ShadyportPort::Build(UWorld* World)
@@ -61,6 +70,8 @@ void ShadyportPort::Build(UWorld* World)
     Root->RegisterComponent();
 
     TMap<FName, UMaterialInterface*> Materials;
+    // Authored once in Bay coordinates, then stood wherever this map has a shop or a quay.
+    FTransform At;
     auto Block = [&](const FVector& Center, const FVector& Size, const TCHAR* Color, bool bSolid = false)
     {
         auto* Mesh = NewObject<UStaticMeshComponent>(Owner);
@@ -69,8 +80,7 @@ void ShadyportPort::Build(UWorld* World)
         // to a floor the server cannot resolve, and every move gets corrected.
         Mesh->SetMobility(EComponentMobility::Static);
         Mesh->SetupAttachment(Root);
-        Mesh->SetRelativeLocation(Center);
-        Mesh->SetRelativeScale3D(Size / 100.0);
+        Mesh->SetRelativeTransform(FTransform(At.GetRotation(), At.TransformPosition(Center), Size / 100.0));
         Mesh->SetStaticMesh(Cube);
         Mesh->SetCollisionProfileName(bSolid ? FName(TEXT("BlockAll")) : FName(TEXT("NoCollision")));
         Mesh->SetGenerateOverlapEvents(false);
@@ -108,47 +118,28 @@ void ShadyportPort::Build(UWorld* World)
         }
         Part(-7,0,232,25,535,64,TEXT("petrol"));
         Part(-21,0,203,3,535,6,Tint);
-        AddSign(Owner,Floor+FVector(-22,0,234),Caption,34);
+        AddSign(Owner,At,Floor+FVector(-22,0,234),Caption,34);
         Part(-13,0,119,30,58,27,TEXT("ink"));
         Part(-29,0,121,3,46,16,TEXT("mint"));
     };
+    for (int32 I = 0; I < ShadyportMaps::Counters(World); ++I)
+    {
+    At = ShadyportMaps::Shop(World, I);
     Counter(ShadyportCity::Market,TEXT("TIDE HOUSE"),TEXT("mint"));
-    Counter(ShadyportCity::Raids[0],TEXT("FABRIC SHOP"),TEXT("terracotta"));
-    Counter(ShadyportCity::Raids[1],TEXT("JEWELRY STORE"),TEXT("salmon"));
+    At = ShadyportMaps::Quay(World, I);
     // A ground-level delivery lane and a separate counter on the paved quay.
     Block({15488,420,50},{86,210,100},TEXT("petrol"),true);
     Block({15488,420,104},{96,222,10},TEXT("mint"));
     Block({15580,420,210},{22,265,80},TEXT("petrol"));
-    AddSign(Owner,{15565,420,210},TEXT("SELL"),36);
+    AddSign(Owner,At,{15565,420,210},TEXT("SELL"),36);
     Block({15300,420,0.7},{245,235,1},TEXT("mint"));
     for (const double Side : {-1.0, 1.0})
     {
         Block({15250,Side*175,0.7},{500,10,1},TEXT("mint"));
         Block({15250,Side*265,181},{34,34,362},TEXT("petrol"));
         Block({15230,Side*265,312},{12,274,90},TEXT("petrol"));
-        AddSign(Owner,{15222,Side*265,315},TEXT("LOADING DOCK"),31);
+        AddSign(Owner,At,{15222,Side*265,315},TEXT("LOADING DOCK"),31);
     }
 
-    // Bollard study (Assets/Ambientes/Foz/Modelos/Estudos/CabecoPolyHaven): Poly Haven
-    // finish to the west, Barro mate to the east, outside the delivery lane.
-    for (const auto& [Side, Variant] : {TPair<double, const TCHAR*>(-1.0, TEXT("PolyHaven")),
-                                        TPair<double, const TCHAR*>(1.0, TEXT("BarroMate"))})
-    {
-        for (const TCHAR* Part : {TEXT(""), TEXT("_Base")})
-        {
-            const FString Path = FString::Printf(
-                TEXT("/Game/Shadyport/Ambientes/Estudos/CabecoPolyHaven/SM_Cabeco_%s_SM_Cabeco_%s%s.SM_Cabeco_%s_SM_Cabeco_%s%s"),
-                Variant, Variant, Part, Variant, Variant, Part);
-            auto* Study = LoadObject<UStaticMesh>(nullptr, *Path);
-            if (!Study) continue;
-            auto* Mesh = NewObject<UStaticMeshComponent>(Owner);
-            Mesh->SetupAttachment(Root);
-            Mesh->SetRelativeLocation({15500, Side * 620, 16});
-            Mesh->SetStaticMesh(Study);
-            Mesh->SetCollisionProfileName(TEXT("BlockAll"));
-            Mesh->SetGenerateOverlapEvents(false);
-            Mesh->SetCanEverAffectNavigation(false);
-            Mesh->RegisterComponent();
-        }
     }
 }

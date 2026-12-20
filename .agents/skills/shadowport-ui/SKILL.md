@@ -13,6 +13,8 @@ Executa `python scripts/catalogo.py inventario` a partir desta pasta. Sem argume
 
 Para exploração, mostra até três imagens existentes relevantes com a origem e explica que elemento reutilizarias de cada uma. Se a escolha já estiver documentada, segue-a. Para definir ou rever direção artística ou gerar ou atualizar previews, se o pedido vier do Codex, aplica primeiro a regra de autorização explícita e delegação ao Astra 6.3 do AGENTS.md do jogo. Em comparações autorizadas, mantém conteúdo, estado e resolução iguais nas cinco propostas e separa a versão anterior. Segue a base Estaleiro 07 e as regras de captura Unreal.
 
+Depois do catálogo, se faltar um padrão de navegação ou leitura, aplica a [consulta do Estúdio](../../../Docs/Regras/Estudio.md#referências-externas). Usa Game UI Database para fluxos, Game Accessibility Guidelines para legibilidade e controlos ou Easings para transições.
+
 ## Aplicar e verificar
 
 - Identifica a tarefa do jogador, os dados reais, a ação principal e as formas de sair. Localiza o código que desenha o ecrã e o que recebe o input. Confirma que estão ativos antes de editar.

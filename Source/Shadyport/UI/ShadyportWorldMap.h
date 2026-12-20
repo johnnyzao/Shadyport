@@ -10,11 +10,11 @@ struct FGeometry;
 
 // Mapa do mundo, proposta 03 · Tático (output/mapa-mundo-1214/#tatico).
 // Relevo procedimental igual ao da preview, com grelha hexagonal e nevoeiro de guerra
-// fora dos dois locais conhecidos: a Baía e a minha base (terreno vazio).
+// fora dos locais conhecidos: a Marina, Porto/Gaia e a minha base (terreno vazio).
 namespace ShadyportWorldMap
 {
-    enum EPlace : int32 { Bay, Home, PlaceCount };
-    enum class EResult { None, Close, EnterBay, EnterHome };
+    enum EPlace : int32 { Marina, Home, Twin, PlaceCount };
+    enum class EResult { None, Close, EnterMarina, EnterHome, EnterTwin };
 
     constexpr int32 Width = 1280, Height = 640;
 

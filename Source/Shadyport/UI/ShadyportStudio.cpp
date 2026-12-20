@@ -504,9 +504,9 @@ namespace ShadyportStudio
         }
         // In the order of the shop. The originals are the approved pieces of Assets/Equipamento.
         constexpr const TCHAR* Models[]={TEXT("Lota"),TEXT("Barra"),TEXT("Turno"),TEXT("Cabrestante"),TEXT("Azulejo"),
-            TEXT("Fonia"),TEXT("Navegante"),TEXT("Macaco"),TEXT("Cantaro"),TEXT("Penso"),TEXT("Lata"),TEXT("Socorro"),TEXT("Bule")};
+            TEXT("Fonia"),TEXT("Navegante"),TEXT("Macaco"),TEXT("Cantaro"),TEXT(""),TEXT("Lata"),TEXT("Socorro"),TEXT("Bule")};
         const int32 At=Id-Lota;
-        if (At<0 || At>=UE_ARRAY_COUNT(Models)) return {};
+        if (!Valid(Id) || At<0 || At>=UE_ARRAY_COUNT(Models)) return {};
         return Mesh(FString::Printf(TEXT("/Game/Shadyport/Equipamento/SM_%s.SM_%s"),Models[At],Models[At]));
     }
 

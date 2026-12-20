@@ -17,3 +17,4 @@ BAY={'Body':(0,0,0)}
 for side in (-1,1):
     for key,x,z in [('base',140,78),('rod',140,116.5)]:
         BAY[key+str(side)]=(x,side*45,z)
+

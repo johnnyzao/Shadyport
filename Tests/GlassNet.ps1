@@ -30,7 +30,7 @@ try {
     if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "Port $Port busy" }
     $dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/glass-net-'+[guid]::NewGuid().ToString('N')))).FullName
     Write-Output $dir
-    Start-DamagePeer server "/Game/Shadyport/Maps/Baia -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
+    Start-DamagePeer server "/Game/Shadyport/Maps/PortoGaia -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
     $end=(Get-Date).AddSeconds(180)
     do {
         Start-Sleep -Seconds 1

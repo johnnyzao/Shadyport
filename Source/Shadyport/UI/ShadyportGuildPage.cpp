@@ -9,6 +9,7 @@
 #include "Engine/GameInstance.h"
 #include "HAL/PlatformProcess.h"
 #include "Kismet/GameplayStatics.h"
+#include "ShadyportMaps.h"
 
 using namespace ShadyportGuildPage;
 
@@ -288,8 +289,8 @@ void AShadyportGallery::GuildGo()
     ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Fire,true);
     if (S.SquadLeader==Guild->PlayerId)
     {
-        Status=TEXT("Opening the Bay for your squad…");
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/Baia"),true,TEXT("listen")+Options);
+        Status=TEXT("Opening Porto/Gaia for your squad…");
+        UGameplayStatics::OpenLevel(this,FName(ShadyportMaps::TwinPath),true,TEXT("listen")+Options);
     }
     else
     {

@@ -1,5 +1,8 @@
 """Pátio da Foz. One Windows Development process per visitor, localhost only."""
 import argparse
+import json
+import os
+import sys
 import re
 import shutil
 import socket
@@ -236,6 +239,9 @@ if __name__ == "__main__":
     parser.add_argument("--pictures", type=capture_directory)
     parser.add_argument("--solo", action="store_true")
     args = parser.parse_args()
+    if not os.environ.get("SHADYPORT_TESTAR"):
+        sys.exit(subprocess.call([sys.executable, "-B", ROOT / "Tools/Testar.py",
+                                  "-n", "1" if args.solo else "4", "--", __file__, *sys.argv[1:]]))
     app = args.executable.resolve()
     if not app.is_file():
         parser.error(f"Executável do jogo em falta: {app}")
@@ -246,7 +252,24 @@ if __name__ == "__main__":
         args.pictures.mkdir(parents=True, exist_ok=True)
     OUTPUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUTPUT, prefix="patio-net-") as folder:
-        if args.solo:
-            solo(app, Path(folder))
-        else:
-            exercise(app, Path(folder), args.port, args.pictures)
+        try:
+            if args.solo:
+                solo(app, Path(folder))
+            else:
+                exercise(app, Path(folder), args.port, args.pictures)
+        except Exception as exc:
+            evidence = OUTPUT / "qa" / Path(folder).name
+            try:
+                evidence.mkdir(parents=True)
+                (evidence / "failure.json").write_text(json.dumps({
+                    "command": [sys.executable, "-B", *sys.argv], "error": repr(exc),
+                    "cwd": str(Path.cwd()), "executable": str(app)
+                }, indent=2), encoding="utf-8")
+                for log in Path(folder).glob("*.log"):
+                    with log.open("rb") as stream:
+                        stream.seek(max(0, log.stat().st_size - 128 * 1024))
+                        (evidence / log.name).write_bytes(stream.read())
+                print("Failure evidence:", evidence)
+            except OSError as problem:
+                print("Could not save evidence:", problem)
+            raise

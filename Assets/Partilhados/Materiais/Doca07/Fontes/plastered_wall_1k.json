@@ -1,0 +1,28 @@
+{
+  "maps": {
+    "basecolor": {
+      "file": "basecolor.jpg",
+      "original": "plastered_wall_diff_1k.jpg"
+    },
+    "normal": {
+      "file": "normal.jpg",
+      "original": "plastered_wall_nor_gl_1k.jpg"
+    },
+    "height": {
+      "file": "height.png",
+      "original": "plastered_wall_disp_1k.png"
+    },
+    "roughness": {
+      "file": "roughness.jpg",
+      "original": "plastered_wall_rough_1k.jpg"
+    }
+  },
+  "size_m": [
+    1.9999996423721313,
+    1.9999996423721313
+  ],
+  "license": "CC0 1.0",
+  "page": "https://polyhaven.com/a/plastered_wall",
+  "id": "polyhaven:plastered_wall",
+  "resolution": "1k"
+}

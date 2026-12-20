@@ -1,4 +1,6 @@
 #include "ShadyportCharacter.h"
+#include "ShadyportMaps.h"
+#include "Heists/Security/HeistSecurity.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
 #include "ShadyportPlate.h"
@@ -265,6 +267,7 @@ float AShadyportCharacter::SprintSpeed() const
 {
     const auto* User=Cast<AShadyportPlayerController>(Controller);
     const auto* State=GetWorld()->GetGameState();
+    if (User && User->HasHeistGold()) return ShadyportFps::Pace(0);
     return ShadyportFps::Pace(1)*(User && State && User->CocaineUntil>State->GetServerWorldTimeSeconds() ? 1.15f : 1.f);
 }
 float AShadyportCharacter::ApplyPaceLimit(uint8 Mode)
@@ -615,7 +618,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     CarHoldTick();
     auto* PC=Cast<AShadyportPlayerController>(Controller);
     if (PC && IsLocallyControlled() && PC->Trading() && (!OnFootNow() ||
-        (PC->bShop && !ShadyportCity::AtCounter(GetActorLocation(),ShadyportCity::Market))))
+        (PC->bShop && !ShadyportMaps::AtMarket(GetWorld(),GetActorLocation()))))
         PC->TradeMenu(false,false);
 #if !UE_BUILD_SHIPPING
     if (IsLocallyControlled() && HasAuthority() && PC && !PC->SettingsOpen())
@@ -684,7 +687,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     }
     if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);
     UpdateLowMove();
-    UpdateFacing();
+    if (const auto* DeskPC=Cast<AShadyportPlayerController>(Controller); !DeskPC || !DeskPC->CashWeight) UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
     {
         if (HasAuthority()) UpdateClearance(IsBot() ? AimBot.Rotation() : GetBaseAimRotation());
@@ -754,7 +757,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     if (bRunDown && !bShiftHeld) bRecoveredRun=bShiftHeld=true;
     if (!bRunDown && bRecoveredRun) bRecoveredRun=bShiftHeld=false;
     bSlowHeld=PC && !PC->SettingsOpen() && ShadyportKeys::Down(PC,EShadyportAction::Slow);
-    const bool bTriggerBlocked=bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || ReloadUntil || Now<EquipUntil ||
+    const bool bTriggerBlocked=(PC && PC->HasHeistGold()) || bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || ReloadUntil || Now<EquipUntil ||
         ShadyportTrade::Wear(Consuming) || (Identity && Identity->Profile==ShadyportCity::Civil) || (PC && PC->SettingsOpen());
     // A sprint key still held takes over again once the shots and their held pose are over.
     if (bTriggerBlocked || (!bFiring && !bPressPending && !BurstLeft && Now-LastShotAt>=ShadyportFps::ShotHold))
@@ -841,6 +844,7 @@ void AShadyportCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 S
 
 void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side,uint16 Seen)
 {
+    if (const auto* Carrier=Cast<AShadyportPlayerController>(Controller); Carrier && Carrier->HasHeistGold()) return;
     if (Utility || FShadyportBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
@@ -849,6 +853,7 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
     UpdateClearance(View);
     if (bTucked) return;
     ShieldUntil=0;
+    if (auto* Shooter=Cast<AShadyportPlayerController>(Controller)) Shooter->CancelUseOnShot(*this);
     const auto& Pattern=ShadyportFps::Patterns[DesignIndex()];
     if (Pattern.Trigger==ShadyportFps::ETrigger::Burst)
     {
@@ -959,6 +964,7 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
         Caldeira::Cut(GetWorld(),Start,Contact);
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
+        if (auto* SiteSecurity=Cast<AHeistSecurity>(Surface)) SiteSecurity->Shot(*this,Hit);
         if (auto* Enemy=Cast<AShadyportCharacter>(Surface))
         {
             if (ShadyportRewind::Testing())
@@ -1023,6 +1029,7 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
 
 void AShadyportCharacter::ClientFeedback_Implementation(bool bCleared)
 {
+    Feedback.ArmorRemaining=false;
     bLastCleared=bCleared;
     bHeadMarker=false;
     if (bCleared)

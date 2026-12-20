@@ -26,11 +26,27 @@ public:
 
     UPROPERTY(Replicated)
     FString Title;
+    UPROPERTY(ReplicatedUsing=OnRep_Furniture)
+    int32 FurnitureIndex=INDEX_NONE;
+    UPROPERTY(ReplicatedUsing=OnRep_Furniture)
+    int32 HeistSite=INDEX_NONE;
+    UPROPERTY(ReplicatedUsing=OnRep_Furniture)
+    uint8 FurnitureState=0;
+    UPROPERTY(Replicated)
+    double OpeningUntil=0;
+    UPROPERTY(ReplicatedUsing=OnRep_Furniture)
+    bool bAlertLight=false;
+    void SetAlertLight(bool Enabled);
+    bool bDrilling=false;
+    void SetFurnitureState(uint8 State);
     UPROPERTY(ReplicatedUsing=OnRep_Kind)
     uint8 Kind=House;
     TArray<FShadyportFieldItem> Stock;
 
 private:
+    UFUNCTION()
+    void OnRep_Furniture();
+    TArray<TWeakObjectPtr<UStaticMeshComponent>> FurnitureParts;
     UPROPERTY()
     TObjectPtr<UStaticMeshComponent> Mesh;
     UFUNCTION()

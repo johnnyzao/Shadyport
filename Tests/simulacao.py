@@ -24,7 +24,7 @@ def check(pattern, seconds=30):
 def run():
     if b.args.capture:
         b.args.capture.mkdir(parents=True, exist_ok=True)
-    b.start("thief", "/Game/Shadyport/Maps/Baia?Admin?Simulacao?Profile=1", "-multiprocess",
+    b.start("thief", "/Game/Shadyport/Maps/PortoGaia?Admin?Simulacao?Profile=1", "-multiprocess",
             render=bool(b.args.executable or b.args.capture))
     b.wait("thief", "SHADYPORT_BLOCK bots=8 cars=3", 600)
     check("job=1 ride=0 paused=0")

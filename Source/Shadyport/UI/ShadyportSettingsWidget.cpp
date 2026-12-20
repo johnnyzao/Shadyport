@@ -1,4 +1,5 @@
 #include "ShadyportSettingsWidget.h"
+#include "ShadyportMaps.h"
 #include "ShadyportConnection.h"
 #include "ShadyportGameState.h"
 #include "ShadyportHUDViews.h"
@@ -33,7 +34,8 @@ int32 UShadyportSettingsWidget::NativePaint(const FPaintArgs& Args,const FGeomet
     if (!PC || !PC->SettingsOpen()) return Layer;
     const auto Prefs=PC->MatchPrefs();
     const auto* State=GetWorld() ? GetWorld()->GetGameState<AShadyportGameState>() : nullptr;
-    const FString Status=State && State->Block ? FString(TEXT("Rivermouth Yard")) : FString(TEXT("Open Bay"));
+    const FString Status=State && State->Block ? FString(TEXT("Rivermouth Yard")) :
+        FString(TEXT("Open city"));
     Out.PushClip(FSlateClippingZone(Geometry));
     Layer=ShadyportSettingsPanel::Paint({PC->Settings(),Prefs,Status,true},Geometry,Out,Layer);
     Out.PopClip();

@@ -45,7 +45,7 @@ public:
     // Back to an entrance. A runner who is still alive keeps health, plates, knock and supplies:
     // only a death or an explicit practice restart (bNewLife) begins a new life.
     void ResetRunner(AShadyportCharacter* Player,bool bNewLife=false);
-    void Eliminate(AShadyportCharacter* Victim);
+    void Eliminate(AShadyportCharacter* Victim,bool bArrest=false);
     // Health reached zero from damage: knocked when a squad mate stands or the runner carries a syringe.
     void Fall(AShadyportCharacter* Victim);
     // Knocked squad mates die when nobody in the squad stands any more.

@@ -1,4 +1,5 @@
 #include "ShadyportConsume.h"
+#include "ShadyportMedkit.h"
 #include "HAL/IConsoleManager.h"
 #include "ShadyportPlateMotion.h"
 #include "ShadyportTradeRules.h"
@@ -74,7 +75,6 @@ EGesture For(int32 Item)
     switch (Item)
     {
     case Plate: return EGesture::Plate;
-    case Dobra: return EGesture::Wrap;
     case Cocaine: return EGesture::Snort;
     case Fonte: return EGesture::Drink;
     case Conserva: return EGesture::Eat;
@@ -87,14 +87,67 @@ EGesture For(int32 Item)
     }
 }
 
+bool ShotCancels(int32 Item) { return Item==ShadyportTrade::Plate || Item==ShadyportTrade::Posto; }
+
 float Progress(double Start,double End,double Now)
 {
     return End>Start ? FMath::Clamp(float((Now-Start)/(End-Start)),0.f,1.f) : 1.f;
 }
 
-static TAutoConsoleVariable<int32> PlateVariant(TEXT("Shadyport.PlateB"),0,
-    TEXT("Plate gesture: 0 original, 1 Arco."));
-bool PlateB() { return PlateVariant.GetValueOnAnyThread()!=0; }
+static TAutoConsoleVariable<int32> PlateVariant(TEXT("Shadyport.PlateB"),2,
+    TEXT("Plate gesture: 0 original, 1 Arco, 2 Palma."));
+bool PlateB() { return PlateVariant.GetValueOnAnyThread()==1; }
+bool PlatePalma() { return PlateVariant.GetValueOnAnyThread()==2; }
+
+constexpr double StowSeconds=.28, SeatSeconds=1.64, DrawSeconds=.2;
+
+bool HasBeats(int32 Item)
+{
+    using namespace ShadyportTrade;
+    return (Item==Plate && PlatePalma()) || (Item==Posto && ShadyportMedkit::KitOmbro()) ||
+        Item==Estiva || Item==Cocaine || Wear(Item);
+}
+
+double StowTime(int32 Item) { return Item==ShadyportTrade::Cocaine ? .4 : StowSeconds; }
+
+EBeat GestureBeat(int32 Item,double Start,double End,double Now)
+{
+    if (!HasBeats(Item) || Now>=End) return EBeat::Hands;
+    return Now<Start+StowTime(Item) ? EBeat::Stow : Now>=End-DrawSeconds ? EBeat::Draw : EBeat::Hands;
+}
+
+float HandProgress(int32 Item,double Start,double End,double Now)
+{
+    if (!HasBeats(Item)) return Progress(Start,End,Now);
+    if (Item==ShadyportTrade::Posto)
+    {
+        // Seconds of the 5 s clip: both latches are shut at 4.54 and the case is away before 4.9.
+        constexpr double Shut=4.54, Away=4.9, Treat=.885;
+        const double At=FMath::Clamp((Now-Start-StowSeconds)/FMath::Max(.1,End-Start-StowSeconds-DrawSeconds),0.,1.);
+        return float((At<Treat ? Shut*At/Treat : FMath::Lerp(Shut,Away,(At-Treat)/(1.-Treat)))/5.);
+    }
+    const double Age=Now-Start;
+    if (Item==ShadyportTrade::Cocaine)
+    {
+        // The sniff keeps its second, 1.2 of the 3.2 s clip. The study spends its first .45 s on the plain run:
+        // it starts after that, so the hand goes from the holster straight to the bag, at the recorded pace.
+        const double Scale=(End-Start)/3.2, Nose=1.2*Scale;
+        const double At=Age<Nose ? FMath::Lerp(.42,1.2,FMath::Clamp((Age-StowTime(Item))/FMath::Max(.05,Nose-StowTime(Item)),0.,1.)) : Age/Scale;
+        return FMath::Clamp(float(At/3.2),0.f,1.f);
+    }
+    if (Item!=ShadyportTrade::Plate)
+    {
+        const double At=FMath::Clamp((Age-StowSeconds)/FMath::Max(.1,End-Start-StowSeconds-DrawSeconds),0.,1.);
+        if (Item!=ShadyportTrade::Estiva) return float(At);
+        // Seconds of the 6 s repair: the approach and the way out keep their pace and the five strokes give the time.
+        // Assets/Partilhados/Audio/GestoArma/montar.py follows the same clock.
+        constexpr double First=.96, Last=5.17, Reach=.92/5.52, Leave=4.72/5.52;
+        return float((At<Reach ? First*At/Reach : At<Leave ? FMath::Lerp(First,Last,(At-Reach)/(Leave-Reach)) :
+            FMath::Lerp(Last,6.,(At-Leave)/(1.-Leave)))/6.);
+    }
+    const double At=Age<SeatSeconds ? FMath::Max(0.,Age-StowSeconds)*SeatSeconds/(SeatSeconds-StowSeconds) : Age;
+    return Progress(Start,End,Start+At);
+}
 
 FArc PlateArc(float Phase)
 {
@@ -141,6 +194,13 @@ float Blend(double Start,double End,double Now)
     return float(FMath::SmoothStep(0.,In,Now-Start)*(1.-FMath::SmoothStep(End-Out,End,Now)));
 }
 
+float HandBlend(int32 Item,double Start,double End,double Now)
+{
+    return HasBeats(Item) ? float(FMath::SmoothStep(0.,.22,Now-Start-StowTime(Item))) : Blend(Start,End,Now);
+}
+
+double ShotPause(int32 Item) { return HasBeats(Item) && !ShotCancels(Item) ? ShotHold+StowTime(Item) : ShotHold; }
+
 FBody Body(EGesture Gesture,float Phase,double Age)
 {
     FBody Out;
@@ -176,16 +236,6 @@ FBody Body(EGesture Gesture,float Phase,double Age)
         Out.RightGrip=K.RightGrip;
         Out.RightFingers=FVector(K.RFx,K.RFy,K.RFz);
         Out.LeftFingers=FVector(K.LFx,K.LFy,K.LFz);
-        break;
-    }
-    case EGesture::Wrap:
-    {
-        // The left forearm crosses the body; the right hand winds the bandage round it.
-        const double Turn=2.*PI*2.2*Age;
-        Out.Left=FVector(5.f,30.f,-27.f);
-        Out.Right=Out.Left+FVector(-13.f,8.f*float(FMath::Cos(Turn)),8.f*float(FMath::Sin(Turn)));
-        Out.Bow=9.f;
-        Out.RightFingers=FVector(1,0,0);
         break;
     }
     case EGesture::Drink:
@@ -313,13 +363,6 @@ FView View(EGesture Gesture,float Phase,double Age)
         Out.Turn=FRotator(K.VPitch,K.VYaw,K.VRoll);
         break;
     }
-    case EGesture::Wrap:
-    {
-        const double Turn=2.*PI*2.2*Age;
-        Out.Offset=FVector(0,-5.f+2.5f*float(FMath::Cos(Turn)),8.f+2.5f*float(FMath::Sin(Turn)));
-        Out.Turn=FRotator(-6.f,10.f*float(FMath::Cos(Turn)),18.f*float(FMath::Sin(Turn)));
-        break;
-    }
     case EGesture::Drink:
     {
         const float Raise=Ease(0.f,.38f,Phase)*(1.f-Ease(.82f,1.f,Phase));
@@ -410,7 +453,6 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
         Holder->SetRelativeLocationAndRotation(FVector(2,-4,6)-Turn.RotateVector(Bounds.GetCenter()*Scale),Turn);
         return true;
     }
-    case Dobra:    Look={Round,TEXT("M_foam"),FVector(.06,.06,.08),FVector(2,0,3),FRotator(0,0,90)}; break;
     case Cocaine:
         // The approved "Do bolso" bag (4 x 5 cm, zip on +Z), pinched by its top corner. On the body
         // UpdateConsume moves it each frame to the hand_r place recorded from the study (Cheirar.bin).

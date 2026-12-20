@@ -1,4 +1,7 @@
 #include "ShadyportCity.h"
+#include "ShadyportMaps.h"
+#include "Heists/ShadyportHouse.h"
+#include "Heists/Missions/HeistMissions.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
 #include "ShadyportGameMode.h"
@@ -37,6 +40,7 @@ void AShadyportPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProp
     DOREPLIFETIME(AShadyportPlayerController,FieldExternal);
     DOREPLIFETIME(AShadyportPlayerController,FieldTitle);
     DOREPLIFETIME(AShadyportPlayerController,FieldSubtitle);
+    DOREPLIFETIME(AShadyportPlayerController,FieldContainerCells);
     DOREPLIFETIME(AShadyportPlayerController,FieldOwnerTag);
     DOREPLIFETIME(AShadyportPlayerController,FieldOwner);
 }
@@ -128,15 +132,23 @@ void AShadyportGameMode::CityAction(AShadyportCharacter* Player,int32 Choice)
     const auto Near=[&](FVector Point){return FVector::DistSquared(Here,Point)<=Reach*Reach;};
     if (PS->Profile==Civil && Choice==0)
     {
-        if (!bParcel && Near(Block ? FShadyportBlock::Dispatch : Dispatch))
+        if (!bParcel && Near(Block ? FShadyportBlock::Dispatch : ShadyportMaps::Dispatch(GetWorld())))
         {
+            if (!Block)
+                for (TActorIterator<AShadyportHouse> It(GetWorld());It;++It)
+                    if (It->SiteId==36 && It->SiteStatus==2)
+                    {
+                        Notify(TEXT("Bank counter closed during alarm"));
+                        return;
+                    }
             bParcel=true;
             Notify(TEXT("Package picked up   /   Deliver to the dock"));
         }
-        else if (bParcel && Near(Block ? FShadyportBlock::Depot : Depot))
+        else if (bParcel && Near(Block ? FShadyportBlock::Depot : ShadyportMaps::Depot(GetWorld(),Here)))
         {
+            auto* Board=!Block && PC ? PC->FindComponentByClass<UHeistMissions>() : nullptr;
+            if (!Board || !Board->DeliverParcel()) Credit(Civil);
             bParcel=false;
-            Credit(Civil);
         }
         return;
     }
@@ -180,16 +192,33 @@ void AShadyportGameMode::CityAction(AShadyportCharacter* Player,int32 Choice)
                 It->CityNotice(TEXT("Civilian report   /   Last position marked"));
                 ++Receivers;
             }
+            if (Receivers && !Block && PC)
+                if (auto* Board=PC->FindComponentByClass<UHeistMissions>()) Board->Reported(Suspect);
             Notify(Receivers ? TEXT("Report sent to the police") : TEXT("No officers on duty"));
         }
         else
         {
+            if (!Block && PC)
+                if (const auto* Other=Cast<AShadyportPlayerController>(Suspect->GetController()))
+                {
+                    const int32 Value=Other->Goods().Value()+Other->FieldLootValue(false);
+                    UHeistMissions::Arrested(PC,Suspect,Value);
+                    // Only goods that ClearJob is about to confiscate can enter evidence.
+                    for (TActorIterator<AShadyportHouse> It(GetWorld());It;++It)
+                        if (It->SiteId==35)
+                        {
+                            for (const auto& Item:Other->SeizablePack())
+                                if (!Item.bPersonal && ShadyportFieldGrid::IsValuable(Item.Kind) &&
+                                    It->AddEventLoot(0,Item.Kind,Item.Count)) break;
+                            break;
+                        }
+                }
             const bool Seized=Holder.Get()==Suspect;
             ClearJob(Suspect);
             if (Seized) ResetBank();
             // An arrest is not an elimination for whoever knocked the suspect.
             Suspect->DownCredit={};
-            Eliminate(Suspect);
+            Eliminate(Suspect,true);
             if (auto* Other=Cast<AShadyportPlayerController>(Suspect->GetController()))
                 Other->CityNotice(TEXT("Arrested   /   Loot seized, equipment kept"));
             if (PC) PC->ReportUntil=0;
@@ -268,7 +297,7 @@ void AShadyportGameMode::CityTick(float Dt)
     }
     BankTimeout=0;
     if (!Runner->OnFootNow() || !Runner->GetCharacterMovement()->IsMovingOnGround() ||
-        !(GS->Block ? GS->Block->Aboard(Runner->GetActorLocation()) : ShadyportPort::AtQuay(Runner->GetActorLocation())))
+        !(GS->Block ? GS->Block->Aboard(Runner->GetActorLocation()) : ShadyportPort::AtQuay(GetWorld(),Runner->GetActorLocation())))
     {
         if (Rules.Started>=0) { Rules.Started=-1; Publish(); }
         return;

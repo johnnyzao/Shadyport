@@ -55,7 +55,7 @@ void UShadyportFarol::NotifyActiveSoundCreated(FActiveSound& Sound)
         Name.StartsWith(TEXT("M12_Crouch_")) || Name.StartsWith(TEXT("M12_Slide_")))
         Voice.TrimDb=1.f;
     else if (Path.Contains(TEXT("/Laura1/")) || Name==TEXT("Series13_First")) Hold=1.050f;
-    else if (Name==TEXT("Equip") || Name.StartsWith(TEXT("M12_Equip_")) || Name==TEXT("Hurt") || Path.Contains(TEXT("/Recorte09/"))) Hold=.380f;
+    else if (Name==TEXT("Equip") || Name.StartsWith(TEXT("M12_Equip_")) || Name==TEXT("Hurt") || Path.Contains(TEXT("/Recorte09/")) || Path.Contains(TEXT("/PlacaKit/")) || Name.StartsWith(TEXT("Colete_"))) Hold=.380f;
     else if (Name.StartsWith(TEXT("PlacaV1_")) || Name==TEXT("Direto11_body_01") || Name==TEXT("Cinema10_head_01") ||
         Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Purchase") || Name==TEXT("Ping") || Name==TEXT("Chime"))
         Hold=.105f;

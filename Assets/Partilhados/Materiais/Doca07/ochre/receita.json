@@ -1,0 +1,12 @@
+{
+  "maps": "flat",
+  "size": 1024,
+  "layers": [
+    {
+      "name": "ochre",
+      "textures": "sources/ochre",
+      "height_normal": 2
+    }
+  ],
+  "height_normal_strength": 0.0
+}

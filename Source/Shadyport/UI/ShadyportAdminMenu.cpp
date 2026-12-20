@@ -1,6 +1,7 @@
 #include "ShadyportAdminMenu.h"
 #include "ShadyportPremiumStore.h"
 #include "../Commerce/ShadyportLocalCommerce.h"
+#include "ShadyportHeistAdmin.h"
 #include "ShadyportHomeMode.h"
 #include "Farm/ShadyportFarmStore.h"
 #include "ShadyportBlockShop.h"
@@ -94,6 +95,8 @@ namespace
     {
         if (Entry.Kind==FShadyportAdminMenu::LocalEconomy)
             return Entry.Index>=Skin ? TEXT("Unlock and equip") : TEXT("Use");
+        if (Entry.Kind == FShadyportAdminMenu::TestAction && Entry.Index >= ShadyportHeistAdmin::Open)
+            return ShadyportHeistAdmin::Verb(Entry.Index);
         if (Entry.Kind == FShadyportAdminMenu::TestAction) return TEXT("Use");
         if (Entry.Kind == FShadyportAdminMenu::CashStack || Entry.Kind == FShadyportAdminMenu::AmmoStack ||
             Entry.Kind == FShadyportAdminMenu::PouchItem) return TEXT("Add");
@@ -200,6 +203,7 @@ FString FShadyportAdminMenu::TakeHit(AShadyportCharacter& Runner)
 void FShadyportAdminMenu::RefreshCatalog()
 {
     Items.Reset();
+    bObjectsReady = false;
 
     // 1. Weapons (Estaleiro) — automatically reflects every registered design, once per rarity it can have,
     //    best first. Index packs the design in the low byte and the rarity above it (see WeaponOf/RarityOf).
@@ -221,6 +225,7 @@ void FShadyportAdminMenu::RefreshCatalog()
     // 3. Gear & Shop items (ShadyportTrade) — automatically reflects every registered pack, vest, utility and consumable.
     for (int32 Id = ShadyportTrade::Bica; Id < ShadyportTrade::Count; ++Id)
     {
+        if (!ShadyportTrade::Valid(Id)) continue;
         const TCHAR* KindLabel = Id <= ShadyportTrade::Calafate ? TEXT("Backpack") :
             Id <= ShadyportTrade::Ribeira ? TEXT("Vest") :
             Id <= ShadyportTrade::Norteiro ? TEXT("Utility") : TEXT("Consumable");
@@ -281,6 +286,7 @@ void FShadyportAdminMenu::RefreshCatalog()
         const FString Icon=FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_%s_5"),Product.Weapon);
         Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
     }
+    ShadyportHeistAdmin::Append(Items);
     Filter();
 }
 
@@ -315,7 +321,8 @@ void FShadyportAdminMenu::LoadObjects()
 
 void FShadyportAdminMenu::Filter()
 {
-    if (Tab == Objects) LoadObjects();
+    if (!bHeists && Tab == Objects) LoadObjects();
+    const int32 Category = bHeists ? CategoryCount + Tab : Tab;
     Visible.Reset();
     // The search reads the name and the line under it, in English and in the player's language.
     const FString Wanted = Plain(Query);
@@ -324,7 +331,7 @@ void FShadyportAdminMenu::Filter()
         return Plain(Text).Contains(Wanted) || Plain(ShadyportText::Show(Text)).Contains(Wanted);
     };
     for (int32 I = 0; I < Items.Num(); ++I)
-        if (Items[I].Category == Tab && (Wanted.IsEmpty() || Says(Items[I].Name) || Says(Items[I].Detail))) Visible.Add(I);
+        if (Items[I].Category == Category && (Wanted.IsEmpty() || Says(Items[I].Name) || Says(Items[I].Detail))) Visible.Add(I);
     Row = Visible.IsEmpty() ? 0 : FMath::Clamp(Row, 0, Visible.Num() - 1);
 }
 
@@ -437,6 +444,11 @@ void FShadyportAdminMenu::Execute(AShadyportPlayerController& PC, AShadyportChar
         }
         Status=ShadyportSC::ResultText(Result);
         ShadyportSfx::Menu(&PC,ShadyportSfx::EMenu::Latch);
+        return;
+    }
+    if (Entry.Kind == TestAction && Entry.Index == ShadyportHeistAdmin::Open)
+    {
+        SwitchCatalog(PC, true);
         return;
     }
 #if UE_BUILD_DEVELOPMENT
@@ -599,21 +611,21 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
 
     case CashStack:
         if (Entry.Index <= 0) return;
-        if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the Bay or the test zone.");
+        if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the city or the test zone.");
         else Status = PC.GrantFieldCash(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %d cr"), Entry.Index) :
             FString(TEXT("No space in backpack"));
         break;
 
     case AmmoStack:
         if (Entry.Index < 0 || Entry.Index >= ShadyportFieldGrid::AmmoCount) return;
-        if (!PC.FieldReady()) Status = TEXT("Ammunition needs the backpack of the Bay or the test zone.");
+        if (!PC.FieldReady()) Status = TEXT("Ammunition needs the backpack of the city or the test zone.");
         else Status = PC.GrantFieldAmmo(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
             FString(TEXT("No space in backpack"));
         break;
 
     case PouchItem:
         if (Entry.Index < 0 || Entry.Index >= ShadyportFieldGrid::PouchCount) return;
-        if (!PC.FieldReady()) Status = TEXT("The pouch needs the backpack of the Bay or the test zone.");
+        if (!PC.FieldReady()) Status = TEXT("The pouch needs the backpack of the city or the test zone.");
         else Status = PC.GrantFieldPouch(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
             FString(TEXT("No space in backpack"));
         break;
@@ -635,6 +647,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
                 Status = Runner.Armor ? TEXT("Vest hit.") : TEXT("Armor depleted.");
             }
         }
+        else ShadyportHeistAdmin::Apply(*this, PC, Runner, Entry.Index, SpawnPointInFront);
         break;
 
     case BuiltInProp:
@@ -665,6 +678,15 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
         break;
     }
+}
+
+void FShadyportAdminMenu::SwitchCatalog(const AShadyportPlayerController& PC, bool bEnter)
+{
+    bHeists = bEnter;
+    bTyping = false;
+    Query.Reset();
+    Tab = INDEX_NONE;
+    Choose(PC, bEnter ? 0 : int32(Testing));
 }
 
 void FShadyportAdminMenu::Choose(const AShadyportPlayerController& PC, int32 NextTab)
@@ -698,9 +720,10 @@ bool FShadyportAdminMenu::Type(const AShadyportPlayerController& PC, const FKey&
     Row = 0;
     Filter();
     // The item may live in another section.
-    for (int32 I = 1; I < CategoryCount && Visible.IsEmpty() && !Query.IsEmpty(); ++I)
+    const int32 Count = bHeists ? ShadyportHeistAdmin::TabCount : int32(CategoryCount);
+    for (int32 I = 1; I < Count && Visible.IsEmpty() && !Query.IsEmpty(); ++I)
     {
-        Tab = (Tab + 1) % CategoryCount;
+        Tab = (Tab + 1) % Count;
         Filter();
     }
     return true;
@@ -711,6 +734,7 @@ bool FShadyportAdminMenu::Input(AShadyportPlayerController& PC, const FKey& Key)
     auto* Runner = Cast<AShadyportCharacter>(PC.GetPawn());
     if (!Runner) { SetOpen(PC, false); return true; }
     if (bTyping && Type(PC, Key)) return true;
+    if (bHeists && Key == EKeys::Escape) { SwitchCatalog(PC, false); return true; }
 
     if (Key == EKeys::Escape || ShadyportKeys::Is(EShadyportAction::Admin, Key))
     {
@@ -721,7 +745,8 @@ bool FShadyportAdminMenu::Input(AShadyportPlayerController& PC, const FKey& Key)
     if (Key == EKeys::Tab)
     {
         const bool bBack = PC.IsInputKeyDown(EKeys::LeftShift) || PC.IsInputKeyDown(EKeys::RightShift);
-        Choose(PC, (Tab + CategoryCount + (bBack ? -1 : 1)) % CategoryCount);
+        const int32 Count = bHeists ? ShadyportHeistAdmin::TabCount : int32(CategoryCount);
+        Choose(PC, (Tab + Count + (bBack ? -1 : 1)) % Count);
         return true;
     }
     const int32 Before = Row;
@@ -733,7 +758,7 @@ bool FShadyportAdminMenu::Input(AShadyportPlayerController& PC, const FKey& Key)
     if (Key == EKeys::F) { bTyping = true; return true; }
     if (Key == EKeys::BackSpace)
     {
-        if (Tab==Economy) return true;
+        if (!bHeists && Tab==Economy) return true;
         ClearSpawned(PC);
         ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Latch);
         return true;
@@ -753,6 +778,7 @@ bool FShadyportAdminMenu::Input(AShadyportPlayerController& PC, const FKey& Key)
         switch (Hit.Zone)
         {
         case ShadyportStore::EZone::Back:
+            if (bHeists) { SwitchCatalog(PC, false); break; }
             SetOpen(PC, false);
             ShadyportSfx::Menu(&PC, ShadyportSfx::EMenu::Back);
             break;
@@ -769,10 +795,15 @@ bool FShadyportAdminMenu::Input(AShadyportPlayerController& PC, const FKey& Key)
 void FShadyportAdminMenu::Page(ShadyportStore::FPage& Out) const
 {
     Out.Title = TEXT("Item inventory");
-    Out.Corner = FString::Printf(TEXT("%d items   ·   %d spawned"), Items.Num(), SpawnedCount());
-    for (const TCHAR* Label : CategoryLabels) Out.Tabs.Add(Label);
+    Out.Corner = FString::Printf(TEXT("%d items   ·   %d spawned"), Visible.Num(), SpawnedCount());
+    if (bHeists)
+    {
+        Out.Title = TEXT("Heists");
+        for (const TCHAR* Label : ShadyportHeistAdmin::Labels) Out.Tabs.Add(Label);
+    }
+    else for (const TCHAR* Label : CategoryLabels) Out.Tabs.Add(Label);
     Out.Tab = Tab;
-    if (Tab==Economy)
+    if (!bHeists && Tab==Economy)
     {
         Out.Title=TEXT("Economy");
         Out.Corner=FString::Printf(TEXT("%d SC"),ShadyportSC::Get().Balance());
@@ -792,9 +823,16 @@ void FShadyportAdminMenu::Page(ShadyportStore::FPage& Out) const
             Out.Cards.Last().bEmpty=Id<0;
             if (Id>=0 && ShadyportSC::Get().Equipped(Id)) Out.Cards.Last().Mark=TEXT("Equipped");
         }
+        if (bHeists)
+        {
+            auto& Card = Out.Cards.Last();
+            Card.bEmpty = true;
+            if (Items[I].Category == ShadyportHeistAdmin::Sites ||
+                Items[I].Category == ShadyportHeistAdmin::Missions) Card.Mark = Items[I].Detail;
+        }
     }
     Out.Action = [this](int32 I) { return Visible.IsValidIndex(I) ? FString(Verb(Items[Visible[I]])) : FString(); };
-    if (Tab!=Economy)
+    if (bHeists || Tab!=Economy)
     {
         Out.Second = TEXT("Clear spawned  (Backspace)");
         Out.bSecondLive = SpawnedCount() > 0;

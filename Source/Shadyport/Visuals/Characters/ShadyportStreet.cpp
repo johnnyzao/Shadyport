@@ -121,10 +121,8 @@ namespace
             if (const int32 Parent=Ref.GetRawParentIndex(I); Parent!=INDEX_NONE) Space[I]*=Space[Parent];
         return Space;
     }
-    // The worn body copies the bones of SK_Ladrao, whose rest pose turns the hands by about 21° and the
-    // pelvis by about 6°. Rest every bone of the body at its own joint with the rotation of the matching
-    // SK_Ladrao bone: each part then moves from the rest it was modelled in and keeps its joint on the
-    // copied one, so the hands stay on the grip.
+    // Rest every bone of the worn body or garment at its own joint with the rotation of the matching
+    // leader bone so each part moves from the rest it was modelled in while staying locked to the leader.
     void Align(USkeletalMeshComponent& Rig,const USkeletalMeshComponent& Leader)
     {
         const auto* Mesh=Rig.GetSkeletalMeshAsset();

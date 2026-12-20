@@ -13,7 +13,7 @@
         bool bHold;
         const TCHAR* Shot;
     };
-    static const FCashProbeStep Steps[]={
+    static const FCashProbeStep Usual[]={
         // One pickup, four held in a row, two held from one end of the table to the other, a short table, the loose bundles and a refill.
         {false,-1,2050000,2100000,41,5,false,TEXT("one-taken.png")},
         {false,-1,1850000,2100000,37,5,true,nullptr},
@@ -22,6 +22,14 @@
         {false,15000,0,415000,0,2,false,TEXT("empty-table.png")},
         {true,-1,2050000,2515000,41,5,false,nullptr},
     };
+    static const FCashProbeStep Places[]={
+        {false,-1,2050000,2100000,41,5,false,nullptr},
+        {false,1250000,1200000,1300000,24,5,false,nullptr},
+        {false,1450000,1400000,1550000,28,5,false,nullptr},
+        {false,2050000,2000000,2200000,40,5,false,nullptr},
+    };
+    static const TArrayView<const FCashProbeStep> Steps=FParse::Param(FCommandLine::Get(),TEXT("CashProbePlaces"))
+        ? MakeArrayView(Places) : MakeArrayView(Usual);
     struct FCashProbeState
     {
         FString Shots,Skin;
@@ -75,6 +83,12 @@
         Runner.SetActorLocationAndRotation(ProbeDesk.TransformPosition(FVector(-65.,0.,PlayerLocal.Z)),
             FRotator(0.,Facing.Yaw,0.));
         SetControlRotation(Facing);
+        // The weapon goes to the left hand, so the right one picks up.
+        if (FParse::Param(FCommandLine::Get(),TEXT("CashProbeLeft")))
+        {
+            Press(EKeys::N,IE_Pressed);
+            Press(EKeys::N,IE_Released);
+        }
         Probe.bPositioned=true;
         Probe.Deadline=ProbeTime+30.;
         return;
@@ -91,6 +105,7 @@
         if (!bCashNear || FScreenshotRequest::IsScreenshotRequested()) return;
         if (Probe.Step==0)
         {
+            if (ProbeTime<Probe.Deadline-29.) return; // Let the weapon settle in its hand.
             if (CashBalance!=CashDeskSim::Cap || PocketCash() || CashPile->GetInstanceCount()!=CashDeskSim::Slots)
             {
                 Fail(TEXT("the practice table must start full and the pocket empty"));
@@ -139,8 +154,8 @@
         const double Phase=ShadyportCashCadence::Phase(Runner);
         if (!Probe.Shots.IsEmpty() && Probe.Step==0 && !FScreenshotRequest::IsScreenshotRequested())
         {
-            constexpr double Beats[]={.38,.50,94./151.};
-            if (Probe.Capture<3 && Phase>=Beats[Probe.Capture])
+            constexpr double Beats[]={.08,.18,.27,.38,.47,.56,.70,.88};
+            if (Probe.Capture<8 && Phase>=Beats[Probe.Capture])
             {
                 const FString Filename=FString::Printf(TEXT("pickup-%d.png"),++Probe.Capture);
                 FScreenshotRequest::RequestScreenshot(Probe.Shots/Filename,false,false);
@@ -220,7 +235,7 @@
     ++Probe.Step;
     Probe.bStarted=false;
     Probe.Deadline=ProbeTime+5.;
-    if (Probe.Step==UE_ARRAY_COUNT(Steps))
+    if (Probe.Step==Steps.Num())
     {
         UE_LOG(LogTemp,Display,TEXT("CASH_PROBE PASS"));
         Probe.ExitAt=ProbeTime+.25;

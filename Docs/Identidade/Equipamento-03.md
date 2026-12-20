@@ -4,7 +4,7 @@
 
 [Comparar as mochilas](../../Assets/Equipamento/Revisao-03/index.html#mareta) · [Inventário e decisões](../../Assets/Equipamento/Revisao-03/inventario.csv) · [Kit do estúdio](../../Assets/Equipamento/Revisao-03/kit.zip) · [Revisão anterior](Equipamento-02.md)
 
-Em 12 de dezembro de 2026, o jogador aprovou a revisão 02 com um pedido de acabamento para as cinco mochilas. A ligadura Dobra mantém a versão aprovada. As cinco peças conservam as cores e a construção geral. **Antes** e **Agora** comparam as duas gerações no ângulo selecionado. As imagens são capturas do Unreal 5.9. O enquadramento adapta-se aos novos volumes, pelo que pode haver pequenas diferenças de escala aparente.
+Em 12 de dezembro de 2026, o jogador aprovou a revisão 02 com um pedido de acabamento para as cinco mochilas. A ligadura Dobra mantém a versão aprovada (saiu do jogo a 20 de dezembro de 2026). As cinco peças conservam as cores e a construção geral. **Antes** e **Agora** comparam as duas gerações no ângulo selecionado. As imagens são capturas do Unreal 5.9. O enquadramento adapta-se aos novos volumes, pelo que pode haver pequenas diferenças de escala aparente.
 
 | Modelo | Onde ver a diferença |
 | --- | --- |

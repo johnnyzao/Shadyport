@@ -104,7 +104,7 @@ Na Baía e na simulação da Doca 09, prime a roda do rato ou **Y** (predefiniç
 
 ### Reproduzir no Unreal 5.9
 
-A projeção comum fica em `ShadyportChart.h`, o desenho em `ShadyportBrumaHUD.cpp` e `ShadyportHUDViews.cpp`, a marcação em `ShadyportPings.cpp` e as teclas em `ShadyportKeys.cpp`. Para regenerar a carta, executar `python -B Tools/hud_baia.py --bruma` e depois o comando de importação histórico com `-BrumaChart`. A textura importada é `Content/Shadyport/Art/Barro/HUD/CartaBruma.uasset`.
+A projeção comum fica em `ShadyportChart.h`, o desenho em `ShadyportBrumaHUD.cpp` e `ShadyportHUDViews.cpp`, a marcação em `ShadyportPings.cpp` e as teclas em `ShadyportKeys.cpp`. A carta da Doca 09 está importada e o gerador dela saiu com a Baía antiga. Para as cartas das cidades, segue [Dois mapas de cidade](../BaiaAberta.md#dois-mapas-de-cidade). A textura importada é `Content/Shadyport/Art/Barro/HUD/CartaBruma.uasset`.
 
 Compilar ShadyportEditor Win64 DebugGame. Executar `Tests/HUD.ps1 -DebugGame -City -CaptureDirectory Bruma/Baia -Width 1600 -Height 900` para captar o HUD de referência. Executar `python -B Tests/bruma_pings.py` para a prova local em rede, com `--engine` se a instalação estiver noutro disco. Para os dez espaços da Doca 07, usar `Tests/Gallery.ps1 -DebugGame -Range -FixedStep -Fps 30 -Width 1600 -Height 900 -CaptureDirectory Bruma/Arsenal`. Cada captura abre no visor através de um endereço próprio.
 

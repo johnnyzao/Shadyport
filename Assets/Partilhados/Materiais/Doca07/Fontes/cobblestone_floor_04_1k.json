@@ -1,0 +1,28 @@
+{
+  "maps": {
+    "basecolor": {
+      "file": "basecolor.jpg",
+      "original": "cobblestone_floor_04_diff_1k.jpg"
+    },
+    "normal": {
+      "file": "normal.jpg",
+      "original": "cobblestone_floor_04_nor_gl_1k.jpg"
+    },
+    "roughness": {
+      "file": "roughness.jpg",
+      "original": "cobblestone_floor_04_rough_ao_1k.jpg"
+    },
+    "height": {
+      "file": "height.png",
+      "original": "cobblestone_floor_04_disp_1k.png"
+    }
+  },
+  "size_m": [
+    1.5,
+    1.5
+  ],
+  "license": "CC0 1.0",
+  "page": "https://polyhaven.com/a/cobblestone_floor_04",
+  "id": "polyhaven:cobblestone_floor_04",
+  "resolution": "1k"
+}

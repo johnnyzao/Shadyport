@@ -332,14 +332,14 @@ Preservado;Impacto de arma;Content/Shadyport/Audio/Stone.uasset;;;;40ec122f0c807
 Apoio V2;Entrada do MetaSound MS_Pulse;Content/Shadyport/Audio/Tap.uasset;Assets/Partilhados/Audio/ApoioV2/Tap.wav;0.16;Não;611f561c77d882b41104d8495a08e1319cf5b363ac9ada66df8cd5bc84b111ec
 Preservado;Disparo;Content/Shadyport/Audio/Vaga.uasset;;;;a195925a7f2cfb116c39fd3573d3854786fdc3a3add2f31fa0ae50585af30d77
 Preservado;Impacto de arma;Content/Shadyport/Audio/Wood.uasset;;;;f6a50c388a21984894a52aa4b77f73dca87298a6fe345e4ff63b0bc6cebc7315
-Preservado;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Alga.uasset;;;;209dc6a4f7722a43464a9c12400d59da71fd797688ce85b26f03a13f6b9ad533
+Caldeira;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Alga.uasset;Assets/Granadas/Caldeira/Audio/ElevenLabs-20261220/S_Alga.wav;3.48;Não;a15e125e5ba4be5ad963780db8c1fb2d5c82592d5ef30797fad096f4d37edb30
 Preservado;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Breu.uasset;;;;647702012b621dfb14c468f013be9fb302aa26d7d5322654b4be889ca833495a
 Preservado;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Corte.uasset;;;;6ffe36fc93d05662e47848378a28539ae8a5dfc36e0f7b5fc70271f4a03d9130
 Preservado;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Eco.uasset;;;;4a60aaa139d8df0ea7eddb2646c60a5caf109ac01cb11704f4d51233bf0d8ee2
 Preservado;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Farol.uasset;;;;220202e5f6aef5aae4e4abf54d0839494ed398d7c23d1254d8b8ed27b446e910
-Preservado;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Lume.uasset;;;;7ea19e8f1a206293b33559f5e4e9d29d7dd910eadb7e4de83d6324163e3bc006
-Preservado;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Nevoa.uasset;;;;5a2ba9e5bd5d434cb0cba819bc1a2060f3eaeab7b66c9b21360df49336608e4f
-Preservado;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Sismo.uasset;;;;11d95a2847c86754d1bd8c143c1858f8dbcc15bcc073fae4e5cf3e501f0a4e7b
+Caldeira;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Lume.uasset;Assets/Granadas/Caldeira/Audio/ElevenLabs-20261220/S_Lume.wav;1.24;Não;77e8daebed841f4ea9329cfe1524159677b61dbdbfe30c6c873d38eb27db0c58
+Caldeira;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Nevoa.uasset;Assets/Granadas/Caldeira/Audio/ElevenLabs-20261220/S_Nevoa.wav;3.48;Não;9e3759052e0db706a9230bc71d145f3e5ced4af17a5a337bb6f79217228d89d1
+Caldeira;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Sismo.uasset;Assets/Granadas/Caldeira/Audio/ElevenLabs-20261220/S_Sismo.wav;2.2;Não;f3446902428d857154b3a52d6604b95b8f5da2f50dff474b8d34e52cd81f9527
 Preservado;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Voo.uasset;;;;c576defce6fa561e649f515fbbdefbc4c3a222d77e51077c09cc2c86c38475af
 Apoio V3;Passo em piso duro 1;Content/Shadyport/Audio/ApoioV3/Hard1.uasset;Assets/Partilhados/Audio/ApoioV3/Hard1.wav;0.126;Não;370bb6f26fb5925bd5d4afb01d1eec553c8dad186400abda173f86150ebe50e9
 Apoio V3;Passo em piso duro 2;Content/Shadyport/Audio/ApoioV3/Hard2.uasset;Assets/Partilhados/Audio/ApoioV3/Hard2.wav;0.126;Não;e3055d5dc80852f43c286e5b791092749dcf76e9e9398253f9728a0512453fc1
@@ -388,15 +388,6 @@ Recorte 09;Conserva · 2 s · C;Content/Shadyport/Audio/Recorte09/Conserva_20_C.
 Recorte 09;Conserva · 2.5 s · A;Content/Shadyport/Audio/Recorte09/Conserva_25_A.uasset;Assets/Partilhados/Audio/Recorte09/Conserva_25_A.wav;2.5;Não;f6273dac1f65adea8fa0a427d40e50ad361284259b84e0e77a70df28ec7304c0
 Recorte 09;Conserva · 2.5 s · B;Content/Shadyport/Audio/Recorte09/Conserva_25_B.uasset;Assets/Partilhados/Audio/Recorte09/Conserva_25_B.wav;2.5;Não;9fe8889e3ecc7d42ed8b12ebc661a6bb49782227de9de3d0ff2898a34798dedc
 Recorte 09;Conserva · 2.5 s · C;Content/Shadyport/Audio/Recorte09/Conserva_25_C.uasset;Assets/Partilhados/Audio/Recorte09/Conserva_25_C.wav;2.5;Não;3c6e034bbc5e09fc9384fd9176a17858e9a0a9e1295724601381318c7f6ab831
-Recorte 09;Dobra · 1.5 s · A;Content/Shadyport/Audio/Recorte09/Dobra_15_A.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_15_A.wav;1.5;Não;510256fd6478ca97c12bd2783e0d50c6b7d64038b162a180c38bd4b1772764d0
-Recorte 09;Dobra · 1.5 s · B;Content/Shadyport/Audio/Recorte09/Dobra_15_B.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_15_B.wav;1.5;Não;18fa4245491ec5809eee47879ecf83258779623f076d17fdb7b15594064551ff
-Recorte 09;Dobra · 1.5 s · C;Content/Shadyport/Audio/Recorte09/Dobra_15_C.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_15_C.wav;1.5;Não;a8d11c2e208b79115e742e2d9429fc392f9ede6d546c8cb92c3b2836c0af0536
-Recorte 09;Dobra · 2 s · A;Content/Shadyport/Audio/Recorte09/Dobra_20_A.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_20_A.wav;2;Não;40a5b11ae1cf6899c3c2288c65a1f5b454ab02a9f747d58e570a05b4b1087343
-Recorte 09;Dobra · 2 s · B;Content/Shadyport/Audio/Recorte09/Dobra_20_B.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_20_B.wav;2;Não;ed56c9bf4818ff82601cb3f73132572f08bb6e19631c7c6c2ea936668f851edb
-Recorte 09;Dobra · 2 s · C;Content/Shadyport/Audio/Recorte09/Dobra_20_C.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_20_C.wav;2;Não;af3afff25537d64d10ffef9363d93b1347995906423b4de0f12ba8a4a922d222
-Recorte 09;Dobra · 2.5 s · A;Content/Shadyport/Audio/Recorte09/Dobra_25_A.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_25_A.wav;2.5;Não;cddf51cb160e28319fb378b002fc273a1da00bcdbdeb13d56ca7b072d55b416f
-Recorte 09;Dobra · 2.5 s · B;Content/Shadyport/Audio/Recorte09/Dobra_25_B.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_25_B.wav;2.5;Não;cc2491e1c8119500d53c0c295fddac8b8b9276f25726abdb459dd302fd3c509e
-Recorte 09;Dobra · 2.5 s · C;Content/Shadyport/Audio/Recorte09/Dobra_25_C.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_25_C.wav;2.5;Não;4158f3ec78c409bb9d34fa30f10f9d546f67949b19e0b62817e15bd84a75bd65
 Recorte 09;Estiva · 6 s · A;Content/Shadyport/Audio/Recorte09/Estiva_60_A.uasset;Assets/Partilhados/Audio/Recorte09/Estiva_60_A.wav;6;Não;0c73bfd75d4d4a12184b632f53faf6d455728ac7a63bd2799654e58ccbeece53
 Recorte 09;Estiva · 6 s · B;Content/Shadyport/Audio/Recorte09/Estiva_60_B.uasset;Assets/Partilhados/Audio/Recorte09/Estiva_60_B.wav;6;Não;b8088eebadbf80cdcdcc4bbfe7389105073ed6aae8075442f4870744af653a77
 Recorte 09;Estiva · 6 s · C;Content/Shadyport/Audio/Recorte09/Estiva_60_C.uasset;Assets/Partilhados/Audio/Recorte09/Estiva_60_C.wav;6;Não;404f89e177c6f7394c6802862cba92698e9a4c1c5ee5d27e91754a5c6aa98649
@@ -512,3 +503,25 @@ Movimento 12;Andar em areia 1;Content/Shadyport/Audio/Movimento12/M12_Walk_Sand_
 Movimento 12;Andar em areia 2;Content/Shadyport/Audio/Movimento12/M12_Walk_Sand_2.uasset;Assets/Partilhados/Audio/Movimento12/M12_Walk_Sand_2.wav;0.23;NÃ£o;7d93635099e264b118850acbeaf55f2dce6ec34f103685cd54f631d9e76cd8b1
 Movimento 12;Andar em areia 3;Content/Shadyport/Audio/Movimento12/M12_Walk_Sand_3.uasset;Assets/Partilhados/Audio/Movimento12/M12_Walk_Sand_3.wav;0.23;NÃ£o;7bb165c552586498dd1b73cf0a12d2fb31237784c6582fc46af82ee74827467d
 Movimento 12;Andar em areia 4;Content/Shadyport/Audio/Movimento12/M12_Walk_Sand_4.uasset;Assets/Partilhados/Audio/Movimento12/M12_Walk_Sand_4.wav;0.23;NÃ£o;1082cfd23bbb24e34a33e9b01f192ffd40efe7a26779f24e35a668ee3baaf1d5
+Caldeira;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Esforco.uasset;Assets/Granadas/Caldeira/Audio/ElevenLabs-20261220/S_Esforco_v2.wav;0.68025;Não;c3b6d28912ba4932770e6b7b610161d73fb81dd3b14c0795e4e1a8c98f8238f6
+Caldeira;Utilitários Caldeira;Content/Shadyport/Caldeira/S_Impacto.uasset;Assets/Granadas/Caldeira/Audio/ElevenLabs-20261220/S_Impacto_v2.wav;0.52;Não;fcad9ffd1f6aa8a4c5f14af1b330de883ab2cc2766fe0c6af912c7de6e465d85
+Placa e kit;Placa Palma · 2 s · A;Content/Shadyport/Audio/PlacaKit/Placa_20_A.uasset;Assets/Partilhados/Audio/PlacaKit/Placa_20_A.wav;2;Não;2e73ea1fddb26923a03a1febf3bc2a6e1b3633a05b645e89931ac1c541d4fbb2
+Placa e kit;Placa Palma · 2 s · B;Content/Shadyport/Audio/PlacaKit/Placa_20_B.uasset;Assets/Partilhados/Audio/PlacaKit/Placa_20_B.wav;2;Não;279822d2c9cea4dfbebd76a1730e7ed026248debf3828537e191d8922220f27a
+Placa e kit;Placa Palma · 2 s · C;Content/Shadyport/Audio/PlacaKit/Placa_20_C.uasset;Assets/Partilhados/Audio/PlacaKit/Placa_20_C.wav;2;Não;ad7aafd7051e2e32b5d26ced543d41ff3e43686f4dd7670b6684f1d5ccd332dd
+Placa e kit;Kit Ombro · 5 s · A;Content/Shadyport/Audio/PlacaKit/Kit_50_A.uasset;Assets/Partilhados/Audio/PlacaKit/Kit_50_A.wav;5;Não;31e27c2f1dd24acb8fbac0ba13066fea4d985a17bd610bee82233e0a30e2a2fb
+Placa e kit;Kit Ombro · 5 s · B;Content/Shadyport/Audio/PlacaKit/Kit_50_B.uasset;Assets/Partilhados/Audio/PlacaKit/Kit_50_B.wav;5;Não;3eb439542ba816100ef7a9014bdbd975dda5cf39101510df19f8886ad7885466
+Placa e kit;Kit Ombro · 5 s · C;Content/Shadyport/Audio/PlacaKit/Kit_50_C.uasset;Assets/Partilhados/Audio/PlacaKit/Kit_50_C.wav;5;Não;cdd59f3d2d79b537ff61125161c5eaf8e81c51f8e2a61acc4568ab2a1ac36088
+Placa e kit;Kit Ombro · 5,5 s · A;Content/Shadyport/Audio/PlacaKit/Kit_55_A.uasset;Assets/Partilhados/Audio/PlacaKit/Kit_55_A.wav;5,5;Não;b56f26887ad704ef5433a118cb411d3a5fa6b82a2fb92101527502c031e94937
+Placa e kit;Kit Ombro · 5,5 s · B;Content/Shadyport/Audio/PlacaKit/Kit_55_B.uasset;Assets/Partilhados/Audio/PlacaKit/Kit_55_B.wav;5,5;Não;9e4d0450fbd33f8564f7f18ad075eb2d580748d13a1ca61b098527f6d101d151
+Placa e kit;Kit Ombro · 5,5 s · C;Content/Shadyport/Audio/PlacaKit/Kit_55_C.uasset;Assets/Partilhados/Audio/PlacaKit/Kit_55_C.wav;5,5;Não;c7357b8dcb8da9efef9af13f1a74aacd11d5c99bb004733b2a72cdebb66e12b6
+Gesto e arma;Cocaína · 3,2 s · A;Content/Shadyport/Audio/GestoArma/Cocaine_32_A.uasset;Assets/Partilhados/Audio/GestoArma/Cocaine_32_A.wav;3,2;Não;4bcfb498175fd36de3d6604d4c51bd60dd0a98d8aea9f6fdf4bec88719b8c57e
+Gesto e arma;Cocaína · 3,2 s · B;Content/Shadyport/Audio/GestoArma/Cocaine_32_B.uasset;Assets/Partilhados/Audio/GestoArma/Cocaine_32_B.wav;3,2;Não;bb2fdbf0d0afc7d4cced10bb5832a5d58de3183dde820215137abc5252ef5495
+Gesto e arma;Colete · 2 s · A;Content/Shadyport/Audio/GestoArma/Colete_20_A.uasset;Assets/Partilhados/Audio/GestoArma/Colete_20_A.wav;2;Não;8c5934eef5dd310b8eb543e747a203597fe21f12a6227a402648d1b624d4573a
+Gesto e arma;Colete · 2 s · B;Content/Shadyport/Audio/GestoArma/Colete_20_B.uasset;Assets/Partilhados/Audio/GestoArma/Colete_20_B.wav;2;Não;6ca540fe98fd14eb24eaadb062d079164453207dca4eaf9373127097ce0705f3
+Gesto e arma;Colete · 2 s · C;Content/Shadyport/Audio/GestoArma/Colete_20_C.uasset;Assets/Partilhados/Audio/GestoArma/Colete_20_C.wav;2;Não;7bcb028fd251182d0786d5231829d4f6e53f5745689c0155eb92c0d044dbfcbb
+Gesto e arma;Reparação · 6 s · A;Content/Shadyport/Audio/GestoArma/Estiva_60_A.uasset;Assets/Partilhados/Audio/GestoArma/Estiva_60_A.wav;6;Não;8d57eedf0b9f5fc47af265d39ddbcbf3940528860afea31da5b37b3572840006
+Gesto e arma;Reparação · 6 s · B;Content/Shadyport/Audio/GestoArma/Estiva_60_B.uasset;Assets/Partilhados/Audio/GestoArma/Estiva_60_B.wav;6;Não;d083740d13f158a8028d44d8149fc834b810ac0d982134984e580563dd5c3362
+Gesto e arma;Reparação · 6 s · C;Content/Shadyport/Audio/GestoArma/Estiva_60_C.uasset;Assets/Partilhados/Audio/GestoArma/Estiva_60_C.wav;6;Não;b37de662cce17a0d36298cca266c450470f5986242eef0c69eefa7b7dba3d0c4
+Gesto e arma;Reparação · 6,5 s · A;Content/Shadyport/Audio/GestoArma/Estiva_65_A.uasset;Assets/Partilhados/Audio/GestoArma/Estiva_65_A.wav;6,5;Não;12cfdca6adb3665a7a0b9e5d13a3cc7a7d92f0d9d3e21119edd07a8e954bfada
+Gesto e arma;Reparação · 6,5 s · B;Content/Shadyport/Audio/GestoArma/Estiva_65_B.uasset;Assets/Partilhados/Audio/GestoArma/Estiva_65_B.wav;6,5;Não;9069b0bc1aac436bb307a7a3a84c9b5d1070c0c267abf66f86638313ed0e8ccb
+Gesto e arma;Reparação · 6,5 s · C;Content/Shadyport/Audio/GestoArma/Estiva_65_C.uasset;Assets/Partilhados/Audio/GestoArma/Estiva_65_C.wav;6,5;Não;fe097c9b107db17616182cbc1cfbb6405e9228e1ce5c34a2502a07800e755783

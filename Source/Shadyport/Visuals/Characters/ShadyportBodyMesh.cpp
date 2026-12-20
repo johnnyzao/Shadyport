@@ -1494,7 +1494,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         const auto* Movement=Runner->GetCharacterMovement();
         const double GroundOffset=Movement->IsMovingOnGround() ? -FMath::Clamp(double(Movement->CurrentFloor.GetDistanceToFloor()),0.,4.) : 0.;
         auto& Animated=GetEditableComponentSpaceTransforms();
-        bSampled=Motion.Apply(*Mesh,Animated,bMotionFree || bCash,GroundOffset);
+        bSampled=Motion.Apply(*Mesh,Animated,bMotionFree,GroundOffset);
         // No backwards crouch was authored. Keep the approved lift and redirect the swing.
         if (bSampled && Motion.BackwardLow>0. && Motion.Clip()==Gesto11::LowWalk)
         {
@@ -1666,7 +1666,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             if (bSupported) ShadyportFootFloor::Keep(Pose,Ref,FloorZ);
         }
     }
-    if (!bCash && !(bSampled && bMotionFree) && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
+    if (!(bSampled && bMotionFree) && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
         Runner->OnFootNow() && !IsSimulatingPhysics())
     {
         if (Upper>0. && (bSampled || Motion.Sample(*Mesh)))
@@ -1913,17 +1913,57 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         {
             auto& Pose=GetEditableComponentSpaceTransforms();
             const auto& Ref=Mesh->GetRefSkeleton();
-            const FQuat Fold(FVector::ForwardVector,FMath::DegreesToRadians(-64.*Runner->TuckBlend));
-            for (const auto& Arm : Arms)
+            // Fold across the chest before mirroring. The support hand follows the final weapon transform.
+            const FLimb& Arm=Arms[1];
+            const int32 Wrist=Ref.FindBoneIndex(Arm.End);
+            const int32 Hip=Ref.FindBoneIndex(TEXT("pelvis"));
+            if (Pose.IsValidIndex(Wrist) && Pose.IsValidIndex(Hip))
             {
-                const int32 Root=Ref.FindBoneIndex(Arm.Upper);
-                if (Pose.IsValidIndex(Root)) TransformBranch(Pose,Ref,Root,Fold,Pose[Root].GetLocation());
+                const double Tuck=FMath::SmoothStep(0.,1.,double(Runner->TuckBlend));
+                const bool TwoHands=ShadyportSupportGrip::HasHandguard(Runner->DesignIndex());
+                if (!TwoHands) FreeArm.Apply(Pose,Ref,Tuck);
+                // Let the legs drive a small counter-swing without transferring
+                // the entire pelvis rotation to the chest or the line of sight.
+                const double Drive=FMath::SmoothStep(0.,320.,Runner->GetVelocity().Size2D());
+                const double Phase=Motion.Stride()*2.*UE_DOUBLE_PI;
+                const double Sway=Drive*FMath::Sin(Phase);
+                const double Lean=FMath::DegreesToRadians(-4.-8.*Drive-(9.-6.*Drive)*CrouchUpper);
+                const FQuat ChestTurn=FQuat(FVector::UpVector,.054*Sway)*FQuat(FVector::ForwardVector,Lean);
+                const auto Settle=[&](const TCHAR* Name,const FQuat& FacingDelta,double Amount)
+                {
+                    const int32 Bone=Ref.FindBoneIndex(Name);
+                    if (!Pose.IsValidIndex(Bone)) return;
+                    const FQuat Bind=FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Bone).GetRotation();
+                    const FQuat Delta=FacingDelta*Bind*Pose[Bone].GetRotation().Inverse();
+                    TransformBranch(Pose,Ref,Bone,FQuat::Slerp(FQuat::Identity,Delta,Amount*Tuck).GetNormalized(),
+                        Pose[Bone].GetLocation());
+                };
+                Settle(TEXT("spine_01"),ChestTurn,.68);
+                Settle(TEXT("spine_03"),ChestTurn,.56);
+                Settle(TEXT("spine_05"),ChestTurn,.50);
+                Settle(TEXT("clavicle_l"),ChestTurn,.74);
+                Settle(TEXT("clavicle_r"),ChestTurn,.74);
+                Settle(TEXT("neck_01"),FQuat::Identity,.72);
+                Settle(TEXT("head"),FQuat::Identity,.72);
+                const double Arc=4.*Tuck*(1.-Tuck);
+                const FVector Offset=TwoHands ? FVector(-15.+1.4*Sway,23.+.65*Drive,35.+.85*Drive*FMath::Cos(2.*Phase))+
+                    FVector(0.,3.+4.*Drive,11.+7.*Arc)*CrouchUpper
+                    : Carry.Hand+FVector(-3.,4.,14.)*CrouchUpper;
+                const FVector Goal=Pose[Hip].GetLocation()+Offset;
+                const FQuat Socket=GetSocketTransform(TEXT("HandGrip_R"),RTS_ParentBoneSpace).GetRotation();
+                const FRotator Fold=TwoHands ? FRotator(-36.+5.*CrouchUpper,2.+2.*Sway,35.) : Carry.Weapon;
+                const FQuat Down=Fold.Quaternion()*(Socket*AimGrip).Inverse();
+                const FQuat Grip=FQuat::Slerp(Pose[Wrist].GetRotation(),Down,Tuck).GetNormalized();
+                FBendMemory Bend;
+                Reach(Pose,Ref,Arm,FMath::Lerp(Pose[Wrist].GetLocation(),Goal,Tuck),
+                    TwoHands ? FVector(-1.,-.3,-.48) : Carry.Bend,float(Tuck),0.,0.,Bend,0.,true);
+                TransformBranch(Pose,Ref,Wrist,Grip*Pose[Wrist].GetRotation().Inverse(),Pose[Wrist].GetLocation());
             }
         }
         if (bOutside) EaseCollars<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
     }
     // Mesh space faces +Y. Solve before mirroring so the prop follows the throwing wrist.
-    if (!bCash && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
         (Runner->ThrowPull>0.f || Runner->ThrowSwing>0.f) && Runner->OnFootNow() &&
         !Runner->HasCase() && !Runner->ShowConsumeGesture() && !IsSimulatingPhysics())
     {
@@ -1963,7 +2003,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
     }
     // Left shoulder: the torso, arms and head take the mirrored hold, after every procedural layer above.
-    if (!bCash && !(bSampled && bMotionFree) && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && MirrorWeight>0.f &&
+    if (!(bSampled && bMotionFree) && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && MirrorWeight>0.f &&
         Runner->OnFootNow() && !IsSimulatingPhysics())
         ApplyMirror(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->ShowConsumeGesture() &&
@@ -1973,11 +2013,13 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         // Held but not used yet, it waits with the bag out, as at 0.8 s of the study.
         const bool bSnort=ShadyportConsume::For(Runner->SupplyInHand())==ShadyportConsume::EGesture::Snort;
         const double Snort=ShadyportSnortClip::Seconds();
-        const double At=Runner->Consuming ? Snort*ShadyportConsume::Progress(Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock()) : .8;
-        const bool bCostelas=ShadyportConsume::For(Runner->SupplyInHand())==ShadyportConsume::EGesture::Kit &&
+        const double At=Runner->Consuming ? Snort*ShadyportConsume::HandProgress(Runner->Consuming,Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock()) : .8;
+        const auto Use=ShadyportConsume::For(Runner->SupplyInHand());
+        const bool bRecorded=(Use==ShadyportConsume::EGesture::Kit || Use==ShadyportConsume::EGesture::Plate) &&
             ShadyportMedkit::Apply(*Mesh,GetEditableComponentSpaceTransforms(),
-                ShadyportConsume::Progress(Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock()),Runner->GetVelocity().Size2D());
-        if (!bCostelas && (!bSnort || !ShadyportSnortClip::Apply(*Mesh,GetEditableComponentSpaceTransforms(),At,1.)))
+                Use==ShadyportConsume::EGesture::Plate ? ShadyportMedkit::EAction::Plate : ShadyportMedkit::EAction::Kit,
+                ShadyportConsume::HandProgress(Runner->Consuming,Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock()),Runner->GetVelocity().Size2D());
+        if (!bRecorded && (!bSnort || !ShadyportSnortClip::Apply(*Mesh,GetEditableComponentSpaceTransforms(),At,1.)))
             ApplyConsumeArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner);
     }
     // A clip that starts or ends in one frame (the end of a reload, a weapon swap, a new crouch clip) would
@@ -2045,7 +2087,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             ShadyportConsume::For(Runner->SupplyInHand())==ShadyportConsume::EGesture::Repair;
         // The hands are still at the thighs at the start and end. Hand off the
         // skin solver to the tool IK only once the elbows have cleared the ribs.
-        const double GestureWeight=Repair ? ShadyportConsume::Blend(Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock()) : (Using ? 1. : 0.);
+        const double GestureWeight=Repair ? ShadyportConsume::HandBlend(Runner->Consuming,Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock()) : (Using ? 1. : 0.);
         const double Rest=1.-FMath::SmoothStep(.35,.85,GestureWeight);
         if (GestureWeight<1.)
         {
@@ -2054,9 +2096,34 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                 if (const auto* Part=Cast<USkeletalMeshComponent>(Child); Part && Part->ComponentHasTag(TEXT("ShadyportStreet"))) Worn=Part;
             // AimWeight only says the weapon is ready in hand; the sight hold is ShootWeight.
             // The left-shoulder carry (MirrorWeight) is no exception: its free arm sinks the same way.
-            const double Free=Rest*(1.-ShootWeight);
+            const double Free=Rest*(1.-ShootWeight*(1.-Runner->TuckBlend));
             const double Weight[2]={Free,Free};
             SkinClearance.Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Worn,Weight,GetWorld()->GetDeltaSeconds());
+            if (Runner->TuckBlend>0.f && Worn && Worn->GetSkeletalMeshAsset())
+            {
+                const auto& Ref=Mesh->GetRefSkeleton();
+                const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05"));
+                auto& Bones=GetEditableComponentSpaceTransforms();
+                if (Bones.IsValidIndex(Chest))
+                {
+                    // The released hand needs the same conservative roll cap as a magazine change.
+                    const ShadyportCarryLimits::FRig Limits{Bones,Ref,Worn->GetSkeletalMeshAsset()->GetRefSkeleton(),
+                        FMath::SmoothStep(0.,.5,double(Runner->TuckBlend)),true};
+                    const FQuat Basis=Limits.Frame(Chest);
+                    for (const auto& Arm : Arms)
+                    {
+                        const bool Left=Arm.Side>0;
+                        const bool Holding=Left==(MirrorWeight>.5f);
+                        const bool Braced=Holding && ShadyportSupportGrip::HasHandguard(Runner->DesignIndex());
+                        const int32 Elbow=Ref.FindBoneIndex(Arm.Lower), Hand=Ref.FindBoneIndex(Arm.End);
+                        const int32 Finger=Ref.FindBoneIndex(Left ? TEXT("middle_01_l") : TEXT("middle_01_r"));
+                        const int32 Thumb=Ref.FindBoneIndex(Left ? TEXT("thumb_01_l") : TEXT("thumb_01_r"));
+                        if (Braced && Elbow>=0 && Hand>=0)
+                            ShadyportSupportGrip::AlignRoll(Bones,Ref,Elbow,Hand,!Left,65.,Limits.Weight);
+                        Limits.Arm(Ref.FindBoneIndex(Arm.Upper),Elbow,Hand,Finger,Thumb,Basis,Holding,0.);
+                    }
+                }
+            }
             // The outgoing weapon pose can still bend the wrist after the repair IK during the blend.
             if (Repair)
             {
@@ -2166,7 +2233,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     }
     // The support hand takes the Breaker's, the Crag's, the Dune's, the Northwind's, the Basalt's and the Riptide's handguard when the sights come up.
     // The Brine keeps it on the fore-end through the reload as well, and works the pump with it.
-    const bool bPump=!bCash && Runner && Runner->DesignIndex()==ShadyportPump::Design && Runner->ReloadUntil>Runner->Clock() && !Runner->HasCase();
+    const bool bPump=Runner && Runner->DesignIndex()==ShadyportPump::Design && Runner->ReloadUntil>Runner->Clock() && !Runner->HasCase();
     const double PumpPhase=bPump ? 1.-(Runner->ReloadUntil-Runner->Clock())/ShadyportFps::MatchSlot(Runner->bCompact).ReloadSeconds : 1.;
     const double PumpBack=ShadyportPump::Back(PumpPhase);
     // Afterwards it lets go outwards, instead of crossing the weapon on its way back to the clip.
@@ -2179,10 +2246,10 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     const double PumpAway=bPump || ShootWeight>=PumpHand ? 0. : 9.;
     // The Basalt's support hand takes the drum out and in, and works the charging handle when it was empty.
     // That is only known to the player who holds it, and the handle is out of reach from the left shoulder.
-    const bool bDrum=!bCash && Runner && Runner->DesignIndex()==ShadyportDrum::Design && Runner->ReloadUntil>Runner->Clock() && !Runner->HasCase() && !Runner->Utility;
+    const bool bDrum=Runner && Runner->DesignIndex()==ShadyportDrum::Design && Runner->ReloadUntil>Runner->Clock() && !Runner->HasCase() && !Runner->Utility;
     const double DrumPhase=bDrum ? 1.-(Runner->ReloadUntil-Runner->Clock())/ShadyportFps::MatchSlot(Runner->bCompact).ReloadSeconds : 1.;
     const bool bDrumEmpty=bDrum && Runner->IsLocallyControlled() && !Runner->IsBot() && Runner->Ammo()==0;
-    const float SupportWeight=bDrum ? float(1.-SlidePose) : FMath::Max(ShootWeight,float(PumpHand))*float(1.-SlidePose);
+    const float SupportWeight=(bDrum ? 1.f : FMath::Max3(ShootWeight,float(PumpHand),Runner ? Runner->TuckBlend : 0.f))*float(1.-SlidePose);
     const auto PumpArm=[&](TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,FTransform Weapon,double Weight,bool bRight)
     {
         auto* Held=HeldModel.Get();
@@ -2196,7 +2263,43 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
         if (PumpHand<=0. || !Held)
         {
-            ShadyportSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight);
+            const double Tuck=FMath::SmoothStep(0.,1.,double(Runner->TuckBlend));
+            if (Tuck>0.)
+            {
+                // Seed the support elbow outside the ribs instead of inheriting the running arm's swing.
+                const auto& Arm=Arms[bRight ? 1 : 0];
+                const int32 Wrist=Ref.FindBoneIndex(Arm.End), Hip=Ref.FindBoneIndex(TEXT("pelvis"));
+                if (Pose.IsValidIndex(Wrist) && Pose.IsValidIndex(Hip))
+                {
+                    FBendMemory Bend;
+                    const FVector Seed=Pose[Hip].GetLocation()+FVector(Arm.Side*24.,27.,20.+CrouchUpper*6.);
+                    // Clear the outside of the bent knee before closing the support hand.
+                    // Use the same path in reverse when the obstruction clears.
+                    const double Raise=Runner->TuckBlend;
+                    const double Outside=CrouchUpper*FMath::SmoothStep(0.,.10,Raise)*(1.-FMath::SmoothStep(.13,.41,Raise));
+                    const FVector Way=FMath::Lerp(Pose[Wrist].GetLocation(),Seed,Tuck)+FVector(Arm.Side*8.,-2.,1.5)*Outside;
+                    Reach(Pose,Ref,Arm,Way,
+                        FVector(Arm.Side,-.55,-.25),float(FMath::Max(Tuck,.001*Outside)),0.,0.,Bend,0.,true);
+                }
+            }
+            // Slide towards the rear of the rail as the near knee rises.
+            const double Back=Runner->DesignIndex()==0 ? 4.5*CrouchUpper*Tuck : 0.;
+            ShadyportSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight,Back,0.,0.,nullptr,Tuck);
+            if (Tuck>0.)
+            {
+                for (const USceneComponent* Child:GetAttachChildren())
+                {
+                    const auto* Worn=Cast<USkeletalMeshComponent>(Child);
+                    if (!Worn || !Worn->ComponentHasTag(TEXT("ShadyportStreet")) || !Worn->GetSkeletalMeshAsset()) continue;
+                    const ShadyportCarryLimits::FRig Limits{Pose,Ref,Worn->GetSkeletalMeshAsset()->GetRefSkeleton(),Tuck,false};
+                    const auto& Arm=Arms[bRight ? 1 : 0];
+                    const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05"));
+                    if (Chest>=0) Limits.Arm(Ref.FindBoneIndex(Arm.Upper),Ref.FindBoneIndex(Arm.Lower),Ref.FindBoneIndex(Arm.End),
+                        Ref.FindBoneIndex(bRight ? TEXT("middle_01_r") : TEXT("middle_01_l")),
+                        Ref.FindBoneIndex(bRight ? TEXT("thumb_01_r") : TEXT("thumb_01_l")),Limits.Frame(Chest),false,0.);
+                    break;
+                }
+            }
             return;
         }
         // The clip pushes the weapon further out than the arm reaches: bring it back by what is missing.
@@ -2245,8 +2348,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                 TransformBranch(Pose,Ref,Bone,(Wanted*Now.Inverse()).GetNormalized(),Pose[Bone].GetLocation());
             }
     };
-    const bool bSupportGrip=!bCash && Runner && (Runner->DesignIndex()==0 || Runner->DesignIndex()==2 || Runner->DesignIndex()==3 ||
-        Runner->DesignIndex()==4 || Runner->DesignIndex()==5 || Runner->DesignIndex()==6 || Runner->DesignIndex()==7);
+    const bool bSupportGrip=Runner && ShadyportSupportGrip::HasHandguard(Runner->DesignIndex());
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && bSupportGrip && SupportWeight>0.f &&
         MirrorWeight<1.f && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
     {
@@ -2274,11 +2376,11 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             ClearCheek(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Held->GetRelativeTransform().GetRotation(),-1.);
         }
     }
-    if (!bCash && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !Runner->Downed() &&
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !Runner->Downed() &&
         !Runner->HasCase() && !IsSimulatingPhysics())
         for (const bool bRight:{true,false}) EaseFist(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),bRight);
 #if !UE_BUILD_SHIPPING
-    if (!bCash && bSampled && Runner && ShootClip.Get() && !Runner->Downed() && !Runner->ShowConsumeGesture() &&
+    if (bSampled && Runner && ShootClip.Get() && !Runner->Downed() && !Runner->ShowConsumeGesture() &&
         !Runner->HasCase() && !CarFloored(*Runner) &&
         (Runner->GetCharacterMovement()->IsMovingOnGround() || Runner->GetCharacterMovement()->IsFalling()))
     {
@@ -2372,7 +2474,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     }
 #endif
     // Brine: the hand that holds it goes from the shared grip to the wrist of the stock. The model stays where it was placed.
-    if (FTransform Stock; !bCash && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !Runner->Utility &&
+    if (FTransform Stock; bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !Runner->Utility &&
         Estaleiro::StockGrip(Gesto.Model==INDEX_NONE ? Runner->DesignIndex() : Gesto.Model,Stock) &&
         Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() && !Runner->ShowConsumeGesture() && !IsSimulatingPhysics())
     {
@@ -2391,7 +2493,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
     }
     // Crag: once the magazine is in, the right hand works the bolt while the model stays where it was held.
-    if (!bCash && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->DesignIndex()==ShadyportBolt::Design &&
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->DesignIndex()==ShadyportBolt::Design &&
         Runner->ReloadUntil>Runner->Clock() && Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() && !IsSimulatingPhysics())
     {
         const double Phase=1.-(Runner->ReloadUntil-Runner->Clock())/ShadyportFps::MatchSlot(Runner->bCompact).ReloadSeconds;
@@ -2520,34 +2622,34 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         if (T>=0.)
         {
             const double Floor=-FMath::Clamp(double(Runner->GetCharacterMovement()->CurrentFloor.GetDistanceToFloor()),0.,4.);
-            ShadyportCashCadence::Apply(Animated,Ref,T,Floor);
-            // Adapt only the working arm during pickup. Preserve the solved elbow pole
-            // and hand orientation, then release the correction before the bag contact.
-            const double Contact=FMath::SmoothStep(.23,.36,T)*(1.-FMath::SmoothStep(.56,.59,T));
-            const int32 Wrist=Ref.FindBoneIndex(Arms[0].End),Elbow=Ref.FindBoneIndex(Arms[0].Lower);
-            const int32 Shoulder=Ref.FindBoneIndex(Arms[0].Upper);
-            const double GripLoad=FMath::SmoothStep(.33,.37,T)*(1.-FMath::SmoothStep(97.5/151.,103./151.,T));
-            if ((Contact>0. || GripLoad>0.) && Animated.IsValidIndex(Wrist) && Animated.IsValidIndex(Elbow) && Animated.IsValidIndex(Shoulder))
+            const FVector Spot=ShadyportCashCadence::Spot(*Runner);
+            const bool bMirror=ShadyportCashCadence::Mirrored(*Runner);
+            const int32 Holding=Ref.FindBoneIndex(Arms[bMirror ? 0 : 1].End);
+            auto* Held=HeldModel.Get();
+            const bool bPlaced=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None && Animated.IsValidIndex(Holding);
+            const FTransform Model=bPlaced ? Held->GetRelativeTransform().GetRelativeTransform(Animated[Holding]) : FTransform::Identity;
+            ShadyportCashCadence::Apply(Animated,Ref,T,Floor,Spot,bMirror);
+            // Already placed by the layers above: it goes with the hand that holds it.
+            if (bPlaced)
+            {
+                const FTransform Moved=Model*Animated[Holding];
+                Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
+            }
+            // The stack starts at its real place on the table. Only the free arm follows that offset,
+            // keeping the recorded elbow pole and hand rotation.
+            const double Contact=ShadyportCashCadence::Follow(T);
+            const FLimb& Arm=Arms[bMirror ? 1 : 0];
+            const int32 Wrist=Ref.FindBoneIndex(Arm.End),Elbow=Ref.FindBoneIndex(Arm.Lower);
+            const int32 Shoulder=Ref.FindBoneIndex(Arm.Upper);
+            if (Contact>0. && Animated.IsValidIndex(Wrist) && Animated.IsValidIndex(Elbow) && Animated.IsValidIndex(Shoulder))
             {
                 const FVector Shift=GetComponentTransform().InverseTransformPosition(CashCentre.GetLocation())
-                    -ShadyportCashCadence::Bundle(T).GetLocation()-FVector(0,0,Floor);
-                FVector Target=Animated[Wrist].GetLocation()+Shift*Contact;
-                if (GripLoad>0.)
-                {
-                    FTransform Box=CashCentre.GetRelativeTransform(GetComponentTransform());
-                    Box.AddToTranslation(-Shift*Contact);
-                    for (const USceneComponent* Child:GetAttachChildren())
-                    {
-                        const auto* Street=Cast<USkeletalMeshComponent>(Child);
-                        if (!Street || !Street->ComponentHasTag(TEXT("ShadyportStreet"))) continue;
-                        Target+=CashSurface.Correction(*Street,Ref,Animated,Box,CashHeight)*GripLoad;
-                        break;
-                    }
-                }
+                    -ShadyportCashCadence::Bundle(T,Spot,bMirror).GetLocation()-FVector(0,0,Floor);
+                const FVector Target=Animated[Wrist].GetLocation()+Shift*Contact;
                 const FQuat Grip=Animated[Wrist].GetRotation();
                 const FVector Pole=Animated[Elbow].GetLocation()-Animated[Shoulder].GetLocation();
                 FBendMemory Bend;
-                Reach(Animated,Ref,Arms[0],Target,Pole,1.f,0.,0.,Bend,0.,true);
+                Reach(Animated,Ref,Arm,Target,Pole,1.f,0.,0.,Bend,0.,true);
                 TransformBranch(Animated,Ref,Wrist,Grip*Animated[Wrist].GetRotation().Inverse(),Animated[Wrist].GetLocation());
                 // Protract the shoulder for the far row without stretching the forearm.
                 const FVector Residual=(Target-Animated[Wrist].GetLocation()).GetClampedToMaxSize(5.);

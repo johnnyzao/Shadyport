@@ -47,7 +47,7 @@ namespace
 
 FString ShadyportGuildTicket::Verify(const FString& Ticket,const FString& Player,int32 Profile,const FString& PublicKey,int64 Now,FSquad& Out)
 {
-    static const FString Invalid=TEXT("The squad pass is not valid. Enter the Bay again from the guild page.");
+    static const FString Invalid=TEXT("The squad pass is not valid. Enter the city again from the guild page.");
     FString Body,SignatureText;
     if (!Ticket.Split(TEXT("."),&Body,&SignatureText)) return Invalid;
     TArray<uint8> Signature,Key,Json;

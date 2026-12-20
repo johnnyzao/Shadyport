@@ -1,8 +1,32 @@
 # Shadyport · Bahia
 
-**13 de dezembro de 2026.** A primeira opção do menu, **Jogar Bahia**, abre a cidade de loot em [Baia.umap](../Content/Shadyport/Maps/Baia.umap). A entrada direta usa o perfil e o carro da sessão. Para os alterar ou entrar num servidor, escolhe **A minha base**. O nível [Foz.umap](../Content/Shadyport/Maps/Foz.umap) continua reservado à inspeção.
+## Dois mapas de cidade
+
+A cidade divide-se em dois mapas por decisão de 20 de dezembro de 2026: **Porto/Gaia** e **Marina**. O [PortoGaia.umap](../Content/Shadyport/Maps/PortoGaia.umap) e o [Marina.umap](../Content/Shadyport/Maps/Marina.umap) têm cada um o seu ponto no mapa-mundo. São os únicos mapas de cidade do jogo. As viagens de guilda e o servidor dedicado abrem o Porto/Gaia. A Baía antiga foi retirada do projeto no mesmo dia.
+
+Os assaltos, as lojas e os cais são desenhados uma só vez, num referencial comum que vem da Baía antiga. [ShadyportMaps](../Source/Shadyport/Gameplay/ShadyportMaps.h) indica onde fica cada peça em cada mapa, com posição e rotação. Para mudar um dos mapas (troca `PortoGaia` por `Marina` nos caminhos):
+
+1. Altera a planta em `Assets/Mapas/PortoGaia/planta.json`. O gerador que a escreveu, `output/mapa-voo/nova.py`, é local e não vai para o Git. O da Marina é `nova_marina.py`.
+2. Corre `python Tools/dados_porto_gaia.py` para gerar `ShadyportTwinData.h`. Não edites esse ficheiro à mão.
+3. Reconstrói o nível com [build_porto_gaia.py](../Tools/build_porto_gaia.py), com `-Cidade=Marina` para a Marina, e compila.
+4. Corre o jogo no mapa com `-CityAudit`. O [ensaio](../Source/Shadyport/Tests/ShadyportCityAudit.cpp) confirma que se chega a pé a cada recipiente, porta, balcão, cais e lugar da carrinha.
+5. Se mudaste ruas ou edifícios, refaz a carta com `-BahiaReview=<pasta> -BahiaChart`, copia bahia.png para `Assets/Interface/HUD/CartaPortoGaia.png` e importa com `Tools/import_hud.py -PortoGaiaChart` ou `-MarinaChart`.
+
+Cada margem do Porto/Gaia tem uma loja Tide House e um cais de carga. A esquadra e o banco ficam no Porto, o hospital e o armazém em Gaia. O iate e a missão do cofre do capitão só existem na Marina, que tem também banco, esquadra, hospital, armazém, uma loja Tide House e um cais de carga.
+
+## Assaltos na cidade
+
+Consulta [Assaltos](Assaltos.md) para localizar os 37 sítios permanentes, escolher ferramentas e consultar os prémios. O mapa agrupa os alvos por nível e mostra as missões disponíveis para o perfil atual. O servidor guarda o estado de cada recipiente. Entrar a meio de um assalto não repõe o conteúdo. Quem transporta uma barra de ouro perde velocidade e fica impedido de disparar. Se cair, outro jogador pode recuperar a mesma barra. Vende o saque na faixa do cais de carga ou no balcão lateral.
+
+O banco da Bahia e o exercício do Pátio têm regras independentes. Para treinar o cartão, o selo e a sequência de símbolos em modo local, usa o mapa `/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=0?VaultPractice`. O Pátio normal continua a abrir o laboratório.
+
+O [percurso previsto](#percurso-previsto) aguarda integração. Para o jogo atual, segue os destinos e comandos de desenvolvimento do [AGENTS.md](../AGENTS.md#desenvolvimento-e-entrega). Os ensaios históricos abaixo referem-se à versão de dezembro anterior ao novo percurso.
+
+**13 de dezembro de 2026.** A primeira opção do menu, **Jogar Bahia**, abria a cidade de loot na Baía antiga, entretanto retirada. A entrada direta usa o perfil e o carro da sessão. Para os alterar ou entrar num servidor, escolhe **A minha base**.
 
 ### Entradas na periferia · revisão 04
+
+Os nomes dos locais e as distâncias desta secção são os da Baía antiga. Cada mapa atual tem as suas oito entradas e dez caixas em `ShadyportTwinData.h`. As regras de proteção mantêm-se.
 
 O servidor baralha [oito entradas](../Source/Shadyport/Gameplay/ShadyportBahia.h) por visita ou regresso. O Porto combina Arriba e Nascente com as duas entradas da muralha. Gaia conserva 05 e 08, a Marina conserva 09 e 10. Os locais 06 e 07 têm apenas loot. A Ilha do Meio e as pontes ficam livres para circulação. O jogador e o carro partilham a entrada inicial. A base privada e os dados gravados mantêm-se. A missão do cofre está desativada na cidade.
 
@@ -10,7 +34,7 @@ As caixas têm coordenadas independentes. Entre os centros das entradas há pelo
 
 Os valores seguintes são de ensaio. Uma entrada fica fora do sorteio se houver outro jogador ativo a menos de 80 m, se o servidor tiver linha de vista direta para outro jogador até 180 m, ou se a posição ficar a menos de 75 m de uma das dez caixas. Os tiros bloqueiam as entradas a menos de 100 m da trajetória durante 12 segundos, com mais 6,5 m de margem para a posição lateral. Quando não há local seguro para uma nova ligação, a cidade recusa a entrada com um aviso. No regresso após eliminação, volta a verificar a cada segundo.
 
-Em Development, usa `-BahiaEntry=N` com N igual a 1, 2, 3, 4, 5, 8, 9 ou 10 para repetir uma entrada. Com `-BahiaReview=<pasta absoluta em output>`, o [ensaio](../Source/Shadyport/Tests/ShadyportBahiaTest.cpp) verifica piso, cápsula e espaço dos três carros e guarda a entrada e a vista aérea. A galeria 04 usa a mesma vista larga da carta. Para a carta usa `-BahiaChart` a 1920 × 1472, copia bahia.png para Assets/Interface/HUD/CartaBahia.png e executa Tools/import_hud.py no Unreal com `-BahiaChart`.
+Em Development, usa `-BahiaEntry=N` com N igual a 1, 2, 3, 4, 5, 8, 9 ou 10 para repetir uma entrada. Com `-BahiaReview=<pasta absoluta em output>`, o [ensaio](../Source/Shadyport/Tests/ShadyportBahiaTest.cpp) verifica piso, cápsula e espaço dos três carros e guarda a entrada e a vista aérea. A galeria 04 usa a mesma vista larga da carta. Para a carta usa `-BahiaChart` a 1920 × 1472, e segue o passo 5 da secção [Dois mapas de cidade](#dois-mapas-de-cidade).
 
 **Direção de jogo aprovada pelo jogador em 12 de dezembro de 2026.** A base pertence ao jogador e fica fora dos servidores da cidade. O jogador decide quando entra e escolhe **Ladrão**, **Polícia** ou **Civil**. Cada perfil tem objetivos próprios. Cada entrada e extração preserva a sessão dos restantes jogadores.
 
@@ -57,7 +81,7 @@ Vende o saque a pé na faixa marcada do cais de carga. Estar fora da faixa ou de
 
 Em **Definições → Teclas**, cada ação tem um atalho principal e um secundário opcional. Com o inventário aberto, Ctrl não inicia agachamento nem deslize. Usa **Ctrl + clique esquerdo** para transferir um objeto entre a mochila e o recipiente aberto. Em **Mover rapidamente**, podes atribuir os dois sentidos da roda para transferir diretamente sobre o objeto.
 
-A mochila e as origens têm 24 células cada. As peças ocupam uma área contínua. Um Calafate ocupa duas células lado a lado. Se preferires, seleciona um objeto e usa a ação de transferência para encontrar espaço automaticamente. A Hotbar no canto inferior direito mostra os cinco atalhos escolhidos. Arrasta um objeto para atribuir o número e usa o botão direito sobre um atalho para o libertar. Também funciona com um saque ou a bagageira aberta. Um objeto arrastado do recipiente para a Hotbar passa primeiro para a mochila. As armas têm de estar equipadas. O atalho acompanha a peça enquanto a transportas.
+A grelha de inventário tem 30 células (6 × 5). As peças ocupam uma área contínua. Um Calafate ocupa duas células lado a lado. Se preferires, seleciona um objeto e usa a ação de transferência para encontrar espaço automaticamente. A Hotbar no canto inferior direito mostra até seis atalhos. Arrasta um objeto para atribuir o número e usa o botão direito sobre um atalho para o libertar. Também funciona com um saque ou a bagageira aberta. Um objeto arrastado do recipiente para a Hotbar passa primeiro para a mochila. As armas têm de estar equipadas. O atalho acompanha a peça enquanto a transportas.
 
 O mapa tem recipientes com conteúdo próprio e a bagageira guarda os objetos que lhe forem carregados. A cidade valida alcance, espaço e posse. A venda de seda e relógios mantém os valores da economia da Baía. O saque solto e o conteúdo de uma bagageira pertencem à visita em curso.
 
@@ -67,7 +91,7 @@ O mapa tem recipientes com conteúdo próprio e a bagageira guarda os objetos qu
 
 Abre **Play Shadyport** e escolhe **A minha base**. O atalho técnico opcional **Shadyport Live** entra diretamente na base. Se não houver um servidor local a correr, na raiz do Shadyport, com o módulo de editor atualizado, executa uma vez `Tools/Shadyport.ps1 Live -CityServer` para criar uma Baía independente neste PC. A consola mostra o PID do processo e o endereço local. Abre `Tools/Shadyport.ps1 Live -Base` e escolhe **Entrar no servidor**. O endereço inicial é `127.0.0.1:7777`. Usa a opção `-Port` se a porta estiver ocupada.
 
-Para jogar em LAN com anfitrião, inicia `UnrealEditor-Win64-DebugGame.exe` com o caminho absoluto de `Shadyport.uproject` seguido de `/Game/Shadyport/Maps/Baia?listen?Profile=0 -port=17931 -game`. Os restantes jogadores usam o endereço IPv4 desse PC e a porta 17931 na base. Todos têm de usar a mesma compilação. O anfitrião de uma sessão listen mantém a cidade aberta e regressa à garagem após a extração. No servidor independente todos podem voltar à base. O executável Windows 0.4 anterior ainda usa as regras antigas.
+Para jogar em LAN com anfitrião, inicia `UnrealEditor-Win64-DebugGame.exe` com o caminho absoluto de `Shadyport.uproject` seguido de `/Game/Shadyport/Maps/PortoGaia?listen?Profile=0 -port=17931 -game`. Os restantes jogadores usam o endereço IPv4 desse PC e a porta 17931 na base. Todos têm de usar a mesma compilação. O anfitrião de uma sessão listen mantém a cidade aberta e regressa à garagem após a extração. No servidor independente todos podem voltar à base. O executável Windows 0.4 anterior ainda usa as regras antigas.
 
 Para testar combate entre dois jogadores sem passar pela base, usa o modo [Alpha-Tester](Equipa.md#alpha-tester).
 
@@ -116,3 +140,48 @@ O dano e a flash afetam o próprio e os adversários a pé. Os aliados, civis e 
 Para repetir a validação, usa `python -B Tests/caldeira.py --capture output/caldeira-rede` e `python -B Tests/caldeira.py --dock --capture output/caldeira-doca` com o módulo DebugGame atualizado e Pillow instalado. Para verificar só o HUD ao apontar dentro do fumo, usa `python -B Tests/caldeira.py --mist --capture output/caldeira-fumo`. Os ensaios usam entrada do jogo, processos locais e perfis temporários. O posicionamento controlado requer os argumentos de teste de desenvolvimento.
 
 O teste confirma no registo do Unreal qual o módulo carregado em cada processo e verifica o seu SHA-256. Se uma compilação trocar o módulo entre o arranque do servidor e o do cliente, repete o ensaio quando a compilação terminar.
+
+## Percurso previsto
+
+**Especificação de 19 de dezembro de 2026, pendente de integração.** As regras seguintes só se aplicam ao novo percurso. Ver também a [economia prevista](Economia.md#economia-prevista).
+
+A [primeira entrada](Identidade/Entrada.md#entrada-prevista) conduz ao lobby local, **Southgate** (Porta Sul). Nas visitas seguintes, quem tem casa começa em casa. O menu normal passa pelo espaço local e pelo mapa-mundo antes de abrir a [Bahia](../Content/Shadyport/Maps/PortoGaia.umap). A entrada por guilda usa o mesmo perfil e a mesma carga.
+
+1. Fala com Ksum Nole com **E**. Recebes o Bica gratuito na primeira conversa e podes comprar equipamento. O Bica volta a estar disponível no lobby.
+2. Para servir na polícia na próxima visita, usa **E** no balcão da esquadra. O HUD mostra o alistamento. Repete para anular.
+3. Conduz até à borda do lobby. O mapa-mundo abre automaticamente. Se cancelares, regressas virado para dentro. Podes voltar ao lobby, entrar na Bahia ou confirmar a compra da casa por 100 000 créditos.
+4. A casa privada tem estacionamento, arrumação de 60 células, computador com acesso ao mercado negro por **E** e saída para o mapa-mundo. A Bahia é partilhada. Entradas, saídas e mortes preservam a atividade dos restantes jogadores.
+
+### Máscara e reputação
+
+Entras como civil, salvo se tiveres uma vaga na polícia. Podes comprar, transportar e equipar armas. O servidor bloqueia o disparo, o lançamento de utilitários, os assaltos e a abertura de recipientes de saque enquanto fores civil. **M** mostra o mapa local e **B** abre o inventário e mostra a reputação.
+
+Usa **I** para pôr a máscara. Podes mudar a tecla em **Definições → Teclas**. O gesto dura cerca de dois segundos e o dano interrompe-o. Quando termina, passas a bandido à vista de todos, incluindo de quem chega mais tarde. A máscara fica posta até saíres. Só o primeiro crime te torna procurado. A venda, morte, detenção ou saída termina a procura. A visita seguinte começa sem máscara.
+
+A reputação começa em zero. Um bandido que fira um civil perde 5 pontos, no máximo uma vez por minuto por vítima. Matar um civil custa 25 pontos. Para já, a reputação não sobe nem tem outros efeitos. A polícia usa armas sem máscara, leva o próprio equipamento, não pode pôr a máscara nem ferir civis.
+
+#### Serviço policial
+
+O servidor decide a vaga à entrada, contando quem chega e os agentes em serviço. Há uma vaga por cada quatro jogadores, arredondando para baixo, com pelo menos uma. Se a cidade perder população, os agentes mantêm a vaga até saírem. Sem vaga, entras como civil e recebes o aviso «Não há vagas na polícia».
+
+| Pessoas na Bahia | 1–7 | 8–11 | 12–15 | 16–19 | 20–23 | 24 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vagas | 1 | 2 | 3 | 4 | 5 | 6 |
+
+O contrato de integração de 19 de dezembro prevê **5 000 créditos por 30 minutos de serviço** na Bahia e **450 créditos por detenção** de um procurado com **E**, pagos uma só vez. O tempo acumula entre visitas e deixa de contar após cinco minutos de inatividade.
+
+O [plano do percurso inicial](Futuro/Prompt-Lobby-Loja-BlackMarket.md#regras-decididas) indica valores diferentes (10 000 e 20% da apreensão). Confirma a versão em vigor em `ShadyportRoles::SalaryPay` e `ShadyportRoles::ArrestReward` antes de comparar resultados.
+
+#### Saída pelo cais
+
+Consulta os [preços e perdas por tipo de saída](Economia.md#fim-da-visita). Todos os papéis podem sair mesmo sem saque. Abandonar a visita ou fechar o jogo na cidade tem o custo de morrer. Na morte voltas à casa ou, sem casa, ao lobby.
+
+A carga pode viajar na bagageira. **F** entra ou sai do carro e **X** move a tampa. Usa **E** na traseira do carro para transferir objetos entre a mochila e a bagageira.
+
+Fica a pé dois segundos na faixa marcada do cais de carga ou junto ao balcão lateral para vender o saque e abrir o mapa-mundo. Estar fora da faixa ou dentro de um veículo não conta. Sair da zona antes dos dois segundos interrompe a entrega. A ponte pode existir na paisagem e na circulação da cidade. Atravessá-la nunca deposita o saque.
+
+### Ensaios pendentes
+
+O perfil é local e editável. Para verificar o percurso, parte de um perfil novo, compra uma arma verde, conduz o Bica até ao mapa, entra na Bahia, assalta uma loja e sai pelo cais. Confere o saldo no lobby. Com três clientes, verifica a recusa de disparo do civil, a máscara vista pelos outros, o primeiro crime e a detenção. Repete com a vaga ocupada e confirma que o segundo candidato entra como civil. Testa também a proteção da bolsa após reiniciar e o isolamento do Pátio.
+
+No Pátio e nas salas Alpha-Tester, o inventário é completo, o disparo dispensa máscara e o perfil fica intacto. A recarga gasta munições em todos os modos. A seringa vende-se no mercado negro e pode ser usada a partir da bolsa durante o knock.

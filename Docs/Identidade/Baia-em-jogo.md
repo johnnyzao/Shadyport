@@ -1,5 +1,7 @@
 # A Baía em jogo · estudo 02
 
+Registo histórico. O mapa Baia, o gerador e o ensaio Art foram retirados a 20 de dezembro de 2026. As cidades atuais estão em [Dois mapas de cidade](../BaiaAberta.md#dois-mapas-de-cidade). A direção visual continua a servir de referência.
+
 > **Retirado a 17 de dezembro de 2026.** O jogador abandonou o C2 · Barro mate como direção do jogo. Este guia fica só como registo histórico. Não o uses como referência em trabalho novo. A nova direção ainda está por aprovar e começa pelos ícones de inventário ([Ícones](Icones.md)).
 
 O mundo, as personagens e os veículos seguem **C2 · Barro mate**. Para o HUD, a referência aprovada é [**05 · Bruma**](HUD.md). A interface deixa a cena em primeiro plano, com tipografia discreta e sinais ligados ao que acontece no ecrã.

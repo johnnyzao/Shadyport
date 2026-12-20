@@ -5,7 +5,7 @@ namespace
 {
     FVector BoomOffset(float ShoulderAim,float Side)
     {
-        // Approved 17 Dec 2026 (study 2b): open-street framing, the head stays left of the reticle while aiming.
+        // Keep the approved framing. Exposure is checked by the shot resolver.
         return FVector(-FMath::Lerp(195.,90.,double(ShoulderAim)),
             FMath::Lerp(62.,64.,double(ShoulderAim))*Side,FMath::Lerp(12.,4.,double(ShoulderAim)));
     }

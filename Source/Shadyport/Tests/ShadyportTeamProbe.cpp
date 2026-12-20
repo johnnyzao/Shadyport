@@ -11,8 +11,17 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportCaldeira.h"
 #include "ShadyportCity.h"
+#include "ShadyportMaps.h"
+#include "ShadyportAuthoring.h"
 #include "ShadyportTrade.h"
 #include "ShadyportFieldProbe.h"
+#include "Heists/ShadyportHouse.h"
+#include "Heists/Security/HeistSecurity.h"
+#include "Heists/TierThreeLayout.h"
+#include "Heists/TierFourLayout.h"
+#include "Heists/Missions/HeistMissions.h"
+#include "ShadyportFieldInventoryUI.h"
+#include "ShadyportFieldCache.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/HUD.h"
@@ -42,6 +51,31 @@ void AShadyportPlayerController::Probe()
     auto* GS=World->GetGameState<AShadyportGameState>();
     auto* PS=GetPlayerState<AShadyportPlayerState>();
     if (!GS || !PS || !GetPawn() || !World->GetGameViewport()) return;
+#if !UE_BUILD_SHIPPING
+    // One local listen host per test process. Drive normal forward input until braking distance.
+    static TWeakObjectPtr<APawn> WalkingPawn;
+    static FVector WalkGoal;
+    if (WalkingPawn.IsValid() && WalkingPawn.Get()==GetPawn())
+    {
+        const FVector Delta=WalkGoal-GetPawn()->GetActorLocation();
+        const double Speed=GetPawn()->GetVelocity().Size2D();
+        if (Delta.Size2D()<=FMath::Max(12.,Speed*.085))
+        {
+            WalkingPawn.Reset();
+            InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                FInputDeviceId::CreateFromInternalId(0),EKeys::W,IE_Released,0.f,false,FPlatformTime::Cycles64()));
+        }
+        else SetControlRotation(FVector(Delta.X,Delta.Y,0).Rotation());
+    }
+    // Release on the game frame that crosses the lane. Polling a log at low FPS can miss the far edge.
+    if (GetPawn()->ActorHasTag(TEXT("HeistTestWalkQuay")) && ShadyportMaps::Quay(World,0).InverseTransformPosition(GetPawn()->GetActorLocation()).X>=15040 &&
+        FParse::Param(FCommandLine::Get(),TEXT("HeistTest")))
+    {
+        GetPawn()->Tags.Remove(TEXT("HeistTestWalkQuay"));
+        InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+            FInputDeviceId::CreateFromInternalId(0),EKeys::W,IE_Released,0.f,false,FPlatformTime::Cycles64()));
+    }
+#endif
     FString& LastCommand=GetGameInstance()->GetSubsystem<UShadyportConnection>()->LastProbeCommand;
     FString Command;
     if (FPaths::FileExists(ProbePath) && FFileHelper::LoadFileToString(Command,*ProbePath) &&
@@ -57,6 +91,15 @@ void AShadyportPlayerController::Probe()
         };
         if (GS->bCity)
         {
+#include "HeistNetwork.inl"
+#include "HeistTierOne.inl"
+#include "HeistTierTwo.inl"
+#include "HeistTierThree.inl"
+#include "HeistBank.inl"
+#include "HeistPatio.inl"
+#include "HeistPerf.inl"
+#include "HeistAdmin.inl"
+#include "HeistMissionsTest.inl"
             if (GS->Block && FParse::Param(FCommandLine::Get(),TEXT("ChatTest")))
             {
                 if (FParse::Param(FCommandLine::Get(),TEXT("VoiceTest")))
@@ -350,6 +393,12 @@ void AShadyportPlayerController::Probe()
             }
             if (HasAuthority() && Verb==TEXT("place"))
             {
+                // Spots are authored once. Each city turns them with its shop or quay.
+                const FTransform Shop=ShadyportMaps::Shop(World,0),Quay=ShadyportMaps::Quay(World,0);
+                const auto Put=[](AShadyportCharacter& Who,const FTransform& At,const FVector& Spot)
+                {
+                    Who.StartLife(At.TransformPosition(Spot),At.Rotator());
+                };
                 for (TActorIterator<AShadyportCharacter> It(World);It;++It)
                 {
                     const auto* Member=It->GetPlayerState<AShadyportPlayerState>();
@@ -358,12 +407,12 @@ void AShadyportPlayerController::Probe()
                     {
                         if (Arg.StartsWith(TEXT("card"))) It->StartLife({-1300,410,300},FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("safe"))) It->StartLife({880,0,300},FRotator::ZeroRotator);
-                        if (Arg.StartsWith(TEXT("quay"))) It->StartLife({14600,0,100},FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("quay"))) Put(**It,Quay,{14600,0,100});
                         if (Arg.StartsWith(TEXT("deck"))) It->StartLife(GS->Pier,FRotator::ZeroRotator);
-                        if (Arg.StartsWith(TEXT("market"))) It->StartLife(ShadyportCity::Market-FVector(145,0,-12),FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("market"))) Put(**It,Shop,ShadyportCity::Market-FVector(145,0,-12));
                         if (Arg.StartsWith(TEXT("silk"))) It->StartLife(ShadyportCity::Raids[0]-FVector(145,0,-12),FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("watch"))) It->StartLife(ShadyportCity::Raids[1]-FVector(145,0,-12),FRotator::ZeroRotator);
-                        if (Arg.StartsWith(TEXT("exchange"))) It->StartLife(ShadyportCity::Exchange,FRotator::ZeroRotator);
+                        if (Arg.StartsWith(TEXT("exchange"))) Put(**It,Quay,ShadyportCity::Exchange);
                         if (Arg==TEXT("platehit") && FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
                         {
                             It->Armor=FMath::Max(0,It->Armor-20);
@@ -380,14 +429,14 @@ void AShadyportPlayerController::Probe()
                     {
                         if (Arg.StartsWith(TEXT("observer")) && FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
                         {
-                            It->StartLife(ShadyportCity::Market-FVector(340,45,-8),FRotator::ZeroRotator);
-                            if (auto* Observer=It->GetController()) Observer->SetControlRotation(FRotator(-10,12,0));
+                            Put(**It,Shop,ShadyportCity::Market-FVector(340,45,-8));
+                            if (auto* Observer=It->GetController()) Observer->SetControlRotation(FRotator(-10,Shop.Rotator().Yaw+12,0));
                         }
                         if (Arg.StartsWith(TEXT("quay")) && FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
                         {
                             // Face the thief placed by the same command, to see the plate reach the vest.
-                            It->StartLife({14790,110,100},FRotator(0,210,0));
-                            if (auto* Observer=It->GetController()) Observer->ClientSetRotation(FRotator(-8,210,0));
+                            It->StartLife(Quay.TransformPosition({14790,110,100}),FRotator(0,Quay.Rotator().Yaw+210,0));
+                            if (auto* Observer=It->GetController()) Observer->ClientSetRotation(FRotator(-8,Quay.Rotator().Yaw+210,0));
                         }
                         if (Arg.StartsWith(TEXT("front")) && FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
                         {
@@ -497,7 +546,7 @@ void AShadyportPlayerController::Probe()
                 if (auto* View=World->GetGameViewport()->GetGameViewport())
                 {
                     const FIntPoint Size=View->GetSizeXY();
-                    const FShadyportChart Chart(Size.X,Size.Y,GS->Block.IsValid(),GS->bCity,GS->Block && GS->Block->Shop.bLab);
+                    const FShadyportChart Chart(Size.X,Size.Y,GS->Block.IsValid(),GS->bCity,GS->Block && GS->Block->Shop.bLab,GetWorld());
                     const FGeometry Geo=View->GetCachedGeometry();
                     const FVector2D Local=FVector2D(Chart.L+Chart.W*(Arg.Contains(TEXT("west"))?.3:.56),
                         Chart.T+Chart.H*.40)*Chart.Scale;
@@ -698,12 +747,15 @@ void AShadyportPlayerController::Probe()
                 Wallet.Capacity(),Goods().Value(),Boxes,Seen,MeshCount,int32(P->Out()),ShopTab,ShopRow,Applying,
                 P->Armor,P->Plates(),ShadyportRules::VestPlates(P->PlateVest));
         }
+        // Reported in the authored frame of the nearest piece, the same in every city.
+        const FVector Spot=FShadyportAuthoring::Near(World,P->GetActorLocation()).In(P->GetActorLocation());
         UE_LOG(LogTemp,Display,TEXT("BAY_STATE job=%d players=%d card=%d wanted=%d parcel=%d report=%d seal=%d code=%d solved=%d bag=%d locked=%d out=%d x=%.0f y=%.0f z=%.0f ms=%d"),
             int32(PS->Profile),GS->PlayerArray.Num(),int32(bCard),int32(PS->bWanted),int32(bParcel),
-            int32(ReportUntil>GS->GetServerWorldTimeSeconds()),int32(GS->bSealBroken),Cipher,Decoded,
-            int32(P->HasCase()),int32(GS->bLocked),int32(P->Out()),P->GetActorLocation().X,P->GetActorLocation().Y,P->GetActorLocation().Z,GS->Elapsed());
+            int32(ReportUntil>0),int32(GS->bSealBroken),Cipher,Decoded,
+            int32(P->HasCase()),int32(GS->bLocked),int32(P->Out()),Spot.X,Spot.Y,Spot.Z,GS->Elapsed());
     }
-    if (!GS->Block || !GS->Block->Shop.bLab) return;
+    if (!GS->Block || (!GS->Block->Shop.bLab &&
+        !(FParse::Param(FCommandLine::Get(),TEXT("HeistTest")) && GetNetMode()==NM_Standalone && GetWorld()->GetMapName()==TEXT("Patio")))) return;
     TArray<int32> Ids;
     int32 Driver=-1, Cars=0, Out=-1;
     for (const APlayerState* Member : GS->PlayerArray)

@@ -40,6 +40,9 @@ try {
     foreach ($role in $jobs.Keys) {
         $log=Get-Content "$dir/$role.log" -Raw
         $log -split "`n" | Select-String 'DROP_NET'
+        if ($log -match 'M_CashStack.*(missing usage flag|Default Material will be used)|Failed to compile Material.*M_CashStack') {
+            throw "Cash stack material failed in $role.log"
+        }
         if ($log -match 'Fatal error|Assertion failed|Ensure condition failed' -or $log -notmatch 'Build Configuration: Development') { throw "Check $role.log" }
     }
     if (!(Test-Path "$dir/duffel.png")) { throw 'Missing client image' }

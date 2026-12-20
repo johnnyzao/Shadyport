@@ -1,0 +1,48 @@
+{
+  "maps": "kit-maps",
+  "size": 2048,
+  "layers": [
+    {
+      "name": "bin",
+      "material": "steel_painted",
+      "params": {
+        "color": [
+          0.13725490196078433,
+          0.4470588235294118,
+          0.40784313725490196
+        ],
+        "roughness": 0.47
+      }
+    },
+    {
+      "name": "edge_chips",
+      "opacity": 0.87,
+      "mask": {
+        "source": "preset",
+        "name": "edge_chips"
+      },
+      "material": "steel_bare"
+    },
+    {
+      "name": "cavity_dirt",
+      "opacity": 0.54,
+      "mask": {
+        "source": "preset",
+        "name": "cavity_dirt"
+      },
+      "fill": {
+        "basecolor": [
+          0.21,
+          0.17,
+          0.13
+        ],
+        "roughness": 0.88,
+        "metallic": 0,
+        "height": 0.5
+      }
+    }
+  ],
+  "height_normal_strength": 2,
+  "ambient_occlusion": "kit-maps/ambient_occlusion.png",
+  "wear": "medium"
+}

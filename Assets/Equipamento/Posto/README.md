@@ -1,6 +1,10 @@
-# Medkit · 01 Costelas
+# Medkit
 
-O gesto original continua ativo por defeito. A alternativa B aplica a parte superior do corpo sobre a locomoção e prende o estojo à mão esquerda e a compressa à direita. A dobradiça segue a caixa. O invólucro acompanha a compressa até à mordida. O relógio replicado de consumo dá a fase nas duas durações. O código de apresentação deixa as mãos livres durante o disparo e oculta as peças quando o gesto é interrompido.
+O gesto do jogo é o **Ombro** (`Shadyport.Medkit 2`, `Content/Shadyport/Motion/KitOmbro.bin`), com o [banco de som PlacaKit](../../Partilhados/Audio/PlacaKit/README.md) e a [transição de arma de referência](../../../Docs/Regras/Animacao.md#transição-obrigatória-entre-a-arma-e-a-animação). O resto desta página descreve o estudo anterior.
+
+## 01 Costelas
+
+A alternativa B aplica a parte superior do corpo sobre a locomoção e prende o estojo à mão esquerda e a compressa à direita. A dobradiça segue a caixa. O invólucro acompanha a compressa até à mordida. O relógio replicado de consumo dá a fase nas duas durações. O código de apresentação deixa as mãos livres durante o disparo e oculta as peças quando o gesto é interrompido.
 
 ## Comparar no Pátio da Foz
 

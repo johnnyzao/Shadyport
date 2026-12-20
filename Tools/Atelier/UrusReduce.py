@@ -17,3 +17,4 @@ for lod,count in enumerate((33500,16000,7700)):
     m.ratio=count/len(o.data.polygons)
     bpy.ops.object.modifier_apply(modifier=m.name)
     bpy.ops.export_scene.gltf(filepath=str(out/f'raw{lod}.glb'),export_yup=True)
+

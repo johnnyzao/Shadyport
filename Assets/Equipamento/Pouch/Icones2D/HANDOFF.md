@@ -11,7 +11,7 @@
 
 - A pouch é uma extensão da mochila só para consumíveis. Veste-se com um clique e fica por baixo da fila Quick. Só se usa uma de cada vez.
 - Tem 2 espaços na roxa, 4 na vermelha e 6 na dourada, uma pilha por espaço. Os kits de duas células da mochila ocupam aqui um só espaço.
-- Aceita munições, cocaína, seringa, ligaduras, kits médicos, conservas, cantil, placas e kits de reparação. Recusa tudo o resto, incluindo dinheiro, seda, relógio, armas, utilitários, coletes, rádio e bússola.
+- Aceita munições, cocaína, seringa, comprimidos, kits médicos, conservas, cantil, placas e kits de reparação. Recusa tudo o resto, incluindo dinheiro, seda, relógio, armas, utilitários, coletes, rádio e bússola.
 - O que está dentro usa-se como se estivesse na mochila. Responde às teclas rápidas e ao botão direito, serve para recarregar e a seringa aparece no knock. A recarga gasta primeiro as balas da mochila.
 - Na morte, ficam a pouch vestida e o que está dentro. Os consumíveis da mochila perdem-se, comprados ou encontrados, e caem na caixa do jogador.
 - Não se tira com objetos dentro, nem se troca por uma onde não caibam.

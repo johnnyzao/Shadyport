@@ -54,7 +54,26 @@ function Get-ForeignBuild {
     }
 }
 
+# A game or test left open keeps the old DLL loaded. Windows still lets it be renamed: whoever
+# has it open carries on with the old one and the linker writes the new one in its place.
+$binaries=Join-Path (Split-Path -Parent $Project) 'Binaries/Win64'
+function Move-HeldModule {
+    [void][IO.Directory]::CreateDirectory($retired)
+    # Copies that nobody has open any more.
+    Get-ChildItem -LiteralPath $retired -File | Remove-Item -Force -ErrorAction SilentlyContinue
+    foreach ($file in 'UnrealEditor-Shadyport.dll','UnrealEditor-Shadyport.pdb') {
+        $path=Join-Path $binaries $file
+        if (!(Test-Path -LiteralPath $path)) { continue }
+        try { [IO.File]::Open($path,'Open','ReadWrite','None').Dispose() } catch {
+            $aside=Join-Path $retired ("{0}-{1}" -f [DateTime]::UtcNow.Ticks,$file)
+            try { [IO.File]::Move($path,$aside) } catch { Write-Host "Could not set $file aside: $($_.Exception.Message)"; continue }
+            Write-Host "$file is in use by an open game or test. Set aside, and they keep the old version."
+            [PSCustomObject]@{Path=$path;Aside=$aside}
+        }
+    }
+}
 $state=Join-Path (Split-Path -Parent $Project) 'Intermediate/Compilar'
+$retired=Join-Path $state 'presas'
 [void][IO.Directory]::CreateDirectory($state)
 $name="$Target-$Configuration-$(Get-Key ($ExtraArgs -join ' '))"
 $last=Join-Path $state "$name.json"
@@ -110,17 +129,25 @@ try {
         # The locks above replace them.
         Push-Location (Join-Path $engine 'Source')
         try {
+            $moved=@()
             for ($try=1; $try -le 3; $try++) {
                 Wait-StartGap
                 if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log }
                 $started=[DateTime]::UtcNow.Ticks
                 & $dotnet.FullName $ubt $Target Win64 $Configuration "-Project=$Project" -NoMutex -NoHotReloadFromIDE -NoEngineChanges "-MaxParallelActions=$Actions" "-Log=$log" @ExtraArgs | Out-Host
                 $code=$LASTEXITCODE
+                if ($code -and $try -lt 3 -and (Test-Path -LiteralPath $log) -and
+                    (Select-String -LiteralPath $log -Pattern 'LNK1104.*UnrealEditor-Shadyport\.(dll|pdb)|LNK1201' -Quiet)) {
+                    $aside=@(Move-HeldModule)
+                    if ($aside.Count) { $moved+=$aside; Write-Host 'Linking again.'; continue }
+                }
                 # A real compile error ends with a Result line. Without one, the tool itself crashed.
                 if (!$code -or ((Test-Path -LiteralPath $log) -and (Select-String -LiteralPath $log -Pattern '^Result:' -Quiet))) { break }
                 if ($try -lt 3) { Write-Host "UnrealBuildTool stopped before finishing (exit $code). Trying again." }
             }
         } finally { Pop-Location }
+        # Never leave the project without the module it had.
+        foreach ($item in $moved) { if (!(Test-Path -LiteralPath $item.Path)) { Move-Item -LiteralPath $item.Aside -Destination $item.Path } }
         [PSCustomObject]@{Started=$started;Code=$code} | ConvertTo-Json | Set-Content -LiteralPath $last -Encoding utf8
     }
 } finally {

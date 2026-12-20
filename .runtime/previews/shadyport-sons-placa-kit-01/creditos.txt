@@ -1,0 +1,10 @@
+Sons da placa e do kit · Shadyport · 20 de dezembro de 2026
+
+Camadas geradas no ElevenLabs (eleven_text_to_sound_v3), conta Creator, 18 descrições, quatro tomadas cada.
+Projeto: https://elevenlabs.io/app/flows/4tnoSEa7X8KPVgE3w81i
+Montagem, tempos e níveis feitos por script (montar.py, incluído no zip). WAV mono, 48 kHz, 16 bits.
+Nomes: gesto, proposta, duração em décimos de segundo, tomada A, B ou C. O kit tem versões de 5,0 e 5,5 s.
+Instantes da placa: guardar 0,18 · agarrar 0,45 · enfiar 1,07 a 1,24 · pancada 1,51 · sacar 1,94 s.
+Instantes do kit: guardar a arma 0,18 · fechos 0,84 e 0,98 · tampa 1,51 · compressa 1,71 · ombro 2,16 a 3,32 · tampa 4,06 · fechos 4,19 e 4,28 · arrumar 4,66 · sacar 4,94 s.
+O som atual (Recorte 09) vem na preview só para comparar.
+Confirma os direitos do plano ElevenLabs antes de uma distribuição comercial.

@@ -15,7 +15,6 @@
 #include "SubmixEffects/AudioMixerSubmixEffectDynamicsProcessor.h"
 #if !UE_BUILD_SHIPPING
 #include "Audio.h"
-namespace ShadyportMaterialsTest { void Start(UWorld* World); }
 #include "ISubmixBufferListener.h"
 #include "ShadyportCar.h"
 #include "ShadyportDamageNet.h"
@@ -429,7 +428,7 @@ namespace ShadyportSfx
                 Play(3.8f,TEXT("Hard1"),.21f);
                 Play(4.2f,TEXT("Equip"),.68f);
             }
-            else if (bMaterials) ShadyportMaterialsTest::Start(World);
+            else if (bMaterials) {}
             else if (bDistance && World->GetMapName().EndsWith(TEXT("Patio")))
             {
                 // Body near/far, then head near/far. Repeat over the same shot.

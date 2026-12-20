@@ -1,4 +1,5 @@
 #include "ShadyportFieldGrid.h"
+#include "Heists/TierTwo.h"
 #include "ShadyportEstaleiro.h"
 #include "ShadyportTrade.h"
 #include "ShadyportCaldeira.h"
@@ -30,13 +31,13 @@ namespace
         {TEXT("Regatta vest"),5,2,2},
         {TEXT("Radio"),2,1,1},
         {TEXT("Compass"),5,1,1},
-        {TEXT("Repair kit"),3,2,1},
-        {TEXT("Canteen"),0,1,1},
-        {TEXT("Bandage"),0,1,1},
+        {TEXT("Repair kit"),2,2,1},
+        {TEXT("Canteen"),1,1,1},
+        {TEXT(""),0,0,0},
         {TEXT("Sardines"),1,1,1},
         {TEXT("Medkit"),2,2,1},
         {TEXT("Cocaine"),3,1,1},
-        {TEXT("Armor plate"),0,1,1},
+        {TEXT("Armor plate"),1,1,1},
         {TEXT("Self-revive while knocked"),5,2,1},
         {TEXT("Painkillers"),1,1,1}
     };
@@ -74,8 +75,14 @@ namespace
     FTraits Traits(uint8 Kind)
     {
         using namespace ShadyportFieldGrid;
+        if (const auto* V=BahiaHeists::FindValuable(Kind))
+            return {TEXT("Valuables"),uint8(V->Rarity),uint8(V->Width),uint8(V->Height)};
+        if (Kind==133) return {TEXT("Valuables"),3,2,1};
+        if (Kind==134) return {TEXT("Valuables"),4,3,2};
+        if (Kind>=135 && Kind<=137) return {TEXT("Valuables"),4,2,1};
+        if (Kind==132) return {TEXT("Valuables"),5,3,2};
         if (IsUtility(Kind)) return {TEXT("Utility"),2,1,1};
-        if (IsAmmo(Kind)) return {TEXT("Ammunition"),Common,1,1};
+        if (IsAmmo(Kind)) return {TEXT("Ammunition"),Uncommon,1,1};
         if (IsPouch(Kind)) return {PouchDetails[Kind-PouchBase],uint8(Epic+Kind-PouchBase),1,1};
         if (ShadyportTrade::Valid(Kind)) return TradeTraits[Kind];
         if (IsWeapon(Kind))
@@ -89,6 +96,10 @@ namespace
         case Watch: return {TEXT("Jewelry Store"),3,2,1};
         case Case: return {TEXT("Bank valuables"),3,2,2};
         case Cash: return {TEXT("Banknotes"),1,1,1};
+        case 100: return {TEXT("Safe tool"),1,1,1};
+        case 101: return {TEXT("Pry tool"),1,2,1};
+        case 106: return {TEXT("Three uses"),3,2,2};
+        case 102: case 103: case 104: case 105: case 107: case 108: return {TEXT("Access"),2,1,1};
         default: return {TEXT(""),0,0,0};
         }
     }
@@ -164,7 +175,9 @@ ShadyportFieldGrid::FDefinition ShadyportFieldGrid::Describe(uint8 Kind)
     if (IsUtility(Kind)) return {Caldeira::Label(Kind-UtilityBase),Shape.Detail,0,Shape.Rarity};
     if (IsAmmo(Kind)) return {Ammunition[Kind-AmmoBase].Name,Shape.Detail,0,Shape.Rarity};
     if (IsPouch(Kind)) return {TEXT("Pouch"),Shape.Detail,0,Shape.Rarity};
-    const TCHAR* Name=TEXT("");
+    if (const auto* V=BahiaHeists::FindValuable(Kind))
+        return {UTF8_TO_TCHAR(V->Name),Shape.Detail,V->Credits,Shape.Rarity,Shape.Width,Shape.Height};
+    FString Name;
     int32 Value=0;
     if (ShadyportTrade::Valid(Kind))
     {
@@ -184,6 +197,19 @@ ShadyportFieldGrid::FDefinition ShadyportFieldGrid::Describe(uint8 Kind)
         case Watch: Name=TEXT("Watch"); Value=ShadyportTrade::Goods{0,1}.Value(); break;
         case Case: Name=TEXT("Bag"); Value=1200; break;
         case Cash: Name=TEXT("Cash"); Value=1; break;
+        case 100: Name=TEXT("Lockpick"); break;
+        case 101: Name=TEXT("Crowbar"); break;
+        case 106: Name=TEXT("Drill"); break;
+        case 102: case 103: case 104: Name=FString::Printf(TEXT("Corner Store %d key"),int32(Kind)-101); break;
+        case 105: Name=TEXT("Medical pass"); break;
+        case 107: Name=TEXT("Police pass"); break;
+        case 108: Name=TEXT("Bank pass"); break;
+        case 133: Name=TEXT("Evidence bag"); Value=1000; break;
+        case 134: Name=TEXT("Special cargo"); Value=1500; break;
+        case 135: Name=TEXT("Red sails"); Value=2500; break;
+        case 136: Name=TEXT("Blue lighthouse"); Value=2500; break;
+        case 137: Name=TEXT("White bridge"); Value=2500; break;
+        case 132: Name=TEXT("Bahia crown"); Value=15000; break;
         }
     }
     return {Name,Shape.Detail,Value,Shape.Rarity,Shape.Width,Shape.Height};
@@ -237,6 +263,7 @@ int32 ShadyportFieldGrid::Used(const TArray<FShadyportFieldItem>& Items)
 int32 ShadyportFieldGrid::StackLimit(uint8 Kind)
 {
     if (Kind==Cash) return CashStack;
+    if (Kind==100) return 5;
     if (IsAmmo(Kind)) return Ammunition[Kind-AmmoBase].Stack;
     return ShadyportTrade::Valid(Kind) ? ShadyportTrade::Stack(Kind) : 1;
 }
@@ -254,7 +281,7 @@ int32 ShadyportFieldGrid::FindStack(const TArray<FShadyportFieldItem>& Items,con
 
 bool ShadyportFieldGrid::FitsPouch(uint8 Kind)
 {
-    return IsAmmo(Kind) || (Kind>=ShadyportTrade::Estiva && Kind<ShadyportTrade::Count);
+    return IsAmmo(Kind) || (Kind>=ShadyportTrade::Estiva && ShadyportTrade::Valid(Kind));
 }
 
 int32 ShadyportFieldGrid::PouchSize(uint8 Kind)
@@ -422,7 +449,7 @@ bool ShadyportFieldGrid::AcceptsShortcut(int32 Cell,uint8 Kind)
     case 0: return IsWeapon(Kind) && !IsPistol(Kind);
     case 1: return IsPistol(Kind);
     case 2: case 3: return Kind!=Case && Kind!=Cash && !IsAmmo(Kind) && !IsPouch(Kind) && !IsWeapon(Kind);
-    case 5: return Kind==Dobra || Kind==Posto || Kind==Conserva || Kind==Pills;
+    case 5: return Kind==Posto || Kind==Conserva || Kind==Pills;
     default: return false;
     }
 }

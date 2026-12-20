@@ -5,7 +5,6 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportStreet.h"
 #include "ShadyportBodyMesh.h"
-#include "ShadyportSoles.h"
 #include "AnimationRuntime.h"
 #include "Engine/SkeletalMesh.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -171,8 +170,7 @@ namespace ShadyportWalkthrough
                     if (Index==INDEX_NONE) return Finish(false);
                     const auto Bind=FAnimationRuntime::GetComponentSpaceTransformRefPose(Mesh->GetRefSkeleton(),Index);
                     const auto WorldFoot=Skin->GetSocketTransform(Bone);
-                    for (const FVector& P:ShadyportSoles::ForFoot(I))
-                        Shoe[I]=FMath::Min(Shoe[I],WorldFoot.TransformPosition(Bind.InverseTransformPosition(P)).Z-FloorZ);
+                    Shoe[I]=FMath::Min(Shoe[I],WorldFoot.GetLocation().Z-FloorZ);
                 }
                 ++Contacts;
                 MinSole=FMath::Min3(MinSole,Shoe[0],Shoe[1]);

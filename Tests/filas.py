@@ -14,7 +14,12 @@ def ask(name, n, seconds, code=0):
     run = subprocess.Popen([sys.executable, root / 'Tools/Testar.py', '-n', str(n), '--no-scan', '--folder', work / 'queue',
                             '--', sys.executable, '-c', body], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     runs.append(run)
-    time.sleep(0.5)
+    # Process launch order need not match ticket order on a busy build machine.
+    deadline = time.monotonic() + 15
+    while run.poll() is None and not any((work / 'queue').glob(f'*-{run.pid}.json')):
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f'No queue ticket for {name} (PID {run.pid})')
+        time.sleep(.025)
     return run
 
 
@@ -29,7 +34,7 @@ def queue():
     a, b, c, d = map(span, 'abcd')
     assert b[0] < a[1], 'two tests within the limit should overlap'
     assert c[0] >= max(a[1], b[1]), 'the limit was exceeded'
-    assert d[0] >= c[1], 'the queue must keep the order of arrival'
+    assert d[0] >= c[1], f'the queue must keep the order of arrival: {c=} {d=}'
     killed = ask('e', 4, 5)
     time.sleep(0.5)
     killed.kill()

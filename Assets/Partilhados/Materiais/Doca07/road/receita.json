@@ -1,0 +1,12 @@
+{
+  "maps": "flat",
+  "size": 1024,
+  "layers": [
+    {
+      "name": "road",
+      "textures": "scan:asphalt_02",
+      "scan_res": "1k"
+    }
+  ],
+  "height_normal_strength": 0.0
+}

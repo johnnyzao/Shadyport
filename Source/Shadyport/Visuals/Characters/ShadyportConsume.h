@@ -4,19 +4,37 @@
 
 class UStaticMeshComponent;
 
-// Hand motion for timed supplies (plates, bandages, food, drinks, kits and vests).
+// Hand motion for timed supplies (plates, food, drinks, kits and vests).
 // The same gesture drives the camera arms and the body seen by the shoulder view and other players.
 namespace ShadyportConsume
 {
-    enum class EGesture : uint8 { None, Plate, Wrap, Drink, Eat, Kit, Repair, Vest, Inject, Snort };
+    enum class EGesture : uint8 { None, Plate, Drink, Eat, Kit, Repair, Vest, Inject, Snort };
 
     bool RepairGASP();
     FVector RepairShift(float Phase);
     EGesture For(int32 Item);
+    // Plates and the medkit: opening fire cancels the use and its progress, and the item is kept.
+    bool ShotCancels(int32 Item);
 
     // Progress through the use, 0..1, and the weight that eases the gesture in and out.
     float Progress(double Start,double End,double Now);
     float Blend(double Start,double End,double Now);
+
+    // Palma, Ombro, the car repair, the cocaine and the vests put the weapon away before the gesture and draw it
+    // at the end, inside the same use time.
+    enum class EBeat : uint8 { Hands, Stow, Draw };
+    bool HasBeats(int32 Item);
+    EBeat GestureBeat(int32 Item,double Start,double End,double Now);
+    // Progress of the recorded hands. The stow takes its time from the approach, so the plate still seats on the sound.
+    // The medkit takes it from the whole treatment and closes slower, so the hands never rush back to the weapon.
+    float HandProgress(int32 Item,double Start,double End,double Now);
+    // Weight of the procedural hands. With beats it only eases in: the draw takes over from the last pose.
+    float HandBlend(int32 Item,double Start,double End,double Now);
+    // After a shot that does not cancel the use, the weapon goes back to the holster before the hands carry on.
+    constexpr double ShotHold=.3;
+    double ShotPause(int32 Item);
+    // Seconds of the stow. The cocaine has time to put the weapon away at the pace of a weapon switch.
+    double StowTime(int32 Item);
 
     // Body component space relative to the midpoint of the shoulders:
     // +Y faces the runner's front, +X is the runner's left and Z is up.

@@ -1,0 +1,28 @@
+{
+  "maps": {
+    "basecolor": {
+      "file": "basecolor.jpg",
+      "original": "asphalt_02_diff_1k.jpg"
+    },
+    "normal": {
+      "file": "normal.jpg",
+      "original": "asphalt_02_nor_gl_1k.jpg"
+    },
+    "roughness": {
+      "file": "roughness.jpg",
+      "original": "asphalt_02_rough_ao_1k.jpg"
+    },
+    "height": {
+      "file": "height.png",
+      "original": "asphalt_02_disp_1k.png"
+    }
+  },
+  "size_m": [
+    3.000000238418579,
+    3.0
+  ],
+  "license": "CC0 1.0",
+  "page": "https://polyhaven.com/a/asphalt_02",
+  "id": "polyhaven:asphalt_02",
+  "resolution": "1k"
+}

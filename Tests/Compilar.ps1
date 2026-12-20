@@ -48,9 +48,13 @@ public static class Fake {
         string crash = Path.Combine(dir, "crash.txt");
         if (File.Exists(crash)) { File.Delete(crash); return 159; }
         Say(trace, "start|" + copy + "|" + source + "|" + DateTime.UtcNow.Ticks + "|" + id);
-        Thread.Sleep(4000);
-        int code = source == "broken" ? 6 : 0;
-        File.WriteAllText(log, code == 0 ? "Result: Succeeded" : "error C1\r\nResult: Failed");
+        string dll = Path.Combine(dir, "Binaries", "Win64", "UnrealEditor-Shadyport.dll");
+        Thread.Sleep(File.Exists(dll) ? 200 : 4000);
+        int code = source == "broken" ? 6 : 0; string error = "error C1";
+        if (source == "link") {
+            try { File.WriteAllText(dll, "new"); } catch (IOException) { code = 6; error = "LINK : fatal error LNK1104: cannot open file '" + dll + "'"; }
+        }
+        File.WriteAllText(log, code == 0 ? "Result: Succeeded" : error + "\r\nResult: Failed");
         Say(trace, "end|" + copy + "|" + source + "|" + DateTime.UtcNow.Ticks + "|" + id);
         return code;
     }
@@ -106,6 +110,19 @@ public static class Fake {
     Wait-Run $batch
     $status=& python $bulk estado --root "$fixture/a"
     Confirm ($batch.ExitCode -eq 0 -and @($status -match ' testar ').Count -eq 2) 'Batch result not shared.'
+    # An open game holds the old DLL. The link sets it aside and goes through.
+    New-Copy e
+    [void][IO.Directory]::CreateDirectory("$fixture/e/Binaries/Win64")
+    $dll="$fixture/e/Binaries/Win64/UnrealEditor-Shadyport.dll"
+    Set-Content $dll 'old' -NoNewline
+    Set-Content "$fixture/e/source.txt" 'link' -NoNewline
+    $game=[IO.File]::Open((Get-Item $dll).FullName,'Open','Read','Read,Delete')
+    try {
+        $open=Start-Build e
+        Wait-Run $open
+        Confirm ($open.ExitCode -eq 0 -and (Get-Content -Raw $dll) -eq 'new') "A DLL in use blocked the link: $(Get-Content -Raw $open.Out)"
+        Confirm ((New-Object IO.StreamReader $game).ReadToEnd() -eq 'old') 'The open game lost its DLL.'
+    } finally { $game.Dispose() }
     'Build queue checks passed.'
 } finally {
     foreach ($run in $runs) { if (!$run.HasExited) { $run.Kill() } }

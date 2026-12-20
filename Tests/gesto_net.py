@@ -23,7 +23,11 @@ def check_blends(peer, rows):
             continue
         target = rows[i][4]
         start = rows[i-1][0]
-        end = next(j for j in range(i, len(rows)) if rows[j][13] == target)
+        # A later aim cycle cannot complete an interrupted one.
+        end = next((j for j in range(i, len(rows))
+                    if rows[j][4] != target or rows[j][13] == target), len(rows))
+        assert end < len(rows) and rows[end][4] == target, (
+            peer, 'incomplete blend', start, target, rows[end-1][13], rows[end-1][0])
         segment = rows[i:end+1]
         assert len(segment) >= 3, (peer, 'undersampled', start, len(segment))
         direction = 1 if target else -1

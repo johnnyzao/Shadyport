@@ -8,6 +8,7 @@ param(
     [ValidatePattern('^[a-zA-Z0-9_-]{1,10}$')][string]$Nickname,
     [switch]$Menu,
     [switch]$Patio,
+    [switch]$CarryLayers,
     [switch]$Urus,
     [switch]$UrusLab,
     [switch]$BikePair,
@@ -21,6 +22,9 @@ param(
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
 $ErrorActionPreference='Stop'
+if ($CarryLayers -and ($Action -ne 'Live' -or !$Patio -or $Training)) {
+    throw 'Use Live -Patio -CarryLayers.'
+}
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
 $modes='Play','Solo','Pair','Host','Join'
@@ -47,7 +51,7 @@ if ($Patio -and !$portable) {
     $localEngine=Join-Path $HOME "Epic Games/UE_$version"
     if (!$EngineRoot -and (Test-Path "$localEngine/Engine/Binaries/Win64/UnrealEditor.exe")) { $EngineRoot=$localEngine }
 }
-$map=Join-Path $root 'Content/Shadyport/Maps/Baia.umap'
+$map=Join-Path $root 'Content/Shadyport/Maps/PortoGaia.umap'
 $game=Join-Path $windows 'Shadyport/Binaries/Win64/Shadyport.exe'
 if ($FromSource -and $Action -notin $modes) { throw 'FromSource requires a game mode.' }
 if ($Patio -and ($Action -ne 'Live' -or $Menu -or $Base -or $Wardrobe -or $CityServer)) { throw 'Use Live -Patio on its own.' }
@@ -119,17 +123,19 @@ function Build-ShadyportEditor {
     }
 }
 function New-ShadyportMap {
-    $script=Join-Path $PSScriptRoot 'build_baia.py'
-    $marker=Join-Path $root 'Saved/Baia.ok'
-    if (Test-Path -LiteralPath $marker) {Remove-Item -LiteralPath $marker}
+    $script=Join-Path $PSScriptRoot 'build_porto_gaia.py'
     $commandlet=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
-    $opts='"' + $project + '" -run=pythonscript -script="' + $script + '" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics'
-    $process=& $editorRunner -FilePath $commandlet -ArgumentList $opts
-    $process.WaitForExit()
-    if($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $marker) -or !(Test-Path -LiteralPath $map)){
-        throw 'Map generation failed. See Saved/Logs/Shadyport.log.'
+    foreach ($city in 'PortoGaia','Marina') {
+        $level=Join-Path $root "Content/Shadyport/Maps/$city.umap"
+        $log=Join-Path $root "Saved/Logs/Build-$city.log"
+        if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log }
+        $opts='"' + $project + '" -ExecutePythonScript="' + $script + '" -Cidade=' + $city + ' -abslog="' + $log + '" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics'
+        $process=& $editorRunner -FilePath $commandlet -ArgumentList $opts
+        $process.WaitForExit()
+        if (!(Select-String -LiteralPath $log -Pattern 'PG_PRONTO' -Quiet) -or !(Test-Path -LiteralPath $level)) {
+            throw "Map generation failed for $city. See $log."
+        }
     }
-    Remove-Item -LiteralPath $marker
 }
 function Start-ShadyportGame([string]$Travel,[int]$Left) {
     $app=if($usePackage){$game}else{$editor}
@@ -154,7 +160,7 @@ if ($Action -in 'Pair','Host' -and (Get-NetUDPEndpoint -LocalPort $Port -ErrorAc
 }
 $nameOption=if ($Nickname) { "?ShadyportName=$Nickname" } else { '' }
 # An Alpha-Tester room is a listen game in the Pátio that equips everyone.
-$room=if ($Alpha) { '/Game/Shadyport/Maps/Patio?listen?Alpha?MaxPlayers=4' } else { '/Game/Shadyport/Maps/Baia?listen' }
+$room=if ($Alpha) { '/Game/Shadyport/Maps/Patio?listen?Alpha?MaxPlayers=4' } else { '/Game/Shadyport/Maps/PortoGaia?listen' }
 $joinOption=if ($Alpha) { '?Alpha' } else { '' }
 $checkModule=Join-Path $PSScriptRoot 'Wait-ShadyportModule.ps1'
 $editorRunner=Join-Path $PSScriptRoot 'Invoke-ShadyportEditor.ps1'
@@ -188,13 +194,14 @@ if ($Action -eq 'Live') {
     if ($CityServer) {
         if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "UDP $Port is in use." }
         $serverPath=Join-Path $EngineRoot "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
-        $options+="/Game/Shadyport/Maps/Baia -server -port=$Port -MULTIHOME=127.0.0.1 -nullrhi -NoSound -NoLiveCoding -NoSteam -unattended -NoAnalytics -ModelContextProtocolPort=18591"
+        $options+="/Game/Shadyport/Maps/PortoGaia -server -port=$Port -MULTIHOME=127.0.0.1 -nullrhi -NoSound -NoLiveCoding -NoSteam -unattended -NoAnalytics -ModelContextProtocolPort=18591"
         $city=& $editorRunner -FilePath $serverPath -ArgumentList $options
-        Write-Output "Baía local 127.0.0.1:$Port   PID $($city.Id)"
+        Write-Output "Porto/Gaia local 127.0.0.1:$Port   PID $($city.Id)"
         return
     } elseif ($Patio) {
-        $patioMcp=if ($UrusLab) { 18595 } else { 18592 }
+        $patioMcp=if ($UrusLab) { 18595 } elseif ($CarryLayers) { 18596 } else { 18592 }
         $options+="$patioTravel$nameOption -LiveCoding -ModelContextProtocolPort=$patioMcp"
+        if ($CarryLayers) { $options+=' -CarryLayers' }
         if ($Urus -or $UrusLab) { $options+=" -TestUrus" }
         if ($UrusLab) { $options+=" -UrusLab" }
         if ($BikePair) { $options+=' -BikePair -ExecCmds="Shadyport.DoorLineup"' }
@@ -205,7 +212,7 @@ if ($Action -eq 'Live') {
     } elseif ($Wardrobe) {
         $options+='/Game/Shadyport/Maps/Menu -LiveCoding -ShadyportWardrobe -ModelContextProtocolPort=18378'
     } else {
-        $options+='/Game/Shadyport/Maps/Baia -LiveCoding -ModelContextProtocolPort=18487'
+        $options+='/Game/Shadyport/Maps/PortoGaia -LiveCoding -ModelContextProtocolPort=18487'
     }
     $options+=' -game'
     # Direct test windows share Play Shadyport's Saved profile. Only override the local test size.
@@ -239,7 +246,7 @@ if (!$usePackage -and $Action -in 'Play','Package' -and !(Test-Path -LiteralPath
 switch ($Action) {
     'Play' { Start-ShadyportGame '/Game/Shadyport/Maps/Menu' 10 }
     'Editor' { $null=& $editorRunner -FilePath $editor -ArgumentList ('"' + $project + '"') -WindowStyle Normal }
-    'Solo' { if ($legacyPatio) { Start-ShadyportGame "$patioTravel$nameOption" 10 } else { Start-ShadyportGame "/Game/Shadyport/Maps/Baia$nameOption" 10 } }
+    'Solo' { if ($legacyPatio) { Start-ShadyportGame "$patioTravel$nameOption" 10 } else { Start-ShadyportGame "/Game/Shadyport/Maps/PortoGaia$nameOption" 10 } }
     'Host' { Start-ShadyportGame "$room$nameOption -port=$Port" 10 }
     'Join' { Start-ShadyportGame "$Address$joinOption$nameOption" 930 }
     'Pair' {
@@ -255,7 +262,7 @@ switch ($Action) {
     }
     'Package' {
         # Build-ShadyportEditor has just run. A second editor build would fail with a Live window open.
-        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Shadyport/Maps/Baia+/Game/Shadyport/Maps/Menu+/Game/Shadyport/Maps/Patio -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
+        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Shadyport/Maps/PortoGaia+/Game/Shadyport/Maps/Marina+/Game/Shadyport/Maps/Menu+/Game/Shadyport/Maps/Patio -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
         if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
         if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
         Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Shadyport.ps1')

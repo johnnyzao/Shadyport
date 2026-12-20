@@ -20,6 +20,7 @@
 // Dedicated Baia + two clients, all with -ShadyportGestoNet -NoBots.
 // Actor: ?Profile=1?ShadyportName=GestoA. Observer: ?Profile=0?ShadyportName=GestoB.
 // Only the owning client sends input. Both clients sample the same world rig.
+namespace ShadyportPoseSkin { void Dump(AShadyportCharacter&,USkeletalMeshComponent&,const FString&,const TCHAR*,int32,double); }
 namespace ShadyportGestoTest
 {
     void Network(AShadyportCharacter& P,const FShadyportGesto10& G,bool Visible,bool Aim)
@@ -104,6 +105,7 @@ namespace ShadyportGestoTest
             return;
         }
         if (World->GetNetMode()!=NM_Client) return;
+        static const bool NeckNet=FParse::Param(FCommandLine::Get(),TEXT("ShadyportNeckNet"));
         if (SyringeNet)
         {
             if (!Actor) return;
@@ -128,7 +130,30 @@ namespace ShadyportGestoTest
         if (P.IsLocallyControlled())
         {
             P.PerspectiveOptions.bAimToggle=false;
-            if (P.GetController()) P.GetController()->SetControlRotation(FRotator::ZeroRotator);
+            if (auto* PC=Cast<APlayerController>(P.GetController()))
+            {
+                if (!NeckNet) PC->SetControlRotation(FRotator::ZeroRotator);
+                else
+                {
+                    static double NeckStart=World->GetTimeSeconds();
+                    const double NeckTime=World->GetTimeSeconds()-NeckStart;
+                    if (NeckTime<=35.)
+                    {
+                        PC->SetControlRotation(FRotator(9.+2.*FMath::Sin(.45*NeckTime),0.f,0.f));
+                        constexpr double ShoulderTimes[]={2.4,4.9,7.2,8.6,10.4,12.8,16.8,17.4,18.6,19.7,21.5,27.8};
+                        static int32 ShoulderStep=0;
+                        if (ShoulderStep<UE_ARRAY_COUNT(ShoulderTimes) && NeckTime>=ShoulderTimes[ShoulderStep])
+                        {
+                            const FKey ShoulderKey=ShadyportKeys::Get(EShadyportAction::Shoulder);
+                            PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                                FInputDeviceId::CreateFromInternalId(0),ShoulderKey,IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
+                            PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
+                                FInputDeviceId::CreateFromInternalId(0),ShoulderKey,IE_Released,0.f,false,FPlatformTime::Cycles64()));
+                            ++ShoulderStep;
+                        }
+                    }
+                }
+            }
         }
         if (static double Next=0.; Actor && World->GetTimeSeconds()>Next && (!G.Initialized || FMath::Abs(P.GetActorLocation().Z-Origin.Z)>100.))
         {
@@ -139,7 +164,7 @@ namespace ShadyportGestoTest
         const double Now=World->GetTimeSeconds();
         static double Start=Now,Last=-1.;
         const double T=Now-Start;
-        if (T>25.) return;
+        if (T>(NeckNet ? 35. : 25.)) return;
         static bool Reported=false;
         if (!Reported && ShadyportCarryLayers::WeightFor(&P)>.99 && P.GetVelocity().Size2D()>85.)
         {
@@ -163,7 +188,9 @@ namespace ShadyportGestoTest
         {
             auto* PC=Cast<APlayerController>(P.GetController());
             if (!PC) return;
-            if ((T>7.6 && T<12.4) || (T>17.9 && T<20.1))
+            if ((T>7.6 && T<12.4) || (T>17.9 && T<20.1) ||
+                (NeckNet && ((T>23.2 && T<24.2) || (T>25.2 && T<26.2) ||
+                             (T>29.4 && T<30.4) || (T>31.4 && T<32.4))))
                 P.AddMovementInput(FVector::ForwardVector,FMath::Fmod(T-7.6,1.6)<.8 ? 1.f : -1.f);
             const auto Key=[&](FKey K,bool Down)
             {
@@ -187,6 +214,18 @@ namespace ShadyportGestoTest
                 case 15: Key(ShadyportKeys::Get(EShadyportAction::Slow),false); break;
                 }
             }
+            if (NeckNet)
+            {
+                constexpr double NeckActionTimes[]={22.0,22.6,24.6,27.2,28.2,28.8,30.8,33.4};
+                static int32 NeckActionStep=0;
+                if (NeckActionStep<UE_ARRAY_COUNT(NeckActionTimes) && T>=NeckActionTimes[NeckActionStep])
+                {
+                    UE_LOG(LogTemp,Display,TEXT("NECK_ACTION %d t=%.3f actor_side=%d"),NeckActionStep,T,
+                        int32(P.PerspectiveOptions.PreferredSide()<0.f));
+                    Tap(EKeys::One);
+                    ++NeckActionStep;
+                }
+            }
         }
         if (Now<=Last) return;
         Last=Now;
@@ -198,6 +237,45 @@ namespace ShadyportGestoTest
         const auto Rotation=[&](FName Name){ return Mesh->GetSocketTransform(Name,RTS_Component).GetRotation(); };
         const FQuat Left=Rotation(TEXT("clavicle_l")),Right=Rotation(TEXT("clavicle_r")),Arm=Rotation(TEXT("upperarm_r"));
         static FQuat PrevLeft=Left,PrevRight=Right,PrevArm=Arm;
+        if (NeckNet)
+        {
+            const FQuat NeckRotation=Mesh->GetSocketTransform(TEXT("neck_01"),RTS_Component).GetRotation();
+            const FQuat HeadRotation=Mesh->GetSocketTransform(TEXT("head"),RTS_Component).GetRotation();
+            static TMap<FString,FQuat> PreviousNeckRotation,PreviousHeadRotation;
+            const FString SampleKey=PS->GetPlayerName();
+            const FQuat* PreviousNeck=PreviousNeckRotation.Find(SampleKey);
+            const FQuat* PreviousHead=PreviousHeadRotation.Find(SampleKey);
+            const double NeckAngularDelta=PreviousNeck ? FMath::RadiansToDegrees(PreviousNeck->AngularDistance(NeckRotation)) : 0.;
+            const double HeadAngularDelta=PreviousHead ? FMath::RadiansToDegrees(PreviousHead->AngularDistance(HeadRotation)) : 0.;
+            // The repair correction is a component-space X twist. Keep its axis projection
+            // separate from the full quaternion delta so unrelated yaw does not hide a snap.
+            const auto AxisXDelta=[](const FQuat* Previous,const FQuat& Current)
+            {
+                if (!Previous) return 0.;
+                FQuat Delta=(Current*Previous->Inverse()).GetNormalized();
+                if (Delta.W<0.) Delta=FQuat(-Delta.X,-Delta.Y,-Delta.Z,-Delta.W);
+                FQuat Twist(Delta.X,0.,0.,Delta.W);
+                if (Twist.SizeSquared()<SMALL_NUMBER) return 0.;
+                Twist.Normalize();
+                return FMath::RadiansToDegrees(2.*FMath::Atan2(Twist.X,Twist.W));
+            };
+            const double NeckXDelta=AxisXDelta(PreviousNeck,NeckRotation);
+            const double HeadXDelta=AxisXDelta(PreviousHead,HeadRotation);
+            PreviousNeckRotation.Add(SampleKey,NeckRotation);
+            PreviousHeadRotation.Add(SampleKey,HeadRotation);
+            const auto* LocalPC=World->GetFirstPlayerController();
+            const auto* ViewPawn=LocalPC ? Cast<AShadyportCharacter>(LocalPC->GetPawn()) : nullptr;
+            const double ViewPitch=LocalPC ? LocalPC->GetControlRotation().Pitch : 0.;
+            // ActorSide identifies the sampled rig. ViewSide identifies the camera on this client.
+            const int32 ActorSide=int32(P.PerspectiveOptions.PreferredSide()<0.f);
+            const int32 ViewSide=ViewPawn ? int32(ViewPawn->PerspectiveOptions.PreferredSide()<0.f) : ActorSide;
+            UE_LOG(LogTemp,Display,TEXT("NECK_SAMPLE %s %.3f %d %d %d %.2f %d %d %.3f %.3f %.3f %.3f %.3f"),
+                *SampleKey,T,G.Model,int(Visible),int(Aim),P.GetVelocity().Size2D(),ActorSide,ViewSide,
+                NeckXDelta,HeadXDelta,NeckAngularDelta,HeadAngularDelta,ViewPitch);
+        }
+        static FString Capture;
+        static const bool Record=FParse::Value(FCommandLine::Get(),TEXT("CarrySkin="),Capture);
+        if (Record) ShadyportPoseSkin::Dump(P,*P.GetMesh(),Capture,P.PerspectiveOptions.PreferredSide()<0.f ? TEXT("net_l") : TEXT("net"),G.Model,T);
         UE_LOG(LogTemp,Display,TEXT("GESTO_SAMPLE %.3f %.3f %d %d %d %.3f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.6f %.6f %.6f %.6f %.6f"),
             T,P.Clock(),G.Model,int(Visible),int(Aim),G.Sample(),R.X,R.Y,R.Z,L.X,L.Y,L.Z,P.GetVelocity().Size2D(),
             Body->WorldPoseWeight(),Body->GestureFocus(),Left.AngularDistance(PrevLeft),

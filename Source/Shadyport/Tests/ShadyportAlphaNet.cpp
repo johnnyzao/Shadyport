@@ -148,7 +148,7 @@ FString FShadyportAlphaNet::Fault(const AShadyportPlayerController& PC,const ASh
                 ++Stacks.FindOrAdd(Item.Kind);
             }
     // Every supply of the kit fits in one stack; the rifle and the pistol come at the top rarity.
-    for (const int32 Kind : {int32(ShadyportTrade::Plate),int32(ShadyportTrade::Dobra),int32(ShadyportTrade::Posto),
+    for (const int32 Kind : {int32(ShadyportTrade::Plate),int32(ShadyportTrade::Posto),
         int32(ShadyportTrade::Seringa),int32(ShadyportTrade::Cocaine),int32(ShadyportTrade::Estiva)})
         if (Stacks.FindRef(Kind)!=1) return FString::Printf(TEXT("supply %d in %d stacks"),Kind,Stacks.FindRef(Kind));
     for (const auto& Item : PC.FieldEquipment)
@@ -156,12 +156,12 @@ FString FShadyportAlphaNet::Fault(const AShadyportPlayerController& PC,const ASh
             return FString::Printf(TEXT("weapon %d rarity %d"),Item.Kind,Item.Rarity);
     int32 Keys=0;
     for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
-    if (Weapons==2 && PC.FieldOwnsDesign(4) && PC.FieldOwnsDesign(1) && Count.FindRef(ShadyportTrade::Plate)==Plates && Keys==5 && PC.FieldShortcuts.Num()==6 &&
-        Count.FindRef(ShadyportTrade::Dobra)==ShadyportAlpha::Bandages && Count.FindRef(ShadyportTrade::Posto)==ShadyportAlpha::Kits &&
+    if (Weapons==2 && PC.FieldOwnsDesign(4) && PC.FieldOwnsDesign(1) && Count.FindRef(ShadyportTrade::Plate)==Plates && Keys==4 && PC.FieldShortcuts.Num()==6 &&
+        Count.FindRef(ShadyportTrade::Posto)==ShadyportAlpha::Kits &&
         Count.FindRef(ShadyportTrade::Seringa)==ShadyportAlpha::Syringes && Count.FindRef(ShadyportTrade::Cocaine)==ShadyportAlpha::Cocaines &&
         Count.FindRef(ShadyportTrade::Estiva)==ShadyportAlpha::RepairKits && Count.FindRef(ShadyportTrade::Vigia)==1 && Runner.PlateVest==ShadyportTrade::Vigia && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
-    return FString::Printf(TEXT("kit weapons=%d plates=%d bandages=%d kits=%d syringes=%d cocaine=%d repair=%d vest=%d keys=%d"),Weapons,
-        Count.FindRef(ShadyportTrade::Plate),Count.FindRef(ShadyportTrade::Dobra),Count.FindRef(ShadyportTrade::Posto),Count.FindRef(ShadyportTrade::Seringa),Count.FindRef(ShadyportTrade::Cocaine),Count.FindRef(ShadyportTrade::Estiva),Runner.PlateVest,Keys);
+    return FString::Printf(TEXT("kit weapons=%d plates=%d kits=%d syringes=%d cocaine=%d repair=%d vest=%d keys=%d"),Weapons,
+        Count.FindRef(ShadyportTrade::Plate),Count.FindRef(ShadyportTrade::Posto),Count.FindRef(ShadyportTrade::Seringa),Count.FindRef(ShadyportTrade::Cocaine),Count.FindRef(ShadyportTrade::Estiva),Runner.PlateVest,Keys);
 }
 
 void FShadyportAlphaNet::Host(UWorld& World)
@@ -361,7 +361,7 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
         break;
     case 1:
         {
-            // The guest wears a pouch and puts the bandages of the kit inside, all through the server, before the knockout.
+            // The guest wears a pouch and puts the medkits of the kit inside, all through the server, before the knockout.
             using namespace ShadyportFieldGrid;
             static int32 Packed=0;
             const auto IdOf=[&PC](uint8 Kind)
@@ -374,11 +374,11 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
                 PC.ServerAdminItem(FShadyportAdminMenu::PouchItem,0,FString(),TEXT("Pouch"),false);
                 ++Packed;
             }
-            else if (Packed==1 && IdOf(PouchBase) && IdOf(ShadyportTrade::Dobra))
+            else if (Packed==1 && IdOf(PouchBase) && IdOf(ShadyportTrade::Posto))
             {
                 PC.ServerFieldAccess(0,uint8(ShadyportFieldInventoryUI::EMode::Player),nullptr);
                 PC.ServerFieldMove(0,IdOf(PouchBase),uint8(ShadyportFieldInventoryUI::EZone::Equipment),INDEX_NONE);
-                PC.ServerFieldMove(0,IdOf(ShadyportTrade::Dobra),uint8(ShadyportFieldInventoryUI::EZone::Pouch),INDEX_NONE);
+                PC.ServerFieldMove(0,IdOf(ShadyportTrade::Posto),uint8(ShadyportFieldInventoryUI::EZone::Pouch),INDEX_NONE);
                 PC.ServerFieldAccess(0,0,nullptr);
                 ++Packed;
             }
@@ -406,7 +406,7 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
     case 3:
         if (Runner.Out() || Runner.Armor!=100 || !Waited(1.)) return;
         if (const FString Error=Fault(PC,Runner,ShadyportAlpha::Plates); !Error.IsEmpty()) { if (Waited(8.)) Finish(Error); return; }
-        if (PC.FieldPouchSpaces()!=2 || PC.FieldPouch.Num()!=1 || PC.FieldPouch[0].Kind!=ShadyportTrade::Dobra || PC.FieldPouch[0].Count!=ShadyportAlpha::Bandages)
+        if (PC.FieldPouchSpaces()!=2 || PC.FieldPouch.Num()!=1 || PC.FieldPouch[0].Kind!=ShadyportTrade::Posto || PC.FieldPouch[0].Count!=ShadyportAlpha::Kits)
         { Finish(FString::Printf(TEXT("pouch lost after the knockout: spaces=%d inside=%d"),PC.FieldPouchSpaces(),PC.FieldPouch.Num())); return; }
         Advance(Stage,TEXT("returned-with-pouch"));
         break;

@@ -26,9 +26,17 @@ PANELS = TYRES or "-shadyportcarpanels" in ue.SystemLibrary.get_command_line().l
 BIKES = "-bikemotors" in ue.SystemLibrary.get_command_line().lower()
 MOTORS = BIKES or "-fleetmotors" in ue.SystemLibrary.get_command_line().lower()
 REBITE = "-shadyportrebite" in ue.SystemLibrary.get_command_line().lower()
+GESTO = "-shadyportgestoarma" in ue.SystemLibrary.get_command_line().lower()
+PLACAKIT = "-shadyportplacakit" in ue.SystemLibrary.get_command_line().lower()
 COCAINE = "-shadyportcocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-shadyportscrewdriver" in ue.SystemLibrary.get_command_line().lower()
-if SCREWDRIVER:
+if GESTO:
+    BANK = BANK.with_name("GestoArma")
+    NAMES = [f"{item}_{v}" for item in ("Estiva_60", "Estiva_65", "Colete_20") for v in "ABC"] + ["Cocaine_32_A", "Cocaine_32_B"]
+elif PLACAKIT:
+    BANK = BANK.with_name("PlacaKit")
+    NAMES = [f"{item}_{v}" for item in ("Placa_20", "Kit_50", "Kit_55") for v in "ABC"]
+elif SCREWDRIVER:
     BANK = BANK.with_name("Screwdriver")
     NAMES = [f"Estiva_{d}_{v}" for d in (60, 65) for v in "ABC"]
 elif COCAINE:
@@ -49,7 +57,7 @@ elif MATERIAIS11:
     NAMES = [f"{stem}{i}" for stem, count in counts.items() for i in range(1, count+1)]
 elif RECORTE:
     BANK = BANK.with_name("Recorte09")
-    durations = {"Cafe": (10,15), "Fonte": (10,15), "Conserva": (20,25), "Dobra": (15,20,25),
+    durations = {"Cafe": (10,15), "Fonte": (10,15), "Conserva": (20,25),
                  "Posto": (50,55), "Estiva": (60,65), "Placa": (20,), "Colete": (20,)}
     NAMES = [f"{item}_{d}_{v}" for item, times in durations.items() for d in times for v in "ABC"]
 elif PANELS:
@@ -64,6 +72,10 @@ elif V3:
 
 
 def destination(name):
+    if GESTO:
+        return DEST + '/GestoArma'
+    if PLACAKIT:
+        return DEST + '/PlacaKit'
     if SCREWDRIVER:
         return DEST + '/Screwdriver'
     if COCAINE:

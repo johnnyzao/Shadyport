@@ -3,30 +3,35 @@
 #include "CoreMinimal.h"
 
 class AShadyportCharacter;
-class USkeletalMesh;
-class USkeletalMeshComponent;
 struct FReferenceSkeleton;
 
 namespace ShadyportCashCadence
 {
-    constexpr double Duration=2.52;
-    constexpr double Take=.22+.56*(1.-.73);
-    constexpr double Stowed=104.5/151.;
+    // "Por cima do ombro", recorded by Tools/Atelier/BakeDinheiro.cjs in Motion/DinheiroOmbro.bin.
+    // The bag stays on the back. The free left arm reaches out and throws, the other keeps the weapon.
+    // With the weapon over the left shoulder everything is mirrored. Times are normalised, except for the duration in seconds.
+    constexpr double Duration=66./60.;
+    constexpr double Take=.32/Duration;
+    constexpr double Drop=.64/Duration;
+    constexpr double Stowed=.98/Duration;
 
-    // Normalised time shared by the body, stack and worn bag. Negative outside a pickup.
-    struct FGripSurface
-    {
-        struct FInfluence { int32 Bone; FVector Local; double Weight; };
-        struct FVertex { int32 First,Count; };
-        TWeakObjectPtr<const USkeletalMesh> Source;
-        TArray<FInfluence> Influences;
-        TArray<FVertex> Vertices;
-        FVector Correction(const USkeletalMeshComponent& Worn,const FReferenceSkeleton& Ref,
-            TArrayView<FTransform> Pose,const FTransform& Box,double Height);
-    };
+    // Shared by the body and the stack. Negative outside a pickup.
     double Phase(const AShadyportCharacter& Runner);
-    FTransform Bundle(double T);
-    FTransform Duffel(double T);
+    bool Held(const AShadyportCharacter& Runner);
+    // Stack being taken, in centimetres from the tabletop origin.
+    FVector Spot(const AShadyportCharacter& Runner);
+    // Picks the free hand for the next pickup. It stays the same until the pickup ends.
+    void ChooseHand(const AShadyportCharacter& Runner);
+    bool Mirrored(const AShadyportCharacter& Runner);
+    // Where the runner stands, from the tabletop origin: beside the stack, at the distance that stretches the arm.
+    FVector2D Stand(const FVector& Spot,bool bMirror);
+    // Recorded stack: X left of the runner, Y forward, Z above the floor.
+    FTransform Bundle(double T,const FVector& Spot,bool bMirror=false);
+    // The same path, starting at the exact place of the stack and ending in the mouth of the worn bag, if there is one.
+    FTransform Carry(double T,const FVector& Spot,const FVector& Seat,const FVector* Mouth=nullptr,bool bMirror=false);
     double Blend(double T);
-    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double T,double Floor);
+    // How far the working wrist follows the real stack.
+    double Follow(double T);
+    // The arm that holds the weapon keeps its own pose over the moving chest.
+    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double T,double Floor,const FVector& Spot,bool bMirror);
 }

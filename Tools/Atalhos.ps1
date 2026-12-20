@@ -35,6 +35,7 @@ if ($Tecnicos) {
     $modes = [ordered]@{
         'Live' = 'Live -Base'
         'Pátio da Foz' = 'Live -Patio'
+        'Pátio da Foz B' = 'Live -Patio -CarryLayers'
         'Vestuário' = 'Live -Wardrobe'
     }
     foreach ($entry in $modes.GetEnumerator()) {

@@ -1,0 +1,483 @@
+// Generated from the Blender block kit. Units in cm.
+if (Model==0)
+{
+    Part(FVector(0,-38.5,45.0),FVector(48,3,90),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,38.5,45.0),FVector(48,3,90),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-22.5,0,45.0),FVector(3,74,90),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(45,74,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,88.5),FVector(45,74,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(19.5,0,17.0),FVector(3,73.6,27.6),FVector(18.0,0,17.0),FVector(32.64,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(22.5,0,17.0),FVector(3,28.12,2.8),FVector(18.0,0,17.0),FVector(32.64,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(-0.75,0,7.2),FVector(36,71,3),FVector(18.0,0,17.0),FVector(32.64,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-0.75,-34.0,17.0),FVector(36,3,16.8),FVector(18.0,0,17.0),FVector(32.64,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-0.75,34.0,17.0),FVector(36,3,16.8),FVector(18.0,0,17.0),FVector(32.64,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(19.5,0,45.0),FVector(3,73.6,27.6),FVector(18.0,0,45.0),FVector(32.64,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(22.5,0,45.0),FVector(3,28.12,2.8),FVector(18.0,0,45.0),FVector(32.64,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(-0.75,0,35.2),FVector(36,71,3),FVector(18.0,0,45.0),FVector(32.64,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-0.75,-34.0,45.0),FVector(36,3,16.8),FVector(18.0,0,45.0),FVector(32.64,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-0.75,34.0,45.0),FVector(36,3,16.8),FVector(18.0,0,45.0),FVector(32.64,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(19.5,0,73.0),FVector(3,73.6,27.6),FVector(18.0,0,73.0),FVector(32.64,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(22.5,0,73.0),FVector(3,28.12,2.8),FVector(18.0,0,73.0),FVector(32.64,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(-0.75,0,63.2),FVector(36,71,3),FVector(18.0,0,73.0),FVector(32.64,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-0.75,-34.0,73.0),FVector(36,3,16.8),FVector(18.0,0,73.0),FVector(32.64,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-0.75,34.0,73.0),FVector(36,3,16.8),FVector(18.0,0,73.0),FVector(32.64,0,0),0,0,false,TEXT("timber"));
+}
+if (Model==1)
+{
+    Part(FVector(0,-21.62,26.0),FVector(40,2.76,52),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,21.62,26.0),FVector(40,2.76,52),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-18.62,0,26.0),FVector(2.76,40.48,52),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.38,0,1.38),FVector(37.24,40.48,2.76),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.38,0,50.62),FVector(37.24,40.48,2.76),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(15.86,0,26.0),FVector(2.76,40.08,46.08),FVector(14.48,0,26.0),FVector(27.2,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(18.62,0,26.0),FVector(2.76,15.3824,4.648),FVector(14.48,0,26.0),FVector(27.2,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(-0.69,0,9.732),FVector(28.96,37.72,2.76),FVector(14.48,0,26.0),FVector(27.2,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-0.69,-17.48,26.0),FVector(28.96,2.76,27.888),FVector(14.48,0,26.0),FVector(27.2,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-0.69,17.48,26.0),FVector(28.96,2.76,27.888),FVector(14.48,0,26.0),FVector(27.2,0,0),0,0,false,TEXT("timber"));
+}
+if (Model==2)
+{
+    Part(FVector(0,-58.5,105.0),FVector(62,3,210),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,58.5,105.0),FVector(62,3,210),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-29.5,0,105.0),FVector(3,114,210),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(59,114,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,208.5),FVector(59,114,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(26.5,-28.5,105.0),FVector(3,56.8,203.8),FVector(25.0,-57.0,105.0),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(29.5,-10.26,105.0),FVector(3,6.27,30.6),FVector(25.0,-57.0,105.0),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(26.5,28.5,105.0),FVector(3,56.8,203.8),FVector(25.0,57.0,105.0),FVector(0,0,0),98,0,false,TEXT("floor"));
+    Part(FVector(29.5,10.26,105.0),FVector(3,6.27,30.6),FVector(25.0,57.0,105.0),FVector(0,0,0),98,0,false,TEXT("amber"));
+}
+if (Model==3)
+{
+    Part(FVector(0,-41.0,36.0),FVector(38,3,72),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,41.0,36.0),FVector(38,3,72),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-17.5,0,36.0),FVector(3,79,72),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(35,79,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,70.5),FVector(35,79,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(14.5,-19.75,36.0),FVector(3,39.3,65.8),FVector(13.0,-39.5,36.0),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(17.5,-7.11,36.0),FVector(3,4.345,9.9),FVector(13.0,-39.5,36.0),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(14.5,19.75,36.0),FVector(3,39.3,65.8),FVector(13.0,39.5,36.0),FVector(0,0,0),98,0,false,TEXT("floor"));
+    Part(FVector(17.5,7.11,36.0),FVector(3,4.345,9.9),FVector(13.0,39.5,36.0),FVector(0,0,0),98,0,false,TEXT("amber"));
+}
+if (Model==4)
+{
+    Part(FVector(0,-35.5,92.5),FVector(74,3,185),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,35.5,92.5),FVector(74,3,185),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-35.5,0,92.5),FVector(3,68,185),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(71,68,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,183.5),FVector(71,68,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(32.5,0,92.5),FVector(3,67.8,178.8),FVector(31.0,-34.0,92.5),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(35.5,21.76,92.5),FVector(3,7.48,26.85),FVector(31.0,-34.0,92.5),FVector(0,0,0),-98,0,false,TEXT("amber"));
+}
+if (Model==5)
+{
+    Part(FVector(0,-45.5,97.5),FVector(34,3,195),FVector(0,0,0),FVector(0,71.44,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,45.5,97.5),FVector(34,3,195),FVector(0,0,0),FVector(0,71.44,0),0,0,false,TEXT("timber"));
+    Part(FVector(-15.5,0,97.5),FVector(3,88,195),FVector(0,0,0),FVector(0,71.44,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(31,88,3),FVector(0,0,0),FVector(0,71.44,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,193.5),FVector(31,88,3),FVector(0,0,0),FVector(0,71.44,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,39.0),FVector(31,88,3),FVector(0,0,0),FVector(0,71.44,0),0,0,false,TEXT("floor"));
+    Part(FVector(1.5,0,78.0),FVector(31,88,3),FVector(0,0,0),FVector(0,71.44,0),0,0,false,TEXT("floor"));
+    Part(FVector(1.5,0,117.0),FVector(31,88,3),FVector(0,0,0),FVector(0,71.44,0),0,0,false,TEXT("floor"));
+    Part(FVector(1.5,0,156.0),FVector(31,88,3),FVector(0,0,0),FVector(0,71.44,0),0,0,false,TEXT("floor"));
+}
+if (Model==6)
+{
+    Part(FVector(0,-27.75,24.0),FVector(25,2.5,48),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,27.75,24.0),FVector(25,2.5,48),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-11.25,0,24.0),FVector(2.5,53.0,48),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.25,0,1.25),FVector(22.5,53.0,2.5),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.25,0,46.75),FVector(22.5,53.0,2.5),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(8.75,0,24.0),FVector(2.5,52.8,42.8),FVector(7.5,-26.5,24.0),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(11.25,16.96,24.0),FVector(2.5,5.83,6.45),FVector(7.5,-26.5,24.0),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(11.25,0,24.0),FVector(2.5,13.34,11.04),FVector(7.5,-26.5,24.0),FVector(0,0,0),-98,0,false,TEXT("road"));
+}
+if (Model==7)
+{
+    Part(FVector(0,-22.56,19.0),FVector(38,2.88,38),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,22.56,19.0),FVector(38,2.88,38),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-17.56,0,19.0),FVector(2.88,42.24,38),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.44,0,1.44),FVector(35.12,42.24,2.88),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.44,0,36.56),FVector(35.12,42.24,2.88),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(14.68,0,19.0),FVector(2.88,42.04,32.04),FVector(13.24,-21.12,19.0),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(17.56,13.5168,19.0),FVector(2.88,4.6464,4.836),FVector(13.24,-21.12,19.0),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(17.56,0,19.0),FVector(2.88,11.04,8.74),FVector(13.24,-21.12,19.0),FVector(0,0,0),-98,0,false,TEXT("road"));
+}
+if (Model==8)
+{
+    Part(FVector(0,-46.0,74.0),FVector(82,3,148),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,46.0,74.0),FVector(82,3,148),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-39.5,0,74.0),FVector(3,89,148),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(79,89,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,146.5),FVector(79,89,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(36.5,0,74.0),FVector(3,88.8,141.8),FVector(35.0,-44.5,74.0),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(39.5,28.48,74.0),FVector(3,9.79,21.3),FVector(35.0,-44.5,74.0),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(39.5,0,74.0),FVector(3,21.85,21.85),FVector(35.0,-44.5,74.0),FVector(0,0,0),-98,0,false,TEXT("road"));
+}
+if (Model==9)
+{
+    Part(FVector(0,-20.0,12.5),FVector(40,2.0,25),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,20.0,12.5),FVector(40,2.0,25),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-19.0,0,12.5),FVector(2.0,38.0,25),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.0,0,1.0),FVector(38.0,38.0,2.0),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.0,0,24.0),FVector(38.0,38.0,2.0),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(17.0,0,12.5),FVector(2.0,37.6,20.6),FVector(16.0,0,12.5),FVector(27.2,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(19.0,0,12.5),FVector(2.0,14.44,2.1),FVector(16.0,0,12.5),FVector(27.2,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(-0.5,0,5.15),FVector(32.0,36.0,2.0),FVector(16.0,0,12.5),FVector(27.2,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-0.5,-17.0,12.5),FVector(32.0,2.0,12.6),FVector(16.0,0,12.5),FVector(27.2,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-0.5,17.0,12.5),FVector(32.0,2.0,12.6),FVector(16.0,0,12.5),FVector(27.2,0,0),0,0,false,TEXT("timber"));
+}
+if (Model==10)
+{
+    Part(FVector(0,-53.5,91.0),FVector(48,3,182),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,53.5,91.0),FVector(48,3,182),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-22.5,0,91.0),FVector(3,104,182),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(45,104,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,180.5),FVector(45,104,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,36.4),FVector(45,104,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(1.5,0,72.8),FVector(45,104,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(1.5,0,109.2),FVector(45,104,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(1.5,0,145.6),FVector(45,104,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(0,-27.5,40.9),FVector(26.4,19.8,6),FVector(0,0,0),FVector(0,0,0),0,0,true,TEXT("amber"));
+    Part(FVector(0,0.0,40.9),FVector(26.4,19.8,6),FVector(0,0,0),FVector(0,0,0),0,0,true,TEXT("amber"));
+    Part(FVector(0,27.5,40.9),FVector(26.4,19.8,6),FVector(0,0,0),FVector(0,0,0),0,0,true,TEXT("amber"));
+}
+if (Model==11)
+{
+    Part(FVector(0,-53.5,70.0),FVector(55,3,140),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,53.5,70.0),FVector(55,3,140),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-26.0,0,70.0),FVector(3,104,140),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(52,104,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,138.5),FVector(52,104,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(26.0,0,70.0),FVector(3,104,134),FVector(26.0,0,70.0),FVector(0,0,0),0,0,true,TEXT("glass"));
+    Part(FVector(0,0,67.2),FVector(49,104,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("floor"));
+}
+if (Model==12)
+{
+    Part(FVector(0,-73.5,47.5),FVector(62,3,95),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,73.5,47.5),FVector(62,3,95),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-29.5,0,47.5),FVector(3,144,95),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(59,144,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,93.5),FVector(59,144,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(29.5,0,47.5),FVector(3,144,89),FVector(29.5,0,47.5),FVector(0,0,0),0,0,true,TEXT("glass"));
+    Part(FVector(0,0,45.6),FVector(56,144,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("floor"));
+}
+if (Model==13)
+{
+    Part(FVector(0,-34.5,79.0),FVector(68,3,158),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,34.5,79.0),FVector(68,3,158),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-32.5,0,79.0),FVector(3,66,158),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(65,66,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,156.5),FVector(65,66,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(29.5,0,79.0),FVector(3,65.8,151.8),FVector(28.0,-33.0,79.0),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(32.5,21.12,79.0),FVector(3,7.26,22.8),FVector(28.0,-33.0,79.0),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(32.5,0,113.76),FVector(3,37.44,30.02),FVector(28.0,-33.0,79.0),FVector(0,0,0),-98,0,false,TEXT("road"));
+}
+if (Model==14)
+{
+    Part(FVector(0,-21.15,94.0),FVector(52,2.7,188),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,21.15,94.0),FVector(52,2.7,188),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-24.65,0,94.0),FVector(2.7,39.6,188),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.35,0,1.35),FVector(49.3,39.6,2.7),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.35,0,186.65),FVector(49.3,39.6,2.7),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(21.95,0,94.0),FVector(2.7,39.4,182.4),FVector(20.6,-19.8,94.0),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(24.65,12.672,94.0),FVector(2.7,4.356,27.39),FVector(20.6,-19.8,94.0),FVector(0,0,0),-98,0,false,TEXT("amber"));
+}
+if (Model==15)
+{
+    Part(FVector(0,-22.56,65.0),FVector(62,2.88,130),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,22.56,65.0),FVector(62,2.88,130),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-29.56,0,65.0),FVector(2.88,42.24,130),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.44,0,1.44),FVector(59.12,42.24,2.88),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.44,0,128.56),FVector(59.12,42.24,2.88),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(26.68,0,23.5867),FVector(2.88,41.84,41.0133),FVector(25.24,0,23.5867),FVector(42.16,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(29.56,0,23.5867),FVector(2.88,16.0512,4.1413),FVector(25.24,0,23.5867),FVector(42.16,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(-0.72,0,9.092),FVector(50.48,39.36,2.88),FVector(25.24,0,23.5867),FVector(42.16,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-0.72,-18.24,23.5867),FVector(50.48,2.88,24.848),FVector(25.24,0,23.5867),FVector(42.16,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-0.72,18.24,23.5867),FVector(50.48,2.88,24.848),FVector(25.24,0,23.5867),FVector(42.16,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(26.68,0,65.0),FVector(2.88,41.84,41.0133),FVector(25.24,0,65.0),FVector(42.16,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(29.56,0,65.0),FVector(2.88,16.0512,4.1413),FVector(25.24,0,65.0),FVector(42.16,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(-0.72,0,50.5053),FVector(50.48,39.36,2.88),FVector(25.24,0,65.0),FVector(42.16,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-0.72,-18.24,65.0),FVector(50.48,2.88,24.848),FVector(25.24,0,65.0),FVector(42.16,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-0.72,18.24,65.0),FVector(50.48,2.88,24.848),FVector(25.24,0,65.0),FVector(42.16,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(26.68,0,106.4133),FVector(2.88,41.84,41.0133),FVector(25.24,0,106.4133),FVector(42.16,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(29.56,0,106.4133),FVector(2.88,16.0512,4.1413),FVector(25.24,0,106.4133),FVector(42.16,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(-0.72,0,91.9187),FVector(50.48,39.36,2.88),FVector(25.24,0,106.4133),FVector(42.16,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-0.72,-18.24,106.4133),FVector(50.48,2.88,24.848),FVector(25.24,0,106.4133),FVector(42.16,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-0.72,18.24,106.4133),FVector(50.48,2.88,24.848),FVector(25.24,0,106.4133),FVector(42.16,0,0),0,0,false,TEXT("timber"));
+}
+if (Model==16)
+{
+    Part(FVector(-32.0,-67.0,36.5),FVector(6,6,73),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-32.0,67.0,36.5),FVector(6,6,73),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(32.0,-67.0,36.5),FVector(6,6,73),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(32.0,67.0,36.5),FVector(6,6,73),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,0,74.5),FVector(70,140,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(30.5,23.8,64),FVector(3,58.4,14.6),FVector(29.0,23.8,64),FVector(47.6,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(33.5,23.8,64),FVector(3,22.344,1.5),FVector(29.0,23.8,64),FVector(47.6,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(-0.75,23.8,58.75),FVector(58,55.8,3),FVector(29.0,23.8,64),FVector(47.6,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-0.75,-2.6,64),FVector(58,3,9.0),FVector(29.0,23.8,64),FVector(47.6,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-0.75,50.2,64),FVector(58,3,9.0),FVector(29.0,23.8,64),FVector(47.6,0,0),0,0,false,TEXT("timber"));
+}
+if (Model==17)
+{
+    Part(FVector(0,-48.5,84.0),FVector(40,3,168),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,48.5,84.0),FVector(40,3,168),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-18.5,0,84.0),FVector(3,94,168),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(37,94,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,166.5),FVector(37,94,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(15.5,-23.5,84.0),FVector(3,46.8,161.8),FVector(14.0,-47.0,84.0),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(18.5,-8.46,84.0),FVector(3,5.17,24.3),FVector(14.0,-47.0,84.0),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(15.5,23.5,84.0),FVector(3,46.8,161.8),FVector(14.0,47.0,84.0),FVector(0,0,0),98,0,false,TEXT("floor"));
+    Part(FVector(18.5,8.46,84.0),FVector(3,5.17,24.3),FVector(14.0,47.0,84.0),FVector(0,0,0),98,0,false,TEXT("amber"));
+}
+if (Model==18)
+{
+    Part(FVector(0,-38.5,47.5),FVector(54,3,95),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,38.5,47.5),FVector(54,3,95),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-25.5,0,47.5),FVector(3,74,95),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(51,74,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,93.5),FVector(51,74,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(22.5,0,17.8333),FVector(3,73.6,29.2667),FVector(21.0,0,17.8333),FVector(36.72,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(25.5,0,17.8333),FVector(3,28.12,2.9667),FVector(21.0,0,17.8333),FVector(36.72,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(-0.75,0,7.45),FVector(42,71,3),FVector(21.0,0,17.8333),FVector(36.72,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-0.75,-34.0,17.8333),FVector(42,3,17.8),FVector(21.0,0,17.8333),FVector(36.72,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-0.75,34.0,17.8333),FVector(42,3,17.8),FVector(21.0,0,17.8333),FVector(36.72,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(22.5,0,47.5),FVector(3,73.6,29.2667),FVector(21.0,0,47.5),FVector(36.72,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(25.5,0,47.5),FVector(3,28.12,2.9667),FVector(21.0,0,47.5),FVector(36.72,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(-0.75,0,37.1167),FVector(42,71,3),FVector(21.0,0,47.5),FVector(36.72,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-0.75,-34.0,47.5),FVector(42,3,17.8),FVector(21.0,0,47.5),FVector(36.72,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-0.75,34.0,47.5),FVector(42,3,17.8),FVector(21.0,0,47.5),FVector(36.72,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(22.5,0,77.1667),FVector(3,73.6,29.2667),FVector(21.0,0,77.1667),FVector(36.72,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(25.5,0,77.1667),FVector(3,28.12,2.9667),FVector(21.0,0,77.1667),FVector(36.72,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(-0.75,0,66.7833),FVector(42,71,3),FVector(21.0,0,77.1667),FVector(36.72,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-0.75,-34.0,77.1667),FVector(42,3,17.8),FVector(21.0,0,77.1667),FVector(36.72,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-0.75,34.0,77.1667),FVector(42,3,17.8),FVector(21.0,0,77.1667),FVector(36.72,0,0),0,0,false,TEXT("timber"));
+}
+if (Model==19)
+{
+    Part(FVector(0,-27.72,16.0),FVector(42,2.56,32),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,27.72,16.0),FVector(42,2.56,32),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-19.72,0,16.0),FVector(2.56,52.88,32),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.28,0,1.28),FVector(39.44,52.88,2.56),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.28,0,30.72),FVector(39.44,52.88,2.56),FVector(-21.0,0,32),FVector(0,0,0),0,100,false,TEXT("floor"));
+}
+if (Model==20)
+{
+    Part(FVector(0,-58.5,102.5),FVector(55,3,205),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,58.5,102.5),FVector(55,3,205),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-26.0,0,102.5),FVector(3,114,205),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(52,114,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,203.5),FVector(52,114,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(23.0,-28.5,102.5),FVector(3,56.8,198.8),FVector(21.5,-57.0,102.5),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,-10.26,102.5),FVector(3,6.27,29.85),FVector(21.5,-57.0,102.5),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(23.0,28.5,102.5),FVector(3,56.8,198.8),FVector(21.5,57.0,102.5),FVector(0,0,0),98,0,false,TEXT("floor"));
+    Part(FVector(26.0,10.26,102.5),FVector(3,6.27,29.85),FVector(21.5,57.0,102.5),FVector(0,0,0),98,0,false,TEXT("amber"));
+}
+if (Model==21)
+{
+    Part(FVector(0,-56.0,45.0),FVector(90,3,90),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,56.0,45.0),FVector(90,3,90),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-43.5,0,45.0),FVector(3,109,90),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(87,109,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,88.5),FVector(87,109,3),FVector(-45.0,0,90),FVector(0,0,0),0,100,false,TEXT("floor"));
+}
+if (Model==22)
+{
+    Part(FVector(0,-120.5,129.5),FVector(606,3,259),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,120.5,129.5),FVector(606,3,259),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,0,1.5),FVector(606,238,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,0,257.5),FVector(606,238,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(298.5,-59.5,129.5),FVector(3,118.8,252.8),FVector(297.0,-119.0,129.5),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(301.5,-21.42,129.5),FVector(3,13.09,37.95),FVector(297.0,-119.0,129.5),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(298.5,59.5,129.5),FVector(3,118.8,252.8),FVector(297.0,119.0,129.5),FVector(0,0,0),98,0,false,TEXT("floor"));
+    Part(FVector(301.5,21.42,129.5),FVector(3,13.09,37.95),FVector(297.0,119.0,129.5),FVector(0,0,0),98,0,false,TEXT("amber"));
+}
+if (Model==23)
+{
+    Part(FVector(0,-88.5,72.5),FVector(55,3,145),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,88.5,72.5),FVector(55,3,145),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-26.0,0,72.5),FVector(3,174,145),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(52,174,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,143.5),FVector(52,174,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(23.0,-65.25,26.1667),FVector(3,43.3,46.1333),FVector(21.5,-87.0,26.1667),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,-51.33,26.1667),FVector(3,4.785,6.95),FVector(21.5,-87.0,26.1667),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(23.0,-21.75,26.1667),FVector(3,43.3,46.1333),FVector(21.5,-43.5,26.1667),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,-7.83,26.1667),FVector(3,4.785,6.95),FVector(21.5,-43.5,26.1667),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(23.0,21.75,26.1667),FVector(3,43.3,46.1333),FVector(21.5,0.0,26.1667),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,35.67,26.1667),FVector(3,4.785,6.95),FVector(21.5,0.0,26.1667),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(23.0,65.25,26.1667),FVector(3,43.3,46.1333),FVector(21.5,43.5,26.1667),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,79.17,26.1667),FVector(3,4.785,6.95),FVector(21.5,43.5,26.1667),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(23.0,-65.25,72.5),FVector(3,43.3,46.1333),FVector(21.5,-87.0,72.5),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,-51.33,72.5),FVector(3,4.785,6.95),FVector(21.5,-87.0,72.5),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(23.0,-21.75,72.5),FVector(3,43.3,46.1333),FVector(21.5,-43.5,72.5),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,-7.83,72.5),FVector(3,4.785,6.95),FVector(21.5,-43.5,72.5),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(23.0,21.75,72.5),FVector(3,43.3,46.1333),FVector(21.5,0.0,72.5),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,35.67,72.5),FVector(3,4.785,6.95),FVector(21.5,0.0,72.5),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(23.0,65.25,72.5),FVector(3,43.3,46.1333),FVector(21.5,43.5,72.5),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,79.17,72.5),FVector(3,4.785,6.95),FVector(21.5,43.5,72.5),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(23.0,-65.25,118.8333),FVector(3,43.3,46.1333),FVector(21.5,-87.0,118.8333),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,-51.33,118.8333),FVector(3,4.785,6.95),FVector(21.5,-87.0,118.8333),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(23.0,-21.75,118.8333),FVector(3,43.3,46.1333),FVector(21.5,-43.5,118.8333),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,-7.83,118.8333),FVector(3,4.785,6.95),FVector(21.5,-43.5,118.8333),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(23.0,21.75,118.8333),FVector(3,43.3,46.1333),FVector(21.5,0.0,118.8333),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,35.67,118.8333),FVector(3,4.785,6.95),FVector(21.5,0.0,118.8333),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(23.0,65.25,118.8333),FVector(3,43.3,46.1333),FVector(21.5,43.5,118.8333),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,79.17,118.8333),FVector(3,4.785,6.95),FVector(21.5,43.5,118.8333),FVector(0,0,0),-98,0,false,TEXT("amber"));
+}
+if (Model==24)
+{
+    Part(FVector(0,-121.0,122.5),FVector(55,3,245),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,121.0,122.5),FVector(55,3,245),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,0,1.5),FVector(55,239,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,0,243.5),FVector(55,239,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(23.0,0,122.5),FVector(3,238.8,238.8),FVector(21.5,-119.5,122.5),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(26.0,76.48,122.5),FVector(3,26.29,35.85),FVector(21.5,-119.5,122.5),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(26.0,0,122.5),FVector(3,56.35,56.35),FVector(21.5,-119.5,122.5),FVector(0,0,0),-98,0,false,TEXT("road"));
+}
+if (Model==25)
+{
+    Part(FVector(0,-48.5,46.0),FVector(62,3,92),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,48.5,46.0),FVector(62,3,92),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,0,1.5),FVector(62,94,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,0,90.5),FVector(62,94,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,46.0),FVector(59,94,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(0,-25.0,50.5),FVector(34.1,18.0,6),FVector(0,0,0),FVector(0,0,0),0,0,true,TEXT("amber"));
+    Part(FVector(0,0.0,50.5),FVector(34.1,18.0,6),FVector(0,0,0),FVector(0,0,0),0,0,true,TEXT("amber"));
+    Part(FVector(0,25.0,50.5),FVector(34.1,18.0,6),FVector(0,0,0),FVector(0,0,0),0,0,true,TEXT("amber"));
+}
+if (Model==26)
+{
+    Part(FVector(-0.25,0,105.0),FVector(4.5,96,210),FVector(-2.5,-48.0,0),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(2.25,35.52,102.9),FVector(0.5,10,8),FVector(-2.5,-48.0,0),FVector(0,0,0),-98,0,false,TEXT("amber"));
+}
+if (Model==27)
+{
+    Part(FVector(-0.3,0,105.0),FVector(5.4,96,210),FVector(-3.0,-48.0,0),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(2.7,35.52,102.9),FVector(0.6,10,8),FVector(-3.0,-48.0,0),FVector(0,0,0),-98,0,false,TEXT("amber"));
+}
+if (Model==28)
+{
+    Part(FVector(-0.35,0,105.0),FVector(6.3,100,210),FVector(-3.5,-50.0,0),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(3.15,37.0,102.9),FVector(0.7,10,24),FVector(-3.5,-50.0,0),FVector(0,0,0),-98,0,false,TEXT("amber"));
+}
+if (Model==29)
+{
+    Part(FVector(0,-67.25,55.0),FVector(5,0.5,110),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,67.25,55.0),FVector(5,0.5,110),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,0,0.25),FVector(5,134.0,0.5),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,0,109.75),FVector(5,134.0,0.5),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(2.25,0,55.0),FVector(0.5,134.0,109.0),FVector(2.25,0,55.0),FVector(0,0,0),0,0,true,TEXT("glass"));
+}
+if (Model==30)
+{
+    Part(FVector(0,-74.6,112.5),FVector(8,0.8,225),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,-59.68,112.5),FVector(8,0.8,225),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,-44.76,112.5),FVector(8,0.8,225),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,-29.84,112.5),FVector(8,0.8,225),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,-14.92,112.5),FVector(8,0.8,225),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,0.0,112.5),FVector(8,0.8,225),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,14.92,112.5),FVector(8,0.8,225),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,29.84,112.5),FVector(8,0.8,225),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,44.76,112.5),FVector(8,0.8,225),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,59.68,112.5),FVector(8,0.8,225),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,74.6,112.5),FVector(8,0.8,225),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,0,15.75),FVector(8,150,0.8),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("floor"));
+    Part(FVector(0,0,209.25),FVector(8,150,0.8),FVector(0,0,0),FVector(0,114.0,0),0,0,false,TEXT("floor"));
+}
+if (Model==31)
+{
+    Part(FVector(0,-13.55,19.0),FVector(9,0.9,38),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,13.55,19.0),FVector(9,0.9,38),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-4.05,0,19.0),FVector(0.9,26.2,38),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(0.45,0,0.45),FVector(8.1,26.2,0.9),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0.45,0,37.55),FVector(8.1,26.2,0.9),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(3.15,0,19.0),FVector(0.9,26.0,36.0),FVector(2.7,-13.1,19.0),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(4.05,8.384,19.0),FVector(0.9,2.882,5.43),FVector(2.7,-13.1,19.0),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(4.05,0,27.36),FVector(0.9,14.56,7.22),FVector(2.7,-13.1,19.0),FVector(0,0,0),-98,0,false,TEXT("road"));
+}
+if (Model==32)
+{
+    Part(FVector(-0.6,0,12.0),FVector(15.8,20,24),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(7.9,0,13.2),FVector(1.2,14.4,11.52),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+}
+if (Model==33)
+{
+    Part(FVector(-0.48,0,8.5),FVector(36.04,16,17),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(18.02,0,9.35),FVector(0.96,11.52,8.16),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+}
+if (Model==34)
+{
+    Part(FVector(0,-28.5,92.5),FVector(85,3,185),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(0,28.5,92.5),FVector(85,3,185),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(-41.0,0,92.5),FVector(3,54,185),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(1.5,0,1.5),FVector(82,54,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(1.5,0,183.5),FVector(82,54,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(38.0,0,92.5),FVector(3,53.8,178.8),FVector(36.5,-27.0,92.5),FVector(0,0,0),-98,0,false,TEXT("floor"));
+    Part(FVector(41.0,17.28,92.5),FVector(3,5.94,26.85),FVector(36.5,-27.0,92.5),FVector(0,0,0),-98,0,false,TEXT("amber"));
+    Part(FVector(41.0,0,133.2),FVector(3,31.2,35.15),FVector(36.5,-27.0,92.5),FVector(0,0,0),-98,0,false,TEXT("road"));
+}
+if (Model==35)
+{
+    Part(FVector(-0.24,0,7.5),FVector(5.52,8,15),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(2.76,0,8.25),FVector(0.48,5.76,7.2),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+}
+if (Model==36)
+{
+    Part(FVector(-1.5,0,52.5),FVector(65,180,105),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(32.5,0,57.75),FVector(3,129.6,50.4),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+}
+if (Model==37)
+{
+    Part(FVector(-98.0,-49.5,10.2),FVector(6,6,20.4),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-98.0,49.5,10.2),FVector(6,6,20.4),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(98.0,-49.5,10.2),FVector(6,6,20.4),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(98.0,49.5,10.2),FVector(6,6,20.4),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,0,25.2),FVector(202,105,9.6),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(11.11,0,36.0),FVector(179.78,105,12.0),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(-89.89,0,45.0),FVector(22.22,105,30.0),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-48.48,0,46.2),FVector(44.44,75.6,8.4),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+}
+if (Model==38)
+{
+    Part(FVector(-39.5,-96.0,14.45),FVector(6,6,28.9),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-39.5,96.0,14.45),FVector(6,6,28.9),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(39.5,-96.0,14.45),FVector(6,6,28.9),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(39.5,96.0,14.45),FVector(6,6,28.9),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,0,35.7),FVector(85,198,13.6),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(4.675,0,51.0),FVector(75.65,198,17.0),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(-37.825,0,63.75),FVector(9.35,198,42.5),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(4.675,-96.0,67.15),FVector(75.65,6,15.3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(4.675,96.0,67.15),FVector(75.65,6,15.3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+}
+if (Model==39)
+{
+    Part(FVector(-37.0,-64.5,36.5),FVector(6,6,73),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-37.0,64.5,36.5),FVector(6,6,73),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(37.0,-64.5,36.5),FVector(6,6,73),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(37.0,64.5,36.5),FVector(6,6,73),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,0,74.5),FVector(80,135,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+}
+if (Model==40)
+{
+    Part(FVector(-106.0,-49.5,16.15),FVector(6,6,32.3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-106.0,49.5,16.15),FVector(6,6,32.3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(106.0,-49.5,16.15),FVector(6,6,32.3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(106.0,49.5,16.15),FVector(6,6,32.3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(0,0,39.9),FVector(218,105,15.2),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(11.99,0,57.0),FVector(194.02,105,19.0),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("floor"));
+    Part(FVector(-97.01,0,71.25),FVector(23.98,105,47.5),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-52.32,0,73.15),FVector(47.96,75.6,13.3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(11.99,-49.5,75.05),FVector(194.02,6,17.1),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(11.99,49.5,75.05),FVector(194.02,6,17.1),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+}
+if (Model==41)
+{
+    Part(FVector(-0.3,0,50.0),FVector(5.4,150,100),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(2.7,-39.0,33.0),FVector(0.6,27.0,25.0),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(2.7,0.0,33.0),FVector(0.6,27.0,25.0),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(2.7,39.0,33.0),FVector(0.6,27.0,25.0),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(2.7,-39.0,67.0),FVector(0.6,27.0,25.0),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(2.7,0.0,67.0),FVector(0.6,27.0,25.0),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+    Part(FVector(2.7,39.0,67.0),FVector(0.6,27.0,25.0),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("amber"));
+}

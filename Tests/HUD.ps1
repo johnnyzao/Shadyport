@@ -51,7 +51,7 @@ function Save-HUD([string]$Title) {
 }
 try {
     $opts='"'+$project+'" /Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1 -game -ShadyportHUDProbe -ShadyportKeys -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -windowed -RenderOffscreen -ModelContextProtocolPort=18486 -ExecCmds="t.MaxFPS 45"'
-    if ($City) { $opts=$opts.Replace('/Maps/Patio?Admin?Parque?Profile=1 -game','/Maps/Baia?Profile=0 -game') }
+    if ($City) { $opts=$opts.Replace('/Maps/Patio?Admin?Parque?Profile=1 -game','/Maps/PortoGaia?Profile=0 -game') }
     $probeFlag='ShadyportBayProbe'
     $opts+=" -Multiprocess -MultiprocessSaveConfig -NoAssetRegistryCacheWrite -ResX=$Width -ResY=$Height -$probeFlag=`"$probe`" -abslog=`"$log`" -UserDir=`"$($run.FullName)`""
     $game=& (Join-Path $PSScriptRoot '../Tools/Invoke-ShadyportEditor.ps1') -FilePath (Join-Path $EngineRoot "Engine/Binaries/Win64/$exe") -ArgumentList $opts

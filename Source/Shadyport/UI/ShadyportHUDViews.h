@@ -7,7 +7,7 @@ class AShadyportGameState;
 class AShadyportPlayerController;
 namespace ShadyportHUDCanvas
 {
-    const TCHAR* District(const FVector& Position);
+    const TCHAR* District(const UWorld* World,const FVector& Position);
     struct FObjective
     {
         FVector Point;

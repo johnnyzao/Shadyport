@@ -11,7 +11,7 @@ param(
     [switch]$RemoteMotion,
     [switch]$ClientLocomotion,
     [switch]$Accessories,
-    [ValidateSet('Range','Duel','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','FleetLamps','ShoulderTest','LocomotionTest','CameraStudy')][string]$Scenario='Range',
+    [ValidateSet('Range','Duel','Pass','Varanda','ViewTest','Facets','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','FleetLamps','ShoulderTest','LocomotionTest','CameraStudy')][string]$Scenario='Range',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Executable,
     [int]$Port=17847,
@@ -23,6 +23,11 @@ param(
     [ValidatePattern('^(\s*-[A-Za-z][A-Za-z0-9_.=]*)*\s*$')][string]$Extra
 )
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Queued.ps1')
+if (!$env:SHADYPORT_TESTAR) {
+    Invoke-ShadyportQueuedTest $PSCommandPath $PSBoundParameters (1 + [int]$Pair.IsPresent)
+    return
+}
 # The full shoulder check needs the mirrored pose update, which Unreal skips with NullRHI.
 if ($Scenario -eq 'ShoulderTest' -and !$CarCamera -and !$Render) {
     $Render=$true
@@ -49,7 +54,6 @@ if (!$Executable) {
     $prefix='"'+$project+'" '
 }
 if (!(Test-Path -LiteralPath $Executable)) { throw "Missing $Executable" }
-if ($Scenario -eq 'Art' -and (!$CaptureDirectory -or $Pair)) { throw 'Art requires a dedicated capture directory in solo mode.' }
 if ($CaptureDirectory) {
     if (!$Render -or $NoCapture) { throw 'CaptureDirectory requires Render with captures enabled.' }
     . (Join-Path $PSScriptRoot 'Output.ps1')
@@ -98,7 +102,6 @@ function Start-ShadyportTest([string]$Role,[string]$Travel) {
         } finally { $listener.Stop() }
     }
     if ($Scenario -eq 'Contacts' -and !$Render) { throw 'Contacts needs -Render for its local effects checks.' }
-    if ($Scenario -eq 'Art') { $flags=$flags.Replace('-ResX=960 -ResY=600','-ResX=1280 -ResY=800') }
     if ($Scenario -eq 'CameraStudy') { $flags=$flags.Replace('-ResX=960 -ResY=600','-ResX=1600 -ResY=900') }
     if ($Resolution) { $w,$h=$Resolution.Split('x'); $flags=$flags -replace '-ResX=\d+ -ResY=\d+',"-ResX=$w -ResY=$h" }
     if ($LagMs) { $flags+=" -PktLag=$LagMs" }
@@ -135,7 +138,7 @@ try {
     # Shoulder checks need the same equipped weapon as Live -Patio, including after leaving a car.
     $map=if ($Scenario -eq 'ShoulderTest') {'/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit'}
          elseif ($patio) {'/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=0'}
-         else {'/Game/Shadyport/Maps/Baia'}
+         else {'/Game/Shadyport/Maps/PortoGaia'}
     if ($Scenario -eq 'Duel' -and !$Pair) { throw 'Duel requires a second process (-Pair).' }
     if ($Scenario -in 'Pass','Range' -and $Pair) { throw "$Scenario uses a standalone runner." }
     if ($Pair) {
@@ -180,7 +183,9 @@ try {
                 $recent -split "`n" | Select-String 'SHADYPORT_TRIAL|SHADYPORT_CONTACT|SHADYPORT_CHECK|SHADYPORT_VIEW|SHADYPORT_SETTINGS|SHADYPORT_HANDLING|SHADYPORT_PERSPECTIVE|SHADYPORT_LOCOMOTION' | ForEach-Object { Write-Output "$role $_" }
                 $passed[$role]=$true
             } elseif ($sessions[$role].HasExited) {
-                throw "$role failed"
+                $dialog=Select-String -LiteralPath (Join-Path $run.FullName "$role.log") -Pattern 'Message dialog closed|could not be found|Fatal error' -ErrorAction SilentlyContinue |
+                    Select-Object -Last 1 -ExpandProperty Line
+                throw "$role exited before confirmation (exit $($sessions[$role].ExitCode)). $dialog"
             }
         }
         if ((Get-Date) -gt $end) {throw 'Timed out'}
@@ -271,13 +276,6 @@ try {
                 if ($LASTEXITCODE) { throw 'Remote audio comparison failed.' }
             }
         }
-        if ($Scenario -eq 'Art') {
-            foreach ($view in 'Poente','Nascente','Garagem','Mercado','Rua','Cambio','Cais','Baia') {
-                if (!($shots | Where-Object { $_.BaseName -eq $view -and $_.Length -gt 10000 })) {
-                    throw "Missing or empty scenery capture $view"
-                }
-            }
-        }
         if ($Scenario -eq 'Settings') {
             foreach ($view in 'Definicoes','Controlos') {
                 if (!($shots | Where-Object { $_.BaseName -eq $view -and $_.Length -gt 10000 })) {
@@ -288,6 +286,7 @@ try {
         $shots | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $CaptureDirectory }
     }
 } catch {
+    Save-ShadyportFailure $run $_ $PSCommandPath $PSBoundParameters
     foreach ($role in $sessions.Keys) {
         (Read-ShadyportResult $role) -split "`n" | Select-String 'SHADYPORT_FLEET_NET|SHADYPORT_TRIAL|SHADYPORT_CONTACT|SHADYPORT_CHECK|SHADYPORT_TEST|SHADYPORT_VIEW|SHADYPORT_FALL|SHADYPORT_SETTINGS|SHADYPORT_PERSPECTIVE|SHADYPORT_LOCOMOTION|Error:|Fatal|Failed to load|Warning:' | Select-Object -Last 32 | ForEach-Object { Write-Output "$role $_" }
     }

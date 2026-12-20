@@ -3,6 +3,8 @@
 namespace ShadyportConsume
 {
     bool PlateB();
+    // Proposal 04, recorded in PlacaPalma.bin (ShadyportMedkit).
+    bool PlatePalma();
 
     // Arco, proposal 02. Shoulder coordinates in cm, seconds and degrees.
     struct FArc

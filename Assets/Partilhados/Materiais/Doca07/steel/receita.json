@@ -1,0 +1,12 @@
+{
+  "maps": "flat",
+  "size": 1024,
+  "layers": [
+    {
+      "name": "steel",
+      "textures": "sources/steel",
+      "height_normal": 2
+    }
+  ],
+  "height_normal_strength": 0.0
+}

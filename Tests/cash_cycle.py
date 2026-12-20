@@ -1,4 +1,4 @@
-"""Exercise the cash table in a rendered standalone PÃ¡tio session.
+"""Exercise the cash table in a rendered standalone Pátio session.
 
 Run with: python Tools/Testar.py -n 1 -- Tests/cash_cycle.py --capture
 """
@@ -67,6 +67,7 @@ def main():
     ]
     if args.skin:
         command.extend(["-PoseDrawn", "-PoseEveryFrame", f"-CashProbeSkin={run}"])
+    command.extend(os.environ.get('CASH_EXTRA','').split())
     if args.capture:
         command.append(f"-CashProbeShots={run}")
     print(f"Cash cycle output: {run}", flush=True)

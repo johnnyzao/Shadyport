@@ -1809,49 +1809,6 @@ namespace ShadyportWalkthrough
             else if (Step==5 && Car->Speed==0) { Key(EKeys::SpaceBar,false); Finish(Car->Slip==0); }
             return;
         }
-        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportArt")))
-        {
-            // Developer-only camera tour of the Baía map.
-            struct FSpot { const TCHAR* Name; FVector Eye, Target; float Fov; };
-            static const FSpot Spots[]={
-                {TEXT("Poente"),{-131,-118,2.1},{-138,-115,1.1},54},
-                {TEXT("Nascente"),{-131,118,2.1},{-138,115,1.1},54},
-                {TEXT("Garagem"),{-140,-111.5,1.48},{-134,-109.1,1.08},62},
-                {TEXT("Mercado"),{29,-4,2.1},{57,1,4.0},73},
-                {TEXT("Rua"),{50,15.2,1.75},{116,14,5.3},76},
-                {TEXT("Cambio"),{-51,-8,3.8},{-8,1,10.6},71},
-                {TEXT("Cais"),{137,-13,4.7},{169,1,3.2},75},
-                {TEXT("Baia"),{7,29,18},{96,3,2},68}
-            };
-            static TWeakObjectPtr<ACameraActor> Camera;
-            if (!Camera.IsValid())
-            {
-                Camera=World->SpawnActor<ACameraActor>();
-                if (!Camera.IsValid() || World->GetNetMode()!=NM_Standalone) return Finish(false);
-                PC->SetViewTarget(Camera.Get());
-                if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
-                Camera->GetCameraComponent()->bConstrainAspectRatio=false;
-                Changed=Now;
-            }
-            if (Step==UE_ARRAY_COUNT(Spots))
-            {
-                if (Now-Changed>.6) Finish(true);
-                return;
-            }
-            ShadyportRunnerAppearance::Atelier(Camera->GetCameraComponent());
-            const auto& Spot=Spots[Step];
-            FVector Eye=Spot.Eye*100,Target=Spot.Target*100;
-            Camera->SetActorLocationAndRotation(Eye,(Target-Eye).Rotation());
-            Camera->GetCameraComponent()->SetFieldOfView(Spot.Fov);
-            if (Now-Changed>1.2)
-            {
-                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/(FString(Spot.Name)+TEXT(".png")),false,false);
-                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_ART %s"),Spot.Name);
-                Changed=Now;
-                ++Step;
-            }
-            return;
-        }
         if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportViewTest")))
         {
             auto Key=[&](FKey K,bool Down) {

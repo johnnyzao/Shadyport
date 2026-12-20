@@ -9,7 +9,7 @@ Estas páginas fazem parte das instruções do projeto para todos os agentes. Em
 - [Desenvolvimento e entrega](Docs/Regras/Desenvolvimento.md) antes de alterar código ou conteúdo, abrir o jogo, compilar, testar, atualizar live ou empacotar. Usa Development, a fila de compilação e Tools/Testar.py para testes Unreal. Preserva as janelas abertas.
 - [Interface, itens e idiomas](Docs/Regras/Interface.md) para menus, HUD, mapa, ícones, qualquer item, veículo ou objeto jogável, texto visível ou pastas de código. Mantém o catálogo K. Texto visível em inglês, tradução PT-PT em Source/Shadyport/Core/ShadyportPortuguese.inl no mesmo trabalho, preservando identificadores e correspondência literal das chaves. Corre python Tests/idiomas.py no fim.
 - [Jogo](Docs/Regras/Jogo.md) para modos, destinos, testes de jogo, personagens, armas, veículos, controlos, definições, HUD, mira ou câmara. Só terceira pessoa. FOV fixo 94° e 85° a apontar sobre o ombro com o botão direito. Disparar sozinho preserva a vista. Mira Segurar e ombro direito por defeito, N troca de ombro, sem troca automática. Preserva a bolinha e códigos FUGA. Valida mudanças no Unreal.
-- [Animação](Docs/Regras/Animacao.md) para qualquer pose, movimento de personagem, interação, equipamento na mão, contacto, IK ou animação, incluindo estudos e previews. Valida a anatomia fotograma a fotograma.
+- [Animação](Docs/Regras/Animacao.md) para qualquer pose, movimento de personagem, interação, equipamento na mão, contacto, IK ou animação, incluindo estudos e previews. Valida a anatomia fotograma a fotograma. Guardar e sacar a arma segue sempre a [transição de referência](Docs/Regras/Animacao.md#transição-obrigatória-entre-a-arma-e-a-animação) da placa e do kit médico.
 - [Som](Docs/Regras/Som.md) antes de criar, rever ou integrar áudio de armas, incluindo recargas e estudos.
 
 Se a base do Estaleiro 07 estiver indisponível, usa a pasta `Galeria/` do [kit de recuperação](.artifacts/Estaleiro07-Previews.zip), conforme as regras partilhadas.
@@ -18,11 +18,35 @@ Se a base do Estaleiro 07 estiver indisponível, usa a pasta `Galeria/` do [kit 
 
 Lê [Assets](Docs/Regras/Assets.md) antes de trabalhar em assets 2D ou 3D, Blender, GLB, Tripo, armas, veículos, som, animação, mocap, vídeo, trailers ou cinemáticas. Para decidir se deves usar Tripo, aplica primeiro a regra de gráficos e créditos abaixo.
 
+## Biblioteca de materiais
+
+Antes de criar, gerar ou importar uma textura PBR, todos os agentes e subagentes consultam a [biblioteca partilhada](Assets/Partilhados/Materiais/README.md) e as instâncias existentes em Content. Pesquisa pela superfície e pela função, mesmo quando o objeto é novo. Reutiliza a base adequada à escala real. Para diferenças de cor, brilho ou desgaste, experimenta primeiro parâmetros, máscaras ou decals. Só cria uma textura se faltar cobertura e regista a limitação concreta. Arquiva os novos conjuntos reutilizáveis aprovados na biblioteca e atualiza o catálogo com origem, licença, escala, canais e receita. Preserva as versões existentes.
+
+## Gráficos e créditos Tripo
+
 Para construção modular da cidade, pesquisa de recursos urbanos ou ensaios de cenário na Cave da base, começa pelo [índice de recursos](RESOURCE_INDEX.md) e aplica [shadyport-city](.agents/skills/shadyport-city/SKILL.md) em conjunto com shadyport-graphics.
 
 Nos acabamentos de cenários, segue o [método da Cave](Docs/Regras/Assets.md#método-da-cave). Testa primeiro materiais PBR e iluminação sobre a geometria existente. Valida no Unreal antes de aplicar a solução a outras zonas. Trata a remodelação como trabalho separado.
 
+Antes de cada operação Tripo paga ou de custo incerto, apresenta o asset, operação, quantidade e custo ou incerteza e espera pela autorização explícita do utilizador para essa operação. Um pedido de asset, uma aprovação artística ou uma chamada anterior não autorizam gastos. Cada repetição exige nova autorização. Nunca confirmes pelo utilizador, alteres o bloqueio ou uses o Studio, API, Blender ou outra via para o contornar. Se o controlo impedir a execução, deixa a submissão ao utilizador.
+
+Todos os agentes e subagentes têm de ler e aplicar [shadyport-graphics](.agents/skills/shadyport-graphics/SKILL.md) antes de criar ou adaptar assets 3D, cenários, materiais, iluminação ou efeitos gráficos e antes de cada operação paga no Tripo. Abre o ficheiro diretamente se a ferramenta não descobrir skills. Consulta a [auditoria](Docs/Auditoria-Grafica.md) e confirma o estado local.
+
+### Escolha do processo 3D antes do Tripo
+
 Para skins, estampados e variantes de acabamento de peças já aprovadas, usa [shadyport-skins](.agents/skills/shadyport-skins/SKILL.md) de forma autónoma. Altera apenas a superfície e preserva o molde, os UV e o rig.
+
+Para criar, redesenhar ou ajustar roupa modular e acessórios vestíveis nos Humanoits, usa [shadyport-wardrobe](.agents/skills/shadyport-wardrobe/SKILL.md) de forma autónoma.
+
+Para criar, redesenhar ou acabar elementos correntes do cenário do mapa, todos os agentes e subagentes usam por defeito [blender-vtd-pbr](.agents/skills/blender-vtd-pbr/SKILL.md) sem Nano Banana. Inclui mobiliário urbano, contentores, iluminação pública, módulos de fachada, pavimentos e decoração de interiores. Reutiliza ou modela no Blender e aplica materiais PBR com VibeTextureDesigner. Não peças um PNG para começar. Ajusta o detalhe à distância da câmara, à função e ao número de instâncias. Mantém as regras da cidade, da Cave, de aprovação e de validação no Unreal.
+
+Classifica pela função. Uma caixa decorativa segue o processo do mapa. Um kit recolhível, uma arma ou um veículo jogável mantém o processo da sua família mesmo quando aparece no mapa. Para uma peça de cenário com conceito Nano Banana pedido ou aprovado para essa versão, segue o processo de conceito abaixo.
+
+Para qualquer outro asset 3D novo ou redesenhado, todos os agentes e subagentes, incluindo Claude Code, têm de abrir e executar [nano-banana-blender-pbr](.agents/skills/nano-banana-blender-pbr/SKILL.md) mesmo que o pedido só diga «faz o kit de reparação». Pesquisa primeiro o que existe, adapta uma cópia e aproveita materiais, módulos e bibliotecas licenciadas. Usa o conceito Nano Banana aprovado e produz uma versão real no Blender com UV, texturas PBR e detalhes próprios do objeto. Sem imagem, prepara a referência e o prompt para o jogador. Mantém as autorizações de direção artística e de preview. Uma alteração pontual ou a integração de um modelo já aprovado dispensa repetir a geração.
+
+No processo Nano Banana, aplica as três passagens da skill 2.1, com mapa de imperfeições do PNG, comparação de regressões à escala normal, referências permanentes, controlo por componente e correção autónoma antes da entrega. Exige o nível de acabamento do kit médico, frasco e seringa. Compara os detalhes da referência, de perto e à distância de jogo, corrige falhas e regista evidência antes de declarar pronto.
+
+Em todos os processos, só considera nova geração 3D no Tripo depois de demonstrar uma limitação concreta que persiste após a tentativa e correção no Blender. Complexidade presumida ou um pedido de usar Tripo não dispensam esta avaliação. Verifica pedidos em curso e mantém a autorização por operação acima.
 
 ## Git e entregas
 

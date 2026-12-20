@@ -1,0 +1,19 @@
+{
+  "maps": "flat",
+  "size": 1024,
+  "layers": [
+    {
+      "name": "lamp",
+      "material": "steel_painted",
+      "params": {
+        "color": [
+          0.1607843137254902,
+          0.24705882352941178,
+          0.27058823529411763
+        ],
+        "roughness": 0.47
+      }
+    }
+  ],
+  "height_normal_strength": 2
+}

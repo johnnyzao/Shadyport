@@ -21,11 +21,12 @@ struct FShadyportFieldItem
     UPROPERTY() int32 Count=1;
     // Rounds inside this weapon. INDEX_NONE is a full magazine. The character owns the number while it is equipped.
     UPROPERTY() int32 Loaded=INDEX_NONE;
+    UPROPERTY() uint8 DrillUses=0;
 
     bool operator==(const FShadyportFieldItem& Other) const
     {
         return Id==Other.Id && Kind==Other.Kind && Cell==Other.Cell && bPersonal==Other.bPersonal &&
-            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity && Count==Other.Count && Loaded==Other.Loaded;
+            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity && Count==Other.Count && Loaded==Other.Loaded && DrillUses==Other.DrillUses;
     }
 };
 
@@ -97,7 +98,7 @@ namespace ShadyportFieldGrid
     bool IsPistol(uint8 Kind);
     bool IsVest(uint8 Kind);
     // Loot the thief sells at the dock for credits.
-    inline bool IsValuable(uint8 Kind) { return Kind==Silk || Kind==Watch || Kind==Cash; }
+    inline bool IsValuable(uint8 Kind) { return Kind==Silk || Kind==Watch || Kind==Cash || (Kind>=110 && Kind<=137); }
     // Picture of a cash stack: 0 below 10,000, 1 from 10,000, 2 from 25,000 and 3 for a full stack.
     constexpr int32 CashTier(int32 Count) { return Count>=CashStack ? 3 : Count>=25000 ? 2 : Count>=10000 ? 1 : 0; }
     // The item keeps its footprint. Internal moves can ignore only the departing item.

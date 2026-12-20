@@ -18,10 +18,12 @@ namespace
 
     struct FPlace { double U, V; const TCHAR* Name; const TCHAR* Sub; const TCHAR* Line1; const TCHAR* Line2; const TCHAR* Cta; };
     const FPlace Places[PlaceCount] = {
-        {.585, .405, TEXT("The Bay"), TEXT("COMBAT CITY"),
-            TEXT("A city open to thieves, police and civilians."), TEXT("Sell your loot at the loading dock."), TEXT("Enter the Bay")},
+        {.585, .405, TEXT("Marina"), TEXT("COMBAT CITY"),
+            TEXT("A yacht basin, a hillside and a fishing peninsula."), TEXT("Sell your loot at the marina dock."), TEXT("Enter the Marina")},
         {.255, .33, TEXT("My Base"), TEXT("EMPTY LOT"),
             TEXT("Private base, off the servers."), TEXT("Location still to be chosen."), TEXT("Enter base")},
+        {.545, .52, TEXT("Porto/Gaia"), TEXT("COMBAT CITY"),
+            TEXT("Two riverbanks, three bridges and narrow streets."), TEXT("Sell your loot at either dock."), TEXT("Enter Porto/Gaia")},
     };
 
     // Ruído igual ao da preview (mapa.js): hash inteiro, ruído de valor 3D e fbm.
@@ -141,7 +143,7 @@ namespace
 
     // Controlos em coordenadas 1280×720
     struct FButton { float X, Y, W, H; };
-    const FButton ViewButtons[3] = {{474, 652, 78, 36}, {556, 652, 70, 36}, {630, 652, 142, 36}};
+    const FButton ViewButtons[4] = {{412, 652, 78, 36}, {494, 652, 70, 36}, {568, 652, 142, 36}, {714, 652, 120, 36}};
     const FButton ZoomOut = {1090, 652, 36, 36}, ZoomIn = {1166, 652, 36, 36};
     const FButton CardButton = {912, 404, 270, 44}, CardClose = {1170, 262, 26, 26};
     bool Inside(const FButton& B, FVector2D D) { return D.X >= B.X && D.X < B.X + B.W && D.Y >= B.Y && D.Y < B.Y + B.H; }
@@ -222,7 +224,7 @@ void Build(UTexture2D*& Terrain, UTexture2D*& Fog)
             double A = 1;
             for (int32 K = 0; K < PlaceCount; ++K)
             {
-                const double R = FMath::Sqrt(FMath::Square(I - Places[K].U * FW) + FMath::Square(J - Places[K].V * FH)) / (K == Bay ? 26 : 16);
+                const double R = FMath::Sqrt(FMath::Square(I - Places[K].U * FW) + FMath::Square(J - Places[K].V * FH)) / (K == Home ? 16 : 26);
                 A = FMath::Min(A, Sm(FMath::Clamp((R - .55) / .6 + (Fbm(I * .12, J * .12, 5, 3) - .5), 0., 1.)));
             }
             const double N = Fbm(I * .06, J * .06, 1, 4);
@@ -231,7 +233,8 @@ void Build(UTexture2D*& Terrain, UTexture2D*& Fog)
         }
     });
     Fog = Upload(FW, FH, MoveTemp(Mist));
-    UE_LOG(LogTemp, Display, TEXT("SHADYPORT_MAPA build bay=%.3f home=%.3f"), At(Places[Bay].U * TW, Places[Bay].V * TH), At(Places[Home].U * TW, Places[Home].V * TH));
+    UE_LOG(LogTemp, Display, TEXT("SHADYPORT_MAPA build marina=%.3f home=%.3f twin=%.3f"), At(Places[Marina].U * TW, Places[Marina].V * TH),
+        At(Places[Home].U * TW, Places[Home].V * TH), At(Places[Twin].U * TW, Places[Twin].V * TH));
 }
 
 void Open(FMap& Map)
@@ -259,7 +262,7 @@ EResult Tick(FMap& M, float Dt)
     {
         const int32 Place = M.Entering;
         M.Entering = INDEX_NONE;
-        return Place == Bay ? EResult::EnterBay : EResult::EnterHome;
+        return Place == Marina ? EResult::EnterMarina : Place == Twin ? EResult::EnterTwin : EResult::EnterHome;
     }
     return EResult::None;
 }
@@ -308,7 +311,7 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
     }
 
     // Rota tracejada da base para a Baía
-    const FVector2D A = Project(M, Places[Home].U, Places[Home].V), B = Project(M, Places[Bay].U, Places[Bay].V);
+    const FVector2D A = Project(M, Places[Home].U, Places[Home].V), B = Project(M, Places[Marina].U, Places[Marina].V);
     const FVector2D Mid((A.X + B.X) * .5, FMath::Min(A.Y, B.Y) - FMath::Abs(B.X - A.X) * .18);
     for (int32 K = 0; K < 40; K += 2)
     {
@@ -340,7 +343,7 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
         Disc(C + FVector2D(0, 2 * S), R * 1.04, RGB(0x060D18, .7f));
         Disc(C, R, Brass, RGB(0xB97A0A), 2 * S);
         Disc(C, R * .84, RGB(0xFFD04A));
-        if (I == Bay)
+        if (I == Marina)
         {
             // Farol: torre, lanterna e telhado
             const double F = R * .8;
@@ -348,6 +351,20 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
             Fill(C.X - F * .34, C.Y - F * .48, F * .68, F * .2, Tint);
             Lines({FVector2f(C.X - F * .32, C.Y - F * .5), FVector2f(C.X, C.Y - F * .78), FVector2f(C.X + F * .32, C.Y - F * .5)}, Tint, 2 * S);
             Fill(C.X - F * .24, C.Y + F * .12, F * .48, F * .12, RGB(0xFFD04A));
+        }
+        else if (I == Twin)
+        {
+            // Ponte: tabuleiro, arco e pilares
+            const double F = R * .8;
+            Fill(C.X - F * .7, C.Y - F * .3, F * 1.4, F * .16, Tint);
+            TArray<FVector2f> Arch;
+            for (int32 Q = 0; Q <= 10; ++Q)
+            {
+                const double T = Q / 5. - 1;
+                Arch.Add(FVector2f(C.X + F * .58 * T, C.Y + F * (.62 * T * T - .14)));
+            }
+            Lines(MoveTemp(Arch), Tint, 3 * S);
+            for (int32 Side : {-1, 1}) Fill(C.X + Side * F * .58 - F * .06, C.Y - F * .2, F * .12, F * .72, Tint);
         }
         else
         {
@@ -361,7 +378,7 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
         FVector2D L = (C - View * .5) / S + FVector2D(640, 360);
         const double Gap = Sel ? 74 : R / S + 12;
         const double Limit = M.Focus != INDEX_NONE && L.Y > 225 && L.Y < 490 ? 880 : 1270;
-        const double LabelWidth = I == Bay ? 125 : 180;
+        const double LabelWidth = I == Marina ? 125 : I == Twin ? 150 : 180;
         L.X += L.X + Gap + LabelWidth > Limit ? -Gap - LabelWidth : Gap;
         const FPaper Paper(G, Out, Layer, S, nullptr);
         Paper.Label(L.X, L.Y - 8, Sel ? 24 : 21, ShadyportType::Upper(ShadyportText::Show(Places[I].Name)), Ivory, 0, false, true);
@@ -377,10 +394,10 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
     constexpr ShadyportTambor::FHint Hints[] = {{TEXT("Drag"), TEXT("Pan")}, {TEXT("Wheel"), TEXT("Zoom")}, {TEXT("Esc"), TEXT("Back")}};
     P.Hints(76, 670, Hints);
 
-    // Vistas: Mundo, Baía, A minha base
-    P.Box(468, 646, 310, 48, RGB(0x0C1726, .88f), 6);
-    const TCHAR* Views[3] = {TEXT("World"), TEXT("The Bay"), TEXT("My Base")};
-    for (int32 K = 0; K < 3; ++K)
+    // Vistas: Mundo, Marina, A minha base, Porto/Gaia
+    P.Box(406, 646, 434, 48, RGB(0x0C1726, .88f), 6);
+    const TCHAR* Views[4] = {TEXT("World"), TEXT("Marina"), TEXT("My Base"), TEXT("Porto/Gaia")};
+    for (int32 K = 0; K < UE_ARRAY_COUNT(ViewButtons); ++K)
     {
         const FButton& Btn = ViewButtons[K];
         const bool On = (K == 0 && M.Focus == INDEX_NONE) || M.Focus == K - 1;
@@ -416,7 +433,7 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
         if (Close < 1) P.Barrel(FVector2f(At), 1300 * FMath::Square(1 - Close));
         else Fill(0, 0, View.X, View.Y, ShadyportTambor::Deep);
         if (M.TweenT < .16) P.Flash(FVector2f(At), float(150 + 900 * M.TweenT), 1 - ShadyportTambor::Part(float(M.TweenT), .06f, .16f));
-        P.Title(640, 350, 40, M.Entering == Bay ? TEXT("Entering the Bay") : TEXT("Entering base"), Ivory.CopyWithNewOpacity(Veil), 0, true);
+        P.Title(640, 350, 40, M.Entering == Marina ? TEXT("Entering the Marina") : M.Entering == Twin ? TEXT("Entering Porto/Gaia") : TEXT("Entering base"), Ivory.CopyWithNewOpacity(Veil), 0, true);
     }
     Out.PopClip();
     return Layer;
@@ -431,14 +448,17 @@ EResult Key(FMap& M, const FKey& K)
         M.Cue = ShadyportSfx::EMenu::Back;
         return EResult::Close;
     }
-    if (K == EKeys::One || K == EKeys::NumPadOne) FocusOn(M, Bay);
+    if (K == EKeys::One || K == EKeys::NumPadOne) FocusOn(M, Marina);
     else if (K == EKeys::Two || K == EKeys::NumPadTwo) FocusOn(M, Home);
+    else if (K == EKeys::Three || K == EKeys::NumPadThree) FocusOn(M, Twin);
     else if (K == EKeys::Zero || K == EKeys::NumPadZero || K == EKeys::Home) FocusOn(M, INDEX_NONE);
-    else if (K == EKeys::Left || K == EKeys::Right || K == EKeys::Up || K == EKeys::Down || K == EKeys::Tab)
-        FocusOn(M, M.Focus == Bay ? Home : Bay);
+    else if (K == EKeys::Right || K == EKeys::Down || K == EKeys::Tab)
+        FocusOn(M, (M.Focus + 1) % PlaceCount);
+    else if (K == EKeys::Left || K == EKeys::Up)
+        FocusOn(M, M.Focus <= 0 ? PlaceCount - 1 : M.Focus - 1);
     else if (K == EKeys::Enter || K == EKeys::SpaceBar)
     {
-        if (M.Focus == INDEX_NONE) FocusOn(M, Bay);
+        if (M.Focus == INDEX_NONE) FocusOn(M, Marina);
         else return Enter(M);
     }
     else if (K == EKeys::Add || K == EKeys::Equals || K == EKeys::MouseScrollUp) Wheel(M, 1);
@@ -469,7 +489,7 @@ EResult MouseDown(FMap& M, FVector2D Local)
 {
     if (M.Entering != INDEX_NONE) return EResult::None;
     const FVector2D D = Design(M.View, Local);
-    for (int32 K = 0; K < 3; ++K)
+    for (int32 K = 0; K < UE_ARRAY_COUNT(ViewButtons); ++K)
         if (Inside(ViewButtons[K], D)) { FocusOn(M, K - 1); return EResult::None; }
     if (Inside(ZoomOut, D)) { Wheel(M, -1); return EResult::None; }
     if (Inside(ZoomIn, D)) { Wheel(M, 1); return EResult::None; }

@@ -2,7 +2,7 @@
 
 Seleção aprovada a 14 de dezembro de 2026. A pasta contém apenas a interpretação Recorte, sem ambiente ou troca. Cada WAV é uma exportação do gesto completo da galeria Consumo 09, com igualação ativa, em PCM mono a 48 kHz e 16 bits. O nome indica o objeto, a duração em décimos de segundo e a tomada A, B ou C.
 
-As durações de Café e Fonte são 1 e 1,5 s, as de Conserva são 2 e 2,5 s e as da Dobra são 1,5, 2 e 2,5 s. Posto usa 5 ou 5,5 s e Estiva usa 6 ou 6,5 s. Placa e colete usam 2 s. A seleção segue a duração replicada por FugaTradeUse. O canal Efeitos recebe a voz 2D apenas no jogador local, com ganho de 0,58 antes do master. A voz acompanha o relógio do gesto e desaparece em 9 ms ao interromper. Os sons de compra e equipamento mantêm os seus próprios eventos.
+As durações de Café e Fonte são 1 e 1,5 s, as de Conserva são 2 e 2,5 s. Posto usa 5 ou 5,5 s e Estiva usa 6 ou 6,5 s. Placa e colete usam 2 s. A seleção segue a duração replicada por FugaTradeUse. O canal Efeitos recebe a voz 2D apenas no jogador local, com ganho de 0,58 antes do master. A voz acompanha o relógio do gesto e desaparece em 9 ms ao interromper. Os sons de compra e equipamento mantêm os seus próprios eventos.
 
 ## Proveniência
 

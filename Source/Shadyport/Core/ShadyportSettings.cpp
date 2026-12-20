@@ -16,6 +16,7 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportBlock.h"
 #include "ShadyportChart.h"
+#include "ShadyportHeistMap.h"
 #include "ShadyportPings.h"
 #include "Kismet/GameplayStatics.h"
 #include "ShadyportSfx.h"
@@ -532,6 +533,7 @@ static bool IsPing(const FKey& Key)
 void AShadyportPlayerController::SetMapOpen(bool bOpen)
 {
     bMapOpen=bOpen;
+    if (!bOpen) ShadyportHUDCanvas::ResetHeistMap(*this);
     if (bOpen)
     {
         if (auto* PlayerPawn=Cast<AShadyportCharacter>(GetPawn())) PlayerPawn->SuspendMatchInput();
@@ -560,12 +562,6 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (Args.Event==IE_Released) CashKey(Key,Args.Event);
         if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
-        if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
-            Args.Event==IE_Pressed && CashKey(Key,Args.Event))
-        {
-            MenuKeys.Add(Key);
-            return true;
-        }
         // Consume each wheel notch before hotbar shortcuts or remapped actions see it.
         if (Runner && (Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown) && Runner->ScopeView())
         {
@@ -636,6 +632,12 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
             MenuKeys.Add(Key);
             return true;
         }
+        if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
+            Args.Event==IE_Pressed && CashKey(Key,Args.Event))
+        {
+            MenuKeys.Add(Key);
+            return true;
+        }
         if (Runner && FieldInput(Args,*Runner)) return true;
         if (bMapOpen || (Runner && !FieldOpen() && !Trading() && !bSettingsOpen && ShadyportKeys::Is(EShadyportAction::Map,Key) && Args.Event==IE_Pressed))
         {
@@ -651,7 +653,9 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
                     const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
                     if (State && W>0 && H>0 && GetMousePosition(MX,MY))
                     {
-                        const FShadyportChart Map(W,H,State->Block.IsValid(),State->bCity,State->Block && State->Block->Shop.bLab);
+                        const FShadyportChart Map(W,H,State->Block.IsValid(),State->bCity,State->Block && State->Block->Shop.bLab,GetWorld());
+                        if (Map.Bahia && Key==EKeys::LeftMouseButton && Args.Event==IE_Pressed &&
+                            ShadyportHUDCanvas::ClickHeistMap(Map,*Runner,*this,MX,MY)) return true;
                         FVector Point;
                         if (Map.Unproject(MX,MY,Point)) ShadyportPings::Mark(*Runner,Point);
                         else if (!Map.Dock && Key==EKeys::LeftMouseButton &&
@@ -837,6 +841,7 @@ void AShadyportPlayerController::SettingsInput(AShadyportCharacter& Runner,const
 
 void AShadyportPlayerController::EndPlay(const EEndPlayReason::Type Reason)
 {
+    VaultSession.Reset();
     RemoveChat();
     if (Admin && Admin->bOpen) Admin->SetOpen(*this,false);
     if (bMapOpen) SetMapOpen(false);

@@ -114,7 +114,6 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Norteiro | Pathfinder | Bússola | Compass |
 | Estiva | Dockhand | Estojo de reparação | Repair kit |
 | Fonte | Spring | Cantil | Canteen |
-| Dobra | Wrap | Ligadura | Bandage |
 | Conserva | Tin | Sardinhas | Sardines |
 | Posto 9 | Station 9 | Kit médico | Medkit |
 | Cocaína | Cocaine | Cocaína | Cocaine |
@@ -668,7 +667,7 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | Utilitários | Utilities |
 | Consumíveis | Consumables |
 | Dois bolsos disponíveis. | Two pockets available. |
-| 4 espaços · Primeira Dobra em 1,5 s | 4 slots · First Wrap in 1.5 s |
+| 4 espaços | 4 slots |
 | 5 espaços · Mala de correio | 5 slots · Messenger bag |
 | 6 espaços · Mochila de caminhada | 6 slots · Hiking backpack |
 | 8 espaços · Acima de 6, usar demora mais 0,5 s | 8 slots · Above 6, using items takes 0.5 s longer |

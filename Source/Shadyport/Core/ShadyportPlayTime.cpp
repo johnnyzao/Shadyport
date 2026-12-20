@@ -41,10 +41,11 @@ namespace
 
     bool IsPlayableMap(const UWorld& World)
     {
-        static const FName City(TEXT("/Game/Shadyport/Maps/Baia"));
+        static const FName Twin(TEXT("/Game/Shadyport/Maps/PortoGaia"));
+        static const FName Marina(TEXT("/Game/Shadyport/Maps/Marina"));
         static const FName Patio(TEXT("/Game/Shadyport/Maps/Patio"));
         const FName Map=World.GetOutermost()->GetFName();
-        return Map==City || Map==Patio;
+        return Map==Twin || Map==Marina || Map==Patio;
     }
 }
 

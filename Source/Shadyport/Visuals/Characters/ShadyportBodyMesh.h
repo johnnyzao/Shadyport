@@ -5,8 +5,8 @@
 #include "ShadyportGesto10.h"
 #include "ShadyportMotionPlayer.h"
 #include "ShadyportFreeArm.h"
-#include "ShadyportCashCadence.h"
 #include "ShadyportSkinClearance.h"
+#include "ShadyportCashCadence.h"
 #include "ShadyportBodyMesh.generated.h"
 
 UCLASS()
@@ -57,6 +57,8 @@ public:
     }
 #endif
     float HandMirror() const { return MirrorWeight; }
+    // Free hand of the current cash pickup: the weapon is in the left hand and the right one reaches.
+    bool bCashMirror=false;
     // The held model. While it is attached to the component root, the body places it in the
     // gripping hand after the final pose, blending between the right and the mirrored left grip.
     TWeakObjectPtr<USceneComponent> HeldModel;
@@ -123,7 +125,6 @@ private:
     TBitArray<> ShootTracked;
     FQuat ShootRoot=FQuat::Identity;
     FShadyportFreeArm FreeArm;
-    ShadyportCashCadence::FGripSurface CashSurface;
     FShadyportSkinClearance SkinClearance;
     // Hip turn the one-handed carry follows, eased.
     double CarryStanceYaw=0.;

@@ -1,0 +1,19 @@
+{
+  "maps": "flat",
+  "size": 1024,
+  "layers": [
+    {
+      "name": "gate",
+      "material": "steel_painted",
+      "params": {
+        "color": [
+          0.19607843137254902,
+          0.39215686274509803,
+          0.4549019607843137
+        ],
+        "roughness": 0.47
+      }
+    }
+  ],
+  "height_normal_strength": 2
+}

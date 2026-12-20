@@ -16,9 +16,9 @@ try {
  try {$held=$mutex.WaitOne(900000)}catch [Threading.AbandonedMutexException] {$held=$true}
  if (!$held){throw 'Unreal queue timeout'}
  if(Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue){throw 'Busy port'}
- Start-PlatePeer solo '/Game/Shadyport/Maps/Baia'
+ Start-PlatePeer solo '/Game/Shadyport/Maps/PortoGaia'
  if(!$jobs.solo.WaitForExit(170000)){throw 'Solo timeout'}
- Start-PlatePeer hostGame "/Game/Shadyport/Maps/Baia?listen -port=$Port -MULTIHOME=127.0.0.1"
+ Start-PlatePeer hostGame "/Game/Shadyport/Maps/PortoGaia?listen -port=$Port -MULTIHOME=127.0.0.1"
  $end=(Get-Date).AddSeconds(100)
  while(!(Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $jobs.hostGame.Id -ErrorAction SilentlyContinue)){
  if($jobs.hostGame.HasExited -or (Get-Date) -gt $end){throw 'Host unavailable'}

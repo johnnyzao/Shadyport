@@ -57,7 +57,7 @@ As medidas do ficheiro UrusConfig.py estão em centímetros acima do chão, com 
 
 ## Integração
 
-O índice 10 acrescenta o Urus à garagem e ao catálogo dinâmico de K. A curva do SportSUV corresponde à do Apex. Mantém os três lugares da classe. O passageiro de trás pode entrar pelo lado de aproximação. A carroçaria, quatro rodas, capô, quatro portas e mala ocupam onze índices de dano. O Urus usa quatro bits para a peça e quinze para a sequência de impactos. Os outros carros conservam os três e dezasseis bits originais. A tampa da mala está no conjunto principal para o vidro traseiro receber impactos.
+O índice 8 acrescenta o Urus à garagem e ao catálogo dinâmico de K. A curva do SportSUV corresponde à do Apex. Mantém os três lugares da classe. O passageiro de trás pode entrar pelo lado de aproximação. A carroçaria, quatro rodas, capô, quatro portas e mala ocupam onze índices de dano. O Urus usa quatro bits para a peça e quinze para a sequência de impactos. Os outros carros conservam os três e dezasseis bits originais. A tampa da mala está no conjunto principal para o vidro traseiro receber impactos.
 
 O carregador associa os níveis LOD1 e LOD2 às peças intactas por nome e pivô. Os danos usam malhas próprias por veículo. A sentinela UV é (-1,-1) em todos os cantos das secções sólidas. Os ajustes RecessVerticeDeck e FitVerticeCabin continuam exclusivos do Apex.
 
@@ -102,5 +102,5 @@ A execução output/urus-unreal-20261220-011837-658579 passou nos oito modos. Fo
 - Network confirmou no Pátio a entrada de dois jogadores, a mudança do passageiro para trás e a saída de ambos com um anfitrião jogável e um cliente remoto na mesma máquina.
 - Os processos de teste usam NoSound. O código seleciona o perfil de motor do Apex. As capturas permitem rever a postura, mas não quantificam o contacto de cada dedo nem a distância da pele em todos os fotogramas. O brilho em cada condição meteorológica e a ausência absoluta de interseções não foram certificados.
 - Os SHA-256 de vertice, verticeBay, lambo e lamboBay coincidiram com os valores anteriores ao piloto. Os testes urus_uv e lambo_uv passaram. A geração do Urus reproduziu os seis ficheiros FVC2 byte a byte.
-- A primeira validação local usou o índice 8. Na main, as motas mantêm os índices 8 e 9 e a Urus ocupa o índice 10.
+- O índice 8 aplica-se à raiz testada. Na integração futura com as motas 8 e 9, manter o Urus no fim da tabela, atualizar LastGarageCar e repetir a validação antes de publicar.
 - Lambo passou nos sete modos pedidos, incluindo Panels e Normal após repetição. Nas primeiras tentativas desses dois modos faltou o módulo do jogo durante a compilação partilhada. Os registos de sucesso são lambo-RetryPanels.log e lambo-RetryNormal.log em output/urus-integracao. LAMBO_CHECK PASS com 295,9 cm, quatro rodas, direção, porta, capô e mala. O teste de idiomas da entrega verificou 1 364 textos sem erros.

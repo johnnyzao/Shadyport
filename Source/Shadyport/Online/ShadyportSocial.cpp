@@ -31,7 +31,7 @@ namespace
         int32 Profile=-1,Available=0;
         M->TryGetNumberField(TEXT("profile"),Profile);
         M->TryGetNumberField(TEXT("availability"),Available);
-        FString Text=ShadyportText::Show(Location==TEXT("bay") ? TEXT("In the Bay") : Location==TEXT("base") ? TEXT("At home") :
+        FString Text=ShadyportText::Show(Location==TEXT("bay") ? TEXT("In the city") : Location==TEXT("base") ? TEXT("At home") :
             Location==TEXT("wardrobe") ? TEXT("Wardrobe") : Location==TEXT("patio") ? TEXT("Test yard") :
             Location==TEXT("lobby") ? TEXT("Lobby") : Location==TEXT("menu") ? TEXT("In the menu") : TEXT("Online"));
         if (Profile>=0 && (Location==TEXT("bay") || Location==TEXT("patio")))
@@ -279,7 +279,8 @@ bool UShadyportGuild::SocialTick(float)
     if (const auto* Gallery=Cast<AShadyportGallery>(PC))
         Location=Gallery->bFitting ? TEXT("wardrobe") : Gallery->bBase ? TEXT("base") : TEXT("menu");
     else if (World->GetMapName().Contains(TEXT("Patio"))) Location=TEXT("patio");
-    else if (World->GetMapName().Contains(TEXT("Baia"))) Location=TEXT("bay");
+    else if (World->GetMapName().Contains(TEXT("PortoGaia")) ||
+        World->GetMapName().EndsWith(TEXT("Marina"))) Location=TEXT("bay");
     else if (World->GetMapName().Contains(TEXT("Lobby"))) Location=TEXT("lobby");
     else Location=TEXT("base");
     const int32 Profile=PS && (Location==TEXT("bay") || Location==TEXT("patio")) ? PS->Profile : -1;

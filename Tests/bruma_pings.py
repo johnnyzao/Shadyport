@@ -25,7 +25,7 @@ def run(folder):
     processes = []
     def launch(i):
         if OPT.dock:
-            address = '/Game/Shadyport/Maps/Baia?Admin?Simulacao?Profile=1'
+            address = '/Game/Shadyport/Maps/PortoGaia?Admin?Simulacao?Profile=1'
             flags = []
         else:
             address = '/Game/Shadyport/Maps/Patio?Admin?Parque?listen' if i == 0 else f'127.0.0.1:{port}'

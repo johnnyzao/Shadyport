@@ -43,20 +43,20 @@ def check_menu_idle(app):
             print("Menu", mode, "PASS")
 
 
-def sample(app, frames, scene="Baia"):
+def sample(app, frames, scene="PortoGaia"):
     if app.resolve().name.lower() != "shadyport.exe":
         raise ValueError("This test requires packaged Shadyport.exe")
     output = ROOT / "output"
     output.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="frames-", dir=output) as temp:
         log = Path(temp) / "game.log"
-        route = {"Baia": "Baia", "Menu": "Menu", "Base": "Menu?Base"}[scene]
+        route = {"PortoGaia": "PortoGaia", "Marina": "Marina", "Menu": "Menu", "Base": "Menu?Base"}[scene]
         args = [str(app.resolve()), "/Game/Shadyport/Maps/" + route, "-game",
                 "-NoSound", "-unattended", "-NoSteam", "-NoAnalytics", "-NoCrashDialog",
                 "-NoSplash", "-NoLiveCoding", "-windowed", "-ResX=1920", "-ResY=1080",
                 "-RenderOffscreen", "-forcelogflush", "-ExecCmds=t.MaxFPS 0",
                 f"-csvCaptureFrames={frames}", f"-UserDir={temp}", f"-abslog={log}"]
-        if scene == "Baia":
+        if scene in ("PortoGaia", "Marina"):
             args.append("-ShadyportWalkthrough")
         startup = subprocess.STARTUPINFO()
         startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
@@ -85,7 +85,7 @@ def sample(app, frames, scene="Baia"):
             raise RuntimeError("Incomplete CSV")
         level = route.split("?")[0]
         load = re.search(r"Took ([\d.]+) seconds to LoadMap\(/Game/Shadyport/Maps/" + level + r"\)", text)
-        if not load or (scene != "Baia" and "SHADYPORT_GALLERY clips=" not in text):
+        if not load or (scene not in ("PortoGaia", "Marina") and "SHADYPORT_GALLERY clips=" not in text):
             raise RuntimeError("The expected scene did not load")
         print(app, scene, "1080p, uncapped, offscreen, no audio", f"map_load_ms={1000*float(load[1]):.1f}")
         for key in ("FrameTime", "GameThreadTime", "RenderThreadTime", "GPUTime", "RHI/DrawCalls"):
@@ -107,7 +107,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("game", type=Path, help="internal Shadyport/Binaries/Win64/Shadyport.exe")
     parser.add_argument("--frames", type=int, default=1200)
-    parser.add_argument("--scene", choices=["Baia", "Menu", "Base", "MenuIdle"], default="Baia",
+    parser.add_argument("--scene", choices=["PortoGaia", "Marina", "Menu", "Base", "MenuIdle"], default="PortoGaia",
                         help="MenuIdle tests idle and recovery without recording a CSV")
     options = parser.parse_args()
     if not 360 <= options.frames <= 3600:

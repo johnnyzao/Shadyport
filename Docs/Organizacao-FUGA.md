@@ -43,7 +43,7 @@ Em [Assets](../Assets/) começa pela família. Os materiais de estudo ficam sepa
 | Interface | [Interface](../Assets/Interface/) reúne menu, HUD, Bruma e os sons de navegação. |
 | Recursos comuns | [Partilhados](../Assets/Partilhados/) inclui a cena Blender com várias coleções e os sons comuns. |
 
-Os [importadores](../Tools/) levam os originais para [Content/Shadyport](../Content/Shadyport/). Mantém os caminhos internos `/Game/Shadyport/…` quando mudares a organização dos originais. A Foz jogável fica em `Baia.umap`. O menu, a base e o Vestuário usam `Menu.umap` e a Zona de testes usa `Patio.umap`. Os módulos `Tools/foz_*.py` continuam a gerar a Foz dentro de `Baia.umap`.
+Os [importadores](../Tools/) levam os originais para [Content/Shadyport](../Content/Shadyport/). Mantém os caminhos internos `/Game/Shadyport/…` quando mudares a organização dos originais. As cidades ficam em `PortoGaia.umap` e `Marina.umap`. O menu, a base e o Vestuário usam `Menu.umap` e a Zona de testes usa `Patio.umap`. Os módulos `Tools/foz_*.py` fornecem as peças aos geradores das plantas das cidades.
 
 ## Alterar o jogo
 

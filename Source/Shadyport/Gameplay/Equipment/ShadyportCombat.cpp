@@ -240,7 +240,7 @@ void AShadyportCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,i
     if (bConfirmSound && IsLocallyControlled() && ShadyportSfx::CanPlay(GetWorld()))
         ShadyportSfx::PlayHitConfirmation(this,bHead,ArmorDamage>0,bArmorBreak);
 }
-void AShadyportGameMode::Eliminate(AShadyportCharacter* Victim)
+void AShadyportGameMode::Eliminate(AShadyportCharacter* Victim,bool bArrest)
 {
     if (!Victim || Victim->Out()) return;
     // Finished, bled out, gave up or lost the squad: every end of a knockdown reaches the feed here.
@@ -249,7 +249,7 @@ void AShadyportGameMode::Eliminate(AShadyportCharacter* Victim)
     if (Victim->Ride) Victim->Dismount(true);
     if (auto* PC=Cast<AShadyportPlayerController>(Victim->GetController()); PC &&
         (PC->bHasBase || (ShadyportAlpha::Equips(GetWorld()) && !ShadyportAlpha::Active(GetWorld()))))
-        PC->LoseGoods(Victim,true,true);
+        if (!bArrest) PC->LoseGoods(Victim,true,true);
     if (Holder.Get()==Victim) DropCase(false);
     Victim->ReloadUntil=Victim->EquipUntil=Victim->UseStart=0;
     const auto& Block=GetGameState<AShadyportGameState>()->Block;

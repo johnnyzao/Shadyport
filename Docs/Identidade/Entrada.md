@@ -34,3 +34,13 @@ Na primeira entrada de um perfil, antes do Tambor, corre a cinemática **Ficha n
 - O filme para na placa até o nome cumprir a regra das nametags (3 a 10 letras, números, `_` ou `-`). O nome fica em `Saved/Ficha.ini` e passa a ser o nome sugerido na página da Guilda. Com `Done=1`, a cinemática não volta a aparecer. Esc salta até ao nome e, depois de assinar, até ao fim.
 - Os sons ficam em `Assets/Interface/Ficha/Audio`, com créditos do ElevenLabs. Importam-se com `UnrealEditor-Cmd.exe <Shadyport.uproject> -run=pythonscript -script=<Tools/Ficha/import_ficha.py> -unattended` e ficam no volume **Interface**.
 - Para rever sem alterar o perfil, arranca `/Game/Shadyport/Maps/Menu -game -ShadyportFichaProbe=<pasta>`. Guarda duas capturas por segundo, assina «Barqueiro», mostra a passagem para o Tambor e fecha o jogo. `-ShadyportFicha` força a cinemática e `-NoShadyportFicha` salta-a.
+
+## Entrada prevista
+
+**Especificação de 19 de dezembro de 2026, pendente de integração.** A Ficha descrita acima continua a ser a referência da raiz até à mudança de percurso.
+
+Sem nome válido, o percurso abre o Vestuário. Cria um civil, escolhe a máscara e usa **Escolher nome**. Escreve de 3 a 10 caracteres (letras, algarismos, `_` ou `-`). Podes voltar ao visual antes de confirmar em **Criar personagem**. A primeira opção serve de predefinição, incluindo nos visuais antigos. Podes mudar a escolha no editor. A máscara faz parte do visual, não ocupa espaço nem pode ser comprada, perdida ou saqueada. O servidor decide se está posta em cada visita à Bahia.
+
+A [chegada prevista](../Futuro/Prompt-Cinematica-Chegada.md) usa a personagem criada numa cena de 20 a 30 segundos em tempo real no Unreal. Podes saltá-la. Termina no [lobby da Porta Sul](../BaiaAberta.md#percurso-previsto), sem passar pelo menu. Ksum Nole entrega o Bica na primeira conversa. Nas sessões seguintes, o jogo principal começa na casa, se já a compraste, ou no lobby.
+
+**Estado da integração.** Na versão em integração, um nome válido dispensa a criação e a Ficha fica reservada à revisão explícita. A cinemática definitiva tem uma entrega separada. A transição provisória do lobby pode ser saltada com Esc ou Espaço e respeita a marca de chegada já vista. O estudo alternativo da chegada fica fora do jogo. O campo da máscara no visual é independente dessa troca. As personagens de rua e máscaras abrangidas pela licença do Humanoit ficam fora do pacote Windows enquanto a restrição vigorar.

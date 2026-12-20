@@ -1,0 +1,19 @@
+{
+  "maps": "flat",
+  "size": 1024,
+  "layers": [
+    {
+      "name": "navy",
+      "material": "steel_painted",
+      "params": {
+        "color": [
+          0.08627450980392157,
+          0.21568627450980393,
+          0.2823529411764706
+        ],
+        "roughness": 0.47
+      }
+    }
+  ],
+  "height_normal_strength": 2
+}

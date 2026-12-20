@@ -47,8 +47,6 @@ for path in sorted([*SOURCE.rglob("*.cpp"), *SOURCE.rglob("*.h")]):
             if ACCENT.search(text) or (" " in text.strip() and WORDS.search(text)):
                 errors.append(f"{path.relative_to(ROOT).as_posix()}:{number} Portuguese in the source: {text!r}")
 
-# Signs saved in the Baia map are created by this script.
-literals |= {part.strip(" <>") for part in re.findall(r'"([^"\n]+)"', (ROOT / "Tools/build_baia.py").read_text(encoding="utf-8"))}
 for text, number in english.items():
     # "%s + click", "%d items" and "Code copied to share: %s" are joined in code.
     if text not in literals and re.sub(r"^%[sd] | %s$", "", text) not in literals:

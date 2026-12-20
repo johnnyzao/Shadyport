@@ -26,7 +26,6 @@ A [identidade de dano por distância](Identidade/Dano-Distancia.md) fixa as curv
 
 A Âncora (aprovada a 20 de dezembro de 2026) dispara no máximo a cada 450 ms, com 7 tiros no carregador. Mantém o dano até aos 25 m e desce até 50% aos 60 m. Dois tiros na cabeça ou três no tronco eliminam um adversário sem colete. No tronco leva 900 ms, contra 1080 ms da Brasa.
 
-
 ## Referências anteriores à V2 para futuros modelos
 
 Os exemplos históricos abaixo precisam de revisão antes de serem usados.

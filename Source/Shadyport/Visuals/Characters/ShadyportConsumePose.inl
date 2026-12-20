@@ -115,21 +115,21 @@ namespace
         const auto Gesture=ShadyportConsume::For(Runner.SupplyInHand());
         if (Gesture==ShadyportConsume::EGesture::None) return;
         const double Now=Runner.Clock();
-        const float Weight=!Runner.Consuming ? 1.f : ShadyportConsume::Blend(Runner.ConsumeStart,Runner.ConsumeEnd,Now);
+        const float Weight=!Runner.Consuming ? 1.f : ShadyportConsume::HandBlend(Runner.Consuming,Runner.ConsumeStart,Runner.ConsumeEnd,Now);
         // Return the gaze towards the centre before the weapon carry takes over.
         if (Gesture==ShadyportConsume::EGesture::Repair && Runner.Consuming && ShadyportConsume::RepairGASP())
         {
-            const double Release=FMath::SmoothStep(.94,.985,double(ShadyportConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now)));
+            const double Release=FMath::SmoothStep(.94,.985,double(ShadyportConsume::HandProgress(Runner.Consuming,Runner.ConsumeStart,Runner.ConsumeEnd,Now)));
             const int32 Neck=Ref.FindBoneIndex(TEXT("neck_01"));
             if (Release>0. && Pose.IsValidIndex(Neck))
                 TransformBranch(Pose,Ref,Neck,FQuat(FVector::UpVector,FMath::DegreesToRadians(17.*Release)),Pose[Neck].GetLocation());
         }
         if (Weight<=0.f) return;
-        auto Hands=ShadyportConsume::Body(Gesture,!Runner.Consuming ? .35f : ShadyportConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now),
+        auto Hands=ShadyportConsume::Body(Gesture,!Runner.Consuming ? .35f : ShadyportConsume::HandProgress(Runner.Consuming,Runner.ConsumeStart,Runner.ConsumeEnd,Now),
             Runner.Consuming ? Now-Runner.ConsumeStart : .5);
         const bool Layered=Gesture==ShadyportConsume::EGesture::Repair && Runner.Consuming && !Runner.bIsCrouched &&
             ShadyportConsume::RepairGASP() && RepairLayers.GetValueOnGameThread()!=0;
-        const double Time=Layered ? 6.*ShadyportConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now) : 0.;
+        const double Time=Layered ? 6.*ShadyportConsume::HandProgress(Runner.Consuming,Runner.ConsumeStart,Runner.ConsumeEnd,Now) : 0.;
         const auto Ramp=[Time](double A,double B){ return FMath::SmoothStep(A,B,Time); };
         const double Brace=Ramp(.42,.94)*(1.-Ramp(4.78,5.16));
         const double Work=Ramp(.72,.98)*(1.-Ramp(5.18,5.55));
@@ -148,7 +148,7 @@ namespace
         if ((Arco || (Gesture==ShadyportConsume::EGesture::Repair && ShadyportConsume::RepairGASP())) &&
             Runner.Consuming && !Runner.bIsCrouched && (!Arco || Runner.GetVelocity().IsNearlyZero()))
         {
-            FVector Shift=Arco ? FVector(0.,0.,-.1*Hands.Bow*Weight) : ShadyportConsume::RepairShift(ShadyportConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now))*Weight;
+            FVector Shift=Arco ? FVector(0.,0.,-.1*Hands.Bow*Weight) : ShadyportConsume::RepairShift(ShadyportConsume::HandProgress(Runner.Consuming,Runner.ConsumeStart,Runner.ConsumeEnd,Now))*Weight;
             // Limit the squat on the staggered stance, especially the rear ankle.
             if (!Arco) Shift.Z*=.24;
             const int32 Hip=Ref.FindBoneIndex(TEXT("pelvis"));
@@ -237,6 +237,7 @@ namespace
             const int32 Middle=Ref.FindBoneIndex(bRight ? TEXT("middle_01_r") : TEXT("middle_01_l"));
             if (!Pose.IsValidIndex(Wrist)) continue;
             FVector Goal=Centre+Mirror(bRight ? Hands.Right : Hands.Left);
+            FVector Pole=Mirror(bRight ? Hands.RightPole : Hands.LeftPole);
             if (Layered)
             {
                 // Arm masks act before IK. Preserve the authored tool pickup,
@@ -247,7 +248,6 @@ namespace
                 Goal=FMath::Lerp(Goal,Mirror(Anchor+Plane),bRight ? .72*Work*(1.-Ramp(4.62,5.05)) : Brace);
             }
             const FVector Target=FMath::Lerp(Pose[Wrist].GetLocation(),Goal,double(Weight));
-            const FVector Pole=Mirror(bRight ? Hands.RightPole : Hands.LeftPole);
             TMemory Memory;
             Reach(Pose,Ref,Arm,Target,Pole,Weight,7.,0.,Memory,0.,true);
             if (!Pose.IsValidIndex(Middle)) continue;
@@ -264,7 +264,7 @@ namespace
             else TransformBranch(Pose,Ref,Wrist,Turn,Pose[Wrist].GetLocation());
             if (bRight && Gesture==ShadyportConsume::EGesture::Repair)
             {
-                const double Seconds=Runner.Consuming ? 6.*ShadyportConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now) : 0.;
+                const double Seconds=Runner.Consuming ? 6.*ShadyportConsume::HandProgress(Runner.Consuming,Runner.ConsumeStart,Runner.ConsumeEnd,Now) : 0.;
                 CloseRepairHand(Pose,Ref,Wrist,Middle,Weight,Seconds);
                 SupportRepairWrist(Pose,Ref,Wrist,Weight);
             }

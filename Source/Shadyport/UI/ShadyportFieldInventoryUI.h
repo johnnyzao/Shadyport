@@ -67,6 +67,7 @@ namespace ShadyportFieldInventoryUI
         // Spaces of the pouch worn, 0 without one.
         int32 PouchSpaces=0;
         FString SourceName, SourceDetail, Notice;
+        uint32 ExternalMask=0x3fffffffU;
         // Owner of the open container (a garage car): guild tag and player name.
         FString SourceOwnerTag, SourceOwner;
         // The backpack worn, shown in the equipment panel, and its name in the backpack footer.

@@ -51,7 +51,7 @@ try {
     $expected=(Wait-TyreLine server 'TYRE_SERVER LATE hits=(\d+)' 600).Matches[0].Groups[1].Value
     $steps=@(Select-String -LiteralPath (Join-Path $dir 'first.log') -Pattern 'TYRE_CLIENT OK')
     $drives=@(Select-String -LiteralPath (Join-Path $dir 'first.log') -Pattern 'TYRE_DRIVE client OK')
-    $models=10
+    $models=9
     foreach ($model in 0..($models-1)) {
         foreach ($step in 0..4) {
             if (@($steps | Where-Object { $_.Line -match "model=$model step=$step\b" }).Count -ne 1) { throw "Missing or duplicate model=$model step=$step" }

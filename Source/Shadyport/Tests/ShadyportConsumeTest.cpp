@@ -19,6 +19,10 @@ struct FShadyportConsumeTest
     {
         const auto* Member=R.GetPlayerState<AShadyportPlayerState>();
         if (R.IsBot() || !Member || Member->Profile!=ShadyportCity::Thief) return;
+        // An Alpha room has two people on this side: follow the one using an item.
+        static TWeakObjectPtr<AShadyportCharacter> Subject;
+        if (R.Consuming) Subject=&R;
+        if (Subject.Get()!=&R) return;
         // Count samples after the use instead of seconds: a slow frame must not end the record early.
         static double Next=0;
         static int32 Tail=0;
@@ -46,7 +50,7 @@ struct FShadyportConsumeTest
         static const bool bWatch=FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateWatch"));
         if (bWatch) { Watch(R); return; }
         using namespace ShadyportTrade;
-        static constexpr int Items[]={Plate,Dobra,Cocaine,Fonte,Conserva,Posto,Estiva,Lota,Bica};
+        static constexpr int Items[]={Plate,Cocaine,Fonte,Conserva,Posto,Estiva,Lota,Bica};
         constexpr int N=UE_ARRAY_COUNT(Items);
         static int Seen=0, Last=-1, Released=0;
         static bool RemoteSeated=false;
@@ -57,9 +61,9 @@ struct FShadyportConsumeTest
         {
             struct FUse { int Id; double Duration, Active; };
             static constexpr FUse Uses[]={
-                {Cocaine,3.2,3.2},{Fonte,1.,1.},{Conserva,2.,2.},{Dobra,1.5,1.5},
+                {Cocaine,3.2,3.2},{Fonte,1.,1.},{Conserva,2.,2.},
                 {Posto,5.,2.2},{Estiva,6.,6.},{Plate,2.,2.},{Lota,2.,2.},
-                {Dobra,2.5,2.5},{Posto,5.,5.},{Fonte,1.,1.},{Fonte,1.,1.}
+                {Conserva,2.5,2.5},{Posto,5.,5.},{Fonte,1.,1.},{Fonte,1.,1.}
             };
             static const double Origin=R.Clock()+1.5;
             static int32 Checked=0;
@@ -74,8 +78,8 @@ struct FShadyportConsumeTest
                     R.ConsumeEnd=At+Use.Duration;
                     if (R.Clock()>At+.25 && Last!=Use.Id)
                     {
-                        // 14 clips with three slots each; cocaine has two takes, so its third slot stays empty.
-                        const bool Ok=R.ConsumeBank.Num()==42 && Algo::CountIf(R.ConsumeBank,[](const auto& W){ return !W.Get(); })==1 &&
+                        // 11 clips with three slots each; cocaine has two takes, so its third slot stays empty.
+                        const bool Ok=R.ConsumeBank.Num()==33 && Algo::CountIf(R.ConsumeBank,[](const auto& W){ return !W.Get(); })==1 &&
                             R.AudioUseStart==At && R.ConsumeVoice.IsValid();
                         Passed&=Ok;
                         ++Checked;

@@ -1,7 +1,6 @@
 """Geometry in metres, X towards the ferry, Y towards the east. No editor dependencies."""
 from dataclasses import dataclass
 
-MAP = "/Game/Shadyport/Maps/Baia"
 COLORS = {
     "slate":"202C41", "road":"344359", "paving":"9CA8AF", "foam":"F7EAD4",
     "blue":"247997", "brick":"C26954", "lime":"ECDBB7", "ochre":"D99767",
@@ -10,8 +9,6 @@ COLORS = {
     "rubber":"101A25", "steel":"536470", "cyan":"8EF8F3", "amber":"FF892A",
     "floor":"65737C", "timber":"BC7949", "pane":"34718C",
 }
-STARTS = [(-137, side * 115 + lane, 1.05, side) for lane in (0,-3,3) for side in (-1,1)]
-TARGETS = [(-121, side * 115 + lane, 1.45) for side in (-1,1) for lane in (-4,0,4)]
 
 @dataclass(frozen=True)
 class Box:

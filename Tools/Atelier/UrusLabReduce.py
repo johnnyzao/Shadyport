@@ -51,3 +51,4 @@ for lod,count in enumerate((36600,16700,7500)):
     assert len(m.polygons)*3==len(f)
     np.savez(out/f'geometry{lod}.npz',positions=x,faces=f.reshape(-1,3),normals=n.reshape(-1,3,3),uv=uv.reshape(-1,3,2))
     print(lod,len(f)//3,len(m.vertices),x.min(0),x.max(0))
+

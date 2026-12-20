@@ -230,6 +230,7 @@ namespace
             }
             const int32 Index=CellUnder(InPack ? PackGrid : ExternalGrid,Point,G);
             if (Index==INDEX_NONE || (!InPack && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") && Index>=Columns)) return {};
+            if (!InPack && !(V.ExternalMask & (1u<<Index))) return {};
             const auto* P=AtCell(InPack ? V.Pack : V.External,Index);
             return {InPack ? EZone::Pack : EZone::External,Index,P ? P->Id : 0};
         }
@@ -677,6 +678,7 @@ namespace
         const int32 VisibleRows=!Personal && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") ? 1 : Rows;
         for (int32 N=0;N<Columns*VisibleRows;++N)
         {
+            if (!Personal && !(V.ExternalMask & (1u<<N))) continue;
             const auto* I=AtCell(Items,N);
             if (!I) EmptyCell(B,L,CellArea(Grid,N,L.G),false);
             else if (N==I->Cell)

@@ -13,11 +13,12 @@ import time
 import winreg
 
 from shadyport_output import OUTPUT, capture_directory
+import journey_profile
 
 
 ROOT = Path(__file__).resolve().parents[1]
 # The boot scenario needs a garage vehicle in the city.
-BAIA = "/Game/Shadyport/Maps/Baia?Profile=0?Garagem=1"
+BAIA = "/Game/Shadyport/Maps/PortoGaia?Profile=0?Garagem=1"
 YARD = "/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit"
 PROBE_LINE = "SHADYPORT_FIELD_PROBE "
 
@@ -195,9 +196,9 @@ def exercise(probe, capture):
     assert hover["dragged"] == wide and hover["can_drop"], hover
     assert state["pack_wide"] == wide and state["pack_cell"] == fit and not state["source_wide"], state
     assert (state["pack"], state["external"]) == (pack_count + 1, source_count - 1), state
-    assert state["dobra"] > 0, state
+    assert state["pills"] > 0, state
     # Inventory study 01: a single click moves the object to the other side.
-    state = probe.click("external", state["dobra_cell"])
+    state = probe.click("external", state["pills_cell"])
     assert (state["pack"], state["external"]) == (pack_count + 2, source_count - 2), state
     assert state["selected"] == 0, state
     probe.tap("Escape")
@@ -319,12 +320,12 @@ def exercise_consumables(probe):
 
     probe.run("house")
     box = probe.tap("E")
-    assert box["view"] == 2 and box["dobra"], box
-    taken = probe.click("external", box["dobra_cell"])
+    assert box["view"] == 2 and box["pills"], box
+    taken = probe.click("external", box["pills_cell"])
     assert taken["pack"] == box["pack"] + 1 and not taken["stock"], taken
     probe.tap("Escape")
     bag = probe.tap("B")
-    assert bag["supply"] == box["dobra"], bag
+    assert bag["supply"] == box["pills"], bag
     probe.click("pack", bag["cell"])
     probe.run("health 20")
     loot = probe.tap("Enter")
@@ -398,8 +399,8 @@ def exercise_container_hotbar(probe):
         assert probe.press("pack", state["grenade_cell"], "Five")["hot5"] == grenade
         if view == 2:
             # Any other object straight from the container: taken to the backpack and bound.
-            item, count = state["dobra"], state["pack"]
-            hover, state = probe.drag("external", state["dobra_cell"], "hotbar", 2)
+            item, count = state["pills"], state["pack"]
+            hover, state = probe.drag("external", state["pills_cell"], "hotbar", 2)
             assert hover["can_drop"] and state["hot3"] == item and state["pack"] == count + 1, (hover, state)
             assert not probe.press("hotbar", 2, "right")["hot3"]
         assert not probe.press("hotbar", 4, "right")["hot5"]
@@ -451,7 +452,9 @@ def exercise_ammo(probe, capture):
     print("PASS / munições: ícones, pilhas, transferência e menu de administrador", flush=True)
 
 
-MAGAZINES = (30, 12, 6, 1, 30, 24, 12, 24, 7)
+MAGAZINES = (30, 12, 6, 1, 30, 24, 12, 24)
+if 'TEXT("Anchor")' in (ROOT / "Source/Shadyport/Gameplay/Equipment/ShadyportEstaleiro.h").read_text(encoding="utf-8"):
+    MAGAZINES += (7,)
 
 
 def exercise_reload(probe):
@@ -483,9 +486,12 @@ def exercise_reload(probe):
     assert probe.run("arm 2 -1 0")["ammo"] == 3
     # The two pistols share the second slot and its pool.
     assert probe.run("arm 1 11 0")["ammo"] == 11
-    assert probe.run("arm 8 4 0")["ammo"] == 4
-    assert probe.run("arm 1 -1 0")["ammo"] == 11
-    assert probe.run("arm 8 -1 0")["ammo"] == 4
+    if len(MAGAZINES) > 8:
+        assert probe.run("arm 8 4 0")["ammo"] == 4
+        assert probe.run("arm 1 -1 0")["ammo"] == 11
+        assert probe.run("arm 8 -1 0")["ammo"] == 4
+    else:
+        print("SKIP / Anchor absent from Estaleiro", flush=True)
     print("PASS / cada arma guarda as suas balas ao trocar", flush=True)
 
     # A swap in the middle of a reload cancels it and spends nothing.
@@ -496,6 +502,17 @@ def exercise_reload(probe):
     time.sleep(1.7)
     state = probe.run("state")
     assert (state["ammo"], state["reserve"]) == (1, 10), state
+
+    # Brine loads one shell at a time. Every intermediate transfer conserves rounds.
+    probe.run("arm 2 0 6")
+    time.sleep(.6)
+    probe.tap("R")
+    partial = probe.until(lambda s: 0 < s["ammo"] < 6 and s["reloading"], "first Brine shell")
+    assert partial["ammo"] + partial["reserve"] == 6, partial
+    probe.run("arm 4 1 10")
+    time.sleep(1.7)
+    interrupted = probe.run("arm 2 -1 0")
+    assert partial["ammo"] <= interrupted["ammo"] < 6, (partial, interrupted)
 
     # Firing the last round reloads by itself while there are rounds left.
     probe.run("arm 4 1 4")
@@ -583,7 +600,7 @@ def exercise_pouch(probe, capture):
         hover, _ = probe.drag("pack", 1, "pouch", 1)
         assert hover["dragged"] and hover["can_drop"], hover
         probe.run(f"pouchcount {spaces} 1")
-        # A single bandage stack blocks a two-cell kit in the smallest pouch.
+        # A single tin blocks a two-cell kit in the smallest pouch.
         if grade == 0:
             hover, _ = probe.drag("pack", 2, "pouch", 0)
             assert hover["dragged"] and not hover["can_drop"], hover
@@ -618,7 +635,7 @@ def exercise_pouch(probe, capture):
     probe.run("pouchheal 2")
     time.sleep(5.5)
     probe.run("pouchheal 3")
-    print("PASS / pouch: ligadura e seringa usadas a partir dela, com a mochila vazia", flush=True)
+    print("PASS / pouch: comprimidos e seringa usados a partir dela, com a mochila vazia", flush=True)
 
 
 def exercise_casings(probe, capture):
@@ -692,6 +709,7 @@ def exercise_fast_move(probe):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--journey", action="store_true", help="Use the separate saved profile and mask flow")
     parser.add_argument("--consumables", action="store_true", help="Exercise inventory use and cleanup after zoom")
     parser.add_argument("--capture", type=capture_directory)
     parser.add_argument("--editor", type=Path, help="Override the Unreal Editor command-line executable")
@@ -718,9 +736,15 @@ def main():
         probe_port = reservation.getsockname()[1]
     with tempfile.TemporaryDirectory(prefix="field-inventory-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
+        # The tagged FieldTestHouse used by the pouch, drag and stack tests is spawned in Bahia.
+        yard = args.shop or args.casings or args.yard_death or args.delete_items or args.reload
+        if not yard and args.journey:
+            journey_profile.seed(folder, "field", rifle=True, utility=True)
         command = [
-            str(editor), str(ROOT / "Shadyport.uproject"), YARD if args.shop or args.casings or args.yard_death or args.delete_items else BAIA, "-game", "-RenderOffscreen",
+            str(editor), str(ROOT / "Shadyport.uproject"), YARD if yard else BAIA, "-game", "-RenderOffscreen",
             "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
+            "-ini:Engine:[SystemSettings]:r.ScreenPercentage=40",
+            "-ini:Engine:[SystemSettings]:r.ShadowQuality=0",
             "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended", "-NoSteam",
             "-multiprocess", "-NoAssetRegistryCacheWrite", "-NoSaveConfig",
             "-NoAnalytics", "-NoCrashDialog", "-NoLogTimes", "-forcelogflush",
@@ -736,6 +760,19 @@ def main():
         process = launch_game(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
         probe = Probe(process, folder)
         try:
+            if not yard and args.journey:
+                probe.run("state", timeout=180)
+                probe.until(lambda s: s["ready"], "profile ready", 30)
+                probe.tap("I")
+                time.sleep(2.5)
+            elif not yard:
+                # Bahia supplies the kit directly. A mask toggle belongs only to Journey.
+                probe.run("state", timeout=180)
+                probe.until(lambda s: s["ready"] and s["view"] == 0, "Bahia kit", 30)
+                probe.run("start")
+                ready = probe.tap("B")
+                assert ready["view"] == 1 and ready["grenade"] and ready["primary"], ready
+                assert probe.tap("B")["view"] == 0
             if args.dual:
                 probe.run("state", timeout=180)
                 probe.until(lambda state: state["ready"], "inventory ready")
@@ -784,7 +821,7 @@ def main():
                 exercise(probe, args.capture)
         except Exception:
             log_lines = [line for line in probe.tail().splitlines()
-                         if any(marker in line for marker in (PROBE_LINE, "Error:", "Fatal", "SHADYPORT_CITY"))]
+                         if any(marker in line for marker in (PROBE_LINE, "Error:", "Fatal", "SHADYPORT_CITY", "FIELD_POUCH"))]
             print("\n".join(log_lines[-12:] or probe.tail().splitlines()[-24:]), flush=True)
             raise
         finally:

@@ -1,6 +1,6 @@
-"""Check Patio carry A/B isolation from two rendered -PoseLayerAB -PoseEveryFrame runs.
-Use the Patio ?Admin?Parque?Profile=1?Kit options. A starts with -CarryLayers,
-B without. Both press Insert once. Keep the UE log as run.log next to skin.bin.
+"""Compare carry_patio.py isolation --control (A) with isolation (B).
+Each run explicitly equips Breaker and Ember in subdirectories 0 and 1.
+Older captures with both weapons in one run.log and skin.bin are accepted.
 This checks activation and isolation only. Run pele.py and amplitudes.py separately.
 """
 import argparse
@@ -11,7 +11,11 @@ from itertools import zip_longest
 import numpy as np
 
 
-def frames(folder, enabled):
+def frames(folder, enabled, weapon=None):
+    if weapon is None and (folder / '0').is_dir():
+        for model in (0, 1):
+            yield from frames(folder / str(model), enabled, model)
+        return
     log = (folder / 'run.log').read_text(errors='replace')
     if f'CarryLayers switch {int(enabled)}' not in log or 'SHADYPORT_TEST PASS pose_motion' not in log:
         raise ValueError(f'{folder}: missing switch or incomplete pose run')
@@ -25,8 +29,11 @@ def frames(folder, enabled):
             name, design, age, _, count = struct.unpack('<16s4f', header)
             case = name.rstrip(b'\0').decode()
             props = [source.read(72)[:32].rstrip(b'\0') for _ in range(int(count))]
-            if not any(b'Breaker' in p or b'Ember' in p for p in props):
-                raise ValueError(f'{case}: expected a weapon')
+            if design not in (0, 1) or (weapon is not None and design != weapon):
+                raise ValueError(f'{case}: unexpected design {design} in {folder}')
+            expected = (b'SM_Breaker', b'SM_Ember')[int(design)]
+            if expected not in props:
+                raise ValueError(f'{case}: expected {expected}, found {props}')
             source.seek(int(struct.unpack('<f', source.read(4))[0]) * 12, 1)
             n = int(struct.unpack('<f', source.read(4))[0])
             matrices = np.frombuffer(source.read(n * 48), '<f4').reshape(n, 12)
@@ -50,7 +57,10 @@ def compare(a, b):
             if not np.allclose(first[bone], second[bone], atol=1e-3, rtol=0):
                 raise ValueError(f'Unexpected change {key} {bone}')
         delta = np.max(np.abs(first['spine_05'][:9] - second['spine_05'][:9]))
-        groups.setdefault((case, design), {})[tick] = delta
+        samples = groups.setdefault((case, design), {})
+        if tick in samples:
+            raise ValueError(f'Duplicate frame {key}')
+        samples[tick] = delta
     if len(groups) != 20:
         raise ValueError(f'Expected 20 cases, found {len(groups)}')
     for (case, design), samples in groups.items():

@@ -1,6 +1,10 @@
 ## Direção do jogo · 12 de dezembro de 2026
 
-A [base e a Baía](../../Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. O saque vende-se na faixa marcada do cais de carga ou no balcão lateral. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. Os testes de jogo da suite decorrem na Zona de Testes do Pátio da Foz, incluindo as sessões com vários clientes. Os únicos destinos jogáveis são a base privada, a Bahia, o Vestuário e o Pátio da Foz. Abre o menu com `Tools/Shadyport.ps1 Live -Menu` ou o atalho **Play Shadyport**. Usa `Tools/Shadyport.ps1 Live -Base` para entrar diretamente na base.
+A [base e a cidade, com os mapas Porto/Gaia e Marina,](../../Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. O saque vende-se na faixa marcada do cais de carga ou no balcão lateral. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. Os testes de jogo da suite decorrem na Zona de Testes do Pátio da Foz, incluindo as sessões com vários clientes. Os únicos destinos jogáveis são a base privada, o Porto/Gaia, a Marina, o Vestuário e o Pátio da Foz. Abre o menu com `Tools/Shadyport.ps1 Live -Menu` ou o atalho **Play Shadyport**. Usa `Tools/Shadyport.ps1 Live -Base` para entrar diretamente na base.
+
+### Mapas e destinos previstos · ainda sem efeito na raiz
+
+Só após integrar o [percurso inicial](../../Docs/BaiaAberta.md#percurso-previsto) passa a valer esta distribuição. O mapa `Menu` recebe o menu, o Vestuário e os modos locais do lobby (Porta Sul) e da casa. O menu principal abre o lobby ou a casa de quem já a comprou. O mapa-mundo liga estes dois destinos à Bahia (`PortoGaia` e `Marina`). A casa fica trancada até à compra. O Vestuário e a Zona de Testes do Pátio da Foz (`Patio`) ficam fora do mapa-mundo. Os acessos diretos de desenvolvimento e teste mantêm-se.
 
 ## Identidade obrigatória da câmara
 

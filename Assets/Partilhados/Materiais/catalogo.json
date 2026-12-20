@@ -1,0 +1,617 @@
+[
+  {
+    "id": "Doca07/road",
+    "name": "Alcatrão",
+    "tags": [
+      "asfalto",
+      "estrada",
+      "rua",
+      "piso"
+    ],
+    "scale_m": 3.0,
+    "origin": "[Poly Haven · asphalt_02](https://polyhaven.com/a/asphalt_02) · CC0",
+    "recipe": "Doca07/road/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/road/road_basecolor.png",
+        "sha256": "b57309bf5b21b6b40bfc95b5fb52842b310a86c95d7e922882e1d20c2ff387dd"
+      },
+      "normal": {
+        "path": "Doca07/road/road_normal.png",
+        "sha256": "5d2bb1fcbb35fab20f299326207a7baccc7cea2c5580d40a96bd3c0843ae1c37"
+      },
+      "dx": {
+        "path": "Doca07/road/road_dx.png",
+        "sha256": "4d69b1c5c13b1fa54b7b2d8b4995fcc43d72f23c1b73efdc715cd439e9efd4f8"
+      },
+      "orm": {
+        "path": "Doca07/road/road_orm.png",
+        "sha256": "c9481da0833940d78cef7ccac83fd666f770ed52c9b117d0de555f38f0faaf8d"
+      },
+      "roughness": {
+        "path": "Doca07/road/road_roughness.png",
+        "sha256": "f5e90704b0dfc4439709dfe190706659f15d8ec35c6b59ae3994a43a72b6add5"
+      },
+      "metallic": {
+        "path": "Doca07/road/road_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/sidewalk",
+    "name": "Calçada",
+    "tags": [
+      "passeio",
+      "pavimento",
+      "pedra"
+    ],
+    "scale_m": 2.0,
+    "origin": "[Poly Haven · cobblestone_floor_04](https://polyhaven.com/a/cobblestone_floor_04) · CC0",
+    "recipe": "Doca07/sidewalk/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/sidewalk/sidewalk_basecolor.png",
+        "sha256": "c53384e408fcfddc0ea79bc2d8796bb5f169f416f2ea50c49196c2a0f621222a"
+      },
+      "normal": {
+        "path": "Doca07/sidewalk/sidewalk_normal.png",
+        "sha256": "e84fe626d3dc9ab9fae59f63da40920eae25f5b390be197e17cf0b6d3e68b9d0"
+      },
+      "dx": {
+        "path": "Doca07/sidewalk/sidewalk_dx.png",
+        "sha256": "2fa832cda717d3f40463cabbc6a13e8116e8e17a0be888abab27e5466bf04f4e"
+      },
+      "orm": {
+        "path": "Doca07/sidewalk/sidewalk_orm.png",
+        "sha256": "027f82caf8c995660cd4d26da34f6c4a1196baf0c9fb66c9e1b17354c60c53b0"
+      },
+      "roughness": {
+        "path": "Doca07/sidewalk/sidewalk_roughness.png",
+        "sha256": "39eeeb06c94f76cd0d605f6e3032fa356aa819ffb59c54f88ae36589aa280a7b"
+      },
+      "metallic": {
+        "path": "Doca07/sidewalk/sidewalk_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/stone",
+    "name": "Granito dos lancis e varandas",
+    "tags": [
+      "pedra",
+      "clara",
+      "lancil",
+      "varanda"
+    ],
+    "scale_m": 0.8,
+    "origin": "Procedural · sources.py + VTD",
+    "recipe": "Doca07/stone/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/stone/stone_basecolor.png",
+        "sha256": "980163b878d9838d6e5ebd686cc82979b92ed77f6ead09c50b2ff2c7993cd482"
+      },
+      "normal": {
+        "path": "Doca07/stone/stone_normal.png",
+        "sha256": "03993c9e9c3b77d7dea6c64d79d72b59a019e9bfbc9c2a3851405e033167e329"
+      },
+      "dx": {
+        "path": "Doca07/stone/stone_dx.png",
+        "sha256": "9ea33803233206ab4f94c606328b63df4c4e74d4f7ae08e3f2b443cc9422bc17"
+      },
+      "orm": {
+        "path": "Doca07/stone/stone_orm.png",
+        "sha256": "7c91eb0023d77070c49a1c9616b77929fa7400c41edec2f731337f237901b5cf"
+      },
+      "roughness": {
+        "path": "Doca07/stone/stone_roughness.png",
+        "sha256": "acd4cfd51ac2a5878cbe4ac2529f6c168af6e2d15c8e0bb9ba9f786532cc249b"
+      },
+      "metallic": {
+        "path": "Doca07/stone/stone_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/wall",
+    "name": "Reboco",
+    "tags": [
+      "fachada",
+      "parede",
+      "estuque"
+    ],
+    "scale_m": 3.0,
+    "origin": "[Poly Haven · plastered_wall](https://polyhaven.com/a/plastered_wall) · CC0",
+    "recipe": "Doca07/wall/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/wall/wall_basecolor.png",
+        "sha256": "237f8ff42b92997c60cb6b2b1bcaa8dda844d051de97e4d1bd60965a7c8f5c8a"
+      },
+      "normal": {
+        "path": "Doca07/wall/wall_normal.png",
+        "sha256": "1cccea18c749ef84f813a075325409d695f8d67c4db4e46689f5cc74ec8b3c6f"
+      },
+      "dx": {
+        "path": "Doca07/wall/wall_dx.png",
+        "sha256": "16d7a0489955b3513dc872de86b6762124e907bcfb862484dc6e46a313244957"
+      },
+      "orm": {
+        "path": "Doca07/wall/wall_orm.png",
+        "sha256": "98fc8e9d9bc321a52bb1e6fb97ddbb8ef37c3e371fa09aae8c3e9640a76e2f4b"
+      },
+      "roughness": {
+        "path": "Doca07/wall/wall_roughness.png",
+        "sha256": "e019b969a42a4a46a9ce1e840724f4d2541a768488adaab77c8be58cc61bd189"
+      },
+      "metallic": {
+        "path": "Doca07/wall/wall_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/ivory",
+    "name": "Molduras e peitoris claros",
+    "tags": [
+      "pedra",
+      "clara",
+      "cantaria",
+      "janela",
+      "moldura"
+    ],
+    "scale_m": 1.5,
+    "origin": "[Poly Haven · plastered_wall](https://polyhaven.com/a/plastered_wall) · CC0",
+    "recipe": "Doca07/ivory/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/ivory/ivory_basecolor.png",
+        "sha256": "237f8ff42b92997c60cb6b2b1bcaa8dda844d051de97e4d1bd60965a7c8f5c8a"
+      },
+      "normal": {
+        "path": "Doca07/ivory/ivory_normal.png",
+        "sha256": "1cccea18c749ef84f813a075325409d695f8d67c4db4e46689f5cc74ec8b3c6f"
+      },
+      "dx": {
+        "path": "Doca07/ivory/ivory_dx.png",
+        "sha256": "16d7a0489955b3513dc872de86b6762124e907bcfb862484dc6e46a313244957"
+      },
+      "orm": {
+        "path": "Doca07/ivory/ivory_orm.png",
+        "sha256": "98fc8e9d9bc321a52bb1e6fb97ddbb8ef37c3e371fa09aae8c3e9640a76e2f4b"
+      },
+      "roughness": {
+        "path": "Doca07/ivory/ivory_roughness.png",
+        "sha256": "e019b969a42a4a46a9ce1e840724f4d2541a768488adaab77c8be58cc61bd189"
+      },
+      "metallic": {
+        "path": "Doca07/ivory/ivory_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/navy",
+    "name": "Caixilhos e rodapé pintado",
+    "tags": [
+      "janela",
+      "metal",
+      "azul",
+      "caixilho"
+    ],
+    "scale_m": 1.0,
+    "origin": "VTD · aço pintado",
+    "recipe": "Doca07/navy/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/navy/navy_basecolor.png",
+        "sha256": "741e78ad096b3caeb9368fc33c94c3e118efe61d3c28241a16bd537dfb0ab48d"
+      },
+      "normal": {
+        "path": "Doca07/navy/navy_normal.png",
+        "sha256": "5d948d3e4d2379fe10b1885b8b649b4eceb20a1da7d690ffa59e891729b27a01"
+      },
+      "dx": {
+        "path": "Doca07/navy/navy_dx.png",
+        "sha256": "d5eb551286172910209edb5bf026da3149ea5c4433d2f92a19b58fb2cbe053b3"
+      },
+      "orm": {
+        "path": "Doca07/navy/navy_orm.png",
+        "sha256": "5ebed359e04cd0d7808816f2df33d7a7ac051c21f18334210e7f29286fd0c9cb"
+      },
+      "roughness": {
+        "path": "Doca07/navy/navy_roughness.png",
+        "sha256": "0cd60d958f641d876cdd31d0ad4bb0abf0090455c8a8c6dc5733cdfa0b5c2012"
+      },
+      "metallic": {
+        "path": "Doca07/navy/navy_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/glass",
+    "name": "Vidro das janelas",
+    "tags": [
+      "janela",
+      "vidraça",
+      "opaco"
+    ],
+    "scale_m": 1.6,
+    "origin": "Procedural · sources.py + VTD",
+    "recipe": "Doca07/glass/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/glass/glass_basecolor.png",
+        "sha256": "a4c2ae164bf5d7f2ed7530dca685838c0a12957fa0479d77d7362d8143c246c1"
+      },
+      "normal": {
+        "path": "Doca07/glass/glass_normal.png",
+        "sha256": "a12292cfe19aafd3e9c581cc1580f3946bc7540342ad25a33e5e543bc6b92b5f"
+      },
+      "dx": {
+        "path": "Doca07/glass/glass_dx.png",
+        "sha256": "ec692cb0c70e16f684c1a1111d8e12f07c8613c692b5893ce06986bed98d5cfe"
+      },
+      "orm": {
+        "path": "Doca07/glass/glass_orm.png",
+        "sha256": "1f3dcf06c66d8f65e6a23306194b7f49ce2f31a599e92a240f3a2e19b238e797"
+      },
+      "roughness": {
+        "path": "Doca07/glass/glass_roughness.png",
+        "sha256": "7e68130165e21e63da8183a33069b9e9528a7dda87689f338b54cde1df59a761"
+      },
+      "metallic": {
+        "path": "Doca07/glass/glass_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/gate",
+    "name": "Portão",
+    "tags": [
+      "garagem",
+      "chapa",
+      "metal"
+    ],
+    "scale_m": 2.0,
+    "origin": "VTD · aço pintado",
+    "recipe": "Doca07/gate/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/gate/gate_basecolor.png",
+        "sha256": "146017e18f8e999c65f1a46881ecbe7259130797b4a1d8a439608ca9d825ef9d"
+      },
+      "normal": {
+        "path": "Doca07/gate/gate_normal.png",
+        "sha256": "5d948d3e4d2379fe10b1885b8b649b4eceb20a1da7d690ffa59e891729b27a01"
+      },
+      "dx": {
+        "path": "Doca07/gate/gate_dx.png",
+        "sha256": "d5eb551286172910209edb5bf026da3149ea5c4433d2f92a19b58fb2cbe053b3"
+      },
+      "orm": {
+        "path": "Doca07/gate/gate_orm.png",
+        "sha256": "5ebed359e04cd0d7808816f2df33d7a7ac051c21f18334210e7f29286fd0c9cb"
+      },
+      "roughness": {
+        "path": "Doca07/gate/gate_roughness.png",
+        "sha256": "0cd60d958f641d876cdd31d0ad4bb0abf0090455c8a8c6dc5733cdfa0b5c2012"
+      },
+      "metallic": {
+        "path": "Doca07/gate/gate_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/lamp",
+    "name": "Candeeiro, grades e tubos",
+    "tags": [
+      "poste",
+      "guarda",
+      "grade",
+      "tubo",
+      "ferro"
+    ],
+    "scale_m": 1.0,
+    "origin": "VTD · aço pintado",
+    "recipe": "Doca07/lamp/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/lamp/lamp_basecolor.png",
+        "sha256": "8f67bdcc9ce34356af098732e9a848569bb8743c2d0b762c4118e527e0dda643"
+      },
+      "normal": {
+        "path": "Doca07/lamp/lamp_normal.png",
+        "sha256": "5d948d3e4d2379fe10b1885b8b649b4eceb20a1da7d690ffa59e891729b27a01"
+      },
+      "dx": {
+        "path": "Doca07/lamp/lamp_dx.png",
+        "sha256": "d5eb551286172910209edb5bf026da3149ea5c4433d2f92a19b58fb2cbe053b3"
+      },
+      "orm": {
+        "path": "Doca07/lamp/lamp_orm.png",
+        "sha256": "5ebed359e04cd0d7808816f2df33d7a7ac051c21f18334210e7f29286fd0c9cb"
+      },
+      "roughness": {
+        "path": "Doca07/lamp/lamp_roughness.png",
+        "sha256": "0cd60d958f641d876cdd31d0ad4bb0abf0090455c8a8c6dc5733cdfa0b5c2012"
+      },
+      "metallic": {
+        "path": "Doca07/lamp/lamp_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/steel",
+    "name": "Aço das ferragens",
+    "tags": [
+      "puxador",
+      "abraçadeira",
+      "metal",
+      "inox"
+    ],
+    "scale_m": 1.0,
+    "origin": "Procedural · sources.py + VTD",
+    "recipe": "Doca07/steel/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/steel/steel_basecolor.png",
+        "sha256": "c8c0d69f196e678421873b1dbaeb229b380de085423943d9476f48012d761685"
+      },
+      "normal": {
+        "path": "Doca07/steel/steel_normal.png",
+        "sha256": "bc207ea5f319774a2f10c8dd571ee48a2da2b71888855e28ff89db268c34b816"
+      },
+      "dx": {
+        "path": "Doca07/steel/steel_dx.png",
+        "sha256": "d3bc1c2fb53258b0d953378cf9dab66f03bd742ee1bf9766ead1e62ecb1221c0"
+      },
+      "orm": {
+        "path": "Doca07/steel/steel_orm.png",
+        "sha256": "163d5047aa5ff9f5c53072c89b427589ff00cdd7039573cd11b8fb8efbfb7b23"
+      },
+      "roughness": {
+        "path": "Doca07/steel/steel_roughness.png",
+        "sha256": "139f9223d9d62f11c68f311834063401f56fc22e65389a17dbbf5d63324731a5"
+      },
+      "metallic": {
+        "path": "Doca07/steel/steel_metallic.png",
+        "sha256": "92d103ae3b35360d5c817ca0287ddaf222ce4889a230003c99128f0c56eef900"
+      }
+    }
+  },
+  {
+    "id": "Doca07/paint",
+    "name": "Pintura amarela dos pilaretes",
+    "tags": [
+      "pilarete",
+      "poste",
+      "amarelo"
+    ],
+    "scale_m": 1.0,
+    "origin": "VTD · aço pintado",
+    "recipe": "Doca07/paint/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/paint/paint_basecolor.png",
+        "sha256": "efd07dc49ae1db9e76ef7585c0d66e7f0737f6dbcb742333da50df2152a959a5"
+      },
+      "normal": {
+        "path": "Doca07/paint/paint_normal.png",
+        "sha256": "5d948d3e4d2379fe10b1885b8b649b4eceb20a1da7d690ffa59e891729b27a01"
+      },
+      "dx": {
+        "path": "Doca07/paint/paint_dx.png",
+        "sha256": "d5eb551286172910209edb5bf026da3149ea5c4433d2f92a19b58fb2cbe053b3"
+      },
+      "orm": {
+        "path": "Doca07/paint/paint_orm.png",
+        "sha256": "5ebed359e04cd0d7808816f2df33d7a7ac051c21f18334210e7f29286fd0c9cb"
+      },
+      "roughness": {
+        "path": "Doca07/paint/paint_roughness.png",
+        "sha256": "0cd60d958f641d876cdd31d0ad4bb0abf0090455c8a8c6dc5733cdfa0b5c2012"
+      },
+      "metallic": {
+        "path": "Doca07/paint/paint_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/stripe",
+    "name": "Linha amarela",
+    "tags": [
+      "sinalização",
+      "faixa",
+      "estrada"
+    ],
+    "scale_m": 1.0,
+    "origin": "Procedural · sources.py + VTD",
+    "recipe": "Doca07/stripe/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/stripe/stripe_basecolor.png",
+        "sha256": "29444bc9ebf37ebd32ee66bd1d5cba71e5669c89845a61e491a0fa34eba2233b"
+      },
+      "normal": {
+        "path": "Doca07/stripe/stripe_normal.png",
+        "sha256": "24393e6510163b546a30233d9ef08041b9dbfe915f16cc3f5988998f1f42c57b"
+      },
+      "dx": {
+        "path": "Doca07/stripe/stripe_dx.png",
+        "sha256": "1d5db47a08a54abdd10d65cc593b2bb9cd4e91a29bfd057bda6bf27973313a1a"
+      },
+      "orm": {
+        "path": "Doca07/stripe/stripe_orm.png",
+        "sha256": "57a5b12735766768985dd4621c7250b1fb0e41e1c6cbd40393949dc1e6eb0362"
+      },
+      "roughness": {
+        "path": "Doca07/stripe/stripe_roughness.png",
+        "sha256": "3fde773e95df49e1022f7536fe306e5191f3e43572e749bee37c85b21177bf1c"
+      },
+      "metallic": {
+        "path": "Doca07/stripe/stripe_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/white",
+    "name": "Marcas brancas",
+    "tags": [
+      "sinalização",
+      "faixa",
+      "estrada"
+    ],
+    "scale_m": 1.0,
+    "origin": "Procedural · sources.py + VTD",
+    "recipe": "Doca07/white/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/white/white_basecolor.png",
+        "sha256": "77e195ca80b23d896ec24911bdc57ce944405d7d973769b058475364231a39b1"
+      },
+      "normal": {
+        "path": "Doca07/white/white_normal.png",
+        "sha256": "24393e6510163b546a30233d9ef08041b9dbfe915f16cc3f5988998f1f42c57b"
+      },
+      "dx": {
+        "path": "Doca07/white/white_dx.png",
+        "sha256": "1d5db47a08a54abdd10d65cc593b2bb9cd4e91a29bfd057bda6bf27973313a1a"
+      },
+      "orm": {
+        "path": "Doca07/white/white_orm.png",
+        "sha256": "57a5b12735766768985dd4621c7250b1fb0e41e1c6cbd40393949dc1e6eb0362"
+      },
+      "roughness": {
+        "path": "Doca07/white/white_roughness.png",
+        "sha256": "3fde773e95df49e1022f7536fe306e5191f3e43572e749bee37c85b21177bf1c"
+      },
+      "metallic": {
+        "path": "Doca07/white/white_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/ochre",
+    "name": "Lona dos toldos",
+    "tags": [
+      "tecido",
+      "toldo",
+      "laranja"
+    ],
+    "scale_m": 0.55,
+    "origin": "Procedural · sources.py + VTD",
+    "recipe": "Doca07/ochre/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/ochre/ochre_basecolor.png",
+        "sha256": "3ffa38ac000dc4744de53dbadb267467e5304caed5eba273ef9fe3ba8dac6bae"
+      },
+      "normal": {
+        "path": "Doca07/ochre/ochre_normal.png",
+        "sha256": "db35dd18473c9c0b2afc557be914b87a4025ff3946975c611829d6ac3e53edd8"
+      },
+      "dx": {
+        "path": "Doca07/ochre/ochre_dx.png",
+        "sha256": "e5608daf7ffcedb2858363fd5a0bcd532c233dd9c19c9b549eb51c09399d7798"
+      },
+      "orm": {
+        "path": "Doca07/ochre/ochre_orm.png",
+        "sha256": "8def1663bd269135bf6b6a6037bb0b5f0f91a567cf951c0e4f5d102d2eb1ee73"
+      },
+      "roughness": {
+        "path": "Doca07/ochre/ochre_roughness.png",
+        "sha256": "d4b1d96bf7bf98a3a7ae244b640011ad22dc3a23889ef59c40eceda58127b063"
+      },
+      "metallic": {
+        "path": "Doca07/ochre/ochre_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/rubber",
+    "name": "Borracha",
+    "tags": [
+      "pneu",
+      "vedação"
+    ],
+    "scale_m": 1.0,
+    "origin": "Procedural · sources.py + VTD",
+    "recipe": "Doca07/rubber/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/rubber/rubber_basecolor.png",
+        "sha256": "b28b1cb1c9736917dfc905c525e4063d19e4074afd1aa9483b207786d8d3cbe0"
+      },
+      "normal": {
+        "path": "Doca07/rubber/rubber_normal.png",
+        "sha256": "03993c9e9c3b77d7dea6c64d79d72b59a019e9bfbc9c2a3851405e033167e329"
+      },
+      "dx": {
+        "path": "Doca07/rubber/rubber_dx.png",
+        "sha256": "9ea33803233206ab4f94c606328b63df4c4e74d4f7ae08e3f2b443cc9422bc17"
+      },
+      "orm": {
+        "path": "Doca07/rubber/rubber_orm.png",
+        "sha256": "ae0e2e367d4f8f1ff38e393721848bf1f3ec746b16acc1e6db2e0397cdd525d9"
+      },
+      "roughness": {
+        "path": "Doca07/rubber/rubber_roughness.png",
+        "sha256": "30fd515512a0d92289f10fb0e5052e320587c573b153ac624bb708998519dcd9"
+      },
+      "metallic": {
+        "path": "Doca07/rubber/rubber_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  },
+  {
+    "id": "Doca07/light",
+    "name": "Difusor",
+    "tags": [
+      "luz",
+      "luminária",
+      "candeeiro"
+    ],
+    "scale_m": 1.0,
+    "origin": "Procedural · sources.py + VTD",
+    "recipe": "Doca07/light/receita.json",
+    "maps": {
+      "basecolor": {
+        "path": "Doca07/light/light_basecolor.png",
+        "sha256": "e37626b9e23f4423b15a0a2ad7b54329074cf0c3e072a847e30c46993024366d"
+      },
+      "normal": {
+        "path": "Doca07/light/light_normal.png",
+        "sha256": "88c0f296888dd6bdc4591aeb904e39ebeac9e19b806b7ef3f7274ddcf1a7f30b"
+      },
+      "dx": {
+        "path": "Doca07/light/light_dx.png",
+        "sha256": "75a47a89ea7d6dc998bd40c53be14a3894be0ba7cf9e91cd9a2bd4b19fdce5e3"
+      },
+      "orm": {
+        "path": "Doca07/light/light_orm.png",
+        "sha256": "7946f7c083ae7fc441b0e8baff06112a6305564aa525841d65a39a263ab91432"
+      },
+      "roughness": {
+        "path": "Doca07/light/light_roughness.png",
+        "sha256": "4825d836bba62d1af2e3578aa069c43184b382b51afdeaf554dd83d8d8238fe6"
+      },
+      "metallic": {
+        "path": "Doca07/light/light_metallic.png",
+        "sha256": "0f4b1668d119f77ceb6b86645573f088ab2341d7b284314d5df0be7226ea5d91"
+      }
+    }
+  }
+]

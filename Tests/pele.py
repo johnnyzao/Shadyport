@@ -10,13 +10,27 @@ Também mostra a folga da mão que segura a arma (palma a flutuar).
 
 Uso: python Tests/pele.py <pasta> [--tol 1.2]
 """
-import struct, sys, math
+import argparse, struct, sys, math
 import numpy as np
 
-TOL = 1.2
-for i, a in enumerate(sys.argv):
-    if a == '--tol': TOL = float(sys.argv[i + 1])
-folder = sys.argv[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("folder")
+parser.add_argument("--tol", type=float, default=1.2)
+parser.add_argument("--frames")
+parser.add_argument("--handoff", action="store_true",
+                    help="Check either hand during the 180 ms switch/switch_l shoulder transfer")
+parser.add_argument("--release", action="append", default=[], metavar="CASE:START:END",
+                    help="Seconds during which the hand deliberately releases the prop")
+args = parser.parse_args()
+folder, TOL = args.folder, args.tol
+if not math.isfinite(TOL) or TOL < 0:
+    parser.error("Invalid tolerance")
+releases = []
+for spec in args.release:
+    case, start, end = spec.split(":")
+    if not case or not 0 <= float(start) <= float(end) < math.inf:
+        parser.error("Invalid release interval")
+    releases.append((case, float(start), float(end)))
 
 
 def seg_of(name):
@@ -210,14 +224,54 @@ def contact_inside(points, A, B, C, name):
     return votes >= 3
 
 
+_hulls = {}
+
+
+def reject_exterior(name, points, inside_mask, rotation, translation, scale):
+    """A split ray vote on an open surface cannot put an exterior point inside."""
+    if name not in open_meshes or not inside_mask.any():
+        return
+    if name not in _hulls:
+        from scipy.spatial import ConvexHull, QhullError
+        try:
+            _hulls[name] = ConvexHull(props[name][0]).equations
+        except QhullError:
+            # A flat or degenerate mesh supplies no reliable volume bound.
+            _hulls[name] = None
+    planes = _hulls[name]
+    if planes is None or min(map(abs, scale)) < 1e-8:
+        return
+    # Test supporting planes in mesh space, including reflected attachments.
+    # Leave ambiguous points to the original ray test.
+    candidates = np.flatnonzero(inside_mask)
+    local = np.linalg.solve(rotation, (points[candidates] - translation).T).T / scale
+    for i in range(0, len(local), 64):
+        outside = (local[i:i+64] @ planes[:, :3].T + planes[:, 3]).max(axis=1) > 1e-5
+        inside_mask[candidates[i:i+64][outside]] = False
+
+
 accessories = {'SM_' + part for part in (
     'Boia', 'VigiaFarol', 'Astrolabio', 'DobraCais', 'EstivaDupla', 'PorDoSol',
     'Concha', 'Rebojo', 'BrumaBaixa', 'TagFarol', 'TagMare')}
 worst = {}
 count = 0
 grips = {}
+missing = set()
+report = None
+if args.frames:
+    import csv
+    report = open(args.frames, 'w', newline='', encoding='utf-8')
+    writer = csv.writer(report)
+    writer.writerow(['frame', 'case', 'design', 'seconds', 'contact', 'depth_cm'])
+previous_case = None
+transfer_start = -math.inf
 for case, design, age, floor, items, P, M in frames():
     count += 1
+    if args.handoff and case != previous_case:
+        # SetHandMirror changes the preferred side before the weapon changes hands.
+        transfer_start = age if {previous_case, case} == {'switch', 'switch_l'} else -math.inf
+        previous_case = case
+    transferring = 0 <= age - transfer_start < .18
     bp = np.einsum('i j, i j k -> i k', bind, M[:, :3]) + M[:, 3]
     caps = capsules(bp)
     hits = {}
@@ -241,34 +295,69 @@ for case, design, age, floor, items, P, M in frames():
         if keep.any() and td[m][keep].max() > TOL: put(s + '->tronco', td[m][keep].max())
     for name, (lx, ly, lz, qx, qy, qz, qw, sx, sy, sz) in items:
         mesh = prop(name)
-        if mesh is None or not len(mesh[1]): continue
+        if mesh is None or not len(mesh[1]):
+            missing.add(name)
+            continue
         V = (mesh[0] * [sx, sy, sz]) @ quat_matrix(qx, qy, qz, qw).T + [lx, ly, lz]
-        lo_, hi_ = V.min(0) - 3, V.max(0) + 3
+        margin = max(3, TOL)
+        lo_, hi_ = V.min(0) - margin, V.max(0) + margin
         near_ = np.all((P >= lo_) & (P <= hi_), axis=1) & (vseg != '')
+        required = (name != 'SM_Duffel' and name not in accessories and
+                    not any(c == case and a <= age <= b for c, a, b in releases))
+        palm = vseg == ('mao_l' if case.endswith('_l') else 'mao_r')
+        if transferring:
+            palm = (vseg == 'mao_l') | (vseg == 'mao_r')
+        if required and not (palm & near_).any():
+            if not palm.any():
+                missing.add(case + '/hand')
+            else:
+                # Far away is still a measurement. Include the palm in the distance query.
+                near_ |= palm
         if not near_.any(): continue
         A, B, C = V[mesh[1][:, 0]], V[mesh[1][:, 1]], V[mesh[1][:, 2]]
         idx = np.nonzero(near_)[0]
         dist = np.concatenate([tri_distance(P[idx[i:i + 64]], A, B, C) for i in range(0, len(idx), 64)])
         ins = np.concatenate([contact_inside(P[idx[i:i + 64]], A, B, C, name) for i in range(0, len(idx), 64)])
+        reject_exterior(name, P[idx], ins, quat_matrix(qx, qy, qz, qw), [lx, ly, lz], [sx, sy, sz])
         depth = np.where(ins, dist, 0)
         for s_ in set(vseg[idx][depth > TOL]): put(s_ + '->' + name, depth[vseg[idx] == s_].max())
-        hand = vseg[idx] == ('mao_l' if case.endswith('_l') else 'mao_r')
+        hand = palm[idx]
         # Attachments participate in collisions but are not the palm contact.
-        if name != 'SM_Duffel' and name not in accessories and hand.any():
+        if required and hand.any():
             gap = np.where(ins[hand], 0, dist[hand]).min()
-            key = (case, design, name)
+            key = (case + '_transfer' if transferring else case, design, name)
+            if not np.isfinite(gap):
+                missing.add(case + '/' + name)
+            elif gap > TOL and report:
+                writer.writerow([count - 1, case, design, age, 'grip_gap:' + name, gap])
             grips[key] = max(grips.get(key, 0), gap)
     for k, d in hits.items():
+        if report:
+            writer.writerow([count - 1, case, design, age, k, d])
         key = (case, design, k)
         if d > worst.get(key, (0, 0))[0]: worst[key] = (d, age)
 
+if report:
+    report.close()
+if not count:
+    print('SHADYPORT_TEST INCOMPLETE pele: sem fotogramas')
+    sys.exit(3)
 print(f'{count} fotogramas verificados, tolerância {TOL} cm')
 for (case, design, name), gap in sorted(grips.items()):
     side = 'esquerda' if case.endswith('_l') else 'direita'
+    if case.endswith('_transfer'):
+        side = 'mais próxima'
     print(f'PEGA {case} d{design} {name}: folga máxima da mão {side} {gap:.1f} cm' + ('  <- a flutuar' if gap > TOL else ''))
 if not worst:
     print('SEM COLISOES')
-    sys.exit(0)
 for (case, design, k), (d, age) in sorted(worst.items(), key=lambda x: -x[1][0]):
     print(f'COLISAO {case} d{design} {k}: {d:.1f} cm (t={age:.2f} s)')
-sys.exit(1)
+if missing:
+    print('Missing measurements:', sorted(missing))
+if worst or any(gap > TOL for gap in grips.values()):
+    print('SHADYPORT_TEST FAIL pele')
+    sys.exit(1)
+if missing:
+    print('SHADYPORT_TEST INCOMPLETE pele')
+    sys.exit(3)
+print('SHADYPORT_TEST PASS pele')

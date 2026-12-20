@@ -1,7 +1,5 @@
-"""Exercise vest and plate purchases and consumption on the Baía with three machines.
-
-The thief buys and applies plates through the normal input on a remote client. The host
-owns the rules and a second client watches the gesture. Both clients render offscreen.
+"""Apply plates through normal input with a remote observer and a listen server.
+The server prepares each vest and supply stack without a shop in Bahia.
 """
 import re
 import shutil
@@ -135,7 +133,9 @@ def observer_frame(name):
 
 def finished(vest, armor, total, used):
     plates = sum(armor >= step for step in VESTS[vest])
-    state(f"vest={vest} (?=.*armor={armor} plates={plates}/{total}).*used={used} .*applying=0")
+    # Field supplies now live in the pack, independently of Wallet.Carry.
+    state(f"vest={vest} (?=.*armor={armor} plates={plates}/{total}).*applying=0")
+    bay.journey("thief", f"plates={used} ")
     time.sleep(.75)
 
 
@@ -176,41 +176,32 @@ def to_quay():
 
 
 def exercise():
-    # Old format, Mareta and credits only. All other items come from the shop.
-    (bay.folder / "thief.cmd.base").write_text("100000,0,0,0,16,4,0,0,0")
     opts = ["-TradeTest", "-ShadyportConsumeTest", "-ShadyportPlateWatch", "-multiprocess",
             "-NoAssetRegistryCacheWrite", "-NoSaveConfig", "-NoShaderWorker",
             *(["-ResX=800", "-ResY=500"] if bay.args.capture else
               # Measuring needs frames, not looks. Leave the GPU to any open game.
               ["-ResX=480", "-ResY=300", "-dpcvars=r.ScreenPercentage=40,sg.ShadowQuality=0,"
                "sg.GlobalIlluminationQuality=0,sg.ReflectionQuality=0,sg.PostProcessQuality=0,sg.EffectsQuality=0"])]
-    bay.start("police", "/Game/Shadyport/Maps/Baia?listen?Profile=1", f"-port={bay.args.port}",
-              "-MULTIHOME=127.0.0.1", *opts)
+    bay.start("police", "/Game/Shadyport/Maps/PortoGaia?listen?Profile=1", f"-port={bay.args.port}",
+              "-MULTIHOME=127.0.0.1", "-ShadyportPolice", *opts)
     state("ready=1", "police", 240)
-    bay.start("thief", bay.endpoint + "?Profile=0", *opts, render=True)
-    state("ready=1 (?=.*armor=0 )(?=.*used=0 ).*pack=4 vest=0 ", seconds=300)
+    def prepare(vest, stock):
+        if "thief" in bay.sessions:
+            bay.wait("police", "players=2 ", 120)
+            bay.retire("thief")
+            saved = bay.profile.read(bay.folder, "thief")
+            assert not saved.pack and [item.kind for item in saved.equipment] == [86], saved
+        bay.profile.seed(bay.folder, "thief", bag=4, vest=vest, plates=stock)
+        bay.start("thief", bay.endpoint, *opts, render=True)
+        state(f"ready=1 shop=0 .*pack=4 vest={vest} .*applying=0 armor=0 ", seconds=300)
+        bay.journey("thief", f"plates={stock} ")
+        bay.mask()
+
     bay.start("civil", bay.endpoint + "?Profile=2", *opts, render=True)
-    bay.wait("civil", "job=2 players=3", 300)
+    bay.wait("civil", "job=2 players=2", 300)
     for vest, amounts in VESTS.items():
-        place(f"market{vest}")
-        bay.wait("thief", "x=-9095")
-        bay.use("thief")
-        state("shop=1")
-        press("right")
-        for _ in range(vest - 6):
-            press("down")
-        press("enter")
-        state(f"vest={vest} (?=.*armor=0 ).*applying=0")
-        press("right")
-        press("right")
-        press("up")
-        # One spare for the partial refill of Lota and for the refusal with a full Ribeira.
         stock = len(amounts) + int(vest in (6, 10))
-        for n in range(1, stock + 1):
-            press("enter")
-            state(f"used={n} ")
-        press("close")
-        state("shop=0")
+        prepare(vest, stock)
         to_quay()
         armor = 0
         if vest == 6:
@@ -218,11 +209,11 @@ def exercise():
         if vest == 10:
             start = begin()
             quick("police", "place hurt500")
-            state("out=1")
-            state(f"ready=1 (?=.*armor=0 )(?=.*used={stock} )(?=.*applying=0 ).*out=0 ")
+            bay.wait("police", "players=2 ", 120)
             time.sleep(.75)
             check(not any(s["item"] for s in seen("civil", start)[-1:]), "death clears gesture", seen("civil", start)[-3:])
-            print("PASS / elimination cancels the gesture and keeps the plate", flush=True)
+            print("PASS / elimination cancels the gesture and loses the unprotected stack", flush=True)
+            prepare(vest, stock)
             to_quay()
         for n, expected in enumerate(amounts):
             stock -= 1
@@ -240,7 +231,8 @@ def exercise():
             state("bag=1")
             press("enter")
             bay.wait("thief", "SHADYPORT_CITY notice=Protection full")
-            state("vest=10 (?=.*armor=100 ).*used=1 .*applying=0")
+            state("vest=10 (?=.*armor=100 ).*applying=0")
+            bay.journey("thief", "plates=1 ")
             press("close")
             state("bag=0")
             if bay.args.capture:
@@ -250,8 +242,7 @@ def exercise():
                 bay.frame("placa-fratura")
         print(f"PASS / vest={vest}, {len(amounts)} plates, 100 protection, gesture on both screens", flush=True)
         place(f"fall{vest}")
-        state("out=1")
-        state("ready=1 (?=.*armor=0 ).*out=0 ")
+        bay.wait("thief", "SHADYPORT_CITY payout=-3 saved=1 .*end=1")
     # Slow frames can hide the end of a gesture. Most of them must still be measured.
     check(min(len(pushes), len(endings)) >= 8, "insertion measured", [pushes, endings])
     print(f"PASS / other player: push seen in {len(pushes)} of 15 uses, empty hands in {len(endings)}", flush=True)

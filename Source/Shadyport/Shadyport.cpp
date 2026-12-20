@@ -17,6 +17,10 @@ class FShadyportGameModule final : public FDefaultGameModuleImpl
     virtual void StartupModule() override
     {
         FDefaultGameModuleImpl::StartupModule();
+        // In editor -game the layer assets can be read before the HLOD builder
+        // settings classes are registered. Cooked builds use the baked proxies.
+        if (IsRunningGame())
+            FModuleManager::Get().LoadModule(TEXT("WorldPartitionHLODUtilities"));
         MeshSave=FCoreUObjectDelegates::OnObjectPreSave.AddLambda([](UObject* Object,FObjectPreSaveContext Context)
         {
             if (!Context.IsCooking()) return;

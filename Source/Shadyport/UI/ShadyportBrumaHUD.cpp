@@ -1,4 +1,5 @@
 #include "ShadyportAlpha.h"
+#include "ShadyportMaps.h"
 #include "ShadyportSpeaker.h"
 #include "ShadyportHUDViews.h"
 #include "ShadyportVoiceComponent.h"
@@ -493,7 +494,7 @@ namespace ShadyportHUDCanvas
         {
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
             const bool HasDistrictIcon=B.BrumaIcon(EBrumaIcon::Lighthouse,46,47,20);
-            B.Say(GS.Block && GS.Block->Shop.bLab ? FString(TEXT("RIVERMOUTH YARD")) : ShadyportType::Upper(FString(District(P.GetActorLocation()))),HasDistrictIcon ? 63 : 46,47,19,Paper,310,0,120);
+            B.Say(GS.Block && GS.Block->Shop.bLab ? FString(TEXT("RIVERMOUTH YARD")) : ShadyportType::Upper(FString(District(P.GetWorld(),P.GetActorLocation()))),HasDistrictIcon ? 63 : 46,47,19,Paper,310,0,120);
             if (P.Ride)
             {
                 B.BrumaIcon(EBrumaIcon::Car,W-27,47,20);
@@ -527,12 +528,12 @@ namespace ShadyportHUDCanvas
             B.SayTitle(ShadyportType::Upper(ShadyportText::Show(Target.Task)),266,119,31,Paper,372);
             B.Say(FString::Printf(TEXT("%s  ·  %.0f m"),*Target.Detail,FVector::Dist(P.GetActorLocation(),Target.Point)/100),
                 267,165,22,Paper.CopyWithNewOpacity(.88f),347);
-            B.Say(GS.Block ? FString(TEXT("DOCK 09")) : ShadyportType::Upper(FString(District(P.GetActorLocation()))),W-73,66,22,Paper,369,2,160);
+            B.Say(GS.Block ? FString(TEXT("DOCK 09")) : ShadyportType::Upper(FString(District(P.GetWorld(),P.GetActorLocation()))),W-73,66,22,Paper,369,2,160);
             B.BrumaIcon(EBrumaIcon::Lighthouse,W-50,66,23);
             if (GS.Block)
                 B.Say(GS.Block->bPaused ? TEXT("Paused") : TEXT("Simulation"),W-73,111,26,Haze,305,2);
             else if (GS.bCity)
-                B.Say(PS && PS->bWanted ? TEXT("Wanted") : TEXT("The Bay"),W-73,111,26,PS && PS->bWanted ? Alarm : Haze,305,2);
+                B.Say(PS && PS->bWanted ? TEXT("Wanted") : ShadyportMaps::Name(P.GetWorld()),W-73,111,26,PS && PS->bWanted ? Alarm : Haze,305,2);
             // The training simulation keeps the objective on the chart and reserves world markers for pings.
             if (!GS.Block)
             {

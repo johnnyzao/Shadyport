@@ -5,36 +5,35 @@
 // Plain C++ so the rules are exercised by the native rules suite as well as Unreal.
 namespace ShadyportTrade
 {
+    // Retired keeps the number of a supply that left the game, so the ones after it never change meaning.
     enum Item : int
     {
         Empty, Bica, Vazante, Giro, Mareta, Calafate,
         Lota, Barra, Turno, Vigia, Ribeira, Escuta, Norteiro,
-        Estiva, Fonte, Dobra, Conserva, Posto, Cocaine, Plate, Seringa, Pills, Count
+        Estiva, Fonte, Retired, Conserva, Posto, Cocaine, Plate, Seringa, Pills, Count
     };
     constexpr int Price[Count]={0,1200,5000,9000,15000,40000,4000,7500,10000,15000,40000,
-                                2700,12000,750,50,75,125,350,180,180,25000,150};
+                                2700,12000,750,50,0,125,350,180,180,25000,150};
     constexpr int Cells[]={2,4,5,6,8,5};
-    constexpr int Size[]={1,1,3,1,1,1,3,1,1,1,1};
+    constexpr int Size[]={1,1,3,1,0,1,3,1,1,1,1};
     static_assert(sizeof(Size)/sizeof(Size[0])==Count-Escuta);
     // Cocaine: the approved "Costas da mão" gesture lasts 3.2 s while running; the sprint boost lasts 10 s.
     constexpr double CocaineSeconds=3.2;
     constexpr double CocaineBoost=10.;
     constexpr double CocaineWait=30.;
-    // Drawing the weapon again after the sniff, as long as the equip clip.
-    constexpr double CocaineDraw=.47;
     constexpr int Limit=2000000000;
     // Most units of one supply a player can carry, a full cocaine stack. Four bits hold up to 15.
     constexpr int MaxLoad=10;
     // Units of one supply that share the same space, in the grid and in the cargo. One means it never stacks.
     constexpr int Stack(int Id)
     {
-        return Id==Cocaine ? 10 : Id==Plate || Id==Dobra || Id==Pills ? 5 : Id==Posto || Id==Estiva ? 3 : 1;
+        return Id==Cocaine ? 10 : Id==Plate || Id==Pills ? 5 : Id==Posto || Id==Estiva ? 3 : 1;
     }
     // Four bits per supply. Plate is the first slot above the old 32-bit stock.
     constexpr int StockBits=4*(Count-Escuta);
     static_assert(StockBits<64);
     constexpr bool Wear(int Id) { return Id>=Bica && Id<=Ribeira; }
-    constexpr bool Valid(int Id) { return Id>=Bica && Id<Count; }
+    constexpr bool Valid(int Id) { return Id>=Bica && Id<Count && Id!=Retired; }
     constexpr bool Walk(int Id) { return Id==Vigia || Id==Ribeira; }
     constexpr bool MobileUse(int Id) { return Valid(Id) && !Wear(Id) && Id!=Estiva; }
     constexpr bool CanContinueUse(int Id,bool Grounded,double Speed)
@@ -73,7 +72,7 @@ namespace ShadyportTrade
                 (Pack && (Pack<1 || Pack>Calafate || !Has(Pack))) ||
                 (Vest && (Vest<Lota || Vest>Ribeira || !Has(Vest)))) return false;
             for (int I=Escuta;I<Count;++I)
-                if (Amount(Carry,I)+Amount(Reserve,I)>(I<=Norteiro ? 1 : MaxLoad)) return false;
+                if (Amount(Carry,I)+Amount(Reserve,I)>(!Valid(I) ? 0 : I<=Norteiro ? 1 : MaxLoad)) return false;
             return Used()<=Capacity();
         }
     };

@@ -39,6 +39,14 @@ void ShadyportWearPack::Apply(AShadyportCharacter* Runner,uint8 Id)
     Part->Dress(*Body);
 }
 
+bool ShadyportWearPack::Mouth(const AShadyportCharacter& Runner,FVector& Point)
+{
+    const auto* Bag=Runner.FindComponentByClass<UShadyportDuffelPart>();
+    if (!Bag) return false;
+    Point=Bag->Mouth();
+    return true;
+}
+
 UShadyportDuffelPart::UShadyportDuffelPart()
 {
     PrimaryComponentTick.bCanEverTick=true;
@@ -122,6 +130,50 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
         if (Morph) Band->SetMorphTarget(Morph->GetFName(),Morph->GetName().EndsWith(FString(TEXT("Corpo_"))+Shape->Shape) ? 1.f : 0.f);
 }
 
+FVector UShadyportDuffelPart::Mouth() const
+{
+    // Printed by Assets/Equipamento/Mochilas/Duffel/Aberta/aberta.py, 7 cm below the rim.
+    return GetComponentTransform().TransformPosition(FVector(-5.054,-1.711,29.764)-FVector(-.425,0.,.9052)*7.);
+}
+
+void UShadyportDuffelPart::Unzip(USkeletalMeshComponent& Driver,float DeltaTime,bool bWanted)
+{
+    const bool bWasOpen=Open>0.f;
+    Open=FMath::FInterpConstantTo(Open,bWanted ? 1.f : 0.f,DeltaTime,1.f/.22f);
+    if (Open<=0.f)
+    {
+        if (!bWasOpen) return;
+        if (auto* Top=Lid.Get()) Top->DestroyComponent();
+        Lid.Reset();
+        if (auto* Closed=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/SM_Duffel"))) SetStaticMesh(Closed);
+        return;
+    }
+    if (!Lid.IsValid())
+    {
+        auto* Bottom=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/SM_Duffel_Open"));
+        auto* Top=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/SM_Duffel_Lid"));
+        if (!Bottom || !Top) { Open=0.f; return; }
+        auto* Part=NewObject<UStaticMeshComponent>(GetOwner());
+        Part->ComponentTags.Add(TEXT("ShadyportWearPack"));
+        Part->SetMobility(EComponentMobility::Movable);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetGenerateOverlapEvents(false);
+        Part->SetCanEverAffectNavigation(false);
+        Part->SetOwnerNoSee(bOwnerNoSee);
+        Part->SetOnlyOwnerSee(bOnlyOwnerSee);
+        Part->SetVisibility(IsVisible());
+        Part->SetStaticMesh(Top);
+        Part->SetupAttachment(&Driver,Mount);
+        Part->RegisterComponent();
+        Lid=Part;
+        SetStaticMesh(Bottom);
+    }
+    // The lid folds over the outer pockets, away from the body.
+    const float Ease=FMath::SmoothStep(0.f,1.f,Open);
+    const FTransform Hinge(FQuat(FVector(.9052,0.,.425).GetSafeNormal(),FMath::DegreesToRadians(125.*Ease)),FVector(-4.870,-9.003,29.370));
+    Lid->SetRelativeTransform(Hinge*GetRelativeTransform());
+}
+
 void UShadyportDuffelPart::TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* ThisTickFunction)
 {
     Super::TickComponent(DeltaTime,TickType,ThisTickFunction);
@@ -134,28 +186,13 @@ void UShadyportDuffelPart::TickComponent(float DeltaTime,ELevelTick TickType,FAc
     {
         SetHiddenInGame(bStowed);
         if (auto* Band=Strap.Get()) Band->SetHiddenInGame(bStowed);
+        if (auto* Top=Lid.Get()) Top->SetHiddenInGame(bStowed);
     }
     if (bStowed) return;
+    // A cash pickup raises the rate so the bag follows the back. Drop it again afterwards.
     const double T=Runner ? ShadyportCashCadence::Phase(*Runner) : -1.;
-    if (T>=0.)
-    {
-        const double Weight=ShadyportCashCadence::Blend(T);
-        FTransform Bag=ShadyportCashCadence::Duffel(T);
-        Bag.AddToTranslation(FVector(0,0,-FMath::Clamp(double(Runner->GetCharacterMovement()->CurrentFloor.GetDistanceToFloor()),0.,4.)));
-        const FTransform MountSpace=Driver->GetSocketTransform(Mount,RTS_Component);
-        // Blend from the actual fitted body on entry and restore it on exit.
-        if (Weight<1.) Fit(*Driver);
-        FTransform Local=GetRelativeTransform();
-        Local.BlendWith(Bag.GetRelativeTransform(MountSpace),Weight);
-        SetRelativeTransform(Local);
-        // The worn strap is skinned to the back. Do not leave it floating there.
-        if (auto* Band=Strap.Get()) Band->SetHiddenInGame(Weight>.5);
-        return;
-    }
-    if (GetComponentTickInterval()==0.f)
-    {
-        SetComponentTickInterval(.5f);
-        if (auto* Band=Strap.Get()) Band->SetHiddenInGame(false);
-    }
     Fit(*Driver);
+    // Opens as the pickup starts and closes once the stack is inside. Stays open between stacks while the key is held.
+    Unzip(*Driver,DeltaTime,T>=0. && (T<ShadyportCashCadence::Stowed || ShadyportCashCadence::Held(*Runner)));
+    if (GetComponentTickInterval()==0.f && T<0. && Open<=0.f) SetComponentTickInterval(.5f);
 }

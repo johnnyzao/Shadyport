@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class RecorteBank(unittest.TestCase):
     def test_all_server_durations(self):
         durations = {'Cafe': (10, 15), 'Fonte': (10, 15), 'Conserva': (20, 25),
-                     'Dobra': (15, 20, 25), 'Posto': (50, 55), 'Estiva': (60, 65),
+                     'Posto': (50, 55), 'Estiva': (60, 65),
                      'Placa': (20,), 'Colete': (20,)}
         expected = {f'{name}_{t}_{take}': t * 4800 for name, times in durations.items()
                     for t in times for take in 'ABC'}
@@ -33,6 +33,42 @@ class RecorteBank(unittest.TestCase):
                 self.assertTrue(any(pcm))
                 distinct.add(hashlib.sha256(pcm).digest())
         self.assertEqual(len(distinct), len(expected))
+
+    def test_plate_and_medkit(self):
+        """The generated bank that replaces the plate and medkit takes in the game."""
+        with (ROOT / 'Docs/Identidade/Inventario-Audio.csv').open(encoding='utf-8-sig') as file:
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Placa e kit']
+        expected = {f'{name}_{t}_{take}': t * 4800 for name, t in (('Placa', 20), ('Kit', 50), ('Kit', 55))
+                    for take in 'ABC'}
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, set(expected))
+        for row in rows:
+            package = ROOT / row['Pacote Unreal']
+            self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
+            with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
+                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
+                self.assertEqual(clip.getnframes(), expected[package.stem])
+                pcm = clip.readframes(clip.getnframes())
+                self.assertEqual(pcm[:2] + pcm[-2:], bytes(4))
+        self.bank_in_table('PlacaKit', 3)
+
+    def test_gestures_with_the_weapon(self):
+        """Repair, cocaine and vests, with the stow and the draw inside the same time."""
+        with (ROOT / 'Docs/Identidade/Inventario-Audio.csv').open(encoding='utf-8-sig') as file:
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Gesto e arma']
+        expected = {f'{name}_{t}_{take}': t * 4800 for name, t, takes in (('Estiva', 60, 'ABC'), ('Estiva', 65, 'ABC'),
+                    ('Colete', 20, 'ABC'), ('Cocaine', 32, 'AB')) for take in takes}
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, set(expected))
+        for row in rows:
+            package = ROOT / row['Pacote Unreal']
+            self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
+            with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
+                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
+                self.assertEqual(clip.getnframes(), expected[package.stem])
+        self.bank_in_table('GestoArma', 4)
+
+    def bank_in_table(self, bank, count):
+        table = (ROOT / 'Source/Shadyport/Audio/ShadyportConsumeAudio.cpp').read_text(encoding='utf-8')
+        self.assertEqual(table.count(f'TEXT("{bank}")'), count)
 
 
 if __name__ == '__main__':

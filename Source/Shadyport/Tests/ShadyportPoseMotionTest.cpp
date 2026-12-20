@@ -10,6 +10,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -62,7 +63,9 @@ namespace ShadyportPoseSkin
         if (!Lod) return;
         const FSkinWeightVertexBuffer& Weights=*Worn->GetSkinWeightBuffer(0);
         const auto& Ref=Worn->GetSkeletalMeshAsset()->GetRefSkeleton();
-        const uint32 Every=(FCString::Strcmp(Case,TEXT("seringa"))==0 || FCString::Strcmp(Case,TEXT("medkit"))==0 || FCString::Strncmp(Case,TEXT("plate_"),6)==0) ? 1 : 3;
+        static const bool FullSkin=FParse::Param(FCommandLine::Get(),TEXT("PoseFullSkin"));
+        const uint32 Every=(FullSkin || FCString::Strcmp(Case,TEXT("medkit"))==0 || FCString::Strcmp(Case,TEXT("wrap"))==0 || FCString::Strcmp(Case,TEXT("seringa"))==0 ||
+            FCString::Strncmp(Case,TEXT("plate_"),6)==0) ? 1 : 3;
         TArray<FVector3f> Rest;
         ShadyportSkinSample::Bind(*Worn,Rest);
         const FString Base=Folder/TEXT("skin");
@@ -89,7 +92,17 @@ namespace ShadyportPoseSkin
         // The capsule hovers a little above the walkable floor; the skin is measured against the floor itself.
         const auto* Walk=R.GetCharacterMovement();
         const double Gap=Walk && Walk->CurrentFloor.bBlockingHit ? Walk->CurrentFloor.GetDistanceToFloor() : 0.;
-        const FVector Floor=Frame.InverseTransformPosition(R.GetActorLocation()-FVector(0,0,R.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Gap));
+        FVector Support=R.GetActorLocation()-FVector(0,0,R.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Gap);
+        // During flight the bottom of the capsule is not a contact surface.
+        // Keep the conservative capsule estimate if the query misses.
+        if (Walk && Walk->IsFalling())
+        {
+            FHitResult Hit;
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(PoseSkinFloor),false,&R);
+            if (R.GetWorld()->LineTraceSingleByChannel(Hit,R.GetActorLocation(),Support-FVector(0,0,10000),ECC_WorldStatic,Query))
+                Support=Hit.ImpactPoint;
+        }
+        const FVector Floor=Frame.InverseTransformPosition(Support);
         // Everything visible the third person body carries: the held model and the backpack.
         TArray<const UStaticMeshComponent*> Carried;
         TArray<USceneComponent*> Parts;
@@ -260,7 +273,7 @@ struct FShadyportPoseMotionTest
                 return Frame.RotateVector(Body->GetBoneLocation(Bone,EBoneSpaces::ComponentSpace)-Body->GetBoneLocation(From,EBoneSpaces::ComponentSpace));
             };
             const FVector Hr=Near(TEXT("hand_r"),TEXT("clavicle_r")), Hl=Near(TEXT("hand_l"),TEXT("clavicle_l"));
-            const auto Want=ShadyportConsume::Body(ShadyportConsume::EGesture::Repair,float(Age/Use),Age);
+            const auto Want=ShadyportConsume::Body(ShadyportConsume::EGesture::Repair,ShadyportConsume::HandProgress(ShadyportTrade::Estiva,0.,Use,Age),Age);
             // The driving skeleton's arm and the right hand in the frame of ShadyportConsume::FBody
             // (component space from the midpoint of the upper arms), to check the targets are within reach.
             const FVector Ua=Body->GetBoneLocation(TEXT("upperarm_r"),EBoneSpaces::ComponentSpace);
@@ -297,6 +310,9 @@ struct FShadyportPoseMotionTest
         static FString Shots, Skin;
         static TWeakObjectPtr<ACameraActor> Camera;
         static bool Valid=true;
+        // -PoseSupply=<trade id> -PoseSupplySeconds=<s> films another supply the same way.
+        static int32 Supply=ShadyportTrade::Plate;
+        static double Use=ShadyportRules::PlateSeconds;
         static const TCHAR* Views[]={TEXT("front"),TEXT("side"),TEXT("shoulder")};
         auto* PC=Cast<APlayerController>(R.GetController());
         const double Now=R.GetWorld()->GetTimeSeconds();
@@ -308,6 +324,8 @@ struct FShadyportPoseMotionTest
                 Origin=R.GetActorLocation();
                 FParse::Value(FCommandLine::Get(),TEXT("PoseShots="),Shots);
                 FParse::Value(FCommandLine::Get(),TEXT("PoseSkin="),Skin);
+                FParse::Value(FCommandLine::Get(),TEXT("PoseSupply="),Supply);
+                FParse::Value(FCommandLine::Get(),TEXT("PoseSupplySeconds="),Use);
                 Camera=R.GetWorld()->SpawnActor<ACameraActor>();
                 if (!Camera.IsValid()) { FPlatformMisc::RequestExit(false); return; }
                 Camera->GetCameraComponent()->bConstrainAspectRatio=false;
@@ -324,8 +342,8 @@ struct FShadyportPoseMotionTest
         Drive(R,Moving ? W : Still);
         const double Age=Now-Start;
         R.ConsumeStart=Start;
-        R.ConsumeEnd=Start+ShadyportRules::PlateSeconds;
-        R.Consuming=Age>=0. && Now<R.ConsumeEnd ? uint8(ShadyportTrade::Plate) : 0;
+        R.ConsumeEnd=Start+Use;
+        R.Consuming=Age>=0. && Now<R.ConsumeEnd ? uint8(Supply) : 0;
         if (View!=2 && Camera.IsValid())
         {
             const FVector Offset=View ? FVector(0,-320,18) : FVector(320,0,18);
@@ -344,7 +362,7 @@ struct FShadyportPoseMotionTest
                 ShadyportPoseSkin::Dump(R,*Body,Skin,*Case,R.DesignIndex(),Age);
         UE_LOG(LogTemp,Display,TEXT("POSE_PLATE %s frame=%d t=%.5f speed=%.1f"),*Case,Frame,Age,Speed);
         ++Frame;
-        if (Age<ShadyportRules::PlateSeconds+.25) return;
+        if (Age<Use+.25) return;
         Valid &= Frame>=20;
         Start=-1.;
         if (++Pass==6)
@@ -533,15 +551,18 @@ struct FShadyportPoseMotionTest
             }
             return;
         }
+        static const bool Transitions=FParse::Param(FCommandLine::Get(),TEXT("PoseTransitions"));
+        static int32 Kit=INDEX_NONE;
+        static const bool OverrideKit=FParse::Value(FCommandLine::Get(),TEXT("PoseKit="),Kit) && Kit>=0 && Kit<=3;
         const bool Flip=Step>=Poses;
         const int32 Profile=bOnly ? Only : Flip ? 0 : (Step/UE_ARRAY_COUNT(Cases))%Profiles;
         const int32 Design=Profile<Estaleiro::Count ? Profile : 1;
-        if (Catalog || bOnly)
+        if (Catalog || bOnly || FParse::Param(FCommandLine::Get(),TEXT("PoseBenchmark")))
         {
             // Use the yard's real equipment slot. Setting PrimaryDesign alone
             // would leave the character empty-handed for a stored weapon.
             auto* Yard=CastChecked<AShadyportPlayerController>(PC);
-            if (R.DesignIndex()!=Design || !Yard->FieldOwnsDesign(Design) || R.bHolstered)
+            if (R.DesignIndex()!=Design || !Yard->FieldOwnsDesign(Design) || (R.bHolstered && !(Transitions && Step%UE_ARRAY_COUNT(Cases)==0)))
             {
                 if (!Yard->EquipPatioItem(R,Design))
                 {
@@ -553,14 +574,16 @@ struct FShadyportPoseMotionTest
             if (Catalog)
             {
                 R.Utility=Profile<Estaleiro::Count ? 0 : Caldeira::Active[Profile-Estaleiro::Count]+1;
-                if (auto* Identity=R.GetPlayerState<AShadyportPlayerState>()) Identity->MarketPack=1+Profile%5;
-                R.Pendant=Profile%3;
-                R.AccessorySet=uint64(21*(1+Profile%3))<<(6*Design);
+                if (auto* Identity=R.GetPlayerState<AShadyportPlayerState>()) Identity->MarketPack=Pack>0 ? Pack : 1+Profile%5;
+                R.Pendant=OverrideKit ? FMath::Max(0,Kit-1) : Profile%3;
+                R.AccessorySet=uint64(21*(OverrideKit ? Kit : 1+Profile%3))<<(6*Design);
             }
         }
         const bool Left=!Flip && int32(Step/UE_ARRAY_COUNT(Cases))>=Profiles;
         R.PerspectiveOptions.ShoulderMode=Left ? ShadyportSettings::EShoulderMode::Left : ShadyportSettings::EShoulderMode::Right;
-        const FCase& Case=Flip ? Flips[Step-Poses] : Cases[Step%UE_ARRAY_COUNT(Cases)];
+        const int32 Index=Step%UE_ARRAY_COUNT(Cases);
+        const FCase Walk={TEXT("walk"),W|Slow};
+        const FCase& Case=Flip ? Flips[Step-Poses] : Transitions && Index==5 ? Walk : Cases[Index];
         // -PoseJumps: each case starts still and settles for Lead seconds after the teleport, so a jump
         // logged at t>=0 is a real transition of the game (idle into aim, crouch walk, weapon swap).
         static const bool bLead=FParse::Param(FCommandLine::Get(),TEXT("PoseJumps"));
@@ -593,7 +616,15 @@ struct FShadyportPoseMotionTest
             const bool Press=KeyStage++==0;
             PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Insert,Press ? IE_Pressed : IE_Released,Press ? 1.f : 0.f));
         }
-        const bool bDrawing=bDraw && !Flip && Step<2*int32(UE_ARRAY_COUNT(Cases)) && InCase<=2;
+        // The first quarter-second is still the other variant. Warm up
+        // before starting the action clock, not during the first draw.
+        static bool Warmed=false;
+        if (Transitions && LayerAB && !Warmed)
+        {
+            if (KeyStage==2 && Age>.95) { Warmed=true; Begin(); }
+            return;
+        }
+        const bool bDrawing=!Flip && ((bDraw && Step<2*int32(UE_ARRAY_COUNT(Cases)) && InCase<=2) || (Transitions && InCase==0 && Profile<Estaleiro::Count));
         // -PoseJumps: the body every frame, relative to the pelvis, for Tests/saltos.py to find any pose that
         // snaps from one frame to the next, in every case and every transition.
         static const bool bJumps=FParse::Param(FCommandLine::Get(),TEXT("PoseJumps"));
@@ -627,13 +658,25 @@ struct FShadyportPoseMotionTest
         {
             static int32 DoneStep=-1, Done=0;
             if (DoneStep!=Step) { DoneStep=Step; Done=0; }
-            if (Done==0) { R.SelectDesign(Design,true); Done=1; }
-            else if (Done==1 && Age>2.6) { R.SelectDesign(Design,true); Done=2; }
+            if (Done==0 && !R.bHolstered) { R.SelectDesign(Design,true); if (R.bHolstered) Done=1; }
+            else if (Done==1 && Age>2.6) { R.SelectDesign(Design); if (!R.bHolstered) Done=2; }
         }
         else if (R.DesignIndex()!=Design) R.SelectDesign(Design);
         // Uneven presses catch every phase of the stride. The first second settles the gait.
         const bool Second=Flip && Age>1. && FMath::Frac((Age-1.)/.46)<.5;
         Drive(R,Flip ? (Second ? Case.Input>>8 : Case.Input&255) : Case.Input);
+        // Feed the obstruction state into UpdateRig, keeping the yard clear for a full stride.
+        static const bool TuckTest=FParse::Param(FCommandLine::Get(),TEXT("PoseTuck"));
+        if (TuckTest)
+        {
+            R.bTucked=Age>=1.05 && Age<1.85;
+            if (Age>1.3 && Age<1.75 && (R.TuckBlend<.95f || !R.OuterProp ||
+                !R.OuterProp->IsVisible() || R.OuterProp->GetForwardVector().Z>-.45))
+            {
+                UE_LOG(LogTemp,Error,TEXT("POSE_TUCK FAIL %s left=%d t=%.3f blend=%.3f"),Case.Name,Left,Age,R.TuckBlend);
+                Passed=false;
+            }
+        }
 
         if (Lens.IsValid())
         {
@@ -657,6 +700,12 @@ struct FShadyportPoseMotionTest
             R.Reload();
         }
         const double Dt=R.GetWorld()->GetDeltaSeconds();
+        if (Transitions && Age<=1. && Age>=0.)
+        {
+            static FString EarlyFolder;
+            static const bool Early=FParse::Value(FCommandLine::Get(),TEXT("PoseSkin="),EarlyFolder);
+            if (Early) ShadyportPoseSkin::Dump(R,*Body,EarlyFolder,*(FString(Case.Name)+(Left ? TEXT("_l") : TEXT(""))),Profile,Age);
+        }
         if (Age>1.)
         {
             const double Now4[]={Strain(*Body,TEXT("clavicle_l"),TEXT("upperarm_l")),Strain(*Body,TEXT("clavicle_r"),TEXT("upperarm_r")),
@@ -705,6 +754,8 @@ struct FShadyportPoseMotionTest
                     Yaw,LastRate,R.GetVelocity().X,R.GetVelocity().Y,LastClip);
         }
         if (bDrawing && Age<4.5) return;
+        // A pending reload rejects the next draw. Finish it before changing profiles.
+        if (Transitions && InCase==10 && Age<5. && (Age<3.5 || R.ReloadUntil)) return;
         if (!Folder.IsEmpty() && !bDrawing && Age>1.2+.17*Shot && Shot<(Flip ? 8 : 4))
         {
             FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("%s_d%d%s_%d.png"),Case.Name,Design,Left ? TEXT("_left") : TEXT(""),Shot),false,false);
@@ -770,6 +821,12 @@ struct FShadyportPoseMotionTest
                     *Held->GetStaticMesh()->GetPathName(),P.X,P.Y,P.Z,Q.X,Q.Y,Q.Z,Q.W,S.X,S.Y,S.Z);
             }
         }
+        if (Paired)
+        {
+            const UStaticMesh* Actual=R.OuterProp && R.OuterProp->IsVisible() ? R.OuterProp->GetStaticMesh() : nullptr;
+            UE_LOG(LogTemp,Display,TEXT("CARRY_MODEL step=%d trial=%d design=%d mesh=%s"),Step,Trial,Design,
+                Actual ? *Actual->GetName() : TEXT("missing"));
+        }
         const bool Ok=Worst[0]<30. && Worst[1]<30. && MaxRate<1000. && FMath::Abs(Travel)<400. && (!Flip || (Snap<2100. && Switches<16 && MaxJerk<20000.));
         Passed&=Ok;
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_POSE %s design=%d left=%d collar=%.1f/%.1f arm=%.1f/%.1f yaw_rate=%.0f yaw_accel=%.0f travel=%.0f switches=%d snap=%.0f@%s ok=%d"),
@@ -781,7 +838,16 @@ struct FShadyportPoseMotionTest
             if (Trial!=0) { Begin(); return; }
         }
         ++Step;
-        if (LayerAB && Step%UE_ARRAY_COUNT(Cases)==5)
+        if (TuckTest)
+        {
+            if (Step%UE_ARRAY_COUNT(Cases)==4) Step+=4;
+            if (Step%UE_ARRAY_COUNT(Cases)==10) ++Step;
+            if (Step==Poses) Step=Total;
+        }
+        if (Transitions && Step%UE_ARRAY_COUNT(Cases)==6)
+            Step+=UE_ARRAY_COUNT(Cases)-(Profile<Estaleiro::Count ? 7 : 6);
+        if (Transitions && Step==Poses) Step=Total;
+        if (LayerAB && !Transitions && Step%UE_ARRAY_COUNT(Cases)==5)
         {
             Step+=UE_ARRAY_COUNT(Cases)-5;
             if (Step==Poses) Step=Total;

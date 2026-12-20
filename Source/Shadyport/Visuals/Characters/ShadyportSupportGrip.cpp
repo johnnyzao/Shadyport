@@ -252,11 +252,35 @@ namespace
     }
 }
 
-bool ShadyportSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight,double Back,double Away,double Lift,double* Miss)
+// Choose a single roll relative to the grip. A plane normal alone has two
+// equivalent directions and can flip when the elbow crosses the palm plane.
+void ShadyportSupportGrip::AlignRoll(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,
+    int32 Mid,int32 Hand,bool bRight,double Degrees,double Weight)
+{
+    const FVector Axis=(Pose[Hand].GetLocation()-Pose[Mid].GetLocation()).GetSafeNormal();
+    const FQuat Rest=Pose[Mid].GetRotation()*FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Mid).GetRotation().Inverse()*
+        FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Hand).GetRotation();
+    FQuat Swing,Twist;
+    (Pose[Hand].GetRotation()*Rest.Inverse()).GetNormalized().ToSwingTwist(Axis,Swing,Twist);
+    const FQuat Neutral(Axis,FMath::DegreesToRadians(bRight ? -Degrees : Degrees));
+    const FQuat Turn=FQuat::Slerp(FQuat::Identity,Twist*Neutral.Inverse(),Weight).GetNormalized();
+    TurnBranch(Pose,Ref,Mid,Turn);
+    TurnBranch(Pose,Ref,Hand,Turn.Inverse());
+    ShareTwist(Pose,Ref,Mid,Hand);
+}
+
+bool ShadyportSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight,double Back,double Away,double Lift,double* Miss,double Tuck)
 {
     FSupportGrip G;
     if (Weight<=0. || !Grip(Design,G)) return false;
     G.X-=Back;
+    if (Tuck>0.)
+    {
+        // On a cross-body hold the palm meets the side of the rail, clear of the magazine.
+        G.Roll=FMath::Lerp(G.Roll,60.,Tuck);
+        G.Swing*=1.-Tuck;
+        G.Yaw*=1.-Tuck;
+    }
     const auto Find=[&](const TCHAR* Name){ return Ref.FindBoneIndex(*(FString(Name)+(bRight ? TEXT("_r") : TEXT("_l")))); };
     const int32 Top=Find(TEXT("upperarm")), Mid=Find(TEXT("lowerarm")), Hand=Find(TEXT("hand"));
     static const TCHAR* Names[5][3]={
@@ -275,6 +299,10 @@ bool ShadyportSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSke
         }
     if (!bFound) return false;
     Close(Pose,Ref,Top,Mid,Hand,Fingers,Weapon,G,FMath::SmoothStep(0.,1.,FMath::Clamp(Weight,0.,1.)),bRight,Away,Lift,Design==2 ? 9. : 0.,Miss);
+    if (Tuck>0.)
+    {
+        AlignRoll(Pose,Ref,Mid,Hand,bRight,45.,Tuck);
+    }
     return true;
 }
 

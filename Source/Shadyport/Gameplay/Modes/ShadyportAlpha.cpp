@@ -83,7 +83,7 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
 {
     if (!HasAuthority() || !ShadyportAlpha::Equips(GetWorld())) return;
     using namespace ShadyportTrade;
-    Applying=FieldApplying=Meals=Bandages=0;
+    Applying=FieldApplying=Meals=0;
     Runner.Consuming=0;
     Runner.UtilityReady.Reset();
     // A room fills the kit again for every life. Alone in the test zone, what a death took stays lost until a restart.
@@ -101,7 +101,7 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
         Identity->MarketPack=uint8(Calafate);
         Identity->ForceNetUpdate();
     }
-    const TPair<int32,int32> Kit[]={{Plate,ShadyportAlpha::Plates},{Dobra,ShadyportAlpha::Bandages},{Posto,ShadyportAlpha::Kits},
+    const TPair<int32,int32> Kit[]={{Plate,ShadyportAlpha::Plates},{Posto,ShadyportAlpha::Kits},
         {Seringa,ShadyportAlpha::Syringes},{Cocaine,ShadyportAlpha::Cocaines},{Estiva,ShadyportAlpha::RepairKits}};
     Wallet.Carry=Left;
     if (bFill)
@@ -117,7 +117,7 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
     Runner.Armor=ShadyportRules::PlateCapacity(Runner.PlateVest);
     SyncFieldPack(Runner);
     // Bind the kit's supplies to their keys, but never move a shortcut the player chose.
-    for (const uint8 Kind : {uint8(Plate),uint8(Dobra),uint8(Posto)})
+    for (const uint8 Kind : {uint8(Plate),uint8(Posto)})
     {
         const auto Bound=[&](const FShadyportFieldItem& Item){ return Item.Kind==Kind && FieldShortcuts.Contains(Item.Id); };
         const auto Carried=FieldCarried();

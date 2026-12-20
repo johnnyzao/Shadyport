@@ -119,7 +119,7 @@
     { "Name": "ColorGrading", "Enabled": false },
     { "Name": "MaterialAnalyzer", "Enabled": false },
     { "Name": "MaterialAssetWizard", "Enabled": false },
-    { "Name": "WorldPartitionHLODUtilities", "Enabled": false },
+    { "Name": "WorldPartitionHLODUtilities", "Enabled": true },
     { "Name": "BlueprintHeaderView", "Enabled": false },
     { "Name": "ConsoleVariables", "Enabled": false },
     { "Name": "UMGWidgetPreview", "Enabled": false },

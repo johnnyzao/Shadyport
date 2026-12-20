@@ -89,7 +89,7 @@ try {
         }
         if ((Get-Date) -gt $end) { throw 'Damage test timeout' }
     } until ($done -eq 3)
-    $expectedCount=if ($Vest) {5} else {64}
+    $expectedCount=if ($Vest) {5} else {69}
     $matrix=@{}
     foreach ($role in $jobs.Keys) {
         $rows=Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'SHADYPORT_NET OK role=(\w+) case=(\d+) value=(\d+)'
@@ -118,8 +118,8 @@ try {
         }
         Write-Output "FOLD $side $($samples -join ',')"
     }
-    Write-Output "PASS 64/64 server = HUD = victim, requested lag $LagMs ms"
-    Write-Output ((0..63 | ForEach-Object { $matrix["server-$_"] }) -join ',')
+    Write-Output "PASS 69/69 server = HUD = victim, requested lag $LagMs ms"
+    Write-Output ((0..68 | ForEach-Object { $matrix["server-$_"] }) -join ',')
 } catch {
     $KeepLogs=$true
     foreach ($role in $jobs.Keys) {

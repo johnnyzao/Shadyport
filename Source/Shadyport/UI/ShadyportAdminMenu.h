@@ -42,6 +42,7 @@ struct FShadyportAdminMenu
 
     bool bOpen = false;
     int32 Tab = 0;
+    bool bHeists = false;
     int32 Row = 0;
     FString Status;
     FString Query;
@@ -69,6 +70,7 @@ struct FShadyportAdminMenu
     static FString PhotoKey(const FEntry& Entry);
 
 private:
+    void SwitchCatalog(const AShadyportPlayerController& PC, bool bEnter);
     bool Type(const AShadyportPlayerController& PC, const FKey& Key);
     void Choose(const AShadyportPlayerController& PC, int32 NextTab);
     void Execute(AShadyportPlayerController& PC, AShadyportCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn);

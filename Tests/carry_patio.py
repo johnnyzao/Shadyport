@@ -6,6 +6,10 @@ ROOT=Path(__file__).resolve().parents[1]
 PATIO='/Game/Shadyport/Maps/Patio?Admin?Parque?Profile=1?Kit'
 def launch(folder,name,url,*flags):
     log=folder/(name+'.log')
+    if args_cli.full_skin and name in ('GestoA','GestoB'):
+        skin=folder/(name+'-skin')
+        skin.mkdir()
+        flags=(*flags,'-PoseFullSkin',f'-CarrySkin={skin}')
     args=[str(args_cli.editor),str(args_cli.project.resolve()),url,'-unattended','-nosplash','-nop4','-NoSound','-NoLiveCoding','-NoAnalytics','-NoSteam','-NoSaveConfig','-multiprocess','-NoAssetRegistryCacheWrite','-NoCrashDialog','-NoShadyportFicha',f'-abslog={log}',f'-UserDir={folder/name}',*flags]
     return launch_game(args,cwd=ROOT,creationflags=subprocess.CREATE_NO_WINDOW),log
 def read(log):
@@ -33,10 +37,10 @@ def network(folder):
     if args_cli.pistol!=1: common.append(f'-GestoPistol={args_cli.pistol}')
     try:
         jobs.append(launch(folder,'server',PATIO,'-server','-NullRHI',f'-port={args_cli.port}',*common))
-        wait_for(jobs[0],rf'GameNetDriver.*listening on port {args_cli.port}\b')
+        wait_for(jobs[0],rf'GameNetDriver.*listening on port {args_cli.port}\b',args_cli.startup_timeout)
         for name in ('GestoA','GestoB'):
             jobs.append(launch(folder,name,f'127.0.0.1:{args_cli.port}?Profile=1?ShadyportName={name}?Name={name}?Kit','-game',*gpu(480,270),*common))
-        for job in jobs[1:]: wait_for(job,r'GESTO_SAMPLE 2[34]\.',200)
+        for job in jobs[1:]: wait_for(job,r'GESTO_SAMPLE 2[34]\.',args_cli.startup_timeout+50)
     finally:
         for j in reversed(jobs): stop(j)
     if args_cli.pistol!=1:
@@ -64,12 +68,18 @@ def pistol(folder):
     gap=max(abs(a[0]-b[0]) for a,b in zip(tracks[0][1:],tracks[1][1:]))
     assert gap<.5,gap
     print('PASS same swaps, largest difference',round(gap*1000),'ms',flush=True)
-def pose(folder,name):
+def pose(folder,name,weapon=None):
     catalog=name=='catalog'
     flags=['-game','-ShadyportPoseMotionTest','-PoseLayerAB','-UseFixedTimeStep','-FPS=60']
-    if catalog:
+    if catalog or name=='run':
         if args_cli.control: flags.append('-CarryLayers')
-        flags.extend(['-PoseCatalog','-PoseEveryFrame',f'-PoseSkin={folder}','-ExecCmds=ShowFlag.Rendering 0',*gpu(400,225)])
+        if catalog: flags.append('-PoseCatalog')
+        if args_cli.full_skin: flags.append('-PoseFullSkin')
+        if args_cli.transitions: flags.append('-PoseTransitions')
+        if args_cli.kit is not None: flags.append(f'-PoseKit={args_cli.kit}')
+        if args_cli.pack: flags.append(f'-PosePack={args_cli.pack}')
+        if weapon is not None: flags.append(f'-PoseWeapon={weapon}')
+        flags.extend(['-PoseEveryFrame',f'-PoseSkin={folder}',*gpu(400,225)])
     else:
         flags.extend(['-PoseBenchmark','-ExecCmds=r.VSync 0,t.MaxFPS 0',*gpu(1280,720)])
         if name=='pairs':flags.append('-PoseBenchPairs')
@@ -82,12 +92,18 @@ def pose(folder,name):
     log=read(job[1])
     if name=='pairs':
         assert re.findall('CarryLayers switch ([01])',log)==['1','0']*20
+        models=re.findall(r'CARRY_MODEL step=(\d+) trial=(\d+) design=(\d+) mesh=(\S+)',log)
+        expected=[(str(step),str(trial),str(profile),('SM_Breaker','SM_Ember')[profile])
+                  for side in range(2) for profile in range(2)
+                  for step in range((2*side+profile)*11,(2*side+profile)*11+5)
+                  for trial in range(4)]
+        assert models==expected, (len(models),[(a,b) for a,b in zip(models,expected) if a!=b][:4])
         assert 'CarryLayers applied GASP' in log and 'SHADYPORT_TEST PASS pose_motion' in log
         return
-    enabled=not (name.startswith('A') or (catalog and args_cli.control))
+    enabled='-CarryLayers' not in flags
     assert 'CarryLayers switch '+str(int(enabled)) in log
     assert ('CarryLayers applied GASP' in log)==enabled
-    if not catalog:
+    if not catalog and name!='run':
         rows=[(int(i),float(ms)) for i,ms in re.findall(r'CARRY_FRAME (\d+) ([\d.]+)',log)]
         dt=[ms for i,ms in rows if i>=11]
         assert len(set(i for i,_ in rows))==20 and len(dt)>900
@@ -95,19 +111,33 @@ def pose(folder,name):
     assert 'SHADYPORT_TEST PASS pose_motion' in log
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    p.add_argument('mode',choices=['catalog','net','bench','pairs'])
+    p.add_argument('mode',choices=['catalog','isolation','net','bench','pairs'])
+    p.add_argument('--startup-timeout',type=int,default=150,help='Seconds to wait for the network server, plus 50 for clients')
     p.add_argument('--sim-only',action='store_true',help='Network timing check without drawing the scene')
     p.add_argument('--control',action='store_true',help='Use A for the network or catalog run')
     p.add_argument('--pistol',type=int,default=1,help='Network run with another pistol in the second slot')
     p.add_argument('--port',type=int,default=17391)
+    p.add_argument('--full-skin',action='store_true',help='Capture every skin vertex, including both network views')
+    p.add_argument('--transitions',action='store_true',help='Include onset, walking, holster, draw and reload in catalog')
+    p.add_argument('--kit',type=int,choices=range(4),help='Override catalog accessory set (0 for none)')
+    p.add_argument('--pack',type=int,choices=range(1,6),help='Override catalog backpack level')
     p.add_argument('--project',type=Path,default=ROOT/'Shadyport.uproject')
     p.add_argument('--editor',type=Path,default=Path('E:/EpicGames/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe'))
     p.add_argument('--tag',default=time.strftime('%Y%m%d-%H%M%S'))
     args_cli=p.parse_args()
+    if args_cli.mode!='catalog' and (args_cli.transitions or args_cli.kit is not None or args_cli.pack):
+        p.error('Transitions, kit and pack require catalog mode')
     folder=ROOT/'output'/('carry-'+args_cli.mode+'-'+args_cli.tag)
     folder.mkdir()
     print(folder,flush=True)
     if args_cli.mode=='net':network(folder)
+    elif args_cli.mode=='isolation':
+        # SelectDesign cannot draw a rifle that the yard kit did not grant.
+        # PoseWeapon equips the actual item through EquipPatioItem.
+        for weapon in (0,1):
+            part=folder/str(weapon)
+            part.mkdir()
+            pose(part,'run',weapon)
     elif args_cli.mode in ('catalog','pairs'):pose(folder,args_cli.mode)
     else:
         for trial in ('A1','B1','B2','A2'):pose(folder,trial)

@@ -17,7 +17,7 @@ A visita começa com o equipamento do teu cofre. Um jogador novo tem dois bolsos
 | Ourivesaria | Relógio | 2 | 950 cr |
 | Banco da Baía | Mala de missão | À parte | 1 200 cr |
 
-Usa **E** ao balcão de uma loja assaltável com o perfil de ladrão. O servidor só atribui a mercadoria se couber. O assalto marca o jogador como procurado e esgota o balcão por 60 segundos para toda a cidade. Um relógio e seda juntos ocupam três espaços e valem 1 400 créditos. A Bica consegue transportar ambos e uma Dobra.
+Usa **E** ao balcão de uma loja assaltável com o perfil de ladrão. O servidor só atribui a mercadoria se couber. O assalto marca o jogador como procurado e esgota o balcão por 60 segundos para toda a cidade. Um relógio e seda juntos ocupam três espaços e valem 1 400 créditos. A Bica consegue transportar ambos e uma Conserva.
 
 Sem mala na mão, **G** larga a mercadoria. Se o jogador cair a pé, a mercadoria pode ficar numa caixa por dois minutos. Outro ladrão pode usar **E** para recolher o que couber. A detenção apreende o saque. **Home** abandona a visita sem depósito. Nenhuma destas ações retira as compras. A mala amarela continua a usar as regras próprias do banco, incluindo a bagageira. Não há itens espalhados pelo mapa nem receitas de fabrico.
 
@@ -39,7 +39,7 @@ Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os resta
 | --- | --- |
 | Coletes | Lota 4 000 · Barra 7 500 · Turno 10 000 · Vigia 15 000 · Ribeira 40 000 |
 | Utilitários | Escuta 2 700 · Norteiro 12 000 · Estiva 750 |
-| Consumíveis | Fonte 50 · Dobra 75 · Conserva 125 · Posto 9 350 · Meia-noite 180 |
+| Consumíveis | Fonte 50 · Conserva 125 · Posto 9 350 · Meia-noite 180 |
 
 O equipamento fica associado ao jogador. Os artigos de uso único saem da carga quando o uso termina com sucesso. A Estiva exige que fiques parado e com os pés no chão. Atribui o kit ao slot 3 ou 4 da barra rápida, fecha o inventário e prime a tecla desse slot junto ao carro. Se começares a andar ou te afastares mais de 1,8 m da carroçaria, a reparação é interrompida e conservas o kit. O dano recebido interrompe a aplicação. Para vestir coletes abaixo de épico, fica parado. Ao vestir Vigia ou Ribeira podes andar junto ao balcão. As regras gerais de regeneração do jogo mantêm-se. O café dá mais 8% de velocidade a correr durante 15 segundos. O Norteiro indica o ferry e a Estiva repara um carro danificado e parado, antes do regresso à garagem.
 

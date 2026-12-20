@@ -1,8 +1,10 @@
 #include "ShadyportHUD.h"
-#include "ShadyportText.h"
+#include "ShadyportMaps.h"
+#include "ShadyportPort.h"
 #include "ShadyportGuild.h"
 #include "Misc/ScopeExit.h"
 #include "ShadyportHomeMode.h"
+#include "ShadyportText.h"
 #include "Engine/Texture2D.h"
 #include "UObject/StrongObjectPtr.h"
 #include "ShadyportPlayerState.h"
@@ -17,6 +19,8 @@
 #include "ShadyportTrade.h"
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportFieldCache.h"
+#include "Heists/HeistCatalog.h"
+#include "ShadyportRoles.h"
 #include "ShadyportBlock.h"
 #include "ShadyportEstaleiro.h"
 #include "ShadyportCar.h"
@@ -28,8 +32,8 @@
 #include "ShadyportPings.h"
 #include "ShadyportNametags.h"
 #include "ShadyportShot.h"
-#include "ShadyportShoulderCover.h"
 #include "ShadyportContact.h"
+#include "ShadyportShoulderCover.h"
 #include "ShadyportStore.h"
 #include "ShadyportTamborCanvas.h"
 #include "ShadyportNametags.h"
@@ -261,7 +265,7 @@ void AShadyportHUD::BeginPlay()
     Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/Barro.Barro"));
     const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
     Chart=LoadObject<UTexture2D>(nullptr,State && State->bCity && !State->Block ?
-        TEXT("/Game/Shadyport/Art/Barro/HUD/CartaBahia.CartaBahia") : TEXT("/Game/Shadyport/Art/Barro/HUD/CartaBruma.CartaBruma"));
+        ShadyportMaps::Chart(GetWorld()).Texture : TEXT("/Game/Shadyport/Art/Barro/HUD/CartaBruma.CartaBruma"));
     BrumaIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/BrumaIcons.BrumaIcons"));
 }
 
@@ -703,8 +707,8 @@ void AShadyportHUD::DrawHUD()
         }
         const uint8 Job=PS->Profile;
         const FLinearColor Tint=Job==Thief ? Yellow : Job==Police ? Blue : Mint;
-        const bool Alert=User->ReportUntil>GS->GetServerWorldTimeSeconds();
-        FVector Goal=Vault;
+        const bool Alert=User->ReportUntil>0;
+        FVector Goal=ShadyportMaps::Vault(GetWorld());
         FString Task,Detail;
         EBrumaIcon GoalIcon=EBrumaIcon::None;
         if (Job==Police)
@@ -715,29 +719,29 @@ void AShadyportHUD::DrawHUD()
         }
         else if (Job==Civil)
         {
-            Goal=User->bParcel ? Depot : Dispatch;
+            Goal=User->bParcel ? ShadyportMaps::Depot(GetWorld(),P->GetActorLocation()) : ShadyportMaps::Dispatch(GetWorld());
             Task=User->bParcel ? TEXT("Deliver the package") : TEXT("Pick up a package");
             Detail=User->bParcel ? TEXT("Unloading Dock") : TEXT("Green counter at the bank");
         }
         else if (bOwn || bTransport)
         {
-            Goal=GS->Pier;
+            Goal=ShadyportPort::Destination(GetWorld(),P->GetActorLocation());
             GoalIcon=EBrumaIcon::Luggage;
             Task=bTransport ? TEXT("Park at the dock") : TEXT("Deliver to the dock");
             Detail=bTransport ? TEXT("Take the bag and continue on foot") : TEXT("Unloading Dock");
         }
         else if (User->Goods().Value()+User->FieldLootValue()>0 && !User->bCard)
         {
-            Goal=GS->Pier;
+            Goal=ShadyportPort::Destination(GetWorld(),P->GetActorLocation());
             GoalIcon=EBrumaIcon::Luggage;
             Task=TEXT("Sell the loot at the dock");
             Detail=TEXT("Loading Dock");
         }
         else
         {
-            const auto& Entry=ShadyportBahia::NearestLoot(P->GetActorLocation());
+            const auto& Entry=ShadyportMaps::Entries(GetWorld()).NearestLoot(P->GetActorLocation());
             Goal=Entry.Loot();
-            Task=TEXT("Explore the Bay");
+            Task=ShadyportMaps::Explore(GetWorld());
             Detail=Entry.Name;
         }
         const FVector Delta=Goal-P->GetActorLocation();
@@ -750,8 +754,23 @@ void AShadyportHUD::DrawHUD()
             ShadyportFieldInventoryUI::Draw(Board,User->FieldView(),Width,Height);
             if (User->FieldOpen()) return;
             if (const auto* Cache=AShadyportFieldCache::Nearby(*P))
-                Offer(FString::Printf(TEXT("Open %s"),AShadyportFieldCache::Label(
-                    static_cast<AShadyportFieldCache::EKind>(Cache->Kind))));
+            {
+                if (Cache->FurnitureIndex==INDEX_NONE)
+                    Offer(FString::Printf(TEXT("Open %s"),AShadyportFieldCache::Label(
+                        static_cast<AShadyportFieldCache::EKind>(Cache->Kind))));
+                else if (ShadyportRoles::CanRob(*P))
+                {
+                    const auto Spec=BahiaHeists::ContainerAt(Cache->HeistSite,Cache->FurnitureIndex);
+                    const FString Label=ShadyportText::Show(Cache->Title);
+                    if (Cache->FurnitureState) Offer(FString::Printf(TEXT("Open %s"),*Label));
+                    else if (Cache->OpeningUntil>0)
+                        Offer(FString::Printf(TEXT("%s / %d s"),*Label,FMath::Max(0,FMath::CeilToInt32(Cache->OpeningUntil-GS->GetServerWorldTimeSeconds()))));
+                    else if (Cache->HeistSite==36 && (Cache->FurnitureIndex==13 || Cache->FurnitureIndex==14 || Cache->FurnitureIndex>=17))
+                        Offer(ShadyportKeys::Name(EShadyportAction::Use)+TEXT(" / ")+Label);
+                    else Offer(FString::Printf(TEXT("Hold %s / %s / %d s"),
+                        *ShadyportKeys::Name(EShadyportAction::Use),*Label,Spec.OpenSeconds));
+                }
+            }
             else if (User->FieldNearbyBoot(*P))
                 Offer(TEXT("Open trunk"));
         }

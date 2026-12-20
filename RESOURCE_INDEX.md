@@ -8,6 +8,8 @@ Para materiais e iluminação segue o [método da Cave](Docs/Regras/Assets.md#m�
 
 | Tarefa | Origem e ponto de entrada | O que confirmar |
 |---|---|---|
+| Materiais disponíveis | [Biblioteca partilhada](Assets/Partilhados/Materiais/README.md) · [Catálogo](Assets/Partilhados/Materiais/catalogo.json) | Consultar antes de criar ou importar texturas. Confirmar escala, canais e parâmetros da cena. |
+| Texturas PBR e desgaste | [VibeTextureDesigner aprovado](Docs/Regras/Assets.md#texturas-pbr-com-vibetexturedesigner) | [Blender + VTD](.agents/skills/blender-vtd-pbr/SKILL.md) por defeito para cenário corrente. Doca 07 é o estudo de referência. Distingue materiais repetíveis de desgaste calculado sobre a malha. |
 | Ensaio na plantação privada | [A Cave](Docs/Plantacao.md) · [ShadyportBunker.cpp](Source/Shadyport/Gameplay/Farm/ShadyportBunker.cpp) | BuildEntrance e BuildRoom montam o espaço. Refresh trata das variantes. O destino é a base no Menu. |
 | Mobiliário e instalações | [Encaixes F3](Assets/Ambientes/Farm/README.md#f3) · [catálogo](Assets/Ambientes/Farm/catalog.json) · [originais](Assets/Ambientes/Farm/Meshes) | Dimensões em cm, triângulos e materiais. Comparar com [pacotes Unreal](Content/Shadyport/Ambientes/Farm). Separar SM_Vent de SM_Rotor e SM_Table de SM_Irrigation. |
 | Vasos e circulação | [Modelo provisório](Assets/Ambientes/Farm/Coca/README.md) · [estações](Source/Shadyport/Gameplay/Farm/ShadyportFarmStations.cpp) · [regras](Source/Shadyport/Gameplay/Farm/ShadyportFarmRules.h) | As seis fases de Refresh excluem Wild. Conferir os acessos com quatro e doze vasos. [FarmRules](Tests/FarmRules.cpp) cobre lógica, sem validar geometria. |
@@ -15,7 +17,7 @@ Para materiais e iluminação segue o [método da Cave](Docs/Regras/Assets.md#m�
 | Vãos e fachadas | [Window](Assets/Ambientes/Interiores/Window/README.md) · [Door](Assets/Ambientes/Interiores/Door/README.md) · [Gate](Assets/Ambientes/Interiores/Gate/README.md) | Window é um bloco técnico de 135 × 5 × 110 cm. Confirmar sentido da frente e abertura livre antes de definir a grelha. |
 | Comércio e cais | [ShopShelf](Assets/Ambientes/Interiores/ShopShelf/README.md) · [ShippingContainer](Assets/Ambientes/Interiores/ShippingContainer/README.md) · [WoodCrate](Assets/Ambientes/Interiores/WoodCrate/README.md) | Candidatos locais. Comparar medidas e estado com [Interiores](Assets/Ambientes/Interiores) antes de importar. |
 | Edifícios jogáveis | `Docs/Assaltos.md` · `Source/Shadyport/Gameplay/Heists/HouseLayout.h` · `Source/Shadyport/Gameplay/Heists/HouseBlocks.inl` | Preservar entradas, volumes de interação, linhas de visão e percursos. |
-| Repetição e distância | [BlockScene](Source/Shadyport/Visuals/ShadyportBlockScene.cpp) · [Scenery](Source/Shadyport/Visuals/ShadyportScenery.cpp) · `Docs/Baia-Streaming.md` | Procurar ISM e HISM. Na Baía, a grelha ClientOnlyVisible só admite decoração sem colisão nem replicação. |
+| Repetição e distância | [BlockScene](Source/Shadyport/Visuals/ShadyportBlockScene.cpp) · [Scenery](Source/Shadyport/Visuals/ShadyportScenery.cpp) | Procurar ISM e HISM. Os mapas Porto/Gaia e Marina carregam inteiros, sem grelha de streaming. |
 
 ## Bibliotecas externas para lacunas concretas
 

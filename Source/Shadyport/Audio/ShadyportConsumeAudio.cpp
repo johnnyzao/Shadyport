@@ -1,4 +1,5 @@
 #include "ShadyportCharacter.h"
+#include "ShadyportConsume.h"
 #include "ShadyportSfx.h"
 #include "ShadyportTradeRules.h"
 #include "Components/AudioComponent.h"
@@ -10,13 +11,12 @@ namespace
     constexpr int32 MaxTakes=3;
     constexpr FRecorteClip RecorteClips[]={
         // Cocaine: the approved Discreta sniff, two takes that alternate. The sniff starts at 1.20 s, fist at the nose.
-        {ShadyportTrade::Cocaine,32,0,TEXT("Cocaine"),TEXT("Cocaine"),2},
+        {ShadyportTrade::Cocaine,32,0,TEXT("Cocaine"),TEXT("GestoArma"),2},
         {ShadyportTrade::Fonte,10,1,TEXT("Fonte")}, {ShadyportTrade::Fonte,15,1,TEXT("Fonte")},
         {ShadyportTrade::Conserva,20,2,TEXT("Conserva")}, {ShadyportTrade::Conserva,25,2,TEXT("Conserva")},
-        {ShadyportTrade::Dobra,15,3,TEXT("Dobra")}, {ShadyportTrade::Dobra,20,3,TEXT("Dobra")}, {ShadyportTrade::Dobra,25,3,TEXT("Dobra")},
-        {ShadyportTrade::Posto,50,4,TEXT("Posto")}, {ShadyportTrade::Posto,55,4,TEXT("Posto")},
-        {ShadyportTrade::Estiva,60,5,TEXT("Estiva"),TEXT("Screwdriver")}, {ShadyportTrade::Estiva,65,5,TEXT("Estiva"),TEXT("Screwdriver")},
-        {ShadyportTrade::Plate,20,6,TEXT("Placa")}, {ShadyportTrade::Lota,20,7,TEXT("Colete")}
+        {ShadyportTrade::Posto,50,4,TEXT("Kit"),TEXT("PlacaKit")}, {ShadyportTrade::Posto,55,4,TEXT("Kit"),TEXT("PlacaKit")},
+        {ShadyportTrade::Estiva,60,5,TEXT("Estiva"),TEXT("GestoArma")}, {ShadyportTrade::Estiva,65,5,TEXT("Estiva"),TEXT("GestoArma")},
+        {ShadyportTrade::Plate,20,6,TEXT("Placa"),TEXT("PlacaKit")}, {ShadyportTrade::Lota,20,7,TEXT("Colete"),TEXT("GestoArma")}
     };
 }
 
@@ -53,7 +53,9 @@ void AShadyportCharacter::UpdateConsumeAudio()
                 ConsumeBank.Add(Wave);
             }
     }
-    if (!ShowConsumeGesture())
+    // The weapon goes away and comes back within the same take.
+    if (!ShowConsumeGesture() && (!Consuming ||
+        ShadyportConsume::GestureBeat(Consuming,ConsumeStart,ConsumeEnd,Clock())==ShadyportConsume::EBeat::Hands))
     {
         if (AudioUseGroup!=INDEX_NONE) StopConsumeAudio();
         return;

@@ -1,6 +1,8 @@
 #include "ShadyportHUDViews.h"
+#include "ShadyportMaps.h"
 #include "ShadyportTamborCanvas.h"
 #include "ShadyportChart.h"
+#include "ShadyportHeistMap.h"
 #include "ShadyportBlock.h"
 #include "ShadyportConnection.h"
 #include "ShadyportTrade.h"
@@ -12,9 +14,18 @@
 
 namespace ShadyportHUDCanvas
 {
-    const TCHAR* District(const FVector& Position)
+    const TCHAR* District(const UWorld* World,const FVector& Position)
     {
         const double X=Position.X*.01,Y=FMath::Abs(Position.Y)*.01;
+        if (ShadyportMaps::IsTwin(World))
+            return Position.Y>50000 && X<-440 ? TEXT("Middle Island") : Position.Y>51000 ? TEXT("Gaia") : TEXT("Porto");
+        if (ShadyportMaps::IsMarina(World))
+        {
+            // Marina plan axes, turned 19.65 degrees from the world.
+            const double East=X+180.,South=Position.Y*.01-1012.;
+            const double U=East*.94174+South*.33633,V=South*.94174-East*.33633;
+            return V>284 ? TEXT("Peninsula") : U>250 ? TEXT("Hillside") : TEXT("Marina");
+        }
         if (Position.Y>88000) return TEXT("Marina");
         if (Position.Y>50000 && X<-425) return TEXT("Middle Island");
         if (Position.Y>50000) return TEXT("Gaia");
@@ -62,8 +73,8 @@ namespace ShadyportHUDCanvas
                     for (int Off : {0,29}) B.Line(U,V+Off,U+11,V+Off+(J%2 ? 5 : -5),Sand,2.6f);
                 }
             }
-            B.SayTitle(Table ? TEXT("Scoreboard") : TEXT("The Bay"),X+58,Y,48,Paper,700);
-            B.Say(FString(TEXT("Open Bay")),X+956,Y,31,Sand,225,2);
+            B.SayTitle(Table ? TEXT("Scoreboard") : ShadyportMaps::Name(State.GetWorld()),X+58,Y,48,Paper,700);
+            B.Say(TEXT("Open city"),X+956,Y,31,Sand,225,2);
         }
 
         void Direction(const FBruma& B,float X,float Y,float Angle,float Size)
@@ -116,7 +127,7 @@ namespace ShadyportHUDCanvas
         const AShadyportPlayerController& PC,const AShadyportGameState& State,const FObjective& Target,
         const FTeamOverlay& Team,bool Mini)
     {
-        const FShadyportChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,false,State.bCity && !State.Block);
+        const FShadyportChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,false,State.bCity && !State.Block,false,Player.GetWorld());
         const FVector Loc=Player.GetActorLocation();
         // In play the chart sits in the cylinder. The schematic of the test dock stays square.
         const bool bRound=Mini && !State.Block;
@@ -156,8 +167,8 @@ namespace ShadyportHUDCanvas
             return;
         }
         // A 128 m window follows the local player until the chart edge.
-        const float Span=Chart.Bahia ? 150000.f : 48000.f;
-        const float West=Chart.Bahia ? -27000.f : -24000.f,North=Chart.Bahia ? 35100.f : 19000.f;
+        const float Span=Chart.Bahia ? Chart.Span : 48000.f;
+        const float West=Chart.Bahia ? Chart.West : -24000.f,North=Chart.Bahia ? Chart.North : 19000.f;
         const float Depth=Span*368.f/480.f;
         const float DU=Mini ? 12800.f/Span : 1.f,DV=DU*H/W*480.f/368.f;
         const float U=Mini ? FMath::Clamp(float((Loc.Y-West)/Span)-DU*.5f,0.f,1.f-DU) : 0;
@@ -250,9 +261,20 @@ namespace ShadyportHUDCanvas
             };
             if (Chart.Bahia)
             {
-                Place(.18f,.09f,90,TEXT("Dock"),EBrumaIcon::Luggage);
-                Place(.40f,.25f,88,TEXT("Porto")); Place(.64f,.38f,85,TEXT("Gaia"));
-                Place(.85f,.68f,99,TEXT("Marina")); Place(.61f,.84f,135,TEXT("Middle Island"));
+                const auto Mark=[&](double X,double Y,float Size,const TCHAR* Caption,EBrumaIcon Icon=EBrumaIcon::None)
+                {
+                    Place((Y*100-Chart.West)/Chart.Span,(Chart.North-X*100)/Depth,Size,Caption,Icon);
+                };
+                if (ShadyportMaps::IsMarina(Player.GetWorld()))
+                {
+                    Mark(-345,1125,90,TEXT("Dock"),EBrumaIcon::Luggage); Mark(-180,960,99,TEXT("Marina"));
+                    Mark(150,1080,96,TEXT("Hillside")); Mark(-350,1520,115,TEXT("Peninsula"));
+                }
+                else
+                {
+                    Mark(20,445,90,TEXT("Dock"),EBrumaIcon::Luggage); Mark(-175,600,90,TEXT("Dock"),EBrumaIcon::Luggage);
+                    Mark(180,190,88,TEXT("Porto")); Mark(230,780,85,TEXT("Gaia")); Mark(-590,640,135,TEXT("Middle Island"));
+                }
             }
             else
             {
@@ -262,6 +284,7 @@ namespace ShadyportHUDCanvas
             const float A=L+689;
             B.Say(Target.Task,A,T+54,30,Sand,270);
             B.Say(FString::Printf(TEXT("%s  ·  %.0f m"),*Target.Detail,FVector::Dist(Loc,Target.Point)*.01),A,T+95,20,Haze,270);
+            if (Chart.Bahia) DrawHeistMap(B,Chart,Player,PC);
             if (State.bCity) ShadyportTrade::DrawMap(B,PC,Loc,L,T);
             else
             {
@@ -272,7 +295,7 @@ namespace ShadyportHUDCanvas
                     B.Say(Captions[J],A+40,T+159+49*J,23,Paper);
                 }
             }
-            B.SayNote(TEXT("Open Bay  ·  The game keeps running"),
+            B.SayNote(TEXT("Open city  ·  The game keeps running"),
                 L,T+551,19,Haze,706);
             B.Frame(L+743,T+522,213,56,Haze);
             B.Say(TEXT("Back to match"),L+849,T+550,21,Paper,190,1);

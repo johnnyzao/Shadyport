@@ -13,9 +13,11 @@ parser.add_argument('folder', type=Path)
 parser.add_argument('--speed', type=int, default=0, choices=[0, 250, 560, 850])
 parser.add_argument('--heavy', action='store_true')
 parser.add_argument('--skin', action='store_true')
+parser.add_argument('--film', action='store_true', help='Com --skin, grava a pele sem a medir aqui')
 parser.add_argument('--sex', type=int, choices=[0, 1], default=0)
 parser.add_argument('--body', type=int, choices=[1, 2], default=2)
-parser.add_argument('--mode', choices=['A', 'B'], default='B')
+parser.add_argument('--mode', choices=['A', 'B', 'C'], default='C',
+                    help='A original, B Costelas, C Ombro (o gesto do jogo)')
 args = parser.parse_args()
 out = args.folder.resolve()
 if not os.getenv('SHADYPORT_TESTAR') or not out.is_relative_to((root / 'output').resolve()):
@@ -29,7 +31,7 @@ command = [str(exe), str(root / 'Shadyport.uproject'), '/Game/Shadyport/Maps/Pat
            '-UseFixedTimeStep', '-FPS=60', '-ResX=1280', '-ResY=720', '-ShadyportPoseMotionTest', '-PoseMedkit',
            '-PoseDrawn', '-StreetPick', '-LocomocaoGASP', f'-StreetSex={args.sex}', f'-StreetBody={args.body}',
            f'-MedkitSpeed={args.speed}', f'-PoseShots={out}', f'-abslog={out / "run.log"}', f'-UserDir={out / "user"}',
-           f'-ExecCmds=Shadyport.Medkit {int(args.mode == "B")}']
+           f'-ExecCmds=Shadyport.Medkit {"ABC".index(args.mode)}']
 if args.heavy:
     command.append('-MedkitHeavy')
 if args.skin:
@@ -43,11 +45,11 @@ if len(rows) != 9 or len(list(out.glob('medkit_*.png'))) != 9:
     sys.exit('Faltam capturas ou fases do gesto')
 if args.speed and max(float(r[2]) for r in rows) < args.speed * .85:
     sys.exit('Velocidade pedida não atingida')
-expected = [4, 4, 4, 4, 3, 3, 2, 2, 0] if args.mode == 'B' else [0]*9
+expected = {'A': [0]*9, 'B': [4, 4, 4, 4, 3, 3, 2, 2, 0], 'C': [0, 4, 5, 5, 5, 5, 5, 0, 0]}[args.mode]
 if [int(r[3]) for r in rows] != expected:
     sys.exit('Visibilidade dos adereços incorreta')
 failed = []
-if args.skin:
+if args.skin and not args.film:
     for name in ('amplitudes', 'pele'):
         with (out / (name + '.log')).open('wb') as report:
             if subprocess.run([sys.executable, '-B', str(root / 'Tests' / (name + '.py')), str(out)],

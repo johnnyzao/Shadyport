@@ -253,3 +253,4 @@ def build(lod):
 if __name__=='__main__':
     import sys
     for level in (map(int,sys.argv[1:]) if sys.argv[1:] else range(3)):build(level)
+

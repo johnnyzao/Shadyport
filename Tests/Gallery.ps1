@@ -8,6 +8,11 @@ param(
 )
 # Menu smoke test: menu art, Vestuário round trip and the wardrobe assets in the cook.
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Queued.ps1')
+if (!$env:SHADYPORT_TESTAR) {
+    Invoke-ShadyportQueuedTest $PSCommandPath $PSBoundParameters 1
+    return
+}
 if ($DebugGame -and $Executable) { throw 'DebugGame uses the project editor.' }
 $root=Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Output.ps1')
@@ -31,6 +36,7 @@ try {
     if ($prefix) { $flags+=' -ModelContextProtocolPort=18371' }
     if ($DebugGame) { $flags+=' -Multiprocess' }
     $flags+=' -UserDir="'+(Join-Path $run.FullName 'player')+'"'
+    $flags+=' -ShadyportBayProbe="'+(Join-Path $run.FullName 'gallery.cmd')+'"'
     if ($CaptureDirectory) { $flags+=' -GalleryShots="'+(Resolve-ShadyportTestOutput $CaptureDirectory)+'"' }
     $arguments=$prefix+$flags+' -abslog="'+$log+'"'
     $process=& (Join-Path $root 'Tools/Invoke-ShadyportEditor.ps1') -FilePath $Executable -ArgumentList $arguments
@@ -44,6 +50,9 @@ try {
     if ($process.ExitCode -ne 0 -or !($output -match 'GALLERY_TEST PASS') -or ($output -match 'GALLERY_TEST FAIL|Fatal error|Ensure condition failed|\bSet new viewmode: Wireframe|: Error:')) {
         throw "Gallery failed ($($process.ExitCode))"
     }
+} catch {
+    Save-ShadyportFailure $run $_ $PSCommandPath $PSBoundParameters
+    throw
 } finally {
     if ($process -and !$process.HasExited) { $process.Kill(); $process.WaitForExit() }
     $cleanup=(Resolve-Path -LiteralPath $run.FullName).Path

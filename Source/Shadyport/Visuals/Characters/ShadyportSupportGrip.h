@@ -8,13 +8,16 @@ namespace ShadyportSupportGrip
 {
     // Grips on moving parts of the Basalt, to use as Design. Weapon is then where that part took the model.
     inline constexpr int32 Drum=8, DrumHandle=9;
+    inline constexpr bool HasHandguard(int32 Design) { return Design==0 || (Design>=2 && Design<Drum); }
+    void AlignRoll(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Mid,int32 Hand,
+        bool bRight,double Degrees,double Weight);
     // Closes the left hand round the handguard of Design held at Weapon (component space) on any body.
     // bRight closes the right hand instead, for a weapon held on the left shoulder. Weight 0..1. False when the design has no handguard grip.
     // Back takes the grip that many centimetres towards the stock, with a sliding fore-end.
     // Away bows the way out of the hand by that many centimetres, clear of the near side.
     // Lift turns the arm that many degrees about its own length, so the forearm twists less.
     // Miss receives how far the weapon would have to come back for the arm to reach, in centimetres.
-    bool Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight=false,double Back=0.,double Away=0.,double Lift=0.,double* Miss=nullptr);
+    bool Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight=false,double Back=0.,double Away=0.,double Lift=0.,double* Miss=nullptr,double Tuck=0.);
     // Moves the hand that holds the weapon from where the shared pose has it to a stock without a pistol grip, and
     // closes its fingers there. Fist is where that hand would hold the model at Weapon (both in component space).
     void Stock(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FTransform& Fist,

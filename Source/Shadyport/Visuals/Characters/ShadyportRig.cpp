@@ -14,6 +14,8 @@
 #include "ShadyportCity.h"
 #include "ShadyportEstaleiro.h"
 #include "ShadyportPlateMotion.h"
+#include "ShadyportConsume.h"
+#include "ShadyportMedkit.h"
 #include "ShadyportCashCadence.h"
 #include "ShadyportWearPack.h"
 #include "ShadyportCarryStudy.h"
@@ -44,6 +46,7 @@ void ShadyportStreetRunTick(class AShadyportCharacter& Runner);
 #if !UE_BUILD_SHIPPING
 namespace ShadyportGestoTest { void Network(AShadyportCharacter&,const FShadyportGesto10&,bool,bool); void Tick(AShadyportCharacter&,const FShadyportGesto10&,UStaticMeshComponent&,UStaticMesh*); }
 namespace ShadyportConsumeTest { void Tick(AShadyportCharacter&); }
+namespace ShadyportPoseSkin { void Dump(AShadyportCharacter&,USkeletalMeshComponent&,const FString&,const TCHAR*,int32,double); }
 namespace ShadyportPoseMotionTest { void Tick(AShadyportCharacter&); }
 namespace ShadyportDownPoseTest { void Tick(AShadyportCharacter&); }
 namespace ShadyportAimPoseTest
@@ -272,6 +275,10 @@ void AShadyportCharacter::UpdateRig(float Dt)
     static const bool bTestAim=FParse::Param(FCommandLine::Get(),TEXT("ShadyportAimPoseTest"));
     if (bTestAim && Local && GetNetMode()==NM_Standalone) ShadyportAimPoseTest::Tick(*this);
     static const bool bTestMotion=FParse::Param(FCommandLine::Get(),TEXT("ShadyportPoseMotionTest"));
+    static FString SwitchFolder;
+    static const bool RecordSwitch=FParse::Value(FCommandLine::Get(),TEXT("SwitchSkin="),SwitchFolder);
+    if (RecordSwitch && Local && GetNetMode()==NM_Standalone)
+        ShadyportPoseSkin::Dump(*this,*GetMesh(),SwitchFolder,PerspectiveOptions.PreferredSide()<0.f ? TEXT("switch_l") : TEXT("switch"),DesignIndex(),GetWorld()->GetTimeSeconds());
     if (bTestMotion && Local && GetNetMode()==NM_Standalone) ShadyportPoseMotionTest::Tick(*this);
     static const bool bTestDown=FParse::Param(FCommandLine::Get(),TEXT("ShadyportDownPoseTest"));
     if (bTestDown && Local && GetNetMode()==NM_Standalone) ShadyportDownPoseTest::Tick(*this);
@@ -345,14 +352,11 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const bool bReviving=OnFootNow() && Patient!=nullptr;
     const bool bConsuming=ShowConsumeGesture() || bReviving;
     const int32 Model=Utility || Releasing || bConsuming || bCompact ? 1 : 0;
-    // The cocaine draw starts as the sniff ends, before the server's EquipUntil arrives (ShadyportTradeUse.cpp).
-    const double DrawUntil=!bConsuming && Consuming==ShadyportTrade::Cocaine && Now>=ConsumeEnd ?
-        FMath::Max(EquipUntil,ConsumeEnd+ShadyportTrade::CocaineDraw) : EquipUntil;
-    const int32 Action=Releasing && !Running ? 0 : ReloadUntil>Now ? 2 : DrawUntil>Now ? 3 : Running ? 1 : 0;
+    const int32 Action=Releasing && !Running ? 0 : ReloadUntil>Now ? 2 : EquipUntil>Now ? 3 : Running ? 1 : 0;
     const int32 BasePose=Model*4;
     // The sniff's own windows fade out before and after the hand reaches the nose: underneath, the arms take the
     // empty-handed clips, not the compact hold, which would grip a hidden weapon with both hands.
-    const bool bFreeHands=Carry || (bConsuming && SupplyInHand()==ShadyportTrade::Cocaine);
+    const bool bFreeHands=Carry || (bConsuming && (SupplyInHand()==ShadyportTrade::Cocaine || ShadyportTrade::Wear(SupplyInHand())));
     const int32 Pose=bFreeHands ? (Speed>100 ? 9 : 8) : BasePose+Action;
     const int32 Design=DesignIndex();
     const auto& Style=Estaleiro::Designs[Design];
@@ -367,9 +371,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
         bRetract=GetWorld()->SweepTestByChannel(Chest,Tip,FQuat::Identity,ECC_Visibility,
             FCollisionShape::MakeSphere(9.),FCollisionQueryParams(SCENE_QUERY_STAT(WeaponPullback),false,this));
     }
-    TuckBlend=bGun && Action<2 ? FMath::FInterpConstantTo(TuckBlend,bRetract ? 1.f : 0.f,Dt,12.f) : 0.f;
+    TuckBlend=bGun && Action<2 ? FMath::FInterpConstantTo(TuckBlend,bRetract ? 1.f : 0.f,Dt,bRetract ? 8.f : 6.f) : 0.f;
     const float ActionSeconds=Action==2 ? float(ShadyportFps::MatchSlot(bCompact).ReloadSeconds) : .47f;
-    const double ActionEnd=Action==2 ? ReloadUntil : DrawUntil;
+    const double ActionEnd=Action==2 ? ReloadUntil : EquipUntil;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
     const int32 DisplayId=Releasing ? 100 : Utility ? 100+Utility : Design;
     const uint8 Kit=Utility || Releasing ? 0 : ActiveKit();
@@ -384,7 +388,28 @@ void AShadyportCharacter::UpdateRig(float Dt)
         if (bConsuming) Gesture.Initialized=true;
         else OuterProp->SetVisibility(!Carry,true);
     }
-    if (bWorldGesture) Gesture.Tick(Carry ? INDEX_NONE : Design,Dt);
+#if !UE_BUILD_SHIPPING
+    // Utility and release models leave the hand empty. Re-enter through
+    // the normal draw clock, with the new model attached at hand-over.
+    if (bWorldGesture && LastModel>=100 && ShadyportCarryLayers::WeightFor(this)>.001)
+    {
+        Gesture={};
+        Gesture.Initialized=true;
+    }
+#endif
+    const bool bJustShot=Now-(Local ? LastShotAt : RemoteAt)<.3;
+    // A shot that interrupts a supply needs the weapon in the hand at once, without the draw.
+    if (bWorldGesture && bJustShot && !Gesture.Visible() && (bSupplyShown || ShadyportConsume::ShotCancels(Consuming)))
+        Gesture.Initialized=false;
+    const auto Beat=ShadyportConsume::GestureBeat(Consuming,ConsumeStart,ConsumeEnd,Now);
+    const bool bPutAway=Consuming && !bJustShot && Now<ConsumeEnd && Beat!=ShadyportConsume::EBeat::Draw &&
+        (Beat==ShadyportConsume::EBeat::Stow || Now-(Local ? LastShotAt : RemoteAt)<=ShadyportConsume::ShotPause(Consuming));
+    // The holster gesture takes .406 s at the pace of a weapon switch: the hand leaves the holster just as the gesture takes it.
+    if (bWorldGesture) Gesture.Tick(Carry || bPutAway ? INDEX_NONE : Design,bPutAway ? Dt*.406/ShadyportConsume::StowTime(Consuming) : Dt);
+    // The recorded hands start and end over a moving arm, also with the weapons that share their clip.
+    if (bSupplyShown!=bConsuming && !bReviving && Consuming &&
+        (ShadyportConsume::For(Consuming)==ShadyportConsume::EGesture::Plate || ShadyportConsume::HasBeats(Consuming)))
+        CastChecked<UShadyportBodyMesh>(GetMesh())->BeginPoseBlend(.14);
     // Keep the outgoing world mesh and its attachments until the hand is empty.
     const int32 WorldDesign=Gesture.Model==INDEX_NONE ? Design : Gesture.Model;
     const uint8 WorldKit=WorldDesign==Design ? Kit : ShadyportAccessories::Kit(AccessorySet,WorldDesign);
@@ -475,7 +500,11 @@ void AShadyportCharacter::UpdateRig(float Dt)
         CastChecked<UShadyportBodyMesh>(GetMesh())->bMotionFree=Carry && !HasCase() && !bConsuming && !Gesture.Active();
         // Empty hands and a lowered weapon share the gait's torso. Keeping it through the draw and the holster
         // stops the chest from swapping clips at the start of a draw and snapping back when the holster ends.
-        CastChecked<UShadyportBodyMesh>(GetMesh())->SetCarry((bGun || Carry) && !HasCase() && Action!=2 && !bRagdoll,Dt);
+        bool bUtilityCarry=false;
+#if !UE_BUILD_SHIPPING
+        bUtilityCarry=(Utility || Releasing) && !bConsuming && ShadyportCarryLayers::WeightFor(this)>.001;
+#endif
+        CastChecked<UShadyportBodyMesh>(GetMesh())->SetCarry((bGun || Carry || bUtilityCarry) && !HasCase() && Action!=2 && !bRagdoll,Dt);
         UpdateLowPose(Dt);
         // The held model follows the view pitch, so the shoulder view and other players
         // see the barrel on the line of fire instead of the idle clip's level hold.
@@ -483,7 +512,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
         auto* Body=CastChecked<UShadyportBodyMesh>(GetMesh());
         // Over the left shoulder the body holds the weapon left-handed. Consumables and the case keep their right-hand poses.
         const bool bHandHold=!ShowConsumeGesture() && !HasCase();
-        const float LeftHold=bHandHold ? (Local ? .5f*(1.f-Shoulder.Side()) : bLeftHold ? 1.f : 0.f) : 0.f;
+        // A cash pickup keeps the weapon in the hand it started with.
+        const auto* Taker=Cast<AShadyportPlayerController>(GetController());
+        const float LeftHold=Taker && Taker->CashAmount>0 ? (Body->bCashMirror ? 1.f : 0.f) : bHandHold ? (Local ? .5f*(1.f-Shoulder.Side()) : bLeftHold ? 1.f : 0.f) : 0.f;
         Body->SetHandMirror(LeftHold,Dt,false);
         // While mirrored the body places the model itself (see UShadyportBodyMesh::HeldModel).
         bool bPlaced=LeftHold>0.f || Body->HandMirror()>0.f;
@@ -495,9 +526,25 @@ void AShadyportCharacter::UpdateRig(float Dt)
 #if !UE_BUILD_SHIPPING
         // The study calibrates both grips on the final pose, including the
         // right shoulder which normally bypasses PlaceHeldModel via its socket.
-        bPlaced|=bGun && ShadyportCarryLayers::WeightFor(this)>.001;
+        bPlaced|=(bGun || bUtilityCarry) && ShadyportCarryLayers::WeightFor(this)>.001;
 #endif
-        Body->HeldGrip=Utility ? GrenadeGrip : Estaleiro::BodyGrip(WorldDesign);
+        Body->HeldGrip=Utility || Releasing ? GrenadeGrip : Estaleiro::BodyGrip(WorldDesign);
+#if !UE_BUILD_SHIPPING
+        if (bUtilityCarry && Utility)
+        {
+            // Centre each HD prop in the palm before reflecting the hand socket.
+            FVector Offset=FVector::ZeroVector;
+            switch (Utility-1)
+            {
+            case Caldeira::Mist:  Offset=FVector(-.8304,-3.1515,-.2284); break;
+            case Caldeira::Shock: Offset=FVector(.0875,-1.5441,-1.6459); break;
+            case Caldeira::Light: Offset=FVector(-1.0032,-2.3325,.2376); break;
+            case Caldeira::Gas:   Offset=FVector(-.6613,-2.8087,-.2023); break;
+            default: break;
+            }
+            Body->HeldGrip.AddToTranslation(GrenadeGrip.GetRotation().RotateVector(Offset)*ShadyportCarryLayers::WeightFor(this));
+        }
+#endif
         Body->AimChest=Model ? 12.f : 30.f;
         if (bPlaced!=(OuterProp->GetAttachSocketName()==NAME_None))
         {
@@ -521,11 +568,10 @@ void AShadyportCharacter::UpdateRig(float Dt)
         Body->SetShootPose(Motions[Model*4].Get(),bShooting ? 1.f : 0.f,Recoil,Dt);
         // Porte: the up carry lets go for reloads, slides and the ragdoll. Draws and holsters follow the
         // world gesture's clock in the body (UShadyportBodyMesh, UpGesture).
-        Body->SetUpCarry(bGun && !bSliding && !bRagdoll && !HasCase() && Action!=2,Dt);
+        Body->SetUpCarry((bGun || bUtilityCarry) && !bSliding && !bRagdoll && !HasCase() && Action!=2,Dt);
     }
     // The weapon comes back once the runner is up again, not while still on one knee.
-    const auto* CashOwner=Cast<AShadyportPlayerController>(GetController());
-    const bool bStow=(CashOwner && CashOwner->CashWeight>0) || Downed() || Tumbling() || bReviving || CastChecked<UShadyportBodyMesh>(GetMesh())->IsRising(Clock()+.15);
+    const bool bStow=Downed() || Tumbling() || bReviving || CastChecked<UShadyportBodyMesh>(GetMesh())->IsRising(Clock()+.15);
     UpdateConsume(Carry);
     // Keep the weapon on the sling during Arco. Restore the canonical socket on
     // every exit, including a shot, damage, an item switch or a live A/B change.

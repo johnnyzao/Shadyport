@@ -106,6 +106,8 @@ private:
     void CrosshairProbe(const FString& Path);
 #endif
     int32 BaseRow=0;
+    // City chosen on the world map. Empty means the Bay.
+    FString CityMap;
     int32 BaseProfile=0;
     int32 GarageCarIndex=1;
     int32 GarageFocus=1;

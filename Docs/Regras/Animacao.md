@@ -18,6 +18,22 @@
 - Num contacto entre duas personagens, só uma persegue a outra. A outra mantém um alvo próprio, para os membros não se puxarem em círculo.
 - Verifica todas as ações, fotograma a fotograma, antes de mostrar uma preview ou de integrar no Unreal. A referência é o verificador do estudo de knockdown (`anatomia.js` em `output/knock-anim-1217/preview/`, também no `Caido-Estudo01.zip`). Para explorar ou demonstrar amplitudes articulares, *blending*, IK ou transições de forma interativa antes da integração, recomenda-se usar a skill `interactive-explainer` com overlays de limites em modo `Debug`.
 
+### Transição obrigatória entre a arma e a animação
+
+A **Palma** (placa, 2,0 s) e o **Ombro** (kit médico, 5,0 e 5,5 s) são a referência aprovada pelo utilizador a 20 de dezembro de 2026 para a interação com a arma. Todas as animações novas ou refeitas que ocupem as mãos seguem esta transição, à entrada e à saída.
+
+1. **Guardar.** A arma desce até ao coldre na mão, com o gesto de troca de arma acelerado (0,28 s, 1,45×). Se o clipe tiver folga no início, como a cocaína, guarda ao ritmo normal (0,40 s) e segue sem pausa do coldre para o objeto. O objeto só aparece depois de a mão ficar vazia.
+2. **Gesto.** As mãos trabalham sem a arma à vista. Ela nunca fica suspensa, nem desaparece ou reaparece na mão.
+3. **Sacar.** Arrumado o objeto, as mãos separam-se e a direita vai ao coldre. O saque começa 0,2 s antes do fim do uso e acaba no porte normal. As mãos não correm a juntar-se na arma. Se o fim do clipe ficar apressado, abranda-o e tira o tempo à parte central do gesto.
+
+- A transição cabe na duração do uso e não altera o relógio replicado. O dono e o observador veem o mesmo.
+- As passagens entre a transição e o gesto misturam a pose em 0,14 s, sem saltos.
+- Um disparo que interrompa o gesto devolve a arma à mão de imediato, sem saque. Se o uso continuar depois do disparo, a arma volta ao coldre (0,28 s) antes de as mãos retomarem o gesto.
+- A reparação do carro, a cocaína e os coletes já seguem a transição. Bebida, comida, comprimidos, seringa e reanimação vão ser refeitas e adotam-na nessa altura.
+- O som do gesto inclui o guardar e o sacar e segue estes tempos.
+- No código, acrescenta o item a `HasBeats` em `ShadyportConsume.cpp`. `GestureBeat` dá a fase da arma e `HandProgress` o tempo do clipe. Noutros gestos, reutiliza o mesmo princípio e o relógio do Gesto10.
+- Filma com `Tests/placa_gesto.py` (`--kit` para o kit, `--gesto reparar`, `cocaina` ou `colete`) e compara com a referência a entrada e a saída, fotograma a fotograma, parado e a correr, de frente e sobre o ombro. Uma preview sem a arma, como a do browser, não valida esta transição.
+
 ### Validação de animações novas ou alteradas
 
 - Aplica esta regra a todas as animações. Usa o **GASPALS** como referência técnica para combinar gestos com locomoção sobre o mocap GASP. Separa as camadas por região do corpo, preserva a passada e resolve as pegas e contactos na pose final. Usa o [porte A/B](../../Docs/Identidade/Gesto11.md) como referência de teste. A variante B continua em avaliação e não é a predefinição.

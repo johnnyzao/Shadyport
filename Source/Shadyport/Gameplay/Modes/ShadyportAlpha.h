@@ -11,9 +11,9 @@ namespace ShadyportAlpha
 {
     inline constexpr TCHAR Room[]=TEXT("listen?Alpha?MaxPlayers=4");
     inline constexpr TCHAR WrongRoom[]=TEXT("There is no Alpha-Tester room at this address.");
-    // One full stack of each supply on every life: five plates, five bandages, three medkits, three repair kits,
+    // One full stack of each supply on every life: five plates, three medkits, three repair kits,
     // ten cocaine bags and one syringe. The solo test zone hands out the same kit.
-    inline constexpr int32 Plates=5, Bandages=5, Kits=3, Syringes=1, Cocaines=10, RepairKits=3;
+    inline constexpr int32 Plates=5, Kits=3, Syringes=1, Cocaines=10, RepairKits=3;
     // Everyone starts and returns inside one circle between the car and equipment counters, facing the delivery bays.
     inline constexpr int32 EntryCount=6;
     inline constexpr double EntryRadius=330;

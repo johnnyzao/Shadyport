@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadyport · Placa e kit</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Archivo;src:url(archivo-black.woff2)}
+@font-face{font-family:Barlow;src:url(barlow.woff2)}
+@font-face{font-family:Bric;src:url(bricolage-grotesque.woff2)}
+:root{--ink:#1a2224;--dull:#50605e;--line:#16222132;--hot:#ef522b;--pad:clamp(18px,3.2vw,64px);--paper:#f8f8f3}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px Barlow,Arial,sans-serif;overflow:hidden}
+button,a{color:inherit;background:none;border:0;text-decoration:none;padding:0;cursor:pointer;font:inherit;transition:background .18s,color .18s,border-color .18s}
+button:focus-visible,a:focus-visible{outline:3px solid #006f78;outline-offset:2px}
+[hidden]{display:none!important}
+.app{height:100vh;min-height:620px;display:flex;flex-direction:column}
+header{height:72px;flex:none;padding:0 var(--pad);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:relative}
+.brand{display:flex;align-items:center}
+.logo{font:30px/1 Archivo;letter-spacing:-.088em;transform:skewX(-11deg);display:flex;align-items:center}
+.logo:before{content:'';width:.16em;height:.7em;border-left:.16em solid var(--hot);border-right:.16em solid var(--hot);margin-right:.16em}
+small{font:600 12px/1.2 Consolas,monospace;text-transform:uppercase;letter-spacing:.085em}
+.brand small{border-left:1px solid var(--line);padding:4px 0 4px 18px;margin-left:12px}
+header nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:28px;height:100%}
+nav button{height:100%;position:relative;font-size:15px;font-weight:600;color:var(--dull)}
+nav button.on{color:var(--ink)}
+nav button.on:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--hot)}
+.downloads{display:flex;gap:8px}
+.downloads a{font-size:14px;font-weight:700;border:1px solid var(--line);padding:9px 14px;border-radius:7px}
+.downloads a:hover{border-color:var(--hot)}
+#desk{flex:1;display:grid;grid-template-columns:1fr clamp(330px,25vw,420px);min-height:0}
+#stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#f6f7f1,#d6dbd3)}
+#stage:before{content:'';position:absolute;inset:0;background:radial-gradient(#25332e24 .8px,transparent 1px) center/21px 21px;mask-image:linear-gradient(90deg,black,transparent 30%,transparent 70%,black);pointer-events:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+#caption{position:absolute;top:4%;left:4%;pointer-events:none;max-width:46%}
+#caption small{display:flex;align-items:center;gap:8px;color:#425150}
+#caption small:before{content:'';height:8px;width:8px;border-radius:50%;background:var(--hot)}
+#caption b{display:block;font:clamp(30px,3.2vw,56px)/1 Archivo;letter-spacing:-.07em;text-transform:uppercase;transform:skewX(-9deg);transform-origin:left bottom;margin:8px 0 6px}
+#caption span{color:var(--dull);font-size:15px}
+#phase{position:absolute;top:4%;right:4%;text-align:right;color:var(--dull);pointer-events:none}
+#phase b{display:block;font:600 20px Bric;color:var(--ink);margin-top:4px}
+#bar{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);display:flex;gap:2px;background:#fafaf5ea;border:1px solid #111d1d25;border-radius:10px;padding:4px;box-shadow:0 3px 8px #2b3c3207}
+#bar button{border-radius:6px;min-width:36px;height:35px;padding:0 13px;font-size:14px;font-weight:600}
+#bar button:hover{background:#fff}
+#bar button.on{background:var(--ink);color:#fff}
+#bar i{width:1px;background:var(--line);margin:6px 3px}
+#panel{border-left:1px solid var(--line);display:flex;flex-direction:column;padding:16px 22px;min-height:0;background:var(--paper)}
+#panel h2{margin:0 0 4px;font:24px Archivo;letter-spacing:-1px}
+#panel>p{margin:4px 0 6px;font-size:14px;line-height:1.35;color:#53615b;min-height:56px}
+#list{overflow:auto;flex:1;min-height:0;scrollbar-width:thin;padding-right:4px}
+#list small{display:block;margin:12px 0 6px;color:#59635f}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#panel button,#panel select{border:1px solid var(--line);padding:7px 9px;border-radius:7px;font:600 15px Barlow;background:transparent;color:inherit}
+#panel button:hover{border-color:var(--hot)}
+#panel button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#transport{border-top:1px solid var(--line);padding-top:10px}
+#clock{font:12px Consolas,monospace;margin:6px 0 2px;display:flex;justify-content:space-between}
+#timeline{position:relative;height:30px}
+#marks{position:absolute;left:6px;right:6px;top:0;height:9px;pointer-events:none}
+#marks i{position:absolute;top:0;width:1px;height:9px;background:#6b7773}
+#marks em{position:absolute;top:-1px;font:10px Consolas,monospace;color:#6b7773;transform:translateX(3px);white-space:nowrap;font-style:normal}
+input[type=range]{appearance:none;width:100%;height:22px;background:transparent;margin:8px 0 0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to right,#dc4925 var(--p,0%),#bac3be var(--p,0%));height:4px;border-radius:4px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;background:#d64823;border-radius:50%;margin-top:-4.5px}
+#transport p{font-size:13px;color:#53615b;margin:7px 0 0;line-height:1.4}
+#transport .pair{margin-top:6px}
+#rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:12px var(--pad) 14px;border-top:1px solid var(--line);flex:none}
+.item{position:relative;background:#e9ece6;border:1px solid #1c292519;border-radius:10px;overflow:hidden;display:grid;grid-template-columns:44% 1fr;align-items:center;text-align:left;min-height:96px}
+.item:hover{background:#dde2dc}
+.item.on{box-shadow:inset 0 0 0 2px var(--hot);border-color:transparent;background:#f4efe6}
+.item.on:before{content:'';position:absolute;right:10px;top:10px;width:8px;height:8px;background:var(--hot);border-radius:50%}
+.item img{width:100%;height:96px;object-fit:cover}
+.item span{padding:0 12px;font:600 18px Bric,Arial;display:block}
+.item span small{display:block;font-size:10px;color:#5a645f;margin-top:4px;font-weight:400}
+.item kbd{font:11px Consolas,monospace;color:#7a8580;display:block;margin-top:6px}
+#collection{flex:1;overflow:auto;padding:4vh var(--pad)}
+#collection h2{font:clamp(26px,2.6vw,44px) Archivo;letter-spacing:-.07em;text-transform:uppercase;transform:skewX(-9deg);margin:0 0 3vh}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:5vh}
+.grid .item{grid-template-columns:1fr;min-height:0;align-content:start}
+.grid .item img{height:24vh}
+.grid .item span{padding:12px 16px 16px;font-size:22px}
+.grid .item span small{font-size:12px}
+.grid p{font:14px/1.4 Barlow;color:#53615b;margin:8px 0 0}
+.full header,.full #rail,.full #panel{display:none}.full #desk{grid-template-columns:1fr}
+#panel{overflow:auto}#panel>*{flex-shrink:0}#panel .pair{margin:6px 0}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:none;margin:6px 0 10px;overflow:visible;padding:0}
+#acts button{font:20px Archivo;letter-spacing:-.5px;padding:11px}
+#panel select:disabled{opacity:.45}
+#nota{font-size:13px;color:#53615b;margin:2px 0 8px;line-height:1.35}
+details{border-top:1px solid var(--line);padding:10px 0;font-size:14px}summary{cursor:pointer;font-weight:700}
+details figure{margin:8px 0 0}details img{width:100%;border-radius:7px;display:block}details figcaption{font-size:13px;color:#53615b;margin-top:4px}
+#bar button{padding:0 11px;white-space:nowrap}#transport{margin-top:auto}.pair label{align-self:center;font-size:14px}@media(max-width:1250px){.brand small{display:none}}</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<body><div class="app">
+<header><div class="brand"><div class="logo">SHADYPORT</div><small>Placa e kit · Estaleiro 07</small></div>
+<nav><button class="on" id="one">Inspeção</button><button id="all">Coleção</button></nav>
+<div class="downloads"><a href="kit.glb" download title="Kit aberto, com tampa e fechos separados">Kit ↓</a><a href="placa.glb" download title="Placa Bastilha usada no estudo">Placa ↓</a><a href="estudo.zip" download title="Blender do kit, gestos, motor, capturas GASP e medidas">Estudo ↓</a></div></header>
+<div id="desk"><div id="stage"><span id="loading" style="position:absolute;left:40%;top:48%">A preparar o manequim…</span><canvas id="screen"></canvas>
+<div id="caption"><small>Estudo 3D · Provisório</small><b id="name"></b><span id="sub"></span></div>
+<div id="phase"><small id="actname"></small><b id="label"></b></div>
+<div id="bar"><button id="play">Pausa</button><i></i><button id="vtq">¾</button><button id="vfront">Frente</button><button id="vside">Perfil</button><button id="vtop">Topo</button><button id="vback">Ombro</button><i></i><button id="iso"></button><i></i><button id="less" aria-label="Afastar">−</button><button id="more" aria-label="Aproximar">+</button><button id="full" title="Expandir" aria-label="Expandir">⛶</button></div></div>
+<div id="panel"><div class="pair" id="acts"><button id="a-placa">Placa</button><button id="a-kit">Kit</button></div><p id="desc"></p>
+<div class="pair"><select id="gait" aria-label="Movimento"><option value="0">Parado</option><option value="1">Corrida</option><option value="2">Sprint</option></select><select id="rate" aria-label="Velocidade"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option></select></div>
+<div id="nota"></div><div id="list"></div>
+<details><summary>Interior do kit</summary><figure><img src="interior-atual.webp" alt="Kit atual do jogo aberto, maciço e sem conteúdo"><figcaption>Hoje no jogo. Bloco maciço.</figcaption></figure><figure><img src="interior-estudo.webp" alt="Kit de estudo aberto com material médico"><figcaption>Estudo. Provisório até haver conceito Nano Banana aprovado.</figcaption></figure><div class="downloads" style="margin-top:8px"><a href="Prompt-interior.md" download title="Prompt Nano Banana para o interior do kit">Prompt ↓</a><a href="referencia-kit.png" download title="Imagem de referência para o Nano Banana">Referência ↓</a></div></details>
+<div id="transport"><div class="pair"><button id="seq">Sequência</button><button id="solo" class="on">Individual</button></div>
+<div id="clock"><span id="time"></span><span id="stamp"></span></div><div id="timeline"><div id="marks"></div><input type="range" min="0" max="1000" id="seek" aria-label="Linha de tempo"></div>
+<div class="pair"><button id="back">−1 fot.</button><button id="step">+1 fot.</button></div>
+<div class="pair"><button id="again">↻ Repetir ação</button><label><input id="loop" type="checkbox" checked> Repetir sempre</label></div>
+<p>P placa · K kit · 1 a 5 propostas · V vista · I isolar<br>Espaço pausa · ← → fotograma · R repete · F expande</p></div></div></div>
+<div id="rail"></div>
+<div id="collection" hidden></div>
+</div><script type="module" src="galeria.js"></script></body></html>

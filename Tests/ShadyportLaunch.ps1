@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Output.ps1')
 $fixture = Resolve-ShadyportTestOutput ('fuga-launch ' + [guid]::NewGuid().ToString('N'))
 $project = Join-Path $fixture 'Shadyport.uproject'
@@ -30,7 +30,7 @@ try {
     $copy=[IO.File]::ReadAllText($runner)
     [IO.File]::WriteAllText($runner,$copy.Replace($gateName,($gateName+[guid]::NewGuid().ToString('N'))))
     New-FixtureFile 'Shadyport.uproject' '{"EngineAssociation":"5.9"}'
-    New-FixtureFile 'Content/Shadyport/Maps/Baia.umap'
+    New-FixtureFile 'Content/Shadyport/Maps/PortoGaia.umap'
     New-FixtureFile 'Content/Shadyport/Maps/Menu.umap'
     New-FixtureFile 'Engine local/Engine/Binaries/Win64/UnrealEditor.exe'
     New-FixtureFile 'Engine local/Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe'
@@ -96,7 +96,7 @@ try {
             }
             return
         }
-        [pscustomobject]@{ CommandLine = "UnrealEditor-Cmd.exe `"$project`" /Game/Shadyport/Maps/Baia -server -port=7777" }
+        [pscustomobject]@{ CommandLine = "UnrealEditor-Cmd.exe `"$project`" /Game/Shadyport/Maps/PortoGaia -server -port=7777" }
     }
     function Start-Process($FilePath, $ArgumentList, $WorkingDirectory, $WindowStyle, [switch]$PassThru) {
         $ArgumentList=$ArgumentList -join ' '

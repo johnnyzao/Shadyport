@@ -337,7 +337,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
                 }
                 break;
             case ERow::Enter:
-                Label=bLeader ? TEXT("Enter the Bay") : St.bLaunch ? TEXT("Join your squad") : TEXT("Waiting for the leader");
+                Label=bLeader ? TEXT("Enter the city") : St.bLaunch ? TEXT("Join your squad") : TEXT("Waiting for the leader");
                 break;
             case ERow::LeaveSquad: Label=TEXT("Leave squad"); break;
             case ERow::Availability: Caption=TEXT("ACTIVITY"); Value=AvailabilityName(Guild->Availability); break;
@@ -412,7 +412,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
             Text(X,Below,13,*FString::Printf(TEXT("%s   %d/3"),*SideLabel,St.SquadMembers.Num()),Gold,FName("Bold"));
         }
         else if (St.bGuild) Text(X,Below,12,TEXT("Up to three players with the same role."),Fog);
-        else if (Guild->Registered()) Text(X,Below,12,TEXT("Guilds hold up to 50 players. Members form squads of three to enter the Bay together."),Fog);
+        else if (Guild->Registered()) Text(X,Below,12,TEXT("Guilds hold up to 50 players. Members form squads of three to enter the city together."),Fog);
         if ((Page.Step==EStep::Create || Page.Step==EStep::Edit) && (!St.bGuild || Page.Step==EStep::Edit))
         {
             constexpr float CardX=640,CardW=400;
@@ -503,7 +503,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
             }
             Round(X,483,146,40,6,Dark);
             Text(X+18,491,14,TEXT("Back"),White,FName("Bold"));
-            Text(X,552,12,TEXT("Your selection comes with you to the Bay."),Fog);
+            Text(X,552,12,TEXT("Your selection comes with you to the city."),Fog);
             if (!Player.Status.IsEmpty()) Text(X,582,12,*Player.Status,White);
             Out.PopClip();
             return Layer;
@@ -511,7 +511,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         Pen.Heading(TEXT("My Base"),T*.12f,1,108);
         Text(X,172,13,TEXT("CHOOSE A ROLE"),Fog,FName("Bold"));
         const TCHAR* Descriptions[]={
-            TEXT("Search the Bay for crates and sell at the dock."),
+            TEXT("Search the city for crates and sell at the dock."),
             TEXT("Respond to reports and arrest suspects."),
             TEXT("Deliver packages and report robberies.")
         };

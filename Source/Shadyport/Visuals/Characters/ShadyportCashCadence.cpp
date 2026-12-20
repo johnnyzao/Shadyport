@@ -1,9 +1,12 @@
 #include "ShadyportCashCadence.h"
+#include "ShadyportBodyMesh.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
 #include "AnimationRuntime.h"
-#include "ShadyportSkinSample.h"
 #include "Engine/World.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/MemoryReader.h"
 
 namespace ShadyportCashCadence
 {
@@ -15,23 +18,104 @@ namespace ShadyportCashCadence
             return FTransform(FQuat(QX,QY,QZ,QW).GetNormalized(),FVector(X,Y,Z)*.01);
         }
     };
-    #include "ShadyportCashKeys.inl"
+    static_assert(sizeof(FKeyPose)==14);
+
+    // Distance from the runner to the stack, for the near and far recordings of each height.
+    constexpr double Near[]={60.,68.,78.},Span[]={9.,4.,4.},Reach[]={60.,70.,80.};
+    constexpr double Beside=16.;
+    int32 RowOf(const FVector& Spot) { return FMath::Clamp(FMath::RoundToInt(Spot.Z/9.),0,2); }
+    FTransform Flip(const FTransform& In)
+    {
+        const FVector P=In.GetLocation();
+        const FQuat Q=In.GetRotation();
+        return FTransform(FQuat(Q.X,-Q.Y,-Q.Z,Q.W),FVector(-P.X,P.Y,P.Z),In.GetScale3D());
+    }
+
+    // Near and far stacks, at each of the three heights. Track 0 is the stack, the bones follow.
+    struct FClip
+    {
+        static constexpr int32 Rows=3,Variants=Rows*2;
+        TArray<FName> Bones;
+        TArray<int32> Partner;
+        TArray<FKeyPose> Keys;
+        int32 Frames=0;
+
+        bool Load()
+        {
+            TArray<uint8> Bytes;
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/DinheiroOmbro.bin")))) return false;
+            FMemoryReader R(Bytes);
+            ANSICHAR Magic[4]={};
+            uint32 Version=0,Count=0,Total=0,Kinds=0;
+            float Hz=0,Seconds=0,Grab=0,Release=0,Hidden=0;
+            R.Serialize(Magic,4);
+            R<<Version<<Count<<Total<<Kinds<<Hz<<Seconds<<Grab<<Release<<Hidden;
+            if (R.IsError() || FMemory::Memcmp(Magic,"CASH",4) || Version!=1 || !Count || Count>256 || Total<2 || Total>1024 || Kinds!=Variants ||
+                !FMath::IsNearlyEqual(double(Seconds),Duration,.001) || !FMath::IsNearlyEqual(double(Grab),Take*Duration,.001) ||
+                !FMath::IsNearlyEqual(double(Release),Drop*Duration,.001)) return false;
+            for (uint32 I=0;I<Count;++I)
+            {
+                uint16 Length=0;
+                ANSICHAR Raw[96]={};
+                R<<Length;
+                if (!Length || Length>=sizeof(Raw)) return false;
+                R.Serialize(Raw,Length);
+                if (R.IsError()) return false;
+                Bones.Add(FName(ANSI_TO_TCHAR(Raw)));
+            }
+            for (const FName Bone:Bones)
+            {
+                FString Other=Bone.ToString();
+                if (Other.EndsWith(TEXT("_l"))) Other=Other.LeftChop(2)+TEXT("_r");
+                else if (Other.EndsWith(TEXT("_r"))) Other=Other.LeftChop(2)+TEXT("_l");
+                Partner.Add(Bones.IndexOfByKey(FName(*Other)));
+                if (Partner.Last()==INDEX_NONE) return false;
+            }
+            Frames=Total;
+            Keys.SetNumUninitialized(Variants*Frames*(Bones.Num()+1));
+            if (R.TotalSize()-R.Tell()!=int64(Keys.Num())*sizeof(FKeyPose)) return false;
+            R.Serialize(Keys.GetData(),Keys.Num()*sizeof(FKeyPose));
+            return !R.IsError();
+        }
+        static const FClip* Get()
+        {
+            static const FClip* Clip=[]() -> const FClip*
+            {
+                auto* Loaded=new FClip;
+                if (Loaded->Load()) return Loaded;
+                UE_LOG(LogTemp,Error,TEXT("CashCadence: invalid or missing Shadyport/Motion/DinheiroOmbro.bin"));
+                delete Loaded;
+                return nullptr;
+            }();
+            return Clip;
+        }
+    };
 
     struct FSample
     {
-        int32 Index;
-        double Alpha;
-        explicit FSample(double T)
+        const FClip& Clip;
+        int32 Index,Row;
+        double Alpha,Far;
+        FSample(const FClip& InClip,double T,const FVector& Spot) : Clip(InClip)
         {
-            constexpr int32 Last=UE_ARRAY_COUNT(Keys)-1;
-            const double Frame=FMath::Clamp(T,0.,1.)*Last;
-            Index=FMath::Min(FMath::FloorToInt(Frame),Last-1);
+            const double Frame=FMath::Clamp(T,0.,1.)*(Clip.Frames-1);
+            Index=FMath::Min(FMath::FloorToInt(Frame),Clip.Frames-2);
             Alpha=Frame-Index;
+            Row=RowOf(Spot);
+            Far=FMath::Clamp((Spot.X-Stand(Spot,false).X-Near[Row])/Span[Row],0.,1.);
         }
         FTransform At(int32 Track) const
         {
+            const int32 Width=Clip.Bones.Num()+1;
+            auto Read=[&](int32 Variant)
+            {
+                const FKeyPose* Key=&Clip.Keys[(Variant*Clip.Frames+Index)*Width+Track];
+                FTransform Out;
+                Out.Blend(Key->Decode(),Key[Width].Decode(),Alpha);
+                return Out;
+            };
             FTransform Out;
-            Out.Blend(Keys[Index][Track].Decode(),Keys[Index+1][Track].Decode(),Alpha);
+            Out.Blend(Read(Row*2),Read(Row*2+1),Far);
             return Out;
         }
     };
@@ -43,126 +127,74 @@ namespace ShadyportCashCadence
         return FMath::Clamp((Runner.GetWorld()->GetTimeSeconds()-PC->CashStart)/Duration,0.,1.);
     }
 
-    FTransform Bundle(double T) { return FSample(T).At(0); }
-    // The street outfit needs extra space around the ribcage during the tuck.
-    static FVector BagClearance(double T)
+    bool Held(const AShadyportCharacter& Runner)
     {
-        return FVector(-4.,0,0)*FMath::SmoothStep(.39,.49,T)*(1.-FMath::SmoothStep(.87,.97,T));
+        const auto* PC=Cast<AShadyportPlayerController>(Runner.GetController());
+        return PC && PC->bCashHeld && PC->CashBalance>0;
     }
-    FTransform Duffel(double T)
+    FVector Spot(const AShadyportCharacter& Runner)
     {
-        FTransform Bag=FSample(T).At(1);
-        Bag.AddToTranslation(BagClearance(T));
-        return Bag;
+        const auto* PC=Cast<AShadyportPlayerController>(Runner.GetController());
+        const auto& At=ShadyportCashRules::Spots[PC ? FMath::Clamp(PC->CashSlot,0,ShadyportCashRules::Slots) : 0];
+        return FVector(At.X,At.Y,At.Z);
     }
-    FVector FGripSurface::Correction(const USkeletalMeshComponent& Worn,const FReferenceSkeleton& Ref,
-        TArrayView<FTransform> Pose,const FTransform& Box,double Height)
+    void ChooseHand(const AShadyportCharacter& Runner)
     {
-        const auto* Mesh=Worn.GetSkeletalMeshAsset();
-        if (!Mesh) return FVector::ZeroVector;
-        if (Source.Get()!=Mesh)
-        {
-            const auto* Data=ShadyportSkinSample::Lod(Worn);
-            TArray<FVector3f> Points;
-            if (!Data || !ShadyportSkinSample::Bind(Worn,Points)) return FVector::ZeroVector;
-            const auto& Own=Mesh->GetRefSkeleton();
-            const auto& Weights=*Worn.GetSkinWeightBuffer(0);
-            const int32 Wrist=Own.FindBoneIndex(TEXT("hand_l"));
-            if (Wrist<0) return FVector::ZeroVector;
-            Vertices.Reset();
-            Influences.Reset();
-            TArray<FTransform> Rest;
-            TArray<int32> Driver;
-            for (int32 I=0;I<Own.GetNum();++I)
-            {
-                const int32 Bone=Ref.FindBoneIndex(Own.GetBoneName(I));
-                Driver.Add(Bone);
-                FTransform Bind=FAnimationRuntime::GetComponentSpaceTransformRefPose(Own,I);
-                if (Bone>=0) Bind.SetRotation(FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Bone).GetRotation());
-                Rest.Add(Bind);
-            }
-            for (int32 V=0;V<Points.Num();++V)
-            {
-                const int32 Major=ShadyportSkinSample::Dominant(*Data,Weights,V);
-                if (Major<0 || (Major!=Wrist && !Own.BoneIsChildOf(Major,Wrist))) continue;
-                int32 Section=0,Local=0;
-                Data->GetSectionFromVertexIndex(V,Section,Local);
-                const int32 Start=Influences.Num();
-                double Total=0.;
-                for (uint32 K=0;K<Weights.GetMaxBoneInfluences();++K)
-                {
-                    const double W=Weights.GetBoneWeight(V,K);
-                    if (W<=0.) continue;
-                    const int32 I=Data->RenderSections[Section].BoneMap[Weights.GetBoneIndex(V,K)];
-                    if (Driver[I]<0) continue;
-                    Influences.Add(FInfluence{Driver[I],Rest[I].InverseTransformPosition(FVector(Points[V])),W});
-                    Total+=W;
-                }
-                if (!Total) continue;
-                for (int32 I=Start;I<Influences.Num();++I) Influences[I].Weight/=Total;
-                Vertices.Add(FVertex{Start,Influences.Num()-Start});
-            }
-            Source=Mesh;
-        }
-        if (Vertices.IsEmpty()) return FVector::ZeroVector;
-        TArray<FVector> Skin;
-        Skin.Reserve(Vertices.Num());
-        for (const FVertex& V:Vertices)
-        {
-            FVector P=FVector::ZeroVector;
-            for (int32 I=V.First;I<V.First+V.Count;++I)
-            {
-                const auto& Bind=Influences[I];
-                P+=Pose[Bind.Bone].TransformPosition(Bind.Local)*Bind.Weight;
-            }
-            Skin.Add(Box.InverseTransformPosition(P));
-        }
-        const FVector Extent(3.5,7.5,Height*.5);
-        FVector Shift=FVector::ZeroVector;
-        for (int32 Pass=0;Pass<8;++Pass)
-        {
-            double Best=1.e6;
-            FVector Normal=FVector::ZeroVector;
-            for (const FVector& Point:Skin)
-            {
-                const FVector P=Point+Shift;
-                const FVector D=P.GetAbs()-Extent;
-                const FVector Outside=D.ComponentMax(FVector::ZeroVector);
-                const double Distance=D.GetMax()>0. ? Outside.Size() : D.GetMax();
-                if (Distance>=Best) continue;
-                Best=Distance;
-                Normal=Outside.GetSafeNormal();
-                if (Distance<=0.) Normal[D.X>=D.Y && D.X>=D.Z ? 0 : D.Y>=D.Z ? 1 : 2]=1.;
-                Normal*=P.GetSignVector();
-            }
-            const double Error=Best+FMath::Min(.22,Height*.25);
-            if (FMath::Abs(Error)<.05) break;
-            Shift=(Shift-Normal*Error).GetClampedToMaxSize(8.);
-        }
-        return Box.TransformVectorNoScale(Shift);
+        if (auto* Body=Cast<UShadyportBodyMesh>(Runner.GetMesh())) Body->bCashMirror=Body->HandMirror()>.5f && !Body->bMotionFree;
+    }
+    bool Mirrored(const AShadyportCharacter& Runner)
+    {
+        const auto* Body=Cast<UShadyportBodyMesh>(Runner.GetMesh());
+        return Body && Body->bCashMirror;
+    }
+    FVector2D Stand(const FVector& Spot,bool bMirror)
+    {
+        // 58 cm keeps the capsule clear of the table edge.
+        return FVector2D(FMath::Min(-58.,Spot.X-Reach[RowOf(Spot)]),Spot.Y+(bMirror ? -Beside : Beside));
+    }
+    FTransform Bundle(double T,const FVector& Spot,bool bMirror)
+    {
+        const auto* Clip=FClip::Get();
+        if (!Clip) return FTransform::Identity;
+        const FTransform Out=FSample(*Clip,T,Spot).At(0);
+        return bMirror ? Flip(Out) : Out;
+    }
+    FTransform Carry(double T,const FVector& Spot,const FVector& Seat,const FVector* Mouth,bool bMirror)
+    {
+        FTransform Out=Bundle(T,Spot,bMirror);
+        Out.AddToTranslation((Seat-Bundle(0.,Spot,bMirror).GetLocation())*(1.-FMath::SmoothStep(.36,.50,T)));
+        if (Mouth) Out.AddToTranslation((*Mouth-Bundle(Stowed,Spot,bMirror).GetLocation())*FMath::SmoothStep(Drop,Drop+.16,T));
+        return Out;
     }
     double Blend(double T) { return FMath::SmoothStep(0.,.09,T)*(1.-FMath::SmoothStep(.91,1.,T)); }
 
-    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double T,double Floor)
+    double Follow(double T) { return FMath::SmoothStep(.17,.28,T)*(1.-FMath::SmoothStep(Drop,Drop+.03,T)); }
+
+    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double T,double Floor,const FVector& Spot,bool bMirror)
     {
-        // Cadência B is already solved on SK_Ladrao. Rotations are component-space
-        // changes from bind, so neither the FBX bone roll nor the game root is baked twice.
-        const FSample Sample(T);
+        // Solved on the joints of SK_Ladrao. Rotations are component-space changes from bind,
+        // so neither the FBX bone roll nor the game root is baked twice.
+        const auto* Clip=FClip::Get();
+        if (!Clip) return;
+        const FSample Sample(*Clip,T,Spot);
         const double Weight=Blend(T);
-        const int32 Right=Ref.FindBoneIndex(TEXT("upperarm_r")),Left=Ref.FindBoneIndex(TEXT("upperarm_l"));
-        for (int32 I=0;I<int32(UE_ARRAY_COUNT(Tracks));++I)
+        const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05")),Collar=Ref.FindBoneIndex(bMirror ? TEXT("clavicle_l") : TEXT("clavicle_r"));
+        if (!Pose.IsValidIndex(Chest) || !Pose.IsValidIndex(Collar)) return;
+        TArray<TPair<int32,FTransform>,TInlineAllocator<64>> Holding;
+        for (int32 I=0;I<Pose.Num();++I)
+            if (I==Collar || Ref.BoneIsChildOf(I,Collar)) Holding.Emplace(I,Pose[I].GetRelativeTransform(Pose[Chest]));
+        for (int32 I=0;I<Clip->Bones.Num();++I)
         {
-            const int32 Bone=Ref.FindRawBoneIndex(Tracks[I]);
+            const int32 Bone=Ref.FindRawBoneIndex(Clip->Bones[I]);
             if (!Pose.IsValidIndex(Bone)) continue;
             const FTransform Rest=FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Bone);
-            FTransform Target=Sample.At(I+2);
+            FTransform Target=Sample.At((bMirror ? Clip->Partner[I] : I)+1);
+            if (bMirror) Target=Flip(Target);
             Target.SetRotation((Target.GetRotation()*Rest.GetRotation()).GetNormalized());
             Target.AddToTranslation(FVector(0,0,Floor));
-            if (Right>=0 && (Bone==Right || Ref.BoneIsChildOf(Bone,Right))) Target.AddToTranslation(BagClearance(T));
-            if (Left>=0 && (Bone==Left || Ref.BoneIsChildOf(Bone,Left)))
-                Target.AddToTranslation(FVector(1.6,1.3,0)*FMath::SmoothStep(.55,.61,T));
             Target.SetScale3D(Pose[Bone].GetScale3D());
             Pose[Bone].BlendWith(Target,Weight);
         }
+        for (const auto& [Bone,Local]:Holding) Pose[Bone]=Local*Pose[Chest];
     }
 }

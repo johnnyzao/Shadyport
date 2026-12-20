@@ -1,0 +1,19 @@
+{
+  "maps": "flat",
+  "size": 1024,
+  "layers": [
+    {
+      "name": "paint",
+      "material": "steel_painted",
+      "params": {
+        "color": [
+          0.9333333333333333,
+          0.6901960784313725,
+          0.21176470588235294
+        ],
+        "roughness": 0.47
+      }
+    }
+  ],
+  "height_normal_strength": 2
+}

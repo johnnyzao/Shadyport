@@ -93,7 +93,7 @@ def snapshot(who, index, label):
 
 
 try:
-    launch("server", "/Game/Shadyport/Maps/Baia", "-server", "-nullrhi",
+    launch("server", "/Game/Shadyport/Maps/PortoGaia", "-server", "-nullrhi",
            "-BahiaEntry=4", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
     wait("server", rf"listening on port {args.port}")
     pairs = ((6, 1),) if args.tidal else ((6, 1), (2, 3), (4, 5))
