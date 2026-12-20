@@ -1,0 +1,265 @@
+{
+  "SM_Table": {
+    "tris": 3220,
+    "cm": [
+      240.0,
+      90.0,
+      80.12
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Zinc",
+      "Farm_Cobalt",
+      "Farm_Rubber"
+    ]
+  },
+  "SM_Light": {
+    "tris": 2252,
+    "cm": [
+      170.0,
+      40.0,
+      106.0
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Zinc",
+      "Farm_Cobalt",
+      "Farm_Ice",
+      "Farm_Rose"
+    ]
+  },
+  "SM_LightPlus": {
+    "tris": 2372,
+    "cm": [
+      218.0,
+      72.0,
+      106.0
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Zinc",
+      "Farm_Cobalt",
+      "Farm_Ice",
+      "Farm_Rose"
+    ]
+  },
+  "SM_Tripod": {
+    "tris": 2316,
+    "cm": [
+      58.4,
+      58.47,
+      240.46
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Zinc",
+      "Farm_Rubber",
+      "Farm_Brass",
+      "Farm_Ice"
+    ]
+  },
+  "SM_Irrigation": {
+    "tris": 2220,
+    "cm": [
+      234.0,
+      30.0,
+      29.13
+    ],
+    "slots": [
+      "Farm_Cobalt",
+      "Farm_Rubber",
+      "Farm_Brass"
+    ]
+  },
+  "SM_Tank": {
+    "tris": 2288,
+    "cm": [
+      60.0,
+      67.0,
+      136.0
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Rubber",
+      "Farm_Brass",
+      "Farm_Ice",
+      "Farm_Enamel"
+    ]
+  },
+  "SM_Vent": {
+    "tris": 2184,
+    "cm": [
+      83.0,
+      50.0,
+      83.0
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Zinc",
+      "Farm_Cobalt",
+      "Farm_Rubber"
+    ]
+  },
+  "SM_Rotor": {
+    "tris": 2264,
+    "cm": [
+      70.55,
+      9.5,
+      70.55
+    ],
+    "slots": [
+      "Farm_Zinc",
+      "Farm_Cobalt",
+      "Farm_Brass",
+      "Farm_Enamel"
+    ]
+  },
+  "SM_Shelf": {
+    "tris": 2208,
+    "cm": [
+      140.0,
+      50.5,
+      180.0
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Zinc",
+      "Farm_Cobalt"
+    ]
+  },
+  "SM_ShelfPlus": {
+    "tris": 2208,
+    "cm": [
+      220.0,
+      50.5,
+      180.0
+    ],
+    "slots": [
+      "Farm_Zinc",
+      "Farm_Cobalt",
+      "Farm_Brass"
+    ]
+  },
+  "SM_Locker": {
+    "tris": 2188,
+    "cm": [
+      120.0,
+      50.5,
+      180.0
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Zinc",
+      "Farm_Cobalt"
+    ]
+  },
+  "SM_Blueprint": {
+    "tris": 2152,
+    "cm": [
+      40.0,
+      27.0,
+      3.2
+    ],
+    "slots": [
+      "Farm_Cobalt",
+      "Farm_Paper"
+    ]
+  },
+  "SM_JobCard": {
+    "tris": 2284,
+    "cm": [
+      14.0,
+      14.0,
+      0.48
+    ],
+    "slots": [
+      "Farm_Rubber",
+      "Farm_Brass",
+      "Farm_Paper",
+      "Farm_Oak"
+    ]
+  },
+  "SM_Process": {
+    "tris": 3744,
+    "cm": [
+      200.0,
+      80.0,
+      148.89
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Zinc",
+      "Farm_Cobalt",
+      "Farm_Rubber",
+      "Farm_Brass",
+      "Farm_Paper",
+      "Farm_Ice",
+      "Farm_Enamel"
+    ]
+  },
+  "SM_Guns": {
+    "tris": 4640,
+    "cm": [
+      200.0,
+      80.0,
+      188.5
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Zinc",
+      "Farm_Cobalt",
+      "Farm_Rubber",
+      "Farm_Brass",
+      "Farm_Paper",
+      "Farm_Ice"
+    ]
+  },
+  "SM_BitolaStand": {
+    "tris": 2992,
+    "cm": [
+      70.0,
+      200.0,
+      116.5
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Zinc",
+      "Farm_Cobalt",
+      "Farm_Rubber",
+      "Farm_Brass",
+      "Farm_Paper",
+      "Farm_Oak",
+      "Farm_Enamel"
+    ]
+  },
+  "SM_Panel": {
+    "tris": 2568,
+    "cm": [
+      80.0,
+      25.0,
+      120.0
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Zinc",
+      "Farm_Rubber",
+      "Farm_Brass",
+      "Farm_Enamel"
+    ]
+  },
+  "SM_WeaponSafe": {
+    "tris": 2788,
+    "cm": [
+      75.4,
+      85.0,
+      115.0
+    ],
+    "slots": [
+      "Farm_Iron",
+      "Farm_Zinc",
+      "Farm_Rubber",
+      "Farm_Brass",
+      "Farm_Enamel"
+    ]
+  }
+}

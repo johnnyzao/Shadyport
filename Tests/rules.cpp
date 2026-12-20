@@ -4,6 +4,7 @@
 #include "../Source/Shadyport/Gameplay/ShadyportRules.h"
 #include "../Source/Shadyport/Gameplay/ShadyportTradeRules.h"
 #include "DownRules.cpp"
+#include "FarmRules.cpp"
 
 #include "../Source/Shadyport/Gameplay/ShadyportCatch.h"
 #ifdef SHADYPORT_NO_CRT
@@ -14,6 +15,7 @@ extern "C" { int _fltused=0; }
 
 extern "C" int RunTests()
 {
+    if (const int failure = FarmChecks::Run()) return failure;
     // Bica: powered left drift from 54 km/h, then release and recover.
     {
         using namespace ShadyportDriving;

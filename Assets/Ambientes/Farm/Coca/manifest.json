@@ -1,0 +1,111 @@
+{
+  "states": {
+    "SM_Coca_Empty": {
+      "tris": 760,
+      "height": 24,
+      "slots": [
+        "M_Pot",
+        "M_Soil"
+      ]
+    },
+    "SM_Coca_Cutting": {
+      "tris": 912,
+      "height": 37,
+      "slots": [
+        "M_Leaf",
+        "M_Pot",
+        "M_Soil",
+        "M_Stem"
+      ]
+    },
+    "SM_Coca_Young": {
+      "tris": 1632,
+      "height": 60,
+      "slots": [
+        "M_Leaf",
+        "M_Pot",
+        "M_Soil",
+        "M_Stem"
+      ]
+    },
+    "SM_Coca_Ready": {
+      "tris": 2772,
+      "height": 89,
+      "slots": [
+        "M_Fruit",
+        "M_Leaf",
+        "M_Pot",
+        "M_Soil",
+        "M_Stem"
+      ]
+    },
+    "SM_Coca_Harvested": {
+      "tris": 1072,
+      "height": 89,
+      "slots": [
+        "M_Pot",
+        "M_Soil",
+        "M_Stem"
+      ]
+    },
+    "SM_Coca_Dry": {
+      "tris": 1172,
+      "height": 89,
+      "slots": [
+        "M_Dry",
+        "M_Pot",
+        "M_Soil",
+        "M_Stem"
+      ]
+    },
+    "SM_Coca_Wild": {
+      "tris": 2012,
+      "height": 68,
+      "slots": [
+        "M_Fruit",
+        "M_Leaf",
+        "M_Stem"
+      ]
+    }
+  },
+  "colors": {
+    "Pot": [
+      0.19,
+      0.062,
+      0.032
+    ],
+    "Soil": [
+      0.055,
+      0.026,
+      0.014
+    ],
+    "Stem": [
+      0.13,
+      0.083,
+      0.026
+    ],
+    "Leaf": [
+      0.068,
+      0.26,
+      0.034
+    ],
+    "Fruit": [
+      0.58,
+      0.026,
+      0.009
+    ],
+    "Dry": [
+      0.34,
+      0.16,
+      0.035
+    ]
+  },
+  "rough": {
+    "Pot": 0.68,
+    "Soil": 0.97,
+    "Stem": 0.84,
+    "Leaf": 0.55,
+    "Fruit": 0.48,
+    "Dry": 0.88
+  }
+}

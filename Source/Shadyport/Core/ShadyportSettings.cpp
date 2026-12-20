@@ -573,6 +573,16 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
             }
             return true;
         }
+        if (auto* Home=GetWorld()->GetAuthGameMode<AShadyportHomeMode>())
+        {
+            if (Home->Bunker.Modal()) return Super::InputKey(Args);
+            if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
+                ShadyportKeys::Is(EShadyportAction::Use,Key))
+            {
+                if (Args.Event==IE_Pressed) Home->Bunker.Use();
+                return Super::InputKey(Args);
+            }
+        }
         if (Args.Event==IE_Pressed && Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
             Key!=EKeys::Enter && ShadyportKeys::Is(EShadyportAction::PushToTalk,Key))
         {

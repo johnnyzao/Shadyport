@@ -1,0 +1,14 @@
+PASS SM_Coca_Empty fbx 760 24.0
+PASS SM_Coca_Empty glb 760 24.0
+PASS SM_Coca_Cutting fbx 912 37.0
+PASS SM_Coca_Cutting glb 912 37.0
+PASS SM_Coca_Young fbx 1632 60.0
+PASS SM_Coca_Young glb 1632 60.0
+PASS SM_Coca_Ready fbx 2772 89.0
+PASS SM_Coca_Ready glb 2772 89.0
+PASS SM_Coca_Harvested fbx 1072 89.0
+PASS SM_Coca_Harvested glb 1072 89.0
+PASS SM_Coca_Dry fbx 1172 89.0
+PASS SM_Coca_Dry glb 1172 89.0
+PASS SM_Coca_Wild fbx 2012 68.0
+PASS SM_Coca_Wild glb 2012 68.0
