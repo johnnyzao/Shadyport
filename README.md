@@ -6,7 +6,7 @@ Shadyport is a multiplayer game for Windows, made with Unreal Engine 5.9. You en
 
 **In development · 0.4.1** · [Download the installer](https://github.com/johnnyzao/Shadyport-Alpha/releases/latest) or [build it from source](#build-from-source).
 
-[The game](#the-game) · [Getting started](#getting-started) · [Multiplayer](#multiplayer) · [Controls](#controls) · [Development](#development) · [Documentation](#documentation) · [Roadmap](ROADMAP.md)
+[The game](#the-game) · [Getting started](#getting-started) · [Multiplayer](#multiplayer) · [Controls](#controls) · [Development](#development) · [Documentation](#documentation)
 
 ## The game
 
@@ -197,7 +197,7 @@ The guides are in Portuguese.
 | Guide | Topic |
 | --- | --- |
 | [Project guide](Docs/Organizacao-FUGA.md) | Folders, shortcuts and Blender setup |
-| [The base and the Bay](Docs/BaiaAberta.md) | Roles, garage, inventory and server rules |
+| [The base and the city maps](Docs/BaiaAberta.md) | Roles, garage, inventory and server rules |
 | [Economy](Docs/Economia.md) | Loot, shop, vests and backpacks |
 | [Vehicles](Docs/Identidade/Veiculos.md) | Speed, weight and braking |
 | [Movement](Docs/Locomocao.md) | Crouching and sliding |

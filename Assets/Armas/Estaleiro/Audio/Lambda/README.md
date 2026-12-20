@@ -2,7 +2,7 @@
 
 ## Impactos 02 · Rutura
 
-[Gilo · tarefa no roadmap](../../../../../ROADMAP.md#gilo--escolher-os-sons-de-cabeça-e-corpo) · [Galeria HTML](../../../../../Docs/Identidade/Impactos02/index.html#vaga) · [Créditos](../../../../../Docs/Identidade/Impactos02/creditos.txt)
+[Galeria HTML](../../../../../Docs/Identidade/Impactos02/index.html#vaga) · [Créditos](../../../../../Docs/Identidade/Impactos02/creditos.txt)
 
 Abre o ficheiro HTML no Chrome a partir do repositório. **Ouvir 25 s** apresenta cabeça e corpo isolados, repete os dois com a Vaga e termina com corpo seguido de cabeça na segunda tomada. Em **Ouvir par**, os seletores permitem cruzar propostas com qualquer arma. **Comparar 5** percorre a mesma zona nas cinco versões. **Anterior** conserva o par Seco apenas para comparação. As versões anteriores estão fora da escolha.
 
