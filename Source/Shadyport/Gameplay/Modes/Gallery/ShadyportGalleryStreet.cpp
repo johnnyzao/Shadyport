@@ -17,7 +17,34 @@ namespace StreetPage
     constexpr int32 SheetRows=11;
 
     bool IsRaven(const FLook& Look) { return Look[Sex]==1 && RavenAvailable(); }
-    // Razor and Mohawk share one fixed replacement, Evelyn "Raven" Mercer.
+    const TArray<int32>& RavenPages()
+    {
+        static const TArray<int32> Pages=[]{
+            TArray<int32> Result={Characters,Faces,Haircut};
+            if (RavenLayersAvailable()) Result.Append({Tattoos,Scars,Paint});
+            if (StreetFitting::RavenInstalled()) Result.Add(Clothing);
+            return Result;
+        }();
+        return Pages;
+    }
+    int32 RavenCount() { return RavenPages().Num(); }
+    int32 RavenField(int32 Page)
+    {
+        switch (Page)
+        {
+            case Haircut: return HideHair;
+            case Tattoos: return HideHeart;
+            case Scars: return HideScar;
+            case Paint: return HideMakeup;
+            default: return INDEX_NONE;
+        }
+    }
+    int32 RavenIndex(int32 Page)
+    {
+        for (int32 I=0;I<RavenCount();++I) if (RavenPages()[I]==Page) return I;
+        return INDEX_NONE;
+    }
+    // Razor and Mohawk share one replacement, Evelyn "Raven" Mercer.
     int32 HeroCount() { return RavenAvailable() ? 3 : Heroes; }
     bool Selected(const FLook& Look,int32 Index)
     {
@@ -90,7 +117,8 @@ void AShadyportGallery::FrameStreet()
     static constexpr FFrame Frames[Sections]={{.475,.812,17,3},{.475,.812,17,3},{.905,.2,12,1},{.925,.225,28,2},{.895,.19,14,1},{.912,.18,6,1},{.905,.195,10,1},{.70,.49,14,2},{.713,.48,12,2}};
     FFrame F=Frames[StreetSection];
     if (StreetSection==Clothing && StreetPieces==StreetFitting::Onda) F=Frames[Faces];
-    if (StreetSection==Tattoos)
+    if (IsRaven(Street) && StreetSection==Tattoos) F=StreetArea==4 ? FFrame{.745,.314,-56,1} : Frames[Faces];
+    else if (StreetSection==Tattoos)
     {
         static constexpr FFrame Areas[InkAreas]={{.905,.195,8,1},{.845,.2,12,1},{.75,.31,6,1},{.75,.33,186,1},{.62,.42,48,1},{.62,.42,-48,1}};
         if (StreetArea>=0 && StreetArea<InkAreas) F=Areas[StreetArea];
@@ -104,7 +132,7 @@ void AShadyportGallery::FrameStreet()
 void AShadyportGallery::OpenStreetSection(int32 Section)
 {
     StreetSection=(Section+StreetPage::Sections)%StreetPage::Sections;
-    if (StreetPage::IsRaven(Street) && StreetSection!=StreetPage::Faces) StreetSection=StreetPage::Characters;
+    if (StreetPage::IsRaven(Street) && StreetPage::RavenIndex(StreetSection)==INDEX_NONE) StreetSection=StreetPage::Characters;
     StreetArea=INDEX_NONE;
     Status.Reset();
     FrameStreet();
@@ -112,7 +140,11 @@ void AShadyportGallery::OpenStreetSection(int32 Section)
 
 void AShadyportGallery::WearStreet(const ShadyportStreet::FLook& Next,int32 Pieces)
 {
-    if (Pieces==INDEX_NONE) Pieces=StreetPieces;
+    if (Pieces==INDEX_NONE)
+    {
+        const bool bSwitchToRaven=StreetPage::IsRaven(Next) && !StreetPage::IsRaven(Street);
+        Pieces=bSwitchToRaven && StreetSection!=StreetPage::Clothing ? 0 : StreetPieces;
+    }
     if (!StreetRig || (Next==Street && StreetPieces==Pieces)) return;
     if (Pieces && Pieces!=StreetPieces && !StreetFitting::Installed())
     {
@@ -128,7 +160,7 @@ void AShadyportGallery::WearStreet(const ShadyportStreet::FLook& Next,int32 Piec
     Status.Reset();
     ShadyportStreet::Apply(*StreetRig,Street);
     StreetFitting::Dress(*StreetRig,Street,StreetPieces);
-    if (StreetPage::IsRaven(Street)) OpenStreetSection(StreetPage::Characters);
+    if (StreetPage::IsRaven(Street) && StreetPage::RavenIndex(StreetSection)==INDEX_NONE) OpenStreetSection(StreetPage::Characters);
     else if (bReframe) FrameStreet();
 }
 
@@ -170,16 +202,31 @@ bool AShadyportGallery::StreetKey(FKey Key)
         Status.Reset();
         ShadyportStreet::Apply(*StreetRig,Street);
         StreetFitting::Dress(*StreetRig,Street,StreetPieces);
-        if (StreetPage::IsRaven(Street)) OpenStreetSection(StreetPage::Characters);
+        if (StreetPage::IsRaven(Street) && StreetPage::RavenIndex(StreetSection)==INDEX_NONE) OpenStreetSection(StreetPage::Characters);
         else if (bReframe) FrameStreet();
     }
     else if (Key==EKeys::BackSpace) WearStreet(StreetSaved,StreetPiecesSaved);
     else if (IsRaven(Street) && (Key==EKeys::Up || Key==EKeys::Down))
-        OpenStreetSection(StreetSection==Characters ? Faces : Characters);
+    {
+        if (StreetSection==Tattoos && RavenArmAvailable() && (StreetArea==4)==(Key==EKeys::Up))
+        {
+            StreetArea=Key==EKeys::Up ? INDEX_NONE : 4;
+            FrameStreet();
+            return true;
+        }
+        const int32 N=RavenCount();
+        OpenStreetSection(RavenPages()[(RavenIndex(StreetSection)+N+(Key==EKeys::Up ? -1 : 1))%N]);
+        if (StreetSection==Tattoos && RavenArmAvailable() && Key==EKeys::Up) { StreetArea=4; FrameStreet(); }
+    }
     else if (Key==EKeys::Up || Key==EKeys::Down) OpenStreetSection(StreetSection+(Key==EKeys::Up ? -1 : 1));
     else if (Key==EKeys::Left || Key==EKeys::Right)
     {
-        if (IsRaven(Street) && StreetSection==Faces) return true;
+        if (IsRaven(Street) && StreetSection!=Characters && StreetSection!=Clothing)
+        {
+            const int32 Layer=StreetSection==Tattoos && StreetArea==4 ? HideArm : RavenField(StreetSection);
+            if (Layer!=INDEX_NONE) ChooseStreet(Layer,1-Street[Layer]);
+            return true;
+        }
         const int32 Step=Key==EKeys::Left ? -1 : 1, Field=Main[StreetSection];
         if (StreetSection==Clothing)
         {
@@ -224,10 +271,10 @@ int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometr
     D.Box(26,144,544,1,Line);
     D.Box(26,142,38,3,Gold);
     const bool bRaven=IsRaven(P.Street);
-    for (int32 I=0;I<(bRaven ? 2 : Sections);++I)
+    for (int32 I=0;I<(bRaven ? RavenCount() : Sections);++I)
     {
         const float Y=Top+I*40;
-        const int32 Page=bRaven && I==1 ? Faces : I;
+        const int32 Page=bRaven ? RavenPages()[I] : I;
         const bool On=Page==Section,Over=Hot(Rail,Y,RailW,34);
         D.Box(Rail,Y,RailW,34,On ? Gold : Over ? RGB(0x21405A) : Night.CopyWithNewOpacity(.92f),4);
         D.Label(Rail+13,Y+17,15,Names[Page],On ? Night : Ivory,RailW-22);
@@ -272,7 +319,19 @@ int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometr
         D.Label(X+Wide*.5f,Y+14,13,Name,On ? Night : Ivory,Wide-10,true);
     };
     const int32 Field=Main[Section];
-    if (bRaven && Section==Faces) D.Label(Grid,Top+17,15,TEXT("Raven"),Ivory,380);
+    if (bRaven && Section!=Characters && Section!=Clothing)
+    {
+        const int32 Toggle=RavenField(Section);
+        const TCHAR* Label=Section==Tattoos ? TEXT("Heart tattoo") : Section==Scars ? TEXT("Scar") : TEXT("Raven");
+        D.Label(Grid,Top+17,15,Label,Section==Tattoos && P.StreetArea!=4 ? Gold : Ivory,380);
+        if (Section==Tattoos && RavenArmAvailable())
+        {
+            D.Label(Grid,Top+113,15,TEXT("Right arm"),P.StreetArea==4 ? Gold : Ivory,380);
+            for (int32 I=0;I<2;++I) Chip(Grid+I*152,Top+144,144,I ? TEXT("Off") : TEXT("On"),P.Street[HideArm]==I);
+        }
+        if (Toggle!=INDEX_NONE)
+            for (int32 I=0;I<2;++I) Chip(Grid+I*152,Top+48,144,I ? TEXT("Off") : TEXT("On"),P.Street[Toggle]==I);
+    }
     else if (Section==Clothing)
     {
         const bool bOnda=StreetFitting::HasOnda();
@@ -347,9 +406,25 @@ bool UShadyportGalleryUI::StreetClick(AShadyportGallery& P,FVector2D V)
     if (Hit(1125,624,75,43)) { P.Yaw=FMath::UnwindDegrees(P.Yaw+45.); return true; }
     if (Hit(1200,624,74,43)) { P.Action(EKeys::SpaceBar); return true; }
     const bool bRaven=IsRaven(P.Street);
-    for (int32 I=0;I<(bRaven ? 2 : Sections);++I)
-        if (Hit(Rail,Top+I*40,RailW,34)) { P.OpenStreetSection(bRaven && I==1 ? Faces : I); return true; }
-    if (bRaven && Section==Faces) return V.X<600;
+    for (int32 I=0;I<(bRaven ? RavenCount() : Sections);++I)
+        if (Hit(Rail,Top+I*40,RailW,34)) { P.OpenStreetSection(bRaven ? RavenPages()[I] : I); return true; }
+    if (bRaven && Section!=Characters && Section!=Clothing)
+    {
+        const int32 Toggle=RavenField(Section);
+        if (Toggle!=INDEX_NONE)
+        {
+            const bool bArm=Section==Tattoos && RavenArmAvailable() && V.Y>=Top+96;
+            const float Y=Top+(bArm ? 96 : 0);
+            if (Section==Tattoos && Hit(Grid,Y,296,76))
+            {
+                P.StreetArea=bArm ? 4 : INDEX_NONE;
+                P.FrameStreet();
+            }
+            for (int32 I=0;I<2;++I)
+                if (Hit(Grid+I*152,Y+48,144,28)) { P.ChooseStreet(bArm ? HideArm : Toggle,I); return true; }
+        }
+        return V.X<600;
+    }
 
     if (Section==Clothing)
     {

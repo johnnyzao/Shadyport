@@ -1,0 +1,4 @@
+interface:
+  display_name: "Shadyport · Personalização"
+  short_description: "Adiciona opções independentes de rosto e corpo"
+  default_prompt: "Usa $shadyport-customization para preparar uma barba independente do cabelo."

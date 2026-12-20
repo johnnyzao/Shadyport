@@ -4,11 +4,17 @@ Personagens humanas do jogo, com corpo, rosto, cabelo, barba, maquilhagem, marca
 
 ## Evelyn “Raven” Mercer
 
-O [registo da personagem](EvelynMercer.json) reserva o identificador `EvelynMercer` para a história. No Vestuário aparece como **Raven**. A base feminina tem um único aspeto, com a cicatriz, a tatuagem de coração, os olhos assimétricos e o cabelo prateado rígido da Fit 12. A vista de rosto permite inspecionar o resultado. O equipamento de partida continua separado.
+O [registo da personagem](EvelynMercer.json) reserva o identificador `EvelynMercer` para a história. No Vestuário aparece como **Raven**. A base feminina mantém o aspeto original por defeito, com a cicatriz, a tatuagem de coração, os olhos assimétricos e o cabelo prateado rígido da Fit 12. No Vestuário podes retirar ou repor o cabelo, o coração, a tatuagem do braço direito, a cicatriz e a maquilhagem. As setas verticais mudam de secção e as horizontais alternam o estado. A vista de rosto permite inspecionar o resultado. O olho esquerdo branco acompanha a cicatriz. Sem cicatriz, a íris esquerda usa o azul da direita. A pele original continua ativa com as quatro camadas de pele ligadas. O braço usa M_RavenArmLayers quando se remove a tatuagem. Sem o material privado M_RavenLayers só aparece o controlo do cabelo. O equipamento de partida continua separado.
 
 No Unreal Editor em Development, a montagem privada usa `~/Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/FitLab/Content`. O retrato local é `EvelynMercer.png` junto da pasta Content. Não distribuir estes ficheiros. Cada cliente com a base instalada interpreta o campo feminino do perfil e da rede como Raven, inclusive nos visuais femininos antigos e nos bots. O servidor continua a validar o formato existente. Sem a base privada, mantém-se o modelo Rua anterior. Os dados antigos só mudam ao guardar.
 
-Para verificar a troca, o rosto, a animação, o desfazer e a gravação, usar `-ShadyportWardrobe -RavenShots=<pasta de teste>` no mapa Menu. Esta prova escreve o perfil apenas na pasta de teste.
+Para verificar a troca, o rosto, a animação, o desfazer e a gravação, usar `-ShadyportWardrobe -RavenShots=<pasta de teste>` no mapa Menu. Acrescenta -RavenModules para verificar as 32 combinações. Esta prova escreve o perfil apenas na pasta de teste.
+
+Os campos adicionais 21 a 25 indicam a remoção de cabelo, coração, cicatriz, maquilhagem e desenho do braço direito, por esta ordem. Os perfis antigos usam zero nos cinco campos. A rede conserva os 21 bytes no aspeto original e usa 26 bytes para variantes. Tanto o servidor como os clientes precisam desta versão para transmitir variantes.
+
+### Roupa da Raven
+
+O Vestuário procura SK_Jacket_Raven, SK_Mask_Raven e SK_Onda_Raven na montagem privada. A máscara de tecido e a Onda são alternativas e ambas combinam com o casaco. A seleção local RavenPieces fica separada de Pieces em Rua.ini. Como as restantes peças de prova, não acompanha a personagem nas partidas. Usa -RavenClothes com -RavenShots para verificar as seis combinações, a troca, a gravação, o movimento e o desfazer.
 
 ## Ficheiros só deste PC
 

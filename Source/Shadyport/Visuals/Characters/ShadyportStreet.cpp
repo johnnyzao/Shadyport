@@ -242,6 +242,24 @@ bool RavenAvailable()
 #endif
 }
 
+bool RavenLayersAvailable()
+{
+    static const bool Installed=RavenAvailable() && FPackageName::DoesPackageExist(TEXT("/FitLab/M_RavenLayers")) &&
+        FPackageName::DoesPackageExist(TEXT("/FitLab/T_RavenControl")) &&
+        FPackageName::DoesPackageExist(TEXT("/FitLab/T_RavenColor")) &&
+        FPackageName::DoesPackageExist(TEXT("/FitLab/T_RavenNormal"));
+    return Installed;
+}
+
+bool RavenArmAvailable()
+{
+    static const bool Installed=RavenLayersAvailable() && FPackageName::DoesPackageExist(TEXT("/FitLab/M_RavenArmLayers")) &&
+        FPackageName::DoesPackageExist(TEXT("/FitLab/T_RavenArmControl")) &&
+        FPackageName::DoesPackageExist(TEXT("/FitLab/T_RavenArmColor")) &&
+        FPackageName::DoesPackageExist(TEXT("/FitLab/T_RavenArmNormal"));
+    return Installed;
+}
+
 bool Available()
 {
     static const bool bFound=FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_Rua_M")) &&
@@ -302,6 +320,8 @@ TArray<FOption> Options(int32 Field,int32 ForSex)
 int32 Limit(int32 Field,int32 ForSex)
 {
     if (Field==Sex) return 2;
+    // Dedicated servers validate choices without loading private editor packages.
+    if (Field>=HideHair && Field<Count) return ForSex==1 ? 2 : 1;
     if (Field==Skin || Field==Eyes || Field==Shadow || Field==Lips) return Tones;
     if (Field==Brows || Field==Hair || Field==Tips || Field==BeardColor) return HairTones;
     return Options(Field,ForSex).Num();
@@ -372,7 +392,7 @@ FLook Shuffle()
     FLook Look;
     for (int32 I=0;I<Count;++I) Look[I]=0;
     Look[Sex]=FMath::RandRange(0,1);
-    for (int32 I=1;I<Count;++I) Look[I]=FMath::RandRange(0,Limit(I,Look[Sex])-1);
+    for (int32 I=1;I<HideHair;++I) Look[I]=FMath::RandRange(0,Limit(I,Look[Sex])-1);
     if (FMath::RandBool()) Look[Beard]=0;
     if (FMath::RandRange(0,2)) Look[Look[Sex] ? Mark : Makeup]=0;
     if (FMath::RandBool()) Look[Tips]=Look[Hair];
@@ -429,6 +449,18 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
         Rig.ComponentTags.AddUnique(TEXT("Fit12Body"));
         Rig.SetRelativeScale3D(FVector::OneVector);
         Rig.ClearMorphTargets();
+        // Warm both optional materials before the first wardrobe toggle on a cold cache.
+        if (!Leader && RavenLayersAvailable())
+        {
+            static TSharedPtr<FStreamableHandle> LayerLoad;
+            if (!LayerLoad)
+            {
+                TArray<FSoftObjectPath> Paths;
+                Paths.Emplace(TEXT("/FitLab/M_RavenLayers.M_RavenLayers"));
+                if (RavenArmAvailable()) Paths.Emplace(TEXT("/FitLab/M_RavenArmLayers.M_RavenArmLayers"));
+                LayerLoad=UAssetManager::GetStreamableManager().RequestAsyncLoad(Paths);
+            }
+        }
         // Wait only on the portrait materials on a cold editor cache.
         if (!Leader)
             for (const FSkeletalMaterial& Slot : Mesh->GetMaterials())
@@ -438,6 +470,48 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
         for (USceneComponent* Child : Mount.GetAttachChildren())
             if (Child->ComponentHasTag(TEXT("RuaCorte")) || Child->ComponentHasTag(TEXT("RuaBarba")))
                 if (auto* Part=Cast<USkeletalMeshComponent>(Child)) Part->SetSkeletalMesh(nullptr);
+        // The cloudy left eye is part of the scar. Use the healthy iris on both sides when healed.
+        const auto FindRavenSlot=[Mesh](const TCHAR* Name)
+        {
+            return Mesh->GetMaterials().IndexOfByPredicate([Name](const FSkeletalMaterial& Slot)
+            {
+                return Slot.MaterialInterface && Slot.MaterialInterface->GetName()==Name;
+            });
+        };
+        const int32 LeftEye=FindRavenSlot(TEXT("M_RR12_Eye_L")), RightEye=FindRavenSlot(TEXT("M_RR12_Eye_R"));
+        if (LeftEye!=INDEX_NONE && RightEye!=INDEX_NONE)
+            Rig.SetMaterial(LeftEye,Look[HideScar] && RavenLayersAvailable() ?
+                Mesh->GetMaterials()[RightEye].MaterialInterface.Get() : nullptr);
+        // Keep the approved skin material while all skin layers are on.
+        const int32 SkinSlot=FindRavenSlot(TEXT("M_RR12_Skin"));
+        if (SkinSlot!=INDEX_NONE)
+        {
+            UMaterialInstanceDynamic* Layers=nullptr;
+            const bool bArm=Look[HideArm] && RavenArmAvailable();
+            if (bArm || ((Look[HideHeart] || Look[HideScar] || Look[HideMakeup]) && RavenLayersAvailable()))
+            {
+                if (auto* Parent=LoadObject<UMaterialInterface>(nullptr,bArm ?
+                    TEXT("/FitLab/M_RavenArmLayers.M_RavenArmLayers") : TEXT("/FitLab/M_RavenLayers.M_RavenLayers")))
+                {
+                    if (!Leader) Parent->EnsureIsComplete();
+                    Layers=Cast<UMaterialInstanceDynamic>(Rig.GetMaterial(SkinSlot));
+                    if (!Layers || Layers->Parent!=Parent) Layers=UMaterialInstanceDynamic::Create(Parent,&Rig);
+                    if (bArm) Layers->SetScalarParameterValue(TEXT("HideArm"),1.f);
+                    Layers->SetScalarParameterValue(TEXT("HideHeart"),Look[HideHeart]);
+                    Layers->SetScalarParameterValue(TEXT("HideScar"),Look[HideScar]);
+                    Layers->SetScalarParameterValue(TEXT("HideMakeup"),Look[HideMakeup]);
+                }
+            }
+            Rig.SetMaterial(SkinSlot,Layers);
+            if (Layers && !Leader) Rig.PrestreamTextures(5.f,true);
+        }
+        UE_LOG(LogTemp,Display,TEXT("RAVEN layers hair=%d heart=%d scar=%d makeup=%d arm=%d skin=%s match=%d"),
+            !Look[HideHair],!Look[HideHeart],!Look[HideScar],!Look[HideMakeup],!Look[HideArm],*GetNameSafe(Rig.GetMaterial(SkinSlot)),Leader!=nullptr);
+        if (Look[HideHair])
+        {
+            if (GroomPart) GroomPart->DestroyComponent();
+            return;
+        }
         if (!GroomPart)
         {
             const auto& Ref=Mount.GetSkeletalMeshAsset()->GetRefSkeleton();
@@ -553,14 +627,15 @@ void Wear(USkeletalMeshComponent& Leader,const FLook& Look)
 TArray<uint8> Pack(const FLook& Look)
 {
     TArray<uint8> Data;
-    for (const int32 Value : Look) Data.Add(uint8(Value));
+    const bool bExtended=Look[HideHair] || Look[HideHeart] || Look[HideScar] || Look[HideMakeup] || Look[HideArm];
+    for (int32 I=0;I<(bExtended ? Count : HideHair);++I) Data.Add(uint8(Look[I]));
     return Data;
 }
 
 bool Unpack(const TArray<uint8>& Data,FLook& Look)
 {
-    if (Data.Num()!=Count) return false;
-    for (int32 I=0;I<Count;++I) Look[I]=Data[I];
+    if (Data.Num()!=HideHair && Data.Num()!=HideArm && Data.Num()!=Count) return false;
+    for (int32 I=0;I<Count;++I) Look[I]=Data.IsValidIndex(I) ? Data[I] : 0;
     Check(Look);
     return true;
 }
@@ -604,6 +679,13 @@ int32 Read()
     FConfigFile Profile;
     Profile.Read(File());
     int32 Pieces=0;
+    int32 SavedSex=0;
+    Profile.GetInt(TEXT("Rua"),TEXT("0"),SavedSex);
+    if (SavedSex==1 && RavenAvailable())
+    {
+        Profile.GetInt(TEXT("Wardrobe"),TEXT("RavenPieces"),Pieces);
+        return RavenInstalled() ? Normalize(Pieces) : 0;
+    }
     if (!Profile.GetInt(TEXT("Wardrobe"),TEXT("Pieces"),Pieces) &&
         FParse::Param(FCommandLine::Get(),TEXT("ShadyportWardrobe")) && Installed()) Pieces=Both;
     return Normalize(HasOnda() ? Pieces : (Pieces&Both));
@@ -612,7 +694,10 @@ int32 Read()
 bool Save(const FLook& Look,int32 Pieces)
 {
     FConfigFile Profile;
-    Profile.SetString(TEXT("Wardrobe"),TEXT("Pieces"),*FString::FromInt(Normalize(Pieces)));
+    Profile.Read(File());
+    const bool bRaven=Look[Sex]==1 && RavenAvailable();
+    if (!bRaven || RavenInstalled())
+        Profile.SetString(TEXT("Wardrobe"),bRaven ? TEXT("RavenPieces") : TEXT("Pieces"),*FString::FromInt(Normalize(Pieces)));
     for (int32 I=0;I<Count;++I) Profile.SetString(TEXT("Rua"),*FString::FromInt(I),*FString::FromInt(Look[I]));
     FString Data;
     Profile.WriteToString(Data,File());

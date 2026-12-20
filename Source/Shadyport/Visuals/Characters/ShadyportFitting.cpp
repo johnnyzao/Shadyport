@@ -30,6 +30,12 @@ namespace
             Piece==Jacket ? TEXT("Jacket") : TEXT("Mask"),Sex ? TEXT("F") : TEXT("M"));
     }
 
+    FString RavenPath(int32 Piece)
+    {
+        const TCHAR* Name=Piece==Jacket ? TEXT("Jacket") : Piece==Onda ? TEXT("Onda") : TEXT("Mask");
+        return FString::Printf(TEXT("/FitLab/SK_%s_Raven"),Name);
+    }
+
     TArray<FSample> LoadDriver(int32 Sex,bool bVariants=false)
     {
         const FString File=FPaths::ProjectDir()/TEXT("Assets/Personagens/Modelos/Rua/fbx/Clothing")/
@@ -84,6 +90,14 @@ bool HasOnda()
     return Ready;
 }
 
+bool RavenInstalled()
+{
+    static const bool Ready=ShadyportStreet::RavenAvailable() && Installed() && HasOnda() &&
+        FPackageName::DoesPackageExist(RavenPath(Jacket)) && FPackageName::DoesPackageExist(RavenPath(Mask)) &&
+        FPackageName::DoesPackageExist(RavenPath(Onda));
+    return Ready;
+}
+
 bool Installed()
 {
     static const bool Ready=[]{
@@ -99,12 +113,13 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
 {
     using namespace ShadyportStreet;
     const int32 S=Look[Sex];
-    if (S==1 && RavenAvailable()) Pieces=0;
+    const bool bRaven=S==1 && RavenAvailable();
+    if (bRaven && !RavenInstalled()) Pieces=0;
     for (const int32 Piece : {Jacket,(Pieces&Onda) ? Onda : Mask})
     {
         const FName Tag=Piece==Jacket ? TEXT("RuaJacket") : TEXT("RuaMask");
         auto* Part=Find(Rig,Tag);
-        auto* Mesh=(Pieces&Piece) ? LoadObject<USkeletalMesh>(nullptr,*Path(Piece,S),nullptr,LOAD_NoWarn) : nullptr;
+        auto* Mesh=(Pieces&Piece) ? LoadObject<USkeletalMesh>(nullptr,*(bRaven ? RavenPath(Piece) : Path(Piece,S)),nullptr,LOAD_NoWarn) : nullptr;
         if (!Mesh)
         {
             if (Part) Part->DestroyComponent();
@@ -135,6 +150,8 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
                     Mat->SetVectorParameterValue(TEXT("Color"),Colors[Piece==Jacket ? 2 : I%5]);
         }
         Part->ClearMorphTargets();
+        // Fit12 has its own rest shape. Legacy Rua face/body morphs must not deform it.
+        if (bRaven) continue;
         const FString BodyName=FString(TEXT("Corpo_"))+Options(Body,S)[Look[Body]].Id;
         const FString FaceName=FString(TEXT("Cara_"))+Options(Face,S)[Look[Face]].Id;
         for (const auto& Target : Mesh->GetMorphTargets())

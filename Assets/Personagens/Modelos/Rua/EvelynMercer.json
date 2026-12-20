@@ -5,6 +5,14 @@
   "alias": "Raven",
   "appearance": "Fit12",
   "hair": "Rigid12",
-  "customization": "fixed",
-  "distribution": "private-local-only"
+  "customization": "modular",
+  "distribution": "private-local-only",
+  "defaultHiddenLayers": [],
+  "layers": [
+    "hair",
+    "heartTattoo",
+    "scar",
+    "makeup",
+    "rightArmTattoo"
+  ]
 }

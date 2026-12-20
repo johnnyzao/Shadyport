@@ -1,0 +1,4 @@
+interface:
+  display_name: "Shadyport · Personagens"
+  short_description: "Cria personagens do Humanoit ao Unreal Engine"
+  default_prompt: "Usa $shadyport-character para preparar uma nova personagem com as referências locais e validar o resultado no Vestuário e em partida."

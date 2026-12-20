@@ -951,6 +951,8 @@
 {TEXT("Beard"),TEXT("Barba")},
 {TEXT("Makeup"),TEXT("Maquilhagem")},
 {TEXT("Marks"),TEXT("Marcas")},
+{TEXT("Heart tattoo"),TEXT("Tatuagem de coração")},
+{TEXT("Scar"),TEXT("Cicatriz")},
 {TEXT("Tattoos"),TEXT("Tatuagens")},
 {TEXT("Clothing"),TEXT("Roupa")},
 {TEXT("Jacket"),TEXT("Casaco")},

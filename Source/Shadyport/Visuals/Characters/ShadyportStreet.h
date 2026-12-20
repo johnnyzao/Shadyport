@@ -13,7 +13,9 @@ namespace ShadyportStreet
     enum EField : int32
     {
         Sex, Body, Face, Skin, Eyes, Brows, Cut, Hair, Tips, Beard, BeardColor,
-        Makeup, Shadow, Lips, Mark, InkFace, InkNeck, InkChest, InkBack, InkRight, InkLeft, Count
+        Makeup, Shadow, Lips, Mark, InkFace, InkNeck, InkChest, InkBack, InkRight, InkLeft,
+        // Append-only. Zero keeps the original look on existing profiles and bots.
+        HideHair, HideHeart, HideScar, HideMakeup, HideArm, Count
     };
     using FLook=TStaticArray<int32,Count>;
     struct FOption { const TCHAR* Id; const TCHAR* Name; int32 Sex; };
@@ -22,6 +24,8 @@ namespace ShadyportStreet
 
     bool Available();
     bool RavenAvailable();
+    bool RavenLayersAvailable();
+    bool RavenArmAvailable();
     inline constexpr const TCHAR* RavenName=TEXT("Raven");
     // Choices of a field for one sex. Cut, beard, makeup, marks and ink start with "None".
     TArray<FOption> Options(int32 Field,int32 ForSex);

@@ -3,6 +3,7 @@
 #include "ShadyportFitting.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "HAL/PlatformMisc.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -51,13 +52,138 @@ void AShadyportGallery::StreetProbe()
                         if (auto* Part=Cast<USkeletalMeshComponent>(Child))
                             Expect(!Part->GetSkeletalMeshAsset(),TEXT("legacy part"));
                 }
-                Expect(Grooms==int32(Female),TEXT("groom count"));
+                Expect(Grooms==int32(Female && !Street[HideHair]),TEXT("groom count"));
             };
             Acts.Add([this]{ WearStreet(Hero(0),0); OpenStreetSection(0); });
             Acts.Add([this,Verify]{ Verify(false); StreetKey(EKeys::Right); });
             Acts.Add([Shot,Verify]{ Verify(true); Shot(TEXT("raven"),true); });
             Acts.Add([this]{ StreetKey(EKeys::Down); });
             Acts.Add([Shot,Verify]{ Verify(true); Shot(TEXT("face"),true); });
+            if (FParse::Param(FCommandLine::Get(),TEXT("RavenModules")))
+            {
+                const auto Inspect=[this,Expect,Verify](int32 Mask)
+                {
+                    Verify(true);
+                    FLook Wanted=Hero(1), Received;
+                    for (int32 I=0;I<5;++I) Wanted[HideHair+I]=(Mask>>I)&1;
+                    Expect(Street==Wanted,TEXT("isolated fields"));
+                    FString Fields;
+                    for (int32 Value : Street) Fields+=FString::Printf(TEXT("%d."),Value);
+                    UE_LOG(LogTemp,Display,TEXT("RAVEN_STATE mask=%d fields=%s"),Mask,*Fields);
+                    Expect(Unpack(Pack(Street),Received) && Received==Wanted,TEXT("layer replication"));
+                    auto* Mesh=StreetRig->GetSkeletalMeshAsset();
+                    bool Found=false, FoundEye=false;
+                    if (Mesh) for (int32 I=0;I<Mesh->GetMaterials().Num();++I)
+                    {
+                        auto* Original=Mesh->GetMaterials()[I].MaterialInterface.Get();
+                        if (Original && Original->GetName()==TEXT("M_RR12_Eye_L"))
+                        {
+                            FoundEye=true;
+                            Expect(GetNameSafe(StreetRig->GetMaterial(I))==(Wanted[HideScar] ? TEXT("M_RR12_Eye_R") : TEXT("M_RR12_Eye_L")),
+                                TEXT("eye follows scar"));
+                        }
+                        if (!Original || Original->GetName()!=TEXT("M_RR12_Skin")) continue;
+                        Found=true;
+                        auto* Current=StreetRig->GetMaterial(I);
+                        if (!(Mask&30)) Expect(Current==Original,TEXT("original skin"));
+                        else
+                        {
+                            auto* Layer=Cast<UMaterialInstanceDynamic>(Current);
+                            Expect(Layer && Layer->K2_GetScalarParameterValue(TEXT("HideHeart"))==Wanted[HideHeart] &&
+                                Layer->K2_GetScalarParameterValue(TEXT("HideScar"))==Wanted[HideScar] &&
+                                Layer->K2_GetScalarParameterValue(TEXT("HideMakeup"))==Wanted[HideMakeup] &&
+                                (!(Mask&16) || Layer->K2_GetScalarParameterValue(TEXT("HideArm"))==1.f),TEXT("skin parameters"));
+                        }
+                    }
+                    Expect(Found,TEXT("skin slot"));
+                    Expect(FoundEye,TEXT("left eye slot"));
+                };
+                Acts.Add([Expect,Inspect]{
+                    Inspect(0);
+                    Expect(RavenLayersAvailable() && RavenArmAvailable(),TEXT("private facial layers"));
+                    FLook Legacy;
+                    auto Data=Pack(Hero(1));
+                    Expect(Data.Num()==HideHair && Unpack(Data,Legacy) && Legacy==Hero(1),TEXT("legacy packet"));
+                    Data.Add(1);
+                    Expect(!Unpack(Data,Legacy),TEXT("truncated packet"));
+                    Data.SetNumZeroed(Count);
+                    Data[Sex]=0;
+                    Data[HideScar]=255;
+                    Expect(Unpack(Data,Legacy) && !Legacy[HideScar],TEXT("male layer isolation"));
+                });
+                for (int32 I : {0,1,4,2,3})
+                {
+                    Acts.Add([this]{ StreetKey(EKeys::Down); StreetKey(EKeys::Right); });
+                    Acts.Add([this,Inspect,I,Shot]{
+                        Inspect(1<<I);
+                        Shot(FString::Printf(TEXT("off-%d"),I),true);
+                    });
+                    Acts.Add([this,Inspect]{ StreetKey(EKeys::Z); Inspect(0); });
+                }
+                for (int32 Mask=1;Mask<32;++Mask)
+                    Acts.Add([this,Mask,Inspect,Shot,Expect]{
+                        auto Variant=Hero(1);
+                        for (int32 I=0;I<5;++I) Variant[HideHair+I]=(Mask>>I)&1;
+                        WearStreet(Variant,0);
+                        Inspect(Mask);
+                        StreetKey(EKeys::Enter);
+                        Expect(ShadyportStreet::Read()==Variant,TEXT("saved layers"));
+                        OpenStreetSection(2);
+                        Shot(FString::Printf(TEXT("variant-%02d"),Mask),true);
+                    });
+                Acts.Add([this,Inspect,Shot]{ Inspect(31); Shot(TEXT("bare"),true); });
+                Acts.Add([this,Inspect]{ WearStreet(Hero(1),0); Inspect(0); StreetKey(EKeys::BackSpace); Inspect(31); });
+                Acts.Add([this]{ WearStreet(Hero(0),0); WearStreet(Hero(1),0); });
+            }
+            if (FParse::Param(FCommandLine::Get(),TEXT("RavenClothes")))
+            {
+                Acts.Add([this,Expect]{
+                    Expect(StreetFitting::RavenInstalled(),TEXT("private clothing"));
+                    OpenStreetSection(8);
+                    Expect(StreetSection==8,TEXT("clothing page"));
+                });
+                for (int32 Outfit=1;Outfit<=6;++Outfit)
+                {
+                    Acts.Add([this]{ StreetKey(EKeys::Right); });
+                    Acts.Add([this,Shot,Expect,Outfit]{
+                        const int32 Pieces=Outfit%6;
+                        Expect(StreetPieces==Pieces,TEXT("Raven outfit selection"));
+                        for (const int32 Bit : {StreetFitting::Jacket,StreetFitting::FaceSlot})
+                        {
+                            int32 Num=0;
+                            for (USceneComponent* Child : StreetRig->GetAttachChildren())
+                            {
+                                if (!Child->ComponentHasTag(Bit==1 ? TEXT("RuaJacket") : TEXT("RuaMask"))) continue;
+                                ++Num;
+                                auto* Part=Cast<USkeletalMeshComponent>(Child);
+                                const TCHAR* Expected=Bit==1 ? TEXT("SK_Jacket_Raven") :
+                                    (Pieces&StreetFitting::Onda) ? TEXT("SK_Onda_Raven") : TEXT("SK_Mask_Raven");
+                                Expect(Part && Part->IsVisible() && Part->LeaderPoseComponent.Get()==StreetRig.Get() &&
+                                    GetNameSafe(Part->GetSkeletalMeshAsset())==Expected,TEXT("Raven fitted piece"));
+                                if (Part)
+                                {
+                                    Expect(Part->GetNumMaterials()>0,TEXT("Raven clothing slots"));
+                                    for (int32 I=0;I<Part->GetNumMaterials();++I)
+                                        Expect(Part->GetMaterial(I)!=nullptr,TEXT("Raven clothing material"));
+                                }
+                            }
+                            Expect(Num==int32((Pieces&Bit)!=0),TEXT("Raven outfit count"));
+                        }
+                        StreetKey(EKeys::Enter);
+                        Expect(StreetFitting::Read()==Pieces,TEXT("Raven outfit saved"));
+                        Shot(FString::Printf(TEXT("outfit-%d"),Pieces),true);
+                    });
+                    if (Outfit==5)
+                    {
+                        Acts.Add([this]{ Action(EKeys::SpaceBar); });
+                        for (int32 Frame=0;Frame<4;++Frame)
+                            Acts.Add([Shot,Frame]{ Shot(FString::Printf(TEXT("coat-motion-%d"),Frame),true); });
+                        Acts.Add([this]{ Action(EKeys::SpaceBar); });
+                    }
+                }
+                Acts.Add([this,Expect]{ StreetKey(EKeys::Z); Expect(StreetPieces==5,TEXT("undo outfit")); StreetKey(EKeys::BackSpace); });
+                Acts.Add([this]{ WearStreet(Hero(0),0); WearStreet(Hero(1),0); OpenStreetSection(0); });
+            }
             Acts.Add([this]{ StreetKey(EKeys::Z); });
             Acts.Add([this,Verify]{ Verify(false); WearStreet(Hero(3),0); });
             Acts.Add([this,Verify,Expect]{
@@ -175,7 +301,7 @@ void AShadyportGallery::StreetProbe()
                     if (S && RavenAvailable())
                     {
                         Expect(StreetRig->ComponentHasTag(TEXT("Fit12Body")),TEXT("fixed female body"));
-                        Expect(StreetRig->GetAttachChildren().ContainsByPredicate([](const USceneComponent* Part)
+                        Expect(!Look[HideHair]==StreetRig->GetAttachChildren().ContainsByPredicate([](const USceneComponent* Part)
                             { return Part && Part->ComponentHasTag(TEXT("RavenHair")); }),TEXT("fixed female hair"));
                     }
                     int32 Parts=0;
