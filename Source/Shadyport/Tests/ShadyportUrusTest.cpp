@@ -512,14 +512,12 @@ namespace ShadyportUrusTest
         Inspect(*World,*PC,*Runner,Now,Age);
     }
 
-    struct FUrusTestStart
+    // Packaged builds run static constructors before the command line is available.
+    static FDelayedAutoRegisterHelper GUrusTestStart(EDelayedRegisterRunPhase::EndOfEngineInit,[]()
     {
-        FUrusTestStart()
-        {
-            if (FParse::Value(FCommandLine::Get(),TEXT("UrusTest="),Mode) &&
-                FParse::Value(FCommandLine::Get(),TEXT("UrusShots="),Folder))
-                FWorldDelegates::OnWorldTickEnd.AddStatic(&Tick);
-        }
-    } GUrusTestStart;
+        if (FParse::Value(FCommandLine::Get(),TEXT("UrusTest="),Mode) &&
+            FParse::Value(FCommandLine::Get(),TEXT("UrusShots="),Folder))
+            FWorldDelegates::OnWorldTickEnd.AddStatic(&Tick);
+    });
 }
 #endif
