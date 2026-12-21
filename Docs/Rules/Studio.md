@@ -16,7 +16,7 @@ Confirma primeiro as decisões aprovadas, os recursos locais e as autorizações
 
 | Decisão em aberto | Onde procurar e o que comparar |
 | --- | --- |
-| Como organizar um ecrã novo ou um fluxo de inventário? | [Game UI Database](https://www.gameuidatabase.com/) para comparar hierarquia, ações e estados em jogos de PC. |
+| Which UI layout, flow, feedback or transition fits the task? | Automatically consult **both** [Game UI Database](https://www.gameuidatabase.com/) and [OpenGame GUI](https://opengame.io/gui) before proposing or implementing any unresolved UI decision. Compare relevant PC examples from each, even if the first search looks sufficient. Use the specialist sources below where applicable. |
 | Como tornar um aviso legível ou uma ação acessível? | [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/) para escolher um teste de contraste, redundância de sinais ou controlos. |
 | Como construir um efeito de água, nevoeiro ou distorção? | [Shadertoy](https://www.shadertoy.com/) para estudar a técnica e avaliar o custo de uma implementação própria no Unreal. |
 | Que curva usar numa transição de menu ou câmara? | [Easings](https://easings.net/) para comparar aceleração e travagem à mesma duração. |
